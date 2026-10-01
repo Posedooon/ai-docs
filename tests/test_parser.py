@@ -1,0 +1,232 @@
+import logging
+from pathlib import Path
+
+import pytest
+
+from keiba_ai import parser
+
+FIXTURES_DIR = Path(__file__).parent / "fixtures"
+
+
+def _load_fixture(name: str) -> str:
+    return (FIXTURES_DIR / name).read_text(encoding="utf-8")
+
+
+# --- parse_race_result: race情報 -----------------------------------------
+
+
+def test_parse_race_result_extracts_race_info():
+    html = _load_fixture("race_result_sample.html")
+    result = parser.parse_race_result(html, race_id="R001")
+
+    race = result["race"]
+    assert race["race_id"] == "R001"
+    assert race["race_name"] == "架空杯(テスト3歳未勝利)"
+    assert race["surface"] == "芝"
+    assert race["distance_m"] == 1600
+    assert race["direction"] == "左"
+    assert race["weather"] == "晴"
+    assert race["track_condition"] == "良"
+    assert race["head_count"] == 16
+    assert race["date"] == "2024-05-01"
+
+
+def test_parse_race_result_extracts_entries():
+    html = _load_fixture("race_result_sample.html")
+    result = parser.parse_race_result(html, race_id="R001")
+
+    entries = result["entries"]
+    assert len(entries) == 2
+
+    first = entries[0]
+    assert first["race_id"] == "R001"
+    assert first["finish_position"] == 1
+    assert first["post_position"] == 1
+    assert first["horse_number"] == 3
+    assert first["horse_name"] == "テストホースアルファ"
+    assert first["horse_id"] == "2021999001"
+    assert first["sex_age"] == "牡3"
+    assert first["weight_carried"] == 55.0
+    assert first["jockey_name"] == "架空一郎"
+    assert first["jockey_id"] == "00901"
+    assert first["time"] == pytest.approx(95.2)
+    assert first["margin"] is None  # 1着は着差なし
+    assert first["passing_order"] == "3-3-2-1"
+    assert first["final_3f"] == 33.5
+    assert first["win_odds"] == 3.5
+    assert first["popularity"] == 1
+    assert first["body_weight"] == 480
+    assert first["body_weight_diff"] == 2
+    assert first["trainer_name"] == "架空太郎"
+    assert first["affiliation"] == "東"
+
+
+def test_parse_race_result_treats_double_asterisk_as_missing():
+    """`**`マスクされた値は欠損(None)として扱う(data_spec.md 3節)。"""
+    html = _load_fixture("race_result_sample.html")
+    result = parser.parse_race_result(html, race_id="R001")
+
+    second = result["entries"][1]
+    assert second["body_weight"] == 446
+    assert second["body_weight_diff"] is None
+    assert second["margin"] == "クビ"
+
+
+def test_parse_race_result_handles_missing_key_field_defensively(caplog):
+    """finish_position列自体が欠けていても例外を投げずNoneを設定し、警告を出す。"""
+    html = _load_fixture("race_result_missing_fields.html")
+    with caplog.at_level(logging.WARNING):
+        result = parser.parse_race_result(html, race_id="R002")
+
+    entries = result["entries"]
+    assert len(entries) == 1
+    assert entries[0]["finish_position"] is None
+    assert entries[0]["horse_name"] == "テストホースチャーリー"
+    assert any("finish_position" in message for message in caplog.messages)
+
+
+def test_parse_race_result_race_info_defensive_when_header_missing(caplog):
+    with caplog.at_level(logging.WARNING):
+        result = parser.parse_race_result("<html><body></body></html>", race_id="R003")
+
+    assert result["race"]["race_id"] == "R003"
+    assert result["race"]["race_name"] is None
+    assert result["entries"] == []
+
+
+def test_parse_race_result_real_site_dirt_race_surface_is_recognized():
+    """実サイト(netkeiba)はダート戦を「ダート」ではなく省略形「ダ」で表示する
+    (例: "09:45発走 / ダ1200m (右) / 天候:雨 / 馬場:重")。これを認識できないと
+    ダート戦全てでsurface/distance_m/directionがNoneになるバグが過去にあった
+    (2026-10-01、実データ診断で発見)。"""
+    html = """
+    <html><body>
+      <div class="RaceName">テストダート戦</div>
+      <div class="RaceData01">09:45発走 / ダ1200m (右) / 天候:雨 / 馬場:重</div>
+      <div class="RaceData02">1回テスト1日目 3歳未勝利 サラ系 16頭</div>
+    </body></html>
+    """
+    result = parser.parse_race_result(html, race_id="R004")
+
+    race = result["race"]
+    assert race["surface"] == "ダート"
+    assert race["distance_m"] == 1200
+    assert race["direction"] == "右"
+    assert race["weather"] == "雨"
+    assert race["track_condition"] == "重"
+    assert race["head_count"] == 16
+
+
+# --- parse_shutuba(出馬表、発走前) -----------------------------------------
+
+
+_SHUTUBA_HTML = """
+<html><body>
+  <div class="RaceName">テストオープン特別</div>
+  <div class="RaceData01">15:45発走 / 芝1800m (左 A)</div>
+  <div class="RaceData02">4回 東京 2日目 サラ系3歳以上 17頭</div>
+  <table class="Shutuba_Table RaceTable01 ShutubaTable">
+    <tr><th class="Waku">枠</th><th class="Umaban">馬番</th></tr>
+    <tr class="HorseList" id="tr_1">
+      <td class="Waku Txt_C"></td>
+      <td class="Umaban Txt_C"></td>
+      <td class="HorseInfo"><a href="https://db.netkeiba.com/horse/2023105311">テストホース</a></td>
+      <td class="Barei Txt_C">牡3</td>
+      <td class="Txt_C">55.0</td>
+      <td class="Jockey"><a href="https://db.netkeiba.com/jockey/result/recent/01163/">坂井</a></td>
+      <td class="Trainer"><span class="Label2">栗東</span><a href="https://db.netkeiba.com/trainer/result/recent/01061/">友道</a></td>
+      <td class="Weight"></td>
+      <td class="Txt_R Popular">---.-</td>
+      <td class="Popular Popular_Ninki Txt_C">**</td>
+    </tr>
+  </table>
+</body></html>
+"""
+
+
+def test_parse_shutuba_extracts_race_info():
+    result = parser.parse_shutuba(_SHUTUBA_HTML, race_id="S001")
+
+    race = result["race"]
+    assert race["race_id"] == "S001"
+    assert race["surface"] == "芝"
+    assert race["distance_m"] == 1800
+    assert race["direction"] == "左"
+    assert race["head_count"] == 17
+
+
+def test_parse_shutuba_extracts_known_pre_race_fields():
+    """斤量・馬名・馬ID・騎手・調教師・性齢は発走前でも確定しているため取得できる。"""
+    result = parser.parse_shutuba(_SHUTUBA_HTML, race_id="S001")
+
+    entries = result["entries"]
+    assert len(entries) == 1
+    entry = entries[0]
+    assert entry["horse_name"] == "テストホース"
+    assert entry["horse_id"] == "2023105311"
+    assert entry["sex_age"] == "牡3"
+    assert entry["weight_carried"] == 55.0
+    assert entry["jockey_name"] == "坂井"
+    assert entry["jockey_id"] == "01163"
+    assert entry["affiliation"] == "栗東"
+    assert entry["trainer_name"] == "友道"
+
+
+def test_parse_shutuba_unconfirmed_fields_become_none():
+    """枠番・馬番・馬体重・単勝オッズ・人気は発走前は未確定(空欄/マスク表示)のため
+    Noneになることを確認する(features.py側で中立値にフォールバックする設計)。"""
+    result = parser.parse_shutuba(_SHUTUBA_HTML, race_id="S001")
+
+    entry = result["entries"][0]
+    assert entry["post_position"] is None
+    assert entry["horse_number"] is None
+    assert entry["body_weight"] is None
+    assert entry["win_odds"] is None
+    assert entry["popularity"] is None
+    assert entry["finish_position"] is None
+
+
+# --- parse_horse_profile ---------------------------------------------------
+
+
+def test_parse_horse_profile_extracts_fields():
+    html = _load_fixture("horse_profile_sample.html")
+    horse = parser.parse_horse_profile(html, horse_id="2021999001")
+
+    assert horse["horse_id"] == "2021999001"
+    assert horse["horse_name"] == "テストホースアルファ"
+    assert horse["birth_date"] == "2021-03-01"
+    assert horse["sex"] == "牡"
+    assert horse["trainer_id"] == "00501"
+    assert horse["owner_name"] == "架空商事株式会社"
+    assert horse["breeder_name"] == "架空牧場"
+    assert horse["origin"] == "テスト地方"
+    assert horse["career_record"] == "3戦2勝 [2-1-0-0]"
+    assert horse["sire"] == "架空サンデー"
+    assert horse["dam"] == "架空フラワー"
+
+
+def test_parse_horse_profile_defensive_on_missing_fields(caplog):
+    with caplog.at_level(logging.WARNING):
+        horse = parser.parse_horse_profile("<html><body></body></html>", horse_id="X001")
+
+    assert horse["horse_id"] == "X001"
+    assert horse["horse_name"] is None
+    assert horse["sire"] is None
+
+
+# --- check_missing_field_rate ----------------------------------------------
+
+
+def test_check_missing_field_rate_below_threshold_is_false():
+    records = [{"finish_position": 1}, {"finish_position": 2}, {"finish_position": None}]
+    assert parser.check_missing_field_rate(records, "finish_position", threshold=0.5) is False
+
+
+def test_check_missing_field_rate_above_threshold_is_true():
+    records = [{"finish_position": None}, {"finish_position": None}, {"finish_position": 1}]
+    assert parser.check_missing_field_rate(records, "finish_position", threshold=0.5) is True
+
+
+def test_check_missing_field_rate_empty_records_is_false():
+    assert parser.check_missing_field_rate([], "finish_position", threshold=0.05) is False

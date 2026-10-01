@@ -1,0 +1,14 @@
+Metadata-Version: 2.4
+Name: keiba-ai
+Version: 0.1.0
+Summary: JRA競馬の期待値ベース買い目推奨AI
+Requires-Python: >=3.11
+Requires-Dist: requests>=2.31
+Requires-Dist: beautifulsoup4>=4.12
+Requires-Dist: lxml>=5.0
+Requires-Dist: pandas>=2.2
+Requires-Dist: scikit-learn>=1.9.1
+Requires-Dist: playwright>=1.63.0
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0; extra == "dev"
+Requires-Dist: requests-mock>=1.12; extra == "dev"

@@ -1,0 +1,57 @@
+<!--
+  合成(架空)フィクスチャ。実サイトのHTMLを複製したものではなく、
+  タグ名・class名・DOM階層のみを模した架空データ (docs/scraping_design.md 6節)。
+  馬名・騎手名・レース名等はすべて架空のテストデータ。
+-->
+<html>
+<head><title>テストレース結果</title></head>
+<body>
+<div class="race_header">
+  <span class="race_name">架空杯(テスト3歳未勝利)</span>
+  <span class="race_grade"></span>
+  <span class="race_data">芝1600m (左) / 天候:晴 / 馬場:良 / 16頭</span>
+  <span class="race_date">2024年5月1日</span>
+</div>
+<table class="race_result_table">
+  <tr class="result_header">
+    <th>着順</th><th>枠番</th><th>馬番</th><th>馬名</th><th>性齢</th><th>斤量</th>
+    <th>騎手</th><th>タイム</th><th>着差</th><th>通過</th><th>上り</th>
+    <th>単勝</th><th>人気</th><th>馬体重</th><th>調教師</th>
+  </tr>
+  <tr class="result_row">
+    <td class="finish_position">1</td>
+    <td class="post_position">1</td>
+    <td class="horse_number">3</td>
+    <td class="horse_name"><a href="/horse/2021999001/">テストホースアルファ</a></td>
+    <td class="sex_age">牡3</td>
+    <td class="weight_carried">55.0</td>
+    <td class="jockey"><a href="/jockey/00901/">架空一郎</a></td>
+    <td class="time">1:35.2</td>
+    <td class="margin"></td>
+    <td class="passing_order">3-3-2-1</td>
+    <td class="final_3f">33.5</td>
+    <td class="win_odds">3.5</td>
+    <td class="popularity">1</td>
+    <td class="body_weight">480(+2)</td>
+    <td class="trainer">(東)架空太郎</td>
+  </tr>
+  <tr class="result_row">
+    <td class="finish_position">2</td>
+    <td class="post_position">2</td>
+    <td class="horse_number">7</td>
+    <td class="horse_name"><a href="/horse/2021999002/">テストホースブラボー</a></td>
+    <td class="sex_age">牝3</td>
+    <td class="weight_carried">54.0</td>
+    <td class="jockey"><a href="/jockey/00902/">架空次郎</a></td>
+    <td class="time">1:35.4</td>
+    <td class="margin">クビ</td>
+    <td class="passing_order">5-5-4-2</td>
+    <td class="final_3f">33.8</td>
+    <td class="win_odds">8.2</td>
+    <td class="popularity">3</td>
+    <td class="body_weight">446(**)</td>
+    <td class="trainer">(西)架空次太郎</td>
+  </tr>
+</table>
+</body>
+</html>
