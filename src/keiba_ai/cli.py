@@ -19,6 +19,7 @@ import re
 import sqlite3
 from collections.abc import Sequence
 from datetime import date, timedelta
+from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
 from keiba_ai import parser, storage
@@ -38,6 +39,9 @@ DEFAULT_USER_AGENT = "keiba-ai-research/0.1 (personal, non-commercial)"
 TARGET_TRACK_CODES: frozenset[str] = frozenset({"05", "06", "08", "09"})
 
 _RACE_ID_PATTERN = re.compile(r"race_id=(\d{12})")
+
+# predict_race の calibration 引数の「省略」を None(=未校正を明示)と区別するための番兵
+_DEFAULT = object()
 
 
 class _Response(Protocol):
@@ -107,34 +111,45 @@ def predict_race(
     manual_win_odds: dict[str, float] | None = None,
     auto_fetch_odds: bool = True,
     odds_fetcher=None,
+    calibration=_DEFAULT,
+    as_of: str | None = None,
+    rate_limiter=None,
 ) -> tuple[dict[str, object], pipeline.RacePrediction]:
     """出馬表(shutuba.html)を取得し、候補A1で次走予想(RacePrediction)を生成する。
 
     storageへの保存は行わない(予想専用、fetch_and_store_race_resultとは異なり
-    結果が未確定なため)。戦り値はparse_shutubaのrace情報とRacePredictionの組。
+    結果が未確定なため)。戻り値はparse_shutubaのrace情報とRacePredictionの組。
+
+    2026-10-02 改修(reports/phase2_design.md v1.1):
+    - 出馬表はキャッシュを読み書きせず毎回取得する(古い出馬表の使用防止、RV-04)。
+      引数cacheは互換性のため残しているが出馬表には使わない。
+    - 出馬表の静的HTML由来の単勝オッズはEVに使わない(RV-01)。
+    - オッズは OddsSnapshot(取得元・時刻・状態付き)で扱い、予想オッズ・取得失敗・
+      未校正の確率ではEVを無効にして理由を notices / EVResult.reasons に残す。
+    - 特徴量は開催日より前のレースのみで構築する(RV-02)。
 
     feature_weights: "general"(既定、汎用重み)または
         model.DISTANCE_CATEGORY_FEATURE_WEIGHTSに登録済みの距離区分名
         (例: "middle")。登録の無い区分を指定した場合はValueError。
-    auto_fetch_odds: True(既定)の場合、odds_fetcher.fetch_win_odds()で
-        Playwright(ヘッドレスChromium)による自動オッズ取得を試みる
-        (netkeibaの出馬表/オッズページは単勝オッズをJavaScript経由で後から描画するため、
-        通常の静的HTML取得では得られない、OPERATIONS.md 5.4.1節参照)。失敗しても
-        例外にはせず結果なしとして続行する。
-    manual_win_odds: 馬名キーの単勝オッズ辞書(例: {"リアライズシリウス": 5.4})。
-        auto_fetch_oddsの結果より優先される(自動取得の修正/補完用)。
-    odds_fetcher: Callable[[str], dict[str, float]] | None。指定しなければ
-        odds_fetcher.fetch_win_odds(race_id, user_agent=...)を使う(テスト用の
-        差し替えフック)。
-
-    **既知の制約**: parse_shutubaのドックストリング参照。枠番・馬番・馬体重は
-    発走前は未確定のことが多く、該当する特徴量は中立値にフォールバックする
-    (予想自体は可能だが精度はやや落ちる)。
+    auto_fetch_odds: True(既定)の場合、odds_fetcher.fetch_odds_snapshot()で
+        Playwrightによる自動オッズ取得を試みる(失敗しても例外にはしない)。
+    manual_win_odds: 馬名キーの単勝オッズ辞書。source=manual の Snapshot として
+        自動取得より優先する(RV-08)。
+    odds_fetcher: Callable[[str], OddsSnapshot] | None。テスト用の差し替えフック。
+    calibration: calibration.CalibrationResult | None。省略時は
+        config/calibration.json から該当モデルの校正結果を読む。None なら未校正扱い
+        (β=1.0、EVゲート不合格)。
+    as_of: YYYY-MM-DD。特徴量に使うレースの上限日(この日付より前のみ使う)。
+        省略時は出馬表の開催日 → DB上の対象レースの日付の順に決める。
+    rate_limiter: fetcher.RateLimiter。オッズ描画にもPoliteFetcherと同じ間隔制御を適用する。
     """
     from keiba_ai import pipeline
     from keiba_ai.backtest import build_feature_history
-    from keiba_ai.betting import scores_to_win_probabilities
+    from keiba_ai.betting import scores_to_win_probabilities, show_probability
+    from keiba_ai.calibration import load_calibration, model_key_for
+    from keiba_ai.ev import compute_ev, market_implied_win_probabilities
     from keiba_ai.model import DISTANCE_CATEGORY_FEATURE_WEIGHTS, HorseRaceAdvisor
+    from keiba_ai.odds import BET_TYPE_PLACE, BET_TYPE_WIN, OddsStatus, manual_snapshot, unavailable_snapshot
 
     if feature_weights == "general":
         advisor = HorseRaceAdvisor()
@@ -146,13 +161,11 @@ def predict_race(
             f"(expected 'general' or one of {sorted(DISTANCE_CATEGORY_FEATURE_WEIGHTS)})"
         )
 
+    notices: list[str] = []
+
+    # 出馬表は毎回取得する(キャッシュの読み書きはしない、RV-04)
     url = NETKEIBA_SHUTUBA_URL.format(race_id=race_id)
-    cached_html = cache.get(url)
-    if cached_html is None:
-        html = fetcher.get(url).text
-        cache.put_provisional(url, html)
-    else:
-        html = cached_html
+    html = fetcher.get(url).text
 
     result = parser.parse_shutuba(html, race_id=race_id)
     race = result["race"]
@@ -161,20 +174,124 @@ def predict_race(
     if race.get("track_code") is None:
         race["track_code"] = race_id[4:6]
 
-    feature_history = build_feature_history(conn)
+    # --- 予想時点(特徴量に使うレースの上限日)の決定 (RV-02, 7-2) ---
+    db_race = storage.get_race(conn, race_id)
+    if as_of is not None:
+        date.fromisoformat(as_of)  # YYYY-MM-DD 以外は ValueError
+        race_day = race.get("date") or (db_race.get("date") if db_race else None)
+        if race_day is not None and as_of > race_day:
+            notices.append(f"--as-of {as_of} が開催日 {race_day} より後です(未来のデータが混入します)。")
+            logger.warning("race_id=%s: --as-of %s が開催日 %s より後です。", race_id, as_of, race_day)
+    before_date = as_of or race.get("date") or (db_race.get("date") if db_race else None)
+    if before_date is None:
+        notices.append(
+            "開催日を確認できないため、DB内の全レースを特徴量に使用しました"
+            "(対象レース以降の結果が混入している可能性があります)。"
+        )
+        logger.warning("race_id=%s: 開催日を確認できません。特徴量のリーク防止が効いていません。", race_id)
+    if race.get("date") is None:
+        notices.append("開催日: 確認できない(当日バイアス特徴量は中立値)")
+
+    # --- 校正(β)とEVゲート ---
+    model_key = model_key_for("a1", feature_weights)
+    if calibration is _DEFAULT:
+        calibration = load_calibration(model_key)
+    beta = calibration.beta if calibration is not None else 1.0
+    gate_passed = bool(calibration is not None and calibration.gate_passed)
+    place_gate_passed = bool(calibration is not None and calibration.place_gate_passed)
+    if calibration is None:
+        notices.append(f"確率の校正結果({model_key})がありません。`calibrate` 未実施のため EV は無効です。")
+    elif not gate_passed:
+        notices.append(
+            f"確率の校正ゲート不合格({model_key}, β={beta:.2f}, 推定日 {calibration.fitted_at})のため、"
+            "EVの数値は表示しません(--show-uncalibrated-ev で参考表示)。"
+        )
+
+    # --- オッズ取得(OddsSnapshot、優先順: 手動 → 自動) ---
+    snapshots = []
+    if manual_win_odds:
+        snapshots.append(manual_snapshot(race_id, manual_win_odds))
+    if auto_fetch_odds:
+        if odds_fetcher is not None:
+            fetch_fn = odds_fetcher
+        else:
+            from keiba_ai.odds_fetcher import fetch_odds_snapshot
+
+            def fetch_fn(rid: str):
+                return fetch_odds_snapshot(rid, user_agent=DEFAULT_USER_AGENT, rate_limiter=rate_limiter)
+
+        try:
+            snapshots.append(fetch_fn(race_id))
+        except Exception as exc:  # noqa: BLE001 - 理由を残して続行する
+            logger.warning("race_id=%s: 自動オッズ取得中に予期しないエラーが発生しました。", race_id, exc_info=True)
+            snapshots.append(unavailable_snapshot(race_id, f"unexpected_error:{type(exc).__name__}"))
+    elif not manual_win_odds:
+        snapshots.append(unavailable_snapshot(race_id, "auto_fetch_disabled", source="none"))
+
+    for snapshot in snapshots:
+        notices.append(
+            f"オッズ: {snapshot.status_label} / 取得元: {snapshot.source_label} / 取得時刻: {snapshot.fetched_at}"
+            + (f" / 理由: {snapshot.reason}" if snapshot.reason else "")
+        )
+        if snapshot.status == OddsStatus.UNAVAILABLE:
+            logger.warning("race_id=%s: オッズを確認できません(%s)。EVは計算しません。", race_id, snapshot.reason)
+        elif snapshot.status == OddsStatus.FORECAST_ONLY:
+            logger.warning("race_id=%s: 予想オッズのみ取得(実オッズではない)。EVは計算しません。", race_id)
+        elif snapshot.status == OddsStatus.FINAL:
+            notices.append("事後検証モード: 確定オッズを使用しています(発走前の予想としては無効)。")
+    if manual_win_odds:
+        entry_names = {e.get("horse_name") for e in entries}
+        for horse_name in manual_win_odds:
+            if horse_name not in entry_names:
+                logger.warning("--odds で指定された馬名 %r が出走馬に見つかりませんでした", horse_name)
+
+    # --- 取消・除外馬(オッズ表示で判明したもの)は確率計算から除く ---
+    from keiba_ai.odds import normalize_horse_name
+
+    scratched_names: set[str] = set()
+    for snapshot in snapshots:
+        if snapshot.status != OddsStatus.UNAVAILABLE:
+            scratched_names |= {normalize_horse_name(q.horse_name) for q in snapshot.quotes if q.is_scratched}
+
+    # --- 出馬表との照合率(設計3.4) ---
+    entry_name_set = {normalize_horse_name(e.get("horse_name")) for e in entries if e.get("horse_name")}
+    for snapshot in snapshots:
+        if snapshot.status == OddsStatus.UNAVAILABLE:
+            continue
+        quoted = set(snapshot.quotes_by_name(BET_TYPE_WIN))
+        matched = len(entry_name_set & quoted)
+        log_fn = logger.info if matched == len(entry_name_set) else logger.warning
+        log_fn(
+            "race_id=%s: 単勝オッズ照合(%s) %d/%d頭", race_id, snapshot.source, matched, len(entry_name_set)
+        )
+        if matched < len(entry_name_set) and snapshot.source != "manual":
+            notices.append(
+                f"オッズ照合: {matched}/{len(entry_name_set)}頭のみ一致(未一致の馬のEVは確認できない)"
+            )
+
+    feature_history = build_feature_history(conn, before_date=before_date, exclude_race_ids={race_id})
     head_count = len(entries)
-    today = date.today().isoformat()
 
     scores: dict[str, float] = {}
+    name_by_key: dict[str, str | None] = {}
     for entry in entries:
-        key = entry.get("horse_id") or str(entry.get("horse_number"))
+        key = entry.get("horse_id") or (
+            str(entry["horse_number"]) if entry.get("horse_number") is not None else None
+        )
+        if key is None:
+            logger.warning("race_id=%s: 馬ID・馬番とも不明の行を除外しました(%r)", race_id, entry.get("horse_name"))
+            notices.append(f"{entry.get('horse_name')}: 馬ID・馬番を確認できないため予想から除外")
+            continue
+        if normalize_horse_name(entry.get("horse_name")) in scratched_names:
+            notices.append(f"{entry.get('horse_name')}: 取消・除外(オッズ表示より)のため確率計算から除外")
+            continue
         features = feature_history.get_features(
             key,
             entry.get("jockey_name"),
             race.get("track_code"),
             post_position=entry.get("post_position"),
             surface=race.get("surface"),
-            date=race.get("date") or today,
+            date=race.get("date"),
             head_count=head_count,
             distance_m=race.get("distance_m"),
             direction=race.get("direction"),
@@ -182,49 +299,40 @@ def predict_race(
             weight_carried=entry.get("weight_carried"),
         )
         scores[key] = advisor.score(features)
+        name_by_key[key] = entry.get("horse_name")
 
-    win_probs = scores_to_win_probabilities(scores) if scores else {}
-    win_odds = {
-        (entry.get("horse_id") or str(entry.get("horse_number"))): entry["win_odds"]
-        for entry in entries
-        if entry.get("win_odds") is not None
+    win_probs = scores_to_win_probabilities(scores, beta=beta) if scores else {}
+    prediction = pipeline.build_race_prediction(race_id, win_probs)
+
+    show_probs = {key: show_probability(win_probs, key) for key in win_probs} if len(win_probs) >= 3 else {}
+    win_evs = {
+        key: compute_ev(BET_TYPE_WIN, name_by_key[key] or "", p, snapshots, gate_passed)
+        for key, p in win_probs.items()
     }
-
-    name_to_key = {
-        entry.get("horse_name"): (entry.get("horse_id") or str(entry.get("horse_number")))
-        for entry in entries
+    place_evs = {
+        key: compute_ev(BET_TYPE_PLACE, name_by_key[key] or "", show_probs.get(key), snapshots, place_gate_passed,
+                          market_comparable=place_gate_passed)
+        for key in win_probs
     }
+    auto_or_manual = next((s for s in snapshots if s.status in (OddsStatus.FINAL, OddsStatus.USER_SUPPLIED)), None)
+    market = market_implied_win_probabilities(auto_or_manual, [name_by_key[k] or "" for k in win_probs])
 
-    if auto_fetch_odds:
-        if odds_fetcher is not None:
-            fetch_fn = odds_fetcher
-        else:
-            from keiba_ai.odds_fetcher import fetch_win_odds
+    # 買い目候補の単勝EV(純期待値)は、EVが有効な場合のみ設定する
+    for suggestion in prediction.suggestions:
+        if suggestion.bet_type == "単勝":
+            ev = win_evs.get(suggestion.combination[0])
+            suggestion.expected_value = (
+                ev.value_ratio_low - 1.0 if ev is not None and ev.is_valid and ev.value_ratio_low is not None else None
+            )
 
-            def fetch_fn(rid: str) -> dict[str, float]:
-                return fetch_win_odds(rid, user_agent=DEFAULT_USER_AGENT)
-
-        try:
-            fetched_odds_by_name = fetch_fn(race_id)
-        except Exception:
-            logger.warning("race_id=%s: 自動オッズ取得中に予期しないエラーが発生しました。", race_id, exc_info=True)
-            fetched_odds_by_name = {}
-        for horse_name, odds_value in fetched_odds_by_name.items():
-            key = name_to_key.get(horse_name)
-            if key is not None:
-                win_odds[key] = odds_value
-
-    if manual_win_odds:
-        for horse_name, odds_value in manual_win_odds.items():
-            key = name_to_key.get(horse_name)
-            if key is None:
-                logger.warning("--odds で指定された馬名 %r が出走馬に見つかりませんでした", horse_name)
-                continue
-            win_odds[key] = odds_value
-
-    prediction = pipeline.build_race_prediction(
-        race_id, win_probs, win_odds=win_odds or None
+    prediction.odds_snapshots = snapshots
+    prediction.win_evs = win_evs
+    prediction.place_evs = place_evs
+    prediction.show_probabilities = show_probs
+    prediction.market_probabilities = (
+        {key: market[name_by_key[key] or ""] for key in win_probs} if market is not None else None
     )
+    prediction.notices = notices
     return result, prediction
 
 
@@ -333,8 +441,12 @@ def build_default_fetcher(
     user_agent: str = DEFAULT_USER_AGENT,
     min_interval_seconds: float = 3.0,
     max_requests_per_day: int = 500,
+    rate_limiter=None,
 ):
-    """実運用向けのPoliteFetcherを構築する(実ネットワークアクセスを行う)。"""
+    """実運用向けのPoliteFetcherを構築する(実ネットワークアクセスを行う)。
+
+    rate_limiter を渡すと、オッズ描画(odds_fetcher)と間隔制御を共有できる。
+    """
     import requests
 
     from keiba_ai.fetcher import PoliteFetcher, RateLimiter, RobotsChecker
@@ -342,11 +454,131 @@ def build_default_fetcher(
     session = requests.Session()
     return PoliteFetcher(
         user_agent=user_agent,
-        rate_limiter=RateLimiter(min_interval=min_interval_seconds),
+        rate_limiter=rate_limiter or RateLimiter(min_interval=min_interval_seconds),
         robots_checker=RobotsChecker(session=session),
         session=session,
         max_requests_per_day=max_requests_per_day,
     )
+
+
+LOG_DIR = Path(__file__).resolve().parents[2] / "logs"
+
+
+def _configure_logging() -> None:
+    """標準出力に加え logs/keiba_ai_YYYYMMDD.log にも記録する(取得失敗の事後確認用)。"""
+    handlers: list[logging.Handler] = [logging.StreamHandler()]
+    try:
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+        handlers.append(
+            logging.FileHandler(LOG_DIR / f"keiba_ai_{date.today():%Y%m%d}.log", encoding="utf-8")
+        )
+    except OSError:
+        pass  # ログファイルが作れなくても本処理は続行する
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s", handlers=handlers
+    )
+
+
+def _format_odds(low: float | None, high: float | None) -> str:
+    if low is None:
+        return "確認できない"
+    return f"{low:.1f}" if high is None or high == low else f"{low:.1f}-{high:.1f}"
+
+
+def _format_ev(ev, show_uncalibrated: bool) -> str:
+    if ev is None:
+        return "確認できない"
+    if ev.value_ratio_low is not None and (ev.is_valid or (show_uncalibrated and ev.only_uncalibrated)):
+        value = (
+            f"{ev.value_ratio_low:.2f}"
+            if ev.value_ratio_high == ev.value_ratio_low
+            else f"{ev.value_ratio_low:.2f}〜{ev.value_ratio_high:.2f}"
+        )
+        return value if ev.is_valid else f"{value}(参考値・未校正)"
+    return f"確認できない({ev.reason_text()})"
+
+
+def format_prediction(result: dict, prediction, weights: str, show_uncalibrated_ev: bool = False) -> list[str]:
+    """predictの表示用テキスト。EVが無効な場合は必ず理由を表示する。"""
+    race = result["race"]
+    name_by_key = {
+        (entry.get("horse_id") or str(entry.get("horse_number"))): entry.get("horse_name")
+        for entry in result["entries"]
+    }
+    lines: list[str] = []
+    if not prediction.horse_scores:
+        lines.append("出走馬情報を取得できませんでした(race_idやページ構造をご確認ください)")
+        lines.extend(f"注意: {n}" for n in prediction.notices)
+        return lines
+
+    lines.append(
+        f"レース: {race.get('race_name')} "
+        f"({race.get('surface') or '?'}{race.get('distance_m') or '?'}m, "
+        f"{race.get('head_count') or len(prediction.horse_scores)}頭, 重み: {weights}, "
+        f"開催日: {race.get('date') or '確認できない'}) "
+        + (
+            "[事後検証版]"
+            if any(getattr(s, "status", None) is not None and s.status.value == "final" for s in prediction.odds_snapshots)
+            else "[現時点版]"
+        )
+    )
+    lines.extend(f"注意: {n}" for n in prediction.notices)
+    lines.append("予想順位(EV=推定確率×オッズ、1.00が損益分岐):")
+    for item in prediction.horse_scores:
+        key = item["name"]
+        horse_name = name_by_key.get(key, key)
+        win_ev = prediction.win_evs.get(key)
+        place_ev = prediction.place_evs.get(key)
+        show_p = prediction.show_probabilities.get(key)
+        market_p = (prediction.market_probabilities or {}).get(key)
+        lines.append(
+            f"  {item['mark']:>2} {horse_name}: 勝率{item['win_probability']:.1%}"
+            + (f" 3着内率{show_p:.1%}" if show_p is not None else " 3着内率:確認できない")
+            + (f" 市場勝率{market_p:.1%}" if market_p is not None else "")
+            + f" | 単勝{_format_odds(win_ev.odds_low if win_ev else None, win_ev.odds_high if win_ev else None)}"
+            f" EV {_format_ev(win_ev, show_uncalibrated_ev)}"
+            + f" | 複勝{_format_odds(place_ev.odds_low if place_ev else None, place_ev.odds_high if place_ev else None)}"
+            f" EV {_format_ev(place_ev, show_uncalibrated_ev)}"
+        )
+    lines.append("買い目候補:")
+    for suggestion in prediction.suggestions:
+        combo_names = "-".join(name_by_key.get(h, h) for h in suggestion.combination)
+        if suggestion.bet_type == "単勝":
+            ev_text = " EV " + _format_ev(prediction.win_evs.get(suggestion.combination[0]), show_uncalibrated_ev)
+        else:
+            ev_text = " EV 確認できない(組番オッズは未取得・未対応)"
+        lines.append(
+            f"  {suggestion.mark} {suggestion.bet_type}: {combo_names} 確率{suggestion.probability:.1%}{ev_text}"
+        )
+    return lines
+
+
+def format_calibration(result) -> list[str]:
+    lines = [
+        f"校正対象: {result.model_key}",
+        f"β(温度の逆数): {result.beta:.3f}",
+        f"訓練期間: {result.train_period} ({result.n_train_races}レース) / 検証期間: {result.test_period} ({result.n_test_races}レース)",
+    ]
+    test = result.metrics.get("test") if result.metrics else None
+    base = result.metrics.get("test_beta1") if result.metrics else None
+    if test:
+        lines.append(
+            f"検証 log loss/レース: モデル {test['model_logloss']:.4f} (β=1.0: {base['model_logloss']:.4f}) / "
+            f"市場 {test['market_logloss']:.4f} / 一様 {test['uniform_logloss']:.4f} / 差(モデル−市場) {test['logloss_gap_vs_market']:+.4f}"
+        )
+        for name, band in test["bands"].items():
+            ratio = f"{band['ratio']:.2f}" if band["ratio"] is not None else "-"
+            market_ratio = f"{band['market_ratio']:.2f}" if band["market_ratio"] is not None else "-"
+            lines.append(
+                f"  オッズ帯 {name}: 頭数{band['horses']} 勝利{band['wins']} 予測合計{band['predicted']:.1f} "
+                f"比(予測/実績) {ratio} (市場: {market_ratio})"
+            )
+        if test.get("place_cross_entropy_per_horse") is not None:
+            lines.append(f"  3着内確率の交差エントロピー/頭: {test['place_cross_entropy_per_horse']:.4f}")
+    lines.append(f"単勝EVゲート: {'合格' if result.gate_passed else '不合格'} {result.gate_details}")
+    lines.append(f"複勝EVゲート: {'合格' if result.place_gate_passed else '不合格'}")
+    lines.extend(f"注記: {n}" for n in result.notes)
+    return lines
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -390,6 +622,26 @@ def main(argv: Sequence[str] | None = None) -> int:
             "起動を速くしたい場合に指定する。"
         ),
     )
+    predict_parser.add_argument(
+        "--as-of",
+        default=None,
+        metavar="YYYY-MM-DD",
+        help="特徴量に使うレースの上限日(この日付より前のレースのみ使う)。省略時は出馬表の開催日",
+    )
+    predict_parser.add_argument(
+        "--show-uncalibrated-ev",
+        action="store_true",
+        help="確率の校正ゲートが不合格でも、EVを「参考値(未校正)」として表示する",
+    )
+
+    calibrate_parser = subparsers.add_parser(
+        "calibrate",
+        help="勝率の温度βを推定し、EV表示可否のゲートを判定して config/calibration.json に保存する(DBは読み取りのみ)",
+    )
+    calibrate_parser.add_argument(
+        "--weights", choices=["general", "middle"], default="general", help="a1モデルの重みプロファイル"
+    )
+    calibrate_parser.add_argument("--train-fraction", type=float, default=0.7, help="訓練期間の割合(開催日単位)")
 
     backfill_parser = subparsers.add_parser(
         "backfill", help="日付範囲を指定して対象競馬場のレース結果を一括取得する"
@@ -448,12 +700,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     args = parser_arg.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    _configure_logging()
 
     conn = sqlite3.connect(args.db)
     storage.init_db(conn)
     cache = TwoStageCache(conn)
-    fetcher = build_default_fetcher()
+    from keiba_ai.fetcher import RateLimiter
+
+    shared_rate_limiter = RateLimiter(min_interval=3.0)
+    fetcher = build_default_fetcher(rate_limiter=shared_rate_limiter)
 
     if args.command == "fetch-race":
         result = fetch_and_store_race_result(args.race_id, fetcher, cache, conn)
@@ -477,38 +732,40 @@ def main(argv: Sequence[str] | None = None) -> int:
             feature_weights=args.weights,
             manual_win_odds=manual_win_odds or None,
             auto_fetch_odds=not args.no_auto_odds,
+            as_of=args.as_of,
+            rate_limiter=shared_rate_limiter,
         )
-        race = result["race"]
-        name_by_key = {
-            (entry.get("horse_id") or str(entry.get("horse_number"))): entry.get("horse_name")
-            for entry in result["entries"]
-        }
+        for line in format_prediction(result, prediction, args.weights, args.show_uncalibrated_ev):
+            print(line)
+    elif args.command == "calibrate":
+        from keiba_ai.calibration import (
+            DEFAULT_CALIBRATION_PATH,
+            load_calibration,
+            model_key_for,
+            run_calibration,
+            save_calibrations,
+        )
+        from keiba_ai.model import DISTANCE_CATEGORY_FEATURE_WEIGHTS, HorseRaceAdvisor
+        from keiba_ai.optimize import build_training_rows
 
-        if not prediction.horse_scores:
-            print("出走馬情報を取得できませんでした(race_idやページ構造をご確認ください)")
-        else:
-            print(
-                f"レース: {race.get('race_name')} "
-                f"({race.get('surface') or '?'}{race.get('distance_m') or '?'}m, "
-                f"{race.get('head_count') or len(prediction.horse_scores)}頭, 重み: {args.weights})"
-            )
-            print("予想順位:")
-            for item in prediction.horse_scores:
-                horse_name = name_by_key.get(item["name"], item["name"])
-                print(f"  {item['mark']:>2} {horse_name}: 勝率{item['win_probability']:.1%}")
-
-            print("買い目候補:")
-            for suggestion in prediction.suggestions:
-                combo_names = "-".join(name_by_key.get(h, h) for h in suggestion.combination)
-                ev_text = (
-                    f" EV={suggestion.expected_value:.2f}"
-                    if suggestion.expected_value is not None
-                    else "(オッズ未取得のためEV計算不可)"
-                )
-                print(
-                    f"  {suggestion.mark} {suggestion.bet_type}: {combo_names} "
-                    f"確率{suggestion.probability:.1%}{ev_text}"
-                )
+        advisor = (
+            HorseRaceAdvisor(feature_weights=DISTANCE_CATEGORY_FEATURE_WEIGHTS[args.weights])
+            if args.weights in DISTANCE_CATEGORY_FEATURE_WEIGHTS
+            else HorseRaceAdvisor()
+        )
+        key = model_key_for("a1", args.weights)
+        rows = build_training_rows(conn)
+        calibration_result = run_calibration(rows, advisor.score, key, train_fraction=args.train_fraction)
+        existing = {}
+        for other in ("a1:general", "a1:middle"):
+            loaded = load_calibration(other)
+            if loaded is not None and other != key:
+                existing[other] = loaded
+        existing[key] = calibration_result
+        save_calibrations(existing)
+        for line in format_calibration(calibration_result):
+            print(line)
+        print(f"保存先: {DEFAULT_CALIBRATION_PATH}")
     elif args.command == "backfill":
         track_codes = None if args.all_tracks else TARGET_TRACK_CODES
         results = backfill_date_range(args.from_date, args.to_date, fetcher, cache, conn, track_codes=track_codes)

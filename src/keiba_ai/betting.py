@@ -11,12 +11,17 @@ import math
 from itertools import permutations
 
 
-def scores_to_win_probabilities(scores: dict[str, float]) -> dict[str, float]:
-    """スコアをsoftmaxで単勝確率に変換する(全馬の合計は1になる)。"""
+def scores_to_win_probabilities(scores: dict[str, float], beta: float = 1.0) -> dict[str, float]:
+    """スコアをsoftmaxで単勝確率に変換する(全馬の合計は1になる)。
+
+    beta: 温度の逆数(p ∝ exp(beta × score))。既定1.0は従来どおり。
+    候補A1のスコアは0〜1程度の幅しかないため、beta=1.0では確率がほぼ一様に
+    圧縮される(reports/phase1_analysis.md R4)。calibration.pyで推定したbetaを渡す。
+    """
     if not scores:
         return {}
     max_score = max(scores.values())
-    exp_scores = {horse: math.exp(score - max_score) for horse, score in scores.items()}
+    exp_scores = {horse: math.exp(beta * (score - max_score)) for horse, score in scores.items()}
     total = sum(exp_scores.values())
     return {horse: value / total for horse, value in exp_scores.items()}
 

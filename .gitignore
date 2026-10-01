@@ -3,3 +3,12 @@ __pycache__/
 *.pyc
 data/raw/
 data/cache/
+
+logs/
+backups/
+keiba.db
+keiba.db-*
+*.db
+.pytest_cache/
+keiba-ai-handoff/
+src/*.egg-info/

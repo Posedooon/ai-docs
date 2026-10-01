@@ -414,7 +414,9 @@ def _parse_shutuba_entry_row(row: Tag, race_id: str) -> dict[str, object]:
         "final_3f": None,
         # 発走前は単勝オッズ・人気がJS/APIによる後差し込みのためマスク("**")や
         # プレースホルダ("---.-")表示のことが多く、_to_float/_to_intが自動的に
-        # Noneへフォールバックする
+        # Noneへフォールバックする。
+        # **注意**: この値は取得元・取得時刻・種類(予想/実)が不明のため、predictの
+        # EV計算には使わない(reports/phase2_design.md RV-01)。
         "win_odds": _to_float(_shutuba_cell_text(row, "Popular")),
         "popularity": _to_int(_shutuba_cell_text(row, "Popular_Ninki")),
         "affiliation": affiliation,
@@ -442,6 +444,14 @@ def parse_shutuba(html: str, race_id: str) -> dict[str, object]:
     """
     soup = BeautifulSoup(html, "lxml")
     race = _parse_race_header(soup, race_id)
+
+    # 開催日: 実ページの<title>に「毎日王冠(G2) 出馬表 | 2026年10月4日 東京11R ...」の
+    # 形で含まれる(2026-10-02、実ページのキャッシュで確認)。取れなければNoneのまま
+    # (呼び出し側で「確認できない」として扱う。今日の日付で代用しない)。
+    if race.get("date") is None and soup.title is not None:
+        title_text = soup.title.get_text()
+        if _DATE_PATTERN.search(title_text):
+            race["date"] = _to_iso_date(title_text)
 
     table = soup.find("table", class_="Shutuba_Table") or soup.find("table")
     entries: list[dict[str, object]] = []

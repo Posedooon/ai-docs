@@ -148,7 +148,7 @@ def test_predict_race_returns_prediction_without_saving_to_storage(conn):
     fetcher = _FakeFetcher({url: _SHUTUBA_SAMPLE_HTML})
     cache = TwoStageCache(conn)
 
-    result, prediction = cli.predict_race(race_id, fetcher, cache, conn, auto_fetch_odds=False)
+    result, prediction = cli.predict_race(race_id, fetcher, cache, conn, auto_fetch_odds=False, calibration=None)
 
     assert len(result["entries"]) == 2
     assert len(prediction.horse_scores) == 2
@@ -167,70 +167,165 @@ def test_predict_race_rejects_unknown_feature_weights(conn):
         cli.predict_race(race_id, fetcher, cache, conn, feature_weights="unknown", auto_fetch_odds=False)
 
 
-def test_predict_race_applies_manual_win_odds_by_horse_name():
-    """netkeibaの出馬表/オッズページは単勝オッズを静的HTMLで提供しないため
-    (2026-10-02実ページ検証済み)、手動指定したオッズがEV計算に反映されることを
-    確認する。"""
+def _passed_calibration():
+    """テスト専用: 校正ゲート合格とみなす校正結果(β=1.0)。実データの校正結果ではない。"""
+    from keiba_ai.calibration import CalibrationResult
+
+    return CalibrationResult(
+        model_key="a1:general", beta=1.0, gate_passed=True, place_gate_passed=False,
+        train_period=None, test_period=None, n_train_races=0, n_test_races=0, fitted_at="test",
+    )
+
+
+def _predict_with(odds_fetcher=None, manual=None, calibration=None):
     race_id = "202605040211"
     url = cli.NETKEIBA_SHUTUBA_URL.format(race_id=race_id)
     fetcher = _FakeFetcher({url: _SHUTUBA_SAMPLE_HTML})
     cache = TwoStageCache(sqlite3.connect(":memory:"))
     conn = sqlite3.connect(":memory:")
     storage.init_db(conn)
-
-    _, prediction = cli.predict_race(
-        race_id,
-        fetcher,
-        cache,
-        conn,
-        manual_win_odds={"馬A": 3.5, "馬B": 10.0},
-        auto_fetch_odds=False,
+    return cli.predict_race(
+        race_id, fetcher, cache, conn,
+        manual_win_odds=manual,
+        auto_fetch_odds=odds_fetcher is not None,
+        odds_fetcher=odds_fetcher,
+        calibration=calibration,
     )
+
+
+def _final_snapshot(odds_by_name):
+    """テスト専用の架空オッズ(確定扱い)。本番ロジックでは使わない。"""
+    from keiba_ai.odds import OddsQuote, OddsSnapshot, OddsStatus
+
+    return OddsSnapshot(
+        race_id="202605040211", status=OddsStatus.FINAL, source="netkeiba", source_url="test",
+        fetched_at="2026-10-04T15:40:00+09:00", raw_status="result",
+        quotes=tuple(OddsQuote("win", n, None, o, o) for n, o in odds_by_name.items()),
+    )
+
+
+def test_predict_race_applies_manual_win_odds_by_horse_name():
+    """手動指定したオッズ(source=manual)が、校正ゲート合格時にEV計算へ反映されることを確認する。
+    (2026-10-02改修: EVはゲート合格時のみ有効になったため calibration を明示する)"""
+    _, prediction = _predict_with(manual={"馬A": 3.5, "馬B": 10.0}, calibration=_passed_calibration())
 
     win_suggestion = next(s for s in prediction.suggestions if s.bet_type == "単勝")
     assert win_suggestion.expected_value is not None
+    assert all(ev.odds_source == "manual" for ev in prediction.win_evs.values())
 
 
 def test_predict_race_auto_fetch_odds_uses_injected_fetcher():
-    """auto_fetch_odds=True(既定)でも、odds_fetcherを差し替えればPlaywrightを
-    起動せずにEV計算に自動オッズが反映されることを確認する(DIテスト)。"""
-    race_id = "202605040211"
-    url = cli.NETKEIBA_SHUTUBA_URL.format(race_id=race_id)
-    fetcher = _FakeFetcher({url: _SHUTUBA_SAMPLE_HTML})
-    cache = TwoStageCache(sqlite3.connect(":memory:"))
-    conn = sqlite3.connect(":memory:")
-    storage.init_db(conn)
-
-    def fake_odds_fetcher(_race_id: str) -> dict[str, float]:
-        return {"馬A": 3.5, "馬B": 10.0}
-
-    _, prediction = cli.predict_race(
-        race_id, fetcher, cache, conn, odds_fetcher=fake_odds_fetcher
+    """odds_fetcherを差し替えればPlaywrightを起動せずに自動オッズ(OddsSnapshot)が
+    EV計算に反映されることを確認する(DIテスト)。"""
+    _, prediction = _predict_with(
+        odds_fetcher=lambda _rid: _final_snapshot({"馬A": 3.5, "馬B": 10.0}),
+        calibration=_passed_calibration(),
     )
 
     win_suggestion = next(s for s in prediction.suggestions if s.bet_type == "単勝")
     assert win_suggestion.expected_value is not None
+    assert any("事後検証モード" in n for n in prediction.notices)
 
 
 def test_predict_race_auto_fetch_odds_failure_does_not_crash():
-    """自動オッズ取得が例外を投げても予想自体は成功し(EVは計算されないまま)、
-    クラッシュしないことを確認する。"""
+    """自動オッズ取得が例外を投げても予想自体は成功し、EVは理由付きで無効になる。"""
+
+    def failing_odds_fetcher(_race_id: str):
+        raise RuntimeError("boom")
+
+    _, prediction = _predict_with(odds_fetcher=failing_odds_fetcher, calibration=_passed_calibration())
+
+    win_suggestion = next(s for s in prediction.suggestions if s.bet_type == "単勝")
+    assert win_suggestion.expected_value is None
+    assert all("odds_unavailable" in ev.reasons for ev in prediction.win_evs.values())
+    assert any("unexpected_error" in n for n in prediction.notices)
+
+
+def test_predict_race_forecast_odds_never_produce_ev():
+    """予想オッズ(status=yoso)はゲート合格でもEVに使わない(推定値での代用禁止)。"""
+    from keiba_ai.odds import OddsQuote, OddsSnapshot, OddsStatus
+
+    forecast = OddsSnapshot(
+        race_id="202605040211", status=OddsStatus.FORECAST_ONLY, source="netkeiba", source_url="test",
+        fetched_at="2026-10-02T01:47:00+09:00", raw_status="yoso",
+        quotes=(OddsQuote("win", "馬A", None, 3.5, 3.5), OddsQuote("win", "馬B", None, 10.0, 10.0)),
+        reason="forecast_only",
+    )
+    _, prediction = _predict_with(odds_fetcher=lambda _rid: forecast, calibration=_passed_calibration())
+
+    for ev in prediction.win_evs.values():
+        assert ev.value_ratio_low is None
+        assert "forecast_only" in ev.reasons
+    assert prediction.market_probabilities is None
+    win_suggestion = next(s for s in prediction.suggestions if s.bet_type == "単勝")
+    assert win_suggestion.expected_value is None
+
+
+def test_predict_race_hides_ev_when_calibration_gate_not_passed():
+    """校正ゲート不合格/未実施ならEVは既定で表示されない(数値の代わりに理由を表示)。"""
+    result, prediction = _predict_with(
+        odds_fetcher=lambda _rid: _final_snapshot({"馬A": 3.5, "馬B": 10.0}), calibration=None
+    )
+
+    for ev in prediction.win_evs.values():
+        assert "prob_uncalibrated" in ev.reasons
+        assert ev.value_ratio_low is not None  # 値は計算済みだが表示しない
+    text = "\n".join(cli.format_prediction(result, prediction, "general"))
+    assert "確率が未校正" in text
+    shown = "\n".join(cli.format_prediction(result, prediction, "general", show_uncalibrated_ev=True))
+    assert "参考値・未校正" in shown
+
+
+def test_predict_race_does_not_use_shutuba_cache():
+    """出馬表はキャッシュに古い内容があっても毎回取得し、キャッシュに書き込まない。"""
     race_id = "202605040211"
     url = cli.NETKEIBA_SHUTUBA_URL.format(race_id=race_id)
     fetcher = _FakeFetcher({url: _SHUTUBA_SAMPLE_HTML})
-    cache = TwoStageCache(sqlite3.connect(":memory:"))
+    cache_conn = sqlite3.connect(":memory:")
+    cache = TwoStageCache(cache_conn)
+    cache.put_provisional(url, "<html>古い出馬表</html>")
     conn = sqlite3.connect(":memory:")
     storage.init_db(conn)
 
-    def failing_odds_fetcher(_race_id: str) -> dict[str, float]:
-        raise RuntimeError("boom")
+    result, _ = cli.predict_race(race_id, fetcher, cache, conn, auto_fetch_odds=False, calibration=None)
+
+    assert fetcher.call_count == 1
+    assert len(result["entries"]) == 2
+    assert cache.get(url) == "<html>古い出馬表</html>"
+
+
+def test_predict_race_ignores_shutuba_static_odds_for_ev():
+    """出馬表の静的HTMLに数値オッズがあっても、取得元・時刻が不明なのでEVに使わない(RV-01)。"""
+    race_id = "202605040211"
+    url = cli.NETKEIBA_SHUTUBA_URL.format(race_id=race_id)
+    html = _SHUTUBA_SAMPLE_HTML.replace('<td class="Txt_R Popular">---.-</td>', '<td class="Txt_R Popular">2.5</td>')
+    fetcher = _FakeFetcher({url: html})
+    conn = sqlite3.connect(":memory:")
+    storage.init_db(conn)
 
     _, prediction = cli.predict_race(
-        race_id, fetcher, cache, conn, odds_fetcher=failing_odds_fetcher
+        race_id, fetcher, TwoStageCache(sqlite3.connect(":memory:")), conn,
+        auto_fetch_odds=False, calibration=_passed_calibration(),
     )
 
     win_suggestion = next(s for s in prediction.suggestions if s.bet_type == "単勝")
     assert win_suggestion.expected_value is None
+    assert all("odds_unavailable" in ev.reasons for ev in prediction.win_evs.values())
+
+
+def test_predict_race_excludes_scratched_horse_from_probabilities():
+    from keiba_ai.odds import OddsQuote, OddsSnapshot, OddsStatus
+
+    snapshot = OddsSnapshot(
+        race_id="202605040211", status=OddsStatus.FINAL, source="netkeiba", source_url="test",
+        fetched_at="2026-10-04T15:40:00+09:00", raw_status="result",
+        quotes=(OddsQuote("win", "馬A", None, 3.5, 3.5), OddsQuote("win", "馬B", None, None, None, is_scratched=True)),
+    )
+    _, prediction = _predict_with(odds_fetcher=lambda _rid: snapshot, calibration=_passed_calibration())
+
+    assert len(prediction.horse_scores) == 1
+    assert abs(prediction.horse_scores[0]["win_probability"] - 1.0) < 1e-9
+    assert any("取消・除外" in n for n in prediction.notices)
 
 
 def test_backfill_date_range_populates_date_from_target_date(conn):
@@ -387,3 +482,70 @@ def test_backfill_date_range_continues_when_day_discovery_fails(conn):
 
     assert results == []  # 例外を伝播させずに空リストで継続終了する
 
+
+
+# --- コードレビュー(2026-10-02)の指摘に対する追加テスト ---------------------
+
+
+def test_predict_race_unknown_status_produces_no_ev(caplog):
+    from keiba_ai.odds import build_snapshot
+    from pathlib import Path
+
+    html = (Path(__file__).parent / "fixtures" / "odds" / "odds_final_rendered.html").read_text(encoding="utf-8")
+    snap = build_snapshot("202605040211", html, "middle", "u", "t")  # 未確認のstatus
+    caplog.set_level("WARNING")
+    result, prediction = _predict_with(odds_fetcher=lambda _rid: snap, calibration=_passed_calibration())
+    assert all(ev.value_ratio_low is None and "odds_unavailable" in ev.reasons for ev in prediction.win_evs.values())
+    assert "unknown_status:middle" in caplog.text
+
+
+def test_predict_race_forecast_reason_in_output_and_log(caplog):
+    from keiba_ai.odds import OddsQuote, OddsSnapshot, OddsStatus
+
+    forecast = OddsSnapshot(
+        race_id="202605040211", status=OddsStatus.FORECAST_ONLY, source="netkeiba", source_url="test",
+        fetched_at="2026-10-02T01:47:00+09:00", raw_status="yoso",
+        quotes=(OddsQuote("win", "馬A", None, 3.5, 3.5), OddsQuote("win", "馬B", None, 10.0, 10.0)),
+        reason="forecast_only",
+    )
+    caplog.set_level("WARNING")
+    result, prediction = _predict_with(odds_fetcher=lambda _rid: forecast, calibration=_passed_calibration())
+    text = "\n".join(cli.format_prediction(result, prediction, "general", show_uncalibrated_ev=True))
+    assert "予想オッズのみで実オッズを確認できない" in text
+    assert "予想オッズ" in caplog.text
+    assert "単勝3.5" not in text  # 予想オッズを実オッズのように表示しない
+
+
+def test_predict_race_partial_odds_missing(caplog):
+    caplog.set_level("WARNING")
+    result, prediction = _predict_with(
+        odds_fetcher=lambda _rid: _final_snapshot({"馬A": 3.5}), calibration=_passed_calibration()
+    )
+    evs = {ev.horse_name: ev for ev in prediction.win_evs.values()}
+    assert evs["馬A"].is_valid
+    assert "unmatched" in evs["馬B"].reasons
+    assert prediction.market_probabilities is None
+    assert "1/2" in caplog.text
+    assert any("1/2頭のみ一致" in n for n in prediction.notices)
+
+
+def test_predict_race_scratched_name_matching_is_normalized():
+    from keiba_ai.odds import OddsQuote, OddsSnapshot, OddsStatus
+
+    snapshot = OddsSnapshot(
+        race_id="202605040211", status=OddsStatus.FINAL, source="netkeiba", source_url="test",
+        fetched_at="t", raw_status="result",
+        quotes=(OddsQuote("win", "馬A", None, 3.5, 3.5), OddsQuote("win", " 馬B ", None, None, None, is_scratched=True)),
+    )
+    _, prediction = _predict_with(odds_fetcher=lambda _rid: snapshot, calibration=_passed_calibration())
+    assert len(prediction.horse_scores) == 1
+
+
+def test_predict_race_rejects_bad_as_of():
+    race_id = "202605040211"
+    url = cli.NETKEIBA_SHUTUBA_URL.format(race_id=race_id)
+    conn = sqlite3.connect(":memory:")
+    storage.init_db(conn)
+    with pytest.raises(ValueError):
+        cli.predict_race(race_id, _FakeFetcher({url: _SHUTUBA_SAMPLE_HTML}), TwoStageCache(sqlite3.connect(":memory:")),
+                         conn, auto_fetch_odds=False, calibration=None, as_of="2026/10/04")

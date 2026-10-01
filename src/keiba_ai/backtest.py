@@ -108,16 +108,32 @@ def _fetch_races_ordered(conn: sqlite3.Connection) -> list[str]:
     return [row["race_id"] for row in (*with_date, *without_date)]
 
 
-def build_feature_history(conn: sqlite3.Connection) -> FeatureHistory:
+def build_feature_history(
+    conn: sqlite3.Connection,
+    before_date: str | None = None,
+    exclude_race_ids: frozenset[str] | set[str] = frozenset(),
+) -> FeatureHistory:
     """storage内の確定済み全レースを時系列順に処理し、現時点までの
     FeatureHistoryを構築する(cli.pyのpredictコマンド等、未来のレースを
     予想する前に「現在までの蓄積」が必要な場面向け)。
 
     run_walk_forward_backtestのa1分岐と同じ更新ロジック(features.FeatureHistory.
     update())を使う。スコアリングは行わない(呼び出し側がget_features()を使う)。
+
+    before_date(YYYY-MM-DD): 指定すると、その日付以降(当日を含む)のレースと
+    日付不明のレースを除外する(予想対象レース以降の結果が特徴量に混ざる
+    リークの防止、reports/phase2_design.md RV-02)。
+    exclude_race_ids: 予想対象レース自身など、明示的に除外するrace_id。
     """
     feature_history = FeatureHistory()
     for race_id in _fetch_races_ordered(conn):
+        if race_id in exclude_race_ids:
+            continue
+        if before_date is not None:
+            race_row = storage.get_race(conn, race_id)
+            race_day = race_row.get("date") if race_row else None
+            if race_day is None or race_day >= before_date:
+                continue
         entries = storage.get_entries_for_race(conn, race_id)
         if len(entries) < 2:
             continue

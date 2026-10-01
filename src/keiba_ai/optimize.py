@@ -52,6 +52,7 @@ class TrainingRow:
     features: dict[str, float]
     label: int
     win_odds: float | None
+    finish_position: int | None = None  # calibration.py の3着内確率の評価用
 
 
 def _fetch_races_ordered(conn: sqlite3.Connection) -> list[str]:
@@ -132,6 +133,7 @@ def build_training_rows(
                         features=features_by_key[key],
                         label=1 if finish_position == 1 else 0,
                         win_odds=entry.get("win_odds"),
+                        finish_position=finish_position,
                     )
                 )
 

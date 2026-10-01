@@ -1,0 +1,1 @@
+2026-10-02 02:09:26,172 WARNING keiba_ai.odds_fetcher race_id=202605040211: オッズ取得 status=forecast(api='yoso') reason=forecast_only 単勝17行(有効16) 取得時刻=2026-10-02T02:09:26+09:00 所要2.1s url=https://race.netkeiba.com/odds/index.html?race_id=202605040211&type=b1
