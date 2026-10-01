@@ -536,3 +536,27 @@ def test_backfill_date_range_continues_when_day_discovery_fails(conn):
     results = cli.backfill_date_range("2026-09-27", "2026-09-27", _FailingFetcher(), cache, conn)
 
     assert results == []  # 例外を伝播させずに空リストで継続終了する
+
+
+def test_predict_race_rules_for_other_weights_are_not_used():
+    from keiba_ai.recommend import BettingRules
+
+    rules = BettingRules(skip_cutoff=0.0, grade_cutoffs=[0.9, 0.8, 0.7, 0.6], beta=1.0, weights="general")
+    race_id = "202605040211"
+    url = cli.NETKEIBA_SHUTUBA_URL.format(race_id=race_id)
+    conn = sqlite3.connect(":memory:")
+    storage.init_db(conn)
+    _, prediction = cli.predict_race(
+        race_id, _FakeFetcher({url: _shutuba_html(6)}), TwoStageCache(sqlite3.connect(":memory:")), conn,
+        feature_weights="middle", auto_fetch_odds=False, calibration=None, rules=rules,
+    )
+    assert prediction.skip_decision.grade is None
+    assert any("重み「general」用" in n for n in prediction.notices)
+
+
+def test_hole_and_danger_are_not_shown_until_verified():
+    odds = {"馬A": 2.0, "馬B": 3.0, "馬C": 8.0, "馬D": 20.0, "馬E": 40.0, "馬F": 90.0}
+    result, prediction = _predict_with(odds_fetcher=lambda _r: _final_snapshot(odds), html=_shutuba_html(6), rules=_rules())
+    text = "\n".join(cli.format_prediction(result, prediction, "general"))
+    assert "最も狙いたい穴馬: 確認できない" in text
+    assert "最も注意したい人気馬: 確認できない" in text

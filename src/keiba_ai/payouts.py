@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import html
 import logging
 import re
 import sqlite3
@@ -106,12 +107,12 @@ def replace_payouts_for_race(conn: sqlite3.Connection, race_id: str, rows: list[
 _DATA02_PATTERN = re.compile(r'class="RaceData02"[^>]*>(.*?)</div>', re.S)
 
 
-def extract_conditions(html: str) -> str | None:
+def extract_conditions(page: str) -> str | None:
     """RaceData02 の文字列(年齢・クラス条件)を正規表現で軽量に取り出す。"""
-    match = _DATA02_PATTERN.search(html)
+    match = _DATA02_PATTERN.search(page)
     if not match:
         return None
-    text = re.sub(r"<[^>]+>", " ", match.group(1))
+    text = html.unescape(re.sub(r"<[^>]+>", " ", match.group(1)))  # &nbsp; 等を文字に戻す
     text = re.sub(r"\s+", " ", text).strip()
     return text or None
 
@@ -132,11 +133,14 @@ def build_payouts_from_cache(conn: sqlite3.Connection, url_template: str) -> dic
         if conditions:
             with conn:
                 cur = conn.execute(
-                    "UPDATE races SET conditions = ? WHERE race_id = ? AND conditions IS NULL", (conditions, race_id)
+                    "UPDATE races SET conditions = ? WHERE race_id = ? AND (conditions IS NULL OR conditions != ?)",
+                    (conditions, race_id, conditions),
                 )
             stats["conditions_filled"] += cur.rowcount
         rows = parse_payouts(row[0], race_id)
         if not rows:
+            # 払戻表が無い/パースできない場合も古い行を残さない(レビュー指摘7)
+            replace_payouts_for_race(conn, race_id, [])
             stats["no_table"] += 1
             continue
         replace_payouts_for_race(conn, race_id, rows)

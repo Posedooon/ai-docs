@@ -204,9 +204,14 @@ def predict_race(
     model_key = model_key_for("a1", feature_weights)
     if rules is _DEFAULT:
         rules = load_rules()
+    if rules is not None and rules.weights != feature_weights:
+        notices.append(
+            f"見送り・信頼度の基準は重み「{rules.weights}」用のため、重み「{feature_weights}」では使えません(確認できない)。"
+        )
+        rules = None
     if calibration is _DEFAULT:
         calibration = load_calibration(model_key)
-    if rules is not None and rules.beta is not None and feature_weights == "general":
+    if rules is not None and rules.beta is not None:
         beta = rules.beta
     elif calibration is not None:
         beta = calibration.beta
@@ -545,9 +550,9 @@ def format_prediction(result: dict, prediction, weights: str) -> list[str]:
         if i < len(by_place):
             lines.append(f"  {label}: {names.get(by_place[i])}")
     lines.append("  △ 相手: " + "、".join(names.get(k) for k in by_place[3:5]))
-    hole, danger = _hole_and_danger(prediction, by_place)
-    lines.append("  ☆ 穴: " + (("、".join(names.get(k) for k in hole) + "(参考: モデルの偏りの可能性あり)") if hole else
-                                (UNKNOWN + "(実オッズ未取得)" if not has_pop else "該当なし")))
+    # 穴馬・危険な人気馬は「人気とのズレ」の有効性を検証してから表示する(設計R1、レビュー指摘5)
+    unverified = UNKNOWN + "(人気とのズレによる抽出の有効性が未検証)"
+    lines.append("  ☆ 穴: " + unverified)
     lines.append("  消し候補: " + UNKNOWN + "(複数の独立したマイナス要因を判定する材料が未実装)")
 
     plan = prediction.plan_a
@@ -590,27 +595,12 @@ def format_prediction(result: dict, prediction, weights: str) -> list[str]:
     lines.append("最終結論")
     lines.append(f"  本命: {names.get(by_place[0])}")
     lines.append(f"  最も的中率を重視する1点: {_bet_text(plan.best_bet, names) if plan else UNKNOWN}")
-    lines.append(f"  最も狙いたい穴馬: {names.get(hole[0]) + '(参考)' if hole else UNKNOWN}")
-    lines.append(f"  最も注意したい人気馬: {names.get(danger[0]) + '(参考)' if danger else UNKNOWN}")
+    lines.append(f"  最も狙いたい穴馬: {unverified}")
+    lines.append(f"  最も注意したい人気馬: {unverified}")
     grade = decision.grade if decision is not None and decision.grade else UNKNOWN
     lines.append(f"  レース信頼度: {grade}(S=比較的予想しやすい 〜 D=不確定要素が多い)")
     lines.append(f"  見送り判断: {decision.verdict if decision else UNKNOWN}")
     return lines
-
-
-def _hole_and_danger(prediction, by_place: list[str]) -> tuple[list[str], list[str]]:
-    """穴候補(6番人気以下で3着内率5位以内)と危険な人気馬(1〜3番人気で3着内率6位以下)。
-
-    実オッズ(確定/手動)がある場合のみ。モデルは穴馬を過大評価する傾向があるため参考扱い
-    (reports/phase3b_design.md R1)。
-    """
-    pop = prediction.popularity
-    if not pop:
-        return [], []
-    place_rank = {k: i + 1 for i, k in enumerate(by_place)}
-    hole = [k for k in by_place if pop.get(k, 0) >= 6 and place_rank[k] <= 5][:3]
-    danger = sorted((k for k in by_place if pop.get(k, 99) <= 3 and place_rank[k] >= 6), key=lambda k: pop[k])
-    return hole, danger
 
 
 def format_calibration(result) -> list[str]:
@@ -811,7 +801,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         from keiba_ai.model import HorseRaceAdvisor
         from keiba_ai.recommend import save_rules
 
-        report = run_bet_backtest(conn, HorseRaceAdvisor().score)
+        report = run_bet_backtest(conn, HorseRaceAdvisor().score, weights="general")
         save_rules(report.rules)
         print(f"β={report.beta:.3f} 訓練{report.train_period} 検証{report.test_period}")
         print(json.dumps(report.results["test"], ensure_ascii=False, indent=1))

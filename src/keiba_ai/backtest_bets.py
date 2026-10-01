@@ -58,20 +58,23 @@ class PlanStats:
     points: int = 0
     payout: float = 0.0  # 100円単位の払戻合計(1点=1単位)
     predicted_hit_sum: float = 0.0
+    predicted_count: int = 0
 
     def add(self, hit: bool, points: int, payout_units: float, predicted: float | None = None) -> None:
+        """races は「件数」(券種別集計では1点ずつ数えるため点数と同じ意味になる)。"""
         self.races += 1
         self.hits += int(hit)
         self.points += points
         self.payout += payout_units
         if predicted is not None:
             self.predicted_hit_sum += predicted
+            self.predicted_count += 1
 
     def as_dict(self) -> dict:
         return {
             "races": self.races,
             "hit_rate": self.hits / self.races if self.races else None,
-            "mean_predicted_hit": self.predicted_hit_sum / self.races if self.races else None,
+            "mean_predicted_hit": self.predicted_hit_sum / self.predicted_count if self.predicted_count else None,
             "avg_points": self.points / self.races if self.races else None,
             "roi": self.payout / self.points if self.points else None,
         }
@@ -171,6 +174,9 @@ def _evaluate(cases: list[RaceCase], beta: float, rules: BettingRules | None) ->
     by_grade: dict[str, PlanStats] = {g: PlanStats() for g in GRADES}
     by_bet_type: dict[str, PlanStats] = {}
     verdicts = {"買い": 0, "少額": 0, "見送り": 0}
+    skip_reasons: dict[str, int] = {}
+    # 同じ母集団・同じ点数での比較用(レビュー指摘3): A の最有力1点 / 買いレースのみのベースライン
+    best_one, best_one_bet, fav_place_bet = PlanStats(), PlanStats(), PlanStats()
 
     for case in cases:
         probs = scores_to_win_probabilities(dict(zip(case.keys, case.scores)), beta=beta)
@@ -191,8 +197,17 @@ def _evaluate(cases: list[RaceCase], beta: float, rules: BettingRules | None) ->
             missing_id_rows=0, no_history_share=case.no_history_share, rules=rules,
         )
         verdicts[decision.verdict] += 1
+        for reason in decision.reasons:
+            category = reason.split("(")[0].split(":")[0]
+            skip_reasons[category] = skip_reasons.get(category, 0) + 1
         target = a_skipped if decision.verdict == "見送り" else a_bet
         target.add(hit, plan.points, sum(payouts), plan.hit_probability)
+        best = plan.best_bet
+        best_units = bet_payout_units(best, case)
+        best_one.add(best_units > 0, 1, best_units, best.model_probability)
+        is_bet = decision.verdict != "見送り"
+        if is_bet:
+            best_one_bet.add(best_units > 0, 1, best_units, best.model_probability)
         # 信頼度の単調性確認用: 見送りに関係なく自信スコアだけで分類する
         if rules is not None and decision.confidence_score is not None:
             by_grade[grade_for(decision.confidence_score, rules)].add(
@@ -205,6 +220,8 @@ def _evaluate(cases: list[RaceCase], beta: float, rules: BettingRules | None) ->
             pb = Bet("複勝", (fav[0],), 0.0)
             pu = bet_payout_units(pb, case)
             fav_place.add(pu > 0, 1, pu)
+            if is_bet:
+                fav_place_bet.add(pu > 0, 1, pu)
             wb = Bet("ワイド", (fav[0], fav[1]), 0.0)
             wu = bet_payout_units(wb, case)
             fav_wide.add(wu > 0, 1, wu)
@@ -214,6 +231,10 @@ def _evaluate(cases: list[RaceCase], beta: float, rules: BettingRules | None) ->
         "A_bet(買い+少額)": a_bet.as_dict(),
         "A_skipped(見送り)": a_skipped.as_dict(),
         "verdicts": verdicts,
+        "skip_reasons(延べ)": skip_reasons,
+        "A_最有力1点(全レース)": best_one.as_dict(),
+        "A_最有力1点(買い+少額)": best_one_bet.as_dict(),
+        "baseline_1番人気複勝(買い+少額のレースのみ)": fav_place_bet.as_dict(),
         "A_by_rule": {k: v.as_dict() for k, v in by_rule.items()},
         "A_by_grade": {k: v.as_dict() for k, v in by_grade.items()},
         "A_by_bet_type": {k: v.as_dict() for k, v in by_bet_type.items()},
@@ -222,9 +243,17 @@ def _evaluate(cases: list[RaceCase], beta: float, rules: BettingRules | None) ->
     }
 
 
-def run_bet_backtest(conn: sqlite3.Connection, score_fn, train_fraction: float = 0.7) -> BetBacktestReport:
+WARMUP_DAYS = 90  # DB開始直後は過去走のない馬ばかりで確率が平坦になるため、分位点の算出から除く
+
+
+def run_bet_backtest(
+    conn: sqlite3.Connection, score_fn, train_fraction: float = 0.7, weights: str = "general"
+) -> BetBacktestReport:
+    from datetime import date, timedelta
+
     cases = load_race_cases(conn, score_fn)
     train, test = _split(cases, train_fraction)
+    warmup_end = (date.fromisoformat(cases[0].date) + timedelta(days=WARMUP_DAYS)).isoformat()
     logger.info("買い目バックテスト: 訓練%dレース / 検証%dレース", len(train), len(test))
 
     # β は訓練期間のみで推定
@@ -236,20 +265,28 @@ def run_bet_backtest(conn: sqlite3.Connection, score_fn, train_fraction: float =
     beta = fit_beta(samples)
 
     # 見送り・信頼度の分位点(訓練期間の自信スコアから。固定分位で探索しない)
-    train_scores = []
-    for c in train:
-        fp = compute_finish_probabilities(scores_to_win_probabilities(dict(zip(c.keys, c.scores)), beta=beta))
-        s = confidence_score(fp)
-        if s is not None:
-            train_scores.append(s)
+    def _scores(use_warmup: bool) -> list[float]:
+        values = []
+        for c in train:
+            if use_warmup and c.date < warmup_end:
+                continue
+            fp = compute_finish_probabilities(scores_to_win_probabilities(dict(zip(c.keys, c.scores)), beta=beta))
+            s = confidence_score(fp)
+            if s is not None:
+                values.append(s)
+        return values
+
+    train_scores = _scores(True) or _scores(False)  # 訓練期間がウォームアップより短い場合は全件
     rules = BettingRules(
         skip_cutoff=_quantile(train_scores, SKIP_QUANTILE),
         grade_cutoffs=[_quantile(train_scores, q) for q in (0.8, 0.6, 0.4, 0.2)],
         train_period=(train[0].date, train[-1].date),
         fitted_at=now_jst_iso(),
         beta=beta,
+        weights=weights,
         notes=[
             "券種の閾値は事前固定(reports/phase3b_design.md 8.1)。見送りは訓練期間の自信スコア30%分位、信頼度は5分位。",
+            f"分位点はDB開始から{WARMUP_DAYS}日間(〜{warmup_end})を除いて算出(過去走の蓄積が無く確率が平坦なため)。",
             "検証期間では評価のみ。的中確率はモデル推定値。回収率は確定払戻で計算(参考値)。",
             "A1の重みは人手設定で、過去に全期間のバックテストを見て調整された可能性があり、検証期間は完全には独立していない(R12)。",
         ],

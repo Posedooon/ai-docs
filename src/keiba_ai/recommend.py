@@ -76,6 +76,8 @@ class BettingRules:
     fitted_at: str | None = None
     beta: float | None = None
     notes: list[str] = field(default_factory=list)
+    # 基準を作ったときの重みプロファイル。異なる重みの自信スコアには使わない(レビュー指摘1)
+    weights: str = "general"
 
 
 # --- 的中判定(着順から) -----------------------------------------------------------
