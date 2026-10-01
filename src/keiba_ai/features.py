@@ -291,6 +291,10 @@ class FeatureHistory:
             "weight_burden": weight_burden,
         }
 
+    def has_history(self, horse_id: str) -> bool:
+        """この馬の過去走が蓄積に存在するか(見送り判断の「過去データ不足」判定用)。"""
+        return bool(self._horse_history.get(horse_id))
+
     def update(
         self,
         horse_id: str,

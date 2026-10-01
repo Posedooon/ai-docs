@@ -1,4 +1,4 @@
-"""オッズ取得(odds.py / odds_fetcher.py)と期待値(ev.py)のテスト。
+"""オッズ取得(odds.py / odds_fetcher.py)のテスト(期待値は廃止、2026-10-02 ユーザー決定)。
 
 fixture(tests/fixtures/odds/)は 2026-10-02 に実ページを描画したHTMLを、
 オッズ表の先頭3頭だけに切り詰めた最小限のもの(テスト専用・再配布禁止)。
@@ -12,7 +12,6 @@ from pathlib import Path
 import pytest
 
 from keiba_ai import odds_fetcher
-from keiba_ai.ev import compute_ev, market_implied_win_probabilities
 from keiba_ai.odds import (
     OddsQuote,
     OddsSnapshot,
@@ -226,89 +225,6 @@ def test_host_allowlist_blocks_ad_domains():
     assert not odds_fetcher._host_allowed("https://evilnetkeiba.com/x")
 
 
-# --- 期待値 ---------------------------------------------------------------
-
-
-def _snap(status, quotes):
-    return OddsSnapshot(
-        race_id="r", status=status, source="netkeiba", source_url="u",
-        fetched_at="2026-10-04T15:00:00+09:00", raw_status=None, quotes=tuple(quotes),
-    )
-
-
-def test_ev_hand_calculation_win():
-    """手計算: 推定確率0.25 × オッズ4.0 = 1.00(損益分岐)。"""
-    snap = _snap(OddsStatus.FINAL, [OddsQuote("win", "馬A", 1, 4.0, 4.0)])
-    ev = compute_ev("win", "馬A", 0.25, [snap], gate_passed=True)
-    assert ev.is_valid
-    assert ev.value_ratio_low == pytest.approx(1.0)
-    assert ev.odds_fetched_at == "2026-10-04T15:00:00+09:00"
-    assert ev.odds_source == "netkeiba"
-
-
-def test_ev_place_range():
-    """複勝: 3着内確率0.4 × [2.0, 3.5] = [0.80, 1.40]。"""
-    snap = _snap(OddsStatus.FINAL, [OddsQuote("place", "馬A", 1, 2.0, 3.5)])
-    ev = compute_ev("place", "馬A", 0.4, [snap], gate_passed=True)
-    assert (ev.value_ratio_low, ev.value_ratio_high) == (pytest.approx(0.8), pytest.approx(1.4))
-
-
-@pytest.mark.parametrize(
-    "status, quote, prob, gate, reason",
-    [
-        (OddsStatus.UNAVAILABLE, None, 0.2, True, "odds_unavailable"),
-        (OddsStatus.FORECAST_ONLY, OddsQuote("win", "馬A", None, 3.5, 3.5), 0.2, True, "forecast_only"),
-        (OddsStatus.FINAL, OddsQuote("win", "別の馬", None, 3.5, 3.5), 0.2, True, "unmatched"),
-        (OddsStatus.FINAL, OddsQuote("win", "馬A", None, None, None, is_scratched=True), 0.2, True, "scratched"),
-        (OddsStatus.FINAL, OddsQuote("win", "馬A", None, 999.9, 999.9, capped=True), 0.2, True, "odds_capped"),
-        (OddsStatus.FINAL, OddsQuote("win", "馬A", None, None, None, invalid_reason="missing"), 0.2, True, "invalid_odds"),
-        (OddsStatus.FINAL, OddsQuote("win", "馬A", None, 3.5, 3.5), float("nan"), True, "invalid_probability"),
-        (OddsStatus.FINAL, OddsQuote("win", "馬A", None, 3.5, 3.5), 0.0, True, "invalid_probability"),
-        (OddsStatus.FINAL, OddsQuote("win", "馬A", None, 3.5, 3.5), 0.2, False, "prob_uncalibrated"),
-    ],
-)
-def test_ev_invalid_cases_have_reasons(status, quote, prob, gate, reason):
-    snap = _snap(status, [quote] if quote else [])
-    ev = compute_ev("win", "馬A", prob, [snap], gate_passed=gate)
-    assert not ev.is_valid
-    assert reason in ev.reasons
-    assert ev.reason_text()
-
-
-def test_ev_forecast_never_computes_value():
-    snap = _snap(OddsStatus.FORECAST_ONLY, [OddsQuote("win", "馬A", None, 3.5, 3.5)])
-    ev = compute_ev("win", "馬A", 0.5, [snap], gate_passed=True)
-    assert ev.value_ratio_low is None and ev.odds_low is None
-
-
-def test_ev_none_snapshot_list():
-    ev = compute_ev("win", "馬A", 0.5, [], gate_passed=True)
-    assert ev.reasons[0] == "odds_unavailable"
-
-
-def test_ev_multiple_reasons_ordered():
-    snap = _snap(OddsStatus.FORECAST_ONLY, [OddsQuote("win", "馬A", None, 3.5, 3.5)])
-    ev = compute_ev("win", "馬A", 0.5, [snap], gate_passed=False)
-    assert ev.reasons == ("forecast_only", "prob_uncalibrated")
-
-
-def test_ev_manual_snapshot_takes_priority():
-    manual = manual_snapshot("r", {"馬A": 5.0})
-    auto = _snap(OddsStatus.FINAL, [OddsQuote("win", "馬A", None, 4.0, 4.0), OddsQuote("win", "馬B", None, 8.0, 8.0)])
-    ev_a = compute_ev("win", "馬A", 0.2, [manual, auto], gate_passed=True)
-    ev_b = compute_ev("win", "馬B", 0.2, [manual, auto], gate_passed=True)
-    assert ev_a.odds_low == 5.0 and ev_a.odds_source == "manual"
-    assert ev_b.odds_low == 8.0 and ev_b.odds_source == "netkeiba"
-
-
-def test_market_probabilities_require_all_horses():
-    snap = _snap(OddsStatus.FINAL, [OddsQuote("win", "A", None, 2.0, 2.0), OddsQuote("win", "B", None, 2.0, 2.0)])
-    assert market_implied_win_probabilities(snap, ["A", "B"]) == {"A": 0.5, "B": 0.5}
-    assert market_implied_win_probabilities(snap, ["A", "B", "C"]) is None
-    forecast = _snap(OddsStatus.FORECAST_ONLY, snap.quotes)
-    assert market_implied_win_probabilities(forecast, ["A", "B"]) is None
-
-
 # --- コードレビュー(2026-10-02)の指摘に対する追加テスト ---------------------
 
 
@@ -322,10 +238,3 @@ def test_fetch_odds_snapshot_playwright_missing():
 
     snap = odds_fetcher.fetch_odds_snapshot("r", "ua", sleep=lambda s: None, renderer=no_playwright)
     assert snap.status == OddsStatus.UNAVAILABLE and snap.reason == "playwright_unavailable"
-
-
-def test_place_ev_never_shown_even_with_show_uncalibrated():
-    snap = _snap(OddsStatus.FINAL, [OddsQuote("place", "馬A", 1, 2.0, 3.0)])
-    ev = compute_ev("place", "馬A", 0.4, [snap], gate_passed=False, market_comparable=False)
-    assert "market_comparison_unavailable" in ev.reasons
-    assert not ev.only_uncalibrated

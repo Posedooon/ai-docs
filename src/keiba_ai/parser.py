@@ -207,6 +207,7 @@ def _parse_race_header(soup: BeautifulSoup, race_id: str) -> dict[str, object]:
         "track_condition": None,
         "head_count": None,
         "date": None,
+        "conditions": None,
     }
 
     header = soup.find(class_="race_header")
@@ -280,6 +281,8 @@ def _fill_race_header_from_real_site(race: dict[str, object], soup: BeautifulSou
 
     data02 = soup.find(class_="RaceData02")
     if data02 is not None:
+        # 年齢・クラス条件(例: "4回 中山 9日目 サラ系３歳以上 オープン ...")。若駒戦・新馬戦の判定用
+        race["conditions"] = re.sub(r"\s+", " ", data02.get_text(" ", strip=True)) or None
         head_count_match = _REAL_HEAD_COUNT_PATTERN.search(data02.get_text())
         if head_count_match:
             race["head_count"] = int(head_count_match.group("head_count"))

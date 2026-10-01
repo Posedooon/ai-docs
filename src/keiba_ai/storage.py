@@ -107,10 +107,28 @@ _JSON_COLUMNS = {"bias_patterns": {"condition"}}
 _BOOL_COLUMNS = {"bias_patterns": {"fdr_adjusted"}}
 
 
+# 既存DBに後から追加した列(テーブル → [(列名, 型)])。init_dbで存在しなければ追加する。
+_ADDED_COLUMNS: dict[str, list[tuple[str, str]]] = {
+    # RaceData02 の文字列(例: "4回 中山 9日目 サラ系３歳以上 オープン ...")。若駒戦・新馬戦の判定用
+    "races": [("conditions", "TEXT")],
+}
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """列が無い場合のみ ALTER TABLE ADD COLUMN する(冪等、reports/phase3b_design.md R8)。"""
+    for table, columns in _ADDED_COLUMNS.items():
+        existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+        for name, column_type in columns:
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {column_type}")
+    conn.commit()
+
+
 def init_db(conn: sqlite3.Connection) -> None:
     """data_spec.md 記載の全テーブルを作成する(既存テーブルはスキップ)。"""
     conn.executescript(_SCHEMA)
     conn.commit()
+    _migrate(conn)
 
 
 def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:

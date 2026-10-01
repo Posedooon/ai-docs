@@ -45,13 +45,18 @@ class RacePrediction:
     # 以下は cli.predict_race が設定する(reports/phase2_design.md 3章 v1.1)。
     # odds_snapshots: 優先順(手動 → 自動取得)の odds.OddsSnapshot
     odds_snapshots: list = field(default_factory=list)
-    # 馬キー → ev.EVResult(単勝 / 複勝)
-    win_evs: dict = field(default_factory=dict)
-    place_evs: dict = field(default_factory=dict)
     # 馬キー → 3着内確率(Harville)
     show_probabilities: dict = field(default_factory=dict)
-    # 馬キー → 市場の示唆勝率(確定/手動の単勝オッズが全頭そろう場合のみ)
-    market_probabilities: dict | None = None
+    # probabilities.FinishProbabilities(勝率・連対率・3着内率、整合性チェック済み)
+    finish: object | None = None
+    # 馬キー → 馬名
+    horse_names: dict = field(default_factory=dict)
+    # 馬キー → 単勝人気・単勝オッズ(実オッズ=確定/手動の場合のみ。予想オッズは使わない)
+    popularity: dict = field(default_factory=dict)
+    win_odds: dict = field(default_factory=dict)
+    # recommend.BetPlan(A: 的中率最優先) / recommend.SkipDecision
+    plan_a: object | None = None
+    skip_decision: object | None = None
     # 利用者に必ず表示すべき注意事項(モード・情報源・欠損など)
     notices: list[str] = field(default_factory=list)
 

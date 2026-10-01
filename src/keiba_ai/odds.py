@@ -47,7 +47,7 @@ EV_ALLOWED_STATUSES: frozenset[OddsStatus] = frozenset({OddsStatus.FINAL, OddsSt
 
 STATUS_LABELS: dict[OddsStatus, str] = {
     OddsStatus.FINAL: "確定オッズ",
-    OddsStatus.FORECAST_ONLY: "netkeiba予想オッズ(実際のオッズではない・EV計算不使用)",
+    OddsStatus.FORECAST_ONLY: "netkeiba予想オッズ(実際のオッズではないため人気判定に使用しない)",
     OddsStatus.USER_SUPPLIED: "手動入力オッズ",
     OddsStatus.UNAVAILABLE: "確認できない",
 }

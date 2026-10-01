@@ -99,6 +99,12 @@ def fetch_and_store_race_result(
     for entry in result["entries"]:
         storage.insert_entry(conn, entry)
 
+    from keiba_ai.payouts import parse_payouts, replace_payouts_for_race
+
+    payout_rows = parse_payouts(html, race_id)
+    if payout_rows:
+        replace_payouts_for_race(conn, race_id, payout_rows)
+
     return result
 
 
@@ -114,6 +120,7 @@ def predict_race(
     calibration=_DEFAULT,
     as_of: str | None = None,
     rate_limiter=None,
+    rules=_DEFAULT,
 ) -> tuple[dict[str, object], pipeline.RacePrediction]:
     """出馬表(shutuba.html)を取得し、候補A1で次走予想(RacePrediction)を生成する。
 
@@ -145,11 +152,12 @@ def predict_race(
     """
     from keiba_ai import pipeline
     from keiba_ai.backtest import build_feature_history
-    from keiba_ai.betting import scores_to_win_probabilities, show_probability
+    from keiba_ai.betting import scores_to_win_probabilities
     from keiba_ai.calibration import load_calibration, model_key_for
-    from keiba_ai.ev import compute_ev, market_implied_win_probabilities
     from keiba_ai.model import DISTANCE_CATEGORY_FEATURE_WEIGHTS, HorseRaceAdvisor
-    from keiba_ai.odds import BET_TYPE_PLACE, BET_TYPE_WIN, OddsStatus, manual_snapshot, unavailable_snapshot
+    from keiba_ai.odds import BET_TYPE_WIN, EV_ALLOWED_STATUSES, OddsStatus, manual_snapshot, unavailable_snapshot
+    from keiba_ai.probabilities import compute_finish_probabilities, validate_finish_probabilities
+    from keiba_ai.recommend import build_plan_a, decide_skip, load_rules
 
     if feature_weights == "general":
         advisor = HorseRaceAdvisor()
@@ -192,20 +200,21 @@ def predict_race(
     if race.get("date") is None:
         notices.append("開催日: 確認できない(当日バイアス特徴量は中立値)")
 
-    # --- 校正(β)とEVゲート ---
+    # --- 確率の温度β・見送り基準(期待値は使わない、reports/phase3b_design.md) ---
     model_key = model_key_for("a1", feature_weights)
+    if rules is _DEFAULT:
+        rules = load_rules()
     if calibration is _DEFAULT:
         calibration = load_calibration(model_key)
-    beta = calibration.beta if calibration is not None else 1.0
-    gate_passed = bool(calibration is not None and calibration.gate_passed)
-    place_gate_passed = bool(calibration is not None and calibration.place_gate_passed)
-    if calibration is None:
-        notices.append(f"確率の校正結果({model_key})がありません。`calibrate` 未実施のため EV は無効です。")
-    elif not gate_passed:
-        notices.append(
-            f"確率の校正ゲート不合格({model_key}, β={beta:.2f}, 推定日 {calibration.fitted_at})のため、"
-            "EVの数値は表示しません(--show-uncalibrated-ev で参考表示)。"
-        )
+    if rules is not None and rules.beta is not None and feature_weights == "general":
+        beta = rules.beta
+    elif calibration is not None:
+        beta = calibration.beta
+    else:
+        beta = 1.0
+        notices.append(f"確率の校正結果({model_key})がありません(β=1.0。確率は平坦になりがちです)。")
+    if rules is None:
+        notices.append("見送り・信頼度の基準(config/betting_rules.json)がありません。`backtest-bets` を実行してください。")
 
     # --- オッズ取得(OddsSnapshot、優先順: 手動 → 自動) ---
     snapshots = []
@@ -234,9 +243,9 @@ def predict_race(
             + (f" / 理由: {snapshot.reason}" if snapshot.reason else "")
         )
         if snapshot.status == OddsStatus.UNAVAILABLE:
-            logger.warning("race_id=%s: オッズを確認できません(%s)。EVは計算しません。", race_id, snapshot.reason)
+            logger.warning("race_id=%s: オッズを確認できません(%s)。人気は表示しません。", race_id, snapshot.reason)
         elif snapshot.status == OddsStatus.FORECAST_ONLY:
-            logger.warning("race_id=%s: 予想オッズのみ取得(実オッズではない)。EVは計算しません。", race_id)
+            logger.warning("race_id=%s: 予想オッズのみ取得(実オッズではない)。人気は表示しません。", race_id)
         elif snapshot.status == OddsStatus.FINAL:
             notices.append("事後検証モード: 確定オッズを使用しています(発走前の予想としては無効)。")
     if manual_win_odds:
@@ -266,7 +275,7 @@ def predict_race(
         )
         if matched < len(entry_name_set) and snapshot.source != "manual":
             notices.append(
-                f"オッズ照合: {matched}/{len(entry_name_set)}頭のみ一致(未一致の馬のEVは確認できない)"
+                f"オッズ照合: {matched}/{len(entry_name_set)}頭のみ一致(未一致の馬の人気は確認できない)"
             )
 
     feature_history = build_feature_history(conn, before_date=before_date, exclude_race_ids={race_id})
@@ -274,11 +283,13 @@ def predict_race(
 
     scores: dict[str, float] = {}
     name_by_key: dict[str, str | None] = {}
+    missing_id_rows = 0
     for entry in entries:
         key = entry.get("horse_id") or (
             str(entry["horse_number"]) if entry.get("horse_number") is not None else None
         )
         if key is None:
+            missing_id_rows += 1
             logger.warning("race_id=%s: 馬ID・馬番とも不明の行を除外しました(%r)", race_id, entry.get("horse_name"))
             notices.append(f"{entry.get('horse_name')}: 馬ID・馬番を確認できないため予想から除外")
             continue
@@ -303,36 +314,43 @@ def predict_race(
 
     win_probs = scores_to_win_probabilities(scores, beta=beta) if scores else {}
     prediction = pipeline.build_race_prediction(race_id, win_probs)
-
-    show_probs = {key: show_probability(win_probs, key) for key in win_probs} if len(win_probs) >= 3 else {}
-    win_evs = {
-        key: compute_ev(BET_TYPE_WIN, name_by_key[key] or "", p, snapshots, gate_passed)
-        for key, p in win_probs.items()
-    }
-    place_evs = {
-        key: compute_ev(BET_TYPE_PLACE, name_by_key[key] or "", show_probs.get(key), snapshots, place_gate_passed,
-                          market_comparable=place_gate_passed)
-        for key in win_probs
-    }
-    auto_or_manual = next((s for s in snapshots if s.status in (OddsStatus.FINAL, OddsStatus.USER_SUPPLIED)), None)
-    market = market_implied_win_probabilities(auto_or_manual, [name_by_key[k] or "" for k in win_probs])
-
-    # 買い目候補の単勝EV(純期待値)は、EVが有効な場合のみ設定する
-    for suggestion in prediction.suggestions:
-        if suggestion.bet_type == "単勝":
-            ev = win_evs.get(suggestion.combination[0])
-            suggestion.expected_value = (
-                ev.value_ratio_low - 1.0 if ev is not None and ev.is_valid and ev.value_ratio_low is not None else None
-            )
-
     prediction.odds_snapshots = snapshots
-    prediction.win_evs = win_evs
-    prediction.place_evs = place_evs
-    prediction.show_probabilities = show_probs
-    prediction.market_probabilities = (
-        {key: market[name_by_key[key] or ""] for key in win_probs} if market is not None else None
-    )
     prediction.notices = notices
+    prediction.horse_names = name_by_key
+    if not win_probs:
+        return result, prediction
+
+    # --- 1・2・3着率と整合性チェック(違反時は例外=出力しない) ---
+    finish = compute_finish_probabilities(win_probs)
+    validate_finish_probabilities(finish)
+    prediction.finish = finish
+    prediction.show_probabilities = dict(finish.top3) if finish.top3 is not None else {}
+
+    # --- 人気(実オッズ=確定/手動のみ。予想オッズは使わない) ---
+    real = next((s for s in snapshots if s.status in EV_ALLOWED_STATUSES), None)
+    if real is not None:
+        quotes = real.quotes_by_name(BET_TYPE_WIN)
+        odds_by_key = {}
+        for key in win_probs:
+            quote = quotes.get(normalize_horse_name(name_by_key[key]))
+            if quote is not None and quote.usable:
+                odds_by_key[key] = quote.odds_low
+        ranked = sorted(odds_by_key, key=lambda k: odds_by_key[k])
+        prediction.popularity = {k: i + 1 for i, k in enumerate(ranked)}
+        prediction.win_odds = odds_by_key
+
+    # --- 推奨買い目(A)・見送り判断 ---
+    prediction.plan_a = build_plan_a(finish)
+    no_history_share = sum(1 for k in win_probs if not feature_history.has_history(k)) / len(win_probs)
+    prediction.skip_decision = decide_skip(
+        finish,
+        conditions=race.get("conditions"),
+        race_name=race.get("race_name"),
+        race_date_known=race.get("date") is not None,
+        missing_id_rows=missing_id_rows,
+        no_history_share=no_history_share,
+        rules=rules,
+    )
     return result, prediction
 
 
@@ -479,78 +497,120 @@ def _configure_logging() -> None:
     )
 
 
-def _format_odds(low: float | None, high: float | None) -> str:
-    if low is None:
-        return "確認できない"
-    return f"{low:.1f}" if high is None or high == low else f"{low:.1f}-{high:.1f}"
+PLACE_MARKS = ("◎", "○", "▲", "△", "△")
+UNKNOWN = "確認できない"
 
 
-def _format_ev(ev, show_uncalibrated: bool) -> str:
-    if ev is None:
-        return "確認できない"
-    if ev.value_ratio_low is not None and (ev.is_valid or (show_uncalibrated and ev.only_uncalibrated)):
-        value = (
-            f"{ev.value_ratio_low:.2f}"
-            if ev.value_ratio_high == ev.value_ratio_low
-            else f"{ev.value_ratio_low:.2f}〜{ev.value_ratio_high:.2f}"
-        )
-        return value if ev.is_valid else f"{value}(参考値・未校正)"
-    return f"確認できない({ev.reason_text()})"
+def _bet_text(bet, names: dict) -> str:
+    sep = "→" if bet.bet_type in ("馬単", "3連単") else "-"
+    return f"{bet.bet_type} {sep.join(names.get(h, h) for h in bet.horses)}(モデル推定的中率{bet.model_probability:.1%})"
 
 
-def format_prediction(result: dict, prediction, weights: str, show_uncalibrated_ev: bool = False) -> list[str]:
-    """predictの表示用テキスト。EVが無効な場合は必ず理由を表示する。"""
+def format_prediction(result: dict, prediction, weights: str) -> list[str]:
+    """predictの表示用テキスト(reports/phase3b_design.md 4.2節)。
+
+    期待値は使わない(ユーザー決定 2026-10-02)。確率はすべてモデル推定値。
+    取得できない情報は「確認できない」と表示する。
+    """
     race = result["race"]
-    name_by_key = {
+    names = dict(prediction.horse_names) or {
         (entry.get("horse_id") or str(entry.get("horse_number"))): entry.get("horse_name")
         for entry in result["entries"]
     }
     lines: list[str] = []
-    if not prediction.horse_scores:
+    finish = prediction.finish
+    if not prediction.horse_scores or finish is None:
         lines.append("出走馬情報を取得できませんでした(race_idやページ構造をご確認ください)")
         lines.extend(f"注意: {n}" for n in prediction.notices)
         return lines
 
+    is_final = any(getattr(s, "status", None) is not None and s.status.value == "final" for s in prediction.odds_snapshots)
+    title = race.get("race_name") or race.get("race_id")
+    lines.append(f"{title} 最終予想 " + ("[事後検証版]" if is_final else "[現時点版]"))
     lines.append(
-        f"レース: {race.get('race_name')} "
-        f"({race.get('surface') or '?'}{race.get('distance_m') or '?'}m, "
-        f"{race.get('head_count') or len(prediction.horse_scores)}頭, 重み: {weights}, "
-        f"開催日: {race.get('date') or '確認できない'}) "
-        + (
-            "[事後検証版]"
-            if any(getattr(s, "status", None) is not None and s.status.value == "final" for s in prediction.odds_snapshots)
-            else "[現時点版]"
-        )
+        f"条件: {race.get('surface') or UNKNOWN}{race.get('distance_m') or '?'}m / "
+        f"{race.get('head_count') or finish.head_count}頭 / 開催日: {race.get('date') or UNKNOWN} / "
+        f"レース条件: {race.get('conditions') or UNKNOWN} / 重み: {weights}"
     )
     lines.extend(f"注意: {n}" for n in prediction.notices)
-    lines.append("予想順位(EV=推定確率×オッズ、1.00が損益分岐):")
-    for item in prediction.horse_scores:
-        key = item["name"]
-        horse_name = name_by_key.get(key, key)
-        win_ev = prediction.win_evs.get(key)
-        place_ev = prediction.place_evs.get(key)
-        show_p = prediction.show_probabilities.get(key)
-        market_p = (prediction.market_probabilities or {}).get(key)
-        lines.append(
-            f"  {item['mark']:>2} {horse_name}: 勝率{item['win_probability']:.1%}"
-            + (f" 3着内率{show_p:.1%}" if show_p is not None else " 3着内率:確認できない")
-            + (f" 市場勝率{market_p:.1%}" if market_p is not None else "")
-            + f" | 単勝{_format_odds(win_ev.odds_low if win_ev else None, win_ev.odds_high if win_ev else None)}"
-            f" EV {_format_ev(win_ev, show_uncalibrated_ev)}"
-            + f" | 複勝{_format_odds(place_ev.odds_low if place_ev else None, place_ev.odds_high if place_ev else None)}"
-            f" EV {_format_ev(place_ev, show_uncalibrated_ev)}"
-        )
-    lines.append("買い目候補:")
-    for suggestion in prediction.suggestions:
-        combo_names = "-".join(name_by_key.get(h, h) for h in suggestion.combination)
-        if suggestion.bet_type == "単勝":
-            ev_text = " EV " + _format_ev(prediction.win_evs.get(suggestion.combination[0]), show_uncalibrated_ev)
-        else:
-            ev_text = " EV 確認できない(組番オッズは未取得・未対応)"
-        lines.append(
-            f"  {suggestion.mark} {suggestion.bet_type}: {combo_names} 確率{suggestion.probability:.1%}{ev_text}"
-        )
+
+    place_p = {k: finish.place_bet_probability(k) for k in finish.win}
+    by_place = sorted(finish.win, key=lambda k: (place_p[k], finish.win[k]), reverse=True)
+    marks = {k: PLACE_MARKS[i] for i, k in enumerate(by_place[: len(PLACE_MARKS)])}
+    has_pop = bool(prediction.popularity)
+
+    lines.append("")
+    lines.append("1. 結論(印は3着内率=馬券圏内確率の順)")
+    for i, label in enumerate(("◎ 本命", "○ 対抗", "▲ 単穴")):
+        if i < len(by_place):
+            lines.append(f"  {label}: {names.get(by_place[i])}")
+    lines.append("  △ 相手: " + "、".join(names.get(k) for k in by_place[3:5]))
+    hole, danger = _hole_and_danger(prediction, by_place)
+    lines.append("  ☆ 穴: " + (("、".join(names.get(k) for k in hole) + "(参考: モデルの偏りの可能性あり)") if hole else
+                                (UNKNOWN + "(実オッズ未取得)" if not has_pop else "該当なし")))
+    lines.append("  消し候補: " + UNKNOWN + "(複数の独立したマイナス要因を判定する材料が未実装)")
+
+    plan = prediction.plan_a
+    lines.append("")
+    lines.append("2. 最も的中率を重視した買い目(A: 的中率最優先)")
+    if plan is None:
+        lines.append(f"  {UNKNOWN}(出走頭数不足)")
+    else:
+        lines.append(f"  判定: {plan.rule}")
+        for bet in plan.bets:
+            lines.append(f"  - {_bet_text(bet, names)}")
+        lines.append(f"  点数: {plan.points}点 / いずれか的中する確率(モデル推定): {plan.hit_probability:.1%}")
+        lines.append(f"  最有力1点: {_bet_text(plan.best_bet, names)}")
+    lines.append("  B(バランス)・C(穴狙い): 次段階で実装予定(人気とのズレの有効性を検証してから)")
+
+    lines.append("")
+    lines.append("10. 推定確率(全馬。モデル推定値)")
+    lines.append("   印 馬名  勝率 / 連対率 / 3着内率" + (" / 単勝人気(オッズ)" if has_pop else ""))
+    for k in sorted(finish.win, key=lambda k: finish.win[k], reverse=True):
+        top3 = f"{finish.top3[k]:.1%}" if finish.top3 is not None else UNKNOWN
+        pop = ""
+        if has_pop:
+            pop = (f" / {prediction.popularity[k]}番人気({prediction.win_odds[k]:.1f})"
+                   if k in prediction.popularity else f" / {UNKNOWN}")
+        lines.append(f"   {marks.get(k, '  ')} {names.get(k)}  {finish.win[k]:.1%} / {finish.top2[k]:.1%} / {top3}{pop}")
+    from keiba_ai.probabilities import summary_text
+
+    lines.append(f"  確率チェック: OK({summary_text(finish)}、各馬 勝率≦連対率≦3着内率)")
+
+    decision = prediction.skip_decision
+    lines.append("")
+    lines.append("見送り判断")
+    if decision is not None:
+        lines.append(f"  判定: {decision.verdict}" + (f"(理由: {'、'.join(decision.reasons)})" if decision.reasons else ""))
+        if decision.confidence_score is not None:
+            lines.append(f"  自信スコア(◎の馬券圏内確率): {decision.confidence_score:.1%}")
+        lines.append("  判定に使えなかった項目: " + "、".join(decision.unknowns))
+
+    lines.append("")
+    lines.append("最終結論")
+    lines.append(f"  本命: {names.get(by_place[0])}")
+    lines.append(f"  最も的中率を重視する1点: {_bet_text(plan.best_bet, names) if plan else UNKNOWN}")
+    lines.append(f"  最も狙いたい穴馬: {names.get(hole[0]) + '(参考)' if hole else UNKNOWN}")
+    lines.append(f"  最も注意したい人気馬: {names.get(danger[0]) + '(参考)' if danger else UNKNOWN}")
+    grade = decision.grade if decision is not None and decision.grade else UNKNOWN
+    lines.append(f"  レース信頼度: {grade}(S=比較的予想しやすい 〜 D=不確定要素が多い)")
+    lines.append(f"  見送り判断: {decision.verdict if decision else UNKNOWN}")
     return lines
+
+
+def _hole_and_danger(prediction, by_place: list[str]) -> tuple[list[str], list[str]]:
+    """穴候補(6番人気以下で3着内率5位以内)と危険な人気馬(1〜3番人気で3着内率6位以下)。
+
+    実オッズ(確定/手動)がある場合のみ。モデルは穴馬を過大評価する傾向があるため参考扱い
+    (reports/phase3b_design.md R1)。
+    """
+    pop = prediction.popularity
+    if not pop:
+        return [], []
+    place_rank = {k: i + 1 for i, k in enumerate(by_place)}
+    hole = [k for k in by_place if pop.get(k, 0) >= 6 and place_rank[k] <= 5][:3]
+    danger = sorted((k for k in by_place if pop.get(k, 99) <= 3 and place_rank[k] >= 6), key=lambda k: pop[k])
+    return hole, danger
 
 
 def format_calibration(result) -> list[str]:
@@ -575,8 +635,7 @@ def format_calibration(result) -> list[str]:
             )
         if test.get("place_cross_entropy_per_horse") is not None:
             lines.append(f"  3着内確率の交差エントロピー/頭: {test['place_cross_entropy_per_horse']:.4f}")
-    lines.append(f"単勝EVゲート: {'合格' if result.gate_passed else '不合格'} {result.gate_details}")
-    lines.append(f"複勝EVゲート: {'合格' if result.place_gate_passed else '不合格'}")
+    lines.append(f"市場比較ゲート(参考。期待値は使わない方針): {'合格' if result.gate_passed else '不合格'} {result.gate_details}")
     lines.extend(f"注記: {n}" for n in result.notes)
     return lines
 
@@ -628,15 +687,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         metavar="YYYY-MM-DD",
         help="特徴量に使うレースの上限日(この日付より前のレースのみ使う)。省略時は出馬表の開催日",
     )
-    predict_parser.add_argument(
-        "--show-uncalibrated-ev",
-        action="store_true",
-        help="確率の校正ゲートが不合格でも、EVを「参考値(未校正)」として表示する",
+    subparsers.add_parser(
+        "build-payouts",
+        help="キャッシュ済みresult.htmlから払戻(payouts)とレース条件(races.conditions)を構築する(ネットワーク不要)",
+    )
+    subparsers.add_parser(
+        "backtest-bets",
+        help="推奨買い目(A)・見送り判断のバックテストを行い、見送り・信頼度の基準を config/betting_rules.json に保存する",
     )
 
     calibrate_parser = subparsers.add_parser(
         "calibrate",
-        help="勝率の温度βを推定し、EV表示可否のゲートを判定して config/calibration.json に保存する(DBは読み取りのみ)",
+        help="勝率の温度βを推定し、校正指標を config/calibration.json に保存する(DBは読み取りのみ)",
     )
     calibrate_parser.add_argument(
         "--weights", choices=["general", "middle"], default="general", help="a1モデルの重みプロファイル"
@@ -735,8 +797,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             as_of=args.as_of,
             rate_limiter=shared_rate_limiter,
         )
-        for line in format_prediction(result, prediction, args.weights, args.show_uncalibrated_ev):
+        for line in format_prediction(result, prediction, args.weights):
             print(line)
+    elif args.command == "build-payouts":
+        from keiba_ai.payouts import build_payouts_from_cache
+
+        stats = build_payouts_from_cache(conn, NETKEIBA_RESULT_URL)
+        print(f"payouts構築: {stats}")
+    elif args.command == "backtest-bets":
+        import json
+
+        from keiba_ai.backtest_bets import run_bet_backtest
+        from keiba_ai.model import HorseRaceAdvisor
+        from keiba_ai.recommend import save_rules
+
+        report = run_bet_backtest(conn, HorseRaceAdvisor().score)
+        save_rules(report.rules)
+        print(f"β={report.beta:.3f} 訓練{report.train_period} 検証{report.test_period}")
+        print(json.dumps(report.results["test"], ensure_ascii=False, indent=1))
     elif args.command == "calibrate":
         from keiba_ai.calibration import (
             DEFAULT_CALIBRATION_PATH,
