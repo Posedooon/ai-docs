@@ -551,7 +551,7 @@ def test_predict_race_rules_for_other_weights_are_not_used():
         feature_weights="middle", auto_fetch_odds=False, calibration=None, rules=rules,
     )
     assert prediction.skip_decision.grade is None
-    assert any("重み「general」用" in n for n in prediction.notices)
+    assert any("「general」用" in n for n in prediction.notices)
 
 
 def test_hole_and_danger_are_not_shown_until_verified():
@@ -560,3 +560,49 @@ def test_hole_and_danger_are_not_shown_until_verified():
     text = "\n".join(cli.format_prediction(result, prediction, "general"))
     assert "最も狙いたい穴馬: 確認できない" in text
     assert "最も注意したい人気馬: 確認できない" in text
+
+
+def test_predict_race_uses_model_v2_when_adopted():
+    """採用済みの model_v2(テスト専用の係数)があれば v2 で確率を計算し、モデル種別を表示する。"""
+    import numpy as np
+
+    from keiba_ai.model_v2 import FEATURE_NAMES, ConditionalLogit, ModelV2Artifact
+    from keiba_ai.recommend import BettingRules
+
+    model = ConditionalLogit(coef=[0.0] * len(FEATURE_NAMES), mean=[0.0] * len(FEATURE_NAMES),
+                             std=[1.0] * len(FEATURE_NAMES), feature_names=list(FEATURE_NAMES), l2=0.1)
+    art = ModelV2Artifact(model=model.__dict__, adopted=True, train_period=("2024-01-01", "2025-01-01"),
+                          test_period=("2025-01-02", "2025-06-01"), fitted_at="test")
+    rules = BettingRules(skip_cutoff=0.0, grade_cutoffs=[0.9, 0.8, 0.7, 0.6], weights="v2")
+    race_id = "202605040211"
+    url = cli.NETKEIBA_SHUTUBA_URL.format(race_id=race_id)
+    conn = sqlite3.connect(":memory:")
+    storage.init_db(conn)
+    result, prediction = cli.predict_race(
+        race_id, _FakeFetcher({url: _shutuba_html(6)}), TwoStageCache(sqlite3.connect(":memory:")), conn,
+        auto_fetch_odds=False, calibration=None, rules=rules, model_v2=art,
+    )
+    assert any("確率モデル: v2" in n for n in prediction.notices)
+    assert all(abs(p - 1 / 6) < 1e-9 for p in prediction.finish.win.values())  # 係数0なら一様
+    assert prediction.skip_decision.grade is not None  # v2用の基準が使われる
+    text = "\n".join(cli.format_prediction(result, prediction, "general"))
+    assert "当日バイアス(STEP2): 確認できない" in text
+
+
+def test_predict_race_jump_race_is_skipped_with_v2():
+    from keiba_ai.model_v2 import FEATURE_NAMES, ConditionalLogit, ModelV2Artifact
+
+    model = ConditionalLogit(coef=[0.0] * len(FEATURE_NAMES), mean=[0.0] * len(FEATURE_NAMES),
+                             std=[1.0] * len(FEATURE_NAMES), feature_names=list(FEATURE_NAMES), l2=0.1)
+    art = ModelV2Artifact(model=model.__dict__, adopted=True, train_period=("a", "b"), test_period=("c", "d"), fitted_at="t")
+    race_id = "202605040211"
+    url = cli.NETKEIBA_SHUTUBA_URL.format(race_id=race_id)
+    conn = sqlite3.connect(":memory:")
+    storage.init_db(conn)
+    _, prediction = cli.predict_race(
+        race_id, _FakeFetcher({url: _shutuba_html(6, conditions="3回 東京 1日目 障害３歳以上 未勝利")}),
+        TwoStageCache(sqlite3.connect(":memory:")), conn,
+        auto_fetch_odds=False, calibration=None, rules=None, model_v2=art,
+    )
+    assert prediction.skip_decision.verdict == "見送り"
+    assert "障害レース" in prediction.skip_decision.reasons[0]

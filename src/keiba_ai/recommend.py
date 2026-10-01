@@ -49,6 +49,7 @@ class BetPlan:
     rule: str
     bets: list[Bet]
     hit_probability: float  # いずれか1点以上が的中する確率(モデル推定値)
+    rule_key: str = ""  # RULE_ORDER のキー または "default"
 
     @property
     def points(self) -> int:
@@ -78,6 +79,8 @@ class BettingRules:
     notes: list[str] = field(default_factory=list)
     # 基準を作ったときの重みプロファイル。異なる重みの自信スコアには使わない(レビュー指摘1)
     weights: str = "general"
+    # 訓練期間(OOF)の二項検定で無効化したルール(phase4 R7)
+    disabled_rules: list[str] = field(default_factory=list)
 
 
 # --- 的中判定(着順から) -----------------------------------------------------------
@@ -156,11 +159,18 @@ def _single_bet_probability(bet: Bet, win_probs: dict[str, float], fp: FinishPro
     raise ValueError(bet.bet_type)
 
 
-def build_plan_a(fp: FinishProbabilities) -> BetPlan | None:
-    """A: 的中率最優先の買い目(8.1節の固定ルールを上から順に判定)。頭数3未満は None。"""
+RULE_ORDER = ("exacta", "quinella", "place_wide", "trio")  # 判定順(固定、phase4 R7)
+
+
+def build_plan_a(fp: FinishProbabilities, disabled_rules: tuple[str, ...] | list[str] = ()) -> BetPlan | None:
+    """A: 的中率最優先の買い目(8.1節の固定ルールを上から順に判定)。頭数3未満は None。
+
+    disabled_rules: 訓練期間(OOF)の検定で無効化されたルール(RULE_ORDER のキー)。
+    """
     wp = fp.win
     if len(wp) < 3:
         return None
+    disabled = set(disabled_rules)
     h = sorted(wp, key=lambda k: wp[k], reverse=True)
     place_p = {k: fp.place_bet_probability(k) for k in wp}
     s = sorted(wp, key=lambda k: (place_p[k], wp[k]), reverse=True)
@@ -171,25 +181,28 @@ def build_plan_a(fp: FinishProbabilities) -> BetPlan | None:
 
     exacta = bet("馬単", (h[0], h[1]))
     quinella = bet("馬連", (h[0], h[1]))
-    if exacta.model_probability >= T_EXACTA:
-        bets, rule = [exacta, quinella], f"着順が読みやすい(馬単確率{exacta.model_probability:.1%} ≥ {T_EXACTA:.0%})"
-    elif quinella.model_probability >= T_QUINELLA:
-        bets = [quinella, bet("ワイド", (h[0], h[1]))]
+    trio = [bet("3連複", (s[0],) + pair) for pair in _pairs(s[1:5])] if len(s) >= 5 else []
+    # 3連複の各組は互いに排反なので合計 = いずれかが的中する確率
+    trio_total = sum(b.model_probability for b in trio)
+    if "exacta" not in disabled and exacta.model_probability >= T_EXACTA:
+        key, bets = "exacta", [exacta, quinella]
+        rule = f"着順が読みやすい(馬単確率{exacta.model_probability:.1%} ≥ {T_EXACTA:.0%})"
+    elif "quinella" not in disabled and quinella.model_probability >= T_QUINELLA:
+        key, bets = "quinella", [quinella, bet("ワイド", (h[0], h[1]))]
         rule = f"2頭が抜けている(馬連確率{quinella.model_probability:.1%} ≥ {T_QUINELLA:.0%})"
-    elif place_p[s[0]] >= T_PLACE_AXIS:
-        bets = [bet("複勝", (s[0],)), bet("ワイド", (s[0], s[1])), bet("ワイド", (s[0], s[2]))]
+    elif "place_wide" not in disabled and place_p[s[0]] >= T_PLACE_AXIS:
+        key, bets = "place_wide", [bet("複勝", (s[0],)), bet("ワイド", (s[0], s[1])), bet("ワイド", (s[0], s[2]))]
         rule = f"軸が非常に安定(複勝確率{place_p[s[0]]:.1%} ≥ {T_PLACE_AXIS:.0%})"
+    elif "trio" not in disabled and trio and trio_total >= T_TRIO_TOTAL:
+        key, bets = "trio", trio
+        rule = f"軸1頭+相手複数(三連複6点の合計{trio_total:.1%} ≥ {T_TRIO_TOTAL:.0%})"
     else:
-        trio = [bet("3連複", (s[0],) + pair) for pair in _pairs(s[1:5])] if len(s) >= 5 else []
-        # 3連複の各組は互いに排反なので合計 = いずれかが的中する確率
-        trio_total = sum(b.model_probability for b in trio)
-        if trio and trio_total >= T_TRIO_TOTAL:
-            bets, rule = trio, f"軸1頭+相手複数(三連複6点の合計{trio_total:.1%} ≥ {T_TRIO_TOTAL:.0%})"
-        else:
-            bets = [bet("ワイド", (s[0], s[1])), bet("ワイド", (s[0], s[2]))]
-            rule = "既定(上記の条件に該当しないため軸-相手2頭のワイド)"
+        key, bets = "default", [bet("ワイド", (s[0], s[1])), bet("ワイド", (s[0], s[2]))]
+        rule = "既定(上記の条件に該当しないため軸-相手2頭のワイド)"
     bets = bets[:MAX_POINTS]
-    return BetPlan("A", rule, bets, plan_hit_probability(bets, wp))
+    plan = BetPlan("A", rule, bets, plan_hit_probability(bets, wp))
+    plan.rule_key = key
+    return plan
 
 
 def _pairs(items: list[str]) -> list[tuple[str, str]]:

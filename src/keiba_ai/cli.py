@@ -121,6 +121,7 @@ def predict_race(
     as_of: str | None = None,
     rate_limiter=None,
     rules=_DEFAULT,
+    model_v2=_DEFAULT,
 ) -> tuple[dict[str, object], pipeline.RacePrediction]:
     """出馬表(shutuba.html)を取得し、候補A1で次走予想(RacePrediction)を生成する。
 
@@ -202,11 +203,22 @@ def predict_race(
 
     # --- 確率の温度β・見送り基準(期待値は使わない、reports/phase3b_design.md) ---
     model_key = model_key_for("a1", feature_weights)
+    # 確率モデルの選択: 採用条件を満たした model_v2 があれば使う(general 指定時のみ)
+    from keiba_ai.model_v2 import load_artifact
+
+    if model_v2 is _DEFAULT:
+        model_v2 = load_artifact()
+    use_v2 = model_v2 is not None and model_v2.adopted and feature_weights == "general"
+    profile = "v2" if use_v2 else feature_weights
+    notices.append(
+        "確率モデル: v2(条件付きロジット、学習期間 "
+        f"{model_v2.train_period[0]}〜{model_v2.train_period[1]})" if use_v2 else f"確率モデル: A1(重み {feature_weights})"
+    )
     if rules is _DEFAULT:
         rules = load_rules()
-    if rules is not None and rules.weights != feature_weights:
+    if rules is not None and rules.weights != profile:
         notices.append(
-            f"見送り・信頼度の基準は重み「{rules.weights}」用のため、重み「{feature_weights}」では使えません(確認できない)。"
+            f"見送り・信頼度の基準は「{rules.weights}」用のため、「{profile}」では使えません(確認できない)。"
         )
         rules = None
     if calibration is _DEFAULT:
@@ -288,6 +300,8 @@ def predict_race(
 
     scores: dict[str, float] = {}
     name_by_key: dict[str, str | None] = {}
+    kept_entries: list[dict] = []
+    no_history_v2: float | None = None
     missing_id_rows = 0
     for entry in entries:
         key = entry.get("horse_id") or (
@@ -316,8 +330,29 @@ def predict_race(
         )
         scores[key] = advisor.score(features)
         name_by_key[key] = entry.get("horse_name")
+        kept_entries.append(entry)
 
-    win_probs = scores_to_win_probabilities(scores, beta=beta) if scores else {}
+    extra_skip_reasons: list[str] = []
+    if use_v2 and scores:
+        from keiba_ai.model_v2 import build_history, is_jump_race, model_from_artifact
+
+        if is_jump_race(race.get("conditions")):
+            extra_skip_reasons.append("障害レース(確率モデルv2の対象外。A1で参考計算)")
+            win_probs = scores_to_win_probabilities(scores, beta=beta)
+        else:
+            history_v2 = build_history(conn, before_date, exclude_race_ids={race_id})
+            keys = list(scores)
+            feats = history_v2.features_for_race(race, kept_entries, keys)
+            import numpy as np
+
+            from keiba_ai.model_v2 import FEATURE_NAMES
+
+            X = np.array([[f[n] for n in FEATURE_NAMES] for f in feats], dtype=float)
+            win_probs = dict(zip(keys, model_from_artifact(model_v2).win_probabilities(X).tolist()))
+            no_history_v2 = sum(f["no_history"] for f in feats) / len(feats)
+        notices.append("当日バイアス(STEP2): 確認できない(当日の先行レース結果は使っていない)")
+    else:
+        win_probs = scores_to_win_probabilities(scores, beta=beta) if scores else {}
     prediction = pipeline.build_race_prediction(race_id, win_probs)
     prediction.odds_snapshots = snapshots
     prediction.notices = notices
@@ -345,8 +380,11 @@ def predict_race(
         prediction.win_odds = odds_by_key
 
     # --- 推奨買い目(A)・見送り判断 ---
-    prediction.plan_a = build_plan_a(finish)
-    no_history_share = sum(1 for k in win_probs if not feature_history.has_history(k)) / len(win_probs)
+    prediction.plan_a = build_plan_a(finish, rules.disabled_rules if rules is not None else ())
+    no_history_share = (
+        no_history_v2 if no_history_v2 is not None
+        else sum(1 for k in win_probs if not feature_history.has_history(k)) / len(win_probs)
+    )
     prediction.skip_decision = decide_skip(
         finish,
         conditions=race.get("conditions"),
@@ -356,6 +394,10 @@ def predict_race(
         no_history_share=no_history_share,
         rules=rules,
     )
+    if extra_skip_reasons:
+        prediction.skip_decision.verdict = "見送り"
+        prediction.skip_decision.reasons = extra_skip_reasons + prediction.skip_decision.reasons
+        prediction.skip_decision.grade = "D"
     return result, prediction
 
 
@@ -682,6 +724,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="キャッシュ済みresult.htmlから払戻(payouts)とレース条件(races.conditions)を構築する(ネットワーク不要)",
     )
     subparsers.add_parser(
+        "train-model",
+        help="確率モデルv2(条件付きロジット)を学習・評価し、採用条件を満たせば config/model_v2.json と見送り基準を保存する(DBは読み取りのみ)",
+    )
+    subparsers.add_parser(
         "backtest-bets",
         help="推奨買い目(A)・見送り判断のバックテストを行い、見送り・信頼度の基準を config/betting_rules.json に保存する",
     )
@@ -794,6 +840,19 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         stats = build_payouts_from_cache(conn, NETKEIBA_RESULT_URL)
         print(f"payouts構築: {stats}")
+    elif args.command == "train-model":
+        import json
+
+        from keiba_ai.model import HorseRaceAdvisor
+        from keiba_ai.model_v2 import save_artifact
+        from keiba_ai.recommend import save_rules
+        from keiba_ai.train_v2 import train_and_evaluate
+
+        artifact, rules_by_model, metrics = train_and_evaluate(conn, HorseRaceAdvisor().score)
+        save_artifact(artifact)
+        save_rules(rules_by_model["v2"] if artifact.adopted else rules_by_model["a1"])
+        print(f"採用: {artifact.adopted} {artifact.adoption_checks}")
+        print(json.dumps({k: metrics[k]["logloss_test"] for k in ("a1", "v2")}, ensure_ascii=False))
     elif args.command == "backtest-bets":
         import json
 

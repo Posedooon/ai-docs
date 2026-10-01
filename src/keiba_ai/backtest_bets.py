@@ -167,7 +167,8 @@ def _quantile(values: list[float], q: float) -> float:
     return ordered[idx]
 
 
-def _evaluate(cases: list[RaceCase], beta: float, rules: BettingRules | None) -> dict:
+def _evaluate(cases: list[RaceCase], beta: float, rules: BettingRules | None, prob_fn=None) -> dict:
+    """prob_fn(case) -> {馬キー: 勝率} を渡すと、A1スコア+β の代わりにその確率で評価する(model_v2用)。"""
     a_all, a_bet, a_skipped = PlanStats(), PlanStats(), PlanStats()
     fav_place, fav_wide = PlanStats(), PlanStats()
     by_rule: dict[str, PlanStats] = {}
@@ -179,15 +180,15 @@ def _evaluate(cases: list[RaceCase], beta: float, rules: BettingRules | None) ->
     best_one, best_one_bet, fav_place_bet = PlanStats(), PlanStats(), PlanStats()
 
     for case in cases:
-        probs = scores_to_win_probabilities(dict(zip(case.keys, case.scores)), beta=beta)
+        probs = prob_fn(case) if prob_fn is not None else scores_to_win_probabilities(dict(zip(case.keys, case.scores)), beta=beta)
         fp = compute_finish_probabilities(probs)
-        plan = build_plan_a(fp)
+        plan = build_plan_a(fp, rules.disabled_rules if rules is not None else ())
         if plan is None:
             continue
         payouts = [bet_payout_units(b, case) for b in plan.bets]
         hit = any(p > 0 for p in payouts)
         a_all.add(hit, plan.points, sum(payouts), plan.hit_probability)
-        rule_key = plan.rule.split("(")[0]
+        rule_key = plan.rule_key or plan.rule.split("(")[0]
         by_rule.setdefault(rule_key, PlanStats()).add(hit, plan.points, sum(payouts), plan.hit_probability)
         for b, p in zip(plan.bets, payouts):
             by_bet_type.setdefault(b.bet_type, PlanStats()).add(p > 0, 1, p, b.model_probability)
