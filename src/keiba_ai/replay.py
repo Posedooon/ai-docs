@@ -74,6 +74,17 @@ def build_replay_data(conn: sqlite3.Connection, race_id: str) -> dict:
             "time": e.get("time"), "last3f": e.get("final_3f"), "pop": e.get("popularity"), "odds": e.get("win_odds"),
             "corners": corners, "finish_gap": finish_gap.get(e.get("horse_number")),
         })
+    # コース全体の近似図(phase10): 結果ページのキャッシュの RaceData01 から内外・A〜Dを読む(DB は変更しない)
+    from keiba_ai.cli import NETKEIBA_RESULT_URL
+
+    try:
+        row = conn.execute("SELECT content FROM page_cache WHERE cache_key = ?", (NETKEIBA_RESULT_URL.format(race_id=race_id),)).fetchone()
+    except sqlite3.OperationalError:  # キャッシュの表がない DB
+        row = None
+    gap_series = [{h["num"]: (h["corners"][ci] - 1) * CORNER_SPACING for h in horses if h["corners"]} for ci in range(len(labels))]
+    gap_series.append({h["num"]: h["finish_gap"] for h in horses if h["finish_gap"] is not None})
+    course, course_reason = course_view(race_id[4:6], row[0] if row else None, race.get("conditions"), race.get("surface"),
+                                        len(labels), gap_series, missing_reason="結果ページのキャッシュがありません")
     return {
         "race": {
             "id": race_id, "name": race.get("race_name"), "date": race.get("date"),
@@ -84,7 +95,23 @@ def build_replay_data(conn: sqlite3.Connection, race_id: str) -> dict:
         "corner_labels": labels,
         "corner_spacing": CORNER_SPACING,
         "horses": horses,
+        "course": course,
+        "course_reason": course_reason,
     }
+
+
+def course_view(track_code, page_html, conditions, surface, corner_count, gap_series, missing_reason, show_start=True):
+    """(コース図データ, 出せない理由)。"""
+    from keiba_ai.course_map import build_course_data, load_master, parse_annotation, racedata01_from_html, select_layout
+    from keiba_ai.model_v2 import is_jump_race
+
+    if not page_html:
+        return None, missing_reason
+    ann = parse_annotation(racedata01_from_html(page_html))
+    layout, reason = select_layout(track_code, ann, load_master(), jump=is_jump_race(conditions, surface))
+    if layout is None:
+        return None, reason
+    return build_course_data(layout, ann["distance"], corner_count, show_start, gap_series)
 
 
 def relative_gaps(values: dict, n: int) -> dict:
@@ -167,6 +194,15 @@ def build_prediction_replay_data(result: dict, prediction) -> dict:
                             "top3": {num_of[k]: v for k, v in p["top3"].items()}} for key, p in scn["probs"].items()},
             "runs_by_going": {g: {num_of[k]: v for k, v in runs.items()} for g, runs in scn["runs_by_going"].items()},
         }
+    course, course_reason = None, "展開予想の隊列データがありません"
+    if gaps3 is not None and gaps4 is not None:
+        nk = {k: h["num"] for k, h in zip(keys, horses)}
+        finish_gaps = {h["num"]: h["finish_gap"] for h in horses}
+        course, course_reason = course_view(
+            str(race.get("race_id") or "")[4:6], getattr(prediction, "shutuba_html", None), race.get("conditions"),
+            race.get("surface"), 2, [{nk[k]: gaps3[k] for k in keys}, {nk[k]: gaps4[k] for k in keys}, finish_gaps],
+            missing_reason="出馬表の HTML がありません", show_start=numbers_known,  # 馬番(ゲート順)が不明ならスタートは描かない
+        )
     return {
         "mode": "prediction",
         "eyebrow": "展開予想 · 試作",
@@ -182,6 +218,8 @@ def build_prediction_replay_data(result: dict, prediction) -> dict:
         "horses": horses,
         "notes": notes,
         "scenarios": scenarios,
+        "course": course,
+        "course_reason": course_reason,
     }
 
 

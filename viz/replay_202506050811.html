@@ -107,6 +107,21 @@ ol.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 
 .scn { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; display: grid; gap: 10px; }
 .scn[hidden] { display: none; }
+.views { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.views[hidden], .course[hidden], .course-reason[hidden], .axis[hidden], .ruler[hidden], .track[hidden] { display: none; }
+.remain { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+svg.course { width: 100%; height: auto; display: block; background: #0b1411; border: 1px solid var(--line); border-radius: 8px; }
+.course .infield { fill: #12241c; }
+.course .surface-turf { stroke: #1f5a36; }
+.course .surface-dirt { stroke: #6b5235; }
+.course .rail { stroke: var(--rail); fill: none; }
+.course .goal { stroke: var(--rail); }
+.course .lbl { fill: var(--muted); font-family: var(--font-body); }
+.course .lbl-goal { fill: var(--rail); font-weight: 700; }
+.course .tick { stroke: rgba(231,225,207,.5); }
+.course .start { stroke: var(--accent); }
+.course text.num { font-family: var(--font-display); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.course-reason { color: var(--muted); font-size: 12.5px; }
 .scn-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .scn-label { font-weight: 700; font-size: 14px; min-width: 3.5em; }
 .seg { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -144,6 +159,16 @@ ol.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
         </div>
         <div class="leader" id="leader"></div>
       </div>
+      <div class="views" id="views" hidden>
+        <div class="seg" role="group" aria-label="表示">
+          <button type="button" id="v-course" aria-pressed="true">コース全体</button>
+          <button type="button" id="v-follow" aria-pressed="false">追尾</button>
+          <button type="button" id="v-line" aria-pressed="false">直線</button>
+        </div>
+        <span class="remain" id="remain"></span>
+      </div>
+      <svg class="course" id="course-svg" role="img" aria-label="コース全体の近似図" hidden></svg>
+      <div class="course-reason" id="course-reason" hidden></div>
       <div class="ruler" id="ruler" aria-hidden="true"></div>
       <div class="track" id="track"></div>
       <div class="axis"><span class="scale"><span class="scale-bar" id="scale-bar"></span>5馬身(目安)</span><span>進行方向 → ゴール</span></div>
@@ -171,7 +196,7 @@ ol.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 </div>
 
 <script>
-const DATA = {"race": {"id": "202506050811", "name": "有馬記念", "date": "2025-12-28", "course": "芝2500m", "direction": "右", "going": "良", "weather": "晴", "conditions": "5回 中山 8日目 サラ系３歳以上 オープン (国際)(指) 定量 16頭 本賞金:50000,20000,12500,7500,5000万円", "head_count": 16}, "corner_labels": ["1コーナー", "2コーナー", "3コーナー", "4コーナー"], "corner_spacing": 0.8, "horses": [{"num": 1, "frame": 1, "name": "エキサイトバイオ", "jockey": "荻野極", "finish": 8, "margin": "ハナ", "time": 152.1, "last3f": 35.5, "pop": 7, "odds": 29.7, "corners": [10, 9, 8, 7], "finish_gap": 3.65}, {"num": 2, "frame": 1, "name": "シンエンペラー", "jockey": "坂井", "finish": 14, "margin": "アタマ", "time": 152.6, "last3f": 36.0, "pop": 6, "odds": 26.6, "corners": [5, 5, 8, 7], "finish_gap": 7.45}, {"num": 3, "frame": 2, "name": "ジャスティンパレス", "jockey": "団野", "finish": 7, "margin": "1/2", "time": 152.1, "last3f": 35.2, "pop": 5, "odds": 12.7, "corners": [15, 16, 11, 12], "finish_gap": 3.55}, {"num": 4, "frame": 2, "name": "ミュージアムマイル", "jockey": "Ｃデム", "finish": 1, "margin": null, "time": 151.5, "last3f": 34.6, "pop": 3, "odds": 3.8, "corners": [11, 11, 11, 11], "finish_gap": 0.0}, {"num": 5, "frame": 3, "name": "レガレイラ", "jockey": "ルメー", "finish": 4, "margin": "1/2", "time": 151.7, "last3f": 34.6, "pop": 1, "odds": 3.3, "corners": [14, 14, 15, 12], "finish_gap": 1.3}, {"num": 6, "frame": 3, "name": "メイショウタバル", "jockey": "武豊", "finish": 13, "margin": "クビ", "time": 152.6, "last3f": 36.7, "pop": 4, "odds": 5.8, "corners": [2, 2, 1, 1], "finish_gap": 7.25}, {"num": 7, "frame": 4, "name": "サンライズジパング", "jockey": "鮫島駿", "finish": 5, "margin": "3/4", "time": 151.8, "last3f": 34.8, "pop": 13, "odds": 122.5, "corners": [15, 14, 15, 16], "finish_gap": 2.05}, {"num": 8, "frame": 4, "name": "シュヴァリエローズ", "jockey": "北村友", "finish": 10, "margin": "3/4", "time": 152.4, "last3f": 35.5, "pop": 14, "odds": 154.1, "corners": [12, 11, 11, 12], "finish_gap": 5.4}, {"num": 9, "frame": 5, "name": "ダノンデサイル", "jockey": "戸崎圭", "finish": 3, "margin": "クビ", "time": 151.6, "last3f": 35.0, "pop": 2, "odds": 3.8, "corners": [9, 9, 8, 7], "finish_gap": 0.8}, {"num": 10, "frame": 5, "name": "コスモキュランダ", "jockey": "横山武", "finish": 2, "margin": "1/2", "time": 151.6, "last3f": 35.5, "pop": 12, "odds": 111.5, "corners": [2, 3, 2, 2], "finish_gap": 0.5}, {"num": 11, "frame": 6, "name": "ミステリーウェイ", "jockey": "松本", "finish": 16, "margin": "クビ", "time": 152.8, "last3f": 36.8, "pop": 10, "odds": 53.5, "corners": [1, 1, 2, 4], "finish_gap": 8.5}, {"num": 12, "frame": 6, "name": "マイネルエンペラー", "jockey": "丹内", "finish": 9, "margin": "1", "time": 152.3, "last3f": 35.9, "pop": 11, "odds": 111.5, "corners": [7, 7, 4, 4], "finish_gap": 4.65}, {"num": 13, "frame": 7, "name": "アドマイヤテラ", "jockey": "川田", "finish": 11, "margin": "クビ", "time": 152.4, "last3f": 36.1, "pop": 9, "odds": 50.3, "corners": [4, 4, 4, 4], "finish_gap": 5.7}, {"num": 14, "frame": 7, "name": "アラタ", "jockey": "大野", "finish": 15, "margin": "3/4", "time": 152.8, "last3f": 35.9, "pop": 15, "odds": 174.2, "corners": [12, 11, 11, 12], "finish_gap": 8.2}, {"num": 15, "frame": 8, "name": "エルトンバローズ", "jockey": "西村淳", "finish": 12, "margin": "1.1/4", "time": 152.6, "last3f": 36.1, "pop": 16, "odds": 180.3, "corners": [7, 7, 7, 7], "finish_gap": 6.95}, {"num": 16, "frame": 8, "name": "タスティエーラ", "jockey": "松山", "finish": 6, "margin": "1", "time": 152.0, "last3f": 35.7, "pop": 8, "odds": 35.4, "corners": [5, 5, 4, 3], "finish_gap": 3.05}]};
+const DATA = {"race": {"id": "202506050811", "name": "有馬記念", "date": "2025-12-28", "course": "芝2500m", "direction": "右", "going": "良", "weather": "晴", "conditions": "5回 中山 8日目 サラ系３歳以上 オープン (国際)(指) 定量 16頭 本賞金:50000,20000,12500,7500,5000万円", "head_count": 16}, "corner_labels": ["1コーナー", "2コーナー", "3コーナー", "4コーナー"], "corner_spacing": 0.8, "horses": [{"num": 1, "frame": 1, "name": "エキサイトバイオ", "jockey": "荻野極", "finish": 8, "margin": "ハナ", "time": 152.1, "last3f": 35.5, "pop": 7, "odds": 29.7, "corners": [10, 9, 8, 7], "finish_gap": 3.65}, {"num": 2, "frame": 1, "name": "シンエンペラー", "jockey": "坂井", "finish": 14, "margin": "アタマ", "time": 152.6, "last3f": 36.0, "pop": 6, "odds": 26.6, "corners": [5, 5, 8, 7], "finish_gap": 7.45}, {"num": 3, "frame": 2, "name": "ジャスティンパレス", "jockey": "団野", "finish": 7, "margin": "1/2", "time": 152.1, "last3f": 35.2, "pop": 5, "odds": 12.7, "corners": [15, 16, 11, 12], "finish_gap": 3.55}, {"num": 4, "frame": 2, "name": "ミュージアムマイル", "jockey": "Ｃデム", "finish": 1, "margin": null, "time": 151.5, "last3f": 34.6, "pop": 3, "odds": 3.8, "corners": [11, 11, 11, 11], "finish_gap": 0.0}, {"num": 5, "frame": 3, "name": "レガレイラ", "jockey": "ルメー", "finish": 4, "margin": "1/2", "time": 151.7, "last3f": 34.6, "pop": 1, "odds": 3.3, "corners": [14, 14, 15, 12], "finish_gap": 1.3}, {"num": 6, "frame": 3, "name": "メイショウタバル", "jockey": "武豊", "finish": 13, "margin": "クビ", "time": 152.6, "last3f": 36.7, "pop": 4, "odds": 5.8, "corners": [2, 2, 1, 1], "finish_gap": 7.25}, {"num": 7, "frame": 4, "name": "サンライズジパング", "jockey": "鮫島駿", "finish": 5, "margin": "3/4", "time": 151.8, "last3f": 34.8, "pop": 13, "odds": 122.5, "corners": [15, 14, 15, 16], "finish_gap": 2.05}, {"num": 8, "frame": 4, "name": "シュヴァリエローズ", "jockey": "北村友", "finish": 10, "margin": "3/4", "time": 152.4, "last3f": 35.5, "pop": 14, "odds": 154.1, "corners": [12, 11, 11, 12], "finish_gap": 5.4}, {"num": 9, "frame": 5, "name": "ダノンデサイル", "jockey": "戸崎圭", "finish": 3, "margin": "クビ", "time": 151.6, "last3f": 35.0, "pop": 2, "odds": 3.8, "corners": [9, 9, 8, 7], "finish_gap": 0.8}, {"num": 10, "frame": 5, "name": "コスモキュランダ", "jockey": "横山武", "finish": 2, "margin": "1/2", "time": 151.6, "last3f": 35.5, "pop": 12, "odds": 111.5, "corners": [2, 3, 2, 2], "finish_gap": 0.5}, {"num": 11, "frame": 6, "name": "ミステリーウェイ", "jockey": "松本", "finish": 16, "margin": "クビ", "time": 152.8, "last3f": 36.8, "pop": 10, "odds": 53.5, "corners": [1, 1, 2, 4], "finish_gap": 8.5}, {"num": 12, "frame": 6, "name": "マイネルエンペラー", "jockey": "丹内", "finish": 9, "margin": "1", "time": 152.3, "last3f": 35.9, "pop": 11, "odds": 111.5, "corners": [7, 7, 4, 4], "finish_gap": 4.65}, {"num": 13, "frame": 7, "name": "アドマイヤテラ", "jockey": "川田", "finish": 11, "margin": "クビ", "time": 152.4, "last3f": 36.1, "pop": 9, "odds": 50.3, "corners": [4, 4, 4, 4], "finish_gap": 5.7}, {"num": 14, "frame": 7, "name": "アラタ", "jockey": "大野", "finish": 15, "margin": "3/4", "time": 152.8, "last3f": 35.9, "pop": 15, "odds": 174.2, "corners": [12, 11, 11, 12], "finish_gap": 8.2}, {"num": 15, "frame": 8, "name": "エルトンバローズ", "jockey": "西村淳", "finish": 12, "margin": "1.1/4", "time": 152.6, "last3f": 36.1, "pop": 16, "odds": 180.3, "corners": [7, 7, 7, 7], "finish_gap": 6.95}, {"num": 16, "frame": 8, "name": "タスティエーラ", "jockey": "松山", "finish": 6, "margin": "1", "time": 152.0, "last3f": 35.7, "pop": 8, "odds": 35.4, "corners": [5, 5, 4, 3], "finish_gap": 3.05}], "course": {"kind": "loop", "lap": 1667.1, "straight": 310.0, "length": null, "dir": "右", "track": "中山", "variant": "inner", "letter": "A", "distance": 2500, "checkpoint_rems": [2500.0, 1536.2124999999999, 1274.4375, 702.6624999999999, 440.8875, 0.0], "checkpoint_names": ["スタート", "1コーナー", "2コーナー", "3コーナー", "4コーナー", "ゴール"], "show_start": true, "corner_rems": {"1": 1536.2124999999999, "2": 1274.4375, "3": 702.6624999999999, "4": 440.8875}, "length_m": 2.4, "notes": ["中山芝2500mは内回りですが、発走地点は外回り上にあります(図では内回りの周回路上に置いています)"]}, "course_reason": null};
 const LANE_H = 36, DISC = 30, PAD = 22;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -210,6 +235,14 @@ checkpoints.push({
   ranks: finishRanks,
   gaps: new Map(horses.map(h => [h.num, h.finish_gap != null ? h.finish_gap : maxFinishGap + 3])),
 });
+// コース全体の近似図(phase10)。スタート地点を描く場合は、横一線(差0)・ゲート順(馬番順)の地点を先頭に加える
+const COURSE = DATA.course || null;
+if (COURSE && COURSE.show_start) {
+  checkpoints.unshift({
+    label: "スタート", note: "横一線 · 上下の並びはゲート順(馬番順)",
+    ranks: new Map(horses.map(h => [h.num, null])), gaps: new Map(horses.map(h => [h.num, 0])), isStart: true,
+  });
+}
 // 欠けている値は直前の地点の値で埋める
 checkpoints.forEach((cp, i) => horses.forEach(h => {
   if (cp.gaps.get(h.num) == null) cp.gaps.set(h.num, i > 0 ? checkpoints[i - 1].gaps.get(h.num) : 0);
@@ -272,13 +305,17 @@ function computeLayouts() {
   });
   const nLanes = Math.max(...layouts.map(l => l.nLanes));
   track.style.height = `${nLanes * LANE_H + 10}px`;
+  if (typeof computeCourseLanes === "function" && geo) computeCourseLanes();
 }
 
 // 地点の間は線形補間(加減速なし)。2頭の差も線形になるため、データにない追い抜きは出ない(phase9 6.1 H1)
 const TOTAL_SECONDS = 9;  // 1倍で全体9秒(地点数によらず固定)
 // 再生の進み具合 u(0〜1)と地点の位置 pos の対応。区間の時間は目印の間隔に比例 → 先頭は等速で進む
 function segFracs() {
-  const d = MARK_FRAC.slice(1).map((f, k) => f - MARK_FRAC[k]);
+  // コース全体の表示では道のりの長さに比例(先頭が実際の距離に対して等速)、直線表示では目印の間隔に比例
+  const d = (COURSE && view !== "line")
+    ? COURSE.checkpoint_rems.slice(1).map((r, k) => COURSE.checkpoint_rems[k] - r)
+    : MARK_FRAC.slice(1).map((f, k) => f - MARK_FRAC[k]);
   const total = d.reduce((a, b) => a + b, 0) || 1;
   return d.map(x => x / total);
 }
@@ -322,6 +359,7 @@ function render() {
     d.style.transform = `translate(${far ? PAD - DISC / 2 : x}px, ${5 + lane * LANE_H + bob}px)`;
   });
   horses.forEach(h => discs.get(h.num).classList.toggle("lead", cur.get(h.num) - minGap < 0.05));
+  if (COURSE && view !== "line") renderCourse(i, f);
 
   // コースの目印(模式図)とスケールバー
   ruler.innerHTML = checkpoints.map((c, k) =>
@@ -353,7 +391,8 @@ function renderOrder(k) {
   const cp = checkpoints[k], prev = k > 0 ? checkpoints[k - 1] : null;
   const isGoal = k === checkpoints.length - 1;
   const pred = MODE === "prediction";
-  document.getElementById("order-title").textContent = isGoal ? (pred ? "予想着順" : "着順") : `${cp.label}の${pred ? "予想" : ""}通過順`;
+  document.getElementById("order-title").textContent = isGoal ? (pred ? "予想着順" : "着順")
+    : cp.isStart ? "スタート(ゲート順)" : `${cp.label}の${pred ? "予想" : ""}通過順`;
   document.getElementById("order-sub").textContent = isGoal
     ? (pred ? (SCN && !scnIsBase() ? "勝率 · 3着内率 · 通常予想からの増減" : "勝率 · 3着内率") : "着差 · 上がり3F")
     : (prev ? "前の地点からの変化" : "");
@@ -400,7 +439,8 @@ function frame(ts) {
   const speed = Number(document.getElementById("speed").value);
   const dt = lastTs ? (ts - lastTs) / 1000 : 0;
   lastTs = ts;
-  pos = posFromU(Math.min(1, uFromPos(pos) + dt * speed / TOTAL_SECONDS));
+  const total = (COURSE && view !== "line") ? 6 + COURSE.distance / 400 : TOTAL_SECONDS;  // コース全体: 1倍で 6秒+距離÷400秒
+  pos = posFromU(Math.min(1, uFromPos(pos) + dt * speed / total));
   render();
   if (pos >= checkpoints.length - 1) { stop(); return; }
   requestAnimationFrame(frame);
@@ -416,6 +456,148 @@ document.getElementById("prev").addEventListener("click", () => { stop(); pos = 
 document.getElementById("next").addEventListener("click", () => { stop(); pos = Math.min(checkpoints.length - 1, Math.floor(pos) + 1); render(); });
 document.getElementById("scrub").addEventListener("input", e => { stop(); pos = e.target.value / 1000 * (checkpoints.length - 1); render(); });
 window.addEventListener("resize", () => { computeLayouts(); render(); });
+
+// --- コース全体の近似図(phase10)。位置は「ゴールまでの残り距離 rem(m)」 ---
+let view = COURSE ? "course" : "line";
+const svgNS = "http://www.w3.org/2000/svg";
+const courseSvg = document.getElementById("course-svg");
+const TRACK_W = 28;            // 走路の幅(描画上の目安、m)
+const FOLLOW_W = 140;          // 追尾表示の横幅(m)
+const R_FOLLOW = 2.2;          // 追尾表示の丸の半径(m)
+const LANE_SEP = 2 * R_FOLLOW + 0.4;
+const courseDots = new Map();
+const courseLabels = [];
+let geo = null, courseLanes = [];
+function setupCourse() {
+  if (!COURSE) return;
+  const S = COURSE.straight, r = COURSE.kind === "loop" ? (COURSE.lap - 2 * S) / (2 * Math.PI) : 0;
+  const sx = COURSE.dir === "左" ? -1 : 1;   // 右回り: 画面上で時計回り(ゴールはホームストレッチの左端)
+  geo = { S, r, sx };
+  // 道のり上の点と外向きの法線(m)。rem はゴールまでの残り距離
+  geo.at = rem => {
+    if (COURSE.kind === "straight") return { x: -rem, y: 0, nx: 0, ny: 1 };
+    const L = COURSE.lap, d = ((rem % L) + L) % L, turn = Math.PI * r;
+    let x, y, nx, ny;
+    if (d <= S) { x = -S / 2 + d; y = r; nx = 0; ny = 1; }
+    else if (d <= S + turn) { const a = (d - S) / r; x = S / 2 + r * Math.sin(a); y = r * Math.cos(a); nx = Math.sin(a); ny = Math.cos(a); }
+    else if (d <= 2 * S + turn) { x = S / 2 - (d - S - turn); y = -r; nx = 0; ny = -1; }
+    else { const a = (d - 2 * S - turn) / r; x = -S / 2 - r * Math.sin(a); y = -r * Math.cos(a); nx = -Math.sin(a); ny = -Math.cos(a); }
+    return { x: x * sx, y, nx: nx * sx, ny };
+  };
+  const pad = TRACK_W + 70;
+  geo.box = COURSE.kind === "loop"
+    ? [-(S / 2 + r) - pad, -r - pad, S + 2 * r + 2 * pad, 2 * r + 2 * pad]
+    : [-COURSE.length - 40, -60, COURSE.length + 80, 140];
+  // 走路・ラチ・ゴール・コーナー・スタート・残り距離の目印
+  const el = (tag, attrs, parent = courseSvg) => { const e = document.createElementNS(svgNS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
+  const loopPath = o => {
+    const R = r + o, a = -S / 2, b = S / 2;
+    return `M ${a} ${R} L ${b} ${R} A ${R} ${R} 0 0 0 ${b} ${-R} L ${a} ${-R} A ${R} ${R} 0 0 0 ${a} ${R} Z`;
+  };
+  const surf = COURSE.variant === "dirt" ? "surface-dirt" : "surface-turf";
+  if (COURSE.kind === "loop") {
+    el("path", { d: loopPath(0), class: "infield" });
+    el("path", { d: loopPath(TRACK_W / 2), fill: "none", class: surf, "stroke-width": TRACK_W });
+    el("path", { d: loopPath(0), class: "rail", "stroke-width": 1.5, "vector-effect": "non-scaling-stroke" });
+    el("path", { d: loopPath(TRACK_W), class: "rail", "stroke-width": 1, opacity: 0.5, "vector-effect": "non-scaling-stroke" });
+  } else {
+    el("line", { x1: -COURSE.length, y1: TRACK_W / 2, x2: 0, y2: TRACK_W / 2, class: surf, "stroke-width": TRACK_W });
+    el("line", { x1: -COURSE.length, y1: 0, x2: 0, y2: 0, class: "rail", "stroke-width": 1.2 });
+  }
+  const across = (rem, cls, w) => { const p = geo.at(rem); return el("line", { x1: p.x, y1: p.y, x2: p.x + p.nx * TRACK_W, y2: p.y + p.ny * TRACK_W, class: cls, "stroke-width": w, "vector-effect": "non-scaling-stroke" }); };
+  // 文字は画面上で一定の大きさ(px)にする(拡大しても大きくならない)。size は px、off は px 相当
+  const label = (rem, text, cls, off = -16, size = 15) => { const t = el("text", { class: cls, "text-anchor": "middle", "dominant-baseline": "central" }); t.textContent = text; courseLabels.push({ t, rem, off, size }); return t; };
+  across(0, "goal", 3); label(0, "ゴール", "lbl lbl-goal", 16, 16);
+  Object.entries(COURSE.corner_rems || {}).forEach(([c, rem]) => label(rem, `${c}コーナー`, "lbl", -22, 13));
+  [1000, 600, 200].filter(m => m < COURSE.distance).forEach(m => { across(m, "tick", 1); label(m, `残り${m}m`, "lbl", 12, 11); });
+  if (COURSE.show_start) { across(COURSE.distance, "start", 2.5); label(COURSE.distance, "スタート", "lbl", 16, 13); }
+  const gDots = el("g", {});
+  horses.forEach(h => {
+    const g = el("g", { "data-num": h.num }, gDots);
+    const disc = discs.get(h.num), cs = getComputedStyle(disc);
+    el("circle", { r: R_FOLLOW, fill: cs.backgroundColor, stroke: "rgba(0,0,0,.6)", "stroke-width": 0.4 }, g);
+    const t = el("text", { class: "num", fill: cs.color, "font-size": 2.6 }, g); t.textContent = h.num;
+    g.addEventListener("click", () => select(h.num));
+    courseDots.set(h.num, g);
+  });
+  computeCourseLanes();
+}
+// 地点ごとの上下(コースの幅方向)の段: 重なり回避のためだけ。スタートは差0なので馬番順=ゲート順になる
+function computeCourseLanes() {
+  if (!COURSE) return;
+  courseLanes = checkpoints.map(cp => {
+    const order = [...horses].sort((a, b) => cp.gaps.get(a.num) - cp.gaps.get(b.num) || a.num - b.num);
+    const last = [], lanes = new Map();
+    order.forEach(h => {
+      const gm = cp.gaps.get(h.num) * COURSE.length_m;
+      let lane = last.findIndex(v => gm - v >= LANE_SEP);
+      if (lane === -1) { lane = last.length; last.push(gm); } else last[lane] = gm;
+      lanes.set(h.num, lane);
+    });
+    return { lanes, n: last.length };
+  });
+}
+function renderCourse(i, f) {
+  if (!geo) return;
+  const rems = COURSE.checkpoint_rems;
+  const remLead = rems[i] + (rems[Math.min(i + 1, rems.length - 1)] - rems[i]) * f;
+  const A = checkpoints[i], B = checkpoints[Math.min(i + 1, checkpoints.length - 1)];
+  const LA = courseLanes[i], LB = courseLanes[Math.min(i + 1, courseLanes.length - 1)];
+  const follow = view === "follow";
+  const maxLanes = Math.max(LA.n, LB.n, 1);
+  const laneW = Math.min(LANE_SEP, (TRACK_W - 2) / maxLanes);
+  let spread = 0;
+  const pts = horses.map(h => {
+    const g = A.gaps.get(h.num) + (B.gaps.get(h.num) - A.gaps.get(h.num)) * f;
+    spread = Math.max(spread, g);
+    const lane = LA.lanes.get(h.num) + (LB.lanes.get(h.num) - LA.lanes.get(h.num)) * f;
+    const p = geo.at(remLead + g * COURSE.length_m), off = 1.5 + R_FOLLOW + lane * laneW;
+    return [h, p.x + p.nx * off, p.y + p.ny * off];
+  });
+  let vb = geo.box, scaleDot = 1;
+  if (follow) {
+    const c = geo.at(remLead + spread * COURSE.length_m / 2);
+    const H = FOLLOW_W * 0.55;
+    vb = [c.x + c.nx * TRACK_W / 2 - FOLLOW_W / 2, c.y + c.ny * TRACK_W / 2 - H / 2, FOLLOW_W, H];
+  } else {
+    scaleDot = Math.max(1, (geo.box[2] / Math.max(courseSvg.clientWidth, 300)) * 7 / R_FOLLOW);  // 全体表示では丸を見える大きさに(縮尺どおりではない)
+  }
+  courseSvg.setAttribute("viewBox", vb.join(" "));
+  const unit = vb[2] / Math.max(courseSvg.clientWidth, 300);   // 1px あたりの m
+  courseLabels.forEach(({ t, rem, off, size }) => { const p = geo.at(rem); const o = off > 0 ? TRACK_W + off * unit : off * unit;  // 正: 走路の外側、負: 内側(内馬場)
+    t.setAttribute("x", p.x + p.nx * o); t.setAttribute("y", p.y + p.ny * o); t.setAttribute("font-size", size * unit); });
+  pts.forEach(([h, x, y]) => courseDots.get(h.num).setAttribute("transform", `translate(${x} ${y}) scale(${scaleDot})`));
+  // 先頭が手前に来るよう、後ろの馬から順に描く
+  const parent = courseDots.get(horses[0].num).parentNode;
+  [...pts].sort((a, b) => (B.gaps.get(b[0].num) ?? 0) - (B.gaps.get(a[0].num) ?? 0)).forEach(([h]) => parent.appendChild(courseDots.get(h.num)));
+  document.getElementById("remain").textContent = `先頭 残り ${Math.max(0, Math.round(remLead)).toLocaleString()}m(近似図上)`;
+}
+function setView(v) {
+  view = v;
+  const line = v === "line";
+  ["track", "ruler"].forEach(id => { document.getElementById(id).hidden = !line; });
+  document.querySelector(".axis").hidden = !line;
+  courseSvg.toggleAttribute("hidden", line);
+  document.getElementById("remain").hidden = line;
+  [["v-course", "course"], ["v-follow", "follow"], ["v-line", "line"]].forEach(([id, k]) => document.getElementById(id).setAttribute("aria-pressed", String(k === v)));
+  computeLayouts(); render();
+}
+if (COURSE) {
+  document.getElementById("views").hidden = false;
+  setupCourse();
+  ["track", "ruler"].forEach(id => { document.getElementById(id).hidden = true; });
+  document.querySelector(".axis").hidden = true;
+  courseSvg.removeAttribute("hidden");
+  [["v-course", "course"], ["v-follow", "follow"], ["v-line", "line"]].forEach(([id, k]) => document.getElementById(id).addEventListener("click", () => setView(k)));
+  const notes = ["<strong>コース全体の図について</strong>: JRA 公式の一周距離・直線距離から作った近似図で、実際のコースの形とは異なります(向こう正面も直線と同じ長さと仮定、コーナーの位置は目安)。引き込み線・芝スタートのダート戦などは表していません。",
+    "前後の差は 1馬身=2.4m(目安)で道のりに置いています。上下(コースの幅方向)の位置は重なりを避けるためだけで、内外の進路ではありません(スタートのみゲート順)。全体表示の丸の大きさは縮尺どおりではありません。",
+    `${COURSE.track}・${COURSE.variant === "dirt" ? "ダート" : COURSE.variant === "outer" ? "芝外回り" : COURSE.variant === "inner" ? "芝内回り" : COURSE.variant === "straight" ? "芝直線" : "芝"}${COURSE.letter ? "(" + COURSE.letter + "コース)" : ""}・${COURSE.distance}m`]
+    .concat(COURSE.notes || []);
+  document.getElementById("notes").insertAdjacentHTML("afterbegin", notes.map(n => `<div>${n}</div>`).join(""));
+} else if (DATA.course_reason) {
+  const el = document.getElementById("course-reason");
+  el.hidden = false; el.textContent = `コース全体の図: 表示できません(${DATA.course_reason})`;
+}
 
 // --- ペース・馬場のシナリオ(phase8)。隊列は共通、ゴールの順番と確率だけを切り替える ---
 const SCN = DATA.scenarios || null;
