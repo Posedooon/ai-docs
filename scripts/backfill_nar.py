@@ -1,0 +1,310 @@
+"""地方競馬(NAR)の結果を keiba_nar.db に集める(reports/phase14_nar_design.md 4章 v2.1、ユーザー許可 2026-10-02)。
+
+使い方:
+  python scripts/backfill_nar.py validate   … 照合用の小さな取得(2026-04〜06 から約30R)。通過順位を db.netkeiba と照合する
+  python scripts/backfill_nar.py run        … 全件の取得(2025-10-01〜2026-09-30)。再実行すれば続きから再開する
+
+運用(4.2):
+- 間隔6秒。JRA の開催日の 8:30〜19:00(日本時間)は自動で止まる(開催日は起動時に JRA のカレンダーから取得。失敗したら始めない)。
+- logs/backfill_nar.pause がある間は待つ。logs/backfill_nar.stop があれば区切りのよいところで終了する。
+- 403・Bot 対策 → 終了コード2。429・503 は 60/120/240 秒待って再試行し、だめなら終了コード5。連続10件の失敗 → 3。上限 → 4。
+- カレンダー・過去の一覧ページは keiba_nar.db の page_cache に保存して使い回す。page_cache は消さない(ばんえい等の読み直し用)。
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import random
+import re
+import sqlite3
+import sys
+import time
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import requests
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from keiba_ai import nar, storage  # noqa: E402
+from keiba_ai.cache import TwoStageCache  # noqa: E402
+from keiba_ai.cli import DEFAULT_USER_AGENT  # noqa: E402
+from keiba_ai.fetcher import BotBlockedError, PoliteFetcher, RateLimiter, RobotsChecker  # noqa: E402
+
+DB_PATH = ROOT / "keiba_nar.db"
+FROM, TO = "2025-10-01", "2026-09-30"
+VALIDATE_FROM, VALIDATE_TO = "2026-04-01", "2026-06-30"  # 検証用に取っておく 2026-07〜09 は使わない(4.6 軽微6)
+INTERVAL = 6.0
+MAX_REQUESTS = 20_000
+PAUSE_FILE = ROOT / "logs" / "backfill_nar.pause"
+STOP_FILE = ROOT / "logs" / "backfill_nar.stop"
+JRA_CALENDAR_URL = "https://race.netkeiba.com/top/calendar.html?year={y}&month={m}"
+JST = timezone(timedelta(hours=9))
+PAUSE_START, PAUSE_END = (8, 30), (19, 0)
+
+log = logging.getLogger("backfill_nar")
+
+
+class Stop(Exception):
+    def __init__(self, code: int, msg: str):
+        super().__init__(msg)
+        self.code = code
+
+
+def months(start: str, end: str):
+    y, m = int(start[:4]), int(start[5:7])
+    while (y, m) <= (int(end[:4]), int(end[5:7])):
+        yield y, m
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+
+
+class Runner:
+    def __init__(self, conn: sqlite3.Connection):
+        self.conn = conn
+        self.cache = TwoStageCache(conn)
+        session = requests.Session()
+        self.fetcher = PoliteFetcher(user_agent=DEFAULT_USER_AGENT, rate_limiter=RateLimiter(min_interval=INTERVAL),
+                                     robots_checker=RobotsChecker(session=session), session=session,
+                                     max_requests_per_day=MAX_REQUESTS, backoff_base=60.0)
+        self.jra_days: set[str] = set()
+
+    # --- 安全装置 ---
+    def load_jra_days(self) -> None:
+        today = datetime.now(JST).date()
+        nxt = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+        for d in (today, nxt):
+            html = self.get(JRA_CALENDAR_URL.format(y=d.year, m=d.month), cache=False, check_pause=False)
+            self.jra_days |= set(re.findall(r"kaisai_date=(\d{8})", html))
+        if not self.jra_days:
+            raise Stop(6, "JRA の開催日を確認できないため、取得を始めません")
+        log.info("JRA の開催日(自動停止の対象): %s", sorted(self.jra_days))
+
+    def wait_if_paused(self) -> None:
+        announced = False
+        while True:
+            if STOP_FILE.exists():
+                raise Stop(0, "停止ファイルがあるため終了します(再実行で続きから再開)")
+            now = datetime.now(JST)
+            in_jra = now.strftime("%Y%m%d") in self.jra_days and PAUSE_START <= (now.hour, now.minute) < PAUSE_END
+            if not (in_jra or PAUSE_FILE.exists()):
+                return
+            if not announced:
+                log.info("一時停止中(%s)", "JRA の開催時間帯" if in_jra else "一時停止ファイル")
+                announced = True
+            time.sleep(60)
+
+    def get(self, url: str, cache: bool, check_pause: bool = True) -> str:
+        if cache:
+            hit = self.cache.get(url)
+            if hit is not None:
+                return hit
+        if check_pause:
+            self.wait_if_paused()
+        try:
+            text = self.fetcher.get(url).text
+        except BotBlockedError as exc:
+            raise Stop(2, f"Bot 対策・403 を検知したため停止します: {url}") from exc
+        except requests.HTTPError as exc:
+            raise Stop(5, f"HTTP エラーが続いたため停止します: {url} ({exc})") from exc
+        except RuntimeError as exc:
+            if "request limit" in str(exc):
+                raise Stop(4, f"リクエスト上限({MAX_REQUESTS}件)に達したため停止します。再実行で続きから再開します") from exc
+            raise
+        if cache:
+            self.cache.put_provisional(url, text)
+        return text
+
+    # --- 一覧 ---
+    def nar_days(self, start: str, end: str) -> list[str]:
+        days: set[str] = set()
+        today = datetime.now(JST).date()
+        for y, m in months(start, end):
+            past = date(y, m, 1) + timedelta(days=31) < today  # 月が終わってから十分たったものだけキャッシュ
+            days |= set(re.findall(r"kaisai_date=(\d{8})", self.get(nar.NAR_CALENDAR_URL.format(y=y, m=m), cache=past)))
+        return sorted(d for d in days if start.replace("-", "") <= d <= end.replace("-", ""))
+
+    def race_list(self, d: str) -> str:
+        past = date(int(d[:4]), int(d[4:6]), int(d[6:])) < datetime.now(JST).date() - timedelta(days=1)
+        return self.get(nar.NAR_RACE_LIST_URL.format(date=d), cache=past)
+
+    def is_complete(self, race_id: str) -> bool:
+        if storage.get_race(self.conn, race_id) is None:
+            return False
+        n_e = self.conn.execute("select count(*) from entries where race_id=?", (race_id,)).fetchone()[0]
+        n_p = self.conn.execute("select count(*) from payouts where race_id=?", (race_id,)).fetchone()[0]
+        return n_e > 0 and n_p > 0
+
+    def get_bytes(self, url: str) -> bytes:
+        """照合用(db.netkeiba は EUC-JP なのでバイト列で受け取る)。"""
+        self.wait_if_paused()
+        try:
+            return self.fetcher.get(url).content
+        except BotBlockedError as exc:
+            raise Stop(2, f"Bot 対策・403 を検知したため停止します: {url}") from exc
+        except requests.HTTPError as exc:
+            raise Stop(5, f"HTTP エラーが続いたため停止します: {url} ({exc})") from exc
+
+
+class _FetchAdapter:
+    def __init__(self, runner: Runner):
+        self.runner = runner
+
+    def get(self, url: str):
+        text = self.runner.get(url, cache=False)
+        return type("R", (), {"text": text})()
+
+
+def run_all(runner: Runner) -> int:
+    days = runner.nar_days(FROM, TO)
+    log.info("開催日 %d 日(%s〜%s)", len(days), days[0], days[-1])
+    adapter = _FetchAdapter(runner)
+    added = skipped = failed = cancelled = consecutive = 0
+    excluded: dict[str, int] = {}
+    for i, d in enumerate(days, start=1):
+        iso = f"{d[:4]}-{d[4:6]}-{d[6:]}"
+        keep, skip = nar.discover_nar_race_ids(runner.race_list(d), d)
+        for rid in skip:
+            excluded[rid[4:6]] = excluded.get(rid[4:6], 0) + 1
+        for rid in keep:
+            if runner.is_complete(rid):
+                skipped += 1
+                continue
+            runner.wait_if_paused()
+            try:
+                out = nar.fetch_and_store_nar_race(rid, adapter, runner.cache, runner.conn, known_date=iso)
+                if out["status"] == "cancelled":
+                    cancelled += 1
+                    log.info("中止: race_id=%s", rid)
+                else:
+                    added += 1
+                    for note in out["notes"]:
+                        log.info("race_id=%s %s", rid, note)
+                consecutive = 0
+            except Stop:
+                raise
+            except nar.NarPageError as exc:
+                failed += 1
+                consecutive += 1
+                log.warning("%s", exc)
+            except Exception:  # noqa: BLE001
+                failed += 1
+                consecutive += 1
+                log.exception("race_id=%s の取得に失敗", rid)
+            if consecutive >= 10:
+                raise Stop(3, "連続10件失敗したため停止します")
+        log.info("進捗 %d/%d日 (%s): 追加%d 既存%d 中止%d 失敗%d 一覧で除外%s", i, len(days), d, added, skipped, cancelled, failed, excluded)
+    total = runner.conn.execute("select count(*) from races").fetchone()[0]
+    log.info("完了: 追加%d 既存%d 中止%d 失敗%d / races総数=%d", added, skipped, cancelled, failed, total)
+    return 0
+
+
+def _db_passing(html: str) -> dict[int, str]:
+    """db.netkeiba のレースページ(EUC-JP で読んだもの)→ {馬番: 通過}。列は見出しの名前で探す(4.6 軽微2)。"""
+    m = re.search(r"<table[^>]*race_table_01[^>]*>(.*?)</table>", html, re.S)
+    if not m:
+        return {}
+    clean = lambda s: re.sub(r"\s+", "", re.sub(r"<[^>]+>", "", s))  # noqa: E731
+    header = [clean(c) for c in re.findall(r"<th[^>]*>(.*?)</th>", m.group(1), re.S)]
+    if "通過" not in header or "馬番" not in header:
+        return {}
+    ip, inum = header.index("通過"), header.index("馬番")
+    out = {}
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", m.group(1), re.S)[1:]:
+        cells = [clean(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
+        if len(cells) > max(ip, inum) and cells[inum].isdigit():
+            out[int(cells[inum])] = cells[ip]
+    return out
+
+
+def _distance_by_race(list_html: str) -> dict[str, int]:
+    out = {}
+    for block in list_html.split("RaceList_DataItem")[1:]:
+        rid = re.search(r"race_id=(\d{12})", block)
+        dist = re.search(r"(?:ダ|芝)(\d{3,4})m", block)
+        if rid and dist:
+            out[rid.group(1)] = int(dist.group(1))
+    return out
+
+
+def validate(runner: Runner) -> int:
+    rng = random.Random(20261002)
+    days = runner.nar_days(VALIDATE_FROM, VALIDATE_TO)
+    rng.shuffle(days)
+    adapter = _FetchAdapter(runner)
+    chosen: dict[str, list[tuple[str, str]]] = {}
+    saturday_checked = None
+    seen_days = 0
+    for d in days:
+        if all(len(v) >= 2 for v in chosen.values()) and len(chosen) >= 13 and saturday_checked:
+            break
+        if seen_days >= 25:
+            break
+        seen_days += 1
+        html = runner.race_list(d)
+        keep, skip = nar.discover_nar_race_ids(html, d)
+        if date(int(d[:4]), int(d[4:6]), int(d[6:])).weekday() == 5 and saturday_checked is None:
+            saturday_checked = {"date": d, "kept_tracks": sorted({r[4:6] for r in keep}), "excluded": skip}
+        dist = _distance_by_race(html)
+        by_track: dict[str, list[str]] = {}
+        for rid in keep:
+            by_track.setdefault(rid[4:6], []).append(rid)
+        for tr, rids in by_track.items():
+            if nar.is_banei(tr) or len(chosen.get(tr, [])) >= 2:
+                continue
+            longest = max(rids, key=lambda r: dist.get(r, 0))
+            pick = [longest] + [r for r in rng.sample(rids, len(rids)) if r != longest][: 1]
+            chosen.setdefault(tr, [])
+            for r in pick[: 2 - len(chosen[tr])]:
+                chosen[tr].append((r, d))
+    results, total, match = [], 0, 0
+    for tr, items in sorted(chosen.items()):
+        for rid, d in items:
+            iso = f"{d[:4]}-{d[4:6]}-{d[6:]}"
+            try:
+                out = nar.fetch_and_store_nar_race(rid, adapter, runner.cache, runner.conn, known_date=iso)
+            except nar.NarPageError as exc:
+                results.append({"race_id": rid, "track": tr, "status": "error", "notes": [str(exc)]})
+                continue
+            ours = {e["horse_number"]: e["passing_order"] for e in storage.get_entries_for_race(runner.conn, rid)}
+            raw = runner.get_bytes(nar.NAR_DB_RACE_URL.format(race_id=rid))
+            truth = _db_passing(raw.decode("euc-jp", errors="replace"))
+            pairs = [(n, ours.get(n), t) for n, t in truth.items() if t]
+            ok = sum(1 for _, a, b in pairs if a == b)
+            total += len(pairs)
+            match += ok
+            results.append({"race_id": rid, "track": tr, "status": out["status"], "notes": out["notes"], "horses": len(pairs),
+                            "match": ok, "mismatch": [(n, a, b) for n, a, b in pairs if a != b]})
+            log.info("照合 %s: %d/%d", rid, ok, len(pairs))
+    rate = match / total if total else 0.0
+    report = {"races": len(results), "horses": total, "match": match, "rate": rate, "passed(>=0.99)": rate >= 0.99,
+              "saturday_list": saturday_checked, "results": results}
+    out_path = ROOT / "reports" / "phase14_logs" / "nar_validation.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    log.info("照合の結果: %d/%d頭 = %.4f(%dレース)→ %s", match, total, rate, len(results), "合格" if rate >= 0.99 else "不合格")
+    return 0 if rate >= 0.99 else 7
+
+
+def main() -> int:
+    mode = sys.argv[1] if len(sys.argv) > 1 else "run"
+    (ROOT / "logs").mkdir(exist_ok=True)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s",
+                        handlers=[logging.FileHandler(ROOT / "logs" / "backfill_nar.log", encoding="utf-8"), logging.StreamHandler()])
+    conn = sqlite3.connect(DB_PATH)
+    storage.init_db(conn)
+    runner = Runner(conn)
+    try:
+        runner.load_jra_days()
+        return validate(runner) if mode == "validate" else run_all(runner)
+    except Stop as stop:
+        (log.info if stop.code == 0 else log.error)("%s", stop)
+        return stop.code
+
+
+if __name__ == "__main__":
+    t = time.time()
+    code = main()
+    log.info("終了コード %d / 所要 %.1f 時間", code, (time.time() - t) / 3600)
+    raise SystemExit(code)
