@@ -1272,7 +1272,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         from keiba_ai.recommend import save_rules
         from keiba_ai.train_v2 import train_and_evaluate
 
-        artifact, rules_by_model, metrics = train_and_evaluate(conn, HorseRaceAdvisor().score)
+        # ★2(上位3着の順序も使う学習)で採用した重み。拡充後の再評価を受け、ユーザー判断(2026-10-02)で維持
+        artifact, rules_by_model, metrics = train_and_evaluate(conn, HorseRaceAdvisor().score, stage_weights=(1.0, 0.5, 0.25))
         save_artifact(artifact)  # 不採用でも結果は保存(adopted=False のため predict では使われない)
         save_rules(rules_by_model["v2"])  # v2 用の基準は betting_rules_v2.json(A1 用の基準は上書きしない)
         print(f"採用: {artifact.adopted} {artifact.adoption_checks}")
