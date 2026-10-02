@@ -103,6 +103,17 @@ def _coefs(model) -> np.ndarray:
     return np.array(model.coef)[idx] / np.array(model.std)[idx]
 
 
+A_GRID = tuple(round(0.1 * k, 1) for k in range(1, 11))  # 位置によるぶれの係数 a(下限0.1、9.9)
+SIGMA_GRID = tuple(np.linspace(0.02, 1.2, 40))
+
+
+def sigma_vector(pred3: np.ndarray, no_history: np.ndarray, sigma: dict) -> np.ndarray:
+    """各馬のぶれ σ_i = σ_基準(履歴の有無) × (a + (1−a) × 予想3角位置)(9.8/9.9)。"a" が無ければ a=1(後方互換)。"""
+    a = float(sigma.get("a", 1.0))
+    base = np.where(no_history > 0.5, sigma["nohist"], sigma["hist"])
+    return base * (a + (1.0 - a) * pred3)
+
+
 def sample_pos3(pred3: np.ndarray, sigma: np.ndarray, n: int, rng) -> np.ndarray:
     """(n, 頭数) の3角の位置(レース内の順位を 0〜1 に正規化)。"""
     h = len(pred3)
@@ -139,8 +150,7 @@ def simulate(p_main: np.ndarray, parts: np.ndarray, no_history: np.ndarray, hors
     rng = np.random.default_rng(seed)
     h = len(p_main)
     pred3 = parts[:, 0]
-    sig = np.where(no_history > 0.5, sigma["nohist"], sigma["hist"])
-    pos3 = sample_pos3(pred3, sig, n, rng)
+    pos3 = sample_pos3(pred3, sigma_vector(pred3, no_history, sigma), n, rng)
     pace_sampled = bool(pz_values) and len(pz_values) >= MIN_COURSE_PACE
     pz = rng.choice(np.asarray(pz_values, dtype=float), size=n) if pace_sampled else np.full(n, base_pz)
     a = _coefs(model)
@@ -231,34 +241,62 @@ def _has_pos(row) -> bool:
     return row.actual_pos3 is not None and not np.isnan(row.actual_pos3).any()
 
 
+def _front_back_ratio(pred: np.ndarray, pos: np.ndarray) -> float | None:
+    """前1/3の馬の平均ずれ ÷ 後1/3の馬の平均ずれ(レース内の予想順で3等分。9.9 目標②)。pos は (頭数,) または (回数, 頭数)。"""
+    order = np.argsort(pred, kind="stable")
+    k = max(1, len(pred) // 3)
+    front, back = order[:k], order[-k:]
+    dev = np.abs(pos - pred)
+    f = dev[..., front].mean(axis=-1)
+    b = dev[..., back].mean(axis=-1)
+    if np.ndim(b) == 0:
+        return float(f / b) if b > 0 else None
+    return float(np.mean(f) / np.mean(b)) if np.mean(b) > 0 else None
+
+
 def fit_sigma(rows, no_history_col: int, max_races: int = 600, draws: int = 100, seed: int = 0) -> dict:
-    """予想と実際の3角の順位相関(平均)を再現する σ を格子探索。履歴なしの馬は残差の大きさの比で拡大。"""
-    use = [r for r in rows if _has_pos(r)][-max_races:]
+    """σ_基準・a を格子探索(9.9): ①予想と実際の3角の順位相関の平均、②前1/3と後1/3のずれの比、を同時に再現する組。
+
+    乱数は一度だけ引いて全格子点で共通に使う(共通乱数)。履歴なしの馬の倍率は、位置の係数で割った残差の比。
+    """
+    use = [r for r in rows if _has_pos(r) and len(r.keys) >= 6][-max_races:]
     if not use:
-        return {"hist": 0.3, "nohist": 0.3}
-    actual = np.nanmean([_spearman(r.pace_parts[:, 0], r.actual_pos3) or np.nan for r in use])
-    res_h, res_n = [], []
-    for r in use:
-        res = np.abs(r.actual_pos3 - r.pace_parts[:, 0])
-        nh = r.X[:, no_history_col] > 0.5
-        res_h.extend(res[~nh].tolist())
-        res_n.extend(res[nh].tolist())
-    ratio = (np.mean(res_n) / np.mean(res_h)) if res_h and res_n and np.mean(res_h) > 0 else 1.0
+        return {"hist": 0.3, "nohist": 0.3, "a": 1.0}
+    preds = [r.pace_parts[:, 0] for r in use]
+    nhs = [r.X[:, no_history_col] > 0.5 for r in use]
+    t1 = float(np.nanmean([_spearman(p, r.actual_pos3) if _spearman(p, r.actual_pos3) is not None else np.nan for p, r in zip(preds, use)]))
+    devs_f = [np.abs(r.actual_pos3 - p)[np.argsort(p, kind="stable")[:max(1, len(p) // 3)]].mean() for p, r in zip(preds, use)]
+    devs_b = [np.abs(r.actual_pos3 - p)[np.argsort(p, kind="stable")[-max(1, len(p) // 3):]].mean() for p, r in zip(preds, use)]
+    t2 = float(np.mean(devs_f) / np.mean(devs_b)) if np.mean(devs_b) > 0 else 1.0
     rng = np.random.default_rng(seed)
-    best, best_err = 0.3, float("inf")
-    for s in np.linspace(0.02, 1.2, 60):
-        rhos = []
-        for r in use:
-            nh = r.X[:, no_history_col] > 0.5
-            sig = np.where(nh, s * ratio, s)
-            if len(r.keys) < 3:
-                continue
-            sims = sample_pos3(r.pace_parts[:, 0], sig, draws, rng)
-            rhos.append(np.nanmean(_spearman_rows(r.pace_parts[:, 0], sims)))
-        err = abs(np.nanmean(rhos) - actual)
-        if err < best_err:
-            best, best_err = float(s), err
-    return {"hist": best, "nohist": best * float(ratio), "target_rho": float(actual)}
+    eps = [rng.standard_normal((draws, len(p))) for p in preds]  # 共通乱数
+    best = None
+    for a in A_GRID:
+        fac = [a + (1 - a) * p for p in preds]
+        res_h = np.concatenate([(np.abs(r.actual_pos3 - p) / f)[~nh] for p, r, f, nh in zip(preds, use, fac, nhs)])
+        res_n = np.concatenate([(np.abs(r.actual_pos3 - p) / f)[nh] for p, r, f, nh in zip(preds, use, fac, nhs)])
+        ratio = float(res_n.mean() / res_h.mean()) if len(res_n) and len(res_h) and res_h.mean() > 0 else 1.0
+        for s in SIGMA_GRID:
+            rhos, fs, bs = [], [], []
+            for p, e, f, nh in zip(preds, eps, fac, nhs):
+                sig = np.where(nh, s * ratio, s) * f
+                z = p[None, :] + sig[None, :] * e
+                pos = np.argsort(np.argsort(z, axis=1), axis=1) / max(1, len(p) - 1)
+                rhos.append(np.nanmean(_spearman_rows(p, pos)))
+                order = np.argsort(p, kind="stable")
+                k = max(1, len(p) // 3)
+                dev = np.abs(pos - p)
+                fs.append(dev[:, order[:k]].mean())
+                bs.append(dev[:, order[-k:]].mean())
+            r1 = float(np.nanmean(rhos))
+            r2 = float(np.mean(fs) / np.mean(bs)) if np.mean(bs) > 0 else 1.0
+            err = abs(r1 - t1) / abs(t1) + abs(r2 - t2) / abs(t2)
+            if best is None or err < best[0]:
+                best = (err, float(s), float(a), ratio, r1, r2)
+    err, s, a, ratio, r1, r2 = best
+    return {"hist": s, "nohist": s * ratio, "a": a, "target_rho": t1, "target_front_back": t2,
+            "fit_rho": r1, "fit_front_back": r2, "a_at_grid_edge": a in (A_GRID[0], A_GRID[-1]),
+            "sigma_at_grid_edge": s in (SIGMA_GRID[0], SIGMA_GRID[-1])}
 
 
 def course_pz_table(rows) -> dict:
@@ -301,7 +339,7 @@ def evaluate_race(row, p_main: np.ndarray, model, sigma, pz_values, base_pz, pac
     groups = _groups(row.pace_parts[:, 0], lead)
     rho_sim = np.nanmean(_spearman_rows(row.pace_parts[:, 0], sim["pos3"][: min(200, n)]))
     return {
-        "hana": actual_hana, "p_cond": p_cond, "winner": winner, "groups": groups,
+        "race_id": row.race_id, "hana": actual_hana, "p_cond": p_cond, "winner": winner, "groups": groups,
         "ll_main": -math.log(max(p_main[winner], 1e-12)), "ll_cond": -math.log(max(p_cond[winner], 1e-12)),
         "pred_hana": float(sim["hana"].mean()), "course_group": course_group(*surface_dist),
         "mean_gap": float(np.abs(sim["p_sim"].mean(axis=0) - p_main).max()),
@@ -354,7 +392,7 @@ def judge(results: list[dict], seed: int = 0) -> dict:
 
 
 def train_and_judge(rows, base_names, l2: float, a1_fit, v2_fit, course_info: dict, n: int = N_SIMS,
-                    train_fraction: float = 0.7) -> dict:
+                    train_fraction: float = 0.7, exclude_ids: frozenset = frozenset()) -> dict:
     """訓練期間の拡張ウィンドウ OOF(ブロック2〜4)で判定し、訓練期間全体で最終モデル・σ・分布を推定する。
 
     course_info: {race_id: (surface, distance)}。σ・ペースの経験分布・3分位・モデルは各ブロックの学習ブロックのみで推定。
@@ -394,13 +432,19 @@ def train_and_judge(rows, base_names, l2: float, a1_fit, v2_fit, course_info: di
                 if res is not None:
                     collected[name].append(res)
     checks = {name: judge(rs) if rs else {"races": 0, "all_passed": False} for name, rs in collected.items()}
+    if exclude_ids:  # 記録のみ: 試作DBに含まれないレースだけで計算した条件(汚染の大きさの確認、9.9 M1)
+        for name, rs in collected.items():
+            fresh = [r for r in rs if r["race_id"] not in exclude_ids]
+            if name in checks and fresh:
+                checks[name]["record_only_fresh_races"] = {k: v for k, v in judge(fresh).items() if k != "values"}
     model, sigma, cpz, cuts, base_pz = fit_all(train)
     return {"model": model, "sigma": sigma, "course_pz": cpz, "pace_cuts": cuts, "base_pz": base_pz, "checks": checks,
             "enabled_for": [n_ for n_, c in checks.items() if c.get("all_passed")],
             "train_period": (train[0].date, train[-1].date), "rows_usable": {"train": len(usable(train)), "train_all": len(train)}}
 
 
-def run_simulation_training(conn, score_a1, l2: float, db_name: str, rows=None, n: int = N_SIMS):
+def run_simulation_training(conn, score_a1, l2: float, db_name: str, rows=None, n: int = N_SIMS,
+                            exclude_ids: frozenset = frozenset()):
     from keiba_ai import storage
     from keiba_ai.model_v2 import FEATURE_NAMES, build_dataset, fit_conditional_logit
     from keiba_ai.odds import now_jst_iso
@@ -419,7 +463,7 @@ def run_simulation_training(conn, score_a1, l2: float, db_name: str, rows=None, 
     def a1_fit(past):
         return _fit_a1(past).raw
 
-    res = train_and_judge(rows, FEATURE_NAMES, l2, a1_fit, v2_fit, course_info, n=n)
+    res = train_and_judge(rows, FEATURE_NAMES, l2, a1_fit, v2_fit, course_info, n=n, exclude_ids=exclude_ids)
     artifact = SimulationArtifact(
         model=dict(res["model"].__dict__), sigma=res["sigma"], course_pz=res["course_pz"], pace_cuts=res["pace_cuts"],
         base_pz=res["base_pz"], enabled_for=res["enabled_for"], checks=res["checks"], train_period=res["train_period"],

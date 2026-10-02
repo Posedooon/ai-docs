@@ -166,3 +166,38 @@ def test_predict_with_simulate_does_not_change_main_prediction():
     assert dict(withsim.finish.win) == pytest.approx(dict(base.finish.win))
     assert withsim.simulation is not None and not withsim.simulation["available"]  # 合成の出馬表は馬番が未確定
     assert withsim.plan_a.bets == base.plan_a.bets
+
+
+def test_sigma_vector_backward_compatible_and_front_smaller():
+    pred = np.array([0.0, 0.5, 1.0])
+    nh = np.zeros(3)
+    assert np.allclose(sim.sigma_vector(pred, nh, {"hist": 0.4, "nohist": 0.6}), 0.4)  # "a" なし = a=1
+    v = sim.sigma_vector(pred, nh, {"hist": 0.4, "nohist": 0.6, "a": 0.3})
+    assert v[0] == pytest.approx(0.4 * 0.3) and v[0] < v[1] < v[2] and v[2] == pytest.approx(0.4)
+
+
+def _synthetic_rows(sigma_true, a_true, n=300, h=12, seed=5):
+    from types import SimpleNamespace
+
+    rng = np.random.default_rng(seed)
+    nh_col = list(FEATURE_NAMES).index("no_history")
+    rows = []
+    for i in range(n):
+        pred = np.argsort(np.argsort(rng.random(h))) / (h - 1)
+        sig = sim.sigma_vector(pred, np.zeros(h), {"hist": sigma_true, "nohist": sigma_true, "a": a_true})
+        actual = sim.sample_pos3(pred, sig, 1, rng)[0]
+        X = np.zeros((h, len(FEATURE_NAMES)))
+        X[:, nh_col] = 0.0
+        rows.append(SimpleNamespace(race_id=f"R{i}", keys=[f"k{j}" for j in range(h)], pace_parts=np.column_stack([pred, np.zeros(h), np.zeros(h)]),
+                                    actual_pos3=actual, X=X, actual_pz=0.0))
+    return rows, nh_col
+
+
+def test_fit_sigma_recovers_known_parameters_and_is_deterministic():
+    rows, nh_col = _synthetic_rows(0.5, 0.3)
+    fit = sim.fit_sigma(rows, nh_col, max_races=300, draws=60)
+    assert fit["a"] <= 0.5 and abs(fit["hist"] - 0.5) < 0.2   # 前の馬ほどぶれが小さいことを捉える
+    assert fit["a"] >= sim.A_GRID[0]                            # 下限0.1
+    assert sim.fit_sigma(rows, nh_col, max_races=300, draws=60) == fit   # 共通乱数で決定的
+    rows1, _ = _synthetic_rows(0.5, 1.0, seed=6)
+    assert sim.fit_sigma(rows1, nh_col, max_races=300, draws=60)["a"] >= 0.7  # 一定のぶれなら a は大きい
