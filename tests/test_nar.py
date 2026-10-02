@@ -104,3 +104,21 @@ def test_abnormal_page_is_not_cached_or_stored():
         nar.fetch_and_store_nar_race("202643092911", _Fetcher("<html><body>メンテナンス中</body></html>"), cache, conn, "2026-09-29")
     assert cache.get(nar.NAR_RESULT_URL.format(race_id="202643092911")) is None
     assert storage.get_race(conn, "202643092911") is None
+
+
+def test_page_with_stopped_horse_reads_all_rows():
+    # 競走中止の馬の行だけに HorseList が付くページ(照合で発見)。全行を読み、中止扱いにしない
+    html = _html("result_202648042411.html")
+    res = nar.parse_nar_race_result(html, "202648042411")
+    by_num = {e["horse_number"]: e for e in res["entries"]}
+    assert len(res["entries"]) == 11 and by_num[5]["finish_position"] == 1
+    assert by_num[5]["passing_order"] == "2-1-1" and by_num[9]["passing_order"] == "10-6-7"  # db.netkeiba の「通過」
+    assert by_num[2]["finish_position"] is None and by_num[2]["passing_order"] is None  # 中止の馬
+    assert not nar.is_cancelled_page(html, res["entries"])
+
+
+def test_two_lap_corner_headings():
+    res = nar.parse_nar_race_result(_html("result_202643060211.html"), "202643060211")
+    by_num = {e["horse_number"]: e for e in res["entries"]}
+    assert by_num[9]["passing_order"] == "7-7-2-2" and by_num[3]["passing_order"] == "3-3-1-1"  # 「2周目 3コーナー」
+    assert res["notes"] == []

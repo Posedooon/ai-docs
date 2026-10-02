@@ -69,8 +69,15 @@ class Runner:
                                      robots_checker=RobotsChecker(session=session), session=session,
                                      max_requests_per_day=MAX_REQUESTS, backoff_base=60.0)
         self.jra_days: set[str] = set()
+        self.jra_loaded_on: str | None = None
 
     # --- 安全装置 ---
+    def refresh_jra_days_daily(self) -> None:
+        """JRA のカレンダーは数日先までしか載らないので、日付が変わったら取り直す(照合時に確認)。"""
+        today = datetime.now(JST).strftime("%Y%m%d")
+        if self.jra_loaded_on != today:
+            self.load_jra_days()
+
     def load_jra_days(self) -> None:
         today = datetime.now(JST).date()
         nxt = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
@@ -79,11 +86,13 @@ class Runner:
             self.jra_days |= set(re.findall(r"kaisai_date=(\d{8})", html))
         if not self.jra_days:
             raise Stop(6, "JRA の開催日を確認できないため、取得を始めません")
+        self.jra_loaded_on = today.strftime("%Y%m%d")
         log.info("JRA の開催日(自動停止の対象): %s", sorted(self.jra_days))
 
     def wait_if_paused(self) -> None:
         announced = False
         while True:
+            self.refresh_jra_days_daily()
             if STOP_FILE.exists():
                 raise Stop(0, "停止ファイルがあるため終了します(再実行で続きから再開)")
             now = datetime.now(JST)
@@ -268,8 +277,12 @@ def validate(runner: Runner) -> int:
                 results.append({"race_id": rid, "track": tr, "status": "error", "notes": [str(exc)]})
                 continue
             ours = {e["horse_number"]: e["passing_order"] for e in storage.get_entries_for_race(runner.conn, rid)}
-            raw = runner.get_bytes(nar.NAR_DB_RACE_URL.format(race_id=rid))
-            truth = _db_passing(raw.decode("euc-jp", errors="replace"))
+            db_url = nar.NAR_DB_RACE_URL.format(race_id=rid)
+            db_html = runner.cache.get(db_url)
+            if db_html is None:
+                db_html = runner.get_bytes(db_url).decode("euc-jp", errors="replace")
+                runner.cache.put_provisional(db_url, db_html)
+            truth = _db_passing(db_html)
             pairs = [(n, ours.get(n), t) for n, t in truth.items() if t]
             ok = sum(1 for _, a, b in pairs if a == b)
             total += len(pairs)

@@ -30,7 +30,7 @@ JRA_TRACK_CODES = frozenset(f"{i:02d}" for i in range(1, 11))
 
 _ID_PATTERN = re.compile(r"/(?:horse|jockey/result/recent|trainer/result/recent)/([0-9A-Za-z]*\d[0-9A-Za-z]*)/?$")
 _RACE_ID_PATTERN = re.compile(r"race_id=(\d{12})")
-_CORNER_HEAD = re.compile(r"^\s*(\d)\s*コーナー\s*$")
+_CORNER_HEAD = re.compile(r"^\s*(?:\d+周目\s*)?(\d)\s*コーナー\s*$")  # 長距離は「2周目 3コーナー」(照合で確認)
 _GROUP = re.compile(r"\([^)]*\)|\*?\d+")
 
 
@@ -146,9 +146,18 @@ def is_cancelled_page(html: str, entries: list[dict]) -> bool:
 
 
 def parse_nar_race_result(html: str, race_id: str) -> dict:
-    """地方の結果ページ → {"race", "entries", "notes"}。JRA 用のパーサの結果に地方の後処理を加える。"""
+    """地方の結果ページ → {"race", "entries", "notes"}。JRA 用のパーサの行の読み取りを使い、地方の後処理を加える。
+
+    行の選び方だけは地方用: 地方のページは通常の行にクラスがなく、競走中止・取消の行だけに "HorseList" が付く。
+    JRA 用の parse_race_result は HorseList の行を優先するため中止の馬しか読めない(照合で発見)。
+    そこで、結果表の見出し以外の全行を、JRA と同じ行パーサ(_parse_entry_row)で読む。
+    """
+    lsoup = BeautifulSoup(html, "lxml")
     with _quiet_parser():
-        result = parser.parse_race_result(html, race_id=race_id)
+        race = parser._parse_race_header(lsoup, race_id)
+        table = lsoup.find("table", id="All_Result_Table")
+        rows = [r for r in table.find_all("tr") if r.find("th") is None and r.find_all("td")] if table is not None else []
+        result = {"race": race, "entries": [parser._parse_entry_row(r, race_id) for r in rows]}
     soup = BeautifulSoup(html, "html.parser")
     notes: list[str] = []
     extras = _row_extras(soup)

@@ -1,0 +1,264 @@
+{
+ "races": 26,
+ "horses": 268,
+ "match": 266,
+ "rate": 0.9925373134328358,
+ "passed(>=0.99)": true,
+ "saturday_list": {
+  "date": "20260530",
+  "kept_tracks": [
+   "54",
+   "55",
+   "65"
+  ],
+  "excluded": []
+ },
+ "results": [
+  {
+   "race_id": "202630042208",
+   "track": "30",
+   "status": "stored",
+   "notes": [],
+   "horses": 7,
+   "match": 7,
+   "mismatch": []
+  },
+  {
+   "race_id": "202630042207",
+   "track": "30",
+   "status": "stored",
+   "notes": [],
+   "horses": 12,
+   "match": 12,
+   "mismatch": []
+  },
+  {
+   "race_id": "202635050611",
+   "track": "35",
+   "status": "stored",
+   "notes": [],
+   "horses": 12,
+   "match": 12,
+   "mismatch": []
+  },
+  {
+   "race_id": "202635050605",
+   "track": "35",
+   "status": "stored",
+   "notes": [],
+   "horses": 11,
+   "match": 11,
+   "mismatch": []
+  },
+  {
+   "race_id": "202636062111",
+   "track": "36",
+   "status": "stored",
+   "notes": [],
+   "horses": 10,
+   "match": 10,
+   "mismatch": []
+  },
+  {
+   "race_id": "202636062109",
+   "track": "36",
+   "status": "stored",
+   "notes": [],
+   "horses": 11,
+   "match": 11,
+   "mismatch": []
+  },
+  {
+   "race_id": "202642042408",
+   "track": "42",
+   "status": "stored",
+   "notes": [],
+   "horses": 7,
+   "match": 7,
+   "mismatch": []
+  },
+  {
+   "race_id": "202642042409",
+   "track": "42",
+   "status": "stored",
+   "notes": [],
+   "horses": 8,
+   "match": 8,
+   "mismatch": []
+  },
+  {
+   "race_id": "202643060211",
+   "track": "43",
+   "status": "stored",
+   "notes": [],
+   "horses": 14,
+   "match": 14,
+   "mismatch": []
+  },
+  {
+   "race_id": "202643060205",
+   "track": "43",
+   "status": "stored",
+   "notes": [],
+   "horses": 12,
+   "match": 12,
+   "mismatch": []
+  },
+  {
+   "race_id": "202644062911",
+   "track": "44",
+   "status": "stored",
+   "notes": [],
+   "horses": 14,
+   "match": 14,
+   "mismatch": []
+  },
+  {
+   "race_id": "202644062908",
+   "track": "44",
+   "status": "stored",
+   "notes": [],
+   "horses": 14,
+   "match": 14,
+   "mismatch": []
+  },
+  {
+   "race_id": "202645061808",
+   "track": "45",
+   "status": "stored",
+   "notes": [],
+   "horses": 10,
+   "match": 10,
+   "mismatch": []
+  },
+  {
+   "race_id": "202645061803",
+   "track": "45",
+   "status": "stored",
+   "notes": [],
+   "horses": 6,
+   "match": 6,
+   "mismatch": []
+  },
+  {
+   "race_id": "202646042401",
+   "track": "46",
+   "status": "stored",
+   "notes": [],
+   "horses": 9,
+   "match": 9,
+   "mismatch": []
+  },
+  {
+   "race_id": "202646042407",
+   "track": "46",
+   "status": "stored",
+   "notes": [],
+   "horses": 8,
+   "match": 8,
+   "mismatch": []
+  },
+  {
+   "race_id": "202647051205",
+   "track": "47",
+   "status": "stored",
+   "notes": [],
+   "horses": 8,
+   "match": 8,
+   "mismatch": []
+  },
+  {
+   "race_id": "202647051210",
+   "track": "47",
+   "status": "stored",
+   "notes": [],
+   "horses": 9,
+   "match": 9,
+   "mismatch": []
+  },
+  {
+   "race_id": "202648042411",
+   "track": "48",
+   "status": "stored",
+   "notes": [],
+   "horses": 11,
+   "match": 10,
+   "mismatch": [
+    [
+     2,
+     null,
+     "5-11"
+    ]
+   ]
+  },
+  {
+   "race_id": "202648042405",
+   "track": "48",
+   "status": "stored",
+   "notes": [],
+   "horses": 11,
+   "match": 11,
+   "mismatch": []
+  },
+  {
+   "race_id": "202650042209",
+   "track": "50",
+   "status": "stored",
+   "notes": [],
+   "horses": 9,
+   "match": 9,
+   "mismatch": []
+  },
+  {
+   "race_id": "202650042206",
+   "track": "50",
+   "status": "stored",
+   "notes": [],
+   "horses": 12,
+   "match": 12,
+   "mismatch": []
+  },
+  {
+   "race_id": "202654062105",
+   "track": "54",
+   "status": "stored",
+   "notes": [],
+   "horses": 9,
+   "match": 9,
+   "mismatch": []
+  },
+  {
+   "race_id": "202654062107",
+   "track": "54",
+   "status": "stored",
+   "notes": [],
+   "horses": 11,
+   "match": 11,
+   "mismatch": []
+  },
+  {
+   "race_id": "202655062110",
+   "track": "55",
+   "status": "stored",
+   "notes": [],
+   "horses": 11,
+   "match": 11,
+   "mismatch": []
+  },
+  {
+   "race_id": "202655062107",
+   "track": "55",
+   "status": "stored",
+   "notes": [],
+   "horses": 12,
+   "match": 11,
+   "mismatch": [
+    [
+     11,
+     null,
+     "12-12-12"
+    ]
+   ]
+  }
+ ]
+}
