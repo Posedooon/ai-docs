@@ -120,7 +120,8 @@ def test_simulation_model_rejected_by_normal_loader(tmp_path):
     from keiba_ai.scenario import load_scenario
 
     art = sim.SimulationArtifact(model=_model().__dict__, sigma={"hist": 0.3, "nohist": 0.3}, course_pz={}, pace_cuts=[-0.5, 0.5],
-                                 base_pz=0.0, enabled_for=[], checks={}, train_period=("a", "b"), fitted_at="t")
+                                 base_pz=0.0, enabled_for=[], checks={}, train_period=("a", "b"), fitted_at="t",
+                                 lead_logit=[-4.0, 1.5], sampler=sim.SAMPLER)
     path = tmp_path / "model_simulation.json"
     sim.save_simulation(art, path)
     assert load_artifact(path) is None and load_scenario(path) is None
@@ -136,7 +137,7 @@ def test_course_group_bands():
 def _artifact(enabled=("a1",)):
     return sim.SimulationArtifact(model=_model((0.5, 0.0, 0.2, -1.0, 0.4)).__dict__, sigma={"hist": 0.3, "nohist": 0.5},
                                   course_pz={"05|芝|1800": PZ}, pace_cuts=[-0.5, 0.5], base_pz=0.0, enabled_for=list(enabled),
-                                  checks={}, train_period=("a", "b"), fitted_at="t")
+                                  checks={}, train_period=("a", "b"), fitted_at="t", lead_logit=[-4.0, 1.5], sampler=sim.SAMPLER)
 
 
 def test_build_simulation_view_paths():
@@ -201,3 +202,61 @@ def test_fit_sigma_recovers_known_parameters_and_is_deterministic():
     assert sim.fit_sigma(rows, nh_col, max_races=300, draws=60) == fit   # 共通乱数で決定的
     rows1, _ = _synthetic_rows(0.5, 1.0, seed=6)
     assert sim.fit_sigma(rows1, nh_col, max_races=300, draws=60)["a"] >= 0.7  # 一定のぶれなら a は大きい
+
+
+# --- phase13: 2段階サンプリング ---------------------------------------------------------------
+
+
+def test_two_stage_leader_frequency_matches_lead_logit():
+    pred = np.linspace(0, 1, 8)
+    w = [-4.0, 1.5]
+    pos = sim.sample_pos3(pred, np.full(8, 0.9), 20000, np.random.default_rng(0), lead_w=w)
+    freq = (pos == 0.0).mean(axis=0)
+    assert np.allclose(freq, sim.lead_probs(pred, w), atol=0.01)
+    assert np.allclose(np.sort(pos, axis=1)[0], np.arange(8) / 7)  # 各回は 0, 1/7, ..., 1 の並び
+
+
+def test_two_stage_hana_share_equals_lead_probability_of_predicted_leader():
+    p, parts, nh, nums = _race()
+    w = [-4.0, 1.5]
+    s = sim.simulate(p, parts, nh, nums, _model((0, 0, 0, 1.0, 0.5)), {"hist": 0.9, "nohist": 0.9, "a": 0.3}, PZ, 0.0,
+                     [-0.5, 0.5], n=20000, seed=5, lead_w=w)
+    assert abs(s["hana"].mean() - sim.lead_probs(parts[:, 0], w)[s["lead"]]) < 0.01
+    assert np.abs(s["p_sim"].mean(axis=0) - p).max() < 1e-4  # 中心化は2段階でも成り立つ
+
+
+def test_lead_monotonic():
+    assert sim.lead_monotonic([-4.27, 1.64])
+    assert not sim.lead_monotonic([-1.0, 1.0])  # p=1 付近で増加
+    assert not sim.lead_monotonic([0.5, -1.0])
+
+
+def test_fit_lead_logit_recovers_front_preference():
+    from types import SimpleNamespace
+
+    rng = np.random.default_rng(1)
+    rows = []
+    true_w = [-5.0, 1.0]
+    for _ in range(600):
+        h = int(rng.integers(6, 16))
+        pred = rng.permutation(h) / (h - 1)
+        leader = rng.choice(h, p=sim.lead_probs(pred, true_w))
+        actual = np.full(h, 0.5)
+        actual[leader] = 0.0
+        rows.append(SimpleNamespace(keys=[str(i) for i in range(h)], actual_pos3=actual,
+                                    pace_parts=np.column_stack([pred, np.zeros(h), np.zeros(h)])))
+    fit = sim.fit_lead_logit(rows)
+    assert fit["races"] == 600 and fit["monotonic"]
+    assert abs(fit["w"][0] - true_w[0]) < 1.5
+
+
+def test_old_single_stage_artifact_is_rejected(tmp_path):
+    art = sim.SimulationArtifact(model=_model().__dict__, sigma={"hist": 0.3, "nohist": 0.3}, course_pz={}, pace_cuts=[-0.5, 0.5],
+                                 base_pz=0.0, enabled_for=["v2"], checks={}, train_period=("a", "b"), fitted_at="t")
+    path = tmp_path / "old.json"
+    sim.save_simulation(art, path)
+    assert sim.load_simulation(path) is None  # sampler なし(phase11 版)は無効
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data.update(sampler=sim.SAMPLER, lead_logit=[-4.0])
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert sim.load_simulation(path) is None  # 係数の数が不正

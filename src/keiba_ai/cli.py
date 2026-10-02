@@ -617,7 +617,8 @@ def build_simulation_view(win_probs: dict, race: dict, entries: list[dict], hist
     no_hist = np.array([f["no_history"] for f in feats], dtype=float)
     pz_values = artifact.course_pz.get(course_key_str(race.get("track_code"), race.get("surface"), race.get("distance_m")))
     sim = simulate(np.array([win_probs[k] for k in keys]), parts, no_hist, nums, ConditionalLogit(**artifact.model),
-                   artifact.sigma, pz_values, artifact.base_pz, artifact.pace_cuts, n=n or N_SIMS, seed=race_seed(race_id))
+                   artifact.sigma, pz_values, artifact.base_pz, artifact.pace_cuts, n=n or N_SIMS, seed=race_seed(race_id),
+                   lead_w=artifact.lead_logit)
     summary = summarize(sim, keys)
     return {"available": True, "summary": summary, "best_worst": best_worst(summary, keys), "provisional": artifact.provisional,
             "pace_note": None if summary["pace_sampled"] else "このコースはペースの過去データが少ないため、ペース別には分けていません"}
@@ -640,7 +641,8 @@ def format_simulation(view: dict | None, names: dict) -> list[str]:
             continue
         top = sorted(r["win"], key=lambda k: -r["win"][k])[:3]
         lines.append(f"  - {r['name']}({r['share']:.0%}): " + "、".join(f"{names.get(k, k)} {r['win'][k]:.1%}" for k in top))
-    lines.append("  ※ 出現率・勝率は目安。型の効果には、展開だけでなく当日の出来(実際に前に行けたか)も混ざります。")
+    lines.append("  ※ 出現率・勝率は目安。型の効果には、展開だけでなく当日の出来(実際に前に行けたか)も混ざります。"
+                 "特にハナの型の勝率差は、出来の良い馬が前に行けた分を含みます。")
     return lines
 
 

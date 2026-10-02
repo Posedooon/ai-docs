@@ -1,6 +1,8 @@
 """展開シミュレーション(1万回)と展開の型ごとの勝率 (reports/phase11_simulation_design.md v2.1 の 9章)。
 
-1回ごとに「ペース(コースの実際のペース指数の経験分布から)」と「3角の位置(予想位置+ぶれを順位化)」を引き、
+1回ごとに「ペース(コースの実際のペース指数の経験分布から)」と「3角の位置」を引き、
+3角の位置は2段階(reports/phase13_redesign.md 5.3): 先頭の馬を先頭ロジット(予想3角位置 p の w1·p + w2·p²)から
+1頭引き、残りを従来法(予想位置+ぶれを順位化)で並べる。そのうえで
 展開条件付きモデルの中心化した差分方式で、その展開での勝率 p_sim を出す。勝率は p_sim の平均で集計する
 (着順は引かない)。展開条件付きモデルはレース後の情報(実際のペース・実際の3角の位置)で学習しているため、
 通常予想・記録・買い目には使わない(kind="simulation")。
@@ -34,6 +36,8 @@ CALIB_MIN_GROUPS = 4
 HANA_RANGE = (0.8, 1.2)
 HANA_MIN_RACES = 100
 BOOTSTRAP_N = 1000
+SAMPLER = "two_stage_v1"  # 隊列サンプリングの版(phase13)。これと異なる成果物は読み込まない
+HEAD_COUNT_BANDS = ((0, 10, "〜10頭"), (11, 14, "11〜14頭"), (15, 99, "15頭〜"))
 
 
 def sim_feature_names(base_names) -> list[str]:
@@ -76,6 +80,8 @@ class SimulationArtifact:
     kind: str = "simulation"
     provisional: bool = True
     notes: list[str] = field(default_factory=list)
+    lead_logit: list = field(default_factory=list)  # 先頭ロジットの係数 [w1, w2](phase13)
+    sampler: str = ""
 
 
 def save_simulation(artifact: SimulationArtifact, path: Path = DEFAULT_SIM_PATH) -> None:
@@ -86,8 +92,8 @@ def save_simulation(artifact: SimulationArtifact, path: Path = DEFAULT_SIM_PATH)
 def load_simulation(path: Path = DEFAULT_SIM_PATH) -> SimulationArtifact | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        if data.get("kind") != "simulation":
-            return None
+        if data.get("kind") != "simulation" or data.get("sampler") != SAMPLER or len(data.get("lead_logit") or []) != 2:
+            return None  # 旧版(1段階のサンプリング)の成果物は無効(phase13 5.3-5)
         data["train_period"] = tuple(data["train_period"])
         return SimulationArtifact(**data)
     except (OSError, ValueError, TypeError, KeyError):
@@ -114,12 +120,62 @@ def sigma_vector(pred3: np.ndarray, no_history: np.ndarray, sigma: dict) -> np.n
     return base * (a + (1.0 - a) * pred3)
 
 
-def sample_pos3(pred3: np.ndarray, sigma: np.ndarray, n: int, rng) -> np.ndarray:
-    """(n, 頭数) の3角の位置(レース内の順位を 0〜1 に正規化)。"""
+def lead_probs(pred3: np.ndarray, lead_w) -> np.ndarray:
+    """先頭ロジット: 各馬が3角で先頭になる確率(w1·p + w2·p² のソフトマックス)。"""
+    s = lead_w[0] * pred3 + lead_w[1] * pred3 ** 2
+    e = np.exp(s - s.max())
+    return e / e.sum()
+
+
+def sample_pos3(pred3: np.ndarray, sigma: np.ndarray, n: int, rng, lead_w=None) -> np.ndarray:
+    """(n, 頭数) の3角の位置(レース内の順位を 0〜1 に正規化)。
+
+    lead_w があれば2段階: 先頭を先頭ロジットから引いて 0 に置き、残りを従来法で 1/(n−1) から順に並べる。
+    """
     h = len(pred3)
+    if lead_w is not None:
+        lead = rng.choice(h, size=n, p=lead_probs(pred3, lead_w))
     z = pred3[None, :] + sigma[None, :] * rng.standard_normal((n, h))
+    if lead_w is not None:
+        z[np.arange(n), lead] = -np.inf
     ranks = np.argsort(np.argsort(z, axis=1), axis=1)
     return ranks / max(1, h - 1)
+
+
+def lead_monotonic(lead_w) -> bool:
+    """p∈[0,1] で先頭の確率が単調に減る(w1 < 0 かつ w1 + 2·w2 < 0)。"""
+    return bool(lead_w[0] < 0 and lead_w[0] + 2 * lead_w[1] < 0)
+
+
+def fit_lead_logit(rows) -> dict:
+    """先頭ロジットの係数を、先頭が1頭のレースの条件付きロジット(L2 なし)で推定する(phase13 5.3-1)。"""
+    from scipy.optimize import minimize
+
+    data = []
+    for r in rows:
+        if not _has_pos(r) or len(r.keys) < 2:
+            continue
+        a = r.actual_pos3
+        leaders = np.flatnonzero(a == a.min())
+        if len(leaders) != 1:
+            continue
+        p = r.pace_parts[:, 0]
+        data.append((np.column_stack([p, p ** 2]), int(leaders[0])))
+    if not data:
+        return {"w": [0.0, 0.0], "races": 0, "monotonic": False}
+
+    def nll(w):
+        tot, g = 0.0, np.zeros(2)
+        for X, y in data:
+            s = X @ w
+            s = s - s.max()
+            q = np.exp(s) / np.exp(s).sum()
+            tot -= math.log(max(float(q[y]), 1e-300))
+            g -= X[y] - q @ X
+        return tot / len(data), g / len(data)
+
+    w = minimize(nll, np.zeros(2), jac=True, method="L-BFGS-B").x
+    return {"w": [float(w[0]), float(w[1])], "races": len(data), "monotonic": lead_monotonic(w)}
 
 
 def center(p_main: np.ndarray, w: np.ndarray, tol: float = 1e-5, max_iter: int = 200) -> np.ndarray:
@@ -145,12 +201,16 @@ def lead_index(pred3: np.ndarray, horse_numbers: list[int]) -> int:
 
 
 def simulate(p_main: np.ndarray, parts: np.ndarray, no_history: np.ndarray, horse_numbers: list[int], model,
-             sigma: dict, pz_values: list[float] | None, base_pz: float, pace_cuts, n: int = N_SIMS, seed: int = 0) -> dict:
-    """1レース分のシミュレーション。戻り値: p_sim (n, 頭数)、型の番号 (n,)、引いた pz・位置など。"""
+             sigma: dict, pz_values: list[float] | None, base_pz: float, pace_cuts, n: int = N_SIMS, seed: int = 0,
+             lead_w=None) -> dict:
+    """1レース分のシミュレーション。戻り値: p_sim (n, 頭数)、型の番号 (n,)、引いた pz・位置など。
+
+    lead_w(先頭ロジットの係数)があれば2段階のサンプリング(phase13)。None は旧来の1段階(試験用)。
+    """
     rng = np.random.default_rng(seed)
     h = len(p_main)
     pred3 = parts[:, 0]
-    pos3 = sample_pos3(pred3, sigma_vector(pred3, no_history, sigma), n, rng)
+    pos3 = sample_pos3(pred3, sigma_vector(pred3, no_history, sigma), n, rng, lead_w=lead_w)
     pace_sampled = bool(pz_values) and len(pz_values) >= MIN_COURSE_PACE
     pz = rng.choice(np.asarray(pz_values, dtype=float), size=n) if pace_sampled else np.full(n, base_pz)
     a = _coefs(model)
@@ -322,11 +382,11 @@ def _groups(pred3: np.ndarray, lead: int) -> list[str]:
 
 
 def evaluate_race(row, p_main: np.ndarray, model, sigma, pz_values, base_pz, pace_cuts, no_history_col: int,
-                  surface_dist: tuple, n: int = N_SIMS) -> dict | None:
+                  surface_dist: tuple, n: int = N_SIMS, lead_w=None) -> dict | None:
     """1レースの OOF 評価に必要な値。実際の型の条件付き勝率など。"""
     nums = [row.horse_numbers[k] for k in row.keys]
     sim = simulate(p_main, row.pace_parts, row.X[:, no_history_col], nums, model, sigma, pz_values, base_pz,
-                   pace_cuts, n=n, seed=race_seed(row.race_id))
+                   pace_cuts, n=n, seed=race_seed(row.race_id), lead_w=lead_w)
     lead = sim["lead"]
     actual_hana = bool(row.actual_pos3[lead] == np.nanmin(row.actual_pos3))  # 同着の先頭も「ハナ」
     if sim["pace_sampled"]:
@@ -339,14 +399,25 @@ def evaluate_race(row, p_main: np.ndarray, model, sigma, pz_values, base_pz, pac
     p_cond = sim["p_sim"][m].mean(axis=0)
     winner = next(i for i, k in enumerate(row.keys) if row.finish[k] == 1)
     groups = _groups(row.pace_parts[:, 0], lead)
-    rho_sim = np.nanmean(_spearman_rows(row.pace_parts[:, 0], sim["pos3"][: min(200, n)]))
+    pred3 = row.pace_parts[:, 0]
+    head = sim["pos3"][: min(200, n)]
+    rho_sim = np.nanmean(_spearman_rows(pred3, head))
+    h = len(pred3)
+    second_cut = 1.0 / max(1, h - 1) + 1e-9
+    actual_rank = np.argsort(np.argsort(row.actual_pos3, kind="stable"), kind="stable")
+    n_types = 6 if sim["pace_sampled"] else 2
     return {
         "race_id": row.race_id, "hana": actual_hana, "p_cond": p_cond, "winner": winner, "groups": groups,
         "ll_main": -math.log(max(p_main[winner], 1e-12)), "ll_cond": -math.log(max(p_cond[winner], 1e-12)),
         "pred_hana": float(sim["hana"].mean()), "course_group": course_group(*surface_dist),
         "mean_gap": float(np.abs(sim["p_sim"].mean(axis=0) - p_main).max()),
-        "rho_sim": float(rho_sim), "rho_actual": _spearman(row.pace_parts[:, 0], row.actual_pos3),
+        "rho_sim": float(rho_sim), "rho_actual": _spearman(pred3, row.actual_pos3),
         "pace_sampled": sim["pace_sampled"],
+        # 記録のみ(phase13 5.4/5.6): 逃げ予想の馬の2番手以内の出現率、前後のずれの比、回数不足の型、頭数
+        "pred_top2": float((sim["pos3"][:, lead] <= second_cut).mean()), "actual_top2": bool(actual_rank[lead] <= 1),
+        "fb_sim": _front_back_ratio(pred3, head), "fb_actual": _front_back_ratio(pred3, row.actual_pos3),
+        "small_types": int(sum((sim["types"] == t).sum() < MIN_TYPE_SIMS for t in range(n_types))),
+        "head_count": h,
     }
 
 
@@ -387,6 +458,21 @@ def judge(results: list[dict], seed: int = 0) -> dict:
         "max_mean_gap(1万回平均−通常予想の最大差)": float(max((r["mean_gap"] for r in results), default=0.0)),
         "pace_sampled_share": float(np.mean([r["pace_sampled"] for r in results])) if results else None,
     }
+    if results and "pred_top2" in results[0]:  # phase13 の記録(判定条件ではない)
+        actual_top2 = sum(r["actual_top2"] for r in results)
+        fb_s = [r["fb_sim"] for r in results if r["fb_sim"] is not None]
+        fb_a = [r["fb_actual"] for r in results if r["fb_actual"] is not None]
+        bands = {}
+        for lo, hi, label in HEAD_COUNT_BANDS:
+            rs = [r for r in results if lo <= r["head_count"] <= hi]
+            bands[label] = {"races": len(rs), "ratio": hana_ratio(rs)}
+        record.update({
+            "top2_share_ratio(予測÷実績、逃げ予想の馬が2番手以内)": (sum(r["pred_top2"] for r in results) / actual_top2) if actual_top2 else None,
+            "front_back(シミュ平均, 実際平均)": (float(np.mean(fb_s)) if fb_s else None, float(np.mean(fb_a)) if fb_a else None),
+            "races_with_small_types(回数500未満の型があるレース)": int(sum(r["small_types"] > 0 for r in results)),
+            "hana_ratio_by_head_count": bands,
+        })
+    record["calibration_judgeable(期待200以上の群が4以上)"] = len(judged) >= CALIB_MIN_GROUPS
     return {"races": len(results), "passed": {"1_calibration": c1, "2_information": c2, "3_hana_share": c3},
             "all_passed": c1 and c2 and c3,
             "values": {"1_groups": calib, "1_judged_groups": sorted(judged), "2_logloss_gain(平均,95%下限,上限)": ll, "3_hana": hana},
@@ -416,33 +502,53 @@ def train_and_judge(rows, base_names, l2: float, a1_fit, v2_fit, course_info: di
                                       l2, names, STAGE_WEIGHTS)
         pzs = [r.actual_pz for r in past if r.actual_pz is not None]
         cuts = [float(np.quantile(pzs, 1 / 3)), float(np.quantile(pzs, 2 / 3))]
-        return model, fit_sigma(past, nh_col), course_pz_table(past), cuts, float(np.mean(pzs))
+        return model, fit_sigma(past, nh_col), course_pz_table(past), cuts, float(np.mean(pzs)), fit_lead_logit(u)
 
-    collected = {"v2": [], "a1": []}
-    for k in range(1, N_BLOCKS):
-        past = [r for b in blocks[:k] for r in b]
-        target = usable(blocks[k])
-        if len(usable(past)) < 100 or not target:
-            continue
-        model, sigma, cpz, cuts, base_pz = fit_all(past)
+    def evaluate_all(fitted, past, target, collected):
+        model, sigma, cpz, cuts, base_pz, lead = fitted
         for name, fit in (("v2", v2_fit), ("a1", a1_fit)):
             prob_fn = fit(past)
             for r in target:
                 pm = prob_fn(r)
                 res = evaluate_race(r, np.array([pm[key] for key in r.keys]), model, sigma, cpz.get(r.course),
-                                    base_pz, cuts, nh_col, course_info.get(r.race_id, (None, None)), n=n)
+                                    base_pz, cuts, nh_col, course_info.get(r.race_id, (None, None)), n=n, lead_w=lead["w"])
                 if res is not None:
                     collected[name].append(res)
+
+    collected = {"v2": [], "a1": []}
+    lead_by_block = {}
+    for k in range(1, N_BLOCKS):
+        past = [r for b in blocks[:k] for r in b]
+        target = usable(blocks[k])
+        if len(usable(past)) < 100 or not target:
+            continue
+        fitted = fit_all(past)
+        lead_by_block[k + 1] = fitted[5]
+        evaluate_all(fitted, past, target, collected)
     checks = {name: judge(rs) if rs else {"races": 0, "all_passed": False} for name, rs in collected.items()}
     if exclude_ids:  # 記録のみ: 試作DBに含まれないレースだけで計算した条件(汚染の大きさの確認、9.9 M1)
         for name, rs in collected.items():
             fresh = [r for r in rs if r["race_id"] not in exclude_ids]
             if name in checks and fresh:
                 checks[name]["record_only_fresh_races"] = {k: v for k, v in judge(fresh).items() if k != "values"}
-    model, sigma, cpz, cuts, base_pz = fit_all(train)
+    final = fit_all(train)
+    # 後半期間(訓練期間の後。phase13 5.4 の必須条件): モデル類は訓練期間全体だけで推定したものを使う
+    later = {"v2": [], "a1": []}
+    later_rows = usable(test)
+    if later_rows:
+        evaluate_all(final, train, later_rows, later)
+    later_checks = {name: judge(rs) if rs else {"races": 0, "all_passed": False} for name, rs in later.items()}
+    for name in checks:
+        checks[name]["oof_passed"] = bool(checks[name].get("all_passed"))
+        checks[name]["later_period"] = later_checks.get(name, {"races": 0, "all_passed": False})
+        checks[name]["later_period"]["period"] = (later_rows[0].date, later_rows[-1].date) if later_rows else None
+        checks[name]["all_passed"] = checks[name]["oof_passed"] and bool(checks[name]["later_period"].get("all_passed"))
+    model, sigma, cpz, cuts, base_pz, lead = final
     return {"model": model, "sigma": sigma, "course_pz": cpz, "pace_cuts": cuts, "base_pz": base_pz, "checks": checks,
+            "lead_logit": lead, "lead_logit_by_block": lead_by_block,
             "enabled_for": [n_ for n_, c in checks.items() if c.get("all_passed")],
-            "train_period": (train[0].date, train[-1].date), "rows_usable": {"train": len(usable(train)), "train_all": len(train)}}
+            "train_period": (train[0].date, train[-1].date),
+            "rows_usable": {"train": len(usable(train)), "train_all": len(train), "later": len(later_rows), "later_all": len(test)}}
 
 
 def run_simulation_training(conn, score_a1, l2: float, db_name: str, rows=None, n: int = N_SIMS,
@@ -469,10 +575,13 @@ def run_simulation_training(conn, score_a1, l2: float, db_name: str, rows=None, 
     artifact = SimulationArtifact(
         model=dict(res["model"].__dict__), sigma=res["sigma"], course_pz=res["course_pz"], pace_cuts=res["pace_cuts"],
         base_pz=res["base_pz"], enabled_for=res["enabled_for"], checks=res["checks"], train_period=res["train_period"],
-        fitted_at=now_jst_iso(), db_name=db_name,
+        fitted_at=now_jst_iso(), db_name=db_name, lead_logit=list(res["lead_logit"]["w"]), sampler=SAMPLER,
         notes=["展開条件付きモデルはレース後の情報(実際のペース・実際の3角の位置)で学習。通常予想・記録・買い目には使わない。",
-               "判定は訓練期間の拡張ウィンドウOOF(ブロック2〜4)のみ。σ・分布・3分位・モデルは各ブロックの学習ブロックだけで推定。",
-               "型の効果には、展開だけでなく当日の出来(実際に前に行けたか)も混ざる。",
+               "隊列は2段階(先頭を先頭ロジットから引き、残りを従来法で並べる。phase13 5.3)。ペースと先頭は独立に引く(仮定)。",
+               "判定は訓練期間の拡張ウィンドウOOF(ブロック2〜4)と、後半期間(訓練期間全体で推定したモデル類を適用)の両方の合格が必要。"
+               "OOF は設計時の診断で見た後のため参考の意味合いが強い。後半期間は一度しか使えない(phase13 5.4/5.6)。",
+               "型の効果には、展開だけでなく当日の出来(実際に前に行けたか)も混ざる。特にハナの型の勝率差。",
+               f"先頭ロジット: {res['lead_logit']} / ブロック別: {res['lead_logit_by_block']}",
                f"使用レース: {res['rows_usable']}"],
     )
     return artifact, res

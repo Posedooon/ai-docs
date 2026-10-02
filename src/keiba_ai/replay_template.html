@@ -740,7 +740,7 @@ function renderSim() {
   const notes = [];
   if (hidden.length) notes.push(`回数が少ないため表示していない型: ${hidden.map(r => `${r.name}(${pct(r.share, 0)})`).join("、")}`);
   if (SIM.pace_note) notes.push(SIM.pace_note);
-  notes.push("出現率・勝率は目安です。型の効果には、展開だけでなく当日の出来(実際に前に行けたか)も混ざります。勝率は1万回の平均(着順を引いた頻度ではありません)。");
+  notes.push("出現率・勝率は目安です。型の効果には、展開だけでなく当日の出来(実際に前に行けたか)も混ざります。特にハナの型の勝率差は、出来の良い馬が前に行けた分を含みます。勝率は1万回の平均(着順を引いた頻度ではありません)。");
   notes.push("通常予想の印・推奨買い目・見送り判断は、このシミュレーションでは変わりません。");
   document.getElementById("sim-note").innerHTML = `<details><summary>注記(${notes.length}件)</summary>${notes.map(n => `<div>${n}</div>`).join("")}</details>`;
 }

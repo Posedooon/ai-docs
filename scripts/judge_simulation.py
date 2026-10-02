@@ -1,4 +1,4 @@
-"""展開シミュレーションの本判定(phase11 設計 9章。1回だけ)。cli の train-simulation と同じ処理に、
+"""展開シミュレーションの本判定(phase11 設計 9章、phase13 で2段階サンプリング+後半期間を追加。各構成1回だけ)。cli の train-simulation と同じ処理に、
 記録用の exclude_ids(拡充前のバックアップDBにあるレース=試作に使ったレース)を加える。DB は読み取り専用。"""
 import json
 import sqlite3
@@ -24,7 +24,10 @@ def main() -> None:
     out = ROOT / "reports" / "phase12_logs" / "simulation_judgment.json"
     out.write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     print(f"l2={l2} 除外(記録用)={len(exclude)} 有効な基準モデル: {artifact.enabled_for or 'なし'}")
-    print(json.dumps({k: {"passed": v.get("passed"), "races": v.get("races")} for k, v in res["checks"].items()}, ensure_ascii=False))
+    print(json.dumps({k: {"oof": {"passed": v.get("passed"), "races": v.get("races")},
+                          "later": {"passed": v["later_period"].get("passed"), "races": v["later_period"].get("races")},
+                          "all_passed": v.get("all_passed")} for k, v in res["checks"].items()}, ensure_ascii=False))
+    print("先頭ロジット:", res["lead_logit"], "ブロック別:", res["lead_logit_by_block"])
 
 
 if __name__ == "__main__":
