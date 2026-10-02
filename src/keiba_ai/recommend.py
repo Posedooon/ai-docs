@@ -255,7 +255,7 @@ def decide_skip(
     """見送り判断(8.2節)。severe(見送り)→ small(少額)→ 買い の順に判定する。"""
     reasons: list[str] = []
     small: list[str] = []
-    unknowns = ["展開予測(展開モデル未実装)", "馬場急変(当日馬場の変化は未取得)", "オッズの妙味(期待値は使わない方針)"]
+    unknowns = ["展開予測(ペース予想の精度が低いため見送り判断には使わない)", "馬場急変(当日馬場の変化は未取得)", "オッズの妙味(期待値は使わない方針)"]
 
     young = is_young_race(conditions)
     debut = is_debut_race(conditions, race_name)
