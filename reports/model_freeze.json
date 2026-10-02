@@ -1,0 +1,16 @@
+{
+ "frozen_at": "2026-10-02T17:54:28+09:00",
+ "confirm_from": "2026-10-03",
+ "git_commit": "b6330c1501c9be1ad0f1c4a12ebffb027bb25203",
+ "config_sha256": {
+  "betting_rules.json": "61e8f60e1463e90465262c86f1db7b5212b6938e27e63413d85d81d92200379d",
+  "betting_rules_v2.json": "7ebe4decd586acd2269124be179b1b5579fa04eba328ffabb61ddf535c53bcb5",
+  "calibration.json": "9f765e65d3d45379f137e6b0721984d55681f06f0ab0a3fcdca158f31416766b",
+  "course_master.json": "c8ad095f6b5a721eb6625efb89c14db87c4cd3fd906e530fd9e46c16a0cd848b",
+  "model_scenario.json": "9c6d7d66bc8ef60aa361e6cfba723b18311e1cd79cf5d6e19615dc7e41fd3bfd",
+  "model_simulation.json": "5e079263b0eae69ef52fd988dc42cec277ec15c6dc5fb16d33266f4b483d34b1",
+  "model_v2.json": "606786322174f1e1cec5cace2e058048f53be39d9e1dd4f161ac9e4bc43b9c1b",
+  "pace_accuracy.json": "44bf4a3af70aeaf24ac7bf82b3006fa87e0e6e741c9529ac36187ea4dd995bbb"
+ },
+ "history": []
+}
