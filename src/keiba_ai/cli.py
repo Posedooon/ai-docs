@@ -783,6 +783,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         "build-payouts",
         help="キャッシュ済みresult.htmlから払戻(payouts)とレース条件(races.conditions)を構築する(ネットワーク不要)",
     )
+    replay_parser = subparsers.add_parser(
+        "replay", help="結果の隊列リプレイ(HTML)を作る(DB の通過順位・着差から。ネットワーク不要)"
+    )
+    replay_parser.add_argument("race_id", help="netkeibaのrace_id(12桁、DBに結果があるレース)")
+    replay_parser.add_argument("--out", default=None, help="出力先(既定: viz/replay_<race_id>.html)")
     eval_pred_parser = subparsers.add_parser(
         "evaluate-predictions", help="記録済みの予想(predictions)を確定結果・払戻で答え合わせする"
     )
@@ -907,6 +912,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         stats = build_payouts_from_cache(conn, NETKEIBA_RESULT_URL)
         print(f"payouts構築: {stats}")
+    elif args.command == "replay":
+        from keiba_ai.replay import write_replay
+
+        out = Path(args.out) if args.out else Path(__file__).resolve().parents[2] / "viz" / f"replay_{args.race_id}.html"
+        print(f"作成しました: {write_replay(conn, args.race_id, out)}")
     elif args.command == "evaluate-predictions":
         import json
 
