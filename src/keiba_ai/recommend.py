@@ -15,10 +15,11 @@ from __future__ import annotations
 import json
 import unicodedata
 from dataclasses import asdict, dataclass, field
-from itertools import permutations
 from pathlib import Path
 
-from keiba_ai.probabilities import FinishProbabilities
+import numpy as np
+
+from keiba_ai.probabilities import FinishProbabilities, compute_finish_probabilities
 
 # --- 券種の固定閾値(8.1節。事前に固定) ------------------------------------------
 T_EXACTA = 0.15  # 馬単 h1→h2 のモデル確率
@@ -107,56 +108,58 @@ def bet_hits(bet: Bet, order: tuple[str, ...], head_count: int) -> bool:
     raise ValueError(bet.bet_type)
 
 
-def plan_hit_probability(bets: list[Bet], win_probs: dict[str, float]) -> float:
-    """いずれかの買い目が的中する確率(Harville、上位3頭の全順列を列挙して厳密計算)。"""
-    keys = list(win_probs)
-    n = len(keys)
-    if n < 3 or not bets:
+def _hit_mask(bet: Bet, fp: FinishProbabilities, a, b, c):
+    """3着までの同時分布の添字配列 (a,b,c) に対する的中マスク(bet_hits と同じ規則)。"""
+    ix = [fp.index(k) for k in bet.horses]
+    t = bet.bet_type
+    if t == "単勝":
+        return a == ix[0]
+    if t == "複勝":
+        hit = (a == ix[0]) | (b == ix[0])
+        return hit if fp.head_count <= 7 else hit | (c == ix[0])
+    if t == "馬連":
+        return ((a == ix[0]) & (b == ix[1])) | ((a == ix[1]) & (b == ix[0]))
+    if t == "馬単":
+        return (a == ix[0]) & (b == ix[1])
+    if t == "ワイド":
+        top = lambda i: (a == i) | (b == i) | (c == i)  # noqa: E731
+        return top(ix[0]) & top(ix[1])
+    if t == "3連複":
+        top = lambda i: (a == i) | (b == i) | (c == i)  # noqa: E731
+        return top(ix[0]) & top(ix[1]) & top(ix[2])
+    if t == "3連単":
+        return (a == ix[0]) & (b == ix[1]) & (c == ix[2])
+    raise ValueError(t)
+
+
+def plan_hit_probability(bets: list[Bet], win_probs: dict[str, float], fp: FinishProbabilities | None = None) -> float:
+    """いずれかの買い目が的中する確率(3着までの同時分布を集計して厳密計算)。
+
+    fp を省略した場合は従来のHarville(λ2=λ3=1)で計算する。
+    """
+    if fp is None:
+        fp = compute_finish_probabilities(win_probs)
+    if fp.triple is None or not bets:
         return 0.0
-    total = 0.0
-    for a, b, c in permutations(keys, 3):
-        pa = win_probs[a]
-        rem = 1.0 - pa
-        if rem <= 0:
-            continue
-        pb = win_probs[b] / rem
-        rem2 = rem - win_probs[b]
-        if rem2 <= 0:
-            continue
-        prob = pa * pb * win_probs[c] / rem2
-        if any(bet_hits(bet, (a, b, c), n) for bet in bets):
-            total += prob
-    return total
+    a, b, c = np.indices(fp.triple.shape)
+    mask = np.zeros(fp.triple.shape, dtype=bool)
+    for bet in bets:
+        mask |= _hit_mask(bet, fp, a, b, c)
+    return float(fp.triple[mask].sum())
 
 
 def _single_bet_probability(bet: Bet, win_probs: dict[str, float], fp: FinishProbabilities | None = None) -> float:
-    """単一買い目の的中確率(Harvilleの解析式。plan_hit_probabilityと同じ定義)。"""
-    from keiba_ai.betting import (
-        exacta_probability,
-        quinella_probability,
-        trifecta_probability,
-        trio_probability,
-        wide_probability,
-    )
-
-    h = bet.horses
+    """単一買い目の的中確率(補正済み同時分布から。plan_hit_probabilityと同じ定義)。"""
+    if fp is None:
+        fp = compute_finish_probabilities(win_probs)
     if bet.bet_type == "単勝":
-        return win_probs[h[0]]
+        return fp.win[bet.horses[0]]
     if bet.bet_type == "複勝":
-        if fp is None:
-            raise ValueError("複勝には FinishProbabilities が必要です")
-        return fp.place_bet_probability(h[0])
-    if bet.bet_type == "馬単":
-        return exacta_probability(win_probs, h[0], h[1])
-    if bet.bet_type == "馬連":
-        return quinella_probability(win_probs, h[0], h[1])
-    if bet.bet_type == "ワイド":
-        return wide_probability(win_probs, h[0], h[1])
-    if bet.bet_type == "3連複":
-        return trio_probability(win_probs, h[0], h[1], h[2])
-    if bet.bet_type == "3連単":
-        return trifecta_probability(win_probs, h[0], h[1], h[2])
-    raise ValueError(bet.bet_type)
+        return fp.place_bet_probability(bet.horses[0])
+    if bet.bet_type in ("馬単", "馬連") and fp.pair is not None:
+        i, j = (fp.index(k) for k in bet.horses)
+        return float(fp.pair[i, j] + (fp.pair[j, i] if bet.bet_type == "馬連" else 0.0))
+    return plan_hit_probability([bet], win_probs, fp)
 
 
 RULE_ORDER = ("exacta", "quinella", "place_wide", "trio")  # 判定順(固定、phase4 R7)
@@ -200,7 +203,7 @@ def build_plan_a(fp: FinishProbabilities, disabled_rules: tuple[str, ...] | list
         key, bets = "default", [bet("ワイド", (s[0], s[1])), bet("ワイド", (s[0], s[2]))]
         rule = "既定(上記の条件に該当しないため軸-相手2頭のワイド)"
     bets = bets[:MAX_POINTS]
-    plan = BetPlan("A", rule, bets, plan_hit_probability(bets, wp))
+    plan = BetPlan("A", rule, bets, plan_hit_probability(bets, wp, fp))
     plan.rule_key = key
     return plan
 

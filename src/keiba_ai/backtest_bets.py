@@ -167,7 +167,8 @@ def _quantile(values: list[float], q: float) -> float:
     return ordered[idx]
 
 
-def _evaluate(cases: list[RaceCase], beta: float, rules: BettingRules | None, prob_fn=None) -> dict:
+def _evaluate(cases: list[RaceCase], beta: float, rules: BettingRules | None, prob_fn=None,
+              lam2: float = 1.0, lam3: float = 1.0) -> dict:
     """prob_fn(case) -> {馬キー: 勝率} を渡すと、A1スコア+β の代わりにその確率で評価する(model_v2用)。"""
     a_all, a_bet, a_skipped = PlanStats(), PlanStats(), PlanStats()
     fav_place, fav_wide = PlanStats(), PlanStats()
@@ -181,7 +182,7 @@ def _evaluate(cases: list[RaceCase], beta: float, rules: BettingRules | None, pr
 
     for case in cases:
         probs = prob_fn(case) if prob_fn is not None else scores_to_win_probabilities(dict(zip(case.keys, case.scores)), beta=beta)
-        fp = compute_finish_probabilities(probs)
+        fp = compute_finish_probabilities(probs, lam2, lam3)
         plan = build_plan_a(fp, rules.disabled_rules if rules is not None else ())
         if plan is None:
             continue

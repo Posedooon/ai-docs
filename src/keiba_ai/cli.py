@@ -333,6 +333,7 @@ def predict_race(
         kept_entries.append(entry)
 
     extra_skip_reasons: list[str] = []
+    lam2 = lam3 = 1.0
     if use_v2 and scores:
         from keiba_ai.model_v2 import build_history, is_jump_race, model_from_artifact
 
@@ -348,7 +349,16 @@ def predict_race(
             from keiba_ai.model_v2 import FEATURE_NAMES
 
             X = np.array([[f[n] for n in FEATURE_NAMES] for f in feats], dtype=float)
-            win_probs = dict(zip(keys, model_from_artifact(model_v2).win_probabilities(X).tolist()))
+            from keiba_ai.probabilities import apply_temperature
+
+            raw = dict(zip(keys, model_from_artifact(model_v2).win_probabilities(X).tolist()))
+            win_probs = apply_temperature(raw, model_v2.calibration.get("tau", 1.0))
+            lam2 = model_v2.calibration.get("lam2", 1.0)
+            lam3 = model_v2.calibration.get("lam3", 1.0)
+            if model_v2.provisional:
+                notices.append(
+                    f"v2は暫定採用です(確認期間 {model_v2.confirm_from} 以降の新しいレースで的中率の校正を本判定予定)。"
+                )
             no_history_v2 = sum(f["no_history"] for f in feats) / len(feats)
         notices.append("当日バイアス(STEP2): 確認できない(当日の先行レース結果は使っていない)")
     else:
@@ -361,7 +371,7 @@ def predict_race(
         return result, prediction
 
     # --- 1・2・3着率と整合性チェック(違反時は例外=出力しない) ---
-    finish = compute_finish_probabilities(win_probs)
+    finish = compute_finish_probabilities(win_probs, lam2, lam3)
     validate_finish_probabilities(finish)
     prediction.finish = finish
     prediction.show_probabilities = dict(finish.top3) if finish.top3 is not None else {}
@@ -849,8 +859,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         from keiba_ai.train_v2 import train_and_evaluate
 
         artifact, rules_by_model, metrics = train_and_evaluate(conn, HorseRaceAdvisor().score)
-        save_artifact(artifact)
-        save_rules(rules_by_model["v2"] if artifact.adopted else rules_by_model["a1"])
+        save_artifact(artifact)  # 不採用でも結果は保存(adopted=False のため predict では使われない)
+        if artifact.adopted:
+            save_rules(rules_by_model["v2"])
+        else:
+            print("v2は採用条件を満たさないため、betting_rules.json は更新しません。")
         print(f"採用: {artifact.adopted} {artifact.adoption_checks}")
         print(json.dumps({k: metrics[k]["logloss_test"] for k in ("a1", "v2")}, ensure_ascii=False))
     elif args.command == "backtest-bets":

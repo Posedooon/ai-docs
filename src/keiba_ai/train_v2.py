@@ -1,12 +1,16 @@
-"""model_v2 の学習・評価・採用判定 (reports/phase4_model_design.md v1)。
+"""model_v2 の学習・評価・採用判定 (reports/phase4_model_design.md 5〜7章)。
 
 手順:
-1. build_dataset(日付単位更新・障害除外・ウォームアップ除外)
-2. 開催日単位で 70/30 に分割(訓練/検証)。検証期間は最後に1回だけ評価する。
-3. 訓練期間を時系列4ブロックに分け、L2 をブロック1-3学習→ブロック4評価で選ぶ(候補 0.01/0.1/1)。
-4. 拡張ウィンドウで OOF 予測(ブロック2〜4)を作り、見送り分位点・ルール無効化(二項検定)を
-   OOF で決める(R1/R7)。A1(スコア+β)も同じ手順で評価する(R5)。
-5. 最終モデル = 訓練期間全体で学習。検証期間で比較し、採用条件(R5)を判定する。
+1. build_dataset(日付単位更新・障害除外・取消除外/中止は最下位扱い・ウォームアップ除外)
+2. 開催日単位で 70/30 に分割(訓練/検証)。
+3. 訓練期間を時系列4ブロックに分け、L2 をブロック1-3学習→ブロック4評価で選ぶ。
+4. 拡張ウィンドウで OOF 予測(ブロック2〜4)を作る。
+5. 確率補正(6.1節・必須A/B): τ はブロック4のOOFのみで推定 → λ2・λ3 は τ 適用後の全OOFで推定。
+   A1 も同じ手順(β→τ→λ)で補正して公平に比較する。
+6. 見送り分位点・ルール無効化(二項検定)を、補正後のOOFで決める(推定と検定でOOFが重なる点は制約)。
+7. 最終モデル = 訓練期間全体で学習 + 補正。検証期間で比較し、採用条件①〜⑤を判定する。
+   検証期間は既に2回評価に使っているため、結果は「暫定採用」とし、CONFIRM_FROM 以降の
+   新しいレースを確認期間として固定する(必須C)。
 """
 
 from __future__ import annotations
@@ -30,16 +34,18 @@ from keiba_ai.model_v2 import (
     race_logloss,
 )
 from keiba_ai.odds import now_jst_iso
-from keiba_ai.probabilities import compute_finish_probabilities
+from keiba_ai.probabilities import apply_temperature, compute_finish_probabilities, fit_place_lambdas, fit_temperature
 from keiba_ai.recommend import RULE_ORDER, SKIP_QUANTILE, BettingRules, build_plan_a, confidence_score
 
 logger = logging.getLogger(__name__)
 
-L2_CANDIDATES = (0.01, 0.1, 1.0)
+L2_CANDIDATES = (0.001, 0.01, 0.1, 1.0)
 RULE_MIN_COUNT = 100
 RULE_P_VALUE = 0.05
 ADOPT_MIN_LOGLOSS_GAIN = 0.03
+CALIBRATION_RATIO_RANGE = (0.85, 1.15)  # 採用条件⑤: 実績÷予測
 N_BLOCKS = 4
+CONFIRM_FROM = "2026-10-03"  # 確認期間の開始(DB末尾 2026-09-27 より後。必須C)
 
 
 def _split_dates(rows: list[RaceRow], fraction: float) -> tuple[list[RaceRow], list[RaceRow]]:
@@ -61,7 +67,7 @@ class _V2:
     def __init__(self, model):
         self.model = model
 
-    def probs(self, row: RaceRow) -> dict[str, float]:
+    def raw(self, row: RaceRow) -> dict[str, float]:
         return dict(zip(row.keys, self.model.win_probabilities(row.X).tolist()))
 
 
@@ -69,7 +75,7 @@ class _A1:
     def __init__(self, beta: float):
         self.beta = beta
 
-    def probs(self, row: RaceRow) -> dict[str, float]:
+    def raw(self, row: RaceRow) -> dict[str, float]:
         return scores_to_win_probabilities(dict(zip(row.keys, row.a1_scores)), beta=self.beta)
 
 
@@ -77,6 +83,14 @@ def _fit_a1(rows: list[RaceRow]) -> _A1:
     samples = [RaceSample(r.race_id, r.date, r.a1_scores, [1 if r.finish[k] == 1 else 0 for k in r.keys],
                           [1.0] * len(r.keys), [r.finish[k] for k in r.keys]) for r in rows]
     return _A1(fit_beta(samples))
+
+
+def _winner(row: RaceRow) -> str:
+    return next(k for k in row.keys if row.finish[k] == 1)
+
+
+def _top3(row: RaceRow) -> list[str]:
+    return sorted(row.keys, key=lambda k: row.finish[k])[:3]
 
 
 def _to_case(row: RaceRow, payouts: dict) -> RaceCase:
@@ -88,41 +102,46 @@ def _to_case(row: RaceRow, payouts: dict) -> RaceCase:
     )
 
 
-def _rules_from_oof(oof: list[tuple[RaceRow, dict]], payouts: dict, weights: str, train_period) -> BettingRules:
-    """OOF予測から見送り分位点とルール無効化を決める(訓練期間のみ、R1/R7)。"""
+def _calibrate(oof_last_block: list[tuple[RaceRow, dict]], oof_all: list[tuple[RaceRow, dict]]) -> dict:
+    tau = fit_temperature([(p, _winner(r)) for r, p in oof_last_block])
+    tempered = [(r, apply_temperature(p, tau)) for r, p in oof_all]
+    lam2, lam3 = fit_place_lambdas([(p, _top3(r)) for r, p in tempered])
+    return {"tau": tau, "lam2": lam2, "lam3": lam3}
+
+
+def _rules_from_oof(oof: list[tuple[RaceRow, dict]], payouts: dict, weights: str, train_period,
+                    lam2: float = 1.0, lam3: float = 1.0) -> BettingRules:
+    """補正後のOOF予測から見送り分位点とルール無効化を決める(訓練期間のみ、R1/R7)。"""
     from scipy.stats import binom
 
-    scores = []
-    for _row, probs in oof:
-        s = confidence_score(compute_finish_probabilities(probs))
-        if s is not None:
-            scores.append(s)
+    fps = [(row, compute_finish_probabilities(probs, lam2, lam3)) for row, probs in oof]
+    scores = [s for s in (confidence_score(fp) for _r, fp in fps) if s is not None]
     disabled: list[str] = []
     notes = []
-    for rule in RULE_ORDER:  # 判定順は固定。前のルールの無効化を反映してから次を検定する
+    for rule in RULE_ORDER + ("default",):  # 判定順は固定。既定ワイドは報告のみ(無効化しない)
         n = hits = 0
         pred = 0.0
-        for row, probs in oof:
-            plan = build_plan_a(compute_finish_probabilities(probs), disabled)
+        for row, fp in fps:
+            plan = build_plan_a(fp, disabled)
             if plan is None or plan.rule_key != rule:
                 continue
             case = _to_case(row, payouts)
             n += 1
             hits += int(any(bet_payout_units(b, case) > 0 for b in plan.bets))
             pred += plan.hit_probability
-        if n >= RULE_MIN_COUNT:
-            p_value = float(binom.cdf(hits, n, pred / n))
-            notes.append(f"ルール{rule}: OOF {n}件 的中{hits} 予測{pred:.1f} 片側p={p_value:.4f}")
-            if p_value < RULE_P_VALUE:
-                disabled.append(rule)
-        else:
-            notes.append(f"ルール{rule}: OOF {n}件(<{RULE_MIN_COUNT})のため判定せず有効のまま")
+        if n == 0:
+            notes.append(f"ルール{rule}: OOF 0件")
+            continue
+        p_value = float(binom.cdf(hits, n, min(1.0, pred / n)))
+        notes.append(f"ルール{rule}: OOF {n}件 的中{hits} 予測{pred:.1f} 実績÷予測={hits / pred:.2f} 片側p={p_value:.4f}")
+        if rule != "default" and n >= RULE_MIN_COUNT and p_value < RULE_P_VALUE:
+            disabled.append(rule)
     return BettingRules(
         skip_cutoff=_quantile(scores, SKIP_QUANTILE),
         grade_cutoffs=[_quantile(scores, q) for q in (0.8, 0.6, 0.4, 0.2)],
         train_period=train_period, fitted_at=now_jst_iso(), beta=None, weights=weights,
         disabled_rules=disabled,
-        notes=["見送り・信頼度の分位点とルール無効化は、訓練期間のOOF予測(拡張ウィンドウ)で決定。"] + notes,
+        notes=["見送り・信頼度の分位点とルール無効化は、補正後の訓練期間OOF予測で決定(τ・λの推定と同じOOFを使用)。"] + notes,
     )
 
 
@@ -139,11 +158,11 @@ def _band_ratios(rows: list[RaceRow], probs_list: list[dict]) -> dict:
     return {b: {"predicted": v[0], "wins": v[1], "ratio": (v[0] / v[1]) if v[1] else None} for b, v in bands.items()}
 
 
-def _brier(rows: list[RaceRow], probs_list: list[dict]) -> dict:
+def _brier(rows: list[RaceRow], probs_list: list[dict], lam2: float, lam3: float) -> dict:
     tot = {"p1": 0.0, "p2": 0.0, "p3": 0.0}
     n = 0
     for row, probs in zip(rows, probs_list):
-        fp = compute_finish_probabilities(probs)
+        fp = compute_finish_probabilities(probs, lam2, lam3)
         for k in row.keys:
             pos = row.finish[k]
             tot["p1"] += (fp.win[k] - (pos == 1)) ** 2
@@ -160,8 +179,7 @@ def _market_logloss(rows: list[RaceRow]) -> float | None:
             continue
         inv = {k: 1.0 / r.win_odds[k] for k in r.keys}
         s = sum(inv.values())
-        w = next(k for k in r.keys if r.finish[k] == 1)
-        total -= math.log(inv[w] / s)
+        total -= math.log(inv[_winner(r)] / s)
         n += 1
     return total / n if n else None
 
@@ -169,6 +187,15 @@ def _market_logloss(rows: list[RaceRow]) -> float | None:
 def _monotonic(grades: dict) -> bool:
     rates = [grades[g]["hit_rate"] for g in ("S", "A", "B", "C", "D") if grades[g]["hit_rate"] is not None]
     return all(a >= b for a, b in zip(rates, rates[1:]))
+
+
+def calibration_ratio(stats: dict) -> dict:
+    """実績÷予測 と 95%信頼区間(的中率の正規近似)。"""
+    n, hit, pred = stats["races"], stats["hit_rate"], stats["mean_predicted_hit"]
+    if not n or hit is None or not pred:
+        return {"n": n, "ratio": None, "ci95": None}
+    se = math.sqrt(max(hit * (1 - hit), 1e-12) / n)
+    return {"n": n, "ratio": hit / pred, "ci95": ((hit - 1.96 * se) / pred, (hit + 1.96 * se) / pred)}
 
 
 def train_and_evaluate(conn: sqlite3.Connection, score_a1, train_fraction: float = 0.7):
@@ -180,7 +207,6 @@ def train_and_evaluate(conn: sqlite3.Connection, score_a1, train_fraction: float
     for race_id, bet_type, comb, yen in conn.execute("SELECT race_id, bet_type, combination, payout_yen FROM payouts"):
         payouts.setdefault(race_id, {})[(bet_type, comb)] = yen
 
-    # L2 選択(ブロック1-3で学習、ブロック4で評価)
     inner_train = [r for b in blocks[:-1] for r in b]
     l2_scores = {}
     for l2 in L2_CANDIDATES:
@@ -189,56 +215,76 @@ def train_and_evaluate(conn: sqlite3.Connection, score_a1, train_fraction: float
     best_l2 = min(l2_scores, key=l2_scores.get)
     logger.info("L2選択: %s → %s", l2_scores, best_l2)
 
-    # OOF(拡張ウィンドウ)
     oof = {"v2": [], "a1": []}
+    oof_by_block = {"v2": {}, "a1": {}}
     for k in range(1, N_BLOCKS):
         past = [r for b in blocks[:k] for r in b]
-        v2 = _V2(fit_conditional_logit(past, best_l2))
-        a1 = _fit_a1(past)
-        for r in blocks[k]:
-            oof["v2"].append((r, v2.probs(r)))
-            oof["a1"].append((r, a1.probs(r)))
+        models = {"v2": _V2(fit_conditional_logit(past, best_l2)), "a1": _fit_a1(past)}
+        for name, model in models.items():
+            preds = [(r, model.raw(r)) for r in blocks[k]]
+            oof[name].extend(preds)
+            oof_by_block[name][k] = preds
+    calib = {name: _calibrate(oof_by_block[name][N_BLOCKS - 1], oof[name]) for name in oof}
+    tau_by_block = {name: {k: fit_temperature([(p, _winner(r)) for r, p in preds]) for k, preds in oof_by_block[name].items()}
+                    for name in oof}
+    logger.info("補正: %s / ブロック別τ(参考) %s", calib, tau_by_block)
+
+    def calibrated(name, probs):
+        return apply_temperature(probs, calib[name]["tau"])
+
     train_period = (train[0].date, train[-1].date)
     rules = {
-        "v2": _rules_from_oof(oof["v2"], payouts, "v2", train_period),
-        "a1": _rules_from_oof(oof["a1"], payouts, "general", train_period),
+        name: _rules_from_oof([(r, calibrated(name, p)) for r, p in oof[name]], payouts,
+                              "v2" if name == "v2" else "general", train_period,
+                              calib[name]["lam2"], calib[name]["lam3"])
+        for name in oof
     }
 
-    # 最終モデル(訓練期間全体)→ 検証期間で1回だけ評価
     final = {"v2": _V2(fit_conditional_logit(train, best_l2)), "a1": _fit_a1(train)}
     rules["a1"].beta = final["a1"].beta
     metrics: dict = {"l2_selection": {str(k): v for k, v in l2_scores.items()}, "best_l2": best_l2,
-                     "market_logloss_test": _market_logloss(test), "uniform_logloss_test":
-                     sum(math.log(len(r.keys)) for r in test) / len(test)}
+                     "calibration": calib, "tau_by_block(参考)": tau_by_block,
+                     "market_logloss_test": _market_logloss(test),
+                     "uniform_logloss_test": sum(math.log(len(r.keys)) for r in test) / len(test)}
     for name, model in final.items():
-        probs_list = [model.probs(r) for r in test]
-        cases = [_to_case(r, payouts) for r in test]
-        by_id = dict(zip([r.race_id for r in test], probs_list))
+        lam2, lam3 = calib[name]["lam2"], calib[name]["lam3"]
+        probs_list = [calibrated(name, model.raw(r)) for r in test]
+        by_id = {r.race_id: p for r, p in zip(test, probs_list)}
+        bets = _evaluate([_to_case(r, payouts) for r in test], 0.0, rules[name],
+                         prob_fn=lambda c, by_id=by_id: by_id[c.race_id], lam2=lam2, lam3=lam3)
         metrics[name] = {
             "logloss_test": race_logloss([np.array([p[k] for k in r.keys]) for r, p in zip(test, probs_list)], test),
             "bands_test": _band_ratios(test, probs_list),
-            "brier_test": _brier(test, probs_list),
-            "bets_test": _evaluate(cases, 0.0, rules[name], prob_fn=lambda c, by_id=by_id: by_id[c.race_id]),
+            "brier_test": _brier(test, probs_list, lam2, lam3),
+            "bets_test": bets,
+            "calibration_ratio_A_all(実績÷予測)": calibration_ratio(bets["A_all"]),
+            "calibration_ratio_best1(実績÷予測)": calibration_ratio(bets["A_最有力1点(全レース)"]),
         }
     v2m, a1m = metrics["v2"], metrics["a1"]
-    r20 = lambda m: m["bands_test"]["20+"]["ratio"]  # noqa: E731
+
+    def r20(m):
+        ratio = m["bands_test"]["20+"]["ratio"]
+        return ratio if ratio is not None else float("inf")
+
+    ratio5 = v2m["calibration_ratio_A_all(実績÷予測)"]["ratio"]
     checks = {
-        "logloss_gain_ge_0.03": a1m["logloss_test"] - v2m["logloss_test"] >= ADOPT_MIN_LOGLOSS_GAIN,
-        "band20_closer_to_1": abs(r20(v2m) - 1) < abs(r20(a1m) - 1),
-        "best1_hit_ge_a1": v2m["bets_test"]["A_最有力1点(全レース)"]["hit_rate"] >= a1m["bets_test"]["A_最有力1点(全レース)"]["hit_rate"],
-        "grades_monotonic": _monotonic(v2m["bets_test"]["A_by_grade"]),
+        "①logloss_gain_ge_0.03": a1m["logloss_test"] - v2m["logloss_test"] >= ADOPT_MIN_LOGLOSS_GAIN,
+        "②band20_closer_to_1": abs(r20(v2m) - 1) < abs(r20(a1m) - 1),
+        "③best1_hit_ge_a1": v2m["bets_test"]["A_最有力1点(全レース)"]["hit_rate"] >= a1m["bets_test"]["A_最有力1点(全レース)"]["hit_rate"],
+        "④grades_monotonic": _monotonic(v2m["bets_test"]["A_by_grade"]),
+        "⑤calibration_ratio_0.85_1.15(暫定)": ratio5 is not None and CALIBRATION_RATIO_RANGE[0] <= ratio5 <= CALIBRATION_RATIO_RANGE[1],
     }
     adopted = all(checks.values())
-    coef = dict(zip(FEATURE_NAMES, final["v2"].model.coef))
-    metrics["v2_coefficients(標準化後)"] = dict(sorted(coef.items(), key=lambda kv: -abs(kv[1])))
+    metrics["v2_coefficients(標準化後)"] = dict(sorted(zip(FEATURE_NAMES, final["v2"].model.coef), key=lambda kv: -abs(kv[1])))
     artifact = ModelV2Artifact(
-        model=final["v2"].model.__dict__ | {}, adopted=adopted, train_period=train_period,
+        model=dict(final["v2"].model.__dict__), adopted=adopted, train_period=train_period,
         test_period=(test[0].date, test[-1].date), fitted_at=now_jst_iso(), metrics=metrics,
-        adoption_checks=checks,
+        adoption_checks=checks, calibration=calib["v2"], confirm_from=CONFIRM_FROM, provisional=True,
         notes=[
-            f"DB開始後{WARMUP_DAYS}日はウォームアップとして学習・評価から除外。障害レース除外。履歴は日付単位で更新(同日リークなし)。",
-            "今回レースのオッズは入力していない(過去レースの市場評価のみ)。期待値は使わない。",
-            "検証期間は最終モデルの評価に1回だけ使用。",
+            f"DB開始後{WARMUP_DAYS}日はウォームアップとして学習・評価から除外。障害レース除外。取消は頭数から除外、競走中止は最下位扱い。",
+            "履歴は日付単位で更新(同日リークなし)。今回レースのオッズは入力していない。期待値は使わない。",
+            "検証期間は、補正なし版(初回)と補正あり版(本版)の2回評価に使用した。⑤は初回の結果を見た後に追加した条件のため、"
+            f"採用は暫定。{CONFIRM_FROM}以降の新しいレースを確認期間として固定し、⑤の本判定はそこで行う。",
         ],
     )
     return artifact, rules, metrics

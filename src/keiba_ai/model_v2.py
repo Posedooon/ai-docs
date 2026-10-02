@@ -48,8 +48,8 @@ V2_FEATURES = (
     "runs_365_log", "days_since_log", "dist_change_km",
     "jockey_top3", "trainer_top3",
     "weight_dev", "is_female", "age",
-    "post_rel", "post_missing",
-    "no_history", "dnf_rate5",
+    "umaban_rel", "umaban_missing",
+    "no_history", "no_history_outside_db", "dnf_rate5",
 )
 FEATURE_NAMES: tuple[str, ...] = V2_FEATURES + A1_FEATURES
 
@@ -77,6 +77,21 @@ def extract_prize_log(conditions: str | None) -> float | None:
         return math.log1p(float(match.group(1)))
     except ValueError:
         return None
+
+
+def split_runners(entries: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(出走馬, 取消・除外馬) に分ける(phase4 7章 必須D)。
+
+    着順なし かつ 単勝オッズなし → 取消・除外(頭数から除外)。
+    着順なし かつ オッズあり → 競走中止(出走馬として残し、最下位扱い)。
+    """
+    runners, scratched = [], []
+    for e in entries:
+        (scratched if (e.get("finish_position") is None and e.get("win_odds") is None) else runners).append(e)
+    return runners, scratched
+
+
+DNF_POSITION = 99
 
 
 def _parse_sex_age(sex_age: str | None) -> tuple[float, float | None]:
@@ -145,7 +160,7 @@ class HorseHistoryV2:
                 recent_runs = sum(1 for r in runs if (d0 - _date.fromisoformat(r.date)).days <= RUN_WINDOW_DAYS)
                 days_since = (d0 - _date.fromisoformat(runs[-1].date)).days
             female, age = _parse_sex_age(entry.get("sex_age"))
-            post = entry.get("post_position")
+            umaban = entry.get("horse_number")
             a1 = self.a1.get_features(
                 key, entry.get("jockey_name"), race.get("track_code"),
                 surface=race.get("surface"), date=None, head_count=n, distance_m=distance,
@@ -172,9 +187,10 @@ class HorseHistoryV2:
                 "weight_dev": (w - mean_w) if (w is not None and mean_w is not None) else 0.0,
                 "is_female": female,
                 "age": age if age is not None else 4.0,
-                "post_rel": (post / n) if (post and n) else 0.5,
-                "post_missing": 0.0 if post else 1.0,
+                "umaban_rel": (umaban / n) if (umaban and n) else 0.5,
+                "umaban_missing": 0.0 if umaban else 1.0,
                 "no_history": 0.0 if runs else 1.0,
+                "no_history_outside_db": 1.0 if (not runs and not is_debut_race(race.get("conditions"))) else 0.0,
                 "dnf_rate5": (sum(1 for r in last5 if r.dnf) / len(last5)) if last5 else 0.0,
             }
             for name in A1_FEATURES:
@@ -186,6 +202,9 @@ class HorseHistoryV2:
     def update_race(self, race: dict, entries: list[dict], keys: list[str]) -> None:
         if is_jump_race(race.get("conditions"), race.get("surface")):
             return
+        runners, _scratched = split_runners(entries)
+        keys = [k for k, e in zip(keys, entries) if e in runners]
+        entries = runners
         n = len(entries)
         distance = race.get("distance_m")
         prize = extract_prize_log(race.get("conditions"))
@@ -207,7 +226,7 @@ class HorseHistoryV2:
                 date=race.get("date") or "",
                 finish_norm=(1.0 - (pos - 1) / (n - 1)) if (pos is not None and n > 1) else None,
                 market_log=(math.log((1.0 / e["win_odds"]) / market_total * n)) if (market_total and e.get("win_odds")) else None,
-                pop_norm=(e["popularity"] / n) if e.get("popularity") else None,
+                pop_norm=(e["popularity"] / n) if (e.get("popularity") and e["popularity"] <= n) else None,
                 margin_per_km=margin,
                 l3f_rank_norm=((l3f.index(f3)) / max(1, len(l3f) - 1)) if f3 is not None and len(l3f) > 1 else None,
                 prize_log=prize, distance_m=distance, dnf=dnf,
@@ -284,11 +303,16 @@ def build_dataset(conn: sqlite3.Connection, score_a1) -> list[RaceRow]:
             keys = [e.get("horse_id") or str(e.get("horse_number")) for e in entries]
             loaded.append((rid, race, entries, keys))
         in_window = (_date.fromisoformat(d) - start).days >= WARMUP_DAYS
-        for rid, race, entries, keys in loaded:
-            if not in_window or is_jump_race(race.get("conditions"), race.get("surface")) or len(entries) < 3:
+        for rid, race, all_entries, all_keys in loaded:
+            if not in_window or is_jump_race(race.get("conditions"), race.get("surface")):
                 continue
-            finish = [e.get("finish_position") for e in entries]
-            if any(f is None for f in finish) or len(set(keys)) != len(keys) or finish.count(1) != 1:
+            runners, _scratched = split_runners(all_entries)
+            keys = [k for k, e in zip(all_keys, all_entries) if e in runners]
+            entries = runners
+            if len(entries) < 3:
+                continue
+            finish = [e.get("finish_position") or DNF_POSITION for e in entries]  # 競走中止は最下位扱い
+            if len(set(keys)) != len(keys) or finish.count(1) != 1:
                 continue
             if not all(e.get("horse_number") for e in entries):
                 continue
@@ -384,6 +408,11 @@ class ModelV2Artifact:
     metrics: dict = field(default_factory=dict)
     adoption_checks: dict = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
+    # 確率補正(OOFで推定): {"tau": 勝率の温度, "lam2": 2着補正, "lam3": 3着補正}
+    calibration: dict = field(default_factory=lambda: {"tau": 1.0, "lam2": 1.0, "lam3": 1.0})
+    # 確認期間(この日付以降のレースは学習・調整に一切使っていない。⑤の本判定に使う)
+    confirm_from: str | None = None
+    provisional: bool = True
 
 
 def save_artifact(artifact: ModelV2Artifact, path: Path = DEFAULT_MODEL_PATH) -> None:

@@ -1,15 +1,22 @@
-"""勝率・連対率・3着内率の一括計算と整合性チェック (reports/phase3b_design.md 2節)。
+"""勝率・連対率・3着内率の一括計算と整合性チェック (reports/phase3b_design.md 2節、
+phase4_model_design.md 6.1節)。
 
-勝率(p1)からHarvilleモデルで連対率(p2)・3着内率(p3)を O(n^3) で一括計算する
-(betting.place_probability / show_probability と同じ定義。全馬分を一度に求める)。
+着順モデル(Lo–Bacon-Shone 型の一般化Harville):
+    P(a,b,c) = p_a · q_b/(1−q_a) · r_c/(1−r_a−r_b)
+    q = p^λ2 の正規化、r = p^λ3 の正規化。λ2=λ3=1 で従来のHarvilleと一致。
+Harvilleは人気馬の2・3着確率を過大評価しやすいため、λ2・λ3 を訓練期間のOOFで推定して補正する。
+3着までの同時分布 P[a,b,c] を numpy で一度だけ計算し、連対率・3着内率・各券種の確率を集計する。
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+import numpy as np
 
 TOLERANCE = 1e-6
+_EPS = 1e-12
 
 
 class ProbabilityCheckError(ValueError):
@@ -21,6 +28,11 @@ class FinishProbabilities:
     win: dict[str, float]
     top2: dict[str, float]
     top3: dict[str, float] | None  # 頭数2以下では None(3着が存在しない)
+    keys: tuple[str, ...] = field(default=(), compare=False)
+    pair: np.ndarray | None = field(default=None, compare=False, repr=False)  # P(a 1着, b 2着)
+    triple: np.ndarray | None = field(default=None, compare=False, repr=False)  # P(a,b,c)
+    lam2: float = 1.0
+    lam3: float = 1.0
 
     @property
     def head_count(self) -> int:
@@ -32,34 +44,43 @@ class FinishProbabilities:
             return self.top2[key]
         return self.top3[key]
 
+    def index(self, key: str) -> int:
+        return self.keys.index(key)
 
-def compute_finish_probabilities(win_probs: dict[str, float]) -> FinishProbabilities:
-    keys = list(win_probs)
-    p = [win_probs[k] for k in keys]
+
+def _normalized_power(p: np.ndarray, lam: float) -> np.ndarray:
+    x = np.power(np.clip(p, _EPS, None), lam)
+    return x / x.sum()
+
+
+def compute_finish_probabilities(win_probs: dict[str, float], lam2: float = 1.0, lam3: float = 1.0) -> FinishProbabilities:
+    keys = tuple(win_probs)
+    p = np.array([win_probs[k] for k in keys], dtype=float)
     n = len(keys)
-    top2 = list(p)
-    top3 = list(p)
-    for j in range(n):
-        rem_j = 1.0 - p[j]
-        if rem_j <= 0:
-            continue
-        for k in range(n):
-            if k == j:
-                continue
-            p_jk = p[j] * p[k] / rem_j  # j1着・k2着
-            top2[k] += p_jk
-            top3[k] += p_jk
-            rem_jk = rem_j - p[k]
-            if rem_jk <= 0:
-                continue
-            for h in range(n):
-                if h == j or h == k:
-                    continue
-                top3[h] += p_jk * p[h] / rem_jk
+    if n == 0:
+        return FinishProbabilities({}, {}, None, keys)
+    if n == 1:
+        return FinishProbabilities(dict(win_probs), {keys[0]: 1.0}, None, keys)
+    q = _normalized_power(p, lam2)
+    pair = p[:, None] * q[None, :] / np.clip(1.0 - q[:, None], _EPS, None)
+    np.fill_diagonal(pair, 0.0)
+    top2 = p + pair.sum(axis=0)
+    triple = None
+    top3 = None
+    if n >= 3:
+        r = _normalized_power(p, lam3)
+        denom = np.clip(1.0 - r[:, None] - r[None, :], _EPS, None)  # (a,b)
+        triple = pair[:, :, None] * r[None, None, :] / denom[:, :, None]
+        idx = np.arange(n)
+        triple[idx, :, idx] = 0.0  # c == a
+        triple[:, idx, idx] = 0.0  # c == b
+        triple[idx, idx, :] = 0.0  # a == b
+        top3 = top2 + triple.sum(axis=(0, 1))
     return FinishProbabilities(
         win=dict(win_probs),
-        top2=dict(zip(keys, top2)),
-        top3=dict(zip(keys, top3)) if n >= 3 else None,
+        top2=dict(zip(keys, top2.tolist())),
+        top3=dict(zip(keys, top3.tolist())) if top3 is not None else None,
+        keys=keys, pair=pair, triple=triple, lam2=lam2, lam3=lam3,
     )
 
 
@@ -99,4 +120,52 @@ def summary_text(fp: FinishProbabilities) -> str:
     parts = [f"Σ勝率={sum(fp.win.values()):.3f}", f"Σ連対率={sum(fp.top2.values()):.3f}"]
     if fp.top3 is not None:
         parts.append(f"Σ3着内率={sum(fp.top3.values()):.3f}")
+    if fp.lam2 != 1.0 or fp.lam3 != 1.0:
+        parts.append(f"2・3着補正 λ2={fp.lam2:.2f}, λ3={fp.lam3:.2f}")
     return ", ".join(parts)
+
+
+def fit_place_lambdas(races: list[tuple[dict[str, float], list[str]]]) -> tuple[float, float]:
+    """λ2・λ3 を、実際の2着・3着の条件付き尤度の最大化で推定する(上位確定後の条件付き)。
+
+    races: (勝率dict, [1着, 2着, 3着の馬キー]) のリスト。
+    """
+    from scipy.optimize import minimize_scalar
+
+    def nll(lam: float, stage: int) -> float:
+        total = 0.0
+        for probs, top in races:
+            if len(top) <= stage:
+                continue
+            keys = list(probs)
+            p = np.array([probs[k] for k in keys])
+            w = _normalized_power(p, lam)
+            removed = [keys.index(k) for k in top[:stage]]
+            target = keys.index(top[stage])
+            total -= math.log(max(w[target], _EPS)) - math.log(max(1.0 - w[removed].sum(), _EPS))
+        return total
+
+    lam2 = minimize_scalar(lambda x: nll(x, 1), bounds=(0.2, 1.5), method="bounded").x
+    lam3 = minimize_scalar(lambda x: nll(x, 2), bounds=(0.2, 1.5), method="bounded").x
+    return float(lam2), float(lam3)
+
+
+def fit_temperature(races: list[tuple[dict[str, float], str]]) -> float:
+    """p ∝ p_model^τ の τ を、勝ち馬の対数尤度最大化で推定する(必須A: 最終ブロックのOOFで使う)。"""
+    from scipy.optimize import minimize_scalar
+
+    def nll(tau: float) -> float:
+        total = 0.0
+        for probs, winner in races:
+            keys = list(probs)
+            w = _normalized_power(np.array([probs[k] for k in keys]), tau)
+            total -= math.log(max(w[keys.index(winner)], _EPS))
+        return total
+
+    return float(minimize_scalar(nll, bounds=(0.2, 3.0), method="bounded").x)
+
+
+def apply_temperature(probs: dict[str, float], tau: float) -> dict[str, float]:
+    keys = list(probs)
+    w = _normalized_power(np.array([probs[k] for k in keys]), tau)
+    return dict(zip(keys, w.tolist()))

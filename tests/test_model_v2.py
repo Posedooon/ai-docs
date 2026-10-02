@@ -154,3 +154,145 @@ def test_rule_disabling_uses_binomial_test():
         oof.append((row, probs))
     rules = _rules_from_oof(oof, {}, "v2", ("a", "b"))  # 払戻なし=全て不的中
     assert rule in rules.disabled_rules
+
+
+# --- 追補 v2(実装後レビュー)対応のテスト --------------------------------------------
+
+
+def test_conditional_logit_gradient_matches_numeric():
+    """損失の解析勾配が数値微分と一致する(fit_conditional_logit 内部と同じ式を再現して確認)。"""
+    from keiba_ai.model_v2 import _stack
+
+    rows = _synthetic_rows(n_races=30, seed=3)
+    X, starts, winners = _stack(rows)
+    Z = (X - X.mean(axis=0)) / np.where(X.std(axis=0) < 1e-9, 1.0, X.std(axis=0))
+    l2 = 0.05
+    sizes = np.diff(np.append(starts, len(Z)))
+
+    def loss(w):
+        s = Z @ w
+        total = 0.0
+        for st, sz, win in zip(starts, sizes, winners):
+            seg = s[st:st + sz]
+            total += np.log(np.exp(seg - seg.max()).sum()) + seg.max() - s[win]
+        return total / len(rows) + l2 * w @ w
+
+    def grad(w):
+        s = Z @ w
+        g = np.zeros_like(w)
+        for st, sz, win in zip(starts, sizes, winners):
+            seg = s[st:st + sz]
+            p = np.exp(seg - seg.max())
+            p /= p.sum()
+            g += Z[st:st + sz].T @ p - Z[win]
+        return g / len(rows) + 2 * l2 * w
+
+    w = np.random.default_rng(0).normal(size=Z.shape[1]) * 0.1
+    num = np.array([(loss(w + e) - loss(w - e)) / 2e-6 for e in np.eye(len(w)) * 1e-6])
+    assert np.allclose(grad(w), num, atol=1e-5)
+    # fit 結果の勾配がほぼ0(最適解)
+    m = fit_conditional_logit(rows, l2=l2)
+    assert np.linalg.norm(grad(np.array(m.coef))) < 1e-3
+
+
+def test_lambda_one_matches_harville_and_lambda_shrinks_favorite():
+    from keiba_ai.betting import show_probability
+    from keiba_ai.probabilities import check_finish_probabilities, compute_finish_probabilities
+
+    wp = {"a": 0.4, "b": 0.25, "c": 0.15, "d": 0.1, "e": 0.06, "f": 0.04}
+    base = compute_finish_probabilities(wp)
+    for k in wp:
+        assert base.top3[k] == pytest.approx(show_probability(wp, k))
+    damped = compute_finish_probabilities(wp, lam2=0.7, lam3=0.6)
+    assert check_finish_probabilities(damped) == []
+    assert damped.top3["a"] < base.top3["a"]  # 人気馬の3着内率が下がる
+    assert damped.win == base.win  # 勝率(周辺)は不変
+
+
+def test_bet_probabilities_from_joint_distribution_are_consistent():
+    from keiba_ai.probabilities import compute_finish_probabilities
+    from keiba_ai.recommend import Bet, _single_bet_probability, plan_hit_probability
+
+    wp = {"a": 0.4, "b": 0.25, "c": 0.15, "d": 0.1, "e": 0.06, "f": 0.04}
+    fp = compute_finish_probabilities(wp, lam2=0.8, lam3=0.7)
+    quinella = _single_bet_probability(Bet("馬連", ("a", "b"), 0), wp, fp)
+    exacta_ab = _single_bet_probability(Bet("馬単", ("a", "b"), 0), wp, fp)
+    exacta_ba = _single_bet_probability(Bet("馬単", ("b", "a"), 0), wp, fp)
+    assert quinella == pytest.approx(exacta_ab + exacta_ba)
+    wide = _single_bet_probability(Bet("ワイド", ("a", "b"), 0), wp, fp)
+    assert wide >= quinella
+    # 全ワイド組の合計 = 3(各着順で3組が的中)
+    keys = list(wp)
+    total_wide = sum(_single_bet_probability(Bet("ワイド", (x, y), 0), wp, fp)
+                     for i, x in enumerate(keys) for y in keys[i + 1:])
+    assert total_wide == pytest.approx(3.0)
+    union = plan_hit_probability([Bet("ワイド", ("a", "b"), 0), Bet("ワイド", ("a", "c"), 0)], wp, fp)
+    assert union <= wide + _single_bet_probability(Bet("ワイド", ("a", "c"), 0), wp, fp) + 1e-12
+
+
+def test_split_runners_and_dnf_in_dataset():
+    from keiba_ai.model_v2 import split_runners
+
+    entries = [{"finish_position": 1, "win_odds": 2.0}, {"finish_position": None, "win_odds": None},
+               {"finish_position": None, "win_odds": 30.0}]
+    runners, scratched = split_runners(entries)
+    assert len(runners) == 2 and len(scratched) == 1
+
+    conn = sqlite3.connect(":memory:")
+    storage.init_db(conn)
+    d0 = date(2024, 1, 1)
+    hs = ["h1", "h2", "h3", "h4", "h5"]
+    for day in range(0, 200, 7):
+        _race(conn, f"R{day:03d}", (d0 + timedelta(days=day)).isoformat(), hs, hs)
+    # 最終レース: h5 取消(オッズなし)、h4 競走中止(オッズあり)
+    conn.execute("update entries set finish_position=NULL, win_odds=NULL, time=NULL where race_id='R196' and horse_id='h5'")
+    conn.execute("update entries set finish_position=NULL, time=NULL where race_id='R196' and horse_id='h4'")
+    conn.commit()
+    rows = build_dataset(conn, lambda f: 0.0)
+    last = next(r for r in rows if r.race_id == "R196")
+    assert "h5" not in last.keys and "h4" in last.keys
+    assert last.finish["h4"] == 99
+    j = last.keys.index("h1")
+    assert last.X[j, FEATURE_NAMES.index("umaban_rel")] == pytest.approx(1 / 4)  # 頭数は取消を除いた4
+
+
+def test_build_dataset_has_no_same_day_leak():
+    """同日の別レースの結果を入れ替えても、その日のレースの特徴量は変わらない。"""
+    def make(swap: bool):
+        conn = sqlite3.connect(":memory:")
+        storage.init_db(conn)
+        d0 = date(2024, 1, 1)
+        hs = ["h1", "h2", "h3", "h4"]
+        for day in range(0, 200, 7):
+            _race(conn, f"R{day:03d}a", (d0 + timedelta(days=day)).isoformat(), hs, hs)
+        same_day = (d0 + timedelta(days=203)).isoformat()
+        order = ["h4", "h3", "h2", "h1"] if swap else hs
+        _race(conn, "S1", same_day, hs, order)  # 同日の先行レース(結果を入れ替える)
+        _race(conn, "S2", same_day, hs, hs)
+        return {r.race_id: r for r in build_dataset(conn, lambda f: 0.0)}
+
+    a, b = make(False), make(True)
+    assert np.allclose(a["S2"].X, b["S2"].X)
+
+
+def test_train_and_evaluate_runs_end_to_end_on_synthetic_db():
+    from keiba_ai.model import HorseRaceAdvisor
+    from keiba_ai.train_v2 import train_and_evaluate
+
+    conn = sqlite3.connect(":memory:")
+    storage.init_db(conn)
+    rng = random.Random(5)
+    horses = [f"h{i:02d}" for i in range(24)]
+    strength = {h: rng.random() for h in horses}
+    d0 = date(2024, 1, 1)
+    for day in range(0, 520, 4):
+        for r in range(2):
+            field = rng.sample(horses, 8)
+            order = sorted(field, key=lambda h: strength[h] + rng.random(), reverse=True)
+            _race(conn, f"R{day:03d}{r}", (d0 + timedelta(days=day)).isoformat(), field, order)
+    artifact, rules, metrics = train_and_evaluate(conn, HorseRaceAdvisor().score)
+    assert set(artifact.calibration) == {"tau", "lam2", "lam3"}
+    assert artifact.provisional and artifact.confirm_from
+    assert len(artifact.adoption_checks) == 5
+    assert rules["v2"].weights == "v2"
+    assert metrics["v2"]["logloss_test"] > 0
