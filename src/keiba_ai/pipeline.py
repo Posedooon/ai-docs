@@ -65,6 +65,8 @@ class RacePrediction:
     going_info: dict | None = None
     # 馬場・ペースのシナリオ(cli.build_scenarios。表示専用、記録しない)
     scenarios: dict | None = None
+    # 展開シミュレーション(cli.build_simulation_view。表示専用、記録しない)
+    simulation: dict | None = None
 
 
 def assign_marks(ranked_horses: list[str]) -> dict[str, str]:

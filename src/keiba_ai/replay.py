@@ -194,6 +194,24 @@ def build_prediction_replay_data(result: dict, prediction) -> dict:
                             "top3": {num_of[k]: v for k, v in p["top3"].items()}} for key, p in scn["probs"].items()},
             "runs_by_going": {g: {num_of[k]: v for k, v in runs.items()} for g, runs in scn["runs_by_going"].items()},
         }
+    simv = getattr(prediction, "simulation", None)
+    simulation = None
+    if simv:
+        nk2 = {k: (by_key[k][1].get("horse_number") if numbers_known else by_key[k][0] + 1) for k in keys}
+        if not simv.get("available"):
+            simulation = {"available": False, "reason": simv.get("reason")}
+        else:
+            s = simv["summary"]
+            simulation = {
+                "available": True, "provisional": simv.get("provisional"), "pace_note": simv.get("pace_note"),
+                "lead": nk2[s["lead"]], "hana_share": s["hana_share"], "n": s["n"],
+                "types": [{"name": r["name"], "share": r["share"], "count": r["count"],
+                           **({"win": {nk2[k]: v for k, v in r["win"].items()},
+                               "example": {"pos3": {nk2[k]: v for k, v in r["example"]["pos3"].items()},
+                                           "p_sim": {nk2[k]: v for k, v in r["example"]["p_sim"].items()}}} if "win" in r else {})}
+                          for r in s["types"]],
+                "best_worst": {nk2[k]: v for k, v in simv["best_worst"].items()},
+            }
     course, course_reason = None, "展開予想の隊列データがありません"
     if gaps3 is not None and gaps4 is not None:
         nk = {k: h["num"] for k, h in zip(keys, horses)}
@@ -218,6 +236,7 @@ def build_prediction_replay_data(result: dict, prediction) -> dict:
         "horses": horses,
         "notes": notes,
         "scenarios": scenarios,
+        "simulation": simulation,
         "course": course,
         "course_reason": course_reason,
     }

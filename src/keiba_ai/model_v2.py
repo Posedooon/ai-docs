@@ -383,6 +383,8 @@ class RaceRow:
     # シナリオモデル用(build_dataset(with_pace_parts=True) のときのみ、phase8 4.2)
     actual_pz: float | None = None  # そのレースの実際のペース指数(レース後の値。通常予想には使わない)
     pace_parts: np.ndarray | None = None  # (頭数, 3): 予想3角位置・ペース適性・近3走の上がり順位
+    actual_pos3: np.ndarray | None = None  # (頭数,) 実際の3角の位置(0=先頭、レース後の値。欠けた馬は nan。phase11)
+    course: str | None = None  # "競馬場|芝/ダート|距離"(ペースの経験分布用。phase11)
 
 
 def _races_by_date(conn: sqlite3.Connection) -> list[tuple[str, list[str]]]:
@@ -451,8 +453,12 @@ def build_dataset(conn: sqlite3.Connection, score_a1, with_pace_parts: bool = Fa
             feats = history.features_for_race(race, entries, keys)
             extra = {}
             if with_pace_parts:
+                pos3 = [corner_positions(e.get("passing_order"), len(entries))[0] if e.get("finish_position") else None
+                        for e in entries]
                 extra = {"actual_pz": history.pace.race_pace_z(race, entries)[1],
-                         "pace_parts": np.array([[f[n] for n in PACE_PART_NAMES] for f in feats], dtype=float)}
+                         "pace_parts": np.array([[f[n] for n in PACE_PART_NAMES] for f in feats], dtype=float),
+                         "actual_pos3": np.array([np.nan if p is None else p for p in pos3], dtype=float),
+                         "course": f"{race.get('track_code') or rid[4:6]}|{race.get('surface')}|{race.get('distance_m')}"}
             rows.append(RaceRow(
                 race_id=rid, date=d, keys=keys,
                 X=np.array([[f[name] for name in FEATURE_NAMES] for f in feats], dtype=float),
@@ -606,7 +612,7 @@ def save_artifact(artifact: ModelV2Artifact, path: Path = DEFAULT_MODEL_PATH) ->
 def load_artifact(path: Path = DEFAULT_MODEL_PATH) -> ModelV2Artifact | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        if data.get("kind") == "scenario" or any(n.endswith("_scn") for n in data.get("model", {}).get("feature_names", [])):
+        if data.get("kind") in ("scenario", "simulation") or any(n.endswith("_scn") for n in data.get("model", {}).get("feature_names", [])):
             # シナリオモデルはレース後の情報(実際のペース)で学習しているため通常予想に使わない(phase8 M5)
             logger.warning("%s はシナリオモデルのため、通常予想には読み込みません", path)
             return None

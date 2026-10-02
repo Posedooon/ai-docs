@@ -125,6 +125,8 @@ def predict_race(
     going: str | None = None,
     scenarios: bool = False,
     scenario_model=_DEFAULT,
+    simulate: bool = False,
+    simulation_model=_DEFAULT,
 ) -> tuple[dict[str, object], pipeline.RacePrediction]:
     """出馬表(shutuba.html)を取得し、候補A1で次走予想(RacePrediction)を生成する。
 
@@ -457,6 +459,22 @@ def predict_race(
             logger.warning("race_id=%s: シナリオの計算に失敗しました", race_id, exc_info=True)
             prediction.scenarios = None
 
+    # --- 展開シミュレーション(phase11。通常予想・買い目・見送り・記録には影響しない) ---
+    if simulate and win_probs:
+        from keiba_ai.model_v2 import build_history as _build_history2
+        from keiba_ai.simulation import load_simulation
+
+        if simulation_model is _DEFAULT:
+            simulation_model = load_simulation()
+        try:
+            hist = history_v2 if history_v2 is not None else _build_history2(conn, before_date, exclude_race_ids={race_id})
+            prediction.simulation = build_simulation_view(
+                win_probs, race, kept_entries, hist, base_model="v2" if v2_active else "a1",
+                artifact=simulation_model, race_id=race_id)
+        except Exception:  # noqa: BLE001 - 表示用の補助情報
+            logger.warning("race_id=%s: 展開シミュレーションに失敗しました", race_id, exc_info=True)
+            prediction.simulation = {"available": False, "reason": "計算に失敗しました"}
+
     # --- 推奨買い目(A)・見送り判断 ---
     prediction.plan_a = build_plan_a(finish, rules.disabled_rules if rules is not None else ())
     no_history_share = (
@@ -574,6 +592,56 @@ def build_scenarios(main_win_probs, base_probs: dict, announced_going, used_goin
         "going_change": going_change, "pace_change": pace_change,
         "honmei": honmei, "honmei_min_top3": min(v["top3"][honmei] for v in probs.values()),
     }
+
+
+def build_simulation_view(win_probs: dict, race: dict, entries: list[dict], history, base_model: str, artifact, race_id: str,
+                          n: int | None = None) -> dict:
+    """展開シミュレーション(1万回)の集計(phase11 9.5)。使えない場合は理由を返す。"""
+    import numpy as np
+
+    from keiba_ai.model_v2 import PACE_PART_NAMES, ConditionalLogit, is_jump_race
+    from keiba_ai.simulation import N_SIMS, best_worst, course_key_str, race_seed, simulate, summarize
+
+    if artifact is None:
+        return {"available": False, "reason": "展開シミュレーションのモデルがまだありません(データ拡充後に学習・判定します)"}
+    if base_model not in artifact.enabled_for:
+        return {"available": False, "reason": f"展開シミュレーションは、通常予想のモデル({base_model.upper()})では判定に合格していません"}
+    if is_jump_race(race.get("conditions")):
+        return {"available": False, "reason": "障害レースは対象外"}
+    keys = list(win_probs)
+    nums = [e.get("horse_number") for e in entries]
+    if not all(nums):
+        return {"available": False, "reason": "馬番が未確定のため計算できません(逃げ予想の同値の扱いに馬番を使うため)"}
+    feats = history.features_for_race(race, entries, keys)
+    parts = np.array([[f[k] for k in PACE_PART_NAMES] for f in feats], dtype=float)
+    no_hist = np.array([f["no_history"] for f in feats], dtype=float)
+    pz_values = artifact.course_pz.get(course_key_str(race.get("track_code"), race.get("surface"), race.get("distance_m")))
+    sim = simulate(np.array([win_probs[k] for k in keys]), parts, no_hist, nums, ConditionalLogit(**artifact.model),
+                   artifact.sigma, pz_values, artifact.base_pz, artifact.pace_cuts, n=n or N_SIMS, seed=race_seed(race_id))
+    summary = summarize(sim, keys)
+    return {"available": True, "summary": summary, "best_worst": best_worst(summary, keys), "provisional": artifact.provisional,
+            "pace_note": None if summary["pace_sampled"] else "このコースはペースの過去データが少ないため、ペース別には分けていません"}
+
+
+def format_simulation(view: dict | None, names: dict) -> list[str]:
+    if not view:
+        return []
+    lines = ["", "3c. 展開シミュレーション(1万回。通常予想の印・買い目・見送りは変わりません)"]
+    if not view.get("available"):
+        lines.append(f"  使えません({view.get('reason')})")
+        return lines
+    s = view["summary"]
+    lines.append(f"  逃げ予想: {names.get(s['lead'], s['lead'])} / ハナを取れる割合 {s['hana_share']:.0%}" + ("(暫定)" if view.get("provisional") else ""))
+    if view.get("pace_note"):
+        lines.append(f"  {view['pace_note']}")
+    for r in s["types"]:
+        if "win" not in r:
+            lines.append(f"  - {r['name']}({r['share']:.0%}): {UNKNOWN}(回数が少ない)")
+            continue
+        top = sorted(r["win"], key=lambda k: -r["win"][k])[:3]
+        lines.append(f"  - {r['name']}({r['share']:.0%}): " + "、".join(f"{names.get(k, k)} {r['win'][k]:.1%}" for k in top))
+    lines.append("  ※ 出現率・勝率は目安。型の効果には、展開だけでなく当日の出来(実際に前に行けたか)も混ざります。")
+    return lines
 
 
 def discover_race_ids_for_date(
@@ -787,6 +855,7 @@ def format_prediction(result: dict, prediction, weights: str, pace: str | None =
 
     lines.extend(format_pace_view(prediction.pace_view, names))
     lines.extend(format_scenarios(getattr(prediction, "scenarios", None), names, pace))
+    lines.extend(format_simulation(getattr(prediction, "simulation", None), names))
     lines.append("")
     lines.append("10. 推定確率(全馬。モデル推定値)")
     lines.append("   印 馬名  勝率 / 連対率 / 3着内率" + (" / 単勝人気(オッズ)" if has_pop else ""))
@@ -1021,6 +1090,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--pace", default=None, choices=["slow", "middle", "high"],
         help="そのペース(スロー/平均/ハイ)のときの参考予想を追加表示する(通常予想・記録は変えない)",
     )
+    predict_parser.add_argument(
+        "--simulate", action="store_true",
+        help="展開シミュレーション(1万回)の展開の型ごとの勝率を表示する(通常予想・記録は変えない)",
+    )
     subparsers.add_parser(
         "build-payouts",
         help="キャッシュ済みresult.htmlから払戻(payouts)とレース条件(races.conditions)を構築する(ネットワーク不要)",
@@ -1045,6 +1118,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     scn_parser.add_argument("--l2", type=float, default=None, help="L2(省略時は config/model_v2.json の選択値)")
     scn_parser.add_argument("--out", default=None, help="保存先(既定: config/model_scenario.json)")
+    simp = subparsers.add_parser(
+        "train-simulation",
+        help="展開シミュレーションのモデルを学習・採否判定し config/model_simulation.json に保存する(DBは読み取りのみ。phase11)",
+    )
+    simp.add_argument("--l2", type=float, default=None, help="L2(省略時は config/model_v2.json の選択値)")
+    simp.add_argument("--out", default=None, help="保存先(既定: config/model_simulation.json)")
     subparsers.add_parser(
         "backtest-bets",
         help="推奨買い目(A)・見送り判断のバックテストを行い、見送り・信頼度の基準を config/betting_rules.json に保存する",
@@ -1152,6 +1231,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             rate_limiter=shared_rate_limiter,
             going=args.going,
             scenarios=bool(args.replay or args.pace),
+            simulate=bool(args.replay or args.simulate),
         )
         for line in format_prediction(result, prediction, args.weights, pace=args.pace):
             print(line)
@@ -1213,6 +1293,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         save_scenario(artifact, out)
         print(f"保存: {out} / 有効な基準モデル: {artifact.enabled_for or 'なし(ペース切替は無効)'}")
         print(json.dumps(res["checks"], ensure_ascii=False, indent=1, default=str))
+    elif args.command == "train-simulation":
+        import json
+
+        from keiba_ai.model import HorseRaceAdvisor
+        from keiba_ai.model_v2 import load_artifact
+        from keiba_ai.simulation import DEFAULT_SIM_PATH, run_simulation_training, save_simulation
+
+        l2 = args.l2
+        if l2 is None:
+            art = load_artifact()
+            l2 = (art.metrics.get("best_l2") if art is not None else None) or 0.01
+        artifact, res = run_simulation_training(conn, HorseRaceAdvisor().score, l2, db_name=str(args.db))
+        out = Path(args.out) if args.out else DEFAULT_SIM_PATH
+        save_simulation(artifact, out)
+        print(f"保存: {out} / 有効な基準モデル: {artifact.enabled_for or 'なし(展開シミュレーションは表示しない)'}")
+        print(json.dumps({k: {"passed": v.get("passed"), "races": v.get("races")} for k, v in res["checks"].items()}, ensure_ascii=False))
     elif args.command == "backtest-bets":
         import json
 

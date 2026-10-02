@@ -123,6 +123,20 @@ svg.course { width: 100%; height: auto; display: block; background: #0b1411; bor
 .course text.num { font-family: var(--font-display); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .course-reason { color: var(--muted); font-size: 12.5px; }
 .course [hidden] { display: none; }
+.sim { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.sim[hidden], .sim-banner[hidden] { display: none; }
+.sim h2 { margin: 0; font-size: 16px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.sim h2 small { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.sim-body { overflow-x: auto; }
+.sim table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+.sim th, .sim td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+.sim th { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+.sim td.share { font-variant-numeric: tabular-nums; }
+.sim .mini { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; font-variant-numeric: tabular-nums; }
+.sim .mini .disc { position: static; transform: none; width: 22px; height: 22px; font-size: 12px; }
+.sim button { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-family: var(--font-body); font-size: 13px; }
+.sim button:disabled { opacity: .4; cursor: not-allowed; }
+.sim-banner { background: rgba(240,178,60,.12); border: 1px solid rgba(240,178,60,.5); border-radius: 8px; padding: 8px 12px; font-size: 13px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .course .pack { stroke: rgba(240, 178, 60, 0.55); }
 .course g[data-num] { cursor: pointer; }
 .scn-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -194,6 +208,13 @@ svg.course { width: 100%; height: auto; display: block; background: #0b1411; bor
       <ol class="rows" id="rows"></ol>
     </aside>
   </div>
+
+  <section class="sim" id="sim" aria-label="展開シミュレーション" hidden>
+    <h2>展開シミュレーション <small id="sim-sub"></small></h2>
+    <div class="sim-banner" id="sim-banner" hidden></div>
+    <div class="sim-body" id="sim-body"></div>
+    <div class="scn-note" id="sim-note"></div>
+  </section>
 
   <div class="notes" id="notes"></div>
 </div>
@@ -626,6 +647,69 @@ if (COURSE) {
   el.hidden = false; el.textContent = `コース全体の図: 表示できません(${DATA.course_reason})`;
 }
 
+// --- 展開シミュレーション(phase11)。型ごとの表と「この展開の一例」の再生 ---
+const SIM = DATA.simulation || null;
+let simSaved = null;   // 一例の再生中は、元の 3角・ゴールの並びを保存
+function simIdx3() { return checkpoints.findIndex(cp => cp.label.startsWith("3コーナー")); }
+function exitExample() {
+  if (!simSaved) return;
+  const i3 = simIdx3(), goal = checkpoints[checkpoints.length - 1];
+  checkpoints[i3].ranks = simSaved.r3; checkpoints[i3].gaps = simSaved.g3;
+  goal.ranks = simSaved.rg; goal.gaps = simSaved.gg;
+  horses.forEach(h => { h.win = simSaved.win.get(h.num); });
+  simSaved = null;
+  document.getElementById("sim-banner").hidden = true;
+  computeLayouts(); lastOrderIndex = -1; render();
+}
+function playExample(t) {
+  const ex = SIM.types[t].example;
+  if (!ex) return;
+  exitExample();
+  const i3 = simIdx3(), goal = checkpoints[checkpoints.length - 1];
+  simSaved = { r3: checkpoints[i3].ranks, g3: checkpoints[i3].gaps, rg: goal.ranks, gg: goal.gaps, win: new Map(horses.map(h => [h.num, h.win])) };
+  const by3 = [...horses].sort((a, b) => ex.pos3[a.num] - ex.pos3[b.num] || a.num - b.num);
+  checkpoints[i3].ranks = new Map(by3.map((h, k) => [h.num, k + 1]));
+  checkpoints[i3].gaps = new Map(by3.map((h, k) => [h.num, k * DATA.corner_spacing]));
+  const byWin = [...horses].sort((a, b) => ex.p_sim[b.num] - ex.p_sim[a.num] || a.num - b.num);
+  goal.ranks = new Map(byWin.map((h, k) => [h.num, k + 1]));
+  goal.gaps = new Map(byWin.map((h, k) => [h.num, k * DATA.corner_spacing]));
+  horses.forEach(h => { h.win = ex.p_sim[h.num]; });
+  const b = document.getElementById("sim-banner");
+  b.hidden = false;
+  b.innerHTML = `<span><b>シミュレーションの無作為の1例</b>(実際のレースでも予想でもありません): ${SIM.types[t].name}。3角はこの回の並び、4角は予想の並び、ゴールはこの展開での勝率順(着順ではありません)。間隔は順位から作った目安です。</span>`;
+  const back = document.createElement("button"); back.type = "button"; back.textContent = "通常の予想に戻す";
+  back.addEventListener("click", exitExample); b.appendChild(back);
+  computeLayouts(); lastOrderIndex = -1; stop(); pos = 0; render(); play();
+}
+function renderSim() {
+  const sec = document.getElementById("sim");
+  if (!SIM || MODE !== "prediction") return;
+  sec.hidden = false;
+  if (!SIM.available) {
+    document.getElementById("sim-body").textContent = `使えません(${SIM.reason})`;
+    return;
+  }
+  const byNum = new Map(horses.map(h => [h.num, h]));
+  const lead = byNum.get(SIM.lead);
+  document.getElementById("sim-sub").textContent = `${SIM.n.toLocaleString()}回 · 逃げ予想 ${lead ? lead.num + " " + lead.name : SIM.lead} · ハナを取れる割合 ${(SIM.hana_share * 100).toFixed(0)}%${SIM.provisional ? " · 暫定" : ""}`;
+  const rows = SIM.types.map((r, t) => {
+    const top = r.win ? Object.entries(r.win).sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([num, w]) => { const h = byNum.get(Number(num)); return `<span class="mini">${discHTML(h)}${(w * 100).toFixed(1)}%</span>`; }).join("") : "確認できない(回数が少ない)";
+    return `<tr><td>${r.name}</td><td class="share">${(r.share * 100).toFixed(0)}%</td><td>${top}</td><td><button type="button" data-t="${t}" ${r.example ? "" : "disabled"}>一例を再生</button></td></tr>`;
+  }).join("");
+  document.getElementById("sim-body").innerHTML = `<table><thead><tr><th>展開の型</th><th>出現率</th><th>勝率 上位3頭</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  document.querySelectorAll("#sim-body button[data-t]").forEach(b => b.addEventListener("click", () => playExample(Number(b.dataset.t))));
+  const notes = [];
+  if (SIM.pace_note) notes.push(SIM.pace_note);
+  const bw = Object.entries(SIM.best_worst || {}).filter(([, v]) => v)
+    .map(([num, v]) => { const h = byNum.get(Number(num)); return `<span class="mini">${discHTML(h)}得意: ${v.best}(${(v.best_win * 100).toFixed(1)}%) / 苦手: ${v.worst}(${(v.worst_win * 100).toFixed(1)}%)</span>`; });
+  if (bw.length) document.getElementById("sim-body").insertAdjacentHTML("beforeend", `<div style="margin-top:8px;display:grid;gap:4px">${bw.join("")}</div>`);
+  else notes.push("各馬の得意・苦手な展開: 型の間の差がモンテカルロ誤差の2倍未満のため「差はほぼない」。");
+  notes.push("出現率・勝率は目安です。型の効果には、展開だけでなく当日の出来(実際に前に行けたか)も混ざります。勝率は1万回の平均(着順を引いた頻度ではありません)。");
+  notes.push("通常予想の印・推奨買い目・見送り判断は、このシミュレーションでは変わりません。");
+  document.getElementById("sim-note").innerHTML = notes.map(n => `<div>${n}</div>`).join("");
+}
+
 // --- ペース・馬場のシナリオ(phase8)。隊列は共通、ゴールの順番と確率だけを切り替える ---
 const SCN = DATA.scenarios || null;
 const PACE_LABEL = { none: "指定なし", slow: "スロー", middle: "平均", high: "ハイ" };
@@ -637,6 +721,7 @@ function runsText(h) {
   return n != null ? ` · ${scnGoing}${n}走` : "";
 }
 function applyScenario() {
+  if (simSaved) exitExample();   // 一例の再生中にペース・馬場を切り替えたら通常の予想に戻す
   const p = SCN.probs[`${scnGoing}|${scnPace}`], b = SCN.probs["base|none"];
   horses.forEach(h => { h.win = p.win[h.num]; h.top3 = p.top3[h.num]; h.diff = scnIsBase() ? null : p.top3[h.num] - b.top3[h.num]; });
   const goal = checkpoints[checkpoints.length - 1];
@@ -668,6 +753,7 @@ function renderScnUI() {
   notes.push("通常予想の印・推奨買い目・見送り判断は、この切り替えでは変わりません。");
   document.getElementById("scn-note").innerHTML = notes.map(n => `<div>${n}</div>`).join("");
 }
+renderSim();
 if (SCN && MODE === "prediction") {
   document.getElementById("scn").hidden = false;
   applyScenario();
