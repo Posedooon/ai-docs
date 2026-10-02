@@ -28,6 +28,7 @@ import numpy as np
 
 from keiba_ai import storage
 from keiba_ai.features import FeatureHistory
+from keiba_ai.pace import PACE_FEATURES, PaceState, corner_positions
 
 WARMUP_DAYS = 180
 RUN_WINDOW_DAYS = 365
@@ -54,7 +55,9 @@ V2_FEATURES = (
 # 馬場差補正タイム指数(reports/phase5_speed_figure_design.md)
 FIG_FEATURES = ("fig_last", "fig_best3", "fig_mean3", "fig_missing")
 BASE_FEATURE_NAMES: tuple[str, ...] = V2_FEATURES + A1_FEATURES
-FEATURE_NAMES: tuple[str, ...] = BASE_FEATURE_NAMES + FIG_FEATURES
+FIG_FEATURE_NAMES: tuple[str, ...] = BASE_FEATURE_NAMES + FIG_FEATURES
+# 展開(隊列・ペース)の特徴量(reports/phase7_pace_design.md)
+FEATURE_NAMES: tuple[str, ...] = FIG_FEATURE_NAMES + PACE_FEATURES
 PAR_MIN_COUNT = 30
 VARIANT_MIN_RACES = 3
 VARIANT_SHRINK = 2.0
@@ -139,6 +142,10 @@ class PastRun:
     distance_m: int | None
     dnf: bool
     fig: float | None = None  # 馬場差補正タイム指数(1000mあたり秒、大きいほど速い)
+    pos3: float | None = None  # 3角の正規化位置(0=先頭)
+    pos4: float | None = None  # 4角の正規化位置
+    pace_z: float | None = None  # そのレースの実際のペース指数(大きいほどハイペース)
+    top3: bool = False
 
 
 class HorseHistoryV2:
@@ -153,6 +160,7 @@ class HorseHistoryV2:
         self.par_times: dict[tuple, list[float]] = defaultdict(list)  # (競馬場, 芝/ダ, 距離) -> 1000mあたり秒
         self.class_offset: dict[str, list[float]] = defaultdict(lambda: [0.0, 0])  # クラス -> [残差合計, 件数]
         self.fig_log: list[float] = []  # 分位点の報告用
+        self.pace = PaceState()
 
     # --- 特徴量 ---------------------------------------------------------------
     def _rate(self, table: dict, name: str | None) -> float:
@@ -171,8 +179,10 @@ class HorseHistoryV2:
         valid_w = [w for w in weights if w is not None]
         mean_w = sum(valid_w) / len(valid_w) if valid_w else None
         rows = []
-        for key, entry, w in zip(keys, entries, weights):
-            runs = [r for r in self.runs.get(key, []) if race_date is None or r.date < race_date]
+        runs_list = [[r for r in self.runs.get(k, []) if race_date is None or r.date < race_date] for k in keys]
+        pace_rows = self.pace.features(race, entries, runs_list)
+        for idx, (key, entry, w) in enumerate(zip(keys, entries, weights)):
+            runs = runs_list[idx]
             last3, last5 = runs[-3:], runs[-5:]
 
             def mean(values, default):
@@ -231,6 +241,7 @@ class HorseHistoryV2:
             row["fig_missing"] = 0.0 if figs else 1.0
             for name in A1_FEATURES:
                 row[name] = a1[name]
+            row.update(pace_rows[idx])
             rows.append(row)
         return rows
 
@@ -268,27 +279,42 @@ class HorseHistoryV2:
                 total, n = self.class_offset[cls]
                 c = total / n if n else 0.0
                 groups[(race.get("track_code"), race.get("surface"))].append(resid - c)
+        # 展開: その日の更新より前の状態で、予想ペース(pressure)・実際のペース・位置を計算
+        pace_info = []
+        for race, runners, rkeys, par, km, resid, cls in per_race:
+            n_run = len(runners)
+            runs_list = [list(self.runs.get(k, [])) for k in rkeys]
+            pressure = self.pace.expectations(race, runners, runs_list).pressure if runners else None
+            raw_pace, pace_z = self.pace.race_pace_z(race, runners)
+            positions = [corner_positions(e.get("passing_order"), n_run) if e.get("finish_position") else (None, None)
+                         for e in runners]
+            pace_info.append((pressure, raw_pace, pace_z, positions))
         variant = {}
         for g, values in groups.items():
             variant[g] = float(np.median(values)) if len(values) >= VARIANT_MIN_RACES else sum(values) / (len(values) + VARIANT_SHRINK)
-        for race, runners, rkeys, par, km, resid, cls in per_race:
+        for (race, runners, rkeys, par, km, resid, cls), (pressure, raw_pace, pace_z, positions) in zip(per_race, pace_info):
             v = variant.get((race.get("track_code"), race.get("surface")))
+            extra = {k: (p3, p4, pace_z, bool(e.get("finish_position") and e["finish_position"] <= 3))
+                     for k, e, (p3, p4) in zip(rkeys, runners, positions)}
             figs = {}
             if par is not None and v is not None:
                 for k, e in zip(rkeys, runners):
                     if e.get("time") is not None and e.get("finish_position"):
                         figs[k] = -((e["time"] / km - par) - v)
                         self.fig_log.append(figs[k])
-            self.update_race(race, runners, rkeys, figs)
+            self.update_race(race, runners, rkeys, figs, extra)
             if resid is not None and v is not None:
                 self.class_offset[cls][0] += resid - v
                 self.class_offset[cls][1] += 1
+        for (race, runners, rkeys, par, km, resid, cls), (pressure, raw_pace, pace_z, positions) in zip(per_race, pace_info):
+            self.pace.update(race, runners, positions, raw_pace, pressure)  # 展開の状態もその日の後に更新
         for race, runners, rkeys, par, km, resid, cls in per_race:  # par はその日の後に更新(同日リーク防止)
             if km and race.get("track_code"):
                 key = (race.get("track_code"), race.get("surface"), race.get("distance_m"))
                 self.par_times[key].extend(e["time"] / km for e in runners if e.get("time") is not None and e.get("finish_position"))
 
-    def update_race(self, race: dict, entries: list[dict], keys: list[str], figs: dict | None = None) -> None:
+    def update_race(self, race: dict, entries: list[dict], keys: list[str], figs: dict | None = None,
+                    extra: dict | None = None) -> None:
         if is_jump_race(race.get("conditions"), race.get("surface")):
             return
         runners, _scratched = split_runners(entries)
@@ -319,6 +345,7 @@ class HorseHistoryV2:
                 margin_per_km=margin,
                 l3f_rank_norm=((l3f.index(f3)) / max(1, len(l3f) - 1)) if f3 is not None and len(l3f) > 1 else None,
                 prize_log=prize, distance_m=distance, dnf=dnf, fig=(figs or {}).get(key),
+                **dict(zip(("pos3", "pos4", "pace_z", "top3"), (extra or {}).get(key, (None, None, None, False)))),
             ))
             top3 = 1 if (pos is not None and pos <= 3) else 0
             for table, name in ((self.jockey, e.get("jockey_name")), (self.trainer, e.get("trainer_name"))):

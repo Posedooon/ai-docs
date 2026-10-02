@@ -1,0 +1,346 @@
+<title>毎日王冠 展開予想</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* Layout: 中継のポジションバー。右端が先頭、左へ行くほど後方。下にタイムライン、右(狭い画面では下)に通過順の一覧。
+   単一のダークテーマ(中継画面の世界観)を意図的に採用。 */
+:root {
+  color-scheme: dark;
+  --ground: #0e1915;
+  --panel: #15231e;
+  --panel-2: #1b2c26;
+  --rail: #e7e1cf;
+  --ink: #e8eee9;
+  --muted: #8ea398;
+  --line: rgba(231, 225, 207, 0.14);
+  --accent: #f0b23c;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  /* JRA の枠色 */
+  --w1: #ffffff; --w1t: #141414;
+  --w2: #1d1d1d; --w2t: #ffffff;
+  --w3: #d8262f; --w3t: #ffffff;
+  --w4: #2063c4; --w4t: #ffffff;
+  --w5: #f3cf00; --w5t: #141414;
+  --w6: #1f8b3d; --w6t: #ffffff;
+  --w7: #f08a24; --w7t: #141414;
+  --w8: #f39bb8; --w8t: #141414;
+}
+html, body { background: var(--ground); color: var(--ink); }
+body { font-family: var(--font-body); font-size: 15px; line-height: 1.6; padding-inline: 16px; padding-block: 20px 40px; }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
+header { display: grid; gap: 6px; }
+.eyebrow { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-size: 13px; }
+h1 { margin: 0; font-size: clamp(26px, 5vw, 40px); line-height: 1.15; font-weight: 700; text-wrap: balance; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 13px; }
+.meta b { color: var(--ink); font-weight: 500; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.phase { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.phase-name { font-family: var(--font-display); font-weight: 700; font-size: 34px; letter-spacing: 0.02em; line-height: 1; }
+.phase-note { color: var(--muted); font-size: 12px; }
+.leader { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.leader .disc { position: static; transform: none; }
+
+.track { position: relative; border-top: 2px solid var(--rail); border-bottom: 1px solid var(--line); background:
+  repeating-linear-gradient(90deg, transparent 0 calc(var(--tick, 60px) - 1px), var(--line) calc(var(--tick, 60px) - 1px) var(--tick, 60px));
+  overflow: hidden; }
+.ruler { position: relative; height: 18px; font-family: var(--font-display); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ruler span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+
+.disc { position: absolute; top: 0; left: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-display); font-weight: 700; font-size: 16px; line-height: 1; cursor: pointer; user-select: none;
+  box-shadow: 0 1px 3px rgba(0,0,0,.5); border: 2px solid rgba(255,255,255,.25); will-change: transform; padding: 0; }
+.disc { background: #5d6d66; color: #ffffff; }  /* 枠番が未確定の場合 */
+.disc[data-frame="1"] { background: var(--w1); color: var(--w1t); border-color: #9aa39e; }
+.disc[data-frame="2"] { background: var(--w2); color: var(--w2t); border-color: #6b6b6b; }
+.disc[data-frame="3"] { background: var(--w3); color: var(--w3t); }
+.disc[data-frame="4"] { background: var(--w4); color: var(--w4t); }
+.disc[data-frame="5"] { background: var(--w5); color: var(--w5t); }
+.disc[data-frame="6"] { background: var(--w6); color: var(--w6t); }
+.disc[data-frame="7"] { background: var(--w7); color: var(--w7t); }
+.disc[data-frame="8"] { background: var(--w8); color: var(--w8t); }
+.disc.lead { outline: 3px solid var(--accent); outline-offset: 1px; }
+.disc.selected { outline: 3px solid var(--rail); outline-offset: 3px; z-index: 2; }
+.disc:focus-visible { outline: 3px solid var(--rail); outline-offset: 3px; }
+
+.timeline { display: grid; gap: 8px; }
+.marks { display: flex; justify-content: space-between; gap: 6px; }
+.mark { flex: 1; background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 6px 4px;
+  font-family: var(--font-body); font-size: 13px; cursor: pointer; }
+.mark[aria-current="step"] { color: var(--ground); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button.ctl { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px;
+  font-family: var(--font-body); font-size: 14px; cursor: pointer; min-width: 44px; }
+button.ctl.primary { background: var(--accent); color: var(--ground); border-color: var(--accent); font-weight: 700; min-width: 96px; }
+button.ctl:focus-visible, .mark:focus-visible, select:focus-visible { outline: 2px solid var(--rail); outline-offset: 2px; }
+label.speed { margin-left: auto; color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+select { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 6px; font-family: var(--font-body); }
+
+aside.order { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+aside.order h2 { margin: 0 0 8px; font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+aside.order h2 small { color: var(--muted); font-weight: 400; font-size: 12px; }
+ol.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.row { display: grid; grid-template-columns: 26px 30px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.row:hover, .row.selected { background: var(--panel-2); }
+.row .rank { font-family: var(--font-display); font-weight: 700; font-size: 17px; text-align: right; font-variant-numeric: tabular-nums; }
+.row .disc { position: static; transform: none; width: 26px; height: 26px; font-size: 14px; }
+.row .who { min-width: 0; }
+.row .who b { display: block; font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .who span { color: var(--muted); font-size: 12px; }
+.row .delta { font-family: var(--font-display); font-size: 14px; font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
+.up { color: #7fd38a; } .down { color: #f08a7e; } .flat { color: var(--muted); }
+
+.notes { color: var(--muted); font-size: 12.5px; display: grid; gap: 4px; max-width: 75ch; }
+.notes strong { color: var(--ink); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .disc { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow" id="eyebrow">Race Replay · 試作</div>
+    <h1 id="race-name"></h1>
+    <div class="meta" id="race-meta"></div>
+  </header>
+
+  <div class="layout">
+    <section class="stage" aria-label="隊列のアニメーション">
+      <div class="phase">
+        <div>
+          <div class="phase-name" id="phase-name"></div>
+          <div class="phase-note" id="phase-note"></div>
+        </div>
+        <div class="leader" id="leader"></div>
+      </div>
+      <div class="ruler" id="ruler" aria-hidden="true"></div>
+      <div class="track" id="track"></div>
+      <div class="axis"><span>← 後方</span><span>先頭 →</span></div>
+      <div class="timeline">
+        <div class="marks" id="marks" role="list"></div>
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="再生位置">
+      </div>
+      <div class="controls">
+        <button class="ctl" id="prev" type="button" aria-label="前の地点へ">◀</button>
+        <button class="ctl primary" id="play" type="button">再生</button>
+        <button class="ctl" id="next" type="button" aria-label="次の地点へ">▶</button>
+        <label class="speed" for="speed">速さ
+          <select id="speed"><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option></select>
+        </label>
+      </div>
+    </section>
+
+    <aside class="order" aria-live="polite">
+      <h2><span id="order-title">通過順</span><small id="order-sub"></small></h2>
+      <ol class="rows" id="rows"></ol>
+    </aside>
+  </div>
+
+  <div class="notes" id="notes"></div>
+</div>
+
+<script>
+const DATA = {"mode": "prediction", "eyebrow": "展開予想 · 試作", "race": {"id": "202605040211", "name": "毎日王冠", "date": "2026-10-04", "course": "芝1800m", "direction": "左", "going": null, "weather": null, "conditions": "4回 東京 2日目 サラ系３歳以上 オープン (国際)(指) 別定 17頭 本賞金:6700,2700,1700,1000,670万円", "head_count": 17}, "corner_labels": ["3コーナー(予想)", "4コーナー(予想)"], "corner_note": "予想隊列 · 間隔は目安", "finish_label": "ゴール(予想)", "finish_note": "勝率の高い順 · 間隔は目安", "corner_spacing": 0.8, "horses": [{"num": 1, "frame": null, "name": "アドマイヤクワッズ", "jockey": "坂井", "finish": 3, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [11, 11], "finish_gap": 1.6, "win": 0.09861895226700834, "top3": 0.28924495722997146, "style": "差し"}, {"num": 2, "frame": null, "name": "エルトンバローズ", "jockey": "松若", "finish": 12, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [7, 5], "finish_gap": 8.8, "win": 0.037991641731066374, "top3": 0.1197421532644245, "style": "好位"}, {"num": 3, "frame": null, "name": "クルゼイロドスル", "jockey": "荻野極", "finish": 11, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [16, 17], "finish_gap": 8.0, "win": 0.04137020970721587, "top3": 0.12990500255276607, "style": "追込"}, {"num": 4, "frame": null, "name": "サトノシャイニング", "jockey": "西村淳", "finish": 4, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [3, 3], "finish_gap": 2.4, "win": 0.09675529876701153, "top3": 0.2844527962979482, "style": "先行"}, {"num": 5, "frame": null, "name": "シャンパンカラー", "jockey": "内田博", "finish": 13, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [15, 15], "finish_gap": 9.6, "win": 0.024475230009621346, "top3": 0.07827672439130892, "style": "追込"}, {"num": 6, "frame": null, "name": "セイウンハーデス", "jockey": "幸", "finish": 6, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [9, 7], "finish_gap": 4.0, "win": 0.07142430772225404, "top3": 0.2166427525153642, "style": "好位"}, {"num": 7, "frame": null, "name": "ダノンエアズロック", "jockey": "田辺", "finish": 5, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [4, 4], "finish_gap": 3.2, "win": 0.07656678127050462, "top3": 0.23080818389957886, "style": "先行"}, {"num": 8, "frame": null, "name": "ドラゴンブースト", "jockey": "丹内", "finish": 14, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [8, 12], "finish_gap": 10.4, "win": 0.02413984610676068, "top3": 0.07723160815376541, "style": "好位"}, {"num": 9, "frame": null, "name": "ビーアストニッシド", "jockey": "原", "finish": 17, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [10, 9], "finish_gap": 12.8, "win": 0.005774736172673262, "top3": 0.018830646539472386, "style": "差し"}, {"num": 10, "frame": null, "name": "ホウオウビスケッツ", "jockey": "岩田康", "finish": 8, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [1, 1], "finish_gap": 5.6, "win": 0.0656539480960044, "top3": 0.2005092741186536, "style": "逃げ"}, {"num": 11, "frame": null, "name": "ライヒスアドラー", "jockey": "佐々木", "finish": 9, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [6, 8], "finish_gap": 6.4, "win": 0.06436060936615966, "top3": 0.19685883032379164, "style": "好位"}, {"num": 12, "frame": null, "name": "ランスオブカオス", "jockey": "横山武", "finish": 10, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [5, 6], "finish_gap": 7.2, "win": 0.0532341716578014, "top3": 0.16494004240482787, "style": "先行"}, {"num": 13, "frame": null, "name": "リアライズシリウス", "jockey": "津村", "finish": 1, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [2, 2], "finish_gap": 0.0, "win": 0.12655615840063225, "top3": 0.3577922490704005, "style": "先行"}, {"num": 14, "frame": null, "name": "レイニング", "jockey": "ルメール", "finish": 2, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [14, 13], "finish_gap": 0.8, "win": 0.11290031944817935, "top3": 0.32505932917244607, "style": "追込"}, {"num": 15, "frame": null, "name": "レガーロデルシエロ", "jockey": "戸崎圭", "finish": 7, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [13, 14], "finish_gap": 4.8, "win": 0.07024559004091531, "top3": 0.21336757650299265, "style": "差し"}, {"num": 16, "frame": null, "name": "レディネス", "jockey": "横山典", "finish": 15, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [12, 10], "finish_gap": 11.2, "win": 0.022171222774897845, "top3": 0.07108135867829438, "style": "差し"}, {"num": 17, "frame": null, "name": "ロングラン", "jockey": "菊沢", "finish": 16, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [17, 16], "finish_gap": 12.0, "win": 0.007760976461293747, "top3": 0.025256514883992637, "style": "追込"}], "notes": ["<strong>これは予想です</strong>: 各馬の過去の位置取り(3角・4角の通過順位)の平均に、騎手の前付け傾向と枠の傾向を加えて並べています。", "<strong>予想の精度(実測)</strong>: 3角の順位相関 0.42、4角 0.37、先頭の的中 23%(拡充前データ・訓練期間 3,146レース(2026-10-02測定))。順位相関は1が完全一致、0が無関係です。", "想定ペース: ハイ。ペースの予想は、実際のペースとの相関がほぼない水準のため参考程度です。", "ゴールの順番は、勝率の高い順です。馬同士の間隔はすべて順位から作った目安です。", "馬番が未確定のため、丸の中の番号は出馬表の掲載順です(馬番ではありません)。"]};
+const LANE_H = 36, DISC = 30, PAD = 22;
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const race = DATA.race;
+const MODE = DATA.mode || "result";
+const NOTES = DATA.notes || [
+  "<strong>データについて</strong>: コーナーの順位は公式の通過順位、ゴールの差は着差(ハナ0.1・アタマ0.2・クビ0.3馬身として換算)から描いています。",
+  "コーナー地点の馬同士の間隔は、順位から作った目安です(通過順位には馬身差の記録がありません)。地点と地点の間の動きは補間で、実際の走行位置ではありません。",
+  "上下の位置は重なりを避けるためのもので、内・外の進路を表していません。",
+];
+document.getElementById("notes").innerHTML = NOTES.map(n => `<div>${n}</div>`).join("");
+if (DATA.eyebrow) document.getElementById("eyebrow").textContent = DATA.eyebrow;
+document.getElementById("race-name").textContent = race.name;
+const metaParts = [
+  ["開催日", race.date], ["コース", `${race.course}${race.direction ? "(" + race.direction + ")" : ""}`],
+  ["馬場", race.going], ["天候", race.weather], ["頭数", `${race.head_count}頭`],
+];
+document.getElementById("race-meta").innerHTML = metaParts.filter(p => p[1]).map(p => `<span>${p[0]} <b>${p[1]}</b></span>`).join("");
+
+// 出走馬(着順も通過順もない馬=取消は除く)
+const horses = DATA.horses.filter(h => h.finish != null || h.corners.length);
+const maxFinishGap = Math.max(...horses.map(h => h.finish_gap ?? 0));
+
+// 地点: 各コーナー(通過順位)とゴール(着差)
+const checkpoints = DATA.corner_labels.map((label, ci) => {
+  const ranks = new Map(horses.map(h => [h.num, h.corners[ci] ?? null]));
+  const gaps = new Map(horses.map(h => [h.num, ranks.get(h.num) != null ? (ranks.get(h.num) - 1) * DATA.corner_spacing : null]));
+  return { label, note: DATA.corner_note || "通過順位(実データ) · 間隔は目安", ranks, gaps };
+});
+const finishRanks = new Map(horses.map(h => [h.num, h.finish]));
+checkpoints.push({
+  label: DATA.finish_label || "ゴール", note: DATA.finish_note || "着順と着差(実データ)",
+  ranks: finishRanks,
+  gaps: new Map(horses.map(h => [h.num, h.finish_gap != null ? h.finish_gap : maxFinishGap + 3])),
+});
+// 欠けている値は直前の地点の値で埋める
+checkpoints.forEach((cp, i) => horses.forEach(h => {
+  if (cp.gaps.get(h.num) == null) cp.gaps.set(h.num, i > 0 ? checkpoints[i - 1].gaps.get(h.num) : 0);
+}));
+
+const track = document.getElementById("track");
+const ruler = document.getElementById("ruler");
+const discs = new Map();
+horses.forEach(h => {
+  const b = document.createElement("button");
+  b.className = "disc"; b.type = "button";
+  b.dataset.frame = h.frame ?? ""; b.dataset.num = h.num;
+  b.textContent = h.num;
+  b.setAttribute("aria-label", `${h.num}番 ${h.name}`);
+  b.title = `${h.num} ${h.name}(${h.jockey})`;
+  b.addEventListener("click", () => select(h.num));
+  track.appendChild(b);
+  discs.set(h.num, b);
+});
+
+let width = 0, layouts = [];
+function computeLayouts() {
+  width = track.clientWidth;
+  const usable = Math.max(120, width - 2 * PAD - DISC);
+  layouts = checkpoints.map(cp => {
+    const maxGap = Math.max(6, ...horses.map(h => cp.gaps.get(h.num)));
+    const scale = usable / maxGap;              // px / 馬身
+    const sep = (DISC + 4) / scale;             // 重なりを避ける最小間隔(馬身)
+    const order = [...horses].sort((a, b) => cp.gaps.get(a.num) - cp.gaps.get(b.num) || a.num - b.num);
+    const laneLast = [];
+    const lanes = new Map();
+    order.forEach(h => {
+      const g = cp.gaps.get(h.num);
+      let lane = laneLast.findIndex(last => g - last >= sep);
+      if (lane === -1) { lane = laneLast.length; laneLast.push(g); } else laneLast[lane] = g;
+      lanes.set(h.num, lane);
+    });
+    return { scale, lanes, nLanes: laneLast.length, maxGap };
+  });
+  const nLanes = Math.max(...layouts.map(l => l.nLanes));
+  track.style.height = `${nLanes * LANE_H + 10}px`;
+}
+
+const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+let pos = 0; // 0 .. checkpoints.length - 1
+let selected = null;
+
+function render() {
+  const i = Math.min(Math.floor(pos), checkpoints.length - 2);
+  const f = checkpoints.length > 1 ? ease(Math.min(1, pos - i)) : 0;
+  const A = checkpoints[i], B = checkpoints[Math.min(i + 1, checkpoints.length - 1)];
+  const LA = layouts[i], LB = layouts[Math.min(i + 1, layouts.length - 1)];
+  const scale = LA.scale + (LB.scale - LA.scale) * f;
+  const right = width - PAD - DISC;
+  let minGap = Infinity;
+  const cur = new Map();
+  horses.forEach(h => {
+    const g = A.gaps.get(h.num) + (B.gaps.get(h.num) - A.gaps.get(h.num)) * f;
+    const lane = LA.lanes.get(h.num) + (LB.lanes.get(h.num) - LA.lanes.get(h.num)) * f;
+    cur.set(h.num, g);
+    minGap = Math.min(minGap, g);
+    discs.get(h.num).style.transform = `translate(${right - g * scale}px, ${5 + lane * LANE_H}px)`;
+  });
+  horses.forEach(h => discs.get(h.num).classList.toggle("lead", cur.get(h.num) - minGap < 0.05));
+
+  // 目盛り(先頭からの馬身)
+  const span = (LA.maxGap + (LB.maxGap - LA.maxGap) * f);
+  const step = span > 14 ? 5 : 2;
+  track.style.setProperty("--tick", `${step * scale}px`);
+  track.style.backgroundPosition = `${(right + DISC / 2) % (step * scale)}px 0`;
+  let html = "";
+  for (let d = 0; d <= span + 0.01; d += step) {
+    html += `<span style="left:${right + DISC / 2 - d * scale}px">${d === 0 ? "先頭" : d + "馬身"}</span>`;
+  }
+  ruler.innerHTML = html;
+
+  const near = Math.round(pos);
+  const cp = checkpoints[near];
+  document.getElementById("phase-name").textContent = cp.label;
+  document.getElementById("phase-note").textContent = cp.note;
+  const leaders = horses.filter(h => cp.ranks.get(h.num) === 1);
+  document.getElementById("leader").innerHTML = leaders.length
+    ? `${near === checkpoints.length - 1 ? (MODE === "prediction" ? "予想1位" : "1着") : (MODE === "prediction" ? "予想先頭" : "先頭")} ` + leaders.map(h => discHTML(h) + ` ${h.name}`).join(" ")
+    : "";
+  document.querySelectorAll(".mark").forEach((m, k) => m.setAttribute("aria-current", k === near ? "step" : "false"));
+  document.getElementById("scrub").value = Math.round(pos / (checkpoints.length - 1) * 1000);
+  renderOrder(near);
+}
+
+function discHTML(h, small) {
+  return `<span class="disc" data-frame="${h.frame ?? ""}" aria-hidden="true">${h.num}</span>`;
+}
+
+let lastOrderIndex = -1;
+function renderOrder(k) {
+  if (k === lastOrderIndex) return;
+  lastOrderIndex = k;
+  const cp = checkpoints[k], prev = k > 0 ? checkpoints[k - 1] : null;
+  const isGoal = k === checkpoints.length - 1;
+  const pred = MODE === "prediction";
+  document.getElementById("order-title").textContent = isGoal ? (pred ? "予想着順" : "着順") : `${cp.label}の${pred ? "予想" : ""}通過順`;
+  document.getElementById("order-sub").textContent = isGoal ? (pred ? "勝率 · 3着内率" : "着差 · 上がり3F") : (prev ? "前の地点からの変化" : "");
+  const list = [...horses].sort((a, b) => (cp.ranks.get(a.num) ?? 99) - (cp.ranks.get(b.num) ?? 99) || a.num - b.num);
+  document.getElementById("rows").innerHTML = list.map(h => {
+    const r = cp.ranks.get(h.num);
+    let right = "";
+    if (isGoal) {
+      right = MODE === "prediction"
+        ? `<span class="delta flat">${h.win != null ? (h.win * 100).toFixed(1) + "%" : ""}${h.top3 != null ? " · " + (h.top3 * 100).toFixed(0) + "%" : ""}</span>`
+        : `<span class="delta flat">${h.margin ?? ""}${h.last3f ? " · " + h.last3f.toFixed(1) : ""}</span>`;
+    } else if (prev && prev.ranks.get(h.num) != null && r != null) {
+      const d = prev.ranks.get(h.num) - r;
+      right = `<span class="delta ${d > 0 ? "up" : d < 0 ? "down" : "flat"}">${d > 0 ? "↑" + d : d < 0 ? "↓" + (-d) : "—"}</span>`;
+    } else right = `<span class="delta flat"></span>`;
+    return `<li class="row${selected === h.num ? " selected" : ""}" data-num="${h.num}">
+      <span class="rank">${r ?? "—"}</span>${discHTML(h)}
+      <span class="who"><b>${h.name}</b><span>${h.jockey ?? ""}${h.style ? " · " + h.style : ""}${h.pop ? " · " + h.pop + "番人気" : ""}</span></span>${right}</li>`;
+  }).join("");
+  document.querySelectorAll(".row").forEach(row => row.addEventListener("click", () => select(Number(row.dataset.num))));
+}
+
+function select(num) {
+  selected = selected === num ? null : num;
+  discs.forEach((d, n) => d.classList.toggle("selected", n === selected));
+  document.querySelectorAll(".row").forEach(r => r.classList.toggle("selected", Number(r.dataset.num) === selected));
+}
+
+// タイムライン
+const marks = document.getElementById("marks");
+checkpoints.forEach((cp, k) => {
+  const m = document.createElement("button");
+  m.className = "mark"; m.type = "button"; m.textContent = cp.label; m.setAttribute("role", "listitem");
+  m.addEventListener("click", () => { stop(); pos = k; render(); });
+  marks.appendChild(m);
+});
+
+let playing = false, lastTs = 0;
+const playBtn = document.getElementById("play");
+function frame(ts) {
+  if (!playing) return;
+  const speed = Number(document.getElementById("speed").value);
+  const dt = lastTs ? (ts - lastTs) / 1000 : 0;
+  lastTs = ts;
+  pos = Math.min(checkpoints.length - 1, pos + dt * speed / 2.6);
+  render();
+  if (pos >= checkpoints.length - 1) { stop(); return; }
+  requestAnimationFrame(frame);
+}
+function play() {
+  if (pos >= checkpoints.length - 1) pos = 0;
+  if (reduceMotion) { pos = Math.min(checkpoints.length - 1, Math.floor(pos) + 1); render(); return; }
+  playing = true; lastTs = 0; playBtn.textContent = "一時停止"; requestAnimationFrame(frame);
+}
+function stop() { playing = false; playBtn.textContent = pos >= checkpoints.length - 1 ? "最初から" : "再生"; }
+playBtn.addEventListener("click", () => playing ? stop() : play());
+document.getElementById("prev").addEventListener("click", () => { stop(); pos = Math.max(0, Math.ceil(pos) - 1); render(); });
+document.getElementById("next").addEventListener("click", () => { stop(); pos = Math.min(checkpoints.length - 1, Math.floor(pos) + 1); render(); });
+document.getElementById("scrub").addEventListener("input", e => { stop(); pos = e.target.value / 1000 * (checkpoints.length - 1); render(); });
+window.addEventListener("resize", () => { computeLayouts(); render(); });
+
+computeLayouts();
+render();
+</script>

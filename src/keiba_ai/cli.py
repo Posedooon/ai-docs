@@ -334,6 +334,7 @@ def predict_race(
 
     extra_skip_reasons: list[str] = []
     lam2 = lam3 = 1.0
+    history_v2 = None
     if use_v2 and scores:
         from keiba_ai.model_v2 import build_history, is_jump_race, model_from_artifact
 
@@ -390,6 +391,13 @@ def predict_race(
         prediction.popularity = {k: i + 1 for i, k in enumerate(ranked)}
         prediction.win_odds = odds_by_key
 
+    # --- レース展開予想(隊列・ペース。表示用、phase7) ---
+    try:
+        prediction.pace_view = build_pace_view(conn, race, kept_entries, list(win_probs), before_date, race_id, history_v2)
+    except Exception:  # noqa: BLE001 - 表示用の補助情報。失敗しても予想は続行する
+        logger.warning("race_id=%s: 展開予想の計算に失敗しました", race_id, exc_info=True)
+        prediction.pace_view = None
+
     # --- 推奨買い目(A)・見送り判断 ---
     prediction.plan_a = build_plan_a(finish, rules.disabled_rules if rules is not None else ())
     no_history_share = (
@@ -410,6 +418,42 @@ def predict_race(
         prediction.skip_decision.reasons = extra_skip_reasons + prediction.skip_decision.reasons
         prediction.skip_decision.grade = "D"
     return result, prediction
+
+
+PACE_ACCURACY_PATH = Path(__file__).resolve().parents[2] / "config" / "pace_accuracy.json"
+
+
+def build_pace_view(conn, race: dict, entries: list[dict], keys: list[str], before_date, race_id: str, history=None):
+    """予想隊列(3角・4角)、脚質5分類、想定ペース、単騎逃げ候補(reports/phase7_pace_design.md 6章)。"""
+    import json
+
+    from keiba_ai.model_v2 import build_history, is_jump_race
+    from keiba_ai.pace import _rank_norm, style_label
+
+    if is_jump_race(race.get("conditions")) or len(keys) < 2:
+        return None
+    if history is None:
+        history = build_history(conn, before_date, exclude_race_ids={race_id})
+    runs_list = [[r for r in history.runs.get(k, []) if not race.get("date") or r.date < race["date"]] for k in keys]
+    exp = history.pace.expectations(race, entries, runs_list)
+    pos3 = _rank_norm(exp.adj_pos3)
+    top = min(range(len(keys)), key=lambda i: exp.adj_pos3[i])
+    order3 = [keys[i] for i in sorted(range(len(keys)), key=lambda i: exp.adj_pos3[i])]
+    order4 = [keys[i] for i in sorted(range(len(keys)), key=lambda i: exp.exp_pos4[i])]
+    gap = sorted(exp.adj_pos3)
+    lone = keys[top] if len(gap) >= 2 and gap[1] - gap[0] >= 0.15 else None
+    try:
+        accuracy = json.loads(PACE_ACCURACY_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        accuracy = None
+    return {
+        "styles": {keys[i]: style_label(pos3[i], i == top) for i in range(len(keys))},
+        "pos3": dict(zip(keys, exp.adj_pos3)), "pos4": dict(zip(keys, exp.exp_pos4)),
+        "order3": order3, "order4": order4,
+        "pace_label": history.pace.pace_label(exp.pressure), "pressure_z": history.pace.pressure_z(exp.pressure),
+        "lone_speed": lone, "no_history": [keys[i] for i in range(len(keys)) if not exp.has_history[i]],
+        "accuracy": accuracy,
+    }
 
 
 def discover_race_ids_for_date(
@@ -621,6 +665,7 @@ def format_prediction(result: dict, prediction, weights: str) -> list[str]:
         lines.append(f"  最有力1点: {_bet_text(plan.best_bet, names)}")
     lines.append("  B(バランス)・C(穴狙い): 次段階で実装予定(人気とのズレの有効性を検証してから)")
 
+    lines.extend(format_pace_view(prediction.pace_view, names))
     lines.append("")
     lines.append("10. 推定確率(全馬。モデル推定値)")
     lines.append("   印 馬名  勝率 / 連対率 / 3着内率" + (" / 単勝人気(オッズ)" if has_pop else ""))
@@ -702,6 +747,36 @@ def record_with_shadow(args, conn, cache, fetcher, result, prediction) -> None:
         logger.warning("影の予想(%s)の記録に失敗しました", args.race_id, exc_info=True)
 
 
+def format_pace_view(view: dict | None, names: dict) -> list[str]:
+    """「3. レース展開予想」(STEP6)。予想であり、実測の精度を必ず添える。"""
+    lines = ["", "3. レース展開予想(過去の位置取りから計算した予想)"]
+    if not view:
+        lines.append(f"  {UNKNOWN}(障害レース、または出走馬の情報不足)")
+        return lines
+    from keiba_ai.pace import STYLE_LABELS
+
+    for label in STYLE_LABELS:
+        members = [k for k in view["order3"] if view["styles"].get(k) == label]
+        lines.append(f"  {label}: " + ("、".join(names.get(k, k) for k in members) if members else "—"))
+    lines.append(f"  想定ペース: {view['pace_label']}(先行争いの強さ {view['pressure_z']:+.2f}σ)")
+    if view.get("lone_speed"):
+        lines.append(f"  単騎逃げの候補: {names.get(view['lone_speed'])}")
+    lines.append("  予想隊列(3角): " + " → ".join(names.get(k, k) for k in view["order3"]))
+    lines.append("  予想隊列(4角): " + " → ".join(names.get(k, k) for k in view["order4"]))
+    if view.get("no_history"):
+        lines.append("  過去の位置取りデータがない馬(位置は中団と仮置き): " + "、".join(names.get(k, k) for k in view["no_history"]))
+    lines.append(f"  中盤のペース・仕掛けの位置: {UNKNOWN}(ラップのデータがないため)")
+    acc = view.get("accuracy")
+    if acc:
+        lines.append(
+            f"  精度の実測({acc.get('basis', '')}): 3角の順位相関 {acc['rho3']:.2f} / 4角 {acc['rho4']:.2f} / "
+            f"先頭の的中 {acc['lead']:.0%} / ペース予想と実際の相関 {acc['pace_corr']:.2f}(ペース予想はほぼ当たらない水準)"
+        )
+    else:
+        lines.append(f"  精度の実測: 未測定")
+    return lines
+
+
 def format_calibration(result) -> list[str]:
     lines = [
         f"校正対象: {result.model_key}",
@@ -769,6 +844,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             "描画、OPERATIONS.md 5.4.1節参照)を無効化する。Playwright未導入の環境や、"
             "起動を速くしたい場合に指定する。"
         ),
+    )
+    predict_parser.add_argument(
+        "--replay", action="store_true", help="展開予想のアニメーション(HTML)を viz/predict_<race_id>.html に出力する"
     )
     predict_parser.add_argument(
         "--no-record", action="store_true", help="予想を predictions テーブルに記録しない(既定は記録する)"
@@ -905,6 +983,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         for line in format_prediction(result, prediction, args.weights):
             print(line)
+        if args.replay and prediction.finish is not None:
+            from keiba_ai.replay import build_prediction_replay_data, render_html
+
+            out = Path(__file__).resolve().parents[2] / "viz" / f"predict_{args.race_id}.html"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(render_html(build_prediction_replay_data(result, prediction)), encoding="utf-8")
+            print(f"展開予想のアニメーションを作成しました: {out}")
         if not args.no_record and prediction.finish is not None:
             record_with_shadow(args, conn, cache, fetcher, result, prediction)
     elif args.command == "build-payouts":

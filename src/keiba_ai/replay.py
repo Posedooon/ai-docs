@@ -87,9 +87,65 @@ def build_replay_data(conn: sqlite3.Connection, race_id: str) -> dict:
     }
 
 
+def build_prediction_replay_data(result: dict, prediction) -> dict:
+    """予想モード: 予想隊列(3角・4角)と予想着順(勝率の順)のアニメーション用データ(phase7 6章)。
+
+    間隔はすべて順位から作った目安。予想であり、実測の精度を注記として添える。
+    """
+    view = prediction.pace_view
+    fp = prediction.finish
+    if view is None or fp is None:
+        raise ValueError("展開予想がありません(障害レース、または情報不足)")
+    race = result["race"]
+    by_key = {(e.get("horse_id") or str(e.get("horse_number"))): (i, e) for i, e in enumerate(result["entries"])}
+    keys = list(fp.win)
+    rank3 = {k: i + 1 for i, k in enumerate(view["order3"])}
+    rank4 = {k: i + 1 for i, k in enumerate(view["order4"])}
+    finish_order = sorted(keys, key=lambda k: fp.win[k], reverse=True)
+    numbers_known = all(by_key[k][1].get("horse_number") for k in keys)
+    horses = []
+    for k in keys:
+        idx, e = by_key[k]
+        rank = finish_order.index(k) + 1
+        horses.append({
+            "num": e.get("horse_number") if numbers_known else idx + 1,
+            "frame": e.get("post_position"), "name": e.get("horse_name"), "jockey": e.get("jockey_name"),
+            "finish": rank, "margin": None, "time": None, "last3f": None,
+            "pop": prediction.popularity.get(k), "odds": None,
+            "corners": [rank3[k], rank4[k]], "finish_gap": round((rank - 1) * CORNER_SPACING, 2),
+            "win": fp.win[k], "top3": fp.top3[k] if fp.top3 is not None else None, "style": view["styles"].get(k),
+        })
+    acc = view.get("accuracy")
+    acc_text = (f"3角の順位相関 {acc['rho3']:.2f}、4角 {acc['rho4']:.2f}、先頭の的中 {acc['lead']:.0%}({acc.get('basis', '')})"
+                if acc else "未測定")
+    notes = [
+        "<strong>これは予想です</strong>: 各馬の過去の位置取り(3角・4角の通過順位)の平均に、騎手の前付け傾向と枠の傾向を加えて並べています。",
+        f"<strong>予想の精度(実測)</strong>: {acc_text}。順位相関は1が完全一致、0が無関係です。",
+        f"想定ペース: {view['pace_label']}。ペースの予想は、実際のペースとの相関がほぼない水準のため参考程度です。",
+        "ゴールの順番は、勝率の高い順です。馬同士の間隔はすべて順位から作った目安です。",
+    ]
+    if not numbers_known:
+        notes.append("馬番が未確定のため、丸の中の番号は出馬表の掲載順です(馬番ではありません)。")
+    return {
+        "mode": "prediction",
+        "eyebrow": "展開予想 · 試作",
+        "race": {"id": race.get("race_id"), "name": race.get("race_name"), "date": race.get("date"),
+                 "course": f"{race.get('surface') or ''}{race.get('distance_m') or ''}m", "direction": race.get("direction"),
+                 "going": race.get("track_condition"), "weather": race.get("weather"), "conditions": race.get("conditions"),
+                 "head_count": len(keys)},
+        "corner_labels": ["3コーナー(予想)", "4コーナー(予想)"],
+        "corner_note": "予想隊列 · 間隔は目安",
+        "finish_label": "ゴール(予想)",
+        "finish_note": "勝率の高い順 · 間隔は目安",
+        "corner_spacing": CORNER_SPACING,
+        "horses": horses,
+        "notes": notes,
+    }
+
+
 def render_html(data: dict) -> str:
     template = (Path(__file__).with_name("replay_template.html")).read_text(encoding="utf-8")
-    title = f"{data['race']['name']} 隊列リプレイ"
+    title = f"{data['race']['name']} {'展開予想' if data.get('mode') == 'prediction' else '隊列リプレイ'}"
     return template.replace("__TITLE__", title).replace("__DATA__", json.dumps(data, ensure_ascii=False))
 
 

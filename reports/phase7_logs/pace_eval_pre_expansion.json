@@ -1,0 +1,81 @@
+{
+ "db": "拡充前(backups/keiba_20261002_pre_phase6.db)",
+ "until(訓練期間の終わり、この日以降は見ない)": "2025-12-21",
+ "position_accuracy": {
+  "adjusted": {
+   "rho3": 0.4183506327667964,
+   "rho4": 0.3690021987857069,
+   "lead": 0.23108709472345837,
+   "mae3": 0.23264372988573837,
+   "races": 3146
+  },
+  "plain": {
+   "rho3": 0.3824371155688234,
+   "rho4": 0.3690021987857069,
+   "lead": 0.23712650985378259,
+   "mae3": 0.2352792639622723,
+   "races": 3146
+  },
+  "last_run": {
+   "rho3": 0.3470347355452575,
+   "rho4": 0.3690021987857069,
+   "lead": 0.23903369357914814,
+   "mae3": 0.2588809075334622,
+   "races": 3146
+  },
+  "pace": {
+   "races": 2832,
+   "corr_pred_vs_actual": 0.08280747936228557,
+   "three_class_agreement": 0.3485169491525424
+  }
+ },
+ "pace_features": {
+  "train_period": [
+   "2024-03-30",
+   "2025-12-20"
+  ],
+  "oof_races": 2405,
+  "win_logloss_gain": 0.0066650791931907845,
+  "bootstrap_ci95": [
+   0.0010123991706113957,
+   0.011615444801825426
+  ],
+  "top3_brier": {
+   "base": 0.1471791935569948,
+   "pace": 0.1470745954119085
+  },
+  "per_block": {
+   "2": {
+    "races": 726,
+    "win_logloss_gain": 0.0048861597288856196,
+    "top3_brier_gain": 0.0003076819639367956
+   },
+   "3": {
+    "races": 852,
+    "win_logloss_gain": 0.00866783490205325,
+    "top3_brier_gain": 3.57514035076445e-05
+   },
+   "4": {
+    "races": 827,
+    "win_logloss_gain": 0.006163443966027415,
+    "top3_brier_gain": -2.755456679714996e-06
+   }
+  },
+  "pace_coefficients(参考・個別解釈しない)": {
+   "pos3_pred": -0.14130955878824583,
+   "pos4_pred": 0.009576856618224964,
+   "pace_x_pos": 0.013882164940955212,
+   "lone_speed": -0.0018469893835690598,
+   "course_style_adv": 0.033518240093633384,
+   "style_fit": -0.004651599991904564
+  },
+  "checks": {
+   "①gain_ge_0.005": true,
+   "②all_blocks_positive": true,
+   "③bootstrap_ci_lower_gt_0": true,
+   "④top3_brier_not_worse": true
+  },
+  "adopted": true
+ },
+ "seconds": 8
+}

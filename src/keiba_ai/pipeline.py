@@ -59,6 +59,8 @@ class RacePrediction:
     skip_decision: object | None = None
     # 利用者に必ず表示すべき注意事項(モード・情報源・欠損など)
     notices: list[str] = field(default_factory=list)
+    # レース展開予想(cli.build_pace_view。隊列・脚質・想定ペース)
+    pace_view: dict | None = None
 
 
 def assign_marks(ranked_horses: list[str]) -> dict[str, str]:

@@ -15,7 +15,8 @@ import sqlite3
 
 import numpy as np
 
-from keiba_ai.model_v2 import BASE_FEATURE_NAMES, FEATURE_NAMES, build_dataset, fit_conditional_logit
+from keiba_ai.model_v2 import BASE_FEATURE_NAMES, build_dataset, fit_conditional_logit
+from keiba_ai.model_v2 import FIG_FEATURE_NAMES as FEATURE_NAMES  # 指数の判定は展開特徴量なしで比較
 from keiba_ai.train_v2 import N_BLOCKS, _blocks, _split_dates
 
 L2 = 0.01  # フェーズ4で選択済みの値を固定(追加のチューニングはしない)
@@ -48,6 +49,8 @@ def evaluate_speed_figure(conn: sqlite3.Connection, score_a1, seed: int = 0) -> 
     rows = build_dataset(conn, score_a1)
     train, _test = _split_dates(rows, 0.7)  # 検証期間は使わない
     base_idx = [FEATURE_NAMES.index(n) for n in BASE_FEATURE_NAMES]
+    fig_idx = list(range(len(FEATURE_NAMES)))  # データセットの列は全特徴量。指数ありモデルは展開特徴量を除いた列だけ使う
+    train = [dataclasses.replace(r, X=r.X[:, fig_idx]) for r in train]
 
     def sliced(rs):
         return [dataclasses.replace(r, X=r.X[:, base_idx]) for r in rs]

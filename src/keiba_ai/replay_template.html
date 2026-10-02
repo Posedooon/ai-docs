@@ -56,6 +56,7 @@ h1 { margin: 0; font-size: clamp(26px, 5vw, 40px); line-height: 1.15; font-weigh
 .disc { position: absolute; top: 0; left: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
   font-family: var(--font-display); font-weight: 700; font-size: 16px; line-height: 1; cursor: pointer; user-select: none;
   box-shadow: 0 1px 3px rgba(0,0,0,.5); border: 2px solid rgba(255,255,255,.25); will-change: transform; padding: 0; }
+.disc { background: #5d6d66; color: #ffffff; }  /* 枠番が未確定の場合 */
 .disc[data-frame="1"] { background: var(--w1); color: var(--w1t); border-color: #9aa39e; }
 .disc[data-frame="2"] { background: var(--w2); color: var(--w2t); border-color: #6b6b6b; }
 .disc[data-frame="3"] { background: var(--w3); color: var(--w3t); }
@@ -103,7 +104,7 @@ ol.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Race Replay · 試作</div>
+    <div class="eyebrow" id="eyebrow">Race Replay · 試作</div>
     <h1 id="race-name"></h1>
     <div class="meta" id="race-meta"></div>
   </header>
@@ -140,11 +141,7 @@ ol.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
     </aside>
   </div>
 
-  <div class="notes">
-    <div><strong>データについて</strong>: コーナーの順位は公式の通過順位、ゴールの差は着差(ハナ0.1・アタマ0.2・クビ0.3馬身として換算)から描いています。</div>
-    <div>コーナー地点の馬同士の間隔は、順位から作った目安です(通過順位には馬身差の記録がありません)。地点と地点の間の動きは補間で、実際の走行位置ではありません。</div>
-    <div>上下の位置は重なりを避けるためのもので、内・外の進路を表していません。</div>
-  </div>
+  <div class="notes" id="notes"></div>
 </div>
 
 <script>
@@ -153,6 +150,14 @@ const LANE_H = 36, DISC = 30, PAD = 22;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const race = DATA.race;
+const MODE = DATA.mode || "result";
+const NOTES = DATA.notes || [
+  "<strong>データについて</strong>: コーナーの順位は公式の通過順位、ゴールの差は着差(ハナ0.1・アタマ0.2・クビ0.3馬身として換算)から描いています。",
+  "コーナー地点の馬同士の間隔は、順位から作った目安です(通過順位には馬身差の記録がありません)。地点と地点の間の動きは補間で、実際の走行位置ではありません。",
+  "上下の位置は重なりを避けるためのもので、内・外の進路を表していません。",
+];
+document.getElementById("notes").innerHTML = NOTES.map(n => `<div>${n}</div>`).join("");
+if (DATA.eyebrow) document.getElementById("eyebrow").textContent = DATA.eyebrow;
 document.getElementById("race-name").textContent = race.name;
 const metaParts = [
   ["開催日", race.date], ["コース", `${race.course}${race.direction ? "(" + race.direction + ")" : ""}`],
@@ -168,11 +173,11 @@ const maxFinishGap = Math.max(...horses.map(h => h.finish_gap ?? 0));
 const checkpoints = DATA.corner_labels.map((label, ci) => {
   const ranks = new Map(horses.map(h => [h.num, h.corners[ci] ?? null]));
   const gaps = new Map(horses.map(h => [h.num, ranks.get(h.num) != null ? (ranks.get(h.num) - 1) * DATA.corner_spacing : null]));
-  return { label, note: "通過順位(実データ) · 間隔は目安", ranks, gaps };
+  return { label, note: DATA.corner_note || "通過順位(実データ) · 間隔は目安", ranks, gaps };
 });
 const finishRanks = new Map(horses.map(h => [h.num, h.finish]));
 checkpoints.push({
-  label: "ゴール", note: "着順と着差(実データ)",
+  label: DATA.finish_label || "ゴール", note: DATA.finish_note || "着順と着差(実データ)",
   ranks: finishRanks,
   gaps: new Map(horses.map(h => [h.num, h.finish_gap != null ? h.finish_gap : maxFinishGap + 3])),
 });
@@ -258,7 +263,7 @@ function render() {
   document.getElementById("phase-note").textContent = cp.note;
   const leaders = horses.filter(h => cp.ranks.get(h.num) === 1);
   document.getElementById("leader").innerHTML = leaders.length
-    ? `${near === checkpoints.length - 1 ? "1着" : "先頭"} ` + leaders.map(h => discHTML(h) + ` ${h.name}`).join(" ")
+    ? `${near === checkpoints.length - 1 ? (MODE === "prediction" ? "予想1位" : "1着") : (MODE === "prediction" ? "予想先頭" : "先頭")} ` + leaders.map(h => discHTML(h) + ` ${h.name}`).join(" ")
     : "";
   document.querySelectorAll(".mark").forEach((m, k) => m.setAttribute("aria-current", k === near ? "step" : "false"));
   document.getElementById("scrub").value = Math.round(pos / (checkpoints.length - 1) * 1000);
@@ -275,21 +280,24 @@ function renderOrder(k) {
   lastOrderIndex = k;
   const cp = checkpoints[k], prev = k > 0 ? checkpoints[k - 1] : null;
   const isGoal = k === checkpoints.length - 1;
-  document.getElementById("order-title").textContent = isGoal ? "着順" : `${cp.label}の通過順`;
-  document.getElementById("order-sub").textContent = isGoal ? "着差 · 上がり3F" : (prev ? "前の地点からの変化" : "");
+  const pred = MODE === "prediction";
+  document.getElementById("order-title").textContent = isGoal ? (pred ? "予想着順" : "着順") : `${cp.label}の${pred ? "予想" : ""}通過順`;
+  document.getElementById("order-sub").textContent = isGoal ? (pred ? "勝率 · 3着内率" : "着差 · 上がり3F") : (prev ? "前の地点からの変化" : "");
   const list = [...horses].sort((a, b) => (cp.ranks.get(a.num) ?? 99) - (cp.ranks.get(b.num) ?? 99) || a.num - b.num);
   document.getElementById("rows").innerHTML = list.map(h => {
     const r = cp.ranks.get(h.num);
     let right = "";
     if (isGoal) {
-      right = `<span class="delta flat">${h.margin ?? (r === 1 ? "" : "")}${h.last3f ? " · " + h.last3f.toFixed(1) : ""}</span>`;
+      right = MODE === "prediction"
+        ? `<span class="delta flat">${h.win != null ? (h.win * 100).toFixed(1) + "%" : ""}${h.top3 != null ? " · " + (h.top3 * 100).toFixed(0) + "%" : ""}</span>`
+        : `<span class="delta flat">${h.margin ?? ""}${h.last3f ? " · " + h.last3f.toFixed(1) : ""}</span>`;
     } else if (prev && prev.ranks.get(h.num) != null && r != null) {
       const d = prev.ranks.get(h.num) - r;
       right = `<span class="delta ${d > 0 ? "up" : d < 0 ? "down" : "flat"}">${d > 0 ? "↑" + d : d < 0 ? "↓" + (-d) : "—"}</span>`;
     } else right = `<span class="delta flat"></span>`;
     return `<li class="row${selected === h.num ? " selected" : ""}" data-num="${h.num}">
       <span class="rank">${r ?? "—"}</span>${discHTML(h)}
-      <span class="who"><b>${h.name}</b><span>${h.jockey ?? ""}${h.pop ? " · " + h.pop + "番人気" : ""}</span></span>${right}</li>`;
+      <span class="who"><b>${h.name}</b><span>${h.jockey ?? ""}${h.style ? " · " + h.style : ""}${h.pop ? " · " + h.pop + "番人気" : ""}</span></span>${right}</li>`;
   }).join("");
   document.querySelectorAll(".row").forEach(row => row.addEventListener("click", () => select(Number(row.dataset.num))));
 }
