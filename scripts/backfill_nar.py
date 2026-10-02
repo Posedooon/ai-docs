@@ -186,7 +186,7 @@ def run_all(runner: Runner) -> int:
     days = runner.nar_days(FROM, TO)
     log.info("開催日 %d 日(%s〜%s)", len(days), days[0], days[-1])
     adapter = _FetchAdapter(runner)
-    added = skipped = failed = cancelled = consecutive = 0
+    added = skipped = failed = cancelled = consecutive = no_result = no_result_streak = 0
     excluded: dict[str, int] = {}
     for i, d in enumerate(days, start=1):
         iso = f"{d[:4]}-{d[4:6]}-{d[6:]}"
@@ -208,21 +208,27 @@ def run_all(runner: Runner) -> int:
                     for note in out["notes"]:
                         log.info("race_id=%s %s", rid, note)
                 consecutive = 0
+                no_result_streak = 0
             except Stop:
                 raise
             except nar.NarPageError as exc:
-                failed += 1
-                consecutive += 1
-                log.warning("%s", exc)
+                # 結果の表がない(開催中止で表示がない等)。設計 4.6 中-A: 保存せず飛ばし、停止の判定には数えない。
+                # ただしサイトの構造変化に備え、結果なしが200件続いたら止める
+                no_result += 1
+                no_result_streak += 1
+                log.warning("結果なし(保存しない): %s", exc)
+                if no_result_streak >= 200:
+                    raise Stop(3, "結果なしのページが200件続いたため停止します(サイトの構造変化の疑い)") from exc
+                continue
             except Exception:  # noqa: BLE001
                 failed += 1
                 consecutive += 1
                 log.exception("race_id=%s の取得に失敗", rid)
             if consecutive >= 10:
                 raise Stop(3, "連続10件失敗したため停止します")
-        log.info("進捗 %d/%d日 (%s): 追加%d 既存%d 中止%d 失敗%d 一覧で除外%s", i, len(days), d, added, skipped, cancelled, failed, excluded)
+        log.info("進捗 %d/%d日 (%s): 追加%d 既存%d 中止%d 結果なし%d 失敗%d 一覧で除外%s", i, len(days), d, added, skipped, cancelled, no_result, failed, excluded)
     total = runner.conn.execute("select count(*) from races").fetchone()[0]
-    log.info("完了: 追加%d 既存%d 中止%d 失敗%d / races総数=%d", added, skipped, cancelled, failed, total)
+    log.info("完了: 追加%d 既存%d 中止%d 結果なし%d 失敗%d / races総数=%d", added, skipped, cancelled, no_result, failed, total)
     return 0
 
 
