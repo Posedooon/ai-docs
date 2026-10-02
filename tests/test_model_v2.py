@@ -296,3 +296,73 @@ def test_train_and_evaluate_runs_end_to_end_on_synthetic_db():
     assert len(artifact.adoption_checks) == 5
     assert rules["v2"].weights == "v2"
     assert metrics["v2"]["logloss_test"] > 0
+
+
+# --- 馬場差補正タイム指数(phase5)のテスト ------------------------------------------
+
+
+def _fig_history_with_par(par_per_km=60.0, n=40, key=("05", "芝", 1600)):
+    hist = HorseHistoryV2()
+    hist.par_times[key] = [par_per_km] * n
+    return hist
+
+
+def _day_race(rid, d, times, conditions="サラ系３歳以上 1勝クラス 本賞金:800万円", track="05"):
+    race = {"race_id": rid, "date": d, "track_code": track, "surface": "芝", "distance_m": 1600, "conditions": conditions}
+    keys = list(times)
+    entries = [{"horse_id": k, "horse_number": i + 1, "finish_position": i + 1, "time": t, "win_odds": 3.0 + i,
+                "popularity": i + 1} for i, (k, t) in enumerate(times.items())]
+    return race, entries, keys
+
+
+def test_class_bucket():
+    from keiba_ai.model_v2 import class_bucket
+
+    assert class_bucket("サラ系２歳 新馬") == "debut"
+    assert class_bucket("サラ系３歳 未勝利") == "maiden"
+    assert class_bucket("サラ系３歳以上 2勝クラス") == "c2"
+    assert class_bucket("サラ系３歳以上 オープン (国際)") == "open"
+
+
+def test_speed_figure_hand_calculation_and_day_variant():
+    """par=60秒/km、1600m。3レースとも全馬が par より 1000mあたり0.5秒速い日 → 馬場差 v=-0.5、指数は相対差のみ。"""
+    hist = _fig_history_with_par()
+    km = 1.6
+    races = [
+        _day_race("A", "2024-06-01", {"a1": (60 - 0.5) * km - 0.32, "a2": (60 - 0.5) * km, "a3": (60 - 0.5) * km + 0.32}),
+        _day_race("B", "2024-06-01", {"b1": (60 - 0.5) * km - 0.32, "b2": (60 - 0.5) * km, "b3": (60 - 0.5) * km + 0.32}),
+        _day_race("C", "2024-06-01", {"c1": (60 - 0.5) * km - 0.32, "c2": (60 - 0.5) * km, "c3": (60 - 0.5) * km + 0.32}),
+    ]
+    hist.update_day(races)
+    assert hist.runs["a2"][-1].fig == pytest.approx(0.0, abs=1e-9)  # 速い馬場は補正される
+    assert hist.runs["a1"][-1].fig == pytest.approx(0.2)  # 0.32秒/1.6km 速い
+    assert hist.runs["a3"][-1].fig == pytest.approx(-0.2)
+
+
+def test_speed_figure_shrinks_variant_for_single_race_day():
+    hist = _fig_history_with_par()
+    km = 1.6
+    hist.update_day([_day_race("A", "2024-06-01", {"a1": 59 * km, "a2": 59 * km, "a3": 59 * km})])
+    # 残差 -1.0 の1レースのみ → v = -1.0/(1+2) = -1/3、fig = 1 - 1/3
+    assert hist.runs["a1"][-1].fig == pytest.approx(2 / 3)
+
+
+def test_speed_figure_missing_without_enough_par_data():
+    hist = HorseHistoryV2()  # par の蓄積なし
+    hist.update_day([_day_race("A", "2024-06-01", {"a1": 96.0, "a2": 96.5, "a3": 97.0})])
+    assert hist.runs["a1"][-1].fig is None
+    # par はその日の後に蓄積される
+    assert len(hist.par_times[("05", "芝", 1600)]) == 3
+
+
+def test_speed_figure_features_and_soft_clip():
+    from keiba_ai.model_v2 import soft_clip
+
+    hist = _fig_history_with_par()
+    km = 1.6
+    hist.update_day([_day_race("A", "2024-06-01", {"h1": 57 * km, "h2": 60 * km, "h3": 60 * km})])
+    race = {"date": "2024-06-08", "distance_m": 1600, "conditions": "1勝クラス 本賞金:800万円", "track_code": "05", "surface": "芝"}
+    feats = hist.features_for_race(race, [{"horse_number": 1}, {"horse_number": 2}], ["h1", "new"])
+    assert feats[0]["fig_missing"] == 0.0 and feats[0]["fig_last"] == pytest.approx(soft_clip(hist.runs["h1"][-1].fig))
+    assert abs(feats[0]["fig_last"]) < 2.0
+    assert feats[1]["fig_missing"] == 1.0 and feats[1]["fig_last"] == 0.0

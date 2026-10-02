@@ -51,7 +51,13 @@ V2_FEATURES = (
     "umaban_rel", "umaban_missing",
     "no_history", "no_history_outside_db", "dnf_rate5",
 )
-FEATURE_NAMES: tuple[str, ...] = V2_FEATURES + A1_FEATURES
+# 馬場差補正タイム指数(reports/phase5_speed_figure_design.md)
+FIG_FEATURES = ("fig_last", "fig_best3", "fig_mean3", "fig_missing")
+BASE_FEATURE_NAMES: tuple[str, ...] = V2_FEATURES + A1_FEATURES
+FEATURE_NAMES: tuple[str, ...] = BASE_FEATURE_NAMES + FIG_FEATURES
+PAR_MIN_COUNT = 30
+VARIANT_MIN_RACES = 3
+VARIANT_SHRINK = 2.0
 
 _PRIZE_PATTERN = re.compile(r"本賞金[:：]\s*([\d.]+)")
 
@@ -94,6 +100,26 @@ def split_runners(entries: list[dict]) -> tuple[list[dict], list[dict]]:
 DNF_POSITION = 99
 
 
+def class_bucket(conditions: str | None) -> str:
+    """条件文字列からクラス区分を判定する(タイム指数のクラス補正用)。"""
+    t = normalize_text(conditions)
+    if "新馬" in t:
+        return "debut"
+    if "未勝利" in t:
+        return "maiden"
+    for label, key in (("1勝", "c1"), ("500万", "c1"), ("2勝", "c2"), ("1000万", "c2"), ("3勝", "c3"), ("1600万", "c3")):
+        if label in t:
+            return key
+    if "オープン" in t or re.search(r"G[1-3IⅠⅡⅢ]|\(L\)|リステッド", t):
+        return "open"
+    return "other"
+
+
+def soft_clip(x: float) -> float:
+    """なめらかな飽和変換 2·tanh(x/2)(外れ値の影響を抑える、設計7章-5)。"""
+    return 2.0 * math.tanh(x / 2.0)
+
+
 def _parse_sex_age(sex_age: str | None) -> tuple[float, float | None]:
     text = normalize_text(sex_age)
     female = 1.0 if text.startswith("牝") else 0.0
@@ -112,6 +138,7 @@ class PastRun:
     prize_log: float | None
     distance_m: int | None
     dnf: bool
+    fig: float | None = None  # 馬場差補正タイム指数(1000mあたり秒、大きいほど速い)
 
 
 class HorseHistoryV2:
@@ -123,6 +150,9 @@ class HorseHistoryV2:
         self.trainer: dict[str, list[int]] = defaultdict(lambda: [0, 0])
         self.global_top3 = [0, 0]
         self.a1 = FeatureHistory()
+        self.par_times: dict[tuple, list[float]] = defaultdict(list)  # (競馬場, 芝/ダ, 距離) -> 1000mあたり秒
+        self.class_offset: dict[str, list[float]] = defaultdict(lambda: [0.0, 0])  # クラス -> [残差合計, 件数]
+        self.fig_log: list[float] = []  # 分位点の報告用
 
     # --- 特徴量 ---------------------------------------------------------------
     def _rate(self, table: dict, name: str | None) -> float:
@@ -193,13 +223,72 @@ class HorseHistoryV2:
                 "no_history_outside_db": 1.0 if (not runs and not is_debut_race(race.get("conditions"))) else 0.0,
                 "dnf_rate5": (sum(1 for r in last5 if r.dnf) / len(last5)) if last5 else 0.0,
             }
+            figs = [soft_clip(r.fig) for r in last3 if r.fig is not None]
+            last_fig = runs[-1].fig if runs else None
+            row["fig_last"] = soft_clip(last_fig) if last_fig is not None else 0.0
+            row["fig_best3"] = max(figs) if figs else 0.0
+            row["fig_mean3"] = sum(figs) / len(figs) if figs else 0.0
+            row["fig_missing"] = 0.0 if figs else 1.0
             for name in A1_FEATURES:
                 row[name] = a1[name]
             rows.append(row)
         return rows
 
     # --- 更新(日付単位で、その日の全レースの特徴量を作った後に呼ぶ) ----------------------
-    def update_race(self, race: dict, entries: list[dict], keys: list[str]) -> None:
+    def _par(self, race: dict) -> float | None:
+        key = (race.get("track_code"), race.get("surface"), race.get("distance_m"))
+        values = self.par_times.get(key)
+        if not race.get("track_code") or not values or len(values) < PAR_MIN_COUNT:
+            return None  # 件数不足は欠損(全競馬場での代用はしない、設計7章-3)
+        return float(np.median(values))
+
+    def update_day(self, day_races: list[tuple[dict, list[dict], list[str]]]) -> None:
+        """その日の全レースの結果で履歴を更新する(馬場差補正タイム指数を含む、設計7章)。
+
+        順序: 残差計算 → クラス補正 c で当日の馬場差 v を推定 → fig 記録 → par・c を更新。
+        """
+        per_race = []  # (race, runners, keys, par, km, race_resid, cls)
+        groups: dict[tuple, list[float]] = defaultdict(list)
+        for race, entries, keys in day_races:
+            if is_jump_race(race.get("conditions"), race.get("surface")):
+                continue
+            runners, _ = split_runners(entries)
+            rkeys = [k for k, e in zip(keys, entries) if e in runners]
+            distance = race.get("distance_m")
+            par = self._par(race) if distance else None
+            km = distance / 1000.0 if distance else None
+            resid = None
+            if par is not None:
+                per_km = [e["time"] / km - par for e in runners if e.get("time") is not None and e.get("finish_position")]
+                if per_km:
+                    resid = float(np.median(per_km))
+            cls = class_bucket(race.get("conditions"))
+            per_race.append((race, runners, rkeys, par, km, resid, cls))
+            if resid is not None:
+                total, n = self.class_offset[cls]
+                c = total / n if n else 0.0
+                groups[(race.get("track_code"), race.get("surface"))].append(resid - c)
+        variant = {}
+        for g, values in groups.items():
+            variant[g] = float(np.median(values)) if len(values) >= VARIANT_MIN_RACES else sum(values) / (len(values) + VARIANT_SHRINK)
+        for race, runners, rkeys, par, km, resid, cls in per_race:
+            v = variant.get((race.get("track_code"), race.get("surface")))
+            figs = {}
+            if par is not None and v is not None:
+                for k, e in zip(rkeys, runners):
+                    if e.get("time") is not None and e.get("finish_position"):
+                        figs[k] = -((e["time"] / km - par) - v)
+                        self.fig_log.append(figs[k])
+            self.update_race(race, runners, rkeys, figs)
+            if resid is not None and v is not None:
+                self.class_offset[cls][0] += resid - v
+                self.class_offset[cls][1] += 1
+        for race, runners, rkeys, par, km, resid, cls in per_race:  # par はその日の後に更新(同日リーク防止)
+            if km and race.get("track_code"):
+                key = (race.get("track_code"), race.get("surface"), race.get("distance_m"))
+                self.par_times[key].extend(e["time"] / km for e in runners if e.get("time") is not None and e.get("finish_position"))
+
+    def update_race(self, race: dict, entries: list[dict], keys: list[str], figs: dict | None = None) -> None:
         if is_jump_race(race.get("conditions"), race.get("surface")):
             return
         runners, _scratched = split_runners(entries)
@@ -229,7 +318,7 @@ class HorseHistoryV2:
                 pop_norm=(e["popularity"] / n) if (e.get("popularity") and e["popularity"] <= n) else None,
                 margin_per_km=margin,
                 l3f_rank_norm=((l3f.index(f3)) / max(1, len(l3f) - 1)) if f3 is not None and len(l3f) > 1 else None,
-                prize_log=prize, distance_m=distance, dnf=dnf,
+                prize_log=prize, distance_m=distance, dnf=dnf, fig=(figs or {}).get(key),
             ))
             top3 = 1 if (pos is not None and pos <= 3) else 0
             for table, name in ((self.jockey, e.get("jockey_name")), (self.trainer, e.get("trainer_name"))):
@@ -277,13 +366,15 @@ def build_history(conn: sqlite3.Connection, before_date: str | None, exclude_rac
     for d, race_ids in _races_by_date(conn):
         if before_date is not None and d >= before_date:
             break
+        day = []
         for rid in race_ids:
             if rid in exclude_race_ids:
                 continue
             race = storage.get_race(conn, rid) or {}
             entries = storage.get_entries_for_race(conn, rid)
             keys = [e.get("horse_id") or str(e.get("horse_number")) for e in entries]
-            history.update_race(race, entries, keys)
+            day.append((race, entries, keys))
+        history.update_day(day)
     return history
 
 
@@ -327,8 +418,8 @@ def build_dataset(conn: sqlite3.Connection, score_a1) -> list[RaceRow]:
                 no_history_share=sum(f["no_history"] for f in feats) / len(feats),
                 a1_scores=[score_a1({n: f[n] for n in A1_FEATURES}) for f in feats],
             ))
-        for rid, race, entries, keys in loaded:  # その日の全レースを処理した後に更新(同日リーク防止)
-            history.update_race(race, entries, keys)
+        # その日の全レースを処理した後に更新(同日リーク防止)
+        history.update_day([(race, entries, keys) for _rid, race, entries, keys in loaded])
     return rows
 
 

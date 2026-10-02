@@ -346,12 +346,12 @@ def predict_race(
             feats = history_v2.features_for_race(race, kept_entries, keys)
             import numpy as np
 
-            from keiba_ai.model_v2 import FEATURE_NAMES
-
-            X = np.array([[f[n] for n in FEATURE_NAMES] for f in feats], dtype=float)
+            v2_model = model_from_artifact(model_v2)
+            # 学習時の特徴量の並び(モデルに保存)で入力を作る
+            X = np.array([[f[n] for n in v2_model.feature_names] for f in feats], dtype=float)
             from keiba_ai.probabilities import apply_temperature
 
-            raw = dict(zip(keys, model_from_artifact(model_v2).win_probabilities(X).tolist()))
+            raw = dict(zip(keys, v2_model.win_probabilities(X).tolist()))
             win_probs = apply_temperature(raw, model_v2.calibration.get("tau", 1.0))
             lam2 = model_v2.calibration.get("lam2", 1.0)
             lam3 = model_v2.calibration.get("lam3", 1.0)
