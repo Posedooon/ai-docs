@@ -3,7 +3,8 @@
  "retrieved": "2026-10-02",
  "record": "reports/phase10_logs/jra_course_source.md",
  "note": "芝の距離はAコースの数値を用いる(JRA)。値が1つの項目は全コース共通。内外の判定を集計で裏づけた場: verified_inner_default。",
- "verified_inner_default": ["06", "08", "09"],
+ "verified_inner_default": ["04", "06", "08", "09"],
+ "verified_inner_default_basis": "拡充後DB(2026-10-02、result.html キャッシュの芝全件)で集計。外の表記ありの距離はすべて JRA の外回りの距離、表記なしの距離はすべて内回りの距離に含まれ矛盾0件(新潟は2000mで表記あり38件・なし40件の両方を確認)。直線1000mは直線コースとして別扱い。",
  "tracks": {
   "01": {"name": "札幌", "turf": {"single": {"lap": {"A": 1640.9, "B": 1650.4, "C": 1659.8}, "straight": {"A": 266.1, "B": 267.6, "C": 269.1}, "distances": [1000, 1200, 1500, 1800, 2000, 2600]}},
          "dirt": {"lap": 1487, "straight": 264.3, "distances": [1000, 1700, 2400]}},

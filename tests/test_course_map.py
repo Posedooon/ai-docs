@@ -59,7 +59,10 @@ def test_select_layout_rules():
     assert lay["variant"] == "outer" and lay["lap"] == 1877.3
     lay, _ = cm.select_layout("08", cm.parse_annotation("芝2000m (右 A)"), m)  # 集計で裏づけた場: 表記なし=内
     assert lay["variant"] == "inner"
-    lay, reason = cm.select_layout("04", cm.parse_annotation("芝2000m (左 A)"), m)  # 新潟は未検証で内外両方ある距離
+    lay, _ = cm.select_layout("04", cm.parse_annotation("芝2000m (左 A)"), m)  # 新潟は拡充後の集計で裏づけ済み
+    assert lay["variant"] == "inner"
+    unverified = {**m, "verified_inner_default": ["06", "08", "09"]}
+    lay, reason = cm.select_layout("04", cm.parse_annotation("芝2000m (左 A)"), unverified)  # 未検証の場で内外両方ある距離
     assert lay is None and "確認できない" in reason
     lay, _ = cm.select_layout("04", cm.parse_annotation("芝1000m (直線 A)"), m)
     assert lay["kind"] == "straight"
