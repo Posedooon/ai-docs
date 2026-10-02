@@ -36,7 +36,8 @@ from keiba_ai.fetcher import BotBlockedError, PoliteFetcher, RateLimiter, Robots
 DB_PATH = ROOT / "keiba_nar.db"
 FROM, TO = "2025-10-01", "2026-09-30"
 VALIDATE_FROM, VALIDATE_TO = "2026-04-01", "2026-06-30"  # 検証用に取っておく 2026-07〜09 は使わない(4.6 軽微6)
-INTERVAL = 6.0
+INTERVAL = 6.0  # 既定。--interval=秒 で変更できる(3秒未満は不可。ユーザー許可 2026-10-03「3秒に一回」)
+MIN_INTERVAL = 3.0
 MAX_REQUESTS = 20_000
 PAUSE_FILE = ROOT / "logs" / "backfill_nar.pause"
 STOP_FILE = ROOT / "logs" / "backfill_nar.stop"
@@ -62,11 +63,11 @@ def months(start: str, end: str):
 
 
 class Runner:
-    def __init__(self, conn: sqlite3.Connection):
+    def __init__(self, conn: sqlite3.Connection, interval: float = INTERVAL):
         self.conn = conn
         self.cache = TwoStageCache(conn)
         session = requests.Session()
-        self.fetcher = PoliteFetcher(user_agent=DEFAULT_USER_AGENT, rate_limiter=RateLimiter(min_interval=INTERVAL),
+        self.fetcher = PoliteFetcher(user_agent=DEFAULT_USER_AGENT, rate_limiter=RateLimiter(min_interval=interval),
                                      robots_checker=RobotsChecker(session=session), session=session,
                                      max_requests_per_day=MAX_REQUESTS, backoff_base=60.0)
         self.jra_days: set[str] = set()
@@ -317,7 +318,15 @@ def validate(runner: Runner) -> int:
 
 
 def main() -> int:
-    mode = sys.argv[1] if len(sys.argv) > 1 else "run"
+    args = [a for a in sys.argv[1:] if not a.startswith("--interval=")]
+    mode = args[0] if args else "run"
+    interval = INTERVAL
+    for a in sys.argv[1:]:
+        if a.startswith("--interval="):
+            interval = float(a.split("=", 1)[1])
+    if interval < MIN_INTERVAL:
+        print(f"間隔は {MIN_INTERVAL} 秒以上にしてください")
+        return 1
     (ROOT / "logs").mkdir(exist_ok=True)
     handlers: list[logging.Handler] = [logging.FileHandler(ROOT / "logs" / "backfill_nar.log", encoding="utf-8")]
     if sys.stderr is not None:  # pythonw(ウィンドウなし)で起動したときはファイルだけに書く
@@ -325,7 +334,8 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s", handlers=handlers)
     conn = sqlite3.connect(DB_PATH)
     storage.init_db(conn)
-    runner = Runner(conn)
+    runner = Runner(conn, interval)
+    log.info("開始: モード %s / 間隔 %.1f 秒", mode, interval)
     try:
         runner.load_jra_days()
         return validate(runner) if mode == "validate" else run_all(runner)
