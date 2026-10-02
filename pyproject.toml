@@ -10,6 +10,7 @@ dependencies = [
     "pandas>=2.2",
     "scikit-learn>=1.9.1",
     "playwright>=1.63.0",
+    "pypdf>=6.19.0",
 ]
 
 [project.optional-dependencies]
