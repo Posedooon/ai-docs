@@ -184,7 +184,9 @@ def summarize(sim: dict, keys: list[str]) -> dict:
     for t in range(n_types):
         m = types == t
         cnt = int(m.sum())
-        row = {"type": t, "name": type_name(t, sim["pace_sampled"]), "count": cnt, "share": cnt / n}
+        row = {"type": t, "name": type_name(t, sim["pace_sampled"]), "count": cnt, "share": cnt / n,
+               "pace": PACE_LABELS[PACE_NAMES[t // 2]] if sim["pace_sampled"] else None,
+               "hana": (t % 2 == 0) if sim["pace_sampled"] else (t == 0)}
         if cnt >= MIN_TYPE_SIMS:
             pt = p[m]
             row["win"] = dict(zip(keys, pt.mean(axis=0).tolist()))

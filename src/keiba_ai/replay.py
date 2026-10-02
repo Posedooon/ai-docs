@@ -205,7 +205,9 @@ def build_prediction_replay_data(result: dict, prediction) -> dict:
             simulation = {
                 "available": True, "provisional": simv.get("provisional"), "pace_note": simv.get("pace_note"),
                 "lead": nk2[s["lead"]], "hana_share": s["hana_share"], "n": s["n"],
+                "overall": {nk2[k]: v for k, v in s["overall"].items()},
                 "types": [{"name": r["name"], "share": r["share"], "count": r["count"],
+                           "pace": r.get("pace"), "hana": r.get("hana"),
                            **({"win": {nk2[k]: v for k, v in r["win"].items()},
                                "example": {"pos3": {nk2[k]: v for k, v in r["example"]["pos3"].items()},
                                            "p_sim": {nk2[k]: v for k, v in r["example"]["p_sim"].items()}}} if "win" in r else {})}

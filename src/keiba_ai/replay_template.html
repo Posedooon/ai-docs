@@ -136,6 +136,21 @@ svg.course { width: 100%; height: auto; display: block; background: #0b1411; bor
 .sim .mini .disc { position: static; transform: none; width: 22px; height: 22px; font-size: 12px; }
 .sim button { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-family: var(--font-body); font-size: 13px; }
 .sim button:disabled { opacity: .4; cursor: not-allowed; }
+.sim-lead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.sim-lead .disc { position: static; transform: none; width: 26px; height: 26px; font-size: 14px; }
+.sim-lead b { font-size: 18px; font-family: var(--font-display); }
+.sim-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.sim-card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; }
+.sim-card .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sim-card .pace { font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1; }
+.sim-card .share { font-family: var(--font-display); font-size: 20px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.sim-card .chip { color: var(--muted); font-size: 12px; }
+.sim-card .tops { display: flex; gap: 10px; flex-wrap: wrap; }
+.sim-matrix td.cell { font-variant-numeric: tabular-nums; text-align: right; border-radius: 4px; }
+.sim-matrix td.cell.best { font-weight: 700; color: var(--ink); }
+.sim-matrix th.col { text-align: right; }
+.sim details { color: var(--muted); font-size: 12.5px; }
+.sim details summary { cursor: pointer; }
 .sim-banner { background: rgba(240,178,60,.12); border: 1px solid rgba(240,178,60,.5); border-radius: 8px; padding: 8px 12px; font-size: 13px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .course .pack { stroke: rgba(240, 178, 60, 0.55); }
 .course g[data-num] { cursor: pointer; }
@@ -691,23 +706,43 @@ function renderSim() {
   }
   const byNum = new Map(horses.map(h => [h.num, h]));
   const lead = byNum.get(SIM.lead);
-  document.getElementById("sim-sub").textContent = `${SIM.n.toLocaleString()}回 · 逃げ予想 ${lead ? lead.num + " " + lead.name : SIM.lead} · ハナを取れる割合 ${(SIM.hana_share * 100).toFixed(0)}%${SIM.provisional ? " · 暫定" : ""}`;
-  const rows = SIM.types.map((r, t) => {
-    const top = r.win ? Object.entries(r.win).sort((a, b) => b[1] - a[1]).slice(0, 3)
-      .map(([num, w]) => { const h = byNum.get(Number(num)); return `<span class="mini">${discHTML(h)}${(w * 100).toFixed(1)}%</span>`; }).join("") : "確認できない(回数が少ない)";
-    return `<tr><td>${r.name}</td><td class="share">${(r.share * 100).toFixed(0)}%</td><td>${top}</td><td><button type="button" data-t="${t}" ${r.example ? "" : "disabled"}>一例を再生</button></td></tr>`;
+  const pct = (v, d = 1) => `${(v * 100).toFixed(d)}%`;
+  document.getElementById("sim-sub").textContent = `${SIM.n.toLocaleString()}回${SIM.provisional ? " · 暫定" : ""}`;
+  // 1) 逃げ予想の馬がハナを取れる確率(1行)
+  const leadHtml = lead ? `${discHTML(lead)} ${lead.name}` : SIM.lead;
+  // 2) 展開の型のカード(回数が十分な型のみ)。見出しはペース、小さくハナの有無
+  const shown = SIM.types.map((r, t) => ({ ...r, t })).filter(r => r.win);
+  const hidden = SIM.types.filter(r => !r.win);
+  const short = r => (r.pace ? r.pace : "全体");
+  const chip = r => (r.hana ? "逃げ馬がハナ ○" : "逃げ馬がハナ ✕");
+  const cards = shown.map(r => {
+    const top = Object.entries(r.win).sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([num, w]) => `<span class="mini">${discHTML(byNum.get(Number(num)))}${pct(w)}</span>`).join("");
+    return `<div class="sim-card"><div class="head"><span class="pace">${short(r)}</span><span class="share">${pct(r.share, 0)}</span></div>
+      <div class="chip">${chip(r)} · 出現率</div><div class="tops">${top}</div>
+      <div><button type="button" data-t="${r.t}">一例を再生</button></div></div>`;
   }).join("");
-  document.getElementById("sim-body").innerHTML = `<table><thead><tr><th>展開の型</th><th>出現率</th><th>勝率 上位3頭</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  // 3) 主な6頭 × 型の勝率(色の濃さで比較、各馬の最大を太字)
+  const main6 = Object.entries(SIM.overall || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n]) => Number(n));
+  const maxAll = Math.max(...shown.flatMap(r => main6.map(n => r.win[n] ?? 0)), 1e-9);
+  const matrix = `<table class="sim-matrix"><thead><tr><th>主な馬</th>${shown.map(r => `<th class="col">${short(r)}<br><span class="chip">${r.hana ? "ハナ○" : "ハナ✕"}</span></th>`).join("")}</tr></thead><tbody>${
+    main6.map(n => {
+      const h = byNum.get(n), vals = shown.map(r => r.win[n] ?? 0), best = Math.max(...vals);
+      return `<tr><td><span class="mini">${discHTML(h)}${h ? h.name : n}</span></td>${vals.map(v =>
+        `<td class="cell${v === best ? " best" : ""}" style="background: rgba(240,178,60,${(0.08 + 0.5 * v / maxAll).toFixed(2)})">${pct(v)}</td>`).join("")}</tr>`;
+    }).join("")}</tbody></table>`;
+  document.getElementById("sim-body").innerHTML =
+    `<div class="sim-lead">逃げ予想 ${leadHtml} がハナを取れる確率 <b>${pct(SIM.hana_share, 0)}</b></div>
+     <div class="sim-cards" style="margin-top:10px">${cards}</div>
+     <div style="margin-top:12px">${matrix}</div>`;
   document.querySelectorAll("#sim-body button[data-t]").forEach(b => b.addEventListener("click", () => playExample(Number(b.dataset.t))));
+  // 4) 注記は折りたたみ
   const notes = [];
+  if (hidden.length) notes.push(`回数が少ないため表示していない型: ${hidden.map(r => `${r.name}(${pct(r.share, 0)})`).join("、")}`);
   if (SIM.pace_note) notes.push(SIM.pace_note);
-  const bw = Object.entries(SIM.best_worst || {}).filter(([, v]) => v)
-    .map(([num, v]) => { const h = byNum.get(Number(num)); return `<span class="mini">${discHTML(h)}得意: ${v.best}(${(v.best_win * 100).toFixed(1)}%) / 苦手: ${v.worst}(${(v.worst_win * 100).toFixed(1)}%)</span>`; });
-  if (bw.length) document.getElementById("sim-body").insertAdjacentHTML("beforeend", `<div style="margin-top:8px;display:grid;gap:4px">${bw.join("")}</div>`);
-  else notes.push("各馬の得意・苦手な展開: 型の間の差がモンテカルロ誤差の2倍未満のため「差はほぼない」。");
   notes.push("出現率・勝率は目安です。型の効果には、展開だけでなく当日の出来(実際に前に行けたか)も混ざります。勝率は1万回の平均(着順を引いた頻度ではありません)。");
   notes.push("通常予想の印・推奨買い目・見送り判断は、このシミュレーションでは変わりません。");
-  document.getElementById("sim-note").innerHTML = notes.map(n => `<div>${n}</div>`).join("");
+  document.getElementById("sim-note").innerHTML = `<details><summary>注記(${notes.length}件)</summary>${notes.map(n => `<div>${n}</div>`).join("")}</details>`;
 }
 
 // --- ペース・馬場のシナリオ(phase8)。隊列は共通、ゴールの順番と確率だけを切り替える ---
