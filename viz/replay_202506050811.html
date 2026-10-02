@@ -51,7 +51,15 @@ h1 { margin: 0; font-size: clamp(26px, 5vw, 40px); line-height: 1.15; font-weigh
   overflow: hidden; }
 .ruler { position: relative; height: 18px; font-family: var(--font-display); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ruler span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-.axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.axis { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.scale { display: flex; align-items: center; gap: 6px; }
+.scale-bar { display: inline-block; height: 6px; border: 1px solid var(--muted); border-top: 0; }
+.track { background: linear-gradient(90deg, rgba(231,225,207,0.03), rgba(231,225,207,0.07)); }
+.mark-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed rgba(231, 225, 207, 0.35); }
+.mark-line.goal { border-left: 3px solid var(--rail); box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.ruler .goal-label { color: var(--rail); font-weight: 700; }
+.disc.far { opacity: .5; }
+.row .nopos { color: #e0b46b; }
 
 .disc { position: absolute; top: 0; left: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
   font-family: var(--font-display); font-weight: 700; font-size: 16px; line-height: 1; cursor: pointer; user-select: none;
@@ -97,6 +105,18 @@ ol.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .row .delta { font-family: var(--font-display); font-size: 14px; font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
 .up { color: #7fd38a; } .down { color: #f08a7e; } .flat { color: var(--muted); }
 
+.scn { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; display: grid; gap: 10px; }
+.scn[hidden] { display: none; }
+.scn-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.scn-label { font-weight: 700; font-size: 14px; min-width: 3.5em; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px;
+  font-family: var(--font-body); font-size: 14px; cursor: pointer; min-height: 36px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--ground); border-color: var(--accent); font-weight: 700; }
+.seg button:disabled { opacity: .4; cursor: not-allowed; }
+.seg button:focus-visible { outline: 2px solid var(--rail); outline-offset: 2px; }
+.scn-note { color: var(--muted); font-size: 12.5px; display: grid; gap: 2px; }
+.scn-note b { color: var(--ink); font-weight: 500; }
 .notes { color: var(--muted); font-size: 12.5px; display: grid; gap: 4px; max-width: 75ch; }
 .notes strong { color: var(--ink); font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .disc { transition: none; } }
@@ -109,6 +129,12 @@ ol.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
     <div class="meta" id="race-meta"></div>
   </header>
 
+  <section class="scn" id="scn" aria-label="ペース・馬場の切り替え" hidden>
+    <div class="scn-row"><span class="scn-label">ペース</span><div class="seg" id="seg-pace" role="group" aria-label="ペース"></div></div>
+    <div class="scn-row"><span class="scn-label">馬場</span><div class="seg" id="seg-going" role="group" aria-label="馬場"></div></div>
+    <div class="scn-note" id="scn-note" aria-live="polite"></div>
+  </section>
+
   <div class="layout">
     <section class="stage" aria-label="隊列のアニメーション">
       <div class="phase">
@@ -120,7 +146,7 @@ ol.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
       </div>
       <div class="ruler" id="ruler" aria-hidden="true"></div>
       <div class="track" id="track"></div>
-      <div class="axis"><span>← 後方</span><span>先頭 →</span></div>
+      <div class="axis"><span class="scale"><span class="scale-bar" id="scale-bar"></span>5馬身(目安)</span><span>進行方向 → ゴール</span></div>
       <div class="timeline">
         <div class="marks" id="marks" role="list"></div>
         <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="再生位置">
@@ -155,6 +181,7 @@ const NOTES = DATA.notes || [
   "<strong>データについて</strong>: コーナーの順位は公式の通過順位、ゴールの差は着差(ハナ0.1・アタマ0.2・クビ0.3馬身として換算)から描いています。",
   "コーナー地点の馬同士の間隔は、順位から作った目安です(通過順位には馬身差の記録がありません)。地点と地点の間の動きは補間で、実際の走行位置ではありません。",
   "上下の位置は重なりを避けるためのもので、内・外の進路を表していません。",
+  "コース図のコーナー・ゴールの位置は模式的なもので、実際の距離の比率ではありません。左から右へ進む向きは、右回り・左回りとは関係ありません。実際の馬身差(着差)はゴール地点のみです。",
 ];
 document.getElementById("notes").innerHTML = NOTES.map(n => `<div>${n}</div>`).join("");
 if (DATA.eyebrow) document.getElementById("eyebrow").textContent = DATA.eyebrow;
@@ -172,7 +199,9 @@ const maxFinishGap = Math.max(...horses.map(h => h.finish_gap ?? 0));
 // 地点: 各コーナー(通過順位)とゴール(着差)
 const checkpoints = DATA.corner_labels.map((label, ci) => {
   const ranks = new Map(horses.map(h => [h.num, h.corners[ci] ?? null]));
-  const gaps = new Map(horses.map(h => [h.num, ranks.get(h.num) != null ? (ranks.get(h.num) - 1) * DATA.corner_spacing : null]));
+  // 予想モードは予想位置の差から作った相対位置(corner_gaps)、結果モードは順位×目安の間隔
+  const gaps = new Map(horses.map(h => [h.num, h.corner_gaps ? h.corner_gaps[ci]
+    : ranks.get(h.num) != null ? (ranks.get(h.num) - 1) * DATA.corner_spacing : null]));
   return { label, note: DATA.corner_note || "通過順位(実データ) · 間隔は目安", ranks, gaps };
 });
 const finishRanks = new Map(horses.map(h => [h.num, h.finish]));
@@ -188,6 +217,15 @@ checkpoints.forEach((cp, i) => horses.forEach(h => {
 
 const track = document.getElementById("track");
 const ruler = document.getElementById("ruler");
+const scaleBar = document.getElementById("scale-bar");
+// 目印の縦線(コーナーは点線、ゴールは実線)
+const markLines = checkpoints.map((_c, k) => {
+  const line = document.createElement("div");
+  line.className = k === checkpoints.length - 1 ? "mark-line goal" : "mark-line";
+  line.setAttribute("aria-hidden", "true");
+  track.appendChild(line);
+  return line;
+});
 const discs = new Map();
 horses.forEach(h => {
   const b = document.createElement("button");
@@ -201,13 +239,19 @@ horses.forEach(h => {
   discs.set(h.num, b);
 });
 
-let width = 0, layouts = [];
+// コースの模式図: 各地点の先頭の位置(幅に対する割合)。実際の距離の比率ではない(phase9)
+const nCorners = checkpoints.length - 1;
+const MARK_FRAC = [...(nCorners === 1 ? [0.6] : Array.from({ length: nCorners }, (_, i) => 0.25 + 0.45 * i / Math.max(1, nCorners - 1))), 0.92];
+const cornerSpread = Math.max(4, (horses.length - 1) * DATA.corner_spacing);
+
+let width = 0, layouts = [], scale = 10, markX = [];
 function computeLayouts() {
   width = track.clientWidth;
-  const usable = Math.max(120, width - 2 * PAD - DISC);
+  markX = MARK_FRAC.map(f => f * width - DISC / 2);
+  // 縮尺は全地点で一定: コーナーでの馬群の幅が、最初の目印より左の空きに収まるように(上下限あり)
+  scale = Math.min(40, Math.max(3, (markX[0] - PAD) / cornerSpread));   // px / 馬身
   layouts = checkpoints.map(cp => {
     const maxGap = Math.max(6, ...horses.map(h => cp.gaps.get(h.num)));
-    const scale = usable / maxGap;              // px / 馬身
     const sep = (DISC + 4) / scale;             // 重なりを避ける最小間隔(馬身)
     const order = [...horses].sort((a, b) => cp.gaps.get(a.num) - cp.gaps.get(b.num) || a.num - b.num);
     const laneLast = [];
@@ -233,8 +277,8 @@ function render() {
   const f = checkpoints.length > 1 ? ease(Math.min(1, pos - i)) : 0;
   const A = checkpoints[i], B = checkpoints[Math.min(i + 1, checkpoints.length - 1)];
   const LA = layouts[i], LB = layouts[Math.min(i + 1, layouts.length - 1)];
-  const scale = LA.scale + (LB.scale - LA.scale) * f;
-  const right = width - PAD - DISC;
+  // 先頭の位置は目印の間を補間 → 馬群全体がゴールへ向かって進む
+  const leaderX = markX[i] + (markX[Math.min(i + 1, markX.length - 1)] - markX[i]) * f;
   let minGap = Infinity;
   const cur = new Map();
   horses.forEach(h => {
@@ -242,20 +286,19 @@ function render() {
     const lane = LA.lanes.get(h.num) + (LB.lanes.get(h.num) - LA.lanes.get(h.num)) * f;
     cur.set(h.num, g);
     minGap = Math.min(minGap, g);
-    discs.get(h.num).style.transform = `translate(${right - g * scale}px, ${5 + lane * LANE_H}px)`;
+    const x = leaderX - g * scale;
+    const far = x < PAD - DISC / 2;           // 画面に収まらない大差の馬は左端に寄せて半透明
+    const d = discs.get(h.num);
+    d.classList.toggle("far", far);
+    d.style.transform = `translate(${far ? PAD - DISC / 2 : x}px, ${5 + lane * LANE_H}px)`;
   });
   horses.forEach(h => discs.get(h.num).classList.toggle("lead", cur.get(h.num) - minGap < 0.05));
 
-  // 目盛り(先頭からの馬身)
-  const span = (LA.maxGap + (LB.maxGap - LA.maxGap) * f);
-  const step = span > 14 ? 5 : 2;
-  track.style.setProperty("--tick", `${step * scale}px`);
-  track.style.backgroundPosition = `${(right + DISC / 2) % (step * scale)}px 0`;
-  let html = "";
-  for (let d = 0; d <= span + 0.01; d += step) {
-    html += `<span style="left:${right + DISC / 2 - d * scale}px">${d === 0 ? "先頭" : d + "馬身"}</span>`;
-  }
-  ruler.innerHTML = html;
+  // コースの目印(模式図)とスケールバー
+  ruler.innerHTML = checkpoints.map((c, k) =>
+    `<span class="${k === checkpoints.length - 1 ? "goal-label" : ""}" style="left:${markX[k] + DISC / 2}px">${k === checkpoints.length - 1 ? "ゴール" : c.label.replace("(予想)", "")}</span>`).join("");
+  markLines.forEach((line, k) => { line.style.left = `${markX[k] + DISC / 2}px`; });
+  scaleBar.style.width = `${5 * scale}px`;
 
   const near = Math.round(pos);
   const cp = checkpoints[near];
@@ -282,14 +325,18 @@ function renderOrder(k) {
   const isGoal = k === checkpoints.length - 1;
   const pred = MODE === "prediction";
   document.getElementById("order-title").textContent = isGoal ? (pred ? "予想着順" : "着順") : `${cp.label}の${pred ? "予想" : ""}通過順`;
-  document.getElementById("order-sub").textContent = isGoal ? (pred ? "勝率 · 3着内率" : "着差 · 上がり3F") : (prev ? "前の地点からの変化" : "");
+  document.getElementById("order-sub").textContent = isGoal
+    ? (pred ? (SCN && !scnIsBase() ? "勝率 · 3着内率 · 通常予想からの増減" : "勝率 · 3着内率") : "着差 · 上がり3F")
+    : (prev ? "前の地点からの変化" : "");
   const list = [...horses].sort((a, b) => (cp.ranks.get(a.num) ?? 99) - (cp.ranks.get(b.num) ?? 99) || a.num - b.num);
   document.getElementById("rows").innerHTML = list.map(h => {
     const r = cp.ranks.get(h.num);
     let right = "";
     if (isGoal) {
+      const diff = h.diff != null && Math.abs(h.diff) >= 0.0005
+        ? ` <span class="${h.diff > 0 ? "up" : "down"}">${h.diff > 0 ? "↑" : "↓"}${Math.abs(h.diff * 100).toFixed(1)}</span>` : "";
       right = MODE === "prediction"
-        ? `<span class="delta flat">${h.win != null ? (h.win * 100).toFixed(1) + "%" : ""}${h.top3 != null ? " · " + (h.top3 * 100).toFixed(0) + "%" : ""}</span>`
+        ? `<span class="delta flat">${h.win != null ? (h.win * 100).toFixed(1) + "%" : ""}${h.top3 != null ? " · " + (h.top3 * 100).toFixed(0) + "%" : ""}${diff}</span>`
         : `<span class="delta flat">${h.margin ?? ""}${h.last3f ? " · " + h.last3f.toFixed(1) : ""}</span>`;
     } else if (prev && prev.ranks.get(h.num) != null && r != null) {
       const d = prev.ranks.get(h.num) - r;
@@ -297,7 +344,7 @@ function renderOrder(k) {
     } else right = `<span class="delta flat"></span>`;
     return `<li class="row${selected === h.num ? " selected" : ""}" data-num="${h.num}">
       <span class="rank">${r ?? "—"}</span>${discHTML(h)}
-      <span class="who"><b>${h.name}</b><span>${h.jockey ?? ""}${h.style ? " · " + h.style : ""}${h.pop ? " · " + h.pop + "番人気" : ""}</span></span>${right}</li>`;
+      <span class="who"><b>${h.name}</b><span>${h.jockey ?? ""}${h.style ? " · " + h.style : ""}${h.pop ? " · " + h.pop + "番人気" : ""}${isGoal ? runsText(h) : ""}${!isGoal && h.no_position ? ' · <span class="nopos">位置データなし</span>' : ""}</span></span>${right}</li>`;
   }).join("");
   document.querySelectorAll(".row").forEach(row => row.addEventListener("click", () => select(Number(row.dataset.num))));
 }
@@ -341,6 +388,53 @@ document.getElementById("next").addEventListener("click", () => { stop(); pos = 
 document.getElementById("scrub").addEventListener("input", e => { stop(); pos = e.target.value / 1000 * (checkpoints.length - 1); render(); });
 window.addEventListener("resize", () => { computeLayouts(); render(); });
 
-computeLayouts();
-render();
+// --- ペース・馬場のシナリオ(phase8)。隊列は共通、ゴールの順番と確率だけを切り替える ---
+const SCN = DATA.scenarios || null;
+const PACE_LABEL = { none: "指定なし", slow: "スロー", middle: "平均", high: "ハイ" };
+let scnGoing = SCN ? (SCN.announced_going || "base") : null, scnPace = "none";
+function scnIsBase() { return scnPace === "none" && (scnGoing === "base" || scnGoing === SCN.used_going); }
+function runsText(h) {
+  if (!SCN || scnGoing === "base") return "";
+  const n = (SCN.runs_by_going[scnGoing] || {})[h.num];
+  return n != null ? ` · ${scnGoing}${n}走` : "";
+}
+function applyScenario() {
+  const p = SCN.probs[`${scnGoing}|${scnPace}`], b = SCN.probs["base|none"];
+  horses.forEach(h => { h.win = p.win[h.num]; h.top3 = p.top3[h.num]; h.diff = scnIsBase() ? null : p.top3[h.num] - b.top3[h.num]; });
+  const goal = checkpoints[checkpoints.length - 1];
+  [...horses].sort((a, c) => c.win - a.win || a.num - c.num).forEach((h, i) => {
+    goal.ranks.set(h.num, i + 1); goal.gaps.set(h.num, i * DATA.corner_spacing);
+  });
+  computeLayouts(); lastOrderIndex = -1; render(); renderScnUI();
+}
+function segButton(label, pressed, disabled, onClick) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", String(pressed)); b.disabled = disabled;
+  b.addEventListener("click", onClick);
+  return b;
+}
+function renderScnUI() {
+  const segPace = document.getElementById("seg-pace"), segGoing = document.getElementById("seg-going");
+  segPace.replaceChildren(...["none", "slow", "middle", "high"].map(p => segButton(
+    PACE_LABEL[p], scnPace === p, p !== "none" && !SCN.paces.includes(p), () => { scnPace = p; applyScenario(); })));
+  const goingOpts = (SCN.announced_going ? [] : [["base", "確認できない(馬場なし)"]]).concat(SCN.goings.map(g => [g, g + (g === SCN.announced_going ? "(発表)" : "")]));
+  segGoing.replaceChildren(...goingOpts.map(([g, label]) => segButton(label, scnGoing === g, false, () => { scnGoing = g; applyScenario(); })));
+  const notes = [];
+  if (!SCN.pace_enabled) notes.push(`ペース: 切り替えできません(${SCN.pace_reason})。`);
+  else if (SCN.provisional) notes.push("ペースのシナリオは暫定です(確認期間での確認前)。");
+  if (SCN.pace_enabled && SCN.pace_change < 0.01) notes.push("ペースによる差はほぼありません(全馬で3着内率の差が1ポイント未満)。");
+  if (SCN.going_change < 0.01) notes.push("馬場による差はほぼありません(全馬・全馬場で3着内率の差が1ポイント未満)。");
+  if (!SCN.announced_going) notes.push("馬場: 確認できない(未発表)。発表後に再実行してください。各馬場を選ぶと、その馬場での予想になります。");
+  const hm = horses.find(h => h.num === SCN.honmei);
+  if (hm) notes.push(`<b>本命 ${hm.num} ${hm.name}</b> の全シナリオでの3着内率の最小値: <b>${(SCN.honmei_min_top3 * 100).toFixed(1)}%</b>`);
+  notes.push("通常予想の印・推奨買い目・見送り判断は、この切り替えでは変わりません。");
+  document.getElementById("scn-note").innerHTML = notes.map(n => `<div>${n}</div>`).join("");
+}
+if (SCN && MODE === "prediction") {
+  document.getElementById("scn").hidden = false;
+  applyScenario();
+} else {
+  computeLayouts();
+  render();
+}
 </script>

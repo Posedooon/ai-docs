@@ -86,6 +86,38 @@ def test_pace_features_have_no_same_day_leak():
     assert a["S2"].X[0, FEATURE_NAMES.index("pos3_pred")] == 0.0
 
 
+def test_relative_gaps_fixed_width_and_ties():
+    from keiba_ai.replay import CORNER_SPACING, relative_gaps
+
+    g = relative_gaps({"a": 0.1, "b": 0.1, "c": 0.3, "d": 0.5}, 4)
+    assert g["a"] == g["b"] == 0.0
+    assert g["d"] == pytest.approx(3 * CORNER_SPACING)  # 幅は常に (頭数−1)×0.8(馬群の長さは予想しない)
+    assert g["c"] == pytest.approx(1.5 * CORNER_SPACING)  # 予想位置の差に比例
+    # 予想位置が全体に縮んでいても幅は同じ
+    assert relative_gaps({"a": 0.45, "d": 0.55, "b": 0.5, "c": 0.5}, 4)["d"] == pytest.approx(3 * CORNER_SPACING)
+    assert set(relative_gaps({"a": 0.5, "b": 0.5}, 2).values()) == {0.0}
+
+
+def test_prediction_replay_uses_position_gaps():
+    from keiba_ai.pipeline import RacePrediction
+    from keiba_ai.probabilities import compute_finish_probabilities
+    from keiba_ai.replay import build_prediction_replay_data
+
+    probs = {"a": 0.5, "b": 0.3, "c": 0.2}
+    pred = RacePrediction(race_id="R", horse_scores=[])
+    pred.finish = compute_finish_probabilities(probs)
+    pred.pace_view = {"order3": ["c", "a", "b"], "order4": ["a", "c", "b"], "styles": {}, "no_history": ["b"],
+                      "pos3": {"c": 0.0, "a": 0.1, "b": 1.0}, "pos4": {"a": 0.2, "c": 0.3, "b": 0.6}}
+    result = {"race": {"race_id": "R", "race_name": "テスト"},
+              "entries": [{"horse_id": k, "horse_name": k, "horse_number": i + 1, "post_position": i + 1} for i, k in enumerate(probs)]}
+    d = build_prediction_replay_data(result, pred)
+    by = {h["name"]: h for h in d["horses"]}
+    assert by["c"]["corner_gaps"][0] == 0.0 and by["b"]["corner_gaps"][0] == pytest.approx(1.6)
+    assert by["a"]["corner_gaps"][0] == pytest.approx(0.16)  # 先頭の近く(順位の等間隔なら0.8)
+    assert by["b"]["no_position"] and not by["a"]["no_position"]
+    assert any("相対位置(目安)" in n for n in d["notes"]) and any("模式的" in n for n in d["notes"])
+
+
 def test_prediction_replay_data():
     from keiba_ai.pipeline import RacePrediction
     from keiba_ai.probabilities import compute_finish_probabilities

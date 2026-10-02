@@ -87,6 +87,19 @@ def build_replay_data(conn: sqlite3.Connection, race_id: str) -> dict:
     }
 
 
+def relative_gaps(values: dict, n: int) -> dict:
+    """予想位置(0=先頭〜1=最後方)→ 先頭からの相対位置(目安の馬身、phase9 H1)。
+
+    地点ごとに min-max で正規化し、全体の幅を常に (頭数−1)×CORNER_SPACING に固定する
+    (馬群の長さ=ペースを予想しているように見せないため)。全馬が同じ値なら全員0(同位置)。
+    """
+    lo, hi = min(values.values()), max(values.values())
+    width = (n - 1) * CORNER_SPACING
+    if hi - lo < 1e-12:
+        return {k: 0.0 for k in values}
+    return {k: round((v - lo) / (hi - lo) * width, 3) for k, v in values.items()}
+
+
 def build_prediction_replay_data(result: dict, prediction) -> dict:
     """予想モード: 予想隊列(3角・4角)と予想着順(勝率の順)のアニメーション用データ(phase7 6章)。
 
@@ -103,6 +116,9 @@ def build_prediction_replay_data(result: dict, prediction) -> dict:
     rank4 = {k: i + 1 for i, k in enumerate(view["order4"])}
     finish_order = sorted(keys, key=lambda k: fp.win[k], reverse=True)
     numbers_known = all(by_key[k][1].get("horse_number") for k in keys)
+    gaps3 = relative_gaps({k: view["pos3"][k] for k in keys}, len(keys)) if view.get("pos3") else None
+    gaps4 = relative_gaps({k: view["pos4"][k] for k in keys}, len(keys)) if view.get("pos4") else None
+    no_position = set(view.get("no_history") or [])
     horses = []
     for k in keys:
         idx, e = by_key[k]
@@ -114,6 +130,8 @@ def build_prediction_replay_data(result: dict, prediction) -> dict:
             "pop": prediction.popularity.get(k), "odds": None,
             "corners": [rank3[k], rank4[k]], "finish_gap": round((rank - 1) * CORNER_SPACING, 2),
             "win": fp.win[k], "top3": fp.top3[k] if fp.top3 is not None else None, "style": view["styles"].get(k),
+            "corner_gaps": [gaps3[k], gaps4[k]] if gaps3 is not None and gaps4 is not None else None,
+            "no_position": k in no_position,
         })
     acc = view.get("accuracy")
     acc_text = (f"3角の順位相関 {acc['rho3']:.2f}、4角 {acc['rho4']:.2f}、先頭の的中 {acc['lead']:.0%}({acc.get('basis', '')})"
@@ -123,8 +141,14 @@ def build_prediction_replay_data(result: dict, prediction) -> dict:
         f"<strong>予想の精度(実測)</strong>: {acc_text}。順位相関は1が完全一致、0が無関係です。",
         "想定ペース: 確認できない(自動予想は実際のペースとの相関 0.08 で精度不足のため行いません)。上のボタンで選んだペース・馬場のときの予想を確認できます。",
         "隊列(3角・4角)はペース・馬場では変わりません。変わるのはゴールの順番と確率です。通常予想の印・推奨買い目・見送り判断は、ボタンの選択に関係なく固定です。",
-        "ゴールの順番は、勝率の高い順です。馬同士の間隔はすべて順位から作った目安です。",
+        "<strong>コーナーでの前後の位置</strong>: 各馬の予想位置の差から作った相対位置(目安)です。詰まっている・離れているの関係だけを表し、"
+        "馬群全体の長さは常に同じ幅にしています(馬群の長さ=ペースは予想していません)。間隔の精度は未検証です(実測は順位の相関のみ)。"
+        "同じ位置の馬は、上下にずらして重なりを避けています。",
+        "コース図の3コーナー・4コーナー・ゴールの位置は模式的なもので、実際の距離の比率ではありません。左から右へ進む向きは、右回り・左回りとは関係ありません。",
+        "ゴールの順番は勝率の高い順で、ゴール地点の間隔は順位から作った目安です。",
     ]
+    if no_position:
+        notes.append("過去の位置取りデータがない馬は中団に仮置きしています(一覧に「位置データなし」と表示)。")
     if not numbers_known:
         notes.append("馬番が未確定のため、丸の中の番号は出馬表の掲載順です(馬番ではありません)。")
     if not any(by_key[k][1].get("post_position") for k in keys):
@@ -150,7 +174,7 @@ def build_prediction_replay_data(result: dict, prediction) -> dict:
                  "going": race.get("track_condition"), "weather": race.get("weather"), "conditions": race.get("conditions"),
                  "head_count": len(keys)},
         "corner_labels": ["3コーナー(予想)", "4コーナー(予想)"],
-        "corner_note": "予想隊列 · 間隔は目安",
+        "corner_note": "予想隊列 · 間隔は予想位置の差から作った相対位置(目安)",
         "finish_label": "ゴール(予想)",
         "finish_note": "勝率の高い順 · 間隔は目安",
         "corner_spacing": CORNER_SPACING,

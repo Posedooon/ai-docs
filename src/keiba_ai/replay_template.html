@@ -51,7 +51,15 @@ h1 { margin: 0; font-size: clamp(26px, 5vw, 40px); line-height: 1.15; font-weigh
   overflow: hidden; }
 .ruler { position: relative; height: 18px; font-family: var(--font-display); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ruler span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-.axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.axis { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.scale { display: flex; align-items: center; gap: 6px; }
+.scale-bar { display: inline-block; height: 6px; border: 1px solid var(--muted); border-top: 0; }
+.track { background: linear-gradient(90deg, rgba(231,225,207,0.03), rgba(231,225,207,0.07)); }
+.mark-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed rgba(231, 225, 207, 0.35); }
+.mark-line.goal { border-left: 3px solid var(--rail); box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.ruler .goal-label { color: var(--rail); font-weight: 700; }
+.disc.far { opacity: .5; }
+.row .nopos { color: #e0b46b; }
 
 .disc { position: absolute; top: 0; left: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
   font-family: var(--font-display); font-weight: 700; font-size: 16px; line-height: 1; cursor: pointer; user-select: none;
@@ -98,6 +106,7 @@ ol.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .up { color: #7fd38a; } .down { color: #f08a7e; } .flat { color: var(--muted); }
 
 .scn { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; display: grid; gap: 10px; }
+.scn[hidden] { display: none; }
 .scn-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .scn-label { font-weight: 700; font-size: 14px; min-width: 3.5em; }
 .seg { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -137,7 +146,7 @@ ol.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
       </div>
       <div class="ruler" id="ruler" aria-hidden="true"></div>
       <div class="track" id="track"></div>
-      <div class="axis"><span>← 後方</span><span>先頭 →</span></div>
+      <div class="axis"><span class="scale"><span class="scale-bar" id="scale-bar"></span>5馬身(目安)</span><span>進行方向 → ゴール</span></div>
       <div class="timeline">
         <div class="marks" id="marks" role="list"></div>
         <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="再生位置">
@@ -172,6 +181,7 @@ const NOTES = DATA.notes || [
   "<strong>データについて</strong>: コーナーの順位は公式の通過順位、ゴールの差は着差(ハナ0.1・アタマ0.2・クビ0.3馬身として換算)から描いています。",
   "コーナー地点の馬同士の間隔は、順位から作った目安です(通過順位には馬身差の記録がありません)。地点と地点の間の動きは補間で、実際の走行位置ではありません。",
   "上下の位置は重なりを避けるためのもので、内・外の進路を表していません。",
+  "コース図のコーナー・ゴールの位置は模式的なもので、実際の距離の比率ではありません。左から右へ進む向きは、右回り・左回りとは関係ありません。実際の馬身差(着差)はゴール地点のみです。",
 ];
 document.getElementById("notes").innerHTML = NOTES.map(n => `<div>${n}</div>`).join("");
 if (DATA.eyebrow) document.getElementById("eyebrow").textContent = DATA.eyebrow;
@@ -189,7 +199,9 @@ const maxFinishGap = Math.max(...horses.map(h => h.finish_gap ?? 0));
 // 地点: 各コーナー(通過順位)とゴール(着差)
 const checkpoints = DATA.corner_labels.map((label, ci) => {
   const ranks = new Map(horses.map(h => [h.num, h.corners[ci] ?? null]));
-  const gaps = new Map(horses.map(h => [h.num, ranks.get(h.num) != null ? (ranks.get(h.num) - 1) * DATA.corner_spacing : null]));
+  // 予想モードは予想位置の差から作った相対位置(corner_gaps)、結果モードは順位×目安の間隔
+  const gaps = new Map(horses.map(h => [h.num, h.corner_gaps ? h.corner_gaps[ci]
+    : ranks.get(h.num) != null ? (ranks.get(h.num) - 1) * DATA.corner_spacing : null]));
   return { label, note: DATA.corner_note || "通過順位(実データ) · 間隔は目安", ranks, gaps };
 });
 const finishRanks = new Map(horses.map(h => [h.num, h.finish]));
@@ -205,6 +217,15 @@ checkpoints.forEach((cp, i) => horses.forEach(h => {
 
 const track = document.getElementById("track");
 const ruler = document.getElementById("ruler");
+const scaleBar = document.getElementById("scale-bar");
+// 目印の縦線(コーナーは点線、ゴールは実線)
+const markLines = checkpoints.map((_c, k) => {
+  const line = document.createElement("div");
+  line.className = k === checkpoints.length - 1 ? "mark-line goal" : "mark-line";
+  line.setAttribute("aria-hidden", "true");
+  track.appendChild(line);
+  return line;
+});
 const discs = new Map();
 horses.forEach(h => {
   const b = document.createElement("button");
@@ -218,13 +239,19 @@ horses.forEach(h => {
   discs.set(h.num, b);
 });
 
-let width = 0, layouts = [];
+// コースの模式図: 各地点の先頭の位置(幅に対する割合)。実際の距離の比率ではない(phase9)
+const nCorners = checkpoints.length - 1;
+const MARK_FRAC = [...(nCorners === 1 ? [0.6] : Array.from({ length: nCorners }, (_, i) => 0.25 + 0.45 * i / Math.max(1, nCorners - 1))), 0.92];
+const cornerSpread = Math.max(4, (horses.length - 1) * DATA.corner_spacing);
+
+let width = 0, layouts = [], scale = 10, markX = [];
 function computeLayouts() {
   width = track.clientWidth;
-  const usable = Math.max(120, width - 2 * PAD - DISC);
+  markX = MARK_FRAC.map(f => f * width - DISC / 2);
+  // 縮尺は全地点で一定: コーナーでの馬群の幅が、最初の目印より左の空きに収まるように(上下限あり)
+  scale = Math.min(40, Math.max(3, (markX[0] - PAD) / cornerSpread));   // px / 馬身
   layouts = checkpoints.map(cp => {
     const maxGap = Math.max(6, ...horses.map(h => cp.gaps.get(h.num)));
-    const scale = usable / maxGap;              // px / 馬身
     const sep = (DISC + 4) / scale;             // 重なりを避ける最小間隔(馬身)
     const order = [...horses].sort((a, b) => cp.gaps.get(a.num) - cp.gaps.get(b.num) || a.num - b.num);
     const laneLast = [];
@@ -250,8 +277,8 @@ function render() {
   const f = checkpoints.length > 1 ? ease(Math.min(1, pos - i)) : 0;
   const A = checkpoints[i], B = checkpoints[Math.min(i + 1, checkpoints.length - 1)];
   const LA = layouts[i], LB = layouts[Math.min(i + 1, layouts.length - 1)];
-  const scale = LA.scale + (LB.scale - LA.scale) * f;
-  const right = width - PAD - DISC;
+  // 先頭の位置は目印の間を補間 → 馬群全体がゴールへ向かって進む
+  const leaderX = markX[i] + (markX[Math.min(i + 1, markX.length - 1)] - markX[i]) * f;
   let minGap = Infinity;
   const cur = new Map();
   horses.forEach(h => {
@@ -259,20 +286,19 @@ function render() {
     const lane = LA.lanes.get(h.num) + (LB.lanes.get(h.num) - LA.lanes.get(h.num)) * f;
     cur.set(h.num, g);
     minGap = Math.min(minGap, g);
-    discs.get(h.num).style.transform = `translate(${right - g * scale}px, ${5 + lane * LANE_H}px)`;
+    const x = leaderX - g * scale;
+    const far = x < PAD - DISC / 2;           // 画面に収まらない大差の馬は左端に寄せて半透明
+    const d = discs.get(h.num);
+    d.classList.toggle("far", far);
+    d.style.transform = `translate(${far ? PAD - DISC / 2 : x}px, ${5 + lane * LANE_H}px)`;
   });
   horses.forEach(h => discs.get(h.num).classList.toggle("lead", cur.get(h.num) - minGap < 0.05));
 
-  // 目盛り(先頭からの馬身)
-  const span = (LA.maxGap + (LB.maxGap - LA.maxGap) * f);
-  const step = span > 14 ? 5 : 2;
-  track.style.setProperty("--tick", `${step * scale}px`);
-  track.style.backgroundPosition = `${(right + DISC / 2) % (step * scale)}px 0`;
-  let html = "";
-  for (let d = 0; d <= span + 0.01; d += step) {
-    html += `<span style="left:${right + DISC / 2 - d * scale}px">${d === 0 ? "先頭" : d + "馬身"}</span>`;
-  }
-  ruler.innerHTML = html;
+  // コースの目印(模式図)とスケールバー
+  ruler.innerHTML = checkpoints.map((c, k) =>
+    `<span class="${k === checkpoints.length - 1 ? "goal-label" : ""}" style="left:${markX[k] + DISC / 2}px">${k === checkpoints.length - 1 ? "ゴール" : c.label.replace("(予想)", "")}</span>`).join("");
+  markLines.forEach((line, k) => { line.style.left = `${markX[k] + DISC / 2}px`; });
+  scaleBar.style.width = `${5 * scale}px`;
 
   const near = Math.round(pos);
   const cp = checkpoints[near];
@@ -318,7 +344,7 @@ function renderOrder(k) {
     } else right = `<span class="delta flat"></span>`;
     return `<li class="row${selected === h.num ? " selected" : ""}" data-num="${h.num}">
       <span class="rank">${r ?? "—"}</span>${discHTML(h)}
-      <span class="who"><b>${h.name}</b><span>${h.jockey ?? ""}${h.style ? " · " + h.style : ""}${h.pop ? " · " + h.pop + "番人気" : ""}${isGoal ? runsText(h) : ""}</span></span>${right}</li>`;
+      <span class="who"><b>${h.name}</b><span>${h.jockey ?? ""}${h.style ? " · " + h.style : ""}${h.pop ? " · " + h.pop + "番人気" : ""}${isGoal ? runsText(h) : ""}${!isGoal && h.no_position ? ' · <span class="nopos">位置データなし</span>' : ""}</span></span>${right}</li>`;
   }).join("");
   document.querySelectorAll(".row").forEach(row => row.addEventListener("click", () => select(Number(row.dataset.num))));
 }
