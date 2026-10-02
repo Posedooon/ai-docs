@@ -122,6 +122,9 @@ svg.course { width: 100%; height: auto; display: block; background: #0b1411; bor
 .course .start { stroke: var(--accent); }
 .course text.num { font-family: var(--font-display); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .course-reason { color: var(--muted); font-size: 12.5px; }
+.course [hidden] { display: none; }
+.course .pack { stroke: rgba(240, 178, 60, 0.55); }
+.course g[data-num] { cursor: pointer; }
 .scn-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .scn-label { font-weight: 700; font-size: 14px; min-width: 3.5em; }
 .seg { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -303,7 +306,9 @@ function computeLayouts() {
     });
     return { scale, lanes, nLanes: laneLast.length, maxGap };
   });
-  const nLanes = Math.max(...layouts.map(l => l.nLanes));
+  // 高さはスタート(全馬横一線)を除いて決める。スタート付近だけ段の間隔を縮める
+  const nLanes = Math.max(1, ...layouts.filter((_l, k) => !checkpoints[k].isStart).map(l => l.nLanes));
+  layouts.forEach(l => { l.laneH = Math.min(LANE_H, nLanes * LANE_H / Math.max(1, l.nLanes)); });
   track.style.height = `${nLanes * LANE_H + 10}px`;
   if (typeof computeCourseLanes === "function" && geo) computeCourseLanes();
 }
@@ -348,7 +353,7 @@ function render() {
   const cur = new Map();
   horses.forEach(h => {
     const g = A.gaps.get(h.num) + (B.gaps.get(h.num) - A.gaps.get(h.num)) * f;
-    const lane = LA.lanes.get(h.num) + (LB.lanes.get(h.num) - LA.lanes.get(h.num)) * f;
+    const laneY = LA.lanes.get(h.num) * LA.laneH + (LB.lanes.get(h.num) * LB.laneH - LA.lanes.get(h.num) * LA.laneH) * f;
     cur.set(h.num, g);
     minGap = Math.min(minGap, g);
     const x = leaderX - g * scale;
@@ -356,7 +361,7 @@ function render() {
     const d = discs.get(h.num);
     d.classList.toggle("far", far);
     const bob = playing && !reduceMotion ? Math.sin(bobT + h.num * 1.7) : 0;
-    d.style.transform = `translate(${far ? PAD - DISC / 2 : x}px, ${5 + lane * LANE_H + bob}px)`;
+    d.style.transform = `translate(${far ? PAD - DISC / 2 : x}px, ${5 + laneY + bob}px)`;
   });
   horses.forEach(h => discs.get(h.num).classList.toggle("lead", cur.get(h.num) - minGap < 0.05));
   if (COURSE && view !== "line") renderCourse(i, f);
@@ -421,6 +426,7 @@ function select(num) {
   selected = selected === num ? null : num;
   discs.forEach((d, n) => d.classList.toggle("selected", n === selected));
   document.querySelectorAll(".row").forEach(r => r.classList.toggle("selected", Number(r.dataset.num) === selected));
+  if (typeof COURSE !== "undefined" && COURSE && view === "course") render();  // 全体表示では選択中の馬の丸を出す
 }
 
 // タイムライン
@@ -461,8 +467,9 @@ window.addEventListener("resize", () => { computeLayouts(); render(); });
 let view = COURSE ? "course" : "line";
 const svgNS = "http://www.w3.org/2000/svg";
 const courseSvg = document.getElementById("course-svg");
-const TRACK_W = 28;            // 走路の幅(描画上の目安、m)
-const FOLLOW_W = 140;          // 追尾表示の横幅(m)
+let TRACK_W = 28;              // 走路の幅(描画上の目安、m)。必要な段数に合わせて広げる(内外の意味はない)
+const FOLLOW_W = 110;          // 追尾表示の横幅(m)
+const DOT_PX_OVERVIEW = 12;    // 全体表示での先頭・選択中の馬の丸の半径(px)
 const R_FOLLOW = 2.2;          // 追尾表示の丸の半径(m)
 const LANE_SEP = 2 * R_FOLLOW + 0.4;
 const courseDots = new Map();
@@ -484,6 +491,10 @@ function setupCourse() {
     else { const a = (d - 2 * S - turn) / r; x = -S / 2 - r * Math.sin(a); y = -r * Math.cos(a); nx = -Math.sin(a); ny = -Math.cos(a); }
     return { x: x * sx, y, nx: nx * sx, ny };
   };
+  // 段の数を先に求め、重ならずに並ぶ幅まで走路を描画上広げる(phase10 見やすさ改善)
+  computeCourseLanes();
+  // スタート(全馬横一線)は除いて決める。スタート付近だけは段の間隔を縮めて走路に収める
+  TRACK_W = Math.max(28, 3 + Math.max(1, ...courseLanes.filter((_l, k) => !checkpoints[k].isStart).map(l => l.n)) * LANE_SEP);
   const pad = TRACK_W + 70;
   geo.box = COURSE.kind === "loop"
     ? [-(S / 2 + r) - pad, -r - pad, S + 2 * r + 2 * pad, 2 * r + 2 * pad]
@@ -508,9 +519,11 @@ function setupCourse() {
   // 文字は画面上で一定の大きさ(px)にする(拡大しても大きくならない)。size は px、off は px 相当
   const label = (rem, text, cls, off = -16, size = 15) => { const t = el("text", { class: cls, "text-anchor": "middle", "dominant-baseline": "central" }); t.textContent = text; courseLabels.push({ t, rem, off, size }); return t; };
   across(0, "goal", 3); label(0, "ゴール", "lbl lbl-goal", 16, 16);
-  Object.entries(COURSE.corner_rems || {}).forEach(([c, rem]) => label(rem, `${c}コーナー`, "lbl", -22, 13));
+  Object.entries(COURSE.corner_rems || {}).forEach(([c, rem]) => label(rem, `${c}コーナー`, "lbl", -42, 13));
   [1000, 600, 200].filter(m => m < COURSE.distance).forEach(m => { across(m, "tick", 1); label(m, `残り${m}m`, "lbl", 12, 11); });
   if (COURSE.show_start) { across(COURSE.distance, "start", 2.5); label(COURSE.distance, "スタート", "lbl", 16, 13); }
+  // 全体表示: 馬群のいる範囲(先頭〜最後方)を走路上の帯で示す
+  geo.pack = el("path", { class: "pack", fill: "none", "stroke-linecap": "round" });
   const gDots = el("g", {});
   horses.forEach(h => {
     const g = el("g", { "data-num": h.num }, gDots);
@@ -520,7 +533,6 @@ function setupCourse() {
     g.addEventListener("click", () => select(h.num));
     courseDots.set(h.num, g);
   });
-  computeCourseLanes();
 }
 // 地点ごとの上下(コースの幅方向)の段: 重なり回避のためだけ。スタートは差0なので馬番順=ゲート順になる
 function computeCourseLanes() {
@@ -544,29 +556,45 @@ function renderCourse(i, f) {
   const A = checkpoints[i], B = checkpoints[Math.min(i + 1, checkpoints.length - 1)];
   const LA = courseLanes[i], LB = courseLanes[Math.min(i + 1, courseLanes.length - 1)];
   const follow = view === "follow";
-  const maxLanes = Math.max(LA.n, LB.n, 1);
-  const laneW = Math.min(LANE_SEP, (TRACK_W - 2) / maxLanes);
-  let spread = 0;
+  const laneW = Math.min(LANE_SEP, (TRACK_W - 3) / Math.max(LA.n, LB.n, 1));
+  let spread = 0, minG = Infinity;
   const pts = horses.map(h => {
     const g = A.gaps.get(h.num) + (B.gaps.get(h.num) - A.gaps.get(h.num)) * f;
-    spread = Math.max(spread, g);
+    spread = Math.max(spread, g); minG = Math.min(minG, g);
     const lane = LA.lanes.get(h.num) + (LB.lanes.get(h.num) - LA.lanes.get(h.num)) * f;
     const p = geo.at(remLead + g * COURSE.length_m), off = 1.5 + R_FOLLOW + lane * laneW;
-    return [h, p.x + p.nx * off, p.y + p.ny * off];
+    return [h, p.x + p.nx * off, p.y + p.ny * off, g];
   });
-  let vb = geo.box, scaleDot = 1;
+  let vb = geo.box;
   if (follow) {
     const c = geo.at(remLead + spread * COURSE.length_m / 2);
-    const H = FOLLOW_W * 0.55;
+    const H = FOLLOW_W * 0.6;
     vb = [c.x + c.nx * TRACK_W / 2 - FOLLOW_W / 2, c.y + c.ny * TRACK_W / 2 - H / 2, FOLLOW_W, H];
-  } else {
-    scaleDot = Math.max(1, (geo.box[2] / Math.max(courseSvg.clientWidth, 300)) * 7 / R_FOLLOW);  // 全体表示では丸を見える大きさに(縮尺どおりではない)
   }
   courseSvg.setAttribute("viewBox", vb.join(" "));
   const unit = vb[2] / Math.max(courseSvg.clientWidth, 300);   // 1px あたりの m
   courseLabels.forEach(({ t, rem, off, size }) => { const p = geo.at(rem); const o = off > 0 ? TRACK_W + off * unit : off * unit;  // 正: 走路の外側、負: 内側(内馬場)
     t.setAttribute("x", p.x + p.nx * o); t.setAttribute("y", p.y + p.ny * o); t.setAttribute("font-size", size * unit); });
-  pts.forEach(([h, x, y]) => courseDots.get(h.num).setAttribute("transform", `translate(${x} ${y}) scale(${scaleDot})`));
+  // 全体表示: 馬群の範囲を帯で示し、丸は先頭と選択中の馬だけを大きく描く(全頭を描くと重なって読めないため)
+  if (!follow) {
+    const steps = 24, d = [];
+    for (let s = 0; s <= steps; s++) {
+      const p = geo.at(remLead + (minG + (spread - minG) * s / steps) * COURSE.length_m);
+      d.push(`${s ? "L" : "M"} ${p.x + p.nx * TRACK_W / 2} ${p.y + p.ny * TRACK_W / 2}`);
+    }
+    geo.pack.setAttribute("d", d.join(" "));
+    geo.pack.setAttribute("stroke-width", Math.max(TRACK_W * 0.9, 14 * unit));
+  }
+  geo.pack.toggleAttribute("hidden", follow);
+  const scaleDot = follow ? 1 : DOT_PX_OVERVIEW * unit / R_FOLLOW;
+  pts.forEach(([h, x, y, g]) => {
+    const dot = courseDots.get(h.num);
+    const visible = follow || g - minG < 0.05 || h.num === selected;
+    dot.toggleAttribute("hidden", !visible);
+    if (!visible) return;
+    const p = follow ? [x, y] : (() => { const q = geo.at(remLead + g * COURSE.length_m); return [q.x + q.nx * TRACK_W / 2, q.y + q.ny * TRACK_W / 2]; })();
+    dot.setAttribute("transform", `translate(${p[0]} ${p[1]}) scale(${scaleDot})`);
+  });
   // 先頭が手前に来るよう、後ろの馬から順に描く
   const parent = courseDots.get(horses[0].num).parentNode;
   [...pts].sort((a, b) => (B.gaps.get(b[0].num) ?? 0) - (B.gaps.get(a[0].num) ?? 0)).forEach(([h]) => parent.appendChild(courseDots.get(h.num)));
@@ -574,9 +602,9 @@ function renderCourse(i, f) {
 }
 function setView(v) {
   view = v;
-  const line = v === "line";
-  ["track", "ruler"].forEach(id => { document.getElementById(id).hidden = !line; });
-  document.querySelector(".axis").hidden = !line;
+  const line = v === "line", strip = v !== "follow";  // コース全体では、下に読みやすい隊列の帯(直線表示)を同期して出す
+  ["track", "ruler"].forEach(id => { document.getElementById(id).hidden = !strip; });
+  document.querySelector(".axis").hidden = !strip;
   courseSvg.toggleAttribute("hidden", line);
   document.getElementById("remain").hidden = line;
   [["v-course", "course"], ["v-follow", "follow"], ["v-line", "line"]].forEach(([id, k]) => document.getElementById(id).setAttribute("aria-pressed", String(k === v)));
@@ -585,12 +613,11 @@ function setView(v) {
 if (COURSE) {
   document.getElementById("views").hidden = false;
   setupCourse();
-  ["track", "ruler"].forEach(id => { document.getElementById(id).hidden = true; });
-  document.querySelector(".axis").hidden = true;
   courseSvg.removeAttribute("hidden");
   [["v-course", "course"], ["v-follow", "follow"], ["v-line", "line"]].forEach(([id, k]) => document.getElementById(id).addEventListener("click", () => setView(k)));
   const notes = ["<strong>コース全体の図について</strong>: JRA 公式の一周距離・直線距離から作った近似図で、実際のコースの形とは異なります(向こう正面も直線と同じ長さと仮定、コーナーの位置は目安)。引き込み線・芝スタートのダート戦などは表していません。",
-    "前後の差は 1馬身=2.4m(目安)で道のりに置いています。上下(コースの幅方向)の位置は重なりを避けるためだけで、内外の進路ではありません(スタートのみゲート順)。全体表示の丸の大きさは縮尺どおりではありません。",
+    "前後の差は 1馬身=2.4m(目安)で道のりに置いています。上下(コースの幅方向)の位置は重なりを避けるためだけで、内外の進路ではありません(スタートのみゲート順)。重ならないように走路の幅は描画上広げています。",
+    "「コース全体」では、オレンジの帯が馬群のいる範囲(先頭〜最後方)、丸は先頭の馬と、一覧で選んだ馬です(丸の大きさは縮尺どおりではありません)。全頭の並びは下の隊列の帯、または「追尾」で見られます。",
     `${COURSE.track}・${COURSE.variant === "dirt" ? "ダート" : COURSE.variant === "outer" ? "芝外回り" : COURSE.variant === "inner" ? "芝内回り" : COURSE.variant === "straight" ? "芝直線" : "芝"}${COURSE.letter ? "(" + COURSE.letter + "コース)" : ""}・${COURSE.distance}m`]
     .concat(COURSE.notes || []);
   document.getElementById("notes").insertAdjacentHTML("afterbegin", notes.map(n => `<div>${n}</div>`).join(""));
