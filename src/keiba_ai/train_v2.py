@@ -198,8 +198,9 @@ def calibration_ratio(stats: dict) -> dict:
     return {"n": n, "ratio": hit / pred, "ci95": ((hit - 1.96 * se) / pred, (hit + 1.96 * se) / pred)}
 
 
-def train_and_evaluate(conn: sqlite3.Connection, score_a1, train_fraction: float = 0.7):
-    rows = build_dataset(conn, score_a1)
+def train_and_evaluate(conn: sqlite3.Connection, score_a1, train_fraction: float = 0.7,
+                       stage_weights: tuple[float, float, float] = (1.0, 0.0, 0.0), rows=None):
+    rows = rows if rows is not None else build_dataset(conn, score_a1)
     train, test = _split_dates(rows, train_fraction)
     blocks = _blocks(train, N_BLOCKS)
     logger.info("model_v2: 全%dR / 訓練%dR / 検証%dR / ブロック%s", len(rows), len(train), len(test), [len(b) for b in blocks])
@@ -210,7 +211,7 @@ def train_and_evaluate(conn: sqlite3.Connection, score_a1, train_fraction: float
     inner_train = [r for b in blocks[:-1] for r in b]
     l2_scores = {}
     for l2 in L2_CANDIDATES:
-        m = fit_conditional_logit(inner_train, l2)
+        m = fit_conditional_logit(inner_train, l2, FEATURE_NAMES, stage_weights)
         l2_scores[l2] = race_logloss([m.win_probabilities(r.X) for r in blocks[-1]], blocks[-1])
     best_l2 = min(l2_scores, key=l2_scores.get)
     logger.info("L2選択: %s → %s", l2_scores, best_l2)
@@ -219,7 +220,7 @@ def train_and_evaluate(conn: sqlite3.Connection, score_a1, train_fraction: float
     oof_by_block = {"v2": {}, "a1": {}}
     for k in range(1, N_BLOCKS):
         past = [r for b in blocks[:k] for r in b]
-        models = {"v2": _V2(fit_conditional_logit(past, best_l2)), "a1": _fit_a1(past)}
+        models = {"v2": _V2(fit_conditional_logit(past, best_l2, FEATURE_NAMES, stage_weights)), "a1": _fit_a1(past)}
         for name, model in models.items():
             preds = [(r, model.raw(r)) for r in blocks[k]]
             oof[name].extend(preds)
@@ -240,9 +241,10 @@ def train_and_evaluate(conn: sqlite3.Connection, score_a1, train_fraction: float
         for name in oof
     }
 
-    final = {"v2": _V2(fit_conditional_logit(train, best_l2)), "a1": _fit_a1(train)}
+    final = {"v2": _V2(fit_conditional_logit(train, best_l2, FEATURE_NAMES, stage_weights)), "a1": _fit_a1(train)}
     rules["a1"].beta = final["a1"].beta
     metrics: dict = {"l2_selection": {str(k): v for k, v in l2_scores.items()}, "best_l2": best_l2,
+                     "stage_weights": stage_weights, "feature_count": len(FEATURE_NAMES),
                      "calibration": calib, "tau_by_block(参考)": tau_by_block,
                      "market_logloss_test": _market_logloss(test),
                      "uniform_logloss_test": sum(math.log(len(r.keys)) for r in test) / len(test)}

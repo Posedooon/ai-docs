@@ -453,27 +453,73 @@ def _stack(races: list[RaceRow]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return X, starts, winners
 
 
-def fit_conditional_logit(races: list[RaceRow], l2: float, feature_names=FEATURE_NAMES) -> ConditionalLogit:
-    """損失 = 1レースあたり平均の負の対数尤度 + l2·||w||²(R9)。標準化は訓練データで行う。"""
+def _top3_positions(races: list[RaceRow], starts: np.ndarray) -> np.ndarray:
+    """各レースの1〜3着の全体インデックス(N×3、存在しない着は -1)。
+
+    同着は着順→馬番の順で並べる。競走中止(DNF_POSITION)は上位3着に含めない(phase6 7章-5)。
+    """
+    out = np.full((len(races), 3), -1, dtype=int)
+    for i, (s, r) in enumerate(zip(starts, races)):
+        order = sorted((k for k in r.keys if r.finish[k] < DNF_POSITION), key=lambda k: (r.finish[k], r.horse_numbers.get(k, 0)))
+        for j, k in enumerate(order[:3]):
+            out[i, j] = s + r.keys.index(k)
+    return out
+
+
+def fit_conditional_logit(
+    races: list[RaceRow], l2: float, feature_names=FEATURE_NAMES, stage_weights: tuple[float, float, float] = (1.0, 0.0, 0.0)
+) -> ConditionalLogit:
+    """上位3着の Plackett-Luce 尤度(着ごとの重み付き)を最大化する(phase6 ★2)。
+
+    損失 = Σ_j w_j·[log Σ_{残り} exp(s) − s_{h_j}] / Σ(有効な w_j) + l2·||w||²。
+    重みの合計で割ることで、L2 の実効強度が重みの選び方に依存しないようにする(7章-5)。
+    stage_weights=(1,0,0) は従来の「勝ち馬のみ」の条件付きロジットと一致する。
+    標準化は訓練データで行う。
+    """
     from scipy.optimize import minimize
 
-    X, starts, winners = _stack(races)
+    X, starts, _winners = _stack(races)
     mean = X.mean(axis=0)
     std = X.std(axis=0)
     std[std < 1e-9] = 1.0
     Z = (X - mean) / std
-    n_races = len(races)
+    sizes = np.diff(np.append(starts, len(Z)))
+    race_of = np.repeat(np.arange(len(races)), sizes)
+    top = _top3_positions(races, starts)
+    stages = [(j, w) for j, w in enumerate(stage_weights) if w > 0]
+    normalizer = sum(w * int((top[:, j] >= 0).sum()) for j, w in stages)
 
     def loss_grad(w):
         s = Z @ w
         mx = np.maximum.reduceat(s, starts)
-        rep = np.repeat(mx, np.diff(np.append(starts, len(s))))
-        e = np.exp(s - rep)
-        denom = np.add.reduceat(e, starts)
-        log_z = np.log(denom) + mx
-        loss = (log_z.sum() - s[winners].sum()) / n_races + l2 * w @ w
-        p = e / np.repeat(denom, np.diff(np.append(starts, len(s))))
-        grad = (Z.T @ p - Z[winners].sum(axis=0)) / n_races + 2 * l2 * w
+        e = np.exp(s - mx[race_of])
+        denom_full = np.add.reduceat(e, starts)
+        loss = 0.0
+        coef = np.zeros(len(s))
+        target_sum = np.zeros(Z.shape[1])
+        removed = np.zeros(len(races))  # その段階までに除いた馬の exp の合計
+        for j in range(3):
+            if j > 0:
+                prev = top[:, j - 1]
+                ok = prev >= 0
+                removed[ok] += e[prev[ok]]
+            wj = stage_weights[j]
+            if wj <= 0:
+                continue
+            idx = top[:, j]
+            valid = idx >= 0
+            denom = np.clip(denom_full - removed, 1e-300, None)
+            loss += wj * (np.log(denom[valid]) + mx[valid] - s[idx[valid]]).sum()
+            # 残っている馬の確率(除外済みの馬は 0)
+            p = e / denom[race_of] * valid[race_of]
+            for jj in range(j):
+                gone = top[:, jj]
+                okg = (gone >= 0) & valid
+                p[gone[okg]] = 0.0
+            coef += wj * p
+            target_sum += wj * Z[idx[valid]].sum(axis=0)
+        loss = loss / normalizer + l2 * w @ w
+        grad = (Z.T @ coef - target_sum) / normalizer + 2 * l2 * w
         return loss, grad
 
     result = minimize(loss_grad, np.zeros(Z.shape[1]), jac=True, method="L-BFGS-B")

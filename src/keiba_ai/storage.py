@@ -86,6 +86,28 @@ CREATE TABLE IF NOT EXISTS payouts (
     FOREIGN KEY (race_id) REFERENCES races (race_id)
 );
 
+-- 予想の記録(追記のみ・上書き禁止、reports/phase6_design.md 7章-7)
+CREATE TABLE IF NOT EXISTS predictions (
+    prediction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    race_id TEXT NOT NULL,
+    race_date TEXT,
+    predicted_at TEXT NOT NULL,
+    model_kind TEXT NOT NULL,
+    is_primary INTEGER NOT NULL,
+    model_hash TEXT,
+    rules_hash TEXT,
+    code_commit TEXT,
+    odds_status TEXT,
+    odds_fetched_at TEXT,
+    probability_source TEXT,
+    probs_json TEXT NOT NULL,
+    plan_json TEXT,
+    verdict TEXT,
+    grade TEXT,
+    confidence REAL,
+    pre_race_flag TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS bias_patterns (
     pattern_id TEXT PRIMARY KEY,
     condition TEXT,

@@ -295,12 +295,19 @@ def decide_skip(
 # --- 設定ファイル ---------------------------------------------------------------------
 
 
-def save_rules(rules: BettingRules, path: Path = DEFAULT_RULES_PATH) -> None:
+def rules_path(profile: str = "general") -> Path:
+    """モデルの種類ごとの基準ファイル(general は従来の betting_rules.json)。"""
+    return DEFAULT_RULES_PATH if profile == "general" else DEFAULT_RULES_PATH.with_name(f"betting_rules_{profile}.json")
+
+
+def save_rules(rules: BettingRules, path: Path | None = None) -> None:
+    path = path or rules_path(rules.weights)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(asdict(rules), ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def load_rules(path: Path = DEFAULT_RULES_PATH) -> BettingRules | None:
+def load_rules(path: Path | None = None, profile: str = "general") -> BettingRules | None:
+    path = path or rules_path(profile)
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if data.get("train_period"):

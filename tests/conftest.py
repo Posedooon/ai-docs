@@ -13,7 +13,9 @@ def _no_real_model_files(monkeypatch):
 
     monkeypatch.setattr(model_v2, "load_artifact", lambda *a, **k: None)
     real_load_rules = recommend.load_rules
-    monkeypatch.setattr(recommend, "load_rules", lambda path=None: real_load_rules(path) if path else None)
+    monkeypatch.setattr(
+        recommend, "load_rules", lambda path=None, profile="general": real_load_rules(path, profile) if path else None
+    )
     real_load_cal = calibration.load_calibration
     monkeypatch.setattr(
         calibration, "load_calibration", lambda key, path=None: real_load_cal(key, path) if path else None

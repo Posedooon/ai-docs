@@ -215,7 +215,7 @@ def predict_race(
         f"{model_v2.train_period[0]}〜{model_v2.train_period[1]})" if use_v2 else f"確率モデル: A1(重み {feature_weights})"
     )
     if rules is _DEFAULT:
-        rules = load_rules()
+        rules = load_rules(profile=profile)
     if rules is not None and rules.weights != profile:
         notices.append(
             f"見送り・信頼度の基準は「{rules.weights}」用のため、「{profile}」では使えません(確認できない)。"
@@ -367,6 +367,7 @@ def predict_race(
     prediction.odds_snapshots = snapshots
     prediction.notices = notices
     prediction.horse_names = name_by_key
+    prediction.shutuba_html = html  # 影の予想で再取得しないために保持
     if not win_probs:
         return result, prediction
 
@@ -655,6 +656,52 @@ def format_prediction(result: dict, prediction, weights: str) -> list[str]:
     return lines
 
 
+class _MemoFetcher:
+    """1回目に取得したページを再利用する(影の予想で外部アクセスを増やさないため)。"""
+
+    def __init__(self, inner, url: str, text: str) -> None:
+        self._inner, self._url, self._text = inner, url, text
+
+    def get(self, url: str):
+        if url == self._url:
+            return type("R", (), {"text": self._text})()
+        return self._inner.get(url)
+
+
+def record_with_shadow(args, conn, cache, fetcher, result, prediction) -> None:
+    """本予想と、もう一方のモデルによる影の予想を predictions に追記する(phase6 7章-7)。
+
+    影の予想は出馬表・オッズを再取得せず、本予想と同じ入力で計算する。
+    """
+    from dataclasses import replace
+
+    from keiba_ai.model_v2 import load_artifact
+    from keiba_ai.tracking import record_prediction
+
+    race = result["race"]
+    primary_kind = "v2" if any("確率モデル: v2" in n for n in prediction.notices) else f"a1:{args.weights}"
+    record_prediction(conn, race, prediction, primary_kind, True)
+    artifact = load_artifact()
+    snapshot = prediction.odds_snapshots[-1] if prediction.odds_snapshots else None
+    url = NETKEIBA_SHUTUBA_URL.format(race_id=args.race_id)
+    memo = _MemoFetcher(fetcher, url, getattr(prediction, "shutuba_html", ""))
+    try:
+        if primary_kind == "v2":
+            shadow_kind, model_v2 = f"a1:{args.weights}", None
+        elif artifact is not None and args.weights == "general":
+            shadow_kind, model_v2 = "v2", replace(artifact, adopted=True)
+        else:
+            return
+        _r, shadow = predict_race(
+            args.race_id, memo, cache, conn, feature_weights=args.weights, auto_fetch_odds=snapshot is not None,
+            odds_fetcher=(lambda _rid: snapshot), as_of=args.as_of, model_v2=model_v2,
+        )
+        if shadow.finish is not None:
+            record_prediction(conn, race, shadow, shadow_kind, False)
+    except Exception:  # noqa: BLE001 - 影の予想の失敗で本予想を妨げない
+        logger.warning("影の予想(%s)の記録に失敗しました", args.race_id, exc_info=True)
+
+
 def format_calibration(result) -> list[str]:
     lines = [
         f"校正対象: {result.model_key}",
@@ -724,6 +771,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         ),
     )
     predict_parser.add_argument(
+        "--no-record", action="store_true", help="予想を predictions テーブルに記録しない(既定は記録する)"
+    )
+    predict_parser.add_argument(
         "--as-of",
         default=None,
         metavar="YYYY-MM-DD",
@@ -733,6 +783,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         "build-payouts",
         help="キャッシュ済みresult.htmlから払戻(payouts)とレース条件(races.conditions)を構築する(ネットワーク不要)",
     )
+    eval_pred_parser = subparsers.add_parser(
+        "evaluate-predictions", help="記録済みの予想(predictions)を確定結果・払戻で答え合わせする"
+    )
+    eval_pred_parser.add_argument("--model", default=None, help="モデル種別(v2 / a1:general)。省略時は全種別")
+    eval_pred_parser.add_argument("--since", default=None, metavar="YYYY-MM-DD", help="この開催日以降のみ(確認期間の評価用)")
     subparsers.add_parser(
         "train-model",
         help="確率モデルv2(条件付きロジット)を学習・評価し、採用条件を満たせば config/model_v2.json と見送り基準を保存する(DBは読み取りのみ)",
@@ -845,11 +900,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         for line in format_prediction(result, prediction, args.weights):
             print(line)
+        if not args.no_record and prediction.finish is not None:
+            record_with_shadow(args, conn, cache, fetcher, result, prediction)
     elif args.command == "build-payouts":
         from keiba_ai.payouts import build_payouts_from_cache
 
         stats = build_payouts_from_cache(conn, NETKEIBA_RESULT_URL)
         print(f"payouts構築: {stats}")
+    elif args.command == "evaluate-predictions":
+        import json
+
+        from keiba_ai.tracking import evaluate_predictions
+
+        kinds = [args.model] if args.model else [r[0] for r in conn.execute("SELECT DISTINCT model_kind FROM predictions")]
+        for kind in kinds:
+            print(json.dumps(evaluate_predictions(conn, kind, args.since), ensure_ascii=False, indent=1))
     elif args.command == "train-model":
         import json
 
@@ -860,10 +925,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         artifact, rules_by_model, metrics = train_and_evaluate(conn, HorseRaceAdvisor().score)
         save_artifact(artifact)  # 不採用でも結果は保存(adopted=False のため predict では使われない)
-        if artifact.adopted:
-            save_rules(rules_by_model["v2"])
-        else:
-            print("v2は採用条件を満たさないため、betting_rules.json は更新しません。")
+        save_rules(rules_by_model["v2"])  # v2 用の基準は betting_rules_v2.json(A1 用の基準は上書きしない)
         print(f"採用: {artifact.adopted} {artifact.adoption_checks}")
         print(json.dumps({k: metrics[k]["logloss_test"] for k in ("a1", "v2")}, ensure_ascii=False))
     elif args.command == "backtest-bets":

@@ -1,0 +1,59 @@
+{
+ "train_period": [
+  "2024-03-30",
+  "2025-12-20"
+ ],
+ "selection_block4_top3_logloss": {
+  "(1.0, 0.0, 0.0)": 0.459583077380234,
+  "(1.0, 0.5, 0.25)": 0.45687205567208394,
+  "(1.0, 1.0, 1.0)": 0.45696627768480136
+ },
+ "selected_weights": [
+  1.0,
+  0.5,
+  0.25
+ ],
+ "oof_races": 2405,
+ "top3_brier": {
+  "base": 0.1486928559270958,
+  "selected": 0.14717919355700276
+ },
+ "top3_logloss": {
+  "base": 0.45919923768591636,
+  "selected": 0.4545852829906389
+ },
+ "win_logloss": {
+  "base": 2.148042375890562,
+  "selected": 2.147317452408994,
+  "change": -0.0007249234815680516
+ },
+ "top3_brier_gain_ci95": [
+  0.0012503899319605662,
+  0.0017884071823281783
+ ],
+ "per_block": {
+  "2": {
+   "races": 726,
+   "win_logloss_change": -0.004041878089351858,
+   "top3_brier_gain": 0.0019383418202430502
+  },
+  "3": {
+   "races": 852,
+   "win_logloss_change": -0.0009792631318381595,
+   "top3_brier_gain": 0.0018425299790877925
+  },
+  "4": {
+   "races": 827,
+   "win_logloss_change": 0.0024489657896324957,
+   "top3_brier_gain": 0.0008020390524721421
+  }
+ },
+ "checks": {
+  "①top3_brier_improves": true,
+  "②win_logloss_worsen_le_0.005": true
+ },
+ "adopted": true,
+ "note": "ブロック4は重みの選択と比較の両方に使用(開示)。",
+ "seconds": 4,
+ "db": "拡充前(backups/keiba_20261002_pre_phase6.db)"
+}

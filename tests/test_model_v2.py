@@ -366,3 +366,66 @@ def test_speed_figure_features_and_soft_clip():
     assert feats[0]["fig_missing"] == 0.0 and feats[0]["fig_last"] == pytest.approx(soft_clip(hist.runs["h1"][-1].fig))
     assert abs(feats[0]["fig_last"]) < 2.0
     assert feats[1]["fig_missing"] == 1.0 and feats[1]["fig_last"] == 0.0
+
+
+# --- ★2 着順全体(Plackett-Luce 上位3着)のテスト -------------------------------------
+
+
+def test_ranking_logit_gradient_matches_numeric_with_stage_weights():
+    """重み(1,0.5,0.25)の損失について、内部の解析勾配が数値微分と一致する(最適解で勾配≈0)。"""
+    from scipy.optimize import approx_fprime
+
+    import keiba_ai.model_v2 as mv
+
+    rows = _synthetic_rows(n_races=40, seed=7)
+    weights = (1.0, 0.5, 0.25)
+    m = fit_conditional_logit(rows, l2=0.05, stage_weights=weights)
+    X, starts, _ = mv._stack(rows)
+    Z = (X - np.array(m.mean)) / np.array(m.std)
+    top = mv._top3_positions(rows, starts)
+    sizes = np.diff(np.append(starts, len(Z)))
+
+    def loss(w):
+        s = Z @ w
+        total, norm = 0.0, 0.0
+        for i, (st, sz) in enumerate(zip(starts, sizes)):
+            remaining = list(range(st, st + sz))
+            for j, wj in enumerate(weights):
+                h = top[i, j]
+                if h < 0:
+                    break
+                seg = s[remaining]
+                total += wj * (np.log(np.exp(seg - seg.max()).sum()) + seg.max() - s[h])
+                norm += wj
+                remaining.remove(h)
+        return total / norm + 0.05 * w @ w
+
+    num = approx_fprime(np.array(m.coef), loss, 1e-6)
+    assert np.linalg.norm(num) < 1e-3  # 学習結果が最適解(数値微分でも勾配≈0)
+
+
+def test_ranking_logit_uses_more_information():
+    """2・3着の情報を使うと、少ないレース数でも真の向きをより安定して復元できる。"""
+    rows = _synthetic_rows(n_races=80, seed=11)
+    # 合成データの2・3着も真のモデルに従って並べ直す
+    rng = random.Random(11)
+    for r in rows:
+        s = 1.5 * r.X[:, 0] - 1.0 * r.X[:, 1]
+        remaining = list(range(len(r.keys)))
+        order = []
+        while remaining:
+            p = np.exp(s[remaining] - s[remaining].max())
+            p /= p.sum()
+            pick = remaining[min(int(np.searchsorted(np.cumsum(p), rng.random())), len(remaining) - 1)]
+            order.append(pick)
+            remaining.remove(pick)
+        r.finish.update({r.keys[j]: pos + 1 for pos, j in enumerate(order)})
+    win_only = fit_conditional_logit(rows, l2=0.001)
+    ranked = fit_conditional_logit(rows, l2=0.001, stage_weights=(1.0, 1.0, 1.0))
+    true = np.array([1.5, -1.0])
+
+    def err(m):
+        c = np.array(m.coef[:2]) / np.array(m.std[:2])
+        return np.linalg.norm(c - true)
+
+    assert err(ranked) < err(win_only)
