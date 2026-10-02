@@ -43,6 +43,7 @@ STOP_FILE = ROOT / "logs" / "backfill_nar.stop"
 JRA_CALENDAR_URL = "https://race.netkeiba.com/top/calendar.html?year={y}&month={m}"
 JST = timezone(timedelta(hours=9))
 PAUSE_START, PAUSE_END = (8, 30), (19, 0)
+NET_RETRIES, NET_WAIT = 12, 300
 
 log = logging.getLogger("backfill_nar")
 
@@ -112,7 +113,7 @@ class Runner:
         if check_pause:
             self.wait_if_paused()
         try:
-            text = self.fetcher.get(url).text
+            text = self._with_network_retry(lambda: self.fetcher.get(url)).text
         except BotBlockedError as exc:
             raise Stop(2, f"Bot 対策・403 を検知したため停止します: {url}") from exc
         except requests.HTTPError as exc:
@@ -145,11 +146,26 @@ class Runner:
         n_p = self.conn.execute("select count(*) from payouts where race_id=?", (race_id,)).fetchone()[0]
         return n_e > 0 and n_p > 0
 
+    def _with_network_retry(self, call):
+        """名前解決の失敗・接続断・タイムアウト(サイト側の拒否ではない一時的な通信の不調)は、失敗に数えず
+        5分ごとに最大12回(1時間)再試行する。続けば終了コード8(2026-10-02 実行時に DNS の一時的な失敗で発見)。"""
+        for attempt in range(NET_RETRIES + 1):
+            try:
+                return call()
+            except (requests.ConnectionError, requests.Timeout) as exc:
+                if attempt >= NET_RETRIES:
+                    raise Stop(8, f"通信の不調が1時間続いたため停止します(再実行で続きから再開): {exc}") from exc
+                log.warning("通信の不調(%s)。%d秒後に再試行します(%d/%d)", type(exc).__name__, NET_WAIT, attempt + 1, NET_RETRIES)
+                for _ in range(NET_WAIT // 10):
+                    if STOP_FILE.exists():
+                        raise Stop(0, "停止ファイルがあるため終了します(再実行で続きから再開)") from exc
+                    time.sleep(10)
+
     def get_bytes(self, url: str) -> bytes:
         """照合用(db.netkeiba は EUC-JP なのでバイト列で受け取る)。"""
         self.wait_if_paused()
         try:
-            return self.fetcher.get(url).content
+            return self._with_network_retry(lambda: self.fetcher.get(url)).content
         except BotBlockedError as exc:
             raise Stop(2, f"Bot 対策・403 を検知したため停止します: {url}") from exc
         except requests.HTTPError as exc:
@@ -303,8 +319,10 @@ def validate(runner: Runner) -> int:
 def main() -> int:
     mode = sys.argv[1] if len(sys.argv) > 1 else "run"
     (ROOT / "logs").mkdir(exist_ok=True)
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s",
-                        handlers=[logging.FileHandler(ROOT / "logs" / "backfill_nar.log", encoding="utf-8"), logging.StreamHandler()])
+    handlers: list[logging.Handler] = [logging.FileHandler(ROOT / "logs" / "backfill_nar.log", encoding="utf-8")]
+    if sys.stderr is not None:  # pythonw(ウィンドウなし)で起動したときはファイルだけに書く
+        handlers.append(logging.StreamHandler())
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s", handlers=handlers)
     conn = sqlite3.connect(DB_PATH)
     storage.init_db(conn)
     runner = Runner(conn)
