@@ -1,0 +1,102 @@
+{
+ "v2": {
+  "passed": {
+   "1_calibration": true,
+   "2_information": true,
+   "3_hana_share": true
+  },
+  "races": 3603,
+  "calib(予測÷実績)": {
+   "no_hana/back": 1.02,
+   "no_hana/front": 0.969,
+   "no_hana/lead": 1.049,
+   "no_hana/mid": 1.023,
+   "hana/front": 1.028,
+   "hana/back": 0.986,
+   "hana/mid": 1.037,
+   "hana/lead": 0.915
+  },
+  "judged": [
+   "hana/front",
+   "hana/mid",
+   "no_hana/back",
+   "no_hana/front",
+   "no_hana/lead",
+   "no_hana/mid"
+  ],
+  "logloss_gain": [
+   0.011475742856198892,
+   0.007075227665927301,
+   0.01579581630444821
+  ],
+  "hana": {
+   "all": 1.012,
+   "ダート1401〜1800": 1.057,
+   "ダート1801〜": 0.791,
+   "ダート〜1400": 0.903,
+   "芝1401〜1800": 1.105,
+   "芝1801〜": 1.103,
+   "芝〜1400": 0.931
+  },
+  "rho": 0.4800102238711612,
+  "rho_actual": 0.45632775776522083
+ },
+ "a1": {
+  "passed": {
+   "1_calibration": false,
+   "2_information": true,
+   "3_hana_share": true
+  },
+  "races": 3603,
+  "calib(予測÷実績)": {
+   "no_hana/back": 1.318,
+   "no_hana/front": 0.879,
+   "no_hana/lead": 0.842,
+   "no_hana/mid": 1.106,
+   "hana/front": 0.952,
+   "hana/back": 1.268,
+   "hana/mid": 1.115,
+   "hana/lead": 0.784
+  },
+  "judged": [
+   "hana/front",
+   "hana/mid",
+   "no_hana/back",
+   "no_hana/front",
+   "no_hana/lead",
+   "no_hana/mid"
+  ],
+  "logloss_gain": [
+   0.01125703971537331,
+   0.006665200435499326,
+   0.01591518365972572
+  ],
+  "hana": {
+   "all": 1.012,
+   "ダート1401〜1800": 1.057,
+   "ダート1801〜": 0.791,
+   "ダート〜1400": 0.903,
+   "芝1401〜1800": 1.105,
+   "芝1801〜": 1.103,
+   "芝〜1400": 0.931
+  },
+  "rho": 0.4800102238711612,
+  "rho_actual": 0.45632775776522083
+ },
+ "mode": "two_stage",
+ "lead_logit_w": [
+  -4.265416451135519,
+  1.6374883836183016
+ ],
+ "sigma": {
+  "hist": 0.8974358974358975,
+  "nohist": 1.2114269059168092,
+  "a": 0.3,
+  "target_rho": 0.44231454652158986,
+  "target_front_back": 0.842370972012312,
+  "fit_rho": 0.4399399914447438,
+  "fit_front_back": 0.8337728580122068,
+  "a_at_grid_edge": false,
+  "sigma_at_grid_edge": false
+ }
+}
