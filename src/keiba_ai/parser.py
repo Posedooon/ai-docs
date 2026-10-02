@@ -379,6 +379,63 @@ def _shutuba_cell_text(row: Tag, class_name: str) -> str | None:
     return cell.get_text(strip=True) or None
 
 
+_SHUTUBA_NUMBERED_CLASS = {"Waku": re.compile(r"^Waku([1-8])$"), "Umaban": re.compile(r"^Umaban([1-8])$")}
+
+
+def _shutuba_numbered_td(row: Tag, prefix: str) -> tuple[Tag, int] | None:
+    """クラス名が `^Waku[1-8]$` / `^Umaban[1-8]$` に完全一致する td と、その数字(前方一致はしない)。"""
+    pattern = _SHUTUBA_NUMBERED_CLASS[prefix]
+    for cell in row.find_all("td"):
+        for cls in cell.get("class") or []:
+            m = pattern.match(cls)
+            if m is not None:
+                return cell, int(m.group(1))
+    return None
+
+
+def _shutuba_frame_and_number(row: Tag) -> tuple[int | None, int | None]:
+    """枠番・馬番(phase8 設計 3.1)。
+
+    実サイト(2025年有馬記念の出馬表で確認): 枠番セルは class="Waku3 Txt_C"(文字=枠番)、
+    馬番セルは class="Umaban3 Txt_C"(クラスの数字=枠番、文字=馬番)。
+    合成フィクスチャ用の完全一致 "Waku"/"Umaban" を優先する。実サイト形式では、
+    枠番セルの文字・枠番セルのクラスの数字・馬番セルのクラスの数字がすべて一致した場合のみ枠番を採用する
+    (一致しなければ枠番だけ None。馬番は残す)。枠番を馬番から推定することはしない。
+    """
+    exact_waku, exact_umaban = row.find(class_="Waku"), row.find(class_="Umaban")
+    if exact_waku is not None or exact_umaban is not None:
+        return (_to_int(exact_waku.get_text(strip=True) or None) if exact_waku is not None else None,
+                _to_int(exact_umaban.get_text(strip=True) or None) if exact_umaban is not None else None)
+    waku, umaban = _shutuba_numbered_td(row, "Waku"), _shutuba_numbered_td(row, "Umaban")
+    number = _to_int(umaban[0].get_text(strip=True) or None) if umaban is not None else None
+    frame = None
+    if waku is not None:
+        text = _to_int(waku[0].get_text(strip=True) or None)
+        if text is not None and text == waku[1] and (umaban is None or umaban[1] == text):
+            frame = text
+        elif text is not None:
+            logger.warning("枠番の表示(%r)とクラス名が一致しないため、枠番を使いません", waku[0].get_text(strip=True))
+    return frame, number
+
+
+def _validate_shutuba_frames(entries: list[dict[str, object]], race_id: str) -> None:
+    """枠番の検証(推定はしない): 1〜8、馬番順で単調非減少。違反なら全頭の枠番を None に戻す。"""
+    numbered = sorted((e for e in entries if e.get("horse_number") is not None), key=lambda e: e["horse_number"])
+    frames = [e.get("post_position") for e in numbered]
+    known = [f for f in frames if f is not None]
+    if not known:
+        return
+    ok = all(1 <= f <= 8 for f in known) and all(a <= b for a, b in zip(known, known[1:]))
+    if ok and len(known) == len(entries):
+        return
+    if not ok:
+        logger.warning("race_id=%s: 枠番が馬番順に並んでいない・範囲外のため、枠番を使いません", race_id)
+    else:
+        logger.warning("race_id=%s: 枠番が一部の馬でしか取れていないため、枠番を使いません", race_id)
+    for e in entries:
+        e["post_position"] = None
+
+
 def _parse_shutuba_entry_row(row: Tag, race_id: str) -> dict[str, object]:
     horse_cell = row.find(class_="HorseInfo")
     jockey_cell = _find_jockey_cell(row)
@@ -399,12 +456,13 @@ def _parse_shutuba_entry_row(row: Tag, race_id: str) -> dict[str, object]:
     body_weight_cell = _find_body_weight_cell(row)
     body_weight_text = body_weight_cell.get_text(strip=True) if body_weight_cell else None
     body_weight, body_weight_diff = _split_body_weight(body_weight_text or None)
+    frame, number = _shutuba_frame_and_number(row)
 
     return {
         "race_id": race_id,
         "finish_position": None,
-        "post_position": _to_int(_shutuba_cell_text(row, "Waku")),
-        "horse_number": _to_int(_shutuba_cell_text(row, "Umaban")),
+        "post_position": frame,
+        "horse_number": number,
         "horse_name": horse_cell.get_text(strip=True) if horse_cell else None,
         "horse_id": _extract_id_from_anchor(horse_cell),
         "sex_age": sex_age,
@@ -461,6 +519,7 @@ def parse_shutuba(html: str, race_id: str) -> dict[str, object]:
     if table is not None:
         rows = _find_shutuba_data_rows(table)
         entries = [_parse_shutuba_entry_row(row, race_id) for row in rows]
+        _validate_shutuba_frames(entries, race_id)
 
     return {"race": race, "entries": entries}
 

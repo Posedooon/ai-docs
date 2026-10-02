@@ -61,6 +61,10 @@ class RacePrediction:
     notices: list[str] = field(default_factory=list)
     # レース展開予想(cli.build_pace_view。隊列・脚質・想定ペース)
     pace_view: dict | None = None
+    # 馬場の発表値・使用値(phase8): {"announced": str|None, "used": str|None, "manual": bool}
+    going_info: dict | None = None
+    # 馬場・ペースのシナリオ(cli.build_scenarios。表示専用、記録しない)
+    scenarios: dict | None = None
 
 
 def assign_marks(ranked_horses: list[str]) -> dict[str, str]:

@@ -144,6 +144,49 @@ _SHUTUBA_HTML = """
 """
 
 
+def _shutuba_with_rows(rows: list[tuple[str, str, str, str]]) -> str:
+    """実サイト形式(枠確定後): 枠番セル class="Waku{n}"、馬番セル class="Umaban{枠}"(文字=馬番)。"""
+    body = "".join(
+        f'<tr class="HorseList"><td class="{wc} Txt_C"><span>{wt}</span></td><td class="{uc} Txt_C">{ut}</td>'
+        f'<td class="HorseInfo"><a href="https://db.netkeiba.com/horse/20231{i:05d}">馬{i}</a></td></tr>'
+        for i, (wc, wt, uc, ut) in enumerate(rows)
+    )
+    return ('<html><body><div class="RaceData01">15:45発走 / 芝1800m (左 A)</div>'
+            '<table class="Shutuba_Table"><tr><th class="Waku">枠</th><th class="Umaban">馬番</th></tr>'
+            f"{body}</table></body></html>")
+
+
+def test_parse_shutuba_numbered_frame_classes():
+    """実サイトの数字付きクラス(Waku1 / Umaban1)から枠番・馬番が取れる(phase8 3.1)。"""
+    html = _shutuba_with_rows([("Waku1", "1", "Umaban1", "1"), ("Waku1", "1", "Umaban1", "2"),
+                               ("Waku2", "2", "Umaban2", "3")])
+    entries = parser.parse_shutuba(html, race_id="S002")["entries"]
+    assert [(e["post_position"], e["horse_number"]) for e in entries] == [(1, 1), (1, 2), (2, 3)]
+
+
+def test_parse_shutuba_frame_mismatch_keeps_number():
+    """枠番の表示とクラスが一致しない行は枠番を使わない(全頭の枠番を None)。馬番は残す。"""
+    html = _shutuba_with_rows([("Waku1", "1", "Umaban1", "1"), ("Waku2", "3", "Umaban2", "2")])
+    entries = parser.parse_shutuba(html, race_id="S003")["entries"]
+    assert [e["post_position"] for e in entries] == [None, None]
+    assert [e["horse_number"] for e in entries] == [1, 2]
+
+
+def test_parse_shutuba_frame_not_monotonic_is_dropped():
+    html = _shutuba_with_rows([("Waku2", "2", "Umaban2", "1"), ("Waku1", "1", "Umaban1", "2")])
+    entries = parser.parse_shutuba(html, race_id="S004")["entries"]
+    assert [e["post_position"] for e in entries] == [None, None]
+    assert [e["horse_number"] for e in entries] == [1, 2]
+
+
+def test_parse_shutuba_prefix_classes_not_matched():
+    """前方一致はしない(Waku10 や WakuX のようなクラスは枠番として扱わない)。"""
+    html = _shutuba_with_rows([("Waku10", "1", "UmabanX", "1")])
+    entry = parser.parse_shutuba(html, race_id="S005")["entries"][0]
+    assert entry["post_position"] is None
+    assert entry["horse_number"] is None
+
+
 def test_parse_shutuba_extracts_race_info():
     result = parser.parse_shutuba(_SHUTUBA_HTML, race_id="S001")
 

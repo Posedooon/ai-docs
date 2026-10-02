@@ -122,6 +122,9 @@ def predict_race(
     rate_limiter=None,
     rules=_DEFAULT,
     model_v2=_DEFAULT,
+    going: str | None = None,
+    scenarios: bool = False,
+    scenario_model=_DEFAULT,
 ) -> tuple[dict[str, object], pipeline.RacePrediction]:
     """出馬表(shutuba.html)を取得し、候補A1で次走予想(RacePrediction)を生成する。
 
@@ -150,6 +153,10 @@ def predict_race(
     as_of: YYYY-MM-DD。特徴量に使うレースの上限日(この日付より前のみ使う)。
         省略時は出馬表の開催日 → DB上の対象レースの日付の順に決める。
     rate_limiter: fetcher.RateLimiter。オッズ描画にもPoliteFetcherと同じ間隔制御を適用する。
+    going: 良/稍重/重/不良。通常予想の馬場を差し替える(phase8 3.3)。指定した予想は記録しない。
+    scenarios: True なら 馬場4種×ペース(指定なし/スロー/平均/ハイ)のシナリオを計算し
+        prediction.scenarios に入れる(アニメーション・--pace 用)。通常予想・買い目・見送りは変えない。
+    scenario_model: scenario.ScenarioArtifact | None。省略時は config/model_scenario.json。
     """
     from keiba_ai import pipeline
     from keiba_ai.backtest import build_feature_history
@@ -295,6 +302,20 @@ def predict_race(
                 f"オッズ照合: {matched}/{len(entry_name_set)}頭のみ一致(未一致の馬の人気は確認できない)"
             )
 
+    # --- 馬場(phase8 3.3): 発表値を正規化。未発表・想定外は「確認できない」(良とはみなさない) ---
+    from keiba_ai.scenario import GOINGS, normalize_going
+
+    announced_going = normalize_going(race.get("track_condition"))
+    if race.get("track_condition") and announced_going is None:
+        notices.append(f"馬場: 表記 {race.get('track_condition')!r} を解釈できないため確認できない扱い")
+    race["track_condition"] = announced_going
+    if going is not None:
+        if going not in GOINGS:
+            raise ValueError(f"--going は {'/'.join(GOINGS)} のいずれかを指定してください: {going!r}")
+        if going != announced_going:
+            notices.append(f"馬場を手動で「{going}」に差し替えて計算(発表: {announced_going or '確認できない'})。この予想は記録しません。")
+    used_going = going if going is not None else announced_going
+
     feature_history = build_feature_history(conn, before_date=before_date, exclude_race_ids={race_id})
     head_count = len(entries)
 
@@ -315,56 +336,75 @@ def predict_race(
         if normalize_horse_name(entry.get("horse_name")) in scratched_names:
             notices.append(f"{entry.get('horse_name')}: 取消・除外(オッズ表示より)のため確率計算から除外")
             continue
-        features = feature_history.get_features(
-            key,
-            entry.get("jockey_name"),
-            race.get("track_code"),
-            post_position=entry.get("post_position"),
-            surface=race.get("surface"),
-            date=race.get("date"),
-            head_count=head_count,
-            distance_m=race.get("distance_m"),
-            direction=race.get("direction"),
-            track_condition=race.get("track_condition"),
-            weight_carried=entry.get("weight_carried"),
-        )
-        scores[key] = advisor.score(features)
+        scores[key] = 0.0  # 並び順の確定用(値は a1_win_probs で計算)
         name_by_key[key] = entry.get("horse_name")
         kept_entries.append(entry)
+
+    def a1_win_probs(track_condition: str | None) -> dict[str, float]:
+        a1_scores = {}
+        for key, entry in zip(scores, kept_entries):
+            features = feature_history.get_features(
+                key,
+                entry.get("jockey_name"),
+                race.get("track_code"),
+                post_position=entry.get("post_position"),
+                surface=race.get("surface"),
+                date=race.get("date"),
+                head_count=head_count,
+                distance_m=race.get("distance_m"),
+                direction=race.get("direction"),
+                track_condition=track_condition,
+                weight_carried=entry.get("weight_carried"),
+            )
+            a1_scores[key] = advisor.score(features)
+        return scores_to_win_probabilities(a1_scores, beta=beta)
 
     extra_skip_reasons: list[str] = []
     lam2 = lam3 = 1.0
     history_v2 = None
+    v2_active = False
     if use_v2 and scores:
         from keiba_ai.model_v2 import build_history, is_jump_race, model_from_artifact
 
         if is_jump_race(race.get("conditions")):
             extra_skip_reasons.append("障害レース(確率モデルv2の対象外。A1で参考計算)")
-            win_probs = scores_to_win_probabilities(scores, beta=beta)
         else:
+            v2_active = True
             history_v2 = build_history(conn, before_date, exclude_race_ids={race_id})
-            keys = list(scores)
-            feats = history_v2.features_for_race(race, kept_entries, keys)
-            import numpy as np
-
             v2_model = model_from_artifact(model_v2)
-            # 学習時の特徴量の並び(モデルに保存)で入力を作る
-            X = np.array([[f[n] for n in v2_model.feature_names] for f in feats], dtype=float)
-            from keiba_ai.probabilities import apply_temperature
-
-            raw = dict(zip(keys, v2_model.win_probabilities(X).tolist()))
-            win_probs = apply_temperature(raw, model_v2.calibration.get("tau", 1.0))
             lam2 = model_v2.calibration.get("lam2", 1.0)
             lam3 = model_v2.calibration.get("lam3", 1.0)
             if model_v2.provisional:
                 notices.append(
                     f"v2は暫定採用です(確認期間 {model_v2.confirm_from} 以降の新しいレースで的中率の校正を本判定予定)。"
                 )
-            no_history_v2 = sum(f["no_history"] for f in feats) / len(feats)
         notices.append("当日バイアス(STEP2): 確認できない(当日の先行レース結果は使っていない)")
-    else:
-        win_probs = scores_to_win_probabilities(scores, beta=beta) if scores else {}
+
+    def v2_features(track_condition: str | None) -> list[dict[str, float]]:
+        return history_v2.features_for_race(dict(race, track_condition=track_condition), kept_entries, list(scores))
+
+    def v2_win_probs(feats: list[dict[str, float]]) -> dict[str, float]:
+        import numpy as np
+
+        from keiba_ai.probabilities import apply_temperature
+
+        # 学習時の特徴量の並び(モデルに保存)で入力を作る
+        X = np.array([[f[n] for n in v2_model.feature_names] for f in feats], dtype=float)
+        raw = dict(zip(scores, v2_model.win_probabilities(X).tolist()))
+        return apply_temperature(raw, model_v2.calibration.get("tau", 1.0))
+
+    def main_win_probs(track_condition: str | None) -> dict[str, float]:
+        """通常予想の勝率(採用モデル)。馬場シナリオではここに馬場を差し替えて渡す。"""
+        if not scores:
+            return {}
+        return v2_win_probs(v2_features(track_condition)) if v2_active else a1_win_probs(track_condition)
+
+    win_probs = main_win_probs(used_going)
+    if v2_active:
+        feats_used = v2_features(used_going)
+        no_history_v2 = sum(f["no_history"] for f in feats_used) / len(feats_used)
     prediction = pipeline.build_race_prediction(race_id, win_probs)
+    prediction.going_info = {"announced": announced_going, "used": used_going, "manual": going is not None}
     prediction.odds_snapshots = snapshots
     prediction.notices = notices
     prediction.horse_names = name_by_key
@@ -397,6 +437,25 @@ def predict_race(
     except Exception:  # noqa: BLE001 - 表示用の補助情報。失敗しても予想は続行する
         logger.warning("race_id=%s: 展開予想の計算に失敗しました", race_id, exc_info=True)
         prediction.pace_view = None
+
+    # --- 馬場・ペースのシナリオ(phase8。通常予想・買い目・見送りには影響しない) ---
+    if scenarios:
+        from keiba_ai.model_v2 import build_history as _build_history
+        from keiba_ai.scenario import load_scenario
+
+        if scenario_model is _DEFAULT:
+            scenario_model = load_scenario()
+        try:
+            prediction.scenarios = build_scenarios(
+                main_win_probs, win_probs, announced_going, used_going, lam2, lam3,
+                feature_history=feature_history,
+                history_fn=lambda: history_v2 if history_v2 is not None else _build_history(conn, before_date, exclude_race_ids={race_id}),
+                race=race, entries=kept_entries, base_model="v2" if v2_active else "a1",
+                scenario_model=scenario_model,
+            )
+        except Exception:  # noqa: BLE001 - 表示用の補助情報
+            logger.warning("race_id=%s: シナリオの計算に失敗しました", race_id, exc_info=True)
+            prediction.scenarios = None
 
     # --- 推奨買い目(A)・見送り判断 ---
     prediction.plan_a = build_plan_a(finish, rules.disabled_rules if rules is not None else ())
@@ -453,6 +512,67 @@ def build_pace_view(conn, race: dict, entries: list[dict], keys: list[str], befo
         "pace_label": history.pace.pace_label(exp.pressure), "pressure_z": history.pace.pressure_z(exp.pressure),
         "lone_speed": lone, "no_history": [keys[i] for i in range(len(keys)) if not exp.has_history[i]],
         "accuracy": accuracy,
+    }
+
+
+def build_scenarios(main_win_probs, base_probs: dict, announced_going, used_going, lam2: float, lam3: float, *,
+                    feature_history, history_fn, race: dict, entries: list[dict], base_model: str, scenario_model):
+    """馬場4種 × ペース(指定なし/スロー/平均/ハイ)の1・2・3着率(phase8 3.3・4.1)。
+
+    - 馬場: 通常予想の入力の馬場を差し替えて再計算(main_win_probs)。基準(発表馬場、未発表なら馬場なし)= 通常予想。
+    - ペース: 差分方式。シナリオモデルが無い・基準モデルで不合格・対象外コースのときは無効(確率を出さない)。
+    戻り値のキーは "馬場|ペース"("base" = 発表馬場または馬場なし、"none" = ペース指定なし)。
+    """
+    import numpy as np
+
+    from keiba_ai.probabilities import compute_finish_probabilities, validate_finish_probabilities
+    from keiba_ai.scenario import GOINGS, PACES, apply_pace, course_pace_available, max_top3_change, pace_deltas
+
+    keys = list(base_probs)
+    going_probs = {"base": base_probs}
+    for g in GOINGS:
+        going_probs[g] = base_probs if g == used_going else main_win_probs(g)
+
+    pace_reason = None
+    deltas = {}
+    if scenario_model is None:
+        pace_reason = "ペースのシナリオモデルがまだありません(データ拡充後に学習・判定します)"
+    elif base_model not in scenario_model.enabled_for:
+        pace_reason = f"ペースのシナリオは、通常予想のモデル({base_model.upper()})では判定に合格していません"
+    else:
+        history = history_fn()
+        if not course_pace_available(history, race):
+            pace_reason = "このコースは実際のペースを計算できない(1200m未満、または過去データ30件未満)ため対象外"
+        else:
+            from keiba_ai.model_v2 import ConditionalLogit, PACE_PART_NAMES
+
+            model = ConditionalLogit(**scenario_model.model)
+            feats = history.features_for_race(race, entries, keys)
+            parts = np.array([[f[n] for n in PACE_PART_NAMES] for f in feats], dtype=float)
+            deltas = {p: pace_deltas(model, parts, scenario_model.pace_values[p], scenario_model.base_pz) for p in PACES}
+
+    probs = {}
+    for g, wp in going_probs.items():
+        variants = {"none": wp}
+        for p, d in deltas.items():
+            variants[p] = apply_pace(wp, d)
+        for p, v in variants.items():
+            fp = compute_finish_probabilities(v, lam2, lam3)
+            validate_finish_probabilities(fp)
+            probs[f"{g}|{p}"] = {"win": dict(fp.win), "top2": dict(fp.top2), "top3": dict(fp.top3)}
+    base_top3 = probs["base|none"]["top3"]
+    honmei = max(keys, key=lambda k: base_probs[k])
+    going_change = max_top3_change(base_top3, [probs[f"{g}|none"]["top3"] for g in GOINGS])
+    pace_change = max_top3_change(base_top3, [v["top3"] for k, v in probs.items() if not k.endswith("|none")])
+    return {
+        "goings": list(GOINGS), "announced_going": announced_going, "used_going": used_going,
+        "paces": ["none"] + (list(PACES) if deltas else []), "pace_enabled": bool(deltas), "pace_reason": pace_reason,
+        "pace_values": scenario_model.pace_values if deltas else None,
+        "provisional": bool(deltas) and scenario_model.provisional,
+        "probs": probs,
+        "runs_by_going": {g: {k: feature_history.condition_run_count(k, g) for k in keys} for g in GOINGS},
+        "going_change": going_change, "pace_change": pace_change,
+        "honmei": honmei, "honmei_min_top3": min(v["top3"][honmei] for v in probs.values()),
     }
 
 
@@ -608,7 +728,7 @@ def _bet_text(bet, names: dict) -> str:
     return f"{bet.bet_type} {sep.join(names.get(h, h) for h in bet.horses)}(モデル推定的中率{bet.model_probability:.1%})"
 
 
-def format_prediction(result: dict, prediction, weights: str) -> list[str]:
+def format_prediction(result: dict, prediction, weights: str, pace: str | None = None) -> list[str]:
     """predictの表示用テキスト(reports/phase3b_design.md 4.2節)。
 
     期待値は使わない(ユーザー決定 2026-10-02)。確率はすべてモデル推定値。
@@ -666,6 +786,7 @@ def format_prediction(result: dict, prediction, weights: str) -> list[str]:
     lines.append("  B(バランス)・C(穴狙い): 次段階で実装予定(人気とのズレの有効性を検証してから)")
 
     lines.extend(format_pace_view(prediction.pace_view, names))
+    lines.extend(format_scenarios(getattr(prediction, "scenarios", None), names, pace))
     lines.append("")
     lines.append("10. 推定確率(全馬。モデル推定値)")
     lines.append("   印 馬名  勝率 / 連対率 / 3着内率" + (" / 単勝人気(オッズ)" if has_pop else ""))
@@ -747,6 +868,41 @@ def record_with_shadow(args, conn, cache, fetcher, result, prediction) -> None:
         logger.warning("影の予想(%s)の記録に失敗しました", args.race_id, exc_info=True)
 
 
+PACE_UNKNOWN_TEXT = (f"{UNKNOWN}(自動予想は実際のペースとの相関 0.08 で精度不足のため行わない。"
+                     "ペースは手動で選んだシナリオで確認: --pace / --replay)")
+
+
+def format_scenarios(scn: dict | None, names: dict, pace: str | None) -> list[str]:
+    """馬場・ペースのシナリオ(phase8 5.2)。通常予想・買い目・見送りは変わらないことを明記する。"""
+    from keiba_ai.scenario import PACE_LABELS, SMALL_CHANGE
+
+    if not scn:
+        return []
+    lines = ["", "3b. 馬場・ペースのシナリオ(通常予想の印・買い目・見送りは変わりません)"]
+    base = scn["probs"]["base|none"]["top3"]
+    lines.append(f"  馬場: 発表 {scn['announced_going'] or UNKNOWN} / 計算に使用 {scn['used_going'] or 'なし(確認できない)'}")
+    if scn["going_change"] < SMALL_CHANGE:
+        lines.append("  馬場による差はほぼない(全馬・全馬場で3着内率の差が1ポイント未満)")
+    if pace:
+        if not scn["pace_enabled"]:
+            lines.append(f"  ペース「{PACE_LABELS[pace]}」: 計算できません({scn['pace_reason']})")
+        else:
+            key = f"{'base'}|{pace}"
+            top3 = scn["probs"][key]["top3"]
+            ranked = sorted(top3, key=lambda k: top3[k], reverse=True)[:5]
+            lines.append(f"  ペース「{PACE_LABELS[pace]}」のときの3着内率 上位5頭"
+                         + ("(暫定:確認期間での確認前)" if scn.get("provisional") else "") + ":")
+            for k in ranked:
+                diff = (top3[k] - base[k]) * 100
+                lines.append(f"    {names.get(k, k)}: {top3[k]:.1%}(通常予想から {diff:+.1f}ポイント)")
+            if scn["pace_change"] < SMALL_CHANGE:
+                lines.append("  ペースによる差はほぼない(全馬で3着内率の差が1ポイント未満)")
+    elif not scn["pace_enabled"]:
+        lines.append(f"  ペースのシナリオ: 使えません({scn['pace_reason']})")
+    lines.append(f"  本命 {names.get(scn['honmei'], scn['honmei'])} の全シナリオでの3着内率の最小値: {scn['honmei_min_top3']:.1%}")
+    return lines
+
+
 def format_pace_view(view: dict | None, names: dict) -> list[str]:
     """「3. レース展開予想」(STEP6)。予想であり、実測の精度を必ず添える。"""
     lines = ["", "3. レース展開予想(過去の位置取りから計算した予想)"]
@@ -758,7 +914,7 @@ def format_pace_view(view: dict | None, names: dict) -> list[str]:
     for label in STYLE_LABELS:
         members = [k for k in view["order3"] if view["styles"].get(k) == label]
         lines.append(f"  {label}: " + ("、".join(names.get(k, k) for k in members) if members else "—"))
-    lines.append(f"  想定ペース: {view['pace_label']}(先行争いの強さ {view['pressure_z']:+.2f}σ)")
+    lines.append(f"  想定ペース: {PACE_UNKNOWN_TEXT}")
     if view.get("lone_speed"):
         lines.append(f"  単騎逃げの候補: {names.get(view['lone_speed'])}")
     lines.append("  予想隊列(3角): " + " → ".join(names.get(k, k) for k in view["order3"]))
@@ -857,6 +1013,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         metavar="YYYY-MM-DD",
         help="特徴量に使うレースの上限日(この日付より前のレースのみ使う)。省略時は出馬表の開催日",
     )
+    predict_parser.add_argument(
+        "--going", default=None, choices=["良", "稍重", "重", "不良"],
+        help="馬場を差し替えて通常予想を計算する(指定した予想は記録しない)",
+    )
+    predict_parser.add_argument(
+        "--pace", default=None, choices=["slow", "middle", "high"],
+        help="そのペース(スロー/平均/ハイ)のときの参考予想を追加表示する(通常予想・記録は変えない)",
+    )
     subparsers.add_parser(
         "build-payouts",
         help="キャッシュ済みresult.htmlから払戻(payouts)とレース条件(races.conditions)を構築する(ネットワーク不要)",
@@ -875,6 +1039,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "train-model",
         help="確率モデルv2(条件付きロジット)を学習・評価し、採用条件を満たせば config/model_v2.json と見送り基準を保存する(DBは読み取りのみ)",
     )
+    scn_parser = subparsers.add_parser(
+        "train-scenario",
+        help="ペースのシナリオモデルを学習・採否判定し config/model_scenario.json に保存する(DBは読み取りのみ。phase8)",
+    )
+    scn_parser.add_argument("--l2", type=float, default=None, help="L2(省略時は config/model_v2.json の選択値)")
+    scn_parser.add_argument("--out", default=None, help="保存先(既定: config/model_scenario.json)")
     subparsers.add_parser(
         "backtest-bets",
         help="推奨買い目(A)・見送り判断のバックテストを行い、見送り・信頼度の基準を config/betting_rules.json に保存する",
@@ -980,8 +1150,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             auto_fetch_odds=not args.no_auto_odds,
             as_of=args.as_of,
             rate_limiter=shared_rate_limiter,
+            going=args.going,
+            scenarios=bool(args.replay or args.pace),
         )
-        for line in format_prediction(result, prediction, args.weights):
+        for line in format_prediction(result, prediction, args.weights, pace=args.pace):
             print(line)
         if args.replay and prediction.finish is not None:
             from keiba_ai.replay import build_prediction_replay_data, render_html
@@ -990,7 +1162,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(render_html(build_prediction_replay_data(result, prediction)), encoding="utf-8")
             print(f"展開予想のアニメーションを作成しました: {out}")
-        if not args.no_record and prediction.finish is not None:
+        if args.going is not None and not args.no_record:
+            print("馬場を手動で指定したため、この予想は記録しません(事後検証の汚染防止)。")
+        elif not args.no_record and prediction.finish is not None:
             record_with_shadow(args, conn, cache, fetcher, result, prediction)
     elif args.command == "build-payouts":
         from keiba_ai.payouts import build_payouts_from_cache
@@ -1023,6 +1197,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         save_rules(rules_by_model["v2"])  # v2 用の基準は betting_rules_v2.json(A1 用の基準は上書きしない)
         print(f"採用: {artifact.adopted} {artifact.adoption_checks}")
         print(json.dumps({k: metrics[k]["logloss_test"] for k in ("a1", "v2")}, ensure_ascii=False))
+    elif args.command == "train-scenario":
+        import json
+
+        from keiba_ai.model import HorseRaceAdvisor
+        from keiba_ai.model_v2 import load_artifact
+        from keiba_ai.scenario import DEFAULT_SCENARIO_PATH, run_scenario_training, save_scenario
+
+        l2 = args.l2
+        if l2 is None:
+            art = load_artifact()
+            l2 = (art.metrics.get("best_l2") if art is not None else None) or 0.01
+        artifact, res = run_scenario_training(conn, HorseRaceAdvisor().score, l2, db_name=str(args.db))
+        out = Path(args.out) if args.out else DEFAULT_SCENARIO_PATH
+        save_scenario(artifact, out)
+        print(f"保存: {out} / 有効な基準モデル: {artifact.enabled_for or 'なし(ペース切替は無効)'}")
+        print(json.dumps(res["checks"], ensure_ascii=False, indent=1, default=str))
     elif args.command == "backtest-bets":
         import json
 

@@ -97,6 +97,17 @@ ol.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .row .delta { font-family: var(--font-display); font-size: 14px; font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
 .up { color: #7fd38a; } .down { color: #f08a7e; } .flat { color: var(--muted); }
 
+.scn { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; display: grid; gap: 10px; }
+.scn-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.scn-label { font-weight: 700; font-size: 14px; min-width: 3.5em; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px;
+  font-family: var(--font-body); font-size: 14px; cursor: pointer; min-height: 36px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--ground); border-color: var(--accent); font-weight: 700; }
+.seg button:disabled { opacity: .4; cursor: not-allowed; }
+.seg button:focus-visible { outline: 2px solid var(--rail); outline-offset: 2px; }
+.scn-note { color: var(--muted); font-size: 12.5px; display: grid; gap: 2px; }
+.scn-note b { color: var(--ink); font-weight: 500; }
 .notes { color: var(--muted); font-size: 12.5px; display: grid; gap: 4px; max-width: 75ch; }
 .notes strong { color: var(--ink); font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .disc { transition: none; } }
@@ -108,6 +119,12 @@ ol.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
     <h1 id="race-name"></h1>
     <div class="meta" id="race-meta"></div>
   </header>
+
+  <section class="scn" id="scn" aria-label="ペース・馬場の切り替え" hidden>
+    <div class="scn-row"><span class="scn-label">ペース</span><div class="seg" id="seg-pace" role="group" aria-label="ペース"></div></div>
+    <div class="scn-row"><span class="scn-label">馬場</span><div class="seg" id="seg-going" role="group" aria-label="馬場"></div></div>
+    <div class="scn-note" id="scn-note" aria-live="polite"></div>
+  </section>
 
   <div class="layout">
     <section class="stage" aria-label="隊列のアニメーション">
@@ -282,14 +299,18 @@ function renderOrder(k) {
   const isGoal = k === checkpoints.length - 1;
   const pred = MODE === "prediction";
   document.getElementById("order-title").textContent = isGoal ? (pred ? "予想着順" : "着順") : `${cp.label}の${pred ? "予想" : ""}通過順`;
-  document.getElementById("order-sub").textContent = isGoal ? (pred ? "勝率 · 3着内率" : "着差 · 上がり3F") : (prev ? "前の地点からの変化" : "");
+  document.getElementById("order-sub").textContent = isGoal
+    ? (pred ? (SCN && !scnIsBase() ? "勝率 · 3着内率 · 通常予想からの増減" : "勝率 · 3着内率") : "着差 · 上がり3F")
+    : (prev ? "前の地点からの変化" : "");
   const list = [...horses].sort((a, b) => (cp.ranks.get(a.num) ?? 99) - (cp.ranks.get(b.num) ?? 99) || a.num - b.num);
   document.getElementById("rows").innerHTML = list.map(h => {
     const r = cp.ranks.get(h.num);
     let right = "";
     if (isGoal) {
+      const diff = h.diff != null && Math.abs(h.diff) >= 0.0005
+        ? ` <span class="${h.diff > 0 ? "up" : "down"}">${h.diff > 0 ? "↑" : "↓"}${Math.abs(h.diff * 100).toFixed(1)}</span>` : "";
       right = MODE === "prediction"
-        ? `<span class="delta flat">${h.win != null ? (h.win * 100).toFixed(1) + "%" : ""}${h.top3 != null ? " · " + (h.top3 * 100).toFixed(0) + "%" : ""}</span>`
+        ? `<span class="delta flat">${h.win != null ? (h.win * 100).toFixed(1) + "%" : ""}${h.top3 != null ? " · " + (h.top3 * 100).toFixed(0) + "%" : ""}${diff}</span>`
         : `<span class="delta flat">${h.margin ?? ""}${h.last3f ? " · " + h.last3f.toFixed(1) : ""}</span>`;
     } else if (prev && prev.ranks.get(h.num) != null && r != null) {
       const d = prev.ranks.get(h.num) - r;
@@ -297,7 +318,7 @@ function renderOrder(k) {
     } else right = `<span class="delta flat"></span>`;
     return `<li class="row${selected === h.num ? " selected" : ""}" data-num="${h.num}">
       <span class="rank">${r ?? "—"}</span>${discHTML(h)}
-      <span class="who"><b>${h.name}</b><span>${h.jockey ?? ""}${h.style ? " · " + h.style : ""}${h.pop ? " · " + h.pop + "番人気" : ""}</span></span>${right}</li>`;
+      <span class="who"><b>${h.name}</b><span>${h.jockey ?? ""}${h.style ? " · " + h.style : ""}${h.pop ? " · " + h.pop + "番人気" : ""}${isGoal ? runsText(h) : ""}</span></span>${right}</li>`;
   }).join("");
   document.querySelectorAll(".row").forEach(row => row.addEventListener("click", () => select(Number(row.dataset.num))));
 }
@@ -341,6 +362,53 @@ document.getElementById("next").addEventListener("click", () => { stop(); pos = 
 document.getElementById("scrub").addEventListener("input", e => { stop(); pos = e.target.value / 1000 * (checkpoints.length - 1); render(); });
 window.addEventListener("resize", () => { computeLayouts(); render(); });
 
-computeLayouts();
-render();
+// --- ペース・馬場のシナリオ(phase8)。隊列は共通、ゴールの順番と確率だけを切り替える ---
+const SCN = DATA.scenarios || null;
+const PACE_LABEL = { none: "指定なし", slow: "スロー", middle: "平均", high: "ハイ" };
+let scnGoing = SCN ? (SCN.announced_going || "base") : null, scnPace = "none";
+function scnIsBase() { return scnPace === "none" && (scnGoing === "base" || scnGoing === SCN.used_going); }
+function runsText(h) {
+  if (!SCN || scnGoing === "base") return "";
+  const n = (SCN.runs_by_going[scnGoing] || {})[h.num];
+  return n != null ? ` · ${scnGoing}${n}走` : "";
+}
+function applyScenario() {
+  const p = SCN.probs[`${scnGoing}|${scnPace}`], b = SCN.probs["base|none"];
+  horses.forEach(h => { h.win = p.win[h.num]; h.top3 = p.top3[h.num]; h.diff = scnIsBase() ? null : p.top3[h.num] - b.top3[h.num]; });
+  const goal = checkpoints[checkpoints.length - 1];
+  [...horses].sort((a, c) => c.win - a.win || a.num - c.num).forEach((h, i) => {
+    goal.ranks.set(h.num, i + 1); goal.gaps.set(h.num, i * DATA.corner_spacing);
+  });
+  computeLayouts(); lastOrderIndex = -1; render(); renderScnUI();
+}
+function segButton(label, pressed, disabled, onClick) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", String(pressed)); b.disabled = disabled;
+  b.addEventListener("click", onClick);
+  return b;
+}
+function renderScnUI() {
+  const segPace = document.getElementById("seg-pace"), segGoing = document.getElementById("seg-going");
+  segPace.replaceChildren(...["none", "slow", "middle", "high"].map(p => segButton(
+    PACE_LABEL[p], scnPace === p, p !== "none" && !SCN.paces.includes(p), () => { scnPace = p; applyScenario(); })));
+  const goingOpts = (SCN.announced_going ? [] : [["base", "確認できない(馬場なし)"]]).concat(SCN.goings.map(g => [g, g + (g === SCN.announced_going ? "(発表)" : "")]));
+  segGoing.replaceChildren(...goingOpts.map(([g, label]) => segButton(label, scnGoing === g, false, () => { scnGoing = g; applyScenario(); })));
+  const notes = [];
+  if (!SCN.pace_enabled) notes.push(`ペース: 切り替えできません(${SCN.pace_reason})。`);
+  else if (SCN.provisional) notes.push("ペースのシナリオは暫定です(確認期間での確認前)。");
+  if (SCN.pace_enabled && SCN.pace_change < 0.01) notes.push("ペースによる差はほぼありません(全馬で3着内率の差が1ポイント未満)。");
+  if (SCN.going_change < 0.01) notes.push("馬場による差はほぼありません(全馬・全馬場で3着内率の差が1ポイント未満)。");
+  if (!SCN.announced_going) notes.push("馬場: 確認できない(未発表)。発表後に再実行してください。各馬場を選ぶと、その馬場での予想になります。");
+  const hm = horses.find(h => h.num === SCN.honmei);
+  if (hm) notes.push(`<b>本命 ${hm.num} ${hm.name}</b> の全シナリオでの3着内率の最小値: <b>${(SCN.honmei_min_top3 * 100).toFixed(1)}%</b>`);
+  notes.push("通常予想の印・推奨買い目・見送り判断は、この切り替えでは変わりません。");
+  document.getElementById("scn-note").innerHTML = notes.map(n => `<div>${n}</div>`).join("");
+}
+if (SCN && MODE === "prediction") {
+  document.getElementById("scn").hidden = false;
+  applyScenario();
+} else {
+  computeLayouts();
+  render();
+}
 </script>

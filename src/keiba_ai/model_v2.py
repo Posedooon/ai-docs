@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 import re
 import sqlite3
@@ -29,6 +30,8 @@ import numpy as np
 from keiba_ai import storage
 from keiba_ai.features import FeatureHistory
 from keiba_ai.pace import PACE_FEATURES, PaceState, corner_positions
+
+logger = logging.getLogger(__name__)
 
 WARMUP_DAYS = 180
 RUN_WINDOW_DAYS = 365
@@ -377,6 +380,9 @@ class RaceRow:
     race_name: str | None
     no_history_share: float
     a1_scores: list[float]
+    # シナリオモデル用(build_dataset(with_pace_parts=True) のときのみ、phase8 4.2)
+    actual_pz: float | None = None  # そのレースの実際のペース指数(レース後の値。通常予想には使わない)
+    pace_parts: np.ndarray | None = None  # (頭数, 3): 予想3角位置・ペース適性・近3走の上がり順位
 
 
 def _races_by_date(conn: sqlite3.Connection) -> list[tuple[str, list[str]]]:
@@ -405,8 +411,16 @@ def build_history(conn: sqlite3.Connection, before_date: str | None, exclude_rac
     return history
 
 
-def build_dataset(conn: sqlite3.Connection, score_a1) -> list[RaceRow]:
-    """学習・評価用データセット(walk-forward、日付単位更新、障害除外、ウォームアップ除外)。"""
+PACE_PART_NAMES = ("pos3_pred", "style_fit_raw", "l3f_rank_mean3")
+
+
+def build_dataset(conn: sqlite3.Connection, score_a1, with_pace_parts: bool = False) -> list[RaceRow]:
+    """学習・評価用データセット(walk-forward、日付単位更新、障害除外、ウォームアップ除外)。
+
+    with_pace_parts=True のとき、シナリオモデル用に実際のペース指数(actual_pz)とペース相互作用の
+    元の値(pace_parts)も記録する。actual_pz は update_day と同じく「その日の更新前の状態」で計算する
+    (同日の他レースを含まない)。
+    """
     history = HorseHistoryV2()
     dated = _races_by_date(conn)
     if not dated:
@@ -435,6 +449,10 @@ def build_dataset(conn: sqlite3.Connection, score_a1) -> list[RaceRow]:
             if not all(e.get("horse_number") for e in entries):
                 continue
             feats = history.features_for_race(race, entries, keys)
+            extra = {}
+            if with_pace_parts:
+                extra = {"actual_pz": history.pace.race_pace_z(race, entries)[1],
+                         "pace_parts": np.array([[f[n] for n in PACE_PART_NAMES] for f in feats], dtype=float)}
             rows.append(RaceRow(
                 race_id=rid, date=d, keys=keys,
                 X=np.array([[f[name] for name in FEATURE_NAMES] for f in feats], dtype=float),
@@ -444,6 +462,7 @@ def build_dataset(conn: sqlite3.Connection, score_a1) -> list[RaceRow]:
                 conditions=race.get("conditions"), race_name=race.get("race_name"),
                 no_history_share=sum(f["no_history"] for f in feats) / len(feats),
                 a1_scores=[score_a1({n: f[n] for n in A1_FEATURES}) for f in feats],
+                **extra,
             ))
         # その日の全レースを処理した後に更新(同日リーク防止)
         history.update_day([(race, entries, keys) for _rid, race, entries, keys in loaded])
@@ -587,6 +606,10 @@ def save_artifact(artifact: ModelV2Artifact, path: Path = DEFAULT_MODEL_PATH) ->
 def load_artifact(path: Path = DEFAULT_MODEL_PATH) -> ModelV2Artifact | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
+        if data.get("kind") == "scenario" or any(n.endswith("_scn") for n in data.get("model", {}).get("feature_names", [])):
+            # シナリオモデルはレース後の情報(実際のペース)で学習しているため通常予想に使わない(phase8 M5)
+            logger.warning("%s はシナリオモデルのため、通常予想には読み込みません", path)
+            return None
         data["train_period"] = tuple(data["train_period"])
         data["test_period"] = tuple(data["test_period"])
         return ModelV2Artifact(**data)

@@ -211,6 +211,12 @@ class FeatureHistory:
         # horse_id -> 過去の斤量(weight_carried)のリスト
         self._horse_weight_carried_history: dict[str, list[float]] = defaultdict(list)
 
+    def condition_run_count(self, horse_id: str, track_condition: str | None) -> int:
+        """その馬場状態での過去の出走数(馬場切替の表示用、phase8 3.3)。"""
+        if not track_condition:
+            return 0
+        return len(self._horse_track_condition_history.get((horse_id, track_condition), ()))
+
     def get_features(
         self,
         horse_id: str,

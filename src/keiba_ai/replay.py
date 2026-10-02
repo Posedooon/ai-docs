@@ -121,11 +121,27 @@ def build_prediction_replay_data(result: dict, prediction) -> dict:
     notes = [
         "<strong>これは予想です</strong>: 各馬の過去の位置取り(3角・4角の通過順位)の平均に、騎手の前付け傾向と枠の傾向を加えて並べています。",
         f"<strong>予想の精度(実測)</strong>: {acc_text}。順位相関は1が完全一致、0が無関係です。",
-        f"想定ペース: {view['pace_label']}。ペースの予想は、実際のペースとの相関がほぼない水準のため参考程度です。",
+        "想定ペース: 確認できない(自動予想は実際のペースとの相関 0.08 で精度不足のため行いません)。上のボタンで選んだペース・馬場のときの予想を確認できます。",
+        "隊列(3角・4角)はペース・馬場では変わりません。変わるのはゴールの順番と確率です。通常予想の印・推奨買い目・見送り判断は、ボタンの選択に関係なく固定です。",
         "ゴールの順番は、勝率の高い順です。馬同士の間隔はすべて順位から作った目安です。",
     ]
     if not numbers_known:
         notes.append("馬番が未確定のため、丸の中の番号は出馬表の掲載順です(馬番ではありません)。")
+    if not any(by_key[k][1].get("post_position") for k in keys):
+        notes.append("枠番が未確定のため、丸はすべて灰色です。")
+    scn = getattr(prediction, "scenarios", None)
+    scenarios = None
+    if scn:
+        num_of = {k: (by_key[k][1].get("horse_number") if numbers_known else by_key[k][0] + 1) for k in keys}
+        scenarios = {
+            "goings": scn["goings"], "announced_going": scn["announced_going"], "used_going": scn["used_going"],
+            "paces": scn["paces"], "pace_enabled": scn["pace_enabled"], "pace_reason": scn["pace_reason"],
+            "provisional": scn["provisional"], "going_change": scn["going_change"], "pace_change": scn["pace_change"],
+            "honmei": num_of[scn["honmei"]], "honmei_min_top3": scn["honmei_min_top3"],
+            "probs": {key: {"win": {num_of[k]: v for k, v in p["win"].items()},
+                            "top3": {num_of[k]: v for k, v in p["top3"].items()}} for key, p in scn["probs"].items()},
+            "runs_by_going": {g: {num_of[k]: v for k, v in runs.items()} for g, runs in scn["runs_by_going"].items()},
+        }
     return {
         "mode": "prediction",
         "eyebrow": "展開予想 · 試作",
@@ -140,6 +156,7 @@ def build_prediction_replay_data(result: dict, prediction) -> dict:
         "corner_spacing": CORNER_SPACING,
         "horses": horses,
         "notes": notes,
+        "scenarios": scenarios,
     }
 
 

@@ -183,6 +183,7 @@ class PaceState:
             rows.append({
                 "pos3_pred": pos3[i], "pos4_pred": pos4[i], "pace_x_pos": pz * pos3[i], "lone_speed": lone[i],
                 "course_style_adv": self.course_style_adv(race, pos3[i]), "style_fit": fit * pz,
+                "style_fit_raw": fit,  # シナリオ用(pz を掛ける前。モデルの入力には使わない、phase8)
             })
         return rows
 
