@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from keiba_ai.backtest_bets import load_race_cases, scores_to_win_probabilities  # noqa: E402
+from keiba_ai.backtest_bets import bet_payout_units, load_race_cases, scores_to_win_probabilities  # noqa: E402
 from keiba_ai.model import HorseRaceAdvisor  # noqa: E402
 from keiba_ai.plan_b import BET_TYPES, FORM_LABELS, FORMS, build_plan_b  # noqa: E402
 from keiba_ai.probabilities import compute_finish_probabilities  # noqa: E402
@@ -23,11 +23,13 @@ from keiba_ai.recommend import Bet, bet_hits  # noqa: E402
 
 
 def main(argv: list[str]) -> None:
+    roi = "--roi" in argv  # ユーザー指示(2026-10-04): 全点100円の想定で回収率も出す(参考)
+    argv = [a for a in argv if a != "--roi"]
     start, end = (argv[0], argv[1]) if len(argv) >= 2 else ("2025-11-02", "2026-09-27")
     beta = json.loads((ROOT / "config" / "betting_rules.json").read_text(encoding="utf-8"))["beta"]
     conn = sqlite3.connect(f"file:{ROOT / 'keiba.db'}?mode=ro", uri=True)
     cases = [c for c in load_race_cases(conn, HorseRaceAdvisor().score) if start <= c.date <= end]
-    stats = {(bt, f): {"n": 0, "hit": 0, "pred": 0.0, "points": 0} for bt in BET_TYPES for f in FORMS}
+    stats = {(bt, f): {"n": 0, "hit": 0, "pred": 0.0, "points": 0, "yen": 0.0} for bt in BET_TYPES for f in FORMS}
     for c in cases:
         if len(set(c.finish.values())) != len(c.finish):  # 同着は除く(着順が一意に決まらない)
             continue
@@ -39,16 +41,30 @@ def main(argv: list[str]) -> None:
         for f in plan["forms"]:
             if not f["available"]:
                 continue
+            if roi and not any(bt == f["type"] for bt, _ in c.payouts):
+                continue  # その券種の払戻が保存されていないレースは回収率の計算から外す(0円と数えない)
             s = stats[(f["type"], f["form"])]
             s["n"] += 1
             s["points"] += len(f["bets"])
             s["pred"] += f["hit_probability"]
-            s["hit"] += any(bet_hits(Bet(f["type"], tuple(b["horses"]), 0.0), order, c.head_count) for b in f["bets"])
-    print(f"期間 {start}〜{end}、A1(β={beta:.3f})、同着を除く")
-    print("| 券種 | 形 | レース数 | 平均点数 | 実際の的中率 | 見込んだ的中確率 |")
-    print("|---|---|---|---|---|---|")
+            bets = [Bet(f["type"], tuple(b["horses"]), 0.0) for b in f["bets"]]
+            s["hit"] += any(bet_hits(b, order, c.head_count) for b in bets)
+            s["yen"] += sum(bet_payout_units(b, c) * 100 for b in bets)
+    print(f"期間 {start}〜{end}、A1(β={beta:.3f})、同着を除く" + ("、1点100円・確定払戻" if roi else ""))
+    if roi:
+        print("| 券種 | 形 | レース数 | 平均点数 | 的中率 | 投資 | 払戻 | 回収率 |")
+        print("|---|---|---|---|---|---|---|---|")
+    else:
+        print("| 券種 | 形 | レース数 | 平均点数 | 実際の的中率 | 見込んだ的中確率 |")
+        print("|---|---|---|---|---|---|")
     for (bt, f), s in stats.items():
-        if s["n"]:
+        if not s["n"]:
+            continue
+        if roi:
+            cost = s["points"] * 100
+            print(f"| {bt} | {FORM_LABELS[f]} | {s['n']} | {s['points'] / s['n']:.1f} | {s['hit'] / s['n']:.1%} | "
+                  f"{cost:,}円 | {s['yen']:,.0f}円 | {s['yen'] / cost:.1%} |")
+        else:
             print(f"| {bt} | {FORM_LABELS[f]} | {s['n']} | {s['points'] / s['n']:.1f} | {s['hit'] / s['n']:.1%} | {s['pred'] / s['n']:.1%} |")
 
 
