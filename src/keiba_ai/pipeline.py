@@ -51,9 +51,13 @@ class RacePrediction:
     finish: object | None = None
     # 馬キー → 馬名
     horse_names: dict = field(default_factory=dict)
-    # 馬キー → 単勝人気・単勝オッズ(実オッズ=確定/手動の場合のみ。予想オッズは使わない)
+    # 馬キー → 単勝人気・単勝オッズ(実オッズ=確定/中間/手動の場合のみ。予想オッズは使わない)
+    # 「人気」は単勝オッズの昇順(公式の人気順ではない)。中間オッズのときは odds_as_of がその時点(phase16)
     popularity: dict = field(default_factory=dict)
     win_odds: dict = field(default_factory=dict)
+    odds_as_of: str | None = None
+    # オッズ表示の取消・除外で確率計算から外した馬名(phase16。記録用)
+    scratched_excluded: list = field(default_factory=list)
     # recommend.BetPlan(A: 的中率最優先) / recommend.SkipDecision
     plan_a: object | None = None
     skip_decision: object | None = None

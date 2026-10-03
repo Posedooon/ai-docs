@@ -163,7 +163,7 @@ def fetch_odds_snapshot(
         snapshot = build_snapshot(race_id, rendered.html, rendered.api_status, url, fetched_at)
         win_count = sum(1 for q in snapshot.quotes if q.bet_type == "win")
         usable_win = sum(1 for q in snapshot.quotes if q.bet_type == "win" and q.usable)
-        log = logger.info if snapshot.status.value == "final" else logger.warning
+        log = logger.info if snapshot.status.value in ("final", "interim") else logger.warning
         log(
             "race_id=%s: オッズ取得 status=%s(api=%r) reason=%s 単勝%d行(有効%d) 取得時刻=%s 所要%.1fs url=%s",
             race_id, snapshot.status.value, rendered.api_status, snapshot.reason,

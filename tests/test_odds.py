@@ -75,7 +75,8 @@ def test_forecast_label_overrides_unexpected_api_status():
         ("NG", OddsStatus.UNAVAILABLE),
         ("", OddsStatus.UNAVAILABLE),
         (None, OddsStatus.UNAVAILABLE),
-        ("middle", OddsStatus.UNAVAILABLE),  # 未確認の値は安全側
+        ("middle", OddsStatus.INTERIM),  # 中間オッズ(2026-10-03 の発売中に確認、phase16)
+        ("foo", OddsStatus.UNAVAILABLE),  # 未確認の値は安全側
     ],
 )
 def test_map_api_status(raw, expected):
@@ -83,7 +84,7 @@ def test_map_api_status(raw, expected):
 
 
 def test_unknown_status_reason_is_explicit():
-    assert map_api_status("middle")[1] == "unknown_status:middle"
+    assert map_api_status("foo")[1] == "unknown_status:foo"
 
 
 def test_empty_table_is_unavailable():
@@ -238,3 +239,36 @@ def test_fetch_odds_snapshot_playwright_missing():
 
     snap = odds_fetcher.fetch_odds_snapshot("r", "ua", sleep=lambda s: None, renderer=no_playwright)
     assert snap.status == OddsStatus.UNAVAILABLE and snap.reason == "playwright_unavailable"
+
+
+# --- phase16: 中間オッズ(status=middle) -------------------------------------------------------
+
+from pathlib import Path as _Path  # noqa: E402
+
+from keiba_ai.odds import STATUS_LABELS, parse_official_time  # noqa: E402
+
+_CAPTURE = _Path(__file__).parent / "fixtures" / "odds_candidates" / "20261003_1134"
+
+
+@pytest.mark.parametrize("race_id, n_win, as_of", [("202605040111", 15, "2026-10-03T10:42:00+09:00"),
+                                                   ("202605040211", 17, "2026-10-03T10:40:00+09:00")])
+def test_real_interim_pages(race_id, n_win, as_of):
+    html = (_CAPTURE / f"netkeiba_{race_id}.html").read_text(encoding="utf-8")
+    snap = build_snapshot(race_id, html, "middle", "u", "2026-10-03T11:34:57+09:00")
+    wins = [q for q in snap.quotes if q.bet_type == "win"]
+    assert snap.status == OddsStatus.INTERIM and len(wins) == n_win and all(q.usable for q in wins)
+    assert snap.odds_as_of == as_of  # 取得時刻ではなく「オッズ最終更新」の時刻
+
+
+def test_every_status_has_label():
+    assert set(STATUS_LABELS) == set(OddsStatus)
+
+
+def test_interim_without_values_is_unavailable():
+    html = FINAL_HTML.replace("52.3", "").replace("56.1", "").replace("16.1", "")
+    assert build_snapshot("r", html, "middle", "u", "2026-10-03T11:00:00+09:00").status == OddsStatus.UNAVAILABLE
+
+
+def test_official_time_rolls_back_a_day_and_handles_missing():
+    assert parse_official_time('<span id="official_time">23:50(20分前)</span>', "2026-10-04T00:10:00+09:00") == "2026-10-03T23:50:00+09:00"
+    assert parse_official_time("<p>no time</p>", "2026-10-04T00:10:00+09:00") is None

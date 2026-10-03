@@ -307,11 +307,11 @@ def test_predict_race_unknown_status_gives_no_popularity(caplog):
     from keiba_ai.odds import build_snapshot
 
     html = (Path(__file__).parent / "fixtures" / "odds" / "odds_final_rendered.html").read_text(encoding="utf-8")
-    snap = build_snapshot("202605040211", html, "middle", "u", "t")  # 未確認のstatus
+    snap = build_snapshot("202605040211", html, "foo", "u", "t")  # 未確認のstatus
     caplog.set_level("WARNING")
     _, prediction = _predict_with(odds_fetcher=lambda _rid: snap, html=_shutuba_html(5), rules=_rules())
     assert prediction.popularity == {}
-    assert "unknown_status:middle" in caplog.text
+    assert "unknown_status:foo" in caplog.text
 
 
 def test_predict_race_manual_odds_used_for_popularity():
@@ -606,3 +606,60 @@ def test_predict_race_jump_race_is_skipped_with_v2():
     )
     assert prediction.skip_decision.verdict == "見送り"
     assert "障害レース" in prediction.skip_decision.reasons[0]
+
+
+# --- phase16: 中間オッズ -----------------------------------------------------------------------
+
+
+def _interim_snapshot(odds_by_name, as_of="2026-10-04T10:40:00+09:00", fetched="2026-10-04T11:30:00+09:00", scratched=()):
+    """テスト専用の架空オッズ(中間扱い)。本番ロジックでは使わない。"""
+    from keiba_ai.odds import OddsQuote, OddsSnapshot, OddsStatus
+
+    quotes = [OddsQuote("win", n, None, o, o) for n, o in odds_by_name.items()]
+    quotes += [OddsQuote("win", n, None, None, None, is_scratched=True) for n in scratched]
+    return OddsSnapshot(race_id="202605040211", status=OddsStatus.INTERIM, source="netkeiba", source_url="test",
+                        fetched_at=fetched, raw_status="middle", quotes=tuple(quotes), odds_as_of=as_of)
+
+
+def test_interim_odds_popularity_notice_and_unchanged_probabilities():
+    odds = {"馬A": 2.0, "馬B": 3.0, "馬C": 8.0, "馬D": 20.0, "馬E": 40.0}
+    _, base = _predict_with(html=_shutuba_html(5), rules=_rules())
+    result, p = _predict_with(odds_fetcher=lambda _r: _interim_snapshot(odds), html=_shutuba_html(5), rules=_rules())
+    assert sorted(p.popularity.values()) == [1, 2, 3, 4, 5] and p.odds_as_of == "2026-10-04T10:40:00+09:00"
+    assert any("最終更新 10:40" in n and "50 分前" in n for n in p.notices)
+    assert p.finish.win == base.finish.win and p.skip_decision.verdict == base.skip_decision.verdict  # 取消なしなら確率は不変
+    assert [b.horses for b in p.plan_a.bets] == [b.horses for b in base.plan_a.bets]
+    text = "\n".join(cli.format_prediction(result, p, "general"))
+    assert "中間オッズ 10:40 時点" in text
+
+
+def test_interim_without_time_gives_no_popularity():
+    odds = {"馬A": 2.0, "馬B": 3.0, "馬C": 8.0, "馬D": 20.0, "馬E": 40.0}
+    _, p = _predict_with(odds_fetcher=lambda _r: _interim_snapshot(odds, as_of=None), html=_shutuba_html(5), rules=_rules())
+    assert p.popularity == {} and any("確認できないため" in n for n in p.notices)
+
+
+def test_interim_scratch_matches_forecast_scratch():
+    from keiba_ai.odds import OddsQuote, OddsSnapshot, OddsStatus
+
+    odds = {"馬A": 2.0, "馬B": 3.0, "馬C": 8.0, "馬D": 20.0}
+    _, p = _predict_with(odds_fetcher=lambda _r: _interim_snapshot(odds, scratched=("馬E",)), html=_shutuba_html(5), rules=_rules())
+    fc = OddsSnapshot(race_id="202605040211", status=OddsStatus.FORECAST_ONLY, source="netkeiba", source_url="t",
+                      fetched_at="2026-10-04T09:00:00+09:00", raw_status="yoso",
+                      quotes=tuple([OddsQuote("win", n, None, o, o) for n, o in odds.items()]
+                                   + [OddsQuote("win", "馬E", None, None, None, is_scratched=True)]))
+    _, q = _predict_with(odds_fetcher=lambda _r: fc, html=_shutuba_html(5), rules=_rules())
+    assert p.scratched_excluded == ["馬E"] and len(p.finish.win) == 4
+    assert p.finish.win == q.finish.win
+
+
+def test_record_prediction_keeps_odds_time_and_scratches():
+    from keiba_ai.tracking import record_prediction
+
+    odds = {"馬A": 2.0, "馬B": 3.0, "馬C": 8.0, "馬D": 20.0}
+    _, p = _predict_with(odds_fetcher=lambda _r: _interim_snapshot(odds, scratched=("馬E",)), html=_shutuba_html(5), rules=_rules())
+    conn = sqlite3.connect(":memory:")
+    storage.init_db(conn)
+    record_prediction(conn, {"race_id": "202605040211", "date": "2026-10-04"}, p, "a1:general", True)
+    row = conn.execute("SELECT odds_status, odds_as_of, scratched_json FROM predictions").fetchone()
+    assert row == ("interim", "2026-10-04T10:40:00+09:00", '["馬E"]')

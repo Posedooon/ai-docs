@@ -18,7 +18,7 @@ import logging
 import re
 import sqlite3
 from collections.abc import Sequence
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
@@ -165,7 +165,7 @@ def predict_race(
     from keiba_ai.betting import scores_to_win_probabilities
     from keiba_ai.calibration import load_calibration, model_key_for
     from keiba_ai.model import DISTANCE_CATEGORY_FEATURE_WEIGHTS, HorseRaceAdvisor
-    from keiba_ai.odds import BET_TYPE_WIN, EV_ALLOWED_STATUSES, OddsStatus, manual_snapshot, unavailable_snapshot
+    from keiba_ai.odds import BET_TYPE_WIN, REAL_ODDS_STATUSES, OddsStatus, manual_snapshot, unavailable_snapshot
     from keiba_ai.probabilities import compute_finish_probabilities, validate_finish_probabilities
     from keiba_ai.recommend import build_plan_a, decide_skip, load_rules
 
@@ -274,6 +274,8 @@ def predict_race(
             logger.warning("race_id=%s: 予想オッズのみ取得(実オッズではない)。人気は表示しません。", race_id)
         elif snapshot.status == OddsStatus.FINAL:
             notices.append("事後検証モード: 確定オッズを使用しています(発走前の予想としては無効)。")
+        elif snapshot.status == OddsStatus.INTERIM:
+            notices.append(interim_odds_notice(snapshot))
     if manual_win_odds:
         entry_names = {e.get("horse_name") for e in entries}
         for horse_name in manual_win_odds:
@@ -324,6 +326,7 @@ def predict_race(
     scores: dict[str, float] = {}
     name_by_key: dict[str, str | None] = {}
     kept_entries: list[dict] = []
+    scratched_excluded: list[str] = []
     no_history_v2: float | None = None
     missing_id_rows = 0
     for entry in entries:
@@ -337,6 +340,7 @@ def predict_race(
             continue
         if normalize_horse_name(entry.get("horse_name")) in scratched_names:
             notices.append(f"{entry.get('horse_name')}: 取消・除外(オッズ表示より)のため確率計算から除外")
+            scratched_excluded.append(entry.get("horse_name"))
             continue
         scores[key] = 0.0  # 並び順の確定用(値は a1_win_probs で計算)
         name_by_key[key] = entry.get("horse_name")
@@ -408,6 +412,7 @@ def predict_race(
     prediction = pipeline.build_race_prediction(race_id, win_probs)
     prediction.going_info = {"announced": announced_going, "used": used_going, "manual": going is not None}
     prediction.odds_snapshots = snapshots
+    prediction.scratched_excluded = scratched_excluded
     prediction.notices = notices
     prediction.horse_names = name_by_key
     prediction.shutuba_html = html  # 影の予想で再取得しないために保持
@@ -420,9 +425,11 @@ def predict_race(
     prediction.finish = finish
     prediction.show_probabilities = dict(finish.top3) if finish.top3 is not None else {}
 
-    # --- 人気(実オッズ=確定/手動のみ。予想オッズは使わない) ---
-    real = next((s for s in snapshots if s.status in EV_ALLOWED_STATUSES), None)
+    # --- 人気(実オッズ=確定/中間/手動のみ。予想オッズは使わない。中間は最終更新の時刻が読めた場合のみ、phase16) ---
+    real = next((s for s in snapshots if s.status in REAL_ODDS_STATUSES
+                 and (s.status != OddsStatus.INTERIM or s.odds_as_of)), None)
     if real is not None:
+        prediction.odds_as_of = real.odds_as_of
         quotes = real.quotes_by_name(BET_TYPE_WIN)
         odds_by_key = {}
         for key in win_probs:
@@ -646,6 +653,26 @@ def format_simulation(view: dict | None, names: dict) -> list[str]:
     return lines
 
 
+INTERIM_LAG_WARN_MINUTES = 30
+
+
+def interim_odds_notice(snapshot) -> str:
+    """中間オッズの注意書き(phase16): 値の時点は「オッズ最終更新」で、取得時刻ではない。締切の前後は判別できない。"""
+    as_of = snapshot.odds_as_of
+    if not as_of:
+        return ("中間オッズ: netkeiba の「オッズ最終更新」の時刻を確認できないため、人気・オッズは表示しません"
+                f"(取得 {snapshot.fetched_at[11:16]})。")
+    text = (f"中間オッズ: netkeiba の最終更新 {as_of[11:16]} 時点(取得 {snapshot.fetched_at[11:16]})。"
+            "無料表示のため最大約1時間遅れ、締切の前後は判別できません。人気はこの時点の単勝オッズの順です。")
+    try:
+        lag = (datetime.fromisoformat(snapshot.fetched_at) - datetime.fromisoformat(as_of)).total_seconds() / 60
+    except ValueError:
+        lag = None
+    if lag is not None and lag > INTERIM_LAG_WARN_MINUTES:
+        text += f" 注意: 取得時刻より {lag:.0f} 分前の値です。"
+    return text
+
+
 def discover_race_ids_for_date(
     target_date: str,
     fetcher: _Fetcher,
@@ -860,7 +887,9 @@ def format_prediction(result: dict, prediction, weights: str, pace: str | None =
     lines.extend(format_simulation(getattr(prediction, "simulation", None), names))
     lines.append("")
     lines.append("10. 推定確率(全馬。モデル推定値)")
-    lines.append("   印 馬名  勝率 / 連対率 / 3着内率" + (" / 単勝人気(オッズ)" if has_pop else ""))
+    as_of = getattr(prediction, "odds_as_of", None)
+    pop_head = f" / オッズ順(中間オッズ {as_of[11:16]} 時点)" if as_of else " / 単勝人気(オッズ)"
+    lines.append("   印 馬名  勝率 / 連対率 / 3着内率" + (pop_head if has_pop else ""))
     for k in sorted(finish.win, key=lambda k: finish.win[k], reverse=True):
         top3 = f"{finish.top3[k]:.1%}" if finish.top3 is not None else UNKNOWN
         pop = ""
@@ -919,7 +948,7 @@ def record_with_shadow(args, conn, cache, fetcher, result, prediction) -> None:
     primary_kind = "v2" if any("確率モデル: v2" in n for n in prediction.notices) else f"a1:{args.weights}"
     record_prediction(conn, race, prediction, primary_kind, True)
     artifact = load_artifact()
-    snapshot = prediction.odds_snapshots[-1] if prediction.odds_snapshots else None
+    snapshot = prediction.odds_snapshots[0] if prediction.odds_snapshots else None  # 記録(tracking)と同じものを使う(phase16)
     url = NETKEIBA_SHUTUBA_URL.format(race_id=args.race_id)
     memo = _MemoFetcher(fetcher, url, getattr(prediction, "shutuba_html", ""))
     try:

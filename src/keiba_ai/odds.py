@@ -7,7 +7,10 @@
 - netkeibaのオッズページは発売前は netkeiba独自AIの「予想オッズ」を表示する
   (API応答 status="yoso"、2026-10-02 実ページで確認)。これは実際の市場オッズでは
   ないため FORECAST_ONLY とし、期待値(EV)計算には絶対に使わない。
-- 未知の status(発売中の値は未確認)は安全側に倒して UNAVAILABLE とする。
+- 確定前の実オッズは API status="middle"(2026-10-03 11:34 の発売中に2レースで確認)。中間オッズ INTERIM とする。
+  締切の前後は区別できない。無料表示は1時間に1回の更新で、画面の「オッズ最終更新 HH:MM」が値の時点
+  (取得時刻ではない。reports/phase16_onsale_status_design.md)。
+- それ以外の未知の status は安全側に倒して UNAVAILABLE とする。
 - 本モジュールはネットワークアクセスを行わない(取得は odds_fetcher.py)。
 """
 
@@ -38,15 +41,20 @@ BET_TYPE_PLACE = "place"
 class OddsStatus(str, enum.Enum):
     FINAL = "final"  # 確定オッズ(API status=result)
     FORECAST_ONLY = "forecast"  # netkeiba予想オッズのみ(status=yoso)。実オッズではない
+    INTERIM = "interim"  # 中間オッズ(status=middle)。確定前の実オッズ。値の時点は odds_as_of(最大約1時間遅れ)
     USER_SUPPLIED = "user_supplied"  # --odds で利用者が手動入力した値
     UNAVAILABLE = "unavailable"  # 取得できない(reasonに理由)
 
 
-# EV計算に使ってよい状態(reports/phase2_design.md 7-1)。
+# EV計算に使ってよい状態(reports/phase2_design.md 7-1)。中間オッズは締切まで変わるため入れない。
+# (EV はユーザー方針で使っていない。人気の表示に使ってよい状態は REAL_ODDS_STATUSES で、両者は別物)
 EV_ALLOWED_STATUSES: frozenset[OddsStatus] = frozenset({OddsStatus.FINAL, OddsStatus.USER_SUPPLIED})
+# 人気・オッズの表示に使ってよい実オッズ(phase16)。中間オッズは odds_as_of が読めた場合だけ使う(cli 側で判定)。
+REAL_ODDS_STATUSES: frozenset[OddsStatus] = frozenset({OddsStatus.FINAL, OddsStatus.INTERIM, OddsStatus.USER_SUPPLIED})
 
 STATUS_LABELS: dict[OddsStatus, str] = {
     OddsStatus.FINAL: "確定オッズ",
+    OddsStatus.INTERIM: "中間オッズ(確定前の実オッズ。締切の前後は判別できない)",
     OddsStatus.FORECAST_ONLY: "netkeiba予想オッズ(実際のオッズではないため人気判定に使用しない)",
     OddsStatus.USER_SUPPLIED: "手動入力オッズ",
     OddsStatus.UNAVAILABLE: "確認できない",
@@ -98,6 +106,7 @@ class OddsSnapshot:
     raw_status: str | None
     quotes: tuple[OddsQuote, ...] = ()
     reason: str | None = None
+    odds_as_of: str | None = None  # 値の時点(JST ISO)。netkeiba の「オッズ最終更新」。読めなければ None
 
     def quotes_by_name(self, bet_type: str) -> dict[str, OddsQuote]:
         return {
@@ -127,8 +136,8 @@ def normalize_horse_name(name: str | None) -> str:
 def map_api_status(raw_status: str | None) -> tuple[OddsStatus, str | None]:
     """netkeiba api_get_jra_odds の status 値を OddsStatus に変換する。
 
-    確認済みの値は "result"(確定)と "yoso"(予想オッズ)のみ。それ以外
-    (発売中の値を含む)は未確認のため安全側に倒して UNAVAILABLE とする(RV-03)。
+    確認済みの値は "result"(確定)、"yoso"(予想オッズ)、"middle"(中間オッズ、phase16)。それ以外は
+    未確認のため安全側に倒して UNAVAILABLE とする(RV-03)。
     """
     if raw_status is None:
         return OddsStatus.UNAVAILABLE, "api_response_missing"
@@ -136,6 +145,8 @@ def map_api_status(raw_status: str | None) -> tuple[OddsStatus, str | None]:
         return OddsStatus.FINAL, None
     if raw_status == "yoso":
         return OddsStatus.FORECAST_ONLY, "forecast_only"
+    if raw_status == "middle":
+        return OddsStatus.INTERIM, None
     if raw_status in ("", "NG"):
         return OddsStatus.UNAVAILABLE, "api_status_ng"
     return OddsStatus.UNAVAILABLE, f"unknown_status:{raw_status}"
@@ -225,6 +236,29 @@ def parse_odds_tables(html: str) -> tuple[list[OddsQuote], bool, bool]:
     return quotes, has_forecast_label, bool(tables)
 
 
+_OFFICIAL_TIME = re.compile(r'id="official_time"[^>]*>\s*(\d{1,2}):(\d{2})')
+
+
+def parse_official_time(html: str, fetched_at: str) -> str | None:
+    """画面の「オッズ最終更新 HH:MM」→ JST の ISO 時刻。日付は取得日(取得時刻より後なら前日)。読めなければ None。"""
+    m = _OFFICIAL_TIME.search(html)
+    if m is None:
+        return None
+    try:
+        fetched = datetime.fromisoformat(fetched_at)
+    except ValueError:
+        return None
+    hh, mm = int(m.group(1)), int(m.group(2))
+    if not (0 <= hh < 24 and 0 <= mm < 60):
+        return None
+    if fetched.tzinfo is None:
+        fetched = fetched.replace(tzinfo=JST)
+    as_of = fetched.astimezone(JST).replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if as_of > fetched.astimezone(JST):
+        as_of -= timedelta(days=1)
+    return as_of.isoformat(timespec="seconds")
+
+
 def detect_bot_block(html: str, http_status: int | None) -> str | None:
     """Bot対策・アクセス制限ページの疑いがあれば理由を返す(回避はしない)。"""
     if http_status in (403, 429, 503):
@@ -254,7 +288,7 @@ def build_snapshot(
         status, reason = OddsStatus.FORECAST_ONLY, "forecast_only"
     if not table_found:
         status, reason = OddsStatus.UNAVAILABLE, "odds_table_not_found"
-    elif status == OddsStatus.FINAL and not any(
+    elif status in (OddsStatus.FINAL, OddsStatus.INTERIM) and not any(
         q.usable for q in quotes if q.bet_type == BET_TYPE_WIN
     ):
         status, reason = OddsStatus.UNAVAILABLE, "no_odds_values"
@@ -268,6 +302,7 @@ def build_snapshot(
         raw_status=raw_api_status,
         quotes=tuple(quotes),
         reason=reason,
+        odds_as_of=parse_official_time(html, fetched_at) if status == OddsStatus.INTERIM else None,
     )
 
 

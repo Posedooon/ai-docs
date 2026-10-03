@@ -163,7 +163,10 @@ def build_prediction_replay_data(result: dict, prediction) -> dict:
     acc = view.get("accuracy")
     acc_text = (f"3角の順位相関 {acc['rho3']:.2f}、4角 {acc['rho4']:.2f}、先頭の的中 {acc['lead']:.0%}({acc.get('basis', '')})"
                 if acc else "未測定")
+    as_of = getattr(prediction, "odds_as_of", None)
     notes = [
+        *([f"人気は中間オッズ(netkeiba の最終更新 {as_of[11:16]} 時点、最大約1時間遅れ・締切の前後は判別できない)の単勝オッズの順です。"]
+          if as_of and prediction.popularity else []),
         "<strong>これは予想です</strong>: 各馬の過去の位置取り(3角・4角の通過順位)の平均に、騎手の前付け傾向と枠の傾向を加えて並べています。",
         f"<strong>予想の精度(実測)</strong>: {acc_text}。順位相関は1が完全一致、0が無関係です。",
         "想定ペース: 確認できない(自動予想は実際のペースとの相関 0.08 で精度不足のため行いません)。上のボタンで選んだペース・馬場のときの予想を確認できます。",

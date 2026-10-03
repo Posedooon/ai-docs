@@ -133,6 +133,8 @@ _BOOL_COLUMNS = {"bias_patterns": {"fdr_adjusted"}}
 _ADDED_COLUMNS: dict[str, list[tuple[str, str]]] = {
     # RaceData02 の文字列(例: "4回 中山 9日目 サラ系３歳以上 オープン ...")。若駒戦・新馬戦の判定用
     "races": [("conditions", "TEXT")],
+    # phase16: 中間オッズの値の時点(netkeiba の「オッズ最終更新」)と、オッズ表示の取消・除外で外した馬名(JSON)
+    "predictions": [("odds_as_of", "TEXT"), ("scratched_json", "TEXT")],
 }
 
 
