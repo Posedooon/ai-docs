@@ -1,9 +1,9 @@
-"""個人用の予想サイト(静的)を viz/site/ に生成する(reports/phase20_site_design.md v2)。
+"""個人用の予想サイト(静的)を viz/site/ に生成する(reports/phase20_site_design.md v3)。
 
 - 個人用。公開しない(ブラウザでファイルを開いて見る)。サーバの起動・アップロードはしない。リンクはすべて相対。
-- DB(keiba.db)は読み取り専用で開く。ネットワークにはアクセスしない。予想・モデル・記録は変えない(表示だけ)。
+- DB(keiba.db)は読み取り専用で開く。ネットワークにはアクセスしない。予想・モデル・判定の規則は変えない(表示だけ)。
 - 表示する予想: 発走前の予想(select_predictions "pre_race")、なければ一括の予想("batch")。
-- 成績・日別の的中数は、確認期間の判定と同じ規則(主指標 = 一括の予想)で数える。
+- 成績・日別の的中数は、確認期間の判定と同じ規則(主指標 = 一括の予想)で数える。回収率・期待値は出さない。
 
 使い方: python scripts/build_site.py  → viz/site/index.html をブラウザで開く
 """
@@ -16,26 +16,34 @@ import re
 import shutil
 import sqlite3
 import sys
+import unicodedata
+from datetime import date as _date
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from keiba_ai.tracking import evaluate_predictions, select_predictions  # noqa: E402
+from keiba_ai.payouts import combination_key  # noqa: E402
+from keiba_ai.tracking import evaluate_predictions, honmei_agreement, select_predictions  # noqa: E402
 
 CONFIRM_FROM = "2026-10-03"
+CONFIRM_WEEKS = 8
 KINDS = (("a1:general", "A1"), ("v2", "v2"))
 TRACKS = {"01": "札幌", "02": "函館", "03": "福島", "04": "新潟", "05": "東京", "06": "中山", "07": "中京", "08": "京都",
           "09": "阪神", "10": "小倉"}
+WAKU_COLORS = {1: ("#ffffff", "#222"), 2: ("#222222", "#fff"), 3: ("#e60012", "#fff"), 4: ("#0068b7", "#fff"),
+               5: ("#f5d000", "#222"), 6: ("#009944", "#fff"), 7: ("#f39800", "#222"), 8: ("#e5609a", "#fff")}
+MIN_HEAD_COUNT = 5  # recommend.MIN_HEAD_COUNT と同じ(理由の表示用)
 _DATA = re.compile(r"const DATA = (\{.*?\});\s*\n", re.S)
+JST = timezone(timedelta(hours=9))
 e = html.escape
 
 CSS = """
 :root{--bg:#f7f7f5;--card:#fff;--ink:#1d1d1f;--sub:#6b6b70;--line:#e3e3e0;--accent:#1f6feb;--buy:#b45309;--buybg:#fff4e5;
---hit:#16794a;--hitbg:#e6f4ec;--miss:#8a8a8f;--warn:#a61b1b}
+--small:#6d28d9;--smallbg:#f1eafe;--hit:#16794a;--hitbg:#e6f4ec;--miss:#8a8a8f;--warn:#a61b1b}
 @media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1d1d20;--ink:#ececee;--sub:#a0a0a8;--line:#2e2e33;--accent:#6aa6ff;
---buy:#f5b25a;--buybg:#3a2a12;--hit:#5fd39a;--hitbg:#12301f;--miss:#7d7d85;--warn:#ff7b7b}}
+--buy:#f5b25a;--buybg:#3a2a12;--small:#c4a6ff;--smallbg:#2a1f3d;--hit:#5fd39a;--hitbg:#12301f;--miss:#7d7d85;--warn:#ff7b7b}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Hiragino Sans","Yu Gothic UI",sans-serif}
 header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 header b{font-size:17px}header a{color:var(--accent);text-decoration:none;font-size:14px}
@@ -43,64 +51,103 @@ main{max-width:1000px;margin:0 auto;padding:16px}
 h1{font-size:20px;margin:8px 0 4px}h2{font-size:16px;margin:24px 0 8px}.sub{color:var(--sub);font-size:13px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{color:var(--sub);font-weight:600;font-size:12px}td.num{text-align:right;font-variant-numeric:tabular-nums}
+th{color:var(--sub);font-weight:600;font-size:12px}th.sort{cursor:pointer;text-decoration:underline dotted}td.num{text-align:right;font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}a{color:var(--accent)}
 .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line);white-space:nowrap}
-.buy{background:var(--buybg);color:var(--buy);border-color:transparent;font-weight:700}.skip{color:var(--sub)}
-.hit{background:var(--hitbg);color:var(--hit);border-color:transparent;font-weight:700}.miss{color:var(--miss)}
-.mark{font-weight:700;width:1.6em;display:inline-block}.bar{height:6px;background:var(--accent);border-radius:3px;opacity:.75}
-.note{font-size:12px;color:var(--sub)}footer{max-width:1000px;margin:24px auto;padding:0 16px 32px;font-size:12px;color:var(--sub)}
-.warn{color:var(--warn)}
+.buy{background:var(--buybg);color:var(--buy);border-color:transparent;font-weight:700}.small{background:var(--smallbg);color:var(--small);border-color:transparent;font-weight:700}
+.skip{color:var(--sub)}.hit{background:var(--hitbg);color:var(--hit);border-color:transparent;font-weight:700}.miss{color:var(--miss)}
+.mark{font-weight:700;width:1.6em}.bar{height:6px;background:var(--accent);border-radius:3px;opacity:.75}
+.waku{display:inline-block;min-width:1.7em;text-align:center;border-radius:4px;border:1px solid #9994;font-weight:700;font-size:13px}
+.note{font-size:12px;color:var(--sub)}.warn{color:var(--warn)}.muted{opacity:.6}
+.nav{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin:4px 0 8px}
+footer{max-width:1000px;margin:24px auto;padding:0 16px 32px;font-size:12px;color:var(--sub)}
 """
 
+SORT_JS = """<script>
+document.querySelectorAll('table[data-sortable]').forEach(t=>{t.querySelectorAll('th[data-k]').forEach(th=>{th.classList.add('sort');
+th.addEventListener('click',()=>{const k=+th.dataset.k,rows=[...t.querySelectorAll('tr')].slice(1);const asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+const v=r=>{const c=r.children[k];const s=c?(c.dataset.v??c.textContent):'';const n=parseFloat(s);return isNaN(n)?s:n};
+rows.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*(asc?1:-1)});rows.forEach(r=>t.appendChild(r));});});});
+</script>"""
 
-def page(title: str, body: str) -> str:
+
+def page(title: str, body: str, freshness: str = "") -> str:
     return f"""<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>{e(title)}</title><style>{CSS}</style></head><body>
 <header><b>競馬AI 予想</b><a href="index.html">開催日</a><a href="results.html">成績</a><a href="guide.html">予想の見方</a></header>
 <main>{body}</main><footer>個人用(公開しない)。確率はモデルの推定で、的中を保証しません。馬券は20歳になってから、無理のない範囲で。
-生成: {datetime.now(timezone(timedelta(hours=9))):%Y-%m-%d %H:%M}</footer></body></html>"""
+{e(freshness)} / ページの生成: {datetime.now(JST):%Y-%m-%d %H:%M}</footer>{SORT_JS}</body></html>"""
 
 
-def pct(x, d=0):
+def pct(x, d=1):
     return "—" if x is None else f"{x * 100:.{d}f}%"
 
 
+def nfkc(s):
+    return unicodedata.normalize("NFKC", s or "")
+
+
+def waku(frame) -> str:
+    if not frame:
+        return ""
+    bg, fg = WAKU_COLORS.get(int(frame), ("#ccc", "#222"))
+    return f"<span class='waku' style='background:{bg};color:{fg}'>{int(frame)}</span>"
+
+
+# --- データの読み取り ---------------------------------------------------------------------------
+
+
 def race_meta(conn, rid: str, viz: Path) -> dict:
-    """DATA(展開アニメーション)からはレース名・コース・条件・頭数・馬番・枠・騎手だけを読む。なければ races テーブル。"""
-    meta = {"name": None, "course": None, "conditions": None, "head_count": None, "horses": {}, "replay": None}
+    """DATA(展開アニメーション)からはレース名・コース・条件・頭数・馬番・枠・騎手(と古さの確認用の3着内率)だけを読む。
+    なければ races テーブル。馬番・枠・騎手は entries からも補う(事実データ)。"""
+    meta = {"name": None, "course": None, "conditions": None, "head_count": None, "horses": {}, "replay": None,
+            "replay_html": None, "data_top3": {}}
     f = viz / f"predict_{rid}.html"
     if f.exists():
         text = f.read_text(encoding="utf-8")
-        meta["replay_html"] = text
         m = _DATA.search(text)
         if m:
             try:
                 d = json.loads(m.group(1))
                 r = d.get("race", {})
                 meta.update(name=r.get("name"), course=(r.get("course") or "") + (f"({r['direction']})" if r.get("direction") else ""),
-                            conditions=r.get("conditions"), head_count=r.get("head_count"), replay=f"../{f.name}")
-                meta["horses"] = {h.get("name"): {"num": h.get("num"), "frame": h.get("frame"), "jockey": h.get("jockey")}
-                                  for h in d.get("horses", [])}
+                            conditions=r.get("conditions"), head_count=r.get("head_count"), replay=f"../{f.name}", replay_html=text)
+                for h in d.get("horses", []):
+                    meta["horses"][h.get("name")] = {"num": h.get("num"), "frame": h.get("frame"), "jockey": h.get("jockey")}
+                    meta["data_top3"][h.get("name")] = h.get("top3")
             except (ValueError, TypeError):
                 pass
-    if meta["name"] is None:
-        row = conn.execute("select race_name, surface, distance_m, head_count, conditions from races where race_id=?", (rid,)).fetchone()
-        if row:
-            meta.update(name=row[0], course=f"{row[1] or ''}{row[2] or ''}m" if row[2] else None, head_count=row[3], conditions=row[4])
+    row = conn.execute("select race_name, surface, distance_m, head_count, conditions from races where race_id=?", (rid,)).fetchone()
+    if row:
+        if meta["name"] is None:
+            meta["name"] = row[0]
+        if not meta["course"]:
+            meta["course"] = f"{row[1] or ''}{row[2]}m" if row[2] else None
+        meta["head_count"] = meta["head_count"] or row[3]
+        meta["conditions"] = meta["conditions"] or row[4]
+    if not meta["course"] and "障害" in nfkc(meta["conditions"]):
+        meta["course"] = "障害"
+    for name, num, frame, jockey in conn.execute(
+            "select horse_name, horse_number, post_position, jockey_name from entries where race_id=?", (rid,)):
+        h = meta["horses"].setdefault(name, {})
+        h.setdefault("num", num)
+        h["num"] = h.get("num") or num
+        h["frame"] = h.get("frame") or frame
+        h["jockey"] = h.get("jockey") or jockey
     return meta
 
 
 def results(conn, rid: str) -> dict:
     ents = conn.execute("select horse_id, horse_name, horse_number, finish_position, win_odds from entries where race_id=?", (rid,)).fetchall()
     pays = conn.execute("select bet_type, combination, payout_yen from payouts where race_id=?", (rid,)).fetchall()
-    by_name = {n: {"id": h, "num": num, "finish": fp, "odds": o} for h, n, num, fp, o in ents}
-    by_id = {h: v for h, n, num, fp, o in ents for v in [by_name[n]] if h}
+    by_name = {n: {"id": h, "num": num, "finish": fp, "odds": o, "name": n} for h, n, num, fp, o in ents}
+    by_id = {v["id"]: v for v in by_name.values() if v["id"]}
+    by_num = {v["num"]: v for v in by_name.values() if v["num"]}
     runners = [v for v in by_name.values() if v["odds"]]
     fav = min(runners, key=lambda v: (v["odds"], v["num"] or 99)) if runners else None
     done = bool(pays) and any(v["finish"] for v in by_name.values())
-    return {"done": done, "by_name": by_name, "by_id": by_id, "pays": pays, "fav": fav,
-            "place": {c for b, c, y in pays if b == "複勝"}}
+    return {"done": done, "by_name": by_name, "by_id": by_id, "by_num": by_num, "pays": pays, "fav": fav,
+            "pay_keys": {(b, c): y for b, c, y in pays}, "place": {c for b, c, y in pays if b == "複勝"}}
 
 
 def honmei(probs: dict):
@@ -109,8 +156,114 @@ def honmei(probs: dict):
 
 
 def finish_of(res: dict, key: str, name: str):
-    v = res["by_id"].get(key) or res["by_name"].get(name)
-    return v
+    return res["by_id"].get(key) or res["by_name"].get(name)
+
+
+def horse_num(meta: dict, res: dict, key: str, name: str):
+    v = finish_of(res, key, name)
+    return (v or {}).get("num") or meta["horses"].get(name, {}).get("num")
+
+
+# --- 表示の部品 ---------------------------------------------------------------------------------
+
+
+def verdict_tag(p) -> str:
+    if p is None:
+        return '<span class="tag skip">—</span>'
+    v, g = p["verdict"] or "—", p["grade"] or ""
+    cls = {"買い": "buy", "少額": "small"}.get(v, "skip")
+    return f'<span class="tag {cls}">{e(v)}{e(g)}</span>'
+
+
+def skip_reasons(p, meta: dict, rule) -> tuple[list[str], bool]:
+    """見送りの理由(表示用)。記録の判定と合わなければ「確認できない」(サイト側で判定し直さない)。"""
+    reasons = []
+    cond = nfkc(meta.get("conditions"))
+    if "2歳" in cond:
+        reasons.append("2歳戦")
+    if "新馬" in cond or "新馬" in nfkc(meta.get("name")):
+        reasons.append("新馬戦")
+    if meta.get("head_count") and meta["head_count"] < MIN_HEAD_COUNT:
+        reasons.append(f"{meta['head_count']}頭立て")
+    th = (rule or {}).get("skip_cutoff")
+    if p["confidence"] is not None and th is not None and p["confidence"] < th:
+        reasons.append("自信スコアが基準未満")
+    consistent = bool(reasons) == (p["verdict"] == "見送り") or p["verdict"] == "少額"
+    return reasons, consistent
+
+
+def reason_text(p, meta, rule) -> str:
+    if p is None:
+        return ""
+    th = (rule or {}).get("skip_cutoff")
+    score = f"自信スコア {pct(p['confidence'])}(見送りの基準 {pct(th)})" if p["confidence"] is not None and th else ""
+    reasons, ok = skip_reasons(p, meta, rule)
+    if p["verdict"] == "見送り":
+        why = "・".join(reasons) if ok else "理由はサイトでは確認できない"
+        return f"見送りの理由: {why}" + (f" / {score}" if score else "")
+    return score
+
+
+def short_reason(p, meta, rule) -> str:
+    if p is None or p["verdict"] != "見送り":
+        return ""
+    reasons, ok = skip_reasons(p, meta, rule)
+    return ("・".join(r.replace("自信スコアが基準未満", "基準未満") for r in reasons)) if ok else "理由不明"
+
+
+def src_mark(item) -> str:
+    if item is None:
+        return ""
+    p, src = item
+    if src == "batch":
+        return "<span class='tag skip' title='結果の取り込み後に作った予想(レース前には見られなかった)'>一括</span>"
+    return "<span class='tag' title='発走前に作った予想'>発走前</span>"
+
+
+def src_note(item) -> str:
+    if item is None:
+        return ""
+    p, src = item
+    if src == "batch":
+        return "一括の予想(結果の取り込み後に、凍結したモデルで作成。レース前には見られなかった予想)"
+    t = (p["predicted_at"] or "")[:16].replace("T", " ")
+    return f"発走前の予想({t})" + ("・同じ日に作ったため発走前か確認できない" if p["pre_race_flag"] == "same_day" else "")
+
+
+def odds_time(p, race_date: str) -> str:
+    as_of = p["odds_as_of"] or ""
+    if len(as_of) < 16:
+        return "時点不明"
+    label = f"{as_of[5:7]}/{as_of[8:10]} {as_of[11:16]}"
+    return label + ("(前日)" if race_date and as_of[:10] < race_date else "")
+
+
+def bet_lines(p, probs, meta, res) -> list[dict]:
+    """買い目A の各点: 表示用の文字列と、結果が出ていれば的中/外れ(evaluate_predictions と同じ combination_key で照合)。"""
+    out = []
+    if not p or not p["plan_json"]:
+        return out
+    for b in json.loads(p["plan_json"])["bets"]:
+        nums, labels = [], []
+        for h in b["horses"]:
+            name = probs.get(h, {}).get("name", h)
+            n = horse_num(meta, res, h, name)
+            nums.append(n)
+            labels.append(f"{n or '?'} {name}")
+        hit = None
+        if res["done"] and all(nums):
+            hit = (b["type"], combination_key([int(n) for n in nums], b["type"])) in res["pay_keys"]
+        out.append({"type": b["type"], "text": " - ".join(labels), "p": b["p"], "hit": hit})
+    return out
+
+
+def hit_tag(hit) -> str:
+    if hit is None:
+        return ""
+    return "<span class='tag hit'>的中</span>" if hit else "<span class='tag miss'>外れ</span>"
+
+
+# --- ページ -------------------------------------------------------------------------------------
 
 
 def build(db_path: Path, out: Path, viz: Path) -> dict:
@@ -121,226 +274,260 @@ def build(db_path: Path, out: Path, viz: Path) -> dict:
         bat = {r["race_id"]: r for r in select_predictions(conn, kind, None, "batch")}
         batch[kind] = bat
         shown[kind] = {rid: (pre.get(rid) or bat[rid], "pre" if rid in pre else "batch") for rid in set(pre) | set(bat)}
-    rids = sorted(set(shown["a1:general"]) | set(shown["v2"]))
-    if out.exists():  # viz/site の中だけを作り直す
+    rids = sorted(set(shown["a1:general"]) | set(shown["v2"]), key=lambda r: (r[:4], r[6:10], r[4:6], r[10:]))
+    if out.exists():
         if out.resolve().name != "site":  # 消すのは「site」という名前のフォルダだけ
             raise RuntimeError(f"出力先が想定外です: {out}")
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    (out / "style.css").write_text(CSS, encoding="utf-8")
     rules = {}
     for prof, fn in (("A1", "betting_rules.json"), ("v2", "betting_rules_v2.json")):
         try:
             rules[prof] = json.loads((ROOT / "config" / fn).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             rules[prof] = None
-    by_date: dict[str, list] = {}
-    stats = {"races": 0, "pages": 0}
+    latest = conn.execute("select max(predicted_at) from predictions").fetchone()[0]
+    rows_all = []
     for rid in rids:
-        a1 = shown["a1:general"].get(rid)
-        v2 = shown["v2"].get(rid)
+        a1, v2 = shown["a1:general"].get(rid), shown["v2"].get(rid)
         base = a1 or v2
-        date = base[0]["race_date"] or "日付不明"
         meta = race_meta(conn, rid, viz)
-        res = results(conn, rid)
-        row = {"rid": rid, "track": TRACKS.get(rid[4:6], rid[4:6]), "r": int(rid[10:12]), "meta": meta, "res": res, "a1": a1, "v2": v2}
-        by_date.setdefault(date, []).append(row)
-        (out / f"race_{rid}.html").write_text(race_page(row, rules), encoding="utf-8")
-        stats["races"] += 1
+        rows_all.append({"rid": rid, "date": base[0]["race_date"] or "日付不明", "track": TRACKS.get(rid[4:6], rid[4:6]),
+                         "tcode": rid[4:6], "r": int(rid[10:12]), "meta": meta, "res": results(conn, rid), "a1": a1, "v2": v2,
+                         "batch_a1": batch["a1:general"].get(rid)})
+    by_date: dict[str, list] = {}
+    for row in rows_all:
+        by_date.setdefault(row["date"], []).append(row)
+    done = sum(1 for r in rows_all if r["res"]["done"])
+    fresh = f"最新の予想: {(latest or '')[:16].replace('T', ' ')} / 結果の取り込み済み: {done}/{len(rows_all)}レース"
     for date, rows in by_date.items():
-        (out / f"day_{date.replace('-', '')}.html").write_text(day_page(date, rows), encoding="utf-8")
-    (out / "index.html").write_text(index_page(by_date, batch, conn), encoding="utf-8")
-    (out / "results.html").write_text(results_page(conn), encoding="utf-8")
-    (out / "guide.html").write_text(guide_page(rules), encoding="utf-8")
-    stats["pages"] = len(list(out.glob("*.html")))
-    stats["days"] = len(by_date)
-    return stats
+        rows.sort(key=lambda x: (x["tcode"], x["r"]))
+        for i, row in enumerate(rows):
+            prev_r = rows[i - 1] if i > 0 and rows[i - 1]["tcode"] == row["tcode"] else None
+            next_r = rows[i + 1] if i + 1 < len(rows) and rows[i + 1]["tcode"] == row["tcode"] else None
+            (out / f"race_{row['rid']}.html").write_text(race_page(row, rules, prev_r, next_r, fresh), encoding="utf-8")
+        (out / f"day_{date.replace('-', '')}.html").write_text(day_page(date, rows, rules, fresh), encoding="utf-8")
+    (out / "index.html").write_text(index_page(by_date, fresh), encoding="utf-8")
+    (out / "results.html").write_text(results_page(conn, fresh), encoding="utf-8")
+    (out / "guide.html").write_text(guide_page(rules, fresh), encoding="utf-8")
+    return {"races": len(rows_all), "pages": len(list(out.glob("*.html"))), "days": len(by_date)}
 
 
-def verdict_tag(p) -> str:
-    if p is None:
-        return '<span class="tag skip">—</span>'
-    v, g = p["verdict"] or "—", p["grade"] or ""
-    cls = "buy" if v == "買い" else "skip"
-    return f'<span class="tag {cls}">{e(v)}{e(g)}</span>'
-
-
-def src_note(item) -> str:
-    if item is None:
-        return ""
-    p, src = item
-    if src == "batch":
-        return "一括の予想(結果の取り込み後に作成)"
-    t = (p["predicted_at"] or "")[:16].replace("T", " ")
-    return f"発走前の予想({t})" + ("・発走前か確認できない" if p["pre_race_flag"] == "same_day" else "")
-
-
-def result_cell(row) -> str:
-    res, a1 = row["res"], row["a1"]
-    if not res["done"] or a1 is None:
+def honmei_result(row) -> str:
+    res, item = row["res"], row["a1"]
+    if not res["done"] or item is None:
         return '<span class="note">結果待ち</span>'
-    k, h = honmei(json.loads(a1[0]["probs_json"]))
+    k, h = honmei(json.loads(item[0]["probs_json"]))
     v = finish_of(res, k, h["name"])
     if v is None or v["finish"] is None:
         return '<span class="tag miss">取消など</span>'
-    hit = str(v["num"]) in res["place"]
-    return f'<span class="tag {"hit" if hit else "miss"}">◎{v["finish"]}着</span>'
+    return f'<span class="tag {"hit" if str(v["num"]) in res["place"] else "miss"}">◎{v["finish"]}着</span>'
 
 
-def day_page(date: str, rows: list) -> str:
-    body = [f"<h1>{e(date)} の予想</h1><p class='sub'>本命の予想は A1(v2 は比較用)。判定は自信スコアと条件から(<a href='guide.html'>見方</a>)。</p>"]
-    for track in sorted({r["track"] for r in rows}):
+def day_page(date: str, rows: list, rules, fresh) -> str:
+    body = [f"<h1>{e(date)} の予想</h1><p class='sub'>本命の予想は A1(v2 は比較用)。判定は記録された値をそのまま表示(<a href='guide.html'>見方</a>)。</p>"]
+    # この日の買い・少額のまとめ
+    buys = [r for r in rows if r["a1"] and r["a1"][0]["verdict"] in ("買い", "少額")]
+    if buys:
+        items = []
+        for r in buys:
+            p = r["a1"][0]
+            probs = json.loads(p["probs_json"])
+            lines = "".join(f"<div>{e(b['type'])} {e(b['text'])} <span class='note'>推定 {pct(b['p'])}</span> {hit_tag(b['hit'])}</div>"
+                            for b in bet_lines(p, probs, r["meta"], r["res"]))
+            items.append(f"<div class='card'><a href='race_{r['rid']}.html'><b>{e(r['track'])}{r['r']}R</b> {e(r['meta']['name'] or '')}</a> "
+                         f"{verdict_tag(p)} {src_mark(r['a1'])} {honmei_result(r)}{lines}</div>")
+        body.append("<h2>この日の「買い」「少額」</h2>" + "".join(items))
+    else:
+        body.append("<p class='note'>この日は A1 の「買い」「少額」のレースはありません。</p>")
+    for tcode in sorted({r["tcode"] for r in rows}):
         trs = []
-        for r in sorted((x for x in rows if x["track"] == track), key=lambda x: x["r"]):
+        for r in (x for x in rows if x["tcode"] == tcode):
             m = r["meta"]
             a1p = r["a1"][0] if r["a1"] else None
-            k, h = honmei(json.loads(a1p["probs_json"])) if a1p else (None, None)
-            v2h = honmei(json.loads(r["v2"][0]["probs_json"]))[1]["name"] if r["v2"] else "—"
+            h = honmei(json.loads(a1p["probs_json"]))[1] if a1p else None
+            v2h = honmei(json.loads(r["v2"][0]["probs_json"]))[1]["name"] if r["v2"] else None
+            diff = "<span class='tag' title='A1 と v2 で本命が違う(どちらが正しいかは示さない)'>本命が違う</span>" if h and v2h and v2h != h["name"] else ""
             trs.append(f"<tr><td>{r['r']}R</td><td><a href='race_{r['rid']}.html'>{e(m['name'] or '(レース名なし)')}</a>"
                        f"<div class='note'>{e(m['course'] or '')} {e(str(m['head_count']) + '頭' if m['head_count'] else '')}</div></td>"
                        f"<td>{'◎' + e(h['name']) if h else '—'}<div class='note'>3着内率 {pct(h['top3']) if h else '—'}</div></td>"
-                       f"<td>{verdict_tag(a1p)}</td><td class='note'>{e(v2h)}</td><td>{result_cell(r)}</td></tr>")
-        body.append(f"<h2>{e(track)}</h2><div class='card scroll'><table><tr><th>R</th><th>レース</th><th>本命(A1)</th><th>判定</th><th>v2の本命</th><th>結果</th></tr>{''.join(trs)}</table></div>")
-    return page(f"{date} の予想", "".join(body))
+                       f"<td>{verdict_tag(a1p)}<div class='note'>{e(short_reason(a1p, m, rules.get('A1')))}</div></td>"
+                       f"<td class='note'>{e(v2h or '—')} {diff}</td><td>{src_mark(r['a1'])}</td><td>{honmei_result(r)}</td></tr>")
+        body.append(f"<h2>{e(TRACKS.get(tcode, tcode))}</h2><div class='card scroll'><table><tr><th>R</th><th>レース</th><th>本命(A1)</th>"
+                    f"<th>判定</th><th>v2の本命</th><th>予想</th><th>結果</th></tr>{''.join(trs)}</table></div>")
+    # 日別の的中数(一括の予想で数える = 成績と同じ規則)
+    h = f = n = 0
+    for r in rows:
+        b = r["batch_a1"]
+        if b is None or not r["res"]["done"]:
+            continue
+        k, hv = honmei(json.loads(b["probs_json"]))
+        v = finish_of(r["res"], k, hv["name"])
+        if v is None or v["finish"] is None:
+            continue
+        n += 1
+        h += str(v["num"]) in r["res"]["place"]
+        fav = r["res"]["fav"]
+        f += bool(fav) and str(fav["num"]) in r["res"]["place"]
+    if n:
+        body.append(f"<p class='note'>この日の複勝の的中(一括の予想・見送りも含む全{n}レース・判定ではない): 本命 {h}/{n}、1番人気 {f}/{n}。"
+                    "「◎◯着」の欄は表示している予想(発走前があればそれ)の本命なので、数が合わないことがあります。</p>")
+    return page(f"{date} の予想", "".join(body), fresh)
 
 
-def race_page(row, rules) -> str:
+def race_page(row, rules, prev_r, next_r, fresh) -> str:
     m, res = row["meta"], row["res"]
     a1, v2 = row["a1"], row["v2"]
     p1 = json.loads(a1[0]["probs_json"]) if a1 else {}
     p2 = json.loads(v2[0]["probs_json"]) if v2 else {}
     name_v2 = {v["name"]: v for v in p2.values()}
     odds = json.loads(a1[0]["odds_json"]) if a1 and a1[0]["odds_json"] else {}
-    h1 = [f"<p class='sub'>{e(row['track'])} {row['r']}R ・ {e(m['course'] or '')} ・ {e(str(m['head_count']) + '頭' if m['head_count'] else '')}</p>",
-          f"<h1>{e(m['name'] or row['rid'])}</h1>"]
+    nav = (f"<div class='nav'><span>{'<a href=race_' + prev_r['rid'] + '.html>← ' + str(prev_r['r']) + 'R</a>' if prev_r else ''}</span>"
+           f"<a href='day_{row['date'].replace('-', '')}.html'>{e(row['date'])} の一覧</a>"
+           f"<span>{'<a href=race_' + next_r['rid'] + '.html>' + str(next_r['r']) + 'R →</a>' if next_r else ''}</span></div>")
+    head = [nav, f"<p class='sub'>{e(row['track'])} {row['r']}R ・ {e(m['course'] or '')} ・ {e(str(m['head_count']) + '頭' if m['head_count'] else '')}</p>",
+            f"<h1>{e(m['name'] or row['rid'])}</h1>"]
     if m["conditions"]:
-        h1.append(f"<p class='note'>{e(m['conditions'])}</p>")
+        head.append(f"<p class='note'>{e(m['conditions'])}</p>")
     card = []
     if a1:
         p = a1[0]
-        th = (rules.get("A1") or {}).get("skip_cutoff")
-        why = []
-        if m["conditions"] and "2歳" in m["conditions"]:
-            why.append("2歳戦のため見送り")
-        if p["confidence"] is not None and th is not None:
-            why.append(f"自信スコア {pct(p['confidence'], 1)}(見送りの基準 {pct(th, 1)})")
-        card.append(f"<div class='card'><b>判定(A1)</b> {verdict_tag(p)} <span class='note'>{e(' / '.join(why))}</span>"
+        card.append(f"<div class='card'><b>判定(A1)</b> {verdict_tag(p)} <span class='note'>{e(reason_text(p, m, rules.get('A1')))}</span>"
                     f"<div class='note'>{e(src_note(a1))}</div>")
         if v2:
-            card.append(f"<div class='note'>v2(比較用): {verdict_tag(v2[0])} {e(src_note(v2))}</div>")
-        if p["plan_json"]:
-            plan = json.loads(p["plan_json"])
-            bets = "、".join(f"{b['type']} " + "-".join(e(p1.get(h, {}).get('name', h)) for h in b["horses"]) + f"(推定 {pct(b['p'], 1)})"
-                            for b in plan["bets"])
-            card.append(f"<div style='margin-top:6px'><b>買い目A</b> {bets}<div class='note'>推定的中率はモデルの値で、保証ではありません。</div></div>")
+            card.append(f"<div class='note'>v2(比較用): {verdict_tag(v2[0])} {e(reason_text(v2[0], m, rules.get('v2')))}</div>")
+        bets = bet_lines(p, p1, m, res)
+        if bets:
+            skip = p["verdict"] not in ("買い", "少額")
+            lines = "".join(f"<div>{e(b['type'])} {e(b['text'])} <span class='note'>推定 {pct(b['p'])}</span> {hit_tag(b['hit'])}</div>" for b in bets)
+            card.append(f"<div style='margin-top:6px' class='{'muted' if skip else ''}'><b>買い目A</b>"
+                        f"{'<span class=\"tag skip\">見送りのため参考(買い目の対象外)</span>' if skip else ''}{lines}"
+                        "<div class='note'>推定的中率はモデルの値で、保証ではありません。</div></div>")
         scr = json.loads(p["scratched_json"]) if p["scratched_json"] else []
         if scr:
             card.append(f"<div class='note warn'>取消・除外として予想から外した馬: {e('、'.join(scr))}</div>")
         if odds:
-            card.append(f"<div class='note'>人気は {e(p['odds_source'] or '')} の中間オッズ({e((p['odds_as_of'] or '')[11:16])} 時点)の単勝オッズ順。</div>")
+            card.append(f"<div class='note'>人気は {e(p['odds_source'] or '')} の中間オッズ({e(odds_time(p, row['date']))} 時点)の単勝オッズ順。</div>")
         card.append("</div>")
-    rows = []
-    order = sorted(p1.items(), key=lambda kv: -(kv[1]["top3"] or 0)) if p1 else sorted(p2.items(), key=lambda kv: -(kv[1]["top3"] or 0))
-    marks = ["◎", "○", "▲", "△", "△"]
-    odds_rank = {n: i + 1 for i, n in enumerate(sorted(odds, key=lambda n: odds[n]))}
-    for i, (k, v) in enumerate(order):
-        hm = m["horses"].get(v["name"], {})
-        fin = finish_of(res, k, v["name"]) if res["done"] else None
-        fin_txt = "—" if fin is None else ("取消など" if fin["finish"] is None else f"{fin['finish']}着")
-        q = name_v2.get(v["name"])
-        pop = f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})" if v["name"] in odds else "—"
-        rows.append(f"<tr><td class='mark'>{marks[i] if i < len(marks) and p1 else ''}</td><td class='num'>{e(str(hm.get('num') or ''))}</td>"
-                    f"<td>{e(v['name'])}<div class='note'>{e(hm.get('jockey') or '')}</div></td>"
-                    f"<td class='num'>{pct(v.get('win'), 1)}</td><td class='num'>{pct(v.get('top2'), 1)}</td>"
-                    f"<td class='num'><b>{pct(v.get('top3'), 1)}</b><div class='bar' style='width:{min(100, (v.get('top3') or 0) * 100):.0f}%'></div></td>"
-                    f"<td class='num'>{pct(q['top3'], 1) if q else '—'}</td><td class='note'>{e(pop)}</td><td>{e(fin_txt)}</td></tr>")
-    table = ("<h2>全馬の確率</h2><div class='card scroll'><table><tr><th></th><th>番</th><th>馬名</th><th>勝率</th><th>連対率</th><th>3着内率</th>"
-             f"<th>v2 3着内率</th><th>人気(発走前)</th><th>着順</th></tr>{''.join(rows)}</table>"
-             "<p class='note'>確率はモデルの推定。勝率・連対率・3着内率の合計はそれぞれ1・2・3。</p></div>")
-    resblk = ""
-    if res["done"]:
-        pays = [f"{e(b)} {e(c)}: {y:,}円" for b, c, y in res["pays"] if b in ("単勝", "複勝", "ワイド")]
-        fav = res["fav"]
-        resblk = (f"<h2>結果</h2><div class='card'>{'<br>'.join(pays)}<div class='note'>1番人気は確定単勝オッズで決めています"
-                  f"{'(' + str(fav['num']) + '番 ' + str(fav['finish'] or '-') + '着)' if fav else ''}。</div></div>")
-    rep = "<p class='note'>展開予想のアニメーションはありません(障害レースなど)。</p>"
-    if m["replay"] and m.get("replay_html"):
-        # アニメーションの HTML をそのまま埋め込む(srcdoc。別ファイルを読まないのでブラウザの制限を受けない)。高さは中身に合わせる
-        rep = ("<h2>展開予想</h2><div class='card' style='padding:0;overflow:hidden'>"
+    # 展開アニメーションの古さの確認(本命の3着内率が DB の予想と違えば注意)
+    stale = ""
+    if m["data_top3"] and p1:
+        k, h = honmei(p1)
+        d = m["data_top3"].get(h["name"])
+        if d is None or abs(d - h["top3"]) > 0.005:
+            stale = "<p class='note warn'>この展開アニメーションは、表示している予想とは別の時点の予想から作られています(確率が異なる場合があります)。</p>"
+    rep = "<p class='note'>このレースの展開アニメーションは作っていません(障害レースは展開予想なし)。</p>"
+    if m["replay"] and m["replay_html"]:
+        rep = ("<h2>展開予想</h2>" + stale + "<div class='card' style='padding:0;overflow:hidden'>"
                f"<iframe title='展開予想' srcdoc=\"{html.escape(m['replay_html'], quote=True)}\" "
                "style='width:100%;height:900px;border:0;display:block' loading='lazy' "
                "onload=\"try{this.style.height=(this.contentDocument.documentElement.scrollHeight+8)+'px'}catch(err){}\"></iframe></div>"
                f"<p class='note'><a href='{e(m['replay'])}'>別のページで大きく開く</a></p>")
-    return page(m["name"] or row["rid"], "".join(h1) + "".join(card) + rep + table + resblk)
+    order = sorted((p1 or p2).items(), key=lambda kv: -(kv[1]["top3"] or 0))
+    marks = ["◎", "○", "▲", "△", "△"]
+    odds_rank = {n: i + 1 for i, n in enumerate(sorted(odds, key=lambda n: odds[n]))}
+    trs = []
+    for i, (k, v) in enumerate(order):
+        hm = m["horses"].get(v["name"], {})
+        num = horse_num(m, res, k, v["name"])
+        fin = finish_of(res, k, v["name"]) if res["done"] else None
+        fin_txt, fin_v = ("—", 99) if fin is None else (("取消など", 98) if fin["finish"] is None else (f"{fin['finish']}着", fin["finish"]))
+        q = name_v2.get(v["name"])
+        pop = f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})" if v["name"] in odds else "—"
+        trs.append(f"<tr><td class='mark' data-v='{i}'>{marks[i] if i < len(marks) and p1 else ''}</td>"
+                   f"<td class='num' data-v='{num or 99}'>{waku(hm.get('frame'))} {e(str(num or ''))}</td>"
+                   f"<td>{e(v['name'])}<div class='note'>{e(hm.get('jockey') or '')}</div></td>"
+                   f"<td class='num' data-v='{-(v.get('win') or 0)}'>{pct(v.get('win'))}</td>"
+                   f"<td class='num' data-v='{-(v.get('top2') or 0)}'>{pct(v.get('top2'))}</td>"
+                   f"<td class='num' data-v='{-(v.get('top3') or 0)}'><b>{pct(v.get('top3'))}</b><div class='bar' style='width:{min(100, (v.get('top3') or 0) * 100):.0f}%'></div></td>"
+                   f"<td class='num' data-v='{-(q['top3'] if q else 0)}'>{pct(q['top3']) if q else '—'}</td>"
+                   f"<td class='note' data-v='{odds_rank.get(v['name'], 99)}'>{e(pop)}</td><td data-v='{fin_v}'>{e(fin_txt)}</td></tr>")
+    table = ("<h2>全馬の確率</h2><div class='card scroll'><table data-sortable><tr><th data-k='0'>印</th><th data-k='1'>番</th><th>馬名</th>"
+             "<th data-k='3'>勝率</th><th data-k='4'>連対率</th><th data-k='5'>3着内率</th><th data-k='6'>v2 3着内率</th>"
+             f"<th data-k='7'>人気(発走前)</th><th data-k='8'>着順</th></tr>{''.join(trs)}</table>"
+             "<p class='note'>見出しを押すと並べ替え。確率はモデルの推定で、勝率・連対率・3着内率の合計はそれぞれ1・2・3。</p></div>")
+    resblk = ""
+    if res["done"]:
+        order_bt = {"単勝": 0, "複勝": 1, "ワイド": 2}
+        pays = []
+        for b, c, y in sorted((x for x in res["pays"] if x[0] in order_bt), key=lambda x: (order_bt[x[0]], x[1])):
+            names = "・".join(res["by_num"].get(int(n), {}).get("name", "?") for n in c.split("-") if n.isdigit())
+            pays.append(f"<tr><td>{e(b)}</td><td>{e(c)}</td><td>{e(names)}</td><td class='num'>{y:,}円</td></tr>")
+        fav = res["fav"]
+        resblk = (f"<h2>結果</h2><div class='card scroll'><table><tr><th>券種</th><th>馬番</th><th>馬名</th><th>払戻</th></tr>{''.join(pays)}</table>"
+                  f"<div class='note'>1番人気は確定単勝オッズで決めています"
+                  f"{'(' + str(fav['num']) + '番 ' + e(fav['name']) + ' ' + (str(fav['finish']) + '着' if fav['finish'] else '着順なし') + ')' if fav else ''}。</div></div>")
+    title = f"{row['track']}{row['r']}R {m['name'] or ''}"
+    return page(title, "".join(head) + "".join(card) + rep + table + resblk, fresh)
 
 
-def index_page(by_date: dict, batch: dict, conn) -> str:
+def index_page(by_date: dict, fresh) -> str:
     rows = []
     for date in sorted(by_date, reverse=True):
         rs = by_date[date]
         buys = sum(1 for r in rs if r["a1"] and r["a1"][0]["verdict"] == "買い")
-        h = f = n = 0
-        for r in rs:
-            b = batch["a1:general"].get(r["rid"])
-            if b is None or not r["res"]["done"]:
-                continue
-            k, hv = honmei(json.loads(b["probs_json"]))
-            v = finish_of(r["res"], k, hv["name"])
-            if v is None or v["finish"] is None:
-                continue
-            n += 1
-            h += str(v["num"]) in r["res"]["place"]
-            fav = r["res"]["fav"]
-            f += bool(fav) and str(fav["num"]) in r["res"]["place"]
-        tally = f"本命 {h}/{n}・1番人気 {f}/{n}" if n else "結果待ち"
-        rows.append(f"<tr><td><a href='day_{date.replace('-', '')}.html'>{e(date)}</a></td><td class='num'>{len(rs)}</td>"
-                    f"<td class='num'>{buys}</td><td>{e(tally)}</td></tr>")
-    body = ("<h1>開催日</h1><div class='card scroll'><table><tr><th>開催日</th><th>レース</th><th>A1の「買い」</th>"
-            f"<th>複勝の的中(一括の予想・成績と同じ規則)</th></tr>{''.join(rows)}</table></div>"
+        smalls = sum(1 for r in rs if r["a1"] and r["a1"][0]["verdict"] == "少額")
+        done = sum(1 for r in rs if r["res"]["done"])
+        tracks = "・".join(dict.fromkeys(r["track"] for r in sorted(rs, key=lambda x: x["tcode"])))
+        rows.append(f"<tr><td><a href='day_{date.replace('-', '')}.html'>{e(date)}</a></td><td>{e(tracks)}</td><td class='num'>{len(rs)}</td>"
+                    f"<td class='num'>{buys}{f'(少額 {smalls})' if smalls else ''}</td><td class='num'>{done}/{len(rs)}</td></tr>")
+    body = ("<h1>開催日</h1><div class='card scroll'><table><tr><th>開催日</th><th>場</th><th>レース</th><th>A1の「買い」</th>"
+            f"<th>結果の取り込み</th></tr>{''.join(rows)}</table></div>"
             "<p class='note'>確認期間(2026-10-03〜)の途中経過は <a href='results.html'>成績</a> にあります。判定は8週分がたまってから行います。</p>")
-    return page("競馬AI 予想", body)
+    return page("競馬AI 予想", body, fresh)
 
 
-def results_page(conn) -> str:
-    def ci(c):
-        return "—" if c is None else f"{c[0] * 100:+.1f}% 〜 {c[1] * 100:+.1f}%"
-    blocks = ["<h1>成績(確認期間の途中経過)</h1><p class='sub'>判定ではありません。判定は2026-10-03から8週分がたまった時点(11月28日ごろ)。"
-              "主指標 = 一括の予想の「本命の複勝的中 − 1番人気の複勝的中」(事前登録)。途中経過を見て判定の時期・方法は変えません。</p>"]
+def results_page(conn, fresh) -> str:
+    def ci(c, days):
+        if c is None:
+            return "開催日が少ないため未計算" if days is not None and days < 2 else "—"
+        return f"{c[0] * 100:+.1f}% 〜 {c[1] * 100:+.1f}%"
+    weeks = max(0, (datetime.now(JST).date() - _date.fromisoformat(CONFIRM_FROM)).days // 7 + 1)
+    blocks = [f"<h1>成績(確認期間の途中経過)</h1><p class='sub'>判定ではありません。進み具合: <b>{min(weeks, CONFIRM_WEEKS)}/{CONFIRM_WEEKS}週目</b>。"
+              "判定は2026-10-03から8週分がたまった時点(11月28日ごろ)。主指標 = 一括の予想の「本命の複勝的中 − 1番人気の複勝的中」(事前登録)。"
+              "途中経過を見て判定の時期・方法は変えません。</p>"]
     for kind, label in KINDS:
-        trs = []
+        trs, verdicts = [], ""
         for source, name in (("batch", "主指標(一括)"), ("pre_race", "副指標(発走前)")):
             r = evaluate_predictions(conn, kind, CONFIRM_FROM, source=source)
             d = r["paired_diff_honmei_minus_favorite"]
-            trs.append(f"<tr><td>{name}</td><td class='num'>{r['races_evaluated']}</td><td class='num'>{pct(r['honmei_place_rate'], 1)}</td>"
-                       f"<td class='num'>{pct(r['favorite_place_rate'], 1)}</td><td class='num'>{'—' if d is None else f'{d * 100:+.1f}%'}</td>"
-                       f"<td>{ci(r['paired_diff_ci95'])}</td><td>{ci(r['paired_diff_ci95_day_block(参考)'])}</td>"
-                       f"<td class='num'>{pct(r['plan_hit_rate'], 1)}</td></tr>")
+            trs.append(f"<tr><td>{name}</td><td class='num'><b>{r['races_evaluated']}</b>({r['race_days']}日)</td>"
+                       f"<td class='num'>{pct(r['honmei_place_rate'])}</td><td class='num'>{pct(r['favorite_place_rate'])}</td>"
+                       f"<td class='num'>{'—' if d is None else f'{d * 100:+.1f}%'}</td><td>{ci(r['paired_diff_ci95'], None)}</td>"
+                       f"<td>{ci(r['paired_diff_ci95_day_block(参考)'], r['race_days'])}</td><td class='num'>{pct(r['plan_hit_rate'])}</td>"
+                       f"<td class='num'>{r['pending']}</td><td class='num'>{r['honmei_scratched_excluded']}</td></tr>")
+            if source == "batch" and r["by_verdict"]:
+                verdicts = "、".join(f"{e(v)} {x['races']}R(本命の複勝 {pct(x['honmei_place_hits'] / x['races'] if x['races'] else None)}・"
+                                     f"買い目A {pct(x['plan_hits'] / x['races'] if x['races'] else None)})" for v, x in r["by_verdict"].items())
+        ag = honmei_agreement(conn, kind, CONFIRM_FROM)
         blocks.append(f"<h2>{label}</h2><div class='card scroll'><table><tr><th></th><th>レース</th><th>本命の複勝率</th><th>1番人気の複勝率</th>"
-                      f"<th>差</th><th>95%区間</th><th>95%区間(開催日ブロック)</th><th>買い目Aの的中率</th></tr>{''.join(trs)}</table></div>")
-    return page("成績", "".join(blocks))
+                      "<th>差</th><th>95%区間</th><th>95%区間(開催日ブロック)</th><th>買い目Aの的中率</th><th>結果待ち</th><th>本命取消で除外</th></tr>"
+                      f"{''.join(trs)}</table>"
+                      f"<p class='note'>判定ごとの内訳(一括・参考。判定には使わず、途中で基準も変えません): {verdicts or '—'}</p>"
+                      f"<p class='note'>発走前と一括の両方があるレース: {ag['races_with_both']}R、本命が一致 {pct(ag['share'])}</p></div>")
+    return page("成績", "".join(blocks), fresh)
 
 
-def guide_page(rules: dict) -> str:
+def guide_page(rules: dict, fresh) -> str:
     def cut(prof):
         r = rules.get(prof)
         if not r:
             return "確認できない"
         g = r.get("grade_cutoffs") or []
-        return (f"見送りの基準 {pct(r.get('skip_cutoff'), 1)} / 信頼度の下限 " +
-                " ".join(f"{s} {pct(c, 1)}" for s, c in zip("SABC", g)))
+        return (f"見送りの基準 {pct(r.get('skip_cutoff'))} / 信頼度の下限 " + " ".join(f"{s} {pct(c)}" for s, c in zip("SABC", g)))
     body = f"""<h1>予想の見方</h1>
 <div class='card'><b>3着内率</b>: このレースを100回走ったら何回3着以内に入るか、というモデルの推定。勝率 ≦ 連対率 ≦ 3着内率で、全馬の合計はそれぞれ1・2・3。</div>
-<div class='card'><b>印</b>: ◎○▲△△ は3着内率の順(人気順ではありません)。本命の予想は A1、v2 は比較用(確認期間で採用を判定中)。</div>
-<div class='card'><b>判定(買い/見送り)と信頼度</b><br>
+<div class='card'><b>印</b>: ◎○▲△△ は3着内率の順(人気順ではありません)。本命の予想は A1、v2 は比較用(確認期間で採用を判定中)。「本命が違う」はどちらが正しいかを示すものではありません。</div>
+<div class='card'><b>判定(買い/少額/見送り)と信頼度</b><br>
 1. 次のどれかなら「見送り」(信頼度D): 2歳戦・新馬戦、情報不足(開催日・馬番が不明、5頭未満)、自信スコアが基準未満。<br>
 2. 過去の成績がない馬が半分以上なら「少額」。<br>3. どれにも当たらなければ「買い」。自信スコアで信頼度 S〜C。<br>
 自信スコア = 本命が複勝に入る確率(8頭以上は3着内率、7頭以下は連対率)。<br>
 A1: {e(cut('A1'))}<br>v2: {e(cut('v2'))}<br>
-<span class='note'>基準は過去のレースの自信スコアの分布から事前に決めた値。オッズ(人気とのズレ・期待値)は判定に使いません。</span></div>
-<div class='card'><b>買い目A</b>: 的中率を優先した少ない点数の組み合わせ。推定的中率はモデルの値で、保証ではありません。</div>
+<span class='note'>基準は過去のレースの自信スコアの分布から事前に決めた値。オッズ(人気とのズレ・期待値)は判定に使いません。見送りのレースの買い目は参考です。</span></div>
+<div class='card'><b>買い目A</b>: 的中率を優先した少ない点数の組み合わせ。推定的中率はモデルの値で、保証ではありません。結果が出たら各点に「的中/外れ」を表示します。</div>
 <div class='card'><b>展開予想</b>: 過去の位置取りから並べた隊列。3角の順位相関は約0.46、先頭の的中は約26%。ペースはほぼ予想できないため、自動では予想しません。</div>
-<div class='card'><b>表示している予想</b>: 発走前の予想があればそれ、なければ結果の取り込み後に作った一括の予想。成績は事前登録どおり一括の予想で数えます。</div>"""
-    return page("予想の見方", body)
+<div class='card'><b>表示している予想</b>: 「発走前」= 発走前に作った予想。「一括」= 結果の取り込み後に作った予想(レース前には見られなかった)。成績は事前登録どおり一括の予想で数えます。人気は中間オッズの時点の単勝オッズの順で、前日のオッズなら「前日」と表示します。</div>"""
+    return page("予想の見方", body, fresh)
 
 
 def main() -> int:

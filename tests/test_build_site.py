@@ -61,9 +61,9 @@ def test_build_pages_and_selection(db, tmp_path):
     day = (out / "day_20261003.html").read_text(encoding="utf-8")
     assert "◎馬h1" in day and "◎馬h3" not in day  # 'after' の予想は表示しない
     assert "◎1着" in day  # 表示している本命(h1)の結果
+    assert "本命 0/1" in day  # 日別の的中は一括の予想(h2 = 4着)で数える(開催日ページに移した)
     idx = (out / "index.html").read_text(encoding="utf-8")
-    assert "本命 0/1" in idx  # 日別の的中は一括の予想(h2 = 4着)で数える
-    assert "結果待ち" in idx  # 10/4 は結果なし
+    assert "0/1" in idx and "本命 0/1" not in idx  # トップは取り込み状況だけ(途中経過の要約は置かない)
     assert 'name="robots" content="noindex,nofollow"' in idx and "http" not in idx.replace("http-equiv", "")
 
 
@@ -100,3 +100,33 @@ def test_replay_is_embedded_when_available(db, tmp_path):
     race = (out / "race_202605040107.html").read_text(encoding="utf-8")
     assert "<iframe" in race and "srcdoc=" in race and "埋め込み特別" in race and "騎手A" in race
     assert "../predict_202605040107.html" in race  # 別ページで開く相対リンク
+
+
+def test_review_fixes_reason_skip_bet_odds_date_and_hits(tmp_path):
+    import json as _json
+
+    path = tmp_path / "k.db"
+    conn = sqlite3.connect(path)
+    storage.init_db(conn)
+    rid = "202605040201"
+    storage.insert_race(conn, {"race_id": rid, "date": "2026-10-04", "race_name": "2歳未勝利", "conditions": "サラ系２歳 未勝利"})
+    p = _pred(rid, "h1")
+    p.skip_decision = SkipDecision("見送り", [], [], 0.7, "D")
+    record_prediction(conn, {"race_id": rid, "date": "2026-10-04"}, p, "a1:general", True, flag="before")
+    conn.execute("update predictions set odds_json=?, odds_as_of=?, odds_source='netkeiba'",
+                 (_json.dumps({"馬h1": 2.0, "馬h2": 5.0}), "2026-10-03T16:40:00+09:00"))
+    for num, (h, pos, odds) in enumerate([("h1", 1, 2.0), ("h2", 2, 5.0), ("h3", 3, 9.0), ("h4", 4, 20.0)], start=1):
+        storage.insert_entry(conn, {"race_id": rid, "horse_id": h, "horse_name": f"馬{h}", "horse_number": num, "post_position": num,
+                                    "jockey_name": f"騎手{num}", "finish_position": pos, "win_odds": odds})
+    storage.insert_payout(conn, {"race_id": rid, "bet_type": "複勝", "combination": "1", "payout_yen": 110, "popularity_rank": 1})
+    storage.insert_payout(conn, {"race_id": rid, "bet_type": "ワイド", "combination": "1-2", "payout_yen": 300, "popularity_rank": 1})
+    conn.commit()
+    conn.close()
+    out = tmp_path / "site"
+    build_site.build(path, out, tmp_path)
+    race = (out / f"race_{rid}.html").read_text(encoding="utf-8")
+    assert "見送りの理由: 2歳戦" in race  # 全角の「２歳」でも判定できる
+    assert "見送りのため参考" in race  # 見送りのレースの買い目は対象外と明記
+    assert "10/03 16:40(前日)" in race  # 前日のオッズに日付と「前日」
+    assert "的中" in race and "1 馬h1 - 2 馬h2" in race  # 買い目に馬番、答え合わせの印
+    assert "騎手1" in race  # 展開アニメーションがなくても entries から騎手を補う
