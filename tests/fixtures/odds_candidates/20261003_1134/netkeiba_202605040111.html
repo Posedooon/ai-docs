@@ -1,0 +1,1729 @@
+<!DOCTYPE html><html><head><style type="text/css">.swal-icon--error{border-color:#f27474;-webkit-animation:animateErrorIcon .5s;animation:animateErrorIcon .5s}.swal-icon--error__x-mark{position:relative;display:block;-webkit-animation:animateXMark .5s;animation:animateXMark .5s}.swal-icon--error__line{position:absolute;height:5px;width:47px;background-color:#f27474;display:block;top:37px;border-radius:2px}.swal-icon--error__line--left{-webkit-transform:rotate(45deg);transform:rotate(45deg);left:17px}.swal-icon--error__line--right{-webkit-transform:rotate(-45deg);transform:rotate(-45deg);right:16px}@-webkit-keyframes animateErrorIcon{0%{-webkit-transform:rotateX(100deg);transform:rotateX(100deg);opacity:0}to{-webkit-transform:rotateX(0deg);transform:rotateX(0deg);opacity:1}}@keyframes animateErrorIcon{0%{-webkit-transform:rotateX(100deg);transform:rotateX(100deg);opacity:0}to{-webkit-transform:rotateX(0deg);transform:rotateX(0deg);opacity:1}}@-webkit-keyframes animateXMark{0%{-webkit-transform:scale(.4);transform:scale(.4);margin-top:26px;opacity:0}50%{-webkit-transform:scale(.4);transform:scale(.4);margin-top:26px;opacity:0}80%{-webkit-transform:scale(1.15);transform:scale(1.15);margin-top:-6px}to{-webkit-transform:scale(1);transform:scale(1);margin-top:0;opacity:1}}@keyframes animateXMark{0%{-webkit-transform:scale(.4);transform:scale(.4);margin-top:26px;opacity:0}50%{-webkit-transform:scale(.4);transform:scale(.4);margin-top:26px;opacity:0}80%{-webkit-transform:scale(1.15);transform:scale(1.15);margin-top:-6px}to{-webkit-transform:scale(1);transform:scale(1);margin-top:0;opacity:1}}.swal-icon--warning{border-color:#f8bb86;-webkit-animation:pulseWarning .75s infinite alternate;animation:pulseWarning .75s infinite alternate}.swal-icon--warning__body{width:5px;height:47px;top:10px;border-radius:2px;margin-left:-2px}.swal-icon--warning__body,.swal-icon--warning__dot{position:absolute;left:50%;background-color:#f8bb86}.swal-icon--warning__dot{width:7px;height:7px;border-radius:50%;margin-left:-4px;bottom:-11px}@-webkit-keyframes pulseWarning{0%{border-color:#f8d486}to{border-color:#f8bb86}}@keyframes pulseWarning{0%{border-color:#f8d486}to{border-color:#f8bb86}}.swal-icon--success{border-color:#a5dc86}.swal-icon--success:after,.swal-icon--success:before{content:"";border-radius:50%;position:absolute;width:60px;height:120px;background:#fff;-webkit-transform:rotate(45deg);transform:rotate(45deg)}.swal-icon--success:before{border-radius:120px 0 0 120px;top:-7px;left:-33px;-webkit-transform:rotate(-45deg);transform:rotate(-45deg);-webkit-transform-origin:60px 60px;transform-origin:60px 60px}.swal-icon--success:after{border-radius:0 120px 120px 0;top:-11px;left:30px;-webkit-transform:rotate(-45deg);transform:rotate(-45deg);-webkit-transform-origin:0 60px;transform-origin:0 60px;-webkit-animation:rotatePlaceholder 4.25s ease-in;animation:rotatePlaceholder 4.25s ease-in}.swal-icon--success__ring{width:80px;height:80px;border:4px solid hsla(98,55%,69%,.2);border-radius:50%;box-sizing:content-box;position:absolute;left:-4px;top:-4px;z-index:2}.swal-icon--success__hide-corners{width:5px;height:90px;background-color:#fff;padding:1px;position:absolute;left:28px;top:8px;z-index:1;-webkit-transform:rotate(-45deg);transform:rotate(-45deg)}.swal-icon--success__line{height:5px;background-color:#a5dc86;display:block;border-radius:2px;position:absolute;z-index:2}.swal-icon--success__line--tip{width:25px;left:14px;top:46px;-webkit-transform:rotate(45deg);transform:rotate(45deg);-webkit-animation:animateSuccessTip .75s;animation:animateSuccessTip .75s}.swal-icon--success__line--long{width:47px;right:8px;top:38px;-webkit-transform:rotate(-45deg);transform:rotate(-45deg);-webkit-animation:animateSuccessLong .75s;animation:animateSuccessLong .75s}@-webkit-keyframes rotatePlaceholder{0%{-webkit-transform:rotate(-45deg);transform:rotate(-45deg)}5%{-webkit-transform:rotate(-45deg);transform:rotate(-45deg)}12%{-webkit-transform:rotate(-405deg);transform:rotate(-405deg)}to{-webkit-transform:rotate(-405deg);transform:rotate(-405deg)}}@keyframes rotatePlaceholder{0%{-webkit-transform:rotate(-45deg);transform:rotate(-45deg)}5%{-webkit-transform:rotate(-45deg);transform:rotate(-45deg)}12%{-webkit-transform:rotate(-405deg);transform:rotate(-405deg)}to{-webkit-transform:rotate(-405deg);transform:rotate(-405deg)}}@-webkit-keyframes animateSuccessTip{0%{width:0;left:1px;top:19px}54%{width:0;left:1px;top:19px}70%{width:50px;left:-8px;top:37px}84%{width:17px;left:21px;top:48px}to{width:25px;left:14px;top:45px}}@keyframes animateSuccessTip{0%{width:0;left:1px;top:19px}54%{width:0;left:1px;top:19px}70%{width:50px;left:-8px;top:37px}84%{width:17px;left:21px;top:48px}to{width:25px;left:14px;top:45px}}@-webkit-keyframes animateSuccessLong{0%{width:0;right:46px;top:54px}65%{width:0;right:46px;top:54px}84%{width:55px;right:0;top:35px}to{width:47px;right:8px;top:38px}}@keyframes animateSuccessLong{0%{width:0;right:46px;top:54px}65%{width:0;right:46px;top:54px}84%{width:55px;right:0;top:35px}to{width:47px;right:8px;top:38px}}.swal-icon--info{border-color:#c9dae1}.swal-icon--info:before{width:5px;height:29px;bottom:17px;border-radius:2px;margin-left:-2px}.swal-icon--info:after,.swal-icon--info:before{content:"";position:absolute;left:50%;background-color:#c9dae1}.swal-icon--info:after{width:7px;height:7px;border-radius:50%;margin-left:-3px;top:19px}.swal-icon{width:80px;height:80px;border-width:4px;border-style:solid;border-radius:50%;padding:0;position:relative;box-sizing:content-box;margin:20px auto}.swal-icon:first-child{margin-top:32px}.swal-icon--custom{width:auto;height:auto;max-width:100%;border:none;border-radius:0}.swal-icon img{max-width:100%;max-height:100%}.swal-title{color:rgba(0,0,0,.65);font-weight:600;text-transform:none;position:relative;display:block;padding:13px 16px;font-size:27px;line-height:normal;text-align:center;margin-bottom:0}.swal-title:first-child{margin-top:26px}.swal-title:not(:first-child){padding-bottom:0}.swal-title:not(:last-child){margin-bottom:13px}.swal-text{font-size:16px;position:relative;float:none;line-height:normal;vertical-align:top;text-align:left;display:inline-block;margin:0;padding:0 10px;font-weight:400;color:rgba(0,0,0,.64);max-width:calc(100% - 20px);overflow-wrap:break-word;box-sizing:border-box}.swal-text:first-child{margin-top:45px}.swal-text:last-child{margin-bottom:45px}.swal-footer{text-align:right;padding-top:13px;margin-top:13px;padding:13px 16px;border-radius:inherit;border-top-left-radius:0;border-top-right-radius:0}.swal-button-container{margin:5px;display:inline-block;position:relative}.swal-button{background-color:#7cd1f9;color:#fff;border:none;box-shadow:none;border-radius:5px;font-weight:600;font-size:14px;padding:10px 24px;margin:0;cursor:pointer}.swal-button:not([disabled]):hover{background-color:#78cbf2}.swal-button:active{background-color:#70bce0}.swal-button:focus{outline:none;box-shadow:0 0 0 1px #fff,0 0 0 3px rgba(43,114,165,.29)}.swal-button[disabled]{opacity:.5;cursor:default}.swal-button::-moz-focus-inner{border:0}.swal-button--cancel{color:#555;background-color:#efefef}.swal-button--cancel:not([disabled]):hover{background-color:#e8e8e8}.swal-button--cancel:active{background-color:#d7d7d7}.swal-button--cancel:focus{box-shadow:0 0 0 1px #fff,0 0 0 3px rgba(116,136,150,.29)}.swal-button--danger{background-color:#e64942}.swal-button--danger:not([disabled]):hover{background-color:#df4740}.swal-button--danger:active{background-color:#cf423b}.swal-button--danger:focus{box-shadow:0 0 0 1px #fff,0 0 0 3px rgba(165,43,43,.29)}.swal-content{padding:0 20px;margin-top:20px;font-size:medium}.swal-content:last-child{margin-bottom:20px}.swal-content__input,.swal-content__textarea{-webkit-appearance:none;background-color:#fff;border:none;font-size:14px;display:block;box-sizing:border-box;width:100%;border:1px solid rgba(0,0,0,.14);padding:10px 13px;border-radius:2px;transition:border-color .2s}.swal-content__input:focus,.swal-content__textarea:focus{outline:none;border-color:#6db8ff}.swal-content__textarea{resize:vertical}.swal-button--loading{color:transparent}.swal-button--loading~.swal-button__loader{opacity:1}.swal-button__loader{position:absolute;height:auto;width:43px;z-index:2;left:50%;top:50%;-webkit-transform:translateX(-50%) translateY(-50%);transform:translateX(-50%) translateY(-50%);text-align:center;pointer-events:none;opacity:0}.swal-button__loader div{display:inline-block;float:none;vertical-align:baseline;width:9px;height:9px;padding:0;border:none;margin:2px;opacity:.4;border-radius:7px;background-color:hsla(0,0%,100%,.9);transition:background .2s;-webkit-animation:swal-loading-anim 1s infinite;animation:swal-loading-anim 1s infinite}.swal-button__loader div:nth-child(3n+2){-webkit-animation-delay:.15s;animation-delay:.15s}.swal-button__loader div:nth-child(3n+3){-webkit-animation-delay:.3s;animation-delay:.3s}@-webkit-keyframes swal-loading-anim{0%{opacity:.4}20%{opacity:.4}50%{opacity:1}to{opacity:.4}}@keyframes swal-loading-anim{0%{opacity:.4}20%{opacity:.4}50%{opacity:1}to{opacity:.4}}.swal-overlay{position:fixed;top:0;bottom:0;left:0;right:0;text-align:center;font-size:0;overflow-y:auto;background-color:rgba(0,0,0,.4);z-index:10000;pointer-events:none;opacity:0;transition:opacity .3s}.swal-overlay:before{content:" ";display:inline-block;vertical-align:middle;height:100%}.swal-overlay--show-modal{opacity:1;pointer-events:auto}.swal-overlay--show-modal .swal-modal{opacity:1;pointer-events:auto;box-sizing:border-box;-webkit-animation:showSweetAlert .3s;animation:showSweetAlert .3s;will-change:transform}.swal-modal{width:478px;opacity:0;pointer-events:none;background-color:#fff;text-align:center;border-radius:5px;position:static;margin:20px auto;display:inline-block;vertical-align:middle;-webkit-transform:scale(1);transform:scale(1);-webkit-transform-origin:50% 50%;transform-origin:50% 50%;z-index:10001;transition:opacity .2s,-webkit-transform .3s;transition:transform .3s,opacity .2s;transition:transform .3s,opacity .2s,-webkit-transform .3s}@media (max-width:500px){.swal-modal{width:calc(100% - 20px)}}@-webkit-keyframes showSweetAlert{0%{-webkit-transform:scale(1);transform:scale(1)}1%{-webkit-transform:scale(.5);transform:scale(.5)}45%{-webkit-transform:scale(1.05);transform:scale(1.05)}80%{-webkit-transform:scale(.95);transform:scale(.95)}to{-webkit-transform:scale(1);transform:scale(1)}}@keyframes showSweetAlert{0%{-webkit-transform:scale(1);transform:scale(1)}1%{-webkit-transform:scale(.5);transform:scale(.5)}45%{-webkit-transform:scale(1.05);transform:scale(1.05)}80%{-webkit-transform:scale(.95);transform:scale(.95)}to{-webkit-transform:scale(1);transform:scale(1)}}</style>
+<meta charset="utf-8">
+
+<!-- block=common__meta_tag_each_race (cg) -->
+<meta http-equiv="content-language" content="ja">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=1000">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="2026年10月3日 東京11R グリーンチャンネルＣ(L)のオッズです。JRA開催レースの出馬表や最新オッズ、レース結果速報、払戻情報をはじめ、競馬予想やデータ分析など予想に役立つ情報も満載です。">
+<meta name="keywords" content="競馬,keiba,出馬表,オッズ,予想,レース結果,払戻し,結果R報,競馬?想,ネット競馬,netkeiba">
+<meta name="thumbnail" content="https://www.netkeiba.com/style/netkeiba.ja/image/netkeiba.png">
+<!-- ogp用 -->
+<meta property="og:site_name" content="netkeiba">
+<meta property="og:type" content="article">
+<meta property="og:title" content="グリーンチャンネルＣ(L) オッズ | 2026年10月3日 東京11R レース情報(JRA) - netkeiba">
+<meta property="og:url" content="https://race.netkeiba.com/odds/index.html?race_id=202605040111&amp;type=b1">
+<meta property="og:description" content="2026年10月3日 東京11R グリーンチャンネルＣ(L)のオッズです。JRA開催レースの出馬表や最新オッズ、レース結果速報、払戻情報をはじめ、競馬予想やデータ分析など予想に役立つ情報も満載です。">
+<meta property="og:image" content="https://www.netkeiba.com/style/netkeiba.ja/image/netkeiba.png">
+<!-- Twitter用 -->
+<meta property="twitter:card" content="summary">
+<meta property="twitter:site" content="@netkeiba">
+<link rel="canonical" href="https://race.netkeiba.com/odds/index.html?race_id=202605040111&amp;type=b1">
+<link rel="alternate" media="only screen and (max-width: 640px)" href="https://race.sp.netkeiba.com/?pid=odds_view&amp;race_id=202605040111&amp;type=b1">
+<link rel="alternate" type="application/rss+xml" href="https://rss.netkeiba.com?pid=rss_netkeiba&amp;site=netkeiba">
+<!-- アノテーション -->
+<title>グリーンチャンネルＣ(L) オッズ | 2026年10月3日 東京11R レース情報(JRA) - netkeiba</title>
+<script async="" src="//www.googletagmanager.com/gtm.js?id=GTM-K6PJT6"></script><script type="application/ld+json">
+[
+{
+"@context": "http://schema.org",
+"@type": "BreadcrumbList",
+"itemListElement": [
+{
+"@type": "ListItem",
+"position": 1,
+"item": {
+"@id": "https://www.netkeiba.com/",
+"name": "netkeiba"
+}
+},
+{
+"@type": "ListItem",
+"position": 2,
+"item": {
+"@id": "https://race.netkeiba.com/top/",
+"name": "レース情報(JRA) "
+}
+},
+{
+"@type": "ListItem",
+"position": 3,
+"item": {
+"@id": "https://race.netkeiba.com/odds/index.html?race_id=202605040111&type=b1",
+"name": "グリーンチャンネルＣ(L) オッズ | 2026年10月3日 東京11R"
+}
+}
+]
+},
+{
+"@context": "http://schema.org",
+"@type": "WebSite",
+"name": "netkeiba",
+"url": "https://www.netkeiba.com/"
+}
+]
+</script>
+<!-- 共通css include -->
+<!-- block=common__css (d) -->
+<link rel="stylesheet" href="https://cdnv2.netkeiba.com/img.race/common/css/race_pc_new.css?20260819" type="text/css" media="all">
+<link rel="stylesheet" href="https://cdnv2.netkeiba.com/img.race/common/css/note_pc.css?20251217" type="text/css" media="all">
+<link rel="stylesheet" href="https://cdnv2.netkeiba.com/img.race/common/css/colorbox.css" type="text/css" media="all">
+<!-- 共通js include -->
+<!-- block=common__js (d) -->
+<script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/jquery/1.12.0/jquery.min.js"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/slick.min.js?2019080501"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/raceapi.action.js?2019073001"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.yoso/common/js/yoso/YosoJraNar.js?20251003"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/sweetalert.min.js?2019073001"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/jquery.colorbox.js?2019073001"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.regist.sp/common/js/monthly_goods_link.js?2019101001"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/common_pc_new.js?2019073001"></script>
+<script type="text/javascript">
+// $Id: race_common_js.html 20040 2019-02-28 07:05:48Z m-ashizawa $
+//window.console = {};
+//window.console.log = function(i){return;};
+</script>
+<!-- その他 include -->
+<!-- block=race_common_other (d) -->
+
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/jquery.colorbox.js?2019110801"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/ndcommon.min.js?2019110801"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/zlib.min.js?2019110801"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/jquery.odds_update.js?2019110801"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/jquery.tablesorter.js?2019110801"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/race/odds_ranking.js?20211209"></script>
+<script type="text/javascript">
+var _action_api_url = window.location.origin+'/api/api_post_social_cart.html';
+$.ajaxSetup({ cache: false });
+</script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/social_cart.js?2019110801"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/race/odds_ninki.js?2019110601"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/race/odds_tanfuku.js?2019110801"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/race/odds_form_waku.js?2019110801"></script>
+<script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/race/odds_form.js?2019110801"></script>
+<script>
+$(window).scroll(function () {
+if ($(".InputFixedArea_Wrap").length) {
+var footHeight = $('footer').outerHeight();
+var scrollHeight = $(document).height();
+var scrollPosition = $(window).height() + $(window).scrollTop();
+if (scrollHeight - scrollPosition <= footHeight) {
+$(".InputFixedArea01").removeClass("Sticky");
+} else {
+$(".InputFixedArea01").addClass("Sticky");  //Sticky status.
+$('<div>').css('height', '123px');
+}
+}
+});
+</script>
+<!-- block=ad_gam_header (d) -->
+<script async="" src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script>
+<!-- BID STRAPスクリプトの読み込み -->
+<script async="" src="https://fam.adingo.jp/bid-strap/netkeiba/pb.js"></script>
+<script>
+var bsttag = window.bsttag || {cmd: []};
+bsttag.failSafeTimeout = 3000; //header bidding全体のタイムアウト
+bsttag.launchAuction = function (slots) {
+var hbm = {};
+bsttag.cmd.push(function(cmd) {
+hbm = cmd.requestBids({adUnits: slots});
+});
+setTimeout(function () {
+if (hbm.isRequestSent) {
+return;
+}
+hbm.isRequestSent = true;
+googletag.cmd.push(function() {
+googletag.pubads().refresh(slots);
+});
+}, bsttag.failSafeTimeout);
+};
+</script>
+<!-- 広告枠の定義と、BID STRAPの呼び出し -->
+<script>
+window.googletag = window.googletag || {cmd: []};
+googletag.cmd.push(function() {
+function randomInt(min, max) {
+return Math.floor( Math.random() * (max + 1 - min) ) + min;
+}
+googletag.defineSlot("/21246805/pc_netkeiba_race_sidebar-rectangle-01_free", [[300,250]], "div-gpt-ad-23331086848-0").addService(googletag.pubads());
+googletag.defineSlot("/21246805/pc_netkeiba_race_sidebar-skyscraper-01_free", [[300,600]], "div-gpt-ad-23331092161-0").addService(googletag.pubads());
+googletag.defineSlot("/21246805/pc_netkeiba_race_middle-leaderboard-01_free", [[728,90]], "div-gpt-ad-23330414073-0").addService(googletag.pubads());
+googletag.defineSlot("/21246805/pc_netkeiba_race_middle-leaderboard-02_free", [[728,90]], "div-gpt-ad-23331092158-0").addService(googletag.pubads());
+//オーバーレイ広告
+var overlaySlot = googletag.defineSlot("/21246805/pc_netkeiba_all_overlay-banner_free", [[728,90],[970,90]], "div-gpt-ad-23331502454-0").addService(googletag.pubads());
+googletag.pubads().setTargeting("fluct_ad_group", String(randomInt(1, 10)));
+googletag.pubads().collapseEmptyDivs();
+googletag.pubads().enableSingleRequest();
+googletag.pubads().disableInitialLoad();
+googletag.enableServices();
+bsttag.launchAuction();
+setInterval(function() {
+googletag.cmd.push(function() {
+if (typeof overlaySlot !== 'undefined') {
+bsttag.launchAuction([overlaySlot]);
+}
+});
+}, 120000);
+
+});
+</script>
+<style>
+.gam_ad,.gam_ad_side01,.gam_ad_side02,.gam_ad_raceside01{display:block;text-align:center}
+.gam_ad{padding:15px 0 20px}
+.gam_ad_side01{margin-bottom:20px}
+.gam_ad_side02{margin:30px 0 20px}
+</style>
+<!-- Google Tag Manager -->
+<script>
+window.dataLayer = window.dataLayer || [];
+dataLayer.push({
+'itemInfo': '','memberRank': 'NotLogin','memberId': ''
+});
+</script>
+
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'//www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-K6PJT6');</script>
+<!-- End Google Tag Manager -->
+</head>
+<body class="race" id="race_top">
+<div id="page">
+<noscript>
+お客様のブラウザはジャバスクリプト（JavaScript）に対応していないか無効になっています。
+</noscript>
+<!-- block=common__race_header (d) -->
+<link rel="stylesheet" href="https://cdnv2.netkeiba.com/img.www/style/netkeiba.ja/css/pc_header.css?20260616" type="text/css" media="all">
+
+<header class="Header_Area fc">
+<div class="Header_Inner">
+<h1>
+<a href="https://www.netkeiba.com/?rf=logo" title="netkeiba">
+<img src="https://cdnv2.netkeiba.com/img.www/style/netkeiba.ja/image/common/netkeiba_logo02.png?20231003" alt="netkeiba">
+</a>
+</h1>
+<div class="DB_Search_Input">
+<!-- なんでも検索リニューアル -->
+<span id="gnavi_search_form">
+<div class="DB_Search_Input">
+    <form class="Search_Box" action="https://db.netkeiba.com//horse/search_all.html" method="POST">
+	<input type="hidden" name="match" value="p">
+	<div class="InputTxt_Form_Box">
+	    <input class="Txt_Form" placeholder="キーワードで検索" value="" type="text" name="word" id="keywords">
+	</div><!-- / .InputTxt_Form -->
+	<div class="Submit_Btn_Box">
+	    <svg xmlns="http://www.w3.org/2000/svg" width="41.05" height="41.05" viewBox="0 0 41.05 41.05" class="IconInput01">
+		<g id="icon_search" transform="translate(-234.6 -459.7)">
+		    <circle cx="15.6" cy="15.6" r="15.6" transform="translate(236.1 461.2)" class="st0"></circle>
+		    <g>
+			<path d="M275.2,498.2a1.335,1.335,0,0,1,0,2l-.1.1a1.335,1.335,0,0,1-2,0l-11.2-11.2a1.335,1.335,0,0,1,0-2l.1-.1a1.335,1.335,0,0,1,2,0Z" class="st1"></path>
+		    </g>
+		</g>
+	    </svg>
+	    <input class="Submit_Btn" type="submit" name="submit" value="検 索">
+	</div><!-- / .Submit_Btn_Box -->
+    </form>
+</div><!-- / .DB_Search_Input -->
+</span>
+<script>
+$(function(){
+const param = {input: 'UTF-8',output: 'jsonp',};
+$.ajax({type: 'GET',
+url: 'https://cdnv2.netkeiba.com/img.db/ajax_gnavi_search.html',
+data: param,
+dataType: param.output,
+success: function(data){
+if('OK' == data.status){
+$('#gnavi_search_form').html(data.data);
+}
+}
+});
+});
+</script>
+</div><!-- / .DB_Search_Input -->
+<div class="MyMenuWrap">
+<ul class="UserMyMenu fc">
+
+<li>
+<a href="https://regist.netkeiba.com/?pid=premium&amp;rf=header">
+<span>プレミアムサービス</span>
+</a>
+</li>
+<li>
+<a href="https://race.netkeiba.com/bookmark/bookmark.html?rf=navi" class="Icon_Header Icon_MyfavHorse">
+<span>お気に入り馬</span>
+</a>
+</li>
+<li>
+<a href="https://race.netkeiba.com/notes/schedule.html?rf=navi" class="Icon_Header Icon_Note">
+<span>メモ</span>
+</a>
+</li>
+<li>
+<a href="https://regist.netkeiba.com/account/?pid=login" class="Icon_Header Icon_Login">
+<span>ログイン/会員登録</span>
+</a>
+</li>
+
+
+</ul>
+<div class="SiteToggleBtn01 Keirin">
+<a href="https://keirin.netkeiba.com/?rf=nk_pc_header">
+<span class="LiveRace">LIVE</span>
+<img src="https://cdnv2.netkeiba.com/img.www/style/netkeiba.ja/image/common/icon_keirin01.png" alt="" width="21" height="16" class="KeirinLogoMark01">競輪
+</a>
+</div><!-- /.SiteToggleBtn01 -->
+</div>
+</div><!-- /.Header_Inner -->
+</header>
+<nav class="ContentNavi01">
+<ul class="fc">
+<li class="Top">
+<a href="https://www.netkeiba.com/?rf=navi" title="トップ" id="navi_link_top">トップ</a>
+</li>
+<li class="News">
+<a href="https://news.netkeiba.com?rf=navi" title="ニュース" id="navi_link_news">ニュース</a>
+</li>
+<li class="Race">
+<a href="../top/" title="レース" id="navi_link_race">レース</a>
+</li>
+<li class="AI New">
+<a href="../AI/AI.html?rf=navi" title="AI" id="navi_link_AI">A I</a>
+</li>
+<!-- <li class="Special">
+<a href="https://race.netkeiba.com/special/index.html?id=0059&rf=navi" title="日本ダービー" id="navi_link_Special">日本ダービー</a>
+</li> -->
+<li class="Yoso">
+<a href="https://yoso.netkeiba.com?access=init&amp;rf=navi" title="予想" id="navi_link_yoso">予想</a>
+</li>
+<li>
+<a href="https://builder.netkeiba.com/?rf=navi" title="UMAIビルダー" id="navi_link_builder">UMAIビルダー</a>
+</li>
+<li class="Column">
+<a href="https://news.netkeiba.com?pid=column_top&amp;rf=navi" title="コラム" id="navi_link_column">コラム</a>
+</li>
+<li class="Tv">
+<a href="https://tv.netkeiba.com/?rf=navi" title="netkeibaTV" id="navi_link_tv">netkeibaTV</a>
+</li>
+<li class="Local">
+<a href="https://nar.netkeiba.com/top/?rf=navi" title="地方競馬" id="navi_link_nar">地方競馬</a>
+</li>
+<li class="Db">
+<a href="https://db.netkeiba.com?rf=navi" title="データベース" id="navi_link_db">データベース</a>
+</li>
+<li class="Shop New">
+<a href="https://shop.netkeiba.com/?utm_source=netkeiba&amp;utm_medium=+referral&amp;utm_campaign=pcgnavi_20240425" title="ショップ" id="navi_link_shop" target="_blank">ショップ</a>
+</li>
+<li class="Paper">
+<a href="https://yoso.netkeiba.com/senmonshi/?rf=navi" title="競馬新聞" id="navi_link_senmonshi">競馬新聞</a>
+</li>
+<li class="YosoCS">
+<a href="https://orepro.netkeiba.com?rf=navi" title="俺プロ" id="navi_link_orepro">俺プロ</a>
+</li>
+<li class="Owner">
+<a href="https://own.netkeiba.com/?rf=nknabi" title="一口馬主" id="navi_link_owner" target="_blank">一口馬主</a>
+</li>
+<li class="Pog">
+<a href="https://pog.netkeiba.com?rf=navi" title="POG" id="navi_link_pog">POG</a>
+</li>
+<li class="Matome">
+<a href="https://dir.netkeiba.com/keibamatome/index.html?rf=navi" title="まとめ" id="navi_link_keibamatome">まとめ</a>
+</li>
+<li class="Event">
+<a href="https://dir.netkeiba.com/event/?rf=navi" title="イベント" id="navi_link_event">イベント</a>
+</li>
+<!--<li class="AI">
+<a href="https://race.netkeiba.com/AI/AI.html?rf=navi" class="navi_link_AI">A&thinsp;I</a>
+</li>-->
+</ul>
+</nav><!-- /.ContentNavi01 -->
+<!-- 広告配信用 -->
+<script>
+var googletag = googletag || {};
+googletag.cmd = googletag.cmd || [];
+</script>
+<!-- /広告配信用 -->
+<script async="" src="https://cdnv2.netkeiba.com/img.racev4.sp/common/js/nd_util.min.js"></script>
+<script type="text/javascript">
+$(document).ready(function() {
+show_user();
+});
+function show_user(){
+var is_stage = '';
+var is_user  = '';
+var is_alert = '';
+var is_sp    = '';
+var nickname = '';
+var user_img = '';
+if(is_sp) {
+$('.sp_nk_btn').show();
+}
+if(! is_stage) {
+$('.header_stage_area').remove();
+}
+if(is_user){
+//ログイン中
+$('.login_show').show();
+if(is_alert) {
+$('.Alert_New').show();
+}
+} else {
+//未ログイン
+$('.no_login_show').show();
+$('.login_show').remove();
+}
+}
+</script>
+<!-- block=shutuba__race_title (cg) -->
+<div class="RaceChange_BtnArea">
+<div class="RaceList_Date clearfix">
+<div class="RaceDayPrev">
+<a href="../top/race_list.html?kaisai_date=20260927#racelist_top_a" class="Active">前</a>
+</div>
+
+<dl id="RaceList_DateList">
+
+<dd><a href="../top/race_list.html?kaisai_date=20260926&amp;kaisai_id=2026090408&amp;current_group=1020261003#racelist_top_a" title="9月26日(土)" class="">9月26日<span class="Sat">(土)</span></a></dd>
+<dd><a href="../top/race_list.html?kaisai_date=20260927&amp;kaisai_id=2026090409&amp;current_group=1020261003#racelist_top_a" title="9月27日(日)" class="">9月27日<span class="Sun">(日)</span></a></dd><dd class="Active"><a href="../top/race_list.html?kaisai_date=20261003&amp;kaisai_id=2026080401&amp;current_group=1020261003#racelist_top_a" title="10月3日(土)">10月3日<span class="Sat">(土)</span></a></dd>
+
+<dd><a href="../top/race_list.html?kaisai_date=20261004&amp;kaisai_id=2026080402&amp;current_group=1020261003#racelist_top_a" title="10月4日(日)" class="">10月4日<span class="Sun">(日)</span></a></dd>
+</dl>
+
+
+<div class="RaceDayNext NoLink">
+<span>次</span>
+</div>
+</div><!-- /.RaceDayWrap -->
+</div>
+<div class="RaceColumn01">
+<div class="RaceColumnWrap fc">
+<div class="RaceMainColumn">
+<!-- block=shutuba__race_kaisai_navi (cp) -->
+<script>
+$(function() {
+$('body').append('<div id="modal_overlay_menu"></div>');
+var overlay = $('#modal_overlay_menu');
+var content = $('#modal_content_menu');
+$('.RaceUseful_Btn').click(function() {
+overlay.show().html($('#modal_content_menu').html());
+});
+overlay.click(function() {
+$(this).hide();
+});
+$('.Close').click(function() {
+overlay.hide();
+});
+});
+</script>
+<div class="RaceKaisaiWrap">
+<ul class="Col Col2">
+<li class="Active"><a href="?race_id=202605040111">東京</a></li>
+
+<li><a href="?race_id=202608040111">京都</a></li>
+
+</ul>
+</div>
+<!-- /.RaceKaisaiWrap -->
+<!-- block=shutuba__race_kaisai_wrap (d) -->
+<div class="RaceNumWrap">
+<ul class="fc">
+<li class="">
+<a href="?race_id=202605040101" title="2歳未勝利">
+1R
+</a>
+</li><li class="">
+<a href="?race_id=202605040102" title="2歳未勝利">
+2R
+</a>
+</li><li class="">
+<a href="?race_id=202605040103" title="2歳新馬">
+3R
+</a>
+</li><li class="">
+<a href="?race_id=202605040104" title="3歳以上障害OP">
+4R
+</a>
+</li><li class="">
+<a href="?race_id=202605040105" title="2歳新馬">
+5R
+</a>
+</li><li class="">
+<a href="?race_id=202605040106" title="3歳以上1勝クラス">
+6R
+</a>
+</li><li class="">
+<a href="?race_id=202605040107" title="3歳以上1勝クラス">
+7R
+</a>
+</li><li class="">
+<a href="?race_id=202605040108" title="3歳以上1勝クラス">
+8R
+</a>
+</li><li class="">
+<a href="?race_id=202605040109" title="八ケ岳特別">
+9R
+</a>
+</li><li class="">
+<a href="?race_id=202605040110" title="白秋S">
+10R
+</a>
+</li><li class="Active">
+<a href="?race_id=202605040111" title="グリーンチャンネルC">
+11R
+</a>
+</li><li class="">
+<a href="?race_id=202605040112" title="3歳以上2勝クラス">
+12R
+</a>
+</li>
+</ul>
+</div><!-- /.RaceNumWrap -->
+<!-- block=shutuba__race_main_column (cg) -->
+<div class="RaceList_NameBox">
+<div class="RaceList_Item01">
+<span class="RaceNum">
+<span class="MyRace_Item MyRace-Item-202605040111"></span>
+11R
+</span>
+</div><!-- /.RaceList_Item01 -->
+<div class="RaceList_Item02">
+<h1 class="RaceName">グリーンチャンネルC
+
+
+
+
+
+
+
+
+<span class="Icon_GradeType Icon_GradeType15"></span>
+
+
+
+
+
+
+
+<span class="Icon_GradeType Icon_GradeType13 Icon_GradePos01"></span>
+</h1>
+<div class="RaceData01">
+15:45発走 /<!-- <span class="Turf"> --><span> ダ1600m</span> (左)
+/ 天候:晴<span class="Icon_Weather Weather01"></span>
+
+<span class="Item04">/ 馬場:良</span>
+</div>
+<div class="RaceData02">
+<span>4回</span>
+<span>東京</span>
+<span>1日目</span>
+<span>サラ系３歳以上</span>
+<span>オープン</span>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+<span>(国際)(特指)</span>
+<span>別定</span>
+<span>15頭</span>
+<br>
+<span>本賞金:2400,960,600,360,240万円</span>
+</div>
+</div><!-- /.RaceList_Item02 -->
+<div class="RaceList_Item03">
+<div class="Refundlink">
+<a href="../top/payback_list.html?kaisai_date=20261003&amp;kaisai_id=2026050401" class="LinkMore">東京 払戻一覧</a>
+</div>
+<ul class="RaceHeadBtnArea">
+<li>
+<a href="https://cdnv2.netkeiba.com/img.race/common/img/course/soon.png" class="Popup_Img MapRaceBtn cboxElement">
+<span><img src="https://cdnv2.netkeiba.com/img.race/common/img/course/soon.png" onerror="replaceDefaultNoImage()" alt="Course"></span>
+コース詳細
+</a>
+<script>
+function replaceDefaultNoImage() {
+var baseurl = "https://cdnv2.netkeiba.com/img.race/common/img/course/";
+$("a.Popup_Img").attr("href", baseurl + "soon.png");
+$("a.Popup_Img img").attr("src", baseurl + "soon.png");
+}
+</script>
+</li>
+<li>
+<a href="/ipat/dispatch.html?race_id=202605040111" target="_blank" class="IpatBtn01">
+<img disabled="false" src="https://cdnv2.netkeiba.com/img.race/common/img/icon/icon_ipat01.png?2019073001" alt="IPAT"><span>連携</span>
+</a>
+
+</li>
+</ul>
+<div class="OreproLink">
+<a class="LinkMore SpecialGo" href="../special/index.html?race_id=202605040111">特集へ</a>
+<a class="LinkMore" href="https://orepro.netkeiba.com/bet/shutuba.html?race_id=202605040111&amp;mode=init"><span>俺プロへ</span></a></div>
+</div><!-- /.RaceList_Item03 -->
+</div><!-- /.RaceList_NameBox -->
+<script>
+$(function() {
+$('.RaceList_NameBox > a').append('<span class="Icon_ArrowB"></span>');
+$('.RaceList_NameBox > a').click(function() {
+$('.RaceList_NameBox a > span').toggleClass('Icon_ArrowT').toggleClass('Icon_ArrowB')
+$('.RaceData_Hide').slideToggle('fast');
+return false;
+});
+if ($("a.Popup_Img").length) {
+$("a.Popup_Img").colorbox();
+}
+var _action_api_url = window.location.origin + '/api/api_get_my_race.html';
+var _data = { pid : 'api_get_my_race' };
+_data.input       = 'UTF-8';
+_data.output      = 'json';
+_data.race_id     = 202605040111;
+$.ajax( { type     : 'GET',
+url      : _action_api_url,
+data     : _data,
+dataType : _data.output,
+cache: false,
+success  : function( json )
+{
+if (json.status == 'NG') {
+console.log('status:NG reason:'+ json.reason);
+} else {
+for (var race_id in json.ary_my_race) {
+var myrace_id = 'MyRace-Item-'+race_id;
+var mybtn_id = 'MyRace-Registration-Btn-'+race_id;
+$("."+myrace_id).addClass("Active");
+$("."+mybtn_id).text("Myレースを解除する");
+}
+}
+},
+error  : function(XMLHttpRequest, textStatus, errorThrown)
+{
+console.log('XMLHttpRequest: %O',XMLHttpRequest);
+console.log('textStatus: %s',textStatus);
+}
+});
+});
+</script>
+</div><!-- /.RaceMainColumn -->
+<div class="RaceSideColumn">
+
+<!-- block=ad_gam_body_rectangle (d) -->
+<div id="div-gpt-ad-23331086848-0" class="gam_ad_raceside01" style="min-width: 300px; min-height: 250px;">
+<script>
+googletag.cmd.push(function() { googletag.display('div-gpt-ad-23331086848-0'); });
+</script>
+</div>
+
+<!-- block=ad_gam_body_rectangle (d) -->
+
+</div>
+</div><!-- /.RaceColumnWrap -->
+</div><!-- /.RaceColumn01 -->
+<div class="RaceColumn02">
+
+<!-- block=shutuba__race_menu (d) -->
+<div class="RaceMenuArea">
+<ul class="RaceMainMenu">
+<li id="navi_shutuba" class="race_navi_shutuba"><a href="../race/shutuba.html?race_id=202605040111&amp;rf=race_submenu" class="" title="出馬表"><span class="IconRaceMenu01 IconShutuba"></span>出馬表<span class="NewIconFlag js-ai-score-pedigree-new-main" style=""></span></a></li>
+<li id="navi_odds_view" class="race_navi_odds"><a href="../odds/index.html?race_id=202605040111&amp;rf=race_submenu" title="オッズ・購入" class="Active"><span class="IconRaceMenu01 IconOdds"></span>オッズ・購入</a></li>
+<li id="navi_yoso_mark_list" class="race_navi_yoso"><a href="../yoso/mark_list.html?race_id=202605040111&amp;rf=race_submenu" class="" title="予想"><span class="IconRaceMenu01 IconYoso"></span>予想</a></li>
+<li class="race_navi_chokyo"><a href="../race/oikiri.html?race_id=202605040111&amp;rf=race_submenu" class="" title="調教"><span class="IconRaceMenu01 IconTraining"></span>調教</a></li>
+<li class="race_navi_comment"><a href="../race/comment.html?race_id=202605040111&amp;rf=race_submenu" class="" title="厩舎コメント"><span class="IconRaceMenu01 IconComment"></span>厩舎コメント</a></li>
+<li class="race_navi_data"><a href="../race/data_top.html?race_id=202605040111&amp;rf=race_submenu" class="" title="データ分析"><span class="IconRaceMenu01 IconData"></span>データ分析</a></li>
+<li class="race_navi_result"><a href="../race/result.html?race_id=202605040111&amp;rf=race_submenu" class="" title="結果・払戻"><span class="IconRaceMenu01 IconResult"></span>結果・払戻</a></li>
+<li class="race_navi_movie"><a href="../race/movie.html?race_id=202605040111&amp;rf=race_submenu" class="" title="レース映像"><span class="IconRaceMenu01 IconMovie"></span>レース映像</a></li>
+<li class="race_navi_bbs"><a href="../race/bbs.html?race_id=202605040111&amp;rf=race_submenu" title="掲示板" class=""><span class="IconRaceMenu01 IconBBS"></span>掲示板</a></li>
+</ul>
+<div id="AllRaceSubMenu">
+
+
+<ul class="RaceSubMenu" id="odds_view">
+<li id="odds_navi_b0"><a href="javascript:void(0);" onclick="getDataOdds('b0')" class="">上位人気一覧</a></li>
+<li id="odds_navi_b1"><a href="javascript:void(0);" onclick="getDataOdds('b1')" class="Active">単勝·複勝</a></li>
+<li id="odds_navi_b3"><a href="javascript:void(0);" onclick="getDataOdds('b3','c0')" class="">枠連</a></li>
+
+<li id="odds_navi_b4"><a href="javascript:void(0);" onclick="getDataOdds('b4','c0')" class="">馬連</a></li>
+<li id="odds_navi_b5"><a href="javascript:void(0);" onclick="getDataOdds('b5','c0')" class="">ワイド</a></li>
+<li id="odds_navi_b6"><a href="javascript:void(0);" onclick="getDataOdds('b6','c0')" class="">馬単</a></li>
+<li id="odds_navi_b7"><a href="javascript:void(0);" onclick="getDataOdds('b7','c0')" class="">3連複</a></li>
+<li id="odds_navi_b8"><a href="javascript:void(0);" onclick="getDataOdds('b8','c0')" class="">3連単</a></li>
+<li><a href="../expected_value/simulation.html?race_id=202605040111&amp;rf=shutuba_submenu">期待値シミュレーション</a></li>
+</ul>
+
+
+
+
+
+</div>
+</div><!-- /.RaceMenuArea -->
+<script>
+(function () {
+var applyAiScorePedigreeNew = function () {
+var now = Date.now();
+var start = Date.UTC(2026, 7, 21, 3, 0, 0); // 2026/08/21 12:00 JST
+var end = Date.UTC(2026, 10, 1, 15, 0, 0); // 2026/11/02 00:00 JST
+var isVisible = start <= now && now < end;
+var mainIcon = document.querySelector('.js-ai-score-pedigree-new-main');
+var targets = document.querySelectorAll('.js-ai-score-pedigree-new');
+if (mainIcon) {
+mainIcon.style.display = isVisible ? '' : 'none';
+}
+for (var i = 0; i < targets.length; i++) {
+var icon = targets[i].querySelector('.icon_new_submenu');
+if (isVisible) {
+targets[i].classList.add('NewFlag');
+if (icon) { icon.style.display = ''; }
+} else {
+targets[i].classList.remove('NewFlag');
+if (icon) { icon.style.display = 'none'; }
+}
+}
+};
+if (document.readyState === 'loading') {
+document.addEventListener('DOMContentLoaded', applyAiScorePedigreeNew);
+} else {
+applyAiScorePedigreeNew();
+}
+window.addEventListener('pageshow', applyAiScorePedigreeNew);
+})();
+function newspaper_link()
+{
+window.location.href = 'https://rapl.netkeiba.com/race/newspaper.html?race_id=202605040111';
+}
+</script>
+<script type="text/javascript">
+function getDataOdds(baken_kind, housiki) {
+if (typeof housiki == 'undefined') {
+housiki = '';
+}
+$("#odds_view_result").html('');
+if (housiki != '') {
+var url = "../odds/odds_get_form.html?type="+baken_kind+"&race_id=202605040111&housiki="+housiki+"&rf=shutuba_submenu";
+} else {
+var url = "../odds/odds_get_form.html?type="+baken_kind+"&race_id=202605040111&rf=shutuba_submenu";
+}
+$("[id^=odds_navi_] a").each ( function() { $(this).removeClass("Active"); } )
+$.ajax({
+type: "GET",
+cache: false,
+url: url,
+data: null,
+success: function(data)
+{
+$('#odds_navi_' + baken_kind + ' a').addClass('Active');
+window.history.pushState(null,null, url.replace('odds_get_form','index'));
+$("#odds_view_form").empty().append(data);
+}
+});
+}
+</script>
+<!--div class="SiteInfoAlert" style="margin: 18px 0 11px;">
+<ul>
+<li>
+<a href="//info.netkeiba.com/?pid=info_detail&id=694">
+<div class="Infomation_Txt fc">
+<span>12/10以降のIPAT連携機能について</span>
+</div>
+</a>
+</li>
+</ul>
+</div-->
+<div class="UmarenWrapper clearfix">
+<div id="odds_view_form">
+
+<!-- block=odds_view__tanfuku (cp) -->
+<script type="text/javascript">
+var _cart_group_bet   = 'bet_202605040111';
+var _cart_group_house = 'horse_202605040111';
+</script>
+<div class="Update_Btn_Group fc LiveOddsUpdate" style="">
+<div class="OddsUpdateBox fc">
+<div class="OddsUpBtnWrap">
+<p>オッズ最終更新: <span id="official_time">10:42(52分前)</span></p>
+</div><!-- /.OddsUpBtnWrap -->
+<div class="OddsUpdateBtn01">
+<button type="button" id="act-manual_update" class="OddsUpdataBtn LiveOddsUpdate" style="">
+<span class="OddsUpLimitTxt01">オッズ更新</span>
+<span style="" class="OddsUpLimitTxt02">あと<span id="OddsUpLimitCount">5</span>回</span>
+</button>
+</div><!-- /.OddsUpdateBtn01 -->
+</div><!-- /.OddsUpdateBox -->
+</div><!-- /.Update_Btn_Group -->
+<div class="OddViewB2_SelectTableGroup">
+<div class="RaceOdds_HorseList Tanfuku" id="odds_tan_block">
+<div class="Contents_Header">
+<div class="Type_Sec Type_BgColor01">
+<h2>単勝</h2>
+</div><!-- /.Title_Sec -->
+</div><!-- /.Contents_Header -->
+<table class="RaceOdds_HorseList_Table">
+<tbody>
+<tr>
+<th>枠</th>
+<th class="Waku">馬<br>番</th>
+<th class="Mark">印</th>
+<th>選択</th>
+<th>馬名</th>
+<th>オッズ</th>
+</tr>
+<tr>
+<td class="Waku1 W31">1</td>
+<td class="W31">1</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_11" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_11" name="tan[]" value="a7-5-11_b1_c0_1" onclick="">
+<label for="chk_b1_11" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ルヴァレドクール</td>
+<td class="Odds Popular"><span class="Odds Odds_Ninki transition-color" id="odds-1_01">9.3</span></td>
+</tr>
+<tr>
+<td class="Waku2 W31">2</td>
+<td class="W31">2</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_9" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_9" name="tan[]" value="a7-5-11_b1_c0_2" onclick="">
+<label for="chk_b1_9" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ジンセイ</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-1_02">14.6</span></td>
+</tr>
+<tr>
+<td class="Waku2 W31">2</td>
+<td class="W31">3</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_17" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_17" name="tan[]" value="a7-5-11_b1_c0_3" onclick="">
+<label for="chk_b1_17" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">スナッピードレッサ</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-1_03">11.2</span></td>
+</tr>
+<tr>
+<td class="Waku3 W31">3</td>
+<td class="W31">4</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_15" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_15" name="tan[]" value="a7-5-11_b1_c0_4" onclick="">
+<label for="chk_b1_15" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ヘニーガイスト</td>
+<td class="Odds Popular"><span class="Odds Odds_Ninki transition-color" id="odds-1_04">2.5</span></td>
+</tr>
+<tr>
+<td class="Waku3 W31">3</td>
+<td class="W31">5</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_18" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_18" name="tan[]" value="a7-5-11_b1_c0_5" onclick="">
+<label for="chk_b1_18" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ドンエレクトス</td>
+<td class="Odds Popular"><span class="Odds Odds_Ninki transition-color" id="odds-1_05">6.5</span></td>
+</tr>
+<tr>
+<td class="Waku4 W31">4</td>
+<td class="W31">6</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_8" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_8" name="tan[]" value="a7-5-11_b1_c0_6" onclick="">
+<label for="chk_b1_8" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ヒルノドゴール</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-1_06">54.2</span></td>
+</tr>
+<tr>
+<td class="Waku4 W31">4</td>
+<td class="W31">7</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_12" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_12" name="tan[]" value="a7-5-11_b1_c0_7" onclick="">
+<label for="chk_b1_12" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">トリリオンボーイ</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-1_07">60.8</span></td>
+</tr>
+<tr>
+<td class="Waku5 W31">5</td>
+<td class="W31">8</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_14" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_14" name="tan[]" value="a7-5-11_b1_c0_8" onclick="">
+<label for="chk_b1_14" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">メルキオル</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-1_08">29.4</span></td>
+</tr>
+<tr>
+<td class="Waku5 W31">5</td>
+<td class="W31">9</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_1" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_1" name="tan[]" value="a7-5-11_b1_c0_9" onclick="">
+<label for="chk_b1_1" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ヴィヴァン</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-1_09">39.6</span></td>
+</tr>
+<tr>
+<td class="Waku6 W31">6</td>
+<td class="W31">10</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_5" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_5" name="tan[]" value="a7-5-11_b1_c0_10" onclick="">
+<label for="chk_b1_5" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">オウギノカナメ</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-1_10">27.6</span></td>
+</tr>
+<tr>
+<td class="Waku6 W31">6</td>
+<td class="W31">11</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_7" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_7" name="tan[]" value="a7-5-11_b1_c0_11" onclick="">
+<label for="chk_b1_7" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ジャスティンアース</td>
+<td class="Odds Popular"><span class="Odds Odds_Ninki transition-color" id="odds-1_11">6.3</span></td>
+</tr>
+<tr>
+<td class="Waku7 W31">7</td>
+<td class="W31">12</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_16" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_16" name="tan[]" value="a7-5-11_b1_c0_12" onclick="">
+<label for="chk_b1_16" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">マピュース</td>
+<td class="Odds Popular"><span class="Odds Odds_Ninki transition-color" id="odds-1_12">9.6</span></td>
+</tr>
+<tr>
+<td class="Waku7 W31">7</td>
+<td class="W31">13</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_3" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_3" name="tan[]" value="a7-5-11_b1_c0_13" onclick="">
+<label for="chk_b1_3" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">フリームファクシ</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-1_13">48.1</span></td>
+</tr>
+<tr>
+<td class="Waku8 W31">8</td>
+<td class="W31">14</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_6" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_6" name="tan[]" value="a7-5-11_b1_c0_14" onclick="">
+<label for="chk_b1_6" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">オーブルクール</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-1_14">110.8</span></td>
+</tr>
+<tr>
+<td class="Waku8 W31">8</td>
+<td class="W31">15</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb1_10" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b1_10" name="tan[]" value="a7-5-11_b1_c0_15" onclick="">
+<label for="chk_b1_10" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ルージュスタニング</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-1_15">37.5</span></td>
+</tr>
+
+</tbody>
+</table>
+</div>
+<div class="RaceOdds_HorseList Tanfuku" id="odds_fuku_block">
+<div class="Contents_Header">
+<div class="Type_Sec Type_BgColor02">
+<h2>複勝</h2>
+</div><!-- /.Title_Sec -->
+</div><!-- /.Contents_Header -->
+<table class="RaceOdds_HorseList_Table">
+<tbody>
+<tr>
+<th>枠</th>
+<th class="Waku">馬<br>番</th>
+<th class="Mark">印</th>
+<th>選択</th>
+<th>馬名</th>
+<th>オッズ</th>
+</tr>
+<tr>
+<td class="Waku1 W31">1</td>
+<td class="W31">1</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_11" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_11" name="tan[]" value="a7-5-11_b2_c0_1" onclick="">
+<label for="chk_b2_11" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ルヴァレドクール</td>
+<td class="Odds Popular"><span class="Odds Odds_Ninki transition-color" id="odds-2_01">1.7 - 2.3</span></td>
+</tr>
+<tr>
+<td class="Waku2 W31">2</td>
+<td class="W31">2</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_9" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_9" name="tan[]" value="a7-5-11_b2_c0_2" onclick="">
+<label for="chk_b2_9" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ジンセイ</td>
+<td class="Odds Popular"><span class="Odds Odds_Ninki transition-color" id="odds-2_02">3.3 - 4.8</span></td>
+</tr>
+<tr>
+<td class="Waku2 W31">2</td>
+<td class="W31">3</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_17" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_17" name="tan[]" value="a7-5-11_b2_c0_3" onclick="">
+<label for="chk_b2_17" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">スナッピードレッサ</td>
+<td class="Odds Popular"><span class="Odds Odds_Ninki transition-color" id="odds-2_03">2.8 - 4</span></td>
+</tr>
+<tr>
+<td class="Waku3 W31">3</td>
+<td class="W31">4</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_15" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_15" name="tan[]" value="a7-5-11_b2_c0_4" onclick="">
+<label for="chk_b2_15" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ヘニーガイスト</td>
+<td class="Odds Popular"><span class="Odds Odds_Ninki transition-color" id="odds-2_04">1.4 - 1.7</span></td>
+</tr>
+<tr>
+<td class="Waku3 W31">3</td>
+<td class="W31">5</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_18" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_18" name="tan[]" value="a7-5-11_b2_c0_5" onclick="">
+<label for="chk_b2_18" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ドンエレクトス</td>
+<td class="Odds Popular"><span class="Odds Odds_Ninki transition-color" id="odds-2_05">1.9 - 2.6</span></td>
+</tr>
+<tr>
+<td class="Waku4 W31">4</td>
+<td class="W31">6</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_8" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_8" name="tan[]" value="a7-5-11_b2_c0_6" onclick="">
+<label for="chk_b2_8" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ヒルノドゴール</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-2_06">9.2 - 13.7</span></td>
+</tr>
+<tr>
+<td class="Waku4 W31">4</td>
+<td class="W31">7</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_12" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_12" name="tan[]" value="a7-5-11_b2_c0_7" onclick="">
+<label for="chk_b2_12" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">トリリオンボーイ</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-2_07">9.8 - 14.7</span></td>
+</tr>
+<tr>
+<td class="Waku5 W31">5</td>
+<td class="W31">8</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_14" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_14" name="tan[]" value="a7-5-11_b2_c0_8" onclick="">
+<label for="chk_b2_14" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">メルキオル</td>
+<td class="Odds Popular"><span class="Odds Odds_Ninki transition-color" id="odds-2_08">6.2 - 9.2</span></td>
+</tr>
+<tr>
+<td class="Waku5 W31">5</td>
+<td class="W31">9</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_1" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_1" name="tan[]" value="a7-5-11_b2_c0_9" onclick="">
+<label for="chk_b2_1" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ヴィヴァン</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-2_09">7.6 - 11.3</span></td>
+</tr>
+<tr>
+<td class="Waku6 W31">6</td>
+<td class="W31">10</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_5" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_5" name="tan[]" value="a7-5-11_b2_c0_10" onclick="">
+<label for="chk_b2_5" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">オウギノカナメ</td>
+<td class="Odds Popular"><span class="Odds Odds_Ninki transition-color" id="odds-2_10">4.6 - 6.8</span></td>
+</tr>
+<tr>
+<td class="Waku6 W31">6</td>
+<td class="W31">11</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_7" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_7" name="tan[]" value="a7-5-11_b2_c0_11" onclick="">
+<label for="chk_b2_7" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ジャスティンアース</td>
+<td class="Odds Popular"><span class="Odds Odds_Ninki transition-color" id="odds-2_11">1.9 - 2.7</span></td>
+</tr>
+<tr>
+<td class="Waku7 W31">7</td>
+<td class="W31">12</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_16" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_16" name="tan[]" value="a7-5-11_b2_c0_12" onclick="">
+<label for="chk_b2_16" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">マピュース</td>
+<td class="Odds Popular"><span class="Odds Odds_Ninki transition-color" id="odds-2_12">2.7 - 3.9</span></td>
+</tr>
+<tr>
+<td class="Waku7 W31">7</td>
+<td class="W31">13</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_3" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_3" name="tan[]" value="a7-5-11_b2_c0_13" onclick="">
+<label for="chk_b2_3" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">フリームファクシ</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-2_13">8.3 - 12.4</span></td>
+</tr>
+<tr>
+<td class="Waku8 W31">8</td>
+<td class="W31">14</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_6" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_6" name="tan[]" value="a7-5-11_b2_c0_14" onclick="">
+<label for="chk_b2_6" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">オーブルクール</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-2_14">19.4 - 29.1</span></td>
+</tr>
+<tr>
+<td class="Waku8 W31">8</td>
+<td class="W31">15</td>
+<td class="Mark_User"><span class="MarkIcon Mark00"><div id="mymarkb2_10" value="00"></div></span></td>
+<td class="Horse_Select">
+<input type="checkbox" class="HorseCheck_Select" id="chk_b2_10" name="tan[]" value="a7-5-11_b2_c0_15" onclick="">
+<label for="chk_b2_10" class="Check01Btn_Off"></label>
+</td>
+<td class="Horse_Name">ルージュスタニング</td>
+<td class="Odds Popular"><span class="Odds transition-color" id="odds-2_15">7.0 - 10.4</span></td>
+</tr>
+
+</tbody>
+</table>
+</div>
+</div>
+<div class="Notice mb18">
+<input type="hidden" name="race_id" value="202605040111">
+</div>
+<div class="RaceInfo_Notice mt10">
+<ul class="RaceInfo_Notice01">
+<li>※結果・成績・オッズなどのデータは、必ず主催者発表のものと照合しご確認ください。</li>
+</ul>
+</div>
+<div class="OddsAutoCheck ToggleCheck LiveOddsUpdate" style="">
+<label class="OddsAutoCheckLabel">
+<span class="OddsAutoTxt">オッズの自動更新をONにする</span>
+<input type="checkbox" id="act-auto_update">
+<span class="CheckLabelTxt"></span>
+</label>
+</div><!-- /.OddsAutoCheck ToggleCheck -->
+<div class="InputFixedArea_Wrap">
+<div class="InputFixedArea01 Odds Sticky" style="position: fixed; bottom: 0px; transition: all 0.2s ease 0s; left: 0px;">
+<dl class="TotalBetDL">
+<dd id="caution_50bet" style="display: none;">
+<font color="#f20">件数オーバー(1度の投票は255件まで)</font>
+</dd>
+<dt id="total_bet">選択済み：<span id="odds_select">0</span>件</dt>
+</dl>
+<div class="InputBtnBox">
+<!-- <a href="?pid=bet&race_id=201905020212"> -->
+<a href="../ipat/dispatch.html?race_id=202605040111" target="_blank" class="SubmitBtn" id="action_bet">金額入力へすすむ</a>
+<button class="AddBtn" type="button" onclick="location.href='../odds/index.html?race_id=202605040111'"><span class="Icon_addBtn"></span>買い目追加</button>
+</div><!-- /.InputBtnBox -->
+</div><!-- /.InputFixedArea01 -->
+</div>
+<div style="display:none;" id="free_odds_limit_overlay"><script type="text/javascript" src="https://cdnv2.netkeiba.com/img.race/common/js/slick.min.js?2019073001"></script>
+<link rel="stylesheet" href="https://cdnv2.netkeiba.com/img.race/common/css/premium_info_modal.css?2019073001" type="text/css" media="all">
+<div class="PopupPremium" id="inline_content">
+<div class="PopupPremiumSwipe">
+<div class="PopupPremiumSwipe_Header">
+<h1 class="PopupPremiumSwipe_HeaderTitle"><!-- <span>netkeiba.com</span> -->プレミアムサービスで充実した最先端の競馬ライフを</h1>
+</div><!-- /PopupPremiumSwipe_Header -->
+<div class="PopupSwiper">
+<div class="PopupSwiper_Inner">
+<div id="OddsInfoSlideBox" class="fc slick-initialized slick-slider" role="toolbar"><button type="button" data-role="none" class="slick-prev slick-arrow" aria-label="Previous" role="button" style="display: inline-block;">Previous</button>
+<div aria-live="polite" class="slick-list draggable"><div class="slick-track" role="listbox" style="opacity: 1; width: 0px; transform: translate3d(0px, 0px, 0px);"><div class="slick-slide slick-cloned" data-slick-index="-1" aria-hidden="true" tabindex="-1" style="width: 0px;">
+<div class="PopupSwiper_SlideInner">
+<h2 class="PopupSwiper_Header">
+<div class="PopupSwiper_HeaderTitle"><span>出走馬を徹底解明！データ馬券分析</span></div>
+</h2>
+<div class="PopupSwiper_Main">
+<div class="TxtBox">
+<p class="Txt">出走馬の成績から、コースや距離、騎手との相性などを徹底分析。馬券購入のお役立ち情報が詰まっています！</p>
+</div>
+<div class="ContentsImg">
+<img src="https://cdnv2.netkeiba.com/img.race/common/img/race/premium_info_img05.png?2019073001" alt="">
+</div><!-- /.ContentsImg -->
+</div><!-- /.PopupSwiper_Main -->
+</div><!-- /.PopupSwiper_SlideInner -->
+</div><div class="slick-slide slick-current slick-active" data-slick-index="0" aria-hidden="false" tabindex="0" role="option" aria-describedby="slick-slide00" style="width: 0px;">
+<div class="PopupSwiper_SlideInner">
+<h2 class="PopupSwiper_Header">
+<div class="PopupSwiper_HeaderTitle"><span>最新オッズ＆自動更新機能</span></div>
+</h2>
+<div class="PopupSwiper_Main">
+<div class="TxtBox">
+<p class="Txt">各馬の最新オッズを提供。ページを読み込まなくてもオッズが更新される「自動更新ボタン」と併せてご利用ください。</p>
+</div>
+<div class="ContentsImg">
+<img src="https://cdnv2.netkeiba.com/img.race/common/img/race/premium_info_img01.gif?2019073001" alt="">
+</div><!-- /.ContentsImg -->
+</div><!-- /.PopupSwiper_Main -->
+</div><!-- /.PopupSwiper_SlideInner -->
+</div><div class="slick-slide" data-slick-index="1" aria-hidden="true" tabindex="-1" role="option" aria-describedby="slick-slide01" style="width: 0px;">
+<div class="PopupSwiper_SlideInner">
+<h2 class="PopupSwiper_Header">
+<div class="PopupSwiper_HeaderTitle"><span>どこよりも早い！ゴール後30秒速報</span></div>
+</h2>
+<div class="PopupSwiper_Main">
+<div class="TxtBox">
+<p class="Txt">レース終了後、30秒以内に1～3着の馬情報を公開。速報に沿った想定払戻金も全通りお届けします！</p>
+</div>
+<div class="ContentsImg">
+<img src="https://cdnv2.netkeiba.com/img.race/common/img/race/premium_info_img02.png?2019073001" alt="">
+</div><!-- /.ContentsImg -->
+</div><!-- /.PopupSwiper_Main -->
+</div><!-- /.PopupSwiper_SlideInner -->
+</div><div class="slick-slide" data-slick-index="2" aria-hidden="true" tabindex="-1" role="option" aria-describedby="slick-slide02" style="width: 0px;">
+<div class="PopupSwiper_SlideInner">
+<h2 class="PopupSwiper_Header">
+<div class="PopupSwiper_HeaderTitle"><span>新たな予想材料に！タイム指数</span></div>
+</h2>
+<div class="PopupSwiper_Main">
+<div class="TxtBox">
+<p class="Txt">出走馬の走破時計を指数化しました。力関係や好走条件の見極めなど、あなたの馬券検討に役立つことまちがいなし！</p>
+</div>
+<div class="ContentsImg">
+<img src="https://cdnv2.netkeiba.com/img.race/common/img/race/premium_info_img03.png?2019073001" alt="">
+</div><!-- /.ContentsImg -->
+</div><!-- /.PopupSwiper_Main -->
+</div><!-- /.PopupSwiper_SlideInner -->
+</div><div class="slick-slide" data-slick-index="3" aria-hidden="true" tabindex="-1" role="option" aria-describedby="slick-slide03" style="width: 0px;">
+<div class="PopupSwiper_SlideInner">
+<h2 class="PopupSwiper_Header">
+<div class="PopupSwiper_HeaderTitle"><span>調教タイム＆厩舎コメント</span></div>
+</h2>
+<div class="PopupSwiper_Main">
+<div class="TxtBox">
+<p class="Txt">追い切り時計や調教師の声など、現場の情報をお届け。基準よりも早い調教タイムには数字に応じて色が着きます！</p>
+</div>
+<div class="ContentsImg">
+<img src="https://cdnv2.netkeiba.com/img.race/common/img/race/premium_info_img04.png?2019073001" alt="">
+</div><!-- /.ContentsImg -->
+</div><!-- /.PopupSwiper_Main -->
+</div><!-- /.PopupSwiper_SlideInner -->
+</div><div class="slick-slide" data-slick-index="4" aria-hidden="true" tabindex="-1" role="option" aria-describedby="slick-slide04" style="width: 0px;">
+<div class="PopupSwiper_SlideInner">
+<h2 class="PopupSwiper_Header">
+<div class="PopupSwiper_HeaderTitle"><span>出走馬を徹底解明！データ馬券分析</span></div>
+</h2>
+<div class="PopupSwiper_Main">
+<div class="TxtBox">
+<p class="Txt">出走馬の成績から、コースや距離、騎手との相性などを徹底分析。馬券購入のお役立ち情報が詰まっています！</p>
+</div>
+<div class="ContentsImg">
+<img src="https://cdnv2.netkeiba.com/img.race/common/img/race/premium_info_img05.png?2019073001" alt="">
+</div><!-- /.ContentsImg -->
+</div><!-- /.PopupSwiper_Main -->
+</div><!-- /.PopupSwiper_SlideInner -->
+</div><div class="slick-slide slick-cloned" data-slick-index="5" aria-hidden="true" tabindex="-1" style="width: 0px;">
+<div class="PopupSwiper_SlideInner">
+<h2 class="PopupSwiper_Header">
+<div class="PopupSwiper_HeaderTitle"><span>最新オッズ＆自動更新機能</span></div>
+</h2>
+<div class="PopupSwiper_Main">
+<div class="TxtBox">
+<p class="Txt">各馬の最新オッズを提供。ページを読み込まなくてもオッズが更新される「自動更新ボタン」と併せてご利用ください。</p>
+</div>
+<div class="ContentsImg">
+<img src="https://cdnv2.netkeiba.com/img.race/common/img/race/premium_info_img01.gif?2019073001" alt="">
+</div><!-- /.ContentsImg -->
+</div><!-- /.PopupSwiper_Main -->
+</div><!-- /.PopupSwiper_SlideInner -->
+</div></div></div><!-- /.slick-slide -->
+<!-- /.slick-slide -->
+<!-- /.slick-slide -->
+<!-- /.slick-slide -->
+<!-- /.slick-slide -->
+<button type="button" data-role="none" class="slick-next slick-arrow" aria-label="Next" role="button" style="display: inline-block;">Next</button><ul class="slick-dots" role="tablist" style="display: block;"><li class="slick-active" aria-hidden="false" role="presentation" aria-selected="true" aria-controls="navigation00" id="slick-slide00"><button type="button" data-role="none" role="button" aria-required="false" tabindex="0">1</button></li><li aria-hidden="true" role="presentation" aria-selected="false" aria-controls="navigation01" id="slick-slide01"><button type="button" data-role="none" role="button" aria-required="false" tabindex="0">2</button></li><li aria-hidden="true" role="presentation" aria-selected="false" aria-controls="navigation02" id="slick-slide02"><button type="button" data-role="none" role="button" aria-required="false" tabindex="0">3</button></li><li aria-hidden="true" role="presentation" aria-selected="false" aria-controls="navigation03" id="slick-slide03"><button type="button" data-role="none" role="button" aria-required="false" tabindex="0">4</button></li><li aria-hidden="true" role="presentation" aria-selected="false" aria-controls="navigation04" id="slick-slide04"><button type="button" data-role="none" role="button" aria-required="false" tabindex="0">5</button></li></ul></div><!-- /#OddsInfoSlideBox.fc -->
+<script type="text/javascript">
+// スライドバナー指定
+$(document).ready(function() {
+$('#OddsInfoSlideBox').slick({
+slidesToShow: 1,
+dots: true,
+arrows: true,
+//      autoplay: true,
+autoplaySpeed: 6000,
+speed: 300
+});
+});
+</script>
+</div><!-- /.PopupSwiper_Inner -->
+</div><!-- /.PopupSwiper -->
+</div><!-- /.PopupPremiumSwipe -->
+<!-- 有料会員案内 -->
+<div class="PopupUserAction" id="premiumm_info" style="display:none;">
+<p><a href="javascript:void(0)" data-next_url="https://regist.netkeiba.com/?pid=select_payment&amp;course=420" id="a_monthly_goods_link_41" data-theme="01022" class="PopupPremium_Regist_Btn oddPremiumPayment">プレミアムサービスに登録する</a></p>
+<p class="PopupPremiumLoginLink"><a href="https://regist.netkeiba.com/account/?pid=login" target="_parent">すでに登録済みの方はここからログイン</a></p>
+</div><!-- /.PopupUserAction -->
+<!-- 更新回数上限 -->
+<div class="PopupUserAction" id="free_update_limit" style="display:none;">
+<p class="Premium_Times_Msg">本日の最新オッズ更新の上限回数となりました。<br>
+プレミアムサービスのご利用で無制限となります。</p>
+<p><a href="javascript:void(0)" data-next_url="https://regist.netkeiba.com/?pid=select_payment&amp;course=420" id="a_monthly_goods_link_43" data-theme="01022" class="PopupPremium_Regist_Btn oddPremiumPayment">プレミアムサービスに登録する</a></p>
+<p class="Premium_Times_Note">※無料でご利用の場合でも1時間に1回<br>オッズが自動的に更新されます。</p>
+<p class="PopupPremiumLoginLink"><a href="https://regist.netkeiba.com/account/?pid=login" target="_parent">すでに登録済みの方はここからログイン</a></p>
+</div><!-- /.PopupUserAction -->
+</div><!-- /.PopupPremium --></div>
+<script type="text/javascript">
+// オッズ更新click
+$(function(){
+$(".OddsUpdataBtn").on({"click":
+function(){
+$(".OddsUpdataBtn").removeClass("OddsUpdataClick");
+$(".OddsUpdataBtn").addClass("OddsUpdataClick");
+}
+});
+});
+</script>
+<script>
+(function($) {
+$('.InputFixedArea01').show();
+$('#btn_odds_tan_block, #btn_odds_fuku_block').click(function() {
+$('.InputFixedArea01').slideDown('fast');
+});
+$('#btn_odds_summary').click(function() {
+$('.InputFixedArea01').slideUp('fast');
+});
+})(jQuery);
+</script>
+<!-- オッズ -->
+<script>
+"use strict"
+var _isPremium = '0';
+var diff_odds = {};
+var diff_first_flg = true;
+$(function(){
+do_update_odds ();
+});
+function do_update_odds() {
+$.oddsUpdate({
+apiUrl:window.location.origin + '/api/api_get_jra_odds.html',
+raceId:'202605040111',
+isPremium:0,
+PremiumLinkReturnUrl : 'http%3A%2F%2Frace.netkeiba.com%2Fodds%2Findex.html%3Frace_id%3D202605040111%26type%3Db1',
+compress:true,
+callbackApiLoad : function(){
+//更新オッズ比較用
+$('[id^="odds-"]').each(function(){
+var key = $(this).prop('id');
+var val = $(this).text();
+diff_odds[key] = val;
+$(this).parents('.Popular').removeClass("UpdateOdds");
+$(this).removeClass('transition-color');
+});
+},
+callbackApiOverrideView : function(_this,_resp){
+console.log('function callbackApiOverrideView');
+var _data = _resp.data;
+var _odds_status = _resp.status;
+$('#official_time').text(_this.format_update_time(_data['official_datetime']));
+$('[id^="odds-"]').each(function(i){
+var diff_key = $(this).prop('id');
+var data_key = $(this).prop('id').replace('odds-','').split('_');
+var type = data_key[0];
+var no = data_key[1];
+if(!$.isEmptyObject(_data['odds'][type])){
+$(this).removeClass('Odds_Ninki');
+var _odds_data = _data['odds'][type][no];
+if(type==1){
+var odds_val = _odds_data[0];
+if(odds_val<10 && odds_val != null){
+$(this).addClass('Odds_Ninki');
+}
+}else if(type==2){
+if (_odds_data[0] != null && _odds_data[1] != null) {
+var odds_val = _odds_data[0]+' - '+_odds_data[1];
+if(_odds_data[0]<10&&_odds_data[1]<10){
+$(this).addClass('Odds_Ninki');
+}
+}
+}
+if (odds_val != null) {
+$(this).text(odds_val);
+}
+if(!diff_first_flg && _this.updateManual && !_this.autoUpdateOdds) {
+$(this).parents('.Popular').addClass('UpdateOdds');
+}
+if(diff_odds[diff_key] != _odds_data[0]){
+diff_odds[diff_key] = _odds_data[0];
+$(this).addClass('transition-color');
+}
+}
+});
+},
+callbackApiComplete:function(_this,_odds_status,_data){
+diff_first_flg = false;
+//MY印の初期値
+cart_get_itemlist(_cart_group_house,init_select_mark_tanfuku);
+//オッズ表示時の買い目チェック
+cart_get_itemlist(_cart_group_bet,init_select_kaime_tanfuku);
+},
+});
+}
+</script>
+</div>
+<div id="odds_view_result"></div>
+</div>
+</div><!-- / .RaceColumn02 -->
+</div><!-- / #page -->
+<footer>
+<!-- block=common__race_footer (cg) -->
+<div class="NkFooterArea">
+<div class="BtnPagetop">
+<a href="javascript:void(0)" title="ページトップへ"></a>
+</div><!-- /.BtnPagetop -->
+<script type="text/javascript">
+$(function() {
+$('.BtnPagetop a').click(function () {
+$('body,html').animate({
+scrollTop: 0
+}, 400);
+return false;
+});
+});
+</script>
+<div class="KeirinLink01">
+<a href="//keirin.netkeiba.com/?rf=nk_pc_footer" title="netkeirin"><img src="https://cdnv2.netkeiba.com/img.www/style/netkeiba.ja/image/common/PC_footer_bnr01.png" alt="いま競輪が熱い！nerkeirinで競輪を気軽に楽しもう"></a>
+</div><!-- /.KeirinLink01 -->
+<dl class="FootSiteTitle fc">
+<dt>
+<a href="https://www.netkeiba.com/?rf=footer" title="netkeiba">
+<img src="https://cdnv2.netkeiba.com/img.www/style/netkeiba.ja/image/common/netkeiba_logo01.png?2019073001" alt="netkeiba">
+</a>
+</dt>
+<dd>
+<p>利用者数<strong>1700</strong>万人突破！<strong>No.1</strong>競馬サイト</p>
+</dd>
+</dl>
+<div class="FootWrap">
+<dl class="NkFoot01 NkFootCateLink">
+<dt>カテゴリ</dt>
+<dd class="fc">
+<ul>
+<li>
+<a href="https://news.netkeiba.com?rf=footer" title="ニュース">ニュース</a>
+</li>
+<li>
+<a href="https://race.netkeiba.com/top/?rf=footer" title="レース">レース</a>
+</li>
+<li>
+<a href="https://yoso.netkeiba.com?rf=footer" title="ウマい馬券">ウマい馬券</a>
+</li>
+<li>
+<a href="https://news.netkeiba.com?pid=column_top&amp;rf=footer" title="コラム">コラム</a>
+</li>
+<li>
+<a href="https://tv.netkeiba.com/?rf=footer" title="netkeibaTV">netkeibaTV</a>
+</li>
+<li>
+<a href="https://nar.netkeiba.com/top/?rf=footer" title="地方競馬">地方競馬</a>
+</li>
+<li>
+<a href="https://db.netkeiba.com?rf=footer" title="データベース">データベース</a>
+</li>
+<li>
+<a href="https://orepro.netkeiba.com?rf=footer" title="俺プロ">俺プロ</a>
+</li>
+</ul>
+<ul>
+<li>
+<a href="https://own.netkeiba.com/?rf=nknabi" title="一口馬主" target="_blank">一口馬主</a>
+</li>
+<li>
+<a href="https://pog.netkeiba.com?rf=footer" title="POG">POG</a>
+</li>
+<li>
+<a href="https://bbs.pc.keiba.findfriends.jp?rf=footer" title="競馬広場">競馬広場</a>
+</li>
+<li>
+<a href="https://dir.netkeiba.com/keibamatome/index.html?rf=footer" title="まとめ">まとめ</a>
+</li>
+<li>
+<a href="https://yoso.netkeiba.com/senmonshi/?rf=footer" title="競馬新聞">競馬新聞</a>
+</li>
+<li>
+<a href="https://race.netkeiba.com/bookmark/bookmark.html?rf=footer" title="お気に入り馬">お気に入り馬</a>
+</li>
+<li>
+<a href="https://regist.netkeiba.com?rf=footer" title="アカウント">アカウント</a>
+</li>
+</ul>
+</dd>
+</dl>
+<dl class="NkFoot01">
+<dt>ヘルプ＆ガイド</dt>
+<dd>
+<ul>
+<li>
+<a href="https://info.netkeiba.com/?rf=footer" title="お知らせ">お知らせ</a>
+</li>
+<li>
+<a href="https://regist.netkeiba.com?pid=premium&amp;rf=footer" title="プレミアムサービスのご案内">プレミアムサービスのご案内</a>
+</li>
+<li>
+<a href="https://regist.netkeiba.com?pid=help&amp;rf=footer" title="よくある質問・お問い合わせ">よくある質問・お問い合わせ</a>
+</li>
+<li>
+<a href="https://info.netkeiba.com/?pid=info_detail&amp;id=1172" title="のめり込む不安のある方へ">のめり込む不安のある方へ</a>
+</li>
+</ul>
+</dd>
+</dl>
+<dl class="NkFoot01">
+<dt>netkeibaについて</dt>
+<dd>
+<ul>
+<li>
+<a href="https://www.netkeiba.com/recruit/?rf=footer" title="採用情報">採用情報</a>
+</li>
+<li>
+<a href="https://www.netkeiba.com/info/ad/?rf=footer" title="広告掲載について">広告掲載について</a>
+</li>
+<li>
+<a href="https://www.netkeiba.com/info/kiyaku.html?rf=footer" title="利用規約">利用規約</a>
+</li>
+<li>
+<a href="https://www.netdreamers.co.jp/company/about/privacy.html?rf=footer" title="プライバシーポリシー">プライバシーポリシー</a>
+</li>
+<li>
+<a href="https://www.netkeiba.com/info/guide.html?rf=footer" title="投稿ガイドライン">投稿ガイドライン</a>
+</li>
+<li>
+<a href="https://www.netkeiba.com/info/tokusyo.html?rf=footer" title="特定商取引法に基づく表記">特定商取引法に基づく表記</a>
+</li>
+<li>
+<a href="https://www.netkeiba.com/info/license.html?rf=footer">ライセンス</a>
+</li>
+<li>
+<a href="https://www.netdreamers.co.jp/?rf=footer" title="運営会社">運営会社</a>
+</li>
+</ul>
+</dd>
+</dl>
+<dl class="NkFoot01">
+<dt>スマホでnetkeiba</dt>
+<dd class="SpNkInfoImg">
+<img src="https://cdnv2.netkeiba.com/img.www/style/netkeiba.ja/image/common/img_nk_searchimg01.png?2019073001" alt="検索" class="SearchImg01">
+<img src="https://cdnv2.netkeiba.com/img.www/style/netkeiba.ja/image/common/img_nk_qr01.png?2019073001" alt="バーコード" class="QrImg01">
+</dd>
+<dt>アプリでサクサクnetkeiba</dt>
+<dd>
+<ul class="AprStoreList fc">
+<li>
+<a href="https://itunes.apple.com/jp/app/id464562684/" title="Appstore"><img src="https://cdnv2.netkeiba.com/img.www/style/netkeiba.ja/image/common/bnr_appstore_01.png?2019073001" alt="Appstore" class=""></a>
+</li>
+<li>
+<a href="https://play.google.com/store/apps/details?id=jp.co.netdreamers.netkeiba" title="googleplay"><img src="https://cdnv2.netkeiba.com/img.www/style/netkeiba.ja/image/common/bnr_googleplay_01.png?20210728" alt="googleplay" class=""></a>
+</li>
+</ul>
+</dd>
+<dt>みんなで一緒に競馬を楽しもう!</dt>
+<dd>
+<div class="Sns_Icon_List_Container">
+<div class="Sns_Icon_List_Text">
+<span>netkeibaを</span>おすすめする
+</div>
+<ul class="Sns_Icon_List">
+<li class="Sns_Icon_List_Item">
+<a href="https://twitter.com/intent/tweet?text=%E3%80%8C%E3%83%8D%E3%83%83%E3%83%88%E3%82%B1%E3%82%A4%E3%83%90%E3%80%8D%E3%82%A2%E3%83%97%E3%83%AA%E3%81%A7%E7%AB%B6%E9%A6%AC%E3%82%92%E6%A5%BD%E3%81%97%E3%82%82%E3%81%86%EF%BC%81%0A%E3%83%8B%E3%83%A5%E3%83%BC%E3%82%B9%E3%82%84%E3%83%AC%E3%83%BC%E3%82%B9%E3%81%AE%E6%83%85%E5%A0%B1%E3%81%AA%E3%81%A9%E7%84%A1%E6%96%99%E3%81%A7%E4%BD%BF%E3%81%88%E3%82%8B%E3%82%B3%E3%83%B3%E3%83%86%E3%83%B3%E3%83%84%E3%81%8C%E7%9B%9B%E3%82%8A%E3%81%A0%E3%81%8F%E3%81%95%E3%82%93%EF%BC%81%0A%0A%E3%82%A2%E3%83%97%E3%83%AA%E3%81%AE%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E3%81%AF%E2%86%93%E3%81%93%E3%81%A1%E3%82%89%E3%81%8B%E3%82%89%0Ahttps%3A%2F%2Fnetkeiba.onelink.me%2Fcexk%2Fyj5ftwq9" class="icon_x">
+<img src="https://cdnv2.netkeiba.com/img.sp/common/img/footer_twitter.png" style="width: 45px;height: 45px;">
+</a>
+</li>
+<li class="Sns_Icon_List_Item">
+<a href="https://line.me/R/share?text=netkeiba%E3%82%A2%E3%83%97%E3%83%AA%E3%82%92%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E3%81%97%E3%81%A6%E7%AB%B6%E9%A6%AC%E3%82%92%E3%82%82%E3%81%A3%E3%81%A8%E6%A5%BD%E3%81%97%E3%82%82%E3%81%86%EF%BC%81%0D%0Ahttps%3A%2F%2Fnetkeiba.onelink.me%2Fcexk%2Fki89eacp" class="icon_line">
+<img src="https://cdnv2.netkeiba.com/img.sp/common/img/footer_line.png" style="width: 45px;height: 45px;">
+</a>
+</li>
+<li class="Sns_Icon_List_Item">
+<a href="#" class="icon_sharelink" data-url="https://netkeiba.onelink.me/cexk/kt8klqcy">
+<img src="https://cdnv2.netkeiba.com/img.sp/common/img/footer_share.png" style="width: 45px;height: 45px;">
+</a>
+</li>
+</ul>
+<div id="ToastMessage" class="Toast">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="12.742" height="12.742" viewBox="0 0 12.742 12.742">
+<defs>
+<clipPath id="clip-path">
+<rect width="12.742" height="12.742" fill="#fff"></rect>
+</clipPath>
+</defs>
+<g clip-path="url(#clip-path)">
+<path d="M387.991,1a3.418,3.418,0,0,0-4.833,0l-1.9,1.9a.544.544,0,0,0,.769.769l1.9-1.9a2.33,2.33,0,0,1,3.3,3.3l-1.9,1.9a2.331,2.331,0,0,1-3.913-1.1.544.544,0,1,0-1.057.254,3.418,3.418,0,0,0,5.739,1.614l1.9-1.9a3.418,3.418,0,0,0,0-4.833" transform="translate(-376.25 0.001)" fill="#fff"></path>
+<path d="M6.97,377.961l-1.9,1.9a2.33,2.33,0,0,1-3.3-3.3l1.9-1.9a2.331,2.331,0,0,1,3.913,1.1.544.544,0,1,0,1.057-.254A3.418,3.418,0,0,0,2.9,373.9L1,375.8a3.418,3.418,0,1,0,4.833,4.833l1.9-1.9a.544.544,0,0,0-.769-.769" transform="translate(0 -368.893)" fill="#fff"></path>
+</g>
+</svg>
+URLリンクをコピーしました
+</div>
+<script>
+document.querySelectorAll(".icon_sharelink").forEach(link => {
+link.addEventListener("click", function(event) {
+event.preventDefault();
+const url = this.getAttribute("data-url");
+navigator.clipboard.writeText(url)
+.then(() => {
+const toast = document.getElementById("ToastMessage");
+toast.classList.add("show");
+setTimeout(() => {
+toast.classList.remove("show");
+}, 3000);
+})
+.catch(err => console.error("コピーに失敗しました", err));
+});
+});
+</script>
+</div>
+</dd>
+<dt>netkeiba公式SNS!</dt>
+<dd class="Nk_Sns_List">
+<ul>
+<li>
+<a href="https://twitter.com/netkeiba" title="公式 X">
+<svg xmlns="http://www.w3.org/2000/svg" width="17.947" height="18.341" viewBox="0 0 17.947 18.341">
+<path d="M8.512,10.287h0L7.8,9.272,2.154,1.192H4.586L9.144,7.713l.71,1.015L15.78,17.2H13.348ZM15.779,0l-5.8,6.743L5.344,0H0L7.007,10.2,0,18.341H1.583L7.71,11.22,12.6,18.341h5.344L10.681,7.766h0L17.362,0Z"></path>
+</svg>
+</a>
+</li>
+<li>
+<a href="https://ja-jp.facebook.com/netkeiba" title="公式 Facebook">
+<svg xmlns="http://www.w3.org/2000/svg" width="13.46" height="26.921" viewBox="0 0 13.46 26.921">
+<path d="M8.738,26.921V14.642H12.7l.6-4.787H8.738V6.8c0-1.385.369-2.33,2.284-2.33H13.46V.187A31.852,31.852,0,0,0,9.906,0C6.388,0,3.979,2.23,3.979,6.325v3.53H0v4.787H3.979V26.921Z"></path>
+</svg>
+</a>
+</li>
+<li>
+<a href="https://line.me/R/ti/p/%40oa-netkeiba" title="LINE">
+<svg xmlns="http://www.w3.org/2000/svg" width="24.014" height="22.715" viewBox="0 0 24.014 22.715">
+<g>
+<path d="M23.911,10.763a6.012,6.012,0,0,0,.095-.726,9.136,9.136,0,0,0-.011-.933C23.7,4.037,18.446,0,12,0,5.374,0,0,4.275,0,9.548c0,4.847,4.54,8.85,10.422,9.466a.652.652,0,0,1,.579.722l-.25,2.254a.654.654,0,0,0,.936.66c4.97-2.4,7.941-4.866,9.716-7,.323-.389,1.376-1.864,1.591-2.252A8.036,8.036,0,0,0,23.911,10.763Z"></path>
+<path d="M1.228,4.636V.614A.614.614,0,1,0,0,.614V5.25a.614.614,0,0,0,.614.614H3.07a.614.614,0,0,0,0-1.228Z" transform="translate(4.175 6.846)" fill="#d1d1d1"></path>
+<path d="M.748,5.864H.48A.48.48,0,0,1,0,5.384V.48A.48.48,0,0,1,.48,0H.748a.48.48,0,0,1,.48.48v4.9A.48.48,0,0,1,.748,5.864Z" transform="translate(8.442 6.846)" fill="#d1d1d1"></path>
+<path d="M3.561.614V3.446S1.109.248,1.072.206A.611.611,0,0,0,.59,0,.631.631,0,0,0,0,.639V5.25a.614.614,0,1,0,1.228,0V2.435S3.717,5.661,3.754,5.7a.61.61,0,0,0,.415.168.637.637,0,0,0,.62-.64V.614a.614.614,0,1,0-1.228,0Z" transform="translate(10.591 6.846)" fill="#d1d1d1"></path>
+<path d="M3.684.614A.614.614,0,0,0,3.07,0H.614A.614.614,0,0,0,0,.614V5.25a.614.614,0,0,0,.614.614H3.07a.614.614,0,0,0,0-1.228H1.228V3.546H3.07a.614.614,0,0,0,0-1.228H1.228V1.228H3.07A.614.614,0,0,0,3.684.614Z" transform="translate(16.301 6.846)" fill="#d1d1d1"></path>
+</g>
+</svg>
+</a>
+</li>
+<li>
+<a href="http://www.youtube.com/user/netkeibaTV" title="netkeibaチャンネル">
+<svg xmlns="http://www.w3.org/2000/svg" width="22.714" height="15.904" viewBox="0 0 22.714 15.904">
+<path d="M22.246,2.489a2.846,2.846,0,0,0-2-2C18.467,0,11.357,0,11.357,0S4.247,0,2.47.468a2.9,2.9,0,0,0-2,2.021A29.987,29.987,0,0,0,0,7.952a29.877,29.877,0,0,0,.468,5.463,2.846,2.846,0,0,0,2,2c1.8.486,8.887.486,8.887.486s7.11,0,8.887-.468a2.846,2.846,0,0,0,2-2,29.988,29.988,0,0,0,.468-5.463A28.463,28.463,0,0,0,22.246,2.489Z" transform="translate(0 0)"></path>
+<path d="M0,6.811,5.912,3.405,0,0Z" transform="translate(9.093 4.547)" fill="#d1d1d1"></path>
+</svg>
+</a>
+</li>
+<li>
+<a href="https://www.instagram.com/netkeiba/" title="Instagram">
+<svg xmlns="http://www.w3.org/2000/svg" width="25.238" height="25.238" viewBox="0 0 25.238 25.238">
+<path d="M17.72,0H7.519A7.527,7.527,0,0,0,0,7.519v10.2a7.527,7.527,0,0,0,7.519,7.519h10.2a7.527,7.527,0,0,0,7.519-7.519V7.519A7.527,7.527,0,0,0,17.72,0ZM22.7,17.72a4.98,4.98,0,0,1-4.98,4.98H7.519a4.98,4.98,0,0,1-4.98-4.98V7.519a4.98,4.98,0,0,1,4.98-4.98h10.2a4.98,4.98,0,0,1,4.98,4.98Z"></path>
+<path d="M6.527,0a6.527,6.527,0,1,0,6.527,6.527A6.535,6.535,0,0,0,6.527,0Zm0,10.516a3.989,3.989,0,1,1,3.989-3.989A3.988,3.988,0,0,1,6.527,10.516Z" transform="translate(6.092 6.091)"></path>
+<path d="M3.128,1.564A1.564,1.564,0,1,1,1.564,0,1.564,1.564,0,0,1,3.128,1.564Z" transform="translate(17.595 4.577)"></path>
+</svg>
+</a>
+</li>
+<li>
+<a href="https://www.netkeiba.com/?pid=rss" title="RSS">
+<svg xmlns="http://www.w3.org/2000/svg" width="20.191" height="20.191" viewBox="0 0 20.191 20.191">
+<path d="M20.191,18.568a1.622,1.622,0,0,1-3.243,0A15.342,15.342,0,0,0,1.622,3.243,1.622,1.622,0,1,1,1.622,0,18.588,18.588,0,0,1,20.191,18.568ZM1.622,7.588a1.622,1.622,0,1,0,0,3.243,7.748,7.748,0,0,1,7.738,7.738,1.622,1.622,0,0,0,3.243,0A11,11,0,0,0,1.622,7.588Zm1.288,7.27a2.422,2.422,0,1,0,2.422,2.422A2.422,2.422,0,0,0,2.91,14.858Z"></path>
+</svg>
+</a>
+</li>
+</ul>
+</dd>
+</dl>
+</div><!-- /.FootWrap -->
+</div><!-- /.NkFooterArea -->
+<div class="GlobalFooterArea">
+<div class="FootWrap">
+<dl class="NkFoot02">
+<dt class="GfootIcon01 IconGame01">netkeiba 公式競馬ゲーム</dt>
+<dd>
+<ul>
+<li>
+<a href="https://www.netkeiba.com/game/umasta.html?rf=footer" target="_blank" title="うまいるスタジアム">みんなの愛馬とバトル！ <strong>うまいるスタジアム</strong></a>
+</li>
+</ul>
+</dd>
+<dt class="GfootIcon01 IconSisterSite01">netkeiba 姉妹サイト</dt>
+<dd>
+<ul>
+<li>
+<a href="//own.netkeiba.com/?rf=footer" target="_blank">愛馬の管理はお任せ！ <strong>netkeibaオーナーズ</strong></a>
+</li>
+<li>
+<a href="//keirin.netkeiba.com/?rf=footer" target="_blank">競輪総合メディア <strong>netkeirin(ネットケイリン)</strong></a>
+</li>
+</ul>
+</dd>
+</dl>
+<dl class="NkFoot02">
+<dt class="GfootIcon01 IconMedia01">関連メディア</dt>
+<dd>
+<ul>
+<li>
+<a href="https://sp.baseball.findfriends.jp/?rf=footer" target="_blank" title="週刊ベースボールONLINE">徹底取材！野球情報は <strong>週刊ベースボールONLINE</strong></a>
+</li>
+<li>
+<a href="https://sp.golf.findfriends.jp/?rf=footer" target="_blank" title="ワッグルオンライン">ゴルフレッスン情報サイト <strong>ワッグルオンライン</strong></a>
+</li>
+<li>
+<a href="https://recipe.sp.findfriends.jp/?rf=footer" target="_blank" title="KATSUYOレシピ">小林カツ代直伝！ <strong>KATSUYOレシピ</strong></a>
+</li>
+</ul>
+</dd>
+</dl>
+<dl class="NkFoot02">
+<dt class="GfootIcon01 IconSoftware01">ソフトウェア・プロダクト</dt>
+<dd>
+<ul>
+<li>
+<a href="https://smart.lets-ktai.jp/?rf=footer" target="_blank" title="SMART会員証">もっともセキュアな店舗売上向上アプリ <strong>SMART会員証</strong></a>
+</li>
+<li>
+<a href="https://webspiral.jp/?rf=footer" target="_blank" title="WEB SPIRAL">サイト運営を劇的に効率化するCMS <strong>WEB SPIRAL</strong></a>
+</li>
+</ul>
+</dd>
+</dl>
+</div><!-- /.FootWrap -->
+<p class="CopyRight">
+<small>© NET DREAMERS, Co., Ltd. All Rights Reserved.</small>
+</p>
+</div><!-- /.GlobalFooterArea -->
+<!-- Google Tag Manager -->
+<!-- remove gtm_20220924 -->
+<!-- End Google Tag Manager -->
+</footer>
+<!-- Google Tag Manager -->
+<noscript><iframe src="//www.googletagmanager.com/ns.html?id=GTM-K6PJT6"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager -->
+
+<div id="cboxOverlay" style="display: none;"></div><div id="colorbox" class="" role="dialog" tabindex="-1" style="display: none;"><div id="cboxWrapper"><div><div id="cboxTopLeft" style="float: left;"></div><div id="cboxTopCenter" style="float: left;"></div><div id="cboxTopRight" style="float: left;"></div></div><div style="clear: left;"><div id="cboxMiddleLeft" style="float: left;"></div><div id="cboxContent" style="float: left;"><div id="cboxTitle" style="float: left;"></div><div id="cboxCurrent" style="float: left;"></div><button type="button" id="cboxPrevious"></button><button type="button" id="cboxNext"></button><button id="cboxSlideshow"></button><div id="cboxLoadingOverlay" style="float: left;"></div><div id="cboxLoadingGraphic" style="float: left;"></div></div><div id="cboxMiddleRight" style="float: left;"></div></div><div style="clear: left;"><div id="cboxBottomLeft" style="float: left;"></div><div id="cboxBottomCenter" style="float: left;"></div><div id="cboxBottomRight" style="float: left;"></div></div></div><div style="position: absolute; width: 9999px; visibility: hidden; display: none; max-width: none;"></div></div><div id="modal_overlay_menu"></div></body></html>

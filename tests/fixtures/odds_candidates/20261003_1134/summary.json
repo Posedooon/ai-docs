@@ -1,0 +1,122 @@
+{
+ "captured_at": "2026-10-03T11:34:57+09:00",
+ "netkeiba": [
+  {
+   "race_id": "202605040111",
+   "http_status": 200,
+   "api_status": "middle",
+   "mapped_status": "unavailable",
+   "reason": "unknown_status:middle",
+   "win_quotes": 15,
+   "has_forecast_label": false,
+   "sample": [
+    [
+     "ルヴァレドクール",
+     9.3,
+     9.3,
+     "win"
+    ],
+    [
+     "ジンセイ",
+     14.6,
+     14.6,
+     "win"
+    ],
+    [
+     "スナッピードレッサ",
+     11.2,
+     11.2,
+     "win"
+    ],
+    [
+     "ヘニーガイスト",
+     2.5,
+     2.5,
+     "win"
+    ]
+   ]
+  },
+  {
+   "race_id": "202605040211",
+   "http_status": 200,
+   "api_status": "middle",
+   "mapped_status": "unavailable",
+   "reason": "unknown_status:middle",
+   "win_quotes": 17,
+   "has_forecast_label": false,
+   "sample": [
+    [
+     "セイウンハーデス",
+     12.3,
+     12.3,
+     "win"
+    ],
+    [
+     "リアライズシリウス",
+     3.0,
+     3.0,
+     "win"
+    ],
+    [
+     "レディネス",
+     26.3,
+     26.3,
+     "win"
+    ],
+    [
+     "サトノシャイニング",
+     7.0,
+     7.0,
+     "win"
+    ]
+   ]
+  }
+ ],
+ "jra": [
+  {
+   "page": "odds_top",
+   "status": 200,
+   "links": [
+    [
+     "/JRADB/accessO.html",
+     "pw15oli00/6D"
+    ],
+    [
+     "/JRADB/accessO.html",
+     "pw15orl00052026040120261003/66"
+    ],
+    [
+     "/JRADB/accessO.html",
+     "pw15orl00082026040120261003/44"
+    ],
+    [
+     "/JRADB/accessO.html",
+     "pw15orl00052026040220261004/54"
+    ],
+    [
+     "/JRADB/accessO.html",
+     "pw15orl00082026040220261004/32"
+    ],
+    [
+     "/JRADB/accessO.html",
+     "pw151ouS305202604021120261004Z/68"
+    ],
+    [
+     "/JRADB/accessO.html",
+     "pw151ouS308202604021120261004Z/46"
+    ]
+   ],
+   "unpublished": false
+  },
+  {
+   "page": "pw15orl00052026040120261003/66",
+   "status": 200,
+   "length": 93101
+  },
+  {
+   "page": "pw15orl00082026040120261003/44",
+   "status": 200,
+   "length": 89773
+  }
+ ]
+}
