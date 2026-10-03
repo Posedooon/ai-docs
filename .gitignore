@@ -14,3 +14,5 @@ keiba.db-*
 keiba-ai-handoff/
 src/*.egg-info/
 viz/site/
+# レースごとの展開アニメーション(予想のたびに作り直す生成物。予想そのものは DB の predictions に記録)
+viz/predict_*.html
