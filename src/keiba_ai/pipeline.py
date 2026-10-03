@@ -61,6 +61,8 @@ class RacePrediction:
     scratched_excluded: list = field(default_factory=list)
     # recommend.BetPlan(A: 的中率最優先) / recommend.SkipDecision
     plan_a: object | None = None
+    # 連系の買い目B(参考、plan_b.build_plan_b の dict。判定には使わない。phase21)
+    plan_b: dict | None = None
     skip_decision: object | None = None
     # 利用者に必ず表示すべき注意事項(モード・情報源・欠損など)
     notices: list[str] = field(default_factory=list)

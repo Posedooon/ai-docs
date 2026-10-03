@@ -21,7 +21,8 @@ OUT = ROOT / "reports" / "model_freeze.json"
 GIT = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "MinGit" / "cmd" / "git.exe"
 MAIN_CONFIG = ("model_v2.json", "betting_rules.json", "betting_rules_v2.json", "calibration.json")
 MAIN_CODE = ("model.py", "model_v2.py", "pace.py", "features.py", "probabilities.py", "recommend.py", "calibration.py", "train_v2.py")
-MAIN_REGRESSION = "reports/phase13_logs/regression_before.json"  # scripts/regression_snapshot.py の出力(本命の出力の基準)
+DISPLAY_CODE = ("plan_b.py",)  # 連系の買い目B(参考、phase21)。判定に入らない
+MAIN_REGRESSION ="reports/phase13_logs/regression_before.json"  # scripts/regression_snapshot.py の出力(本命の出力の基準)
 
 
 def git(*args: str) -> str:
@@ -51,6 +52,7 @@ def main() -> None:
         },
         "display": {
             "config_sha256": {p.name: sha(p) for p in configs if p.name not in MAIN_CONFIG},
+            "code_sha256": {n: sha(ROOT / "src" / "keiba_ai" / n) for n in DISPLAY_CODE},
             "rule": "本命の確率・買い目・見送りに入らない。変わっても確認期間は数え直さない",
         },
     }

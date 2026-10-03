@@ -513,6 +513,14 @@ def predict_race(
 
     # --- 推奨買い目(A)・見送り判断 ---
     prediction.plan_a = build_plan_a(finish, rules.disabled_rules if rules is not None else ())
+    # --- 連系の買い目B(参考、phase21。判定・記録の他の項目には影響しない) ---
+    try:
+        from keiba_ai.plan_b import build_plan_b
+
+        prediction.plan_b = build_plan_b(finish)
+    except Exception:  # noqa: BLE001 - 参考の買い目
+        logger.warning("race_id=%s: 買い目Bの計算に失敗しました", race_id, exc_info=True)
+        prediction.plan_b = None
     no_history_share = (
         no_history_v2 if no_history_v2 is not None
         else sum(1 for k in win_probs if not feature_history.has_history(k)) / len(win_probs)

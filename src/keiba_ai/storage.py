@@ -136,7 +136,9 @@ _ADDED_COLUMNS: dict[str, list[tuple[str, str]]] = {
     # phase16: 中間オッズの値の時点(netkeiba の「オッズ最終更新」)と、オッズ表示の取消・除外で外した馬名(JSON)
     "predictions": [("odds_as_of", "TEXT"), ("scratched_json", "TEXT"),
                     # phase17: オッズの取得元(jra / netkeiba / manual)と、人気に使った単勝オッズの値(馬名→倍率、JSON)
-                    ("odds_source", "TEXT"), ("odds_json", "TEXT")],
+                    ("odds_source", "TEXT"), ("odds_json", "TEXT"),
+                    # phase21: 連系の買い目B(参考、JSON。判定には使わない)
+                    ("plan_b_json", "TEXT")],
 }
 
 

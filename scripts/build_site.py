@@ -25,6 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from keiba_ai.payouts import combination_key  # noqa: E402
+from keiba_ai.plan_b import BET_TYPES as PLAN_B_TYPES  # noqa: E402
+from keiba_ai.plan_b import FORM_LABELS  # noqa: E402
+from keiba_ai.plan_b import FORMS as PLAN_B_FORMS  # noqa: E402
 from keiba_ai.tracking import evaluate_predictions, honmei_agreement, select_predictions  # noqa: E402
 
 CONFIRM_FROM = "2026-10-03"
@@ -53,6 +56,7 @@ h1{font-size:20px;margin:8px 0 4px}h2{font-size:16px;margin:24px 0 8px}.sub{colo
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{color:var(--sub);font-weight:600;font-size:12px}th.sort{cursor:pointer;text-decoration:underline dotted}td.num{text-align:right;font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}a{color:var(--accent)}
+details{margin:4px 0;font-size:14px}summary{cursor:pointer;color:var(--accent)}details>div{padding-left:14px}
 .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line);white-space:nowrap}
 .buy{background:var(--buybg);color:var(--buy);border-color:transparent;font-weight:700}.small{background:var(--smallbg);color:var(--small);border-color:transparent;font-weight:700}
 .skip{color:var(--sub)}.hit{background:var(--hitbg);color:var(--hit);border-color:transparent;font-weight:700}.miss{color:var(--miss)}
@@ -240,25 +244,64 @@ def odds_time(p, race_date: str) -> str:
 
 def bet_lines(p, probs, meta, res) -> list[dict]:
     """買い目A の各点: 表示用の文字列と、結果が出ていれば的中/外れ(evaluate_predictions と同じ combination_key で照合)。"""
-    out = []
     if not p or not p["plan_json"]:
-        return out
-    for b in json.loads(p["plan_json"])["bets"]:
-        nums, labels = [], []
-        for h in b["horses"]:
-            name = probs.get(h, {}).get("name", h)
-            n = horse_num(meta, res, h, name)
-            nums.append(n)
-            labels.append(f"{n or '?'} {name}")
-        hit, yen, unknown = None, None, False
-        if res["done"] and all(nums):
-            if any(bt == b["type"] for bt, _ in res["pay_keys"]):
-                key = (b["type"], combination_key([int(n) for n in nums], b["type"]))
-                hit, yen = key in res["pay_keys"], res["pay_keys"].get(key)
-            else:
-                unknown = True  # その券種の払戻が保存されていない(組数の不一致・返還など)→ 外れと決めない
-        out.append({"type": b["type"], "text": " - ".join(labels), "p": b["p"], "hit": hit, "yen": yen, "unknown": unknown})
-    return out
+        return []
+    return [annotate_bet(b["type"], b["horses"], b["p"], probs, meta, res) for b in json.loads(p["plan_json"])["bets"]]
+
+
+def annotate_bet(bet_type: str, horses, prob, probs, meta, res) -> dict:
+    """1点の表示用の文字列(馬番と馬名)と、結果が出ていれば的中/外れ/払戻額。"""
+    nums, labels = [], []
+    for h in horses:
+        name = probs.get(h, {}).get("name", h)
+        n = horse_num(meta, res, h, name)
+        nums.append(n)
+        labels.append(f"{n or '?'} {name}")
+    hit, yen, unknown = None, None, False
+    if res["done"] and all(nums):
+        if any(bt == bet_type for bt, _ in res["pay_keys"]):
+            key = (bet_type, combination_key([int(n) for n in nums], bet_type))
+            hit, yen = key in res["pay_keys"], res["pay_keys"].get(key)
+        else:
+            unknown = True  # その券種の払戻が保存されていない(組数の不一致・返還など)→ 外れと決めない
+    sep = " → " if bet_type in ("馬単", "3連単") else " - "
+    return {"type": bet_type, "text": sep.join(labels), "p": prob, "hit": hit, "yen": yen, "unknown": unknown}
+
+
+def plan_b_section(p, probs, meta, res) -> str:
+    """買い目B(連系・参考、phase21)。要約表(券種×形の点数・的中確率)と、各点は折りたたみ。"""
+    raw = p["plan_b_json"] if p is not None and "plan_b_json" in p.keys() else None
+    if not raw:
+        return ("<div class='card'><b>買い目B(連系・参考)</b><div class='note'>買い目Bはこの予想にはありません"
+                "(買い目Bを作る前に記録した予想のため。結果が出た後に作り直すことはしません)。</div></div>")
+    plan = json.loads(raw)
+    forms = {(f["type"], f["form"]): f for f in plan["forms"]}
+    head = "".join(f"<th>{e(FORM_LABELS[k])}</th>" for k in PLAN_B_FORMS)
+    rows, details = [], []
+    for bt in PLAN_B_TYPES:
+        cells = []
+        for form in PLAN_B_FORMS:
+            f = forms.get((bt, form))
+            if not f or not f["available"]:
+                cells.append("<td class='note'>組めない</td>")
+                continue
+            lines = [annotate_bet(bt, b["horses"], b["p"], probs, meta, res) for b in f["bets"]]
+            hits = [b for b in lines if b["hit"]]
+            mark = ""
+            if res["done"]:
+                mark = (f" <span class='tag hit'>的中あり</span>" if hits else
+                        " <span class='tag skip'>払戻を確認できない</span>" if any(b["unknown"] for b in lines) else
+                        " <span class='tag miss'>外れ</span>")
+            cells.append(f"<td>{len(lines)}点 <span class='note'>{pct(f['hit_probability'])}</span>{mark}</td>")
+            body = "".join(f"<div>{e(b['text'])} <span class='note'>推定 {pct(b['p'])}</span> {hit_tag(b)}</div>" for b in lines)
+            details.append(f"<details><summary>{e(bt)} {e(FORM_LABELS[form])}({len(lines)}点・的中確率 {pct(f['hit_probability'])})</summary>{body}</details>")
+        rows.append(f"<tr><td>{e(bt)}</td>{''.join(cells)}</tr>")
+    skip = p["verdict"] not in ("買い", "少額")
+    return (f"<div class='card {'muted' if skip else ''}'><b>買い目B(連系・参考)</b>"
+            "<div class='note'>判定(買い/見送り)には使っていない参考の買い目。並びは3着内率の順(本命を必ず含む)。"
+            "3連複の本命の流しは、買い目Aの3連複(軸1頭-相手4頭)と同じ組になります。各欄は「点数・いずれか1点が当たる推定確率」。</div>"
+            f"<div class='scroll'><table><tr><th>券種</th>{head}</tr>{''.join(rows)}</table></div>{''.join(details)}"
+            "<div class='note'>確率はモデルの推定で、保証ではありません。的中の金額は100円あたりの払戻(実際の払戻データ)。合計・回収率は出していません。</div></div>")
 
 
 def hit_tag(b: dict) -> str:
@@ -471,7 +514,8 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                   f"<div class='note'>1番人気は確定単勝オッズで決めています"
                   f"{'(' + str(fav['num']) + '番 ' + e(fav['name']) + ' ' + (str(fav['finish']) + '着' if fav['finish'] else '着順なし') + ')' if fav else ''}。</div></div>")
     title = f"{row['track']}{row['r']}R {m['name'] or ''}"
-    return page(title, "".join(head) + "".join(card) + rep + table + resblk, fresh)
+    planb = plan_b_section(a1[0], p1, m, res) if a1 else ""
+    return page(title, "".join(head) + "".join(card) + planb + rep + table + resblk, fresh)
 
 
 def index_page(by_date: dict, fresh) -> str:

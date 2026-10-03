@@ -141,6 +141,37 @@ def test_hit_tag_amount_and_unknown():
     assert "確認できない" in build_site.hit_tag({"hit": None, "yen": None, "unknown": True})
 
 
+def test_plan_b_section(tmp_path):
+    from keiba_ai.plan_b import build_plan_b
+
+    path = tmp_path / "k.db"
+    conn = sqlite3.connect(path)
+    storage.init_db(conn)
+    rid = "202605040301"
+    storage.insert_race(conn, {"race_id": rid, "date": "2026-10-04", "race_name": "B特別", "head_count": 4})
+    p = _pred(rid, "h1")
+    p.plan_b = build_plan_b(p.finish)
+    record_prediction(conn, {"race_id": rid, "date": "2026-10-04"}, p, "a1:general", True, flag="before")
+    old = "202605040302"  # 買い目B を作る前の予想
+    record_prediction(conn, {"race_id": old, "date": "2026-10-04"}, _pred(old, "h1"), "a1:general", True, flag="before")
+    for num, (h, pos) in enumerate([("h1", 1), ("h2", 2), ("h3", 3), ("h4", 4)], start=1):
+        storage.insert_entry(conn, {"race_id": rid, "horse_id": h, "horse_name": f"馬{h}", "horse_number": num, "finish_position": pos, "win_odds": 2.0 * num})
+    storage.insert_payout(conn, {"race_id": rid, "bet_type": "馬連", "combination": "1-2", "payout_yen": 560, "popularity_rank": 1})
+    storage.insert_payout(conn, {"race_id": rid, "bet_type": "単勝", "combination": "1", "payout_yen": 200, "popularity_rank": 1})
+    conn.commit()
+    conn.close()
+    out = tmp_path / "site"
+    build_site.build(path, out, tmp_path)
+    race = (out / f"race_{rid}.html").read_text(encoding="utf-8")
+    assert "買い目B(連系・参考)" in race and "<details>" in race
+    assert "的中 560円(5.6倍)" in race and "1 馬h1 - 2 馬h2" in race
+    assert "1 馬h1 → " in race  # 着順どおりの券種は矢印
+    assert "払戻を確認できない" in race  # 3連単などの払戻が無い券種は外れと決めない
+    day = (out / "day_20261004.html").read_text(encoding="utf-8")
+    assert "買い目B" not in day  # 開催日ページには出さない
+    assert "買い目Bはこの予想にはありません" in (out / f"race_{old}.html").read_text(encoding="utf-8")
+
+
 def test_missing_bet_type_is_not_miss(db, tmp_path):
     out = tmp_path / "site"
     build_site.build(db, out, tmp_path)  # fixture には複勝の払戻しかない(ワイドの行なし)
