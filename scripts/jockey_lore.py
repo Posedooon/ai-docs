@@ -257,7 +257,7 @@ def metric_arrays(rows: list[Row], metric: str) -> tuple[np.ndarray, np.ndarray,
 
 
 def evaluate(rows: list[Row], spec: dict, cache: dict, rng) -> dict:
-    cond = np.array([spec["cond"](r) and (spec["ref"] or r.surface is not None) for r in rows])  # 障害は参考の項目だけ
+    cond = np.array([bool(spec["cond"](r)) and (spec["ref"] or r.surface is not None) for r in rows], dtype=bool)  # 障害は参考の項目だけ
     target = cond & np.array([r.jockey in spec["jockeys"] for r in rows])
     control = cond & ~target & np.array([r.jockey is not None for r in rows])
     use, actual, expected = cache[spec["metric"]]
