@@ -320,7 +320,133 @@ def jockeys(rows: list[NRow]) -> dict:
             "second": res2, "confirmed": confirmed}
 
 
+CONFIRM = {"05670": -1, "a0258": +1, "05598": -1, "05590": +1, "a05e0": +1, "05524": -1, "05559": +1, "a05df": -1,
+           "05669": -1, "05488": +1, "05411": +1}  # 設計 10章(前半の全騎乗で名目上 p < 0.05、向きは前半の向き)
+
+
+def fixed_track_diff(rows, jid, weights: dict[str, float], exclude_horses: set, cluster: str, rng, n_boot: int) -> dict:
+    """前半に固定した場と重みで、後半の「対象騎手 − 同じ場の他の騎手」の超過3着内率の差。"""
+    tracks = sorted(weights)
+    tix = {t: i for i, t in enumerate(tracks)}
+    if cluster == "date":
+        keys = sorted({r.date for r in rows})
+        pos = {k: i for i, k in enumerate(keys)}
+        key_of = lambda r: r.date  # noqa: E731
+    else:
+        keys = sorted({r.horse_id for r in rows})
+        pos = {k: i for i, k in enumerate(keys)}
+        key_of = lambda r: r.horse_id  # noqa: E731
+    arr = np.zeros((len(keys), len(tracks) * 4))
+    n = 0
+    for r in rows:
+        if r.track not in tix or r.jockey is None:
+            continue
+        j = tix[r.track]
+        res = r.top3 - r.exp_raw
+        if r.jockey == jid:
+            if r.horse_id in exclude_horses:
+                continue
+            arr[pos[key_of(r)], j * 4] += res
+            arr[pos[key_of(r)], j * 4 + 1] += 1
+            n += 1
+        else:
+            arr[pos[key_of(r)], j * 4 + 2] += res
+            arr[pos[key_of(r)], j * 4 + 3] += 1
+    w = np.array([weights[t] for t in tracks])
+
+    def diff(tot):
+        tot = np.atleast_2d(tot)
+        rt, nt_, rc, nc = (tot[:, j::4] for j in range(4))
+        has = nt_ > 0
+        ww = np.where(has, w, 0.0)
+        ww = ww / np.maximum(ww.sum(1, keepdims=True), 1e-12)
+        return (ww * (rt / np.maximum(nt_, 1) - rc / np.maximum(nc, 1))).sum(1)
+
+    out = {"n": n}
+    if n < 50:
+        return out
+    out["diff"] = float(diff(arr.sum(0))[0])
+    d = diff(uf.bootstrap(arr, rng, n_boot))
+    out["ci95"] = [float(np.quantile(d, 0.025)), float(np.quantile(d, 0.975))]
+    return out
+
+
+def confirm(rows: list[NRow]) -> dict:
+    first, second = in_period(rows, FIRST), in_period(rows, SECOND)
+    rng = np.random.default_rng(1)  # jockey_id の順に回す
+    res = {}
+    for jid in sorted(CONFIRM):
+        mine = [r for r in first if r.jockey == jid]
+        cnt = defaultdict(int)
+        for r in mine:
+            cnt[r.track] += 1
+        weights = {t: c / len(mine) for t, c in cnt.items()}  # 場と重みは前半に固定
+        main = fixed_track_diff(second, jid, weights, set(), "date", np.random.default_rng(0), 1)  # 点推定と件数
+        r = {"sign": CONFIRM[jid], "weights": weights, "main": main, "p_one_sided": 1.0}  # 件数不足は「再現せず」
+        if "diff" in main:
+            d = _boot_diffs(second, jid, weights, rng)
+            main["ci95"] = [float(np.quantile(d, 0.025)), float(np.quantile(d, 0.975))]
+            opp = (d <= 0).sum() if r["sign"] > 0 else (d >= 0).sum()
+            r["p_one_sided"] = float((opp + 1) / (len(d) + 1))  # 片側(前半の向き)、下限 1/(B+1)
+        res[jid] = r
+    holm = uf.holm({j: res[j]["p_one_sided"] for j in CONFIRM})
+    for jid in CONFIRM:
+        first_horses = {r.horse_id for r in first if r.jockey == jid}
+        res[jid]["holm_pass"] = bool(holm[jid] and np.sign(res[jid]["main"].get("diff", 0)) == res[jid]["sign"])
+        res[jid]["sens_exclude_first_horses"] = fixed_track_diff(second, jid, res[jid]["weights"], first_horses, "date",
+                                                                 np.random.default_rng(2), N_BOOT)
+        res[jid]["sens_horse_cluster"] = fixed_track_diff(second, jid, res[jid]["weights"], set(), "horse",
+                                                          np.random.default_rng(3), 1_000)
+    return res
+
+
+def _boot_diffs(rows, jid, weights, rng) -> np.ndarray:
+    """fixed_track_diff と同じ計算で、ブートストラップの差の分布を返す(片側 p 用)。"""
+    tracks = sorted(weights)
+    tix = {t: i for i, t in enumerate(tracks)}
+    keys = sorted({r.date for r in rows})
+    pos = {k: i for i, k in enumerate(keys)}
+    arr = np.zeros((len(keys), len(tracks) * 4))
+    for r in rows:
+        if r.track not in tix or r.jockey is None:
+            continue
+        j = tix[r.track]
+        res = r.top3 - r.exp_raw
+        c = 0 if r.jockey == jid else 2
+        arr[pos[r.date], j * 4 + c] += res
+        arr[pos[r.date], j * 4 + c + 1] += 1
+    w = np.array([weights[t] for t in tracks])
+    tot = uf.bootstrap(arr, rng, N_BOOT)
+    rt, nt_, rc, nc = (tot[:, j::4] for j in range(4))
+    ww = np.where(nt_ > 0, w, 0.0)
+    ww = ww / np.maximum(ww.sum(1, keepdims=True), 1e-12)
+    return (ww * (rt / np.maximum(nt_, 1) - rc / np.maximum(nc, 1))).sum(1)
+
+
+def main_confirm() -> None:
+    jra = jra_dates()
+    rows, lam_races, jdiffs = load({}, jra)
+    lam = fit_place_lambdas(lam_races)
+    th = float(np.quantile([d for dd, d in jdiffs if dd <= LAST], 0.75)) if jdiffs else None
+    rows, _, _ = load({"lam": lam, "jockey_threshold": th}, jra)
+    calibrate(rows)
+    res = confirm(rows)
+    names = dict(sqlite3.connect(f"file:{NAR_DB}?mode=ro", uri=True).execute(
+        "SELECT jockey_id, max(jockey_name) FROM entries WHERE jockey_id IS NOT NULL GROUP BY 1").fetchall())
+    (OUT_DIR / "confirm.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("| 騎手 | 前半の向き | 後半 件数 | 後半 差(95%区間) | 片側 p | Holm | 前半の馬を除く | 馬ごとの区間 |")
+    print("|---|---|---|---|---|---|---|---|")
+    fmt = lambda m: f"{m['diff']:+.1%} ({m['ci95'][0]:+.1%}〜{m['ci95'][1]:+.1%})" if "ci95" in m else f"件数不足({m['n']})"  # noqa: E731
+    for jid in sorted(CONFIRM, key=lambda j: res[j]["p_one_sided"]):
+        r = res[jid]
+        print(f"| {names.get(jid, jid)} | {'+' if r['sign'] > 0 else '−'} | {r['main']['n']} | {fmt(r['main'])} | {r['p_one_sided']:.4f} | "
+              f"{'○' if r['holm_pass'] else '×'} | {fmt(r['sens_exclude_first_horses'])} | {fmt(r['sens_horse_cluster'])} |")
+
+
 def main() -> None:
+    if "--confirm" in sys.argv[1:]:
+        main_confirm()
+        return
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     jra = jra_dates()
     rows, lam_races, jdiffs = load({}, jra)
