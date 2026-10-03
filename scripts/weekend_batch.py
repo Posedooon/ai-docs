@@ -59,14 +59,26 @@ def check_freeze() -> None:
 
 
 def is_confirmed(conn: sqlite3.Connection, race_id: str) -> bool:
-    """結果の確定: 着順のある馬が3頭以上、払戻に単勝と複勝があり、通過順位が載っている
-    (レース直後のページは通過順位が空のことがある。2026-10-03 東京7R で確認。直線コースは通過順位なしでよい)。"""
+    """結果の確定(予想と答え合わせに必要な分): 着順のある馬が3頭以上、払戻に単勝と複勝がある。"""
     n_fin = conn.execute("select count(*) from entries where race_id=? and finish_position is not null", (race_id,)).fetchone()[0]
-    n_pass = conn.execute("select count(*) from entries where race_id=? and passing_order is not null", (race_id,)).fetchone()[0]
     kinds = {r[0] for r in conn.execute("select distinct bet_type from payouts where race_id=?", (race_id,))}
+    return n_fin >= 3 and {"単勝", "複勝"} <= kinds
+
+
+def passing_missing(conn: sqlite3.Connection, race_id: str) -> bool:
+    """通過順位が全頭空(当日の結果ページは「コーナー通過順」の列が空。2026-10-03 に全レースで確認)。
+    今日のレースの予想には使わないが、翌週以降の履歴に要るので、後日キャッシュを使わずに取り直す。直線コースは対象外。"""
+    n_pass = conn.execute("select count(*) from entries where race_id=? and passing_order is not null", (race_id,)).fetchone()[0]
     race = conn.execute("select surface, distance_m, track_code from races where race_id=?", (race_id,)).fetchone()
     straight = race is not None and race[0] == "芝" and race[1] == 1000 and race[2] == "04"
-    return n_fin >= 3 and {"単勝", "複勝"} <= kinds and (n_pass > 0 or straight)
+    return n_pass == 0 and not straight
+
+
+def refetch_fresh(conn, cache, fetcher, race_id: str, iso: str) -> None:
+    url = cli.NETKEIBA_RESULT_URL.format(race_id=race_id)
+    if cache.get(url) is not None:
+        cache.confirm(url, fetcher.get(url).text)
+    cli.fetch_and_store_race_result(race_id, fetcher, cache, conn, known_date=iso)
 
 
 def scratched_numbers(conn: sqlite3.Connection, race_id: str) -> frozenset[int]:
@@ -78,10 +90,7 @@ def scratched_numbers(conn: sqlite3.Connection, race_id: str) -> frozenset[int]:
 def ensure_result(conn, cache, fetcher, race_id: str, iso: str) -> bool:
     if is_confirmed(conn, race_id):
         return True
-    url = cli.NETKEIBA_RESULT_URL.format(race_id=race_id)
-    if cache.get(url) is not None:  # 前回のページが確定前だった可能性 → キャッシュを使わずに取り直す
-        cache.confirm(url, fetcher.get(url).text)
-    cli.fetch_and_store_race_result(race_id, fetcher, cache, conn, known_date=iso)
+    refetch_fresh(conn, cache, fetcher, race_id, iso)  # 前回のページが確定前だった可能性 → キャッシュを使わずに取り直す
     return is_confirmed(conn, race_id)
 
 
@@ -163,7 +172,8 @@ def main(argv: list[str]) -> int:
         print(f"別の一括処理が実行中です({LOCK})。終わっていなければ待ってください")
         return 1
     paused_by_me = False
-    summary = {"recorded": 0, "skipped": 0, "pending": [], "failed": [], "no_prediction": [], "added_days": []}
+    summary = {"recorded": 0, "skipped": 0, "pending": [], "failed": [], "no_prediction": [], "added_days": [],
+               "passing_missing": []}
     try:
         check_freeze()
         if not NAR_PAUSE.exists():
@@ -184,8 +194,19 @@ def main(argv: list[str]) -> int:
                                    (d, BATCH_FLAG)).fetchone()[0]
             if n_races == 0 or n_batch < n_races:
                 summary["added_days"].append(d)
+        # 前の開催日で通過順位が空のまま残ったレースを取り直す(翌週以降の履歴に要る)
+        for rid, d in conn.execute("select race_id, date from races where date >= ? and date < ? order by date",
+                                   (CONFIRM_FROM, dates[0])).fetchall():
+            if rid[4:6] in JRA_TRACK_CODES and passing_missing(conn, rid):
+                refetch_fresh(conn, cache, fetcher, rid, d)
+                if passing_missing(conn, rid):
+                    summary["passing_missing"].append(rid)
         for iso in summary["added_days"] + dates:
             process_day(conn, cache, fetcher, iso, artifact, summary)
+        for iso in dates:
+            for (rid,) in conn.execute("select race_id from races where date=?", (iso,)).fetchall():
+                if rid[4:6] in JRA_TRACK_CODES and passing_missing(conn, rid) and rid not in summary["passing_missing"]:
+                    summary["passing_missing"].append(rid)  # 当日分は次回の実行で取り直す
     except Stop as stop:
         log.error("%s", stop)
         print(json.dumps(summary, ensure_ascii=False, indent=1))

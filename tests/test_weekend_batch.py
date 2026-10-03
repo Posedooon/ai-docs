@@ -66,8 +66,10 @@ def test_confirmation_and_scratch_rules():
     conn = _db()
     assert wb.is_confirmed(conn, "R1")
     assert wb.scratched_numbers(conn, "R1") == frozenset({5})  # 競走中止(4番)は除かない
+    assert not wb.passing_missing(conn, "R1")
     conn.execute("update entries set passing_order=null where race_id='R1'")
-    assert not wb.is_confirmed(conn, "R1")  # レース直後の通過順位なしのページは確定前とみなす
+    assert wb.is_confirmed(conn, "R1")  # 予想・答え合わせには着順と払戻で足りる
+    assert wb.passing_missing(conn, "R1")  # 通過順位が空 → 後日取り直す対象
 
 
 def test_has_batch_is_per_model_kind():
