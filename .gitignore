@@ -13,3 +13,4 @@ keiba.db-*
 .pytest_cache/
 keiba-ai-handoff/
 src/*.egg-info/
+viz/site/
