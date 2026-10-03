@@ -1314,8 +1314,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
             out = Path(__file__).resolve().parents[2] / "viz" / f"predict_{args.race_id}.html"
             out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_text(render_html(build_prediction_replay_data(result, prediction)), encoding="utf-8")
-            print(f"展開予想のアニメーションを作成しました: {out}")
+            try:  # アニメーションを作れないレース(障害など)でも、予想の記録は続ける
+                out.write_text(render_html(build_prediction_replay_data(result, prediction)), encoding="utf-8")
+                print(f"展開予想のアニメーションを作成しました: {out}")
+            except ValueError as exc:
+                print(f"展開予想のアニメーションは作成できません({exc})")
         if args.going is not None and not args.no_record:
             print("馬場を手動で指定したため、この予想は記録しません(事後検証の汚染防止)。")
         elif not args.no_record and prediction.finish is not None:
