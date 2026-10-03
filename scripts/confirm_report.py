@@ -59,6 +59,14 @@ def main() -> int:
         lines.append(f"- 発走前と一括の両方があるレース: {ag['races_with_both']}R、本命が一致 {pct(ag['share'])}"
                      + (f"(不一致: {', '.join(ag['differ'])})" if ag["differ"] else ""))
         lines.append("")
+    # 騎手補正の前向きの確認(phase25 A4。参考・判定ではない。失敗しても主の報告は出す)
+    try:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from forward_jockey import section
+
+        lines += section(now.date().isoformat())
+    except Exception as exc:  # noqa: BLE001
+        lines += ["## 騎手補正の前向きの確認", f"- 集計に失敗しました: {exc}", ""]
     out = ROOT / "reports" / "confirm" / f"weekly_{now:%Y%m%d}.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
