@@ -250,17 +250,29 @@ def bet_lines(p, probs, meta, res) -> list[dict]:
             n = horse_num(meta, res, h, name)
             nums.append(n)
             labels.append(f"{n or '?'} {name}")
-        hit = None
+        hit, yen, unknown = None, None, False
         if res["done"] and all(nums):
-            hit = (b["type"], combination_key([int(n) for n in nums], b["type"])) in res["pay_keys"]
-        out.append({"type": b["type"], "text": " - ".join(labels), "p": b["p"], "hit": hit})
+            if any(bt == b["type"] for bt, _ in res["pay_keys"]):
+                key = (b["type"], combination_key([int(n) for n in nums], b["type"]))
+                hit, yen = key in res["pay_keys"], res["pay_keys"].get(key)
+            else:
+                unknown = True  # その券種の払戻が保存されていない(組数の不一致・返還など)→ 外れと決めない
+        out.append({"type": b["type"], "text": " - ".join(labels), "p": b["p"], "hit": hit, "yen": yen, "unknown": unknown})
     return out
 
 
-def hit_tag(hit) -> str:
-    if hit is None:
+def hit_tag(b: dict) -> str:
+    """的中なら払戻額(100円あたり、payouts の実データ)と倍率。倍率は10円単位の払戻を切り捨てで1桁に。"""
+    if b.get("unknown"):
+        return "<span class='tag skip'>払戻を確認できない</span>"
+    if b["hit"] is None:
         return ""
-    return "<span class='tag hit'>的中</span>" if hit else "<span class='tag miss'>外れ</span>"
+    if not b["hit"]:
+        return "<span class='tag miss'>外れ</span>"
+    y = b["yen"]
+    if not y:
+        return "<span class='tag hit'>的中</span>"
+    return f"<span class='tag hit'>的中 {y:,}円({y // 100}.{y % 100 // 10}倍)</span>"
 
 
 # --- ページ -------------------------------------------------------------------------------------
@@ -333,11 +345,12 @@ def day_page(date: str, rows: list, rules, fresh) -> str:
         for r in buys:
             p = r["a1"][0]
             probs = json.loads(p["probs_json"])
-            lines = "".join(f"<div>{e(b['type'])} {e(b['text'])} <span class='note'>推定 {pct(b['p'])}</span> {hit_tag(b['hit'])}</div>"
+            lines = "".join(f"<div>{e(b['type'])} {e(b['text'])} <span class='note'>推定 {pct(b['p'])}</span> {hit_tag(b)}</div>"
                             for b in bet_lines(p, probs, r["meta"], r["res"]))
             items.append(f"<div class='card'><a href='race_{r['rid']}.html'><b>{e(r['track'])}{r['r']}R</b> {e(r['meta']['name'] or '')}</a> "
                          f"{verdict_tag(p)} {src_mark(r['a1'])} {honmei_result(r)}{lines}</div>")
-        body.append("<h2>この日の「買い」「少額」</h2>" + "".join(items))
+        body.append("<h2>この日の「買い」「少額」</h2>" + "".join(items)
+                    + "<p class='note'>的中の金額は100円あたりの払戻(実際の払戻データ)。合計・回収率は出していません。</p>")
     else:
         body.append("<p class='note'>この日は A1 の「買い」「少額」のレースはありません。</p>")
     for tcode in sorted({r["tcode"] for r in rows}):
@@ -399,10 +412,10 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         bets = bet_lines(p, p1, m, res)
         if bets:
             skip = p["verdict"] not in ("買い", "少額")
-            lines = "".join(f"<div>{e(b['type'])} {e(b['text'])} <span class='note'>推定 {pct(b['p'])}</span> {hit_tag(b['hit'])}</div>" for b in bets)
+            lines = "".join(f"<div>{e(b['type'])} {e(b['text'])} <span class='note'>推定 {pct(b['p'])}</span> {hit_tag(b)}</div>" for b in bets)
             card.append(f"<div style='margin-top:6px' class='{'muted' if skip else ''}'><b>買い目A</b>"
                         f"{'<span class=\"tag skip\">見送りのため参考(買い目の対象外)</span>' if skip else ''}{lines}"
-                        "<div class='note'>推定的中率はモデルの値で、保証ではありません。</div></div>")
+                        "<div class='note'>推定的中率はモデルの値で、保証ではありません。的中の金額は100円あたりの払戻(実際の払戻データ)。</div></div>")
         scr = json.loads(p["scratched_json"]) if p["scratched_json"] else []
         if scr:
             card.append(f"<div class='note warn'>取消・除外として予想から外した馬: {e('、'.join(scr))}</div>")

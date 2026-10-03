@@ -128,5 +128,21 @@ def test_review_fixes_reason_skip_bet_odds_date_and_hits(tmp_path):
     assert "見送りの理由: 2歳戦" in race  # 全角の「２歳」でも判定できる
     assert "見送りのため参考" in race  # 見送りのレースの買い目は対象外と明記
     assert "10/03 16:40(前日)" in race  # 前日のオッズに日付と「前日」
-    assert "的中" in race and "1 馬h1 - 2 馬h2" in race  # 買い目に馬番、答え合わせの印
+    assert "的中 300円(3.0倍)" in race and "1 馬h1 - 2 馬h2" in race  # 買い目に馬番、答え合わせの印と払戻額
+    assert "100円あたり" in race
     assert "騎手1" in race  # 展開アニメーションがなくても entries から騎手を補う
+
+
+def test_hit_tag_amount_and_unknown():
+    assert "的中 1,050円(10.5倍)" in build_site.hit_tag({"hit": True, "yen": 1050})
+    assert "1.0倍" in build_site.hit_tag({"hit": True, "yen": 105})  # 切り捨てで桁を固定
+    assert build_site.hit_tag({"hit": True, "yen": None}) == "<span class='tag hit'>的中</span>"  # 金額は作らない
+    assert "外れ" in build_site.hit_tag({"hit": False, "yen": None})
+    assert "確認できない" in build_site.hit_tag({"hit": None, "yen": None, "unknown": True})
+
+
+def test_missing_bet_type_is_not_miss(db, tmp_path):
+    out = tmp_path / "site"
+    build_site.build(db, out, tmp_path)  # fixture には複勝の払戻しかない(ワイドの行なし)
+    race = (out / "race_202605040107.html").read_text(encoding="utf-8")
+    assert "払戻を確認できない" in race and "外れ" not in race
