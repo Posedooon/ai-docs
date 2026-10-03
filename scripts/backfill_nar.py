@@ -63,7 +63,8 @@ def months(start: str, end: str):
 
 
 class Runner:
-    def __init__(self, conn: sqlite3.Connection, interval: float = INTERVAL):
+    def __init__(self, conn: sqlite3.Connection, interval: float = INTERVAL, pause_window=(PAUSE_START, PAUSE_END)):
+        self.pause_window = pause_window
         self.conn = conn
         self.cache = TwoStageCache(conn)
         session = requests.Session()
@@ -98,7 +99,8 @@ class Runner:
             if STOP_FILE.exists():
                 raise Stop(0, "停止ファイルがあるため終了します(再実行で続きから再開)")
             now = datetime.now(JST)
-            in_jra = now.strftime("%Y%m%d") in self.jra_days and PAUSE_START <= (now.hour, now.minute) < PAUSE_END
+            start, end = self.pause_window
+            in_jra = now.strftime("%Y%m%d") in self.jra_days and start <= (now.hour, now.minute) < end
             if not (in_jra or PAUSE_FILE.exists()):
                 return
             if not announced:
@@ -324,12 +326,16 @@ def validate(runner: Runner) -> int:
 
 
 def main() -> int:
-    args = [a for a in sys.argv[1:] if not a.startswith("--interval=")]
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
     mode = args[0] if args else "run"
     interval = INTERVAL
+    window = (PAUSE_START, PAUSE_END)
     for a in sys.argv[1:]:
         if a.startswith("--interval="):
             interval = float(a.split("=", 1)[1])
+        elif a.startswith("--jra-pause="):  # 例: --jra-pause=17:00-19:00(ユーザー指示 2026-10-03: JRA の処理は17時から)
+            s, e = a.split("=", 1)[1].split("-")
+            window = (tuple(int(x) for x in s.split(":")), tuple(int(x) for x in e.split(":")))
     if interval < MIN_INTERVAL:
         print(f"間隔は {MIN_INTERVAL} 秒以上にしてください")
         return 1
@@ -340,8 +346,8 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s", handlers=handlers)
     conn = sqlite3.connect(DB_PATH)
     storage.init_db(conn)
-    runner = Runner(conn, interval)
-    log.info("開始: モード %s / 間隔 %.1f 秒", mode, interval)
+    runner = Runner(conn, interval, window)
+    log.info("開始: モード %s / 間隔 %.1f 秒 / JRA の開催日に止まる時間帯 %02d:%02d〜%02d:%02d", mode, interval, *window[0], *window[1])
     try:
         runner.load_jra_days()
         return validate(runner) if mode == "validate" else run_all(runner)
