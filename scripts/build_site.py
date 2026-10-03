@@ -71,7 +71,9 @@ def race_meta(conn, rid: str, viz: Path) -> dict:
     meta = {"name": None, "course": None, "conditions": None, "head_count": None, "horses": {}, "replay": None}
     f = viz / f"predict_{rid}.html"
     if f.exists():
-        m = _DATA.search(f.read_text(encoding="utf-8"))
+        text = f.read_text(encoding="utf-8")
+        meta["replay_html"] = text
+        m = _DATA.search(text)
         if m:
             try:
                 d = json.loads(m.group(1))
@@ -261,7 +263,14 @@ def race_page(row, rules) -> str:
         fav = res["fav"]
         resblk = (f"<h2>結果</h2><div class='card'>{'<br>'.join(pays)}<div class='note'>1番人気は確定単勝オッズで決めています"
                   f"{'(' + str(fav['num']) + '番 ' + str(fav['finish'] or '-') + '着)' if fav else ''}。</div></div>")
-    rep = f"<p><a href='{e(m['replay'])}'>▶ 展開予想のアニメーションを開く</a></p>" if m["replay"] else "<p class='note'>展開予想のアニメーションはありません(障害レースなど)。</p>"
+    rep = "<p class='note'>展開予想のアニメーションはありません(障害レースなど)。</p>"
+    if m["replay"] and m.get("replay_html"):
+        # アニメーションの HTML をそのまま埋め込む(srcdoc。別ファイルを読まないのでブラウザの制限を受けない)。高さは中身に合わせる
+        rep = ("<h2>展開予想</h2><div class='card' style='padding:0;overflow:hidden'>"
+               f"<iframe title='展開予想' srcdoc=\"{html.escape(m['replay_html'], quote=True)}\" "
+               "style='width:100%;height:900px;border:0;display:block' loading='lazy' "
+               "onload=\"try{this.style.height=(this.contentDocument.documentElement.scrollHeight+8)+'px'}catch(err){}\"></iframe></div>"
+               f"<p class='note'><a href='{e(m['replay'])}'>別のページで大きく開く</a></p>")
     return page(m["name"] or row["rid"], "".join(h1) + "".join(card) + rep + table + resblk)
 
 

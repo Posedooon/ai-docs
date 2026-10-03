@@ -90,3 +90,13 @@ def test_refuses_unexpected_output_dir(db, tmp_path):
     with pytest.raises(RuntimeError):
         build_site.build(db, other, tmp_path)
     assert other.exists()
+
+
+def test_replay_is_embedded_when_available(db, tmp_path):
+    data = '{"race": {"name": "埋め込み特別", "course": "芝1400m", "direction": "左", "conditions": "3歳以上1勝クラス", "head_count": 4}, "horses": [{"name": "馬h1", "num": 1, "frame": 1, "jockey": "騎手A"}]}'
+    (tmp_path / "predict_202605040107.html").write_text(f"<html><script>const DATA = {data};\n</script></html>", encoding="utf-8")
+    out = tmp_path / "site"
+    build_site.build(db, out, tmp_path)
+    race = (out / "race_202605040107.html").read_text(encoding="utf-8")
+    assert "<iframe" in race and "srcdoc=" in race and "埋め込み特別" in race and "騎手A" in race
+    assert "../predict_202605040107.html" in race  # 別ページで開く相対リンク
