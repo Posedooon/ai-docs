@@ -184,8 +184,8 @@ class _FetchAdapter:
         return type("R", (), {"text": text})()
 
 
-def run_all(runner: Runner) -> int:
-    days = runner.nar_days(FROM, TO)
+def run_all(runner: Runner, start: str = FROM, end: str = TO) -> int:
+    days = runner.nar_days(start, end)
     log.info("開催日 %d 日(%s〜%s)", len(days), days[0], days[-1])
     adapter = _FetchAdapter(runner)
     added = skipped = failed = cancelled = consecutive = no_result = no_result_streak = 0
@@ -330,8 +330,13 @@ def main() -> int:
     mode = args[0] if args else "run"
     interval = INTERVAL
     window = (PAUSE_START, PAUSE_END)
+    start, end = FROM, TO
     for a in sys.argv[1:]:
-        if a.startswith("--interval="):
+        if a.startswith("--from="):  # phase27: 過去への拡張(2023-10〜2025-09、ユーザー指示 2026-10-04)
+            start = a.split("=", 1)[1]
+        elif a.startswith("--to="):
+            end = a.split("=", 1)[1]
+        elif a.startswith("--interval="):
             interval = float(a.split("=", 1)[1])
         elif a.startswith("--jra-pause="):  # 例: --jra-pause=17:00-19:00(ユーザー指示 2026-10-03: JRA の処理は17時から)
             s, e = a.split("=", 1)[1].split("-")
@@ -350,7 +355,7 @@ def main() -> int:
     log.info("開始: モード %s / 間隔 %.1f 秒 / JRA の開催日に止まる時間帯 %02d:%02d〜%02d:%02d", mode, interval, *window[0], *window[1])
     try:
         runner.load_jra_days()
-        return validate(runner) if mode == "validate" else run_all(runner)
+        return validate(runner) if mode == "validate" else run_all(runner, start, end)
     except Stop as stop:
         (log.info if stop.code == 0 else log.error)("%s", stop)
         return stop.code
