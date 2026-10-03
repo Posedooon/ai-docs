@@ -19,6 +19,7 @@ class _Runner(bh.HistRunner):
         self.pause_window = ((8, 30), (19, 0))
         self.jra_days = set()
         self.jra_loaded_on = "x"
+        self.jra_pause = True
 
     def refresh_jra_days_daily(self):
         pass

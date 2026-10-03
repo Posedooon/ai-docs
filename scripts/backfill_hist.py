@@ -43,8 +43,9 @@ log = logging.getLogger("backfill_hist")
 
 
 class HistRunner(bn.Runner):
-    def __init__(self, conn: sqlite3.Connection, interval: float):
+    def __init__(self, conn: sqlite3.Connection, interval: float, jra_pause: bool = True):
         super().__init__(conn, interval)
+        self.jra_pause = jra_pause  # False: JRA の開催時間帯も止まらない(ユーザー指示 2026-10-04)
 
     def wait_if_paused(self) -> None:
         announced = False
@@ -54,7 +55,7 @@ class HistRunner(bn.Runner):
                 raise bn.Stop(0, "停止ファイルがあるため終了します(再実行で続きから再開)")
             now = datetime.now(bn.JST)
             start, end = self.pause_window
-            in_jra = now.strftime("%Y%m%d") in self.jra_days and start <= (now.hour, now.minute) < end
+            in_jra = self.jra_pause and now.strftime("%Y%m%d") in self.jra_days and start <= (now.hour, now.minute) < end
             reason = ("JRA の開催時間帯" if in_jra else "一括処理の実行中" if BATCH_LOCK.exists()
                       else "一時停止ファイル" if PAUSE_FILE.exists() else None)
             if reason is None:
@@ -144,8 +145,10 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s", handlers=handlers)
     conn = sqlite3.connect(DB_PATH)
     storage.init_db(conn)
-    runner = HistRunner(conn, interval)
-    log.info("開始: モード %s / 間隔 %.1f 秒 / 出力 %s", mode, interval, DB_PATH.name)
+    jra_pause = "--no-jra-pause" not in sys.argv[1:]
+    runner = HistRunner(conn, interval, jra_pause)
+    log.info("開始: モード %s / 間隔 %.1f 秒 / 出力 %s / JRA の開催時間帯に%s", mode, interval, DB_PATH.name,
+             "止まる" if jra_pause else "止まらない")
     stats = {"added": 0, "skipped": 0, "failed": 0, "consecutive": 0}
     try:
         runner.load_jra_days()
