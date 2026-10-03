@@ -127,6 +127,8 @@ def predict_race(
     scenario_model=_DEFAULT,
     simulate: bool = False,
     simulation_model=_DEFAULT,
+    batch_race_date: str | None = None,
+    exclude_horse_numbers: frozenset[int] | None = None,
 ) -> tuple[dict[str, object], pipeline.RacePrediction]:
     """出馬表(shutuba.html)を取得し、候補A1で次走予想(RacePrediction)を生成する。
 
@@ -192,6 +194,23 @@ def predict_race(
 
     if race.get("track_code") is None:
         race["track_code"] = race_id[4:6]
+
+    # --- 一括処理(phase18): レース後の出馬表に載る市場の値・馬体重は入力に使わない。開催日は引数で固定する ---
+    if batch_race_date is not None:
+        if race.get("date") not in (None, batch_race_date):
+            raise ValueError(f"race_id={race_id}: 出馬表の開催日 {race.get('date')} が指定の {batch_race_date} と食い違います")
+        race["date"] = batch_race_date
+        for e in entries:
+            for key in ("win_odds", "popularity", "body_weight", "body_weight_diff"):
+                if key in e:
+                    e[key] = None
+    dropped: list = []
+    if exclude_horse_numbers:
+        dropped = [e.get("horse_name") for e in entries if e.get("horse_number") in exclude_horse_numbers]
+        entries = [e for e in entries if e.get("horse_number") not in exclude_horse_numbers]
+        result["entries"] = entries
+        if dropped:
+            notices.append("取消・除外(結果より)のため予想から除外: " + "、".join(str(n) for n in dropped))
 
     # --- 予想時点(特徴量に使うレースの上限日)の決定 (RV-02, 7-2) ---
     db_race = storage.get_race(conn, race_id)
@@ -421,7 +440,7 @@ def predict_race(
     prediction = pipeline.build_race_prediction(race_id, win_probs)
     prediction.going_info = {"announced": announced_going, "used": used_going, "manual": going is not None}
     prediction.odds_snapshots = snapshots
-    prediction.scratched_excluded = scratched_excluded
+    prediction.scratched_excluded = scratched_excluded + [f"{n}(結果)" for n in dropped]  # 外した理由: なし=オッズ表示 / (結果)
     prediction.notices = notices
     prediction.horse_names = name_by_key
     prediction.shutuba_html = html  # 影の予想で再取得しないために保持
@@ -1317,8 +1336,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         from keiba_ai.tracking import evaluate_predictions
 
         kinds = [args.model] if args.model else [r[0] for r in conn.execute("SELECT DISTINCT model_kind FROM predictions")]
-        for kind in kinds:
-            print(json.dumps(evaluate_predictions(conn, kind, args.since), ensure_ascii=False, indent=1))
+        for kind in kinds:  # 主指標は一括の予想(batch)、副指標は発走前の予想(reports/confirm/preregistration.md)
+            for source in ("batch", "pre_race"):
+                print(json.dumps(evaluate_predictions(conn, kind, args.since, source=source), ensure_ascii=False, indent=1))
     elif args.command == "train-model":
         import json
 

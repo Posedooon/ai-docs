@@ -55,7 +55,7 @@ def test_evaluate_predictions_against_results():
     record_prediction(conn, {"race_id": "R1", "date": "2099-01-01"}, _prediction(), "v2", True)
     record_prediction(conn, {"race_id": "R2", "date": "2099-01-01"}, _prediction("R2"), "v2", True)  # 結果未取込
 
-    res = evaluate_predictions(conn, "v2")
+    res = evaluate_predictions(conn, "v2", source="pre_race")
     assert res["races_evaluated"] == 1 and res["pending"] == 1
     assert res["honmei_place_rate"] == 1.0  # 本命 h1(3着内率最大)は2着
     assert res["favorite_place_rate"] == 0.0  # 1番人気 h3 は4着
@@ -63,3 +63,56 @@ def test_evaluate_predictions_against_results():
     assert res["plan_hit_rate"] == 1.0
     assert res["plan_roi(参考)"] == pytest.approx(2.5)
     assert res["by_verdict"]["買い"]["plan_hits"] == 1
+
+
+# --- phase18: 一括の予想(主指標)と発走前の予想(副指標) ---------------------------------------
+
+
+def _race_with_result(conn, race_id="R1", fav_tie=False, scratch_h1=False):
+    storage.insert_race(conn, {"race_id": race_id, "date": "2099-01-01"})
+    rows = [("h1", 2, 3.0), ("h2", 1, 4.0), ("h3", 4, 1.5), ("h4", 3, 1.5 if fav_tie else 20.0)]
+    if scratch_h1:
+        rows[0] = ("h1", None, None)
+    for num, (h, pos, odds) in enumerate(rows, start=1):
+        storage.insert_entry(conn, {"race_id": race_id, "horse_id": h, "horse_number": num, "finish_position": pos, "win_odds": odds})
+    for comb in ("1", "2", "4"):
+        storage.insert_payout(conn, {"race_id": race_id, "bet_type": "複勝", "combination": comb, "payout_yen": 150, "popularity_rank": 1})
+
+
+def test_batch_flag_and_source_selection():
+    from keiba_ai.tracking import honmei_agreement
+
+    conn = sqlite3.connect(":memory:")
+    storage.init_db(conn)
+    _race_with_result(conn)
+    race = {"race_id": "R1", "date": "2099-01-01"}
+    record_prediction(conn, race, _prediction(), "a1:general", True)  # 発走前('before')
+    record_prediction(conn, race, _prediction(), "a1:general", True, flag="batch")  # 後から一括
+    flags = [r[0] for r in conn.execute("select pre_race_flag from predictions order by prediction_id")]
+    assert flags == ["before", "batch"]
+    assert evaluate_predictions(conn, "a1:general")["races_evaluated"] == 1  # 主指標 = batch だけ
+    assert evaluate_predictions(conn, "a1:general", source="pre_race")["races_evaluated"] == 1
+    assert honmei_agreement(conn, "a1:general")["share"] == 1.0
+
+
+def test_pre_race_source_ignores_after_and_final_odds():
+    conn = sqlite3.connect(":memory:")
+    storage.init_db(conn)
+    _race_with_result(conn)
+    record_prediction(conn, {"race_id": "R1", "date": "2099-01-01"}, _prediction(), "a1:general", True, flag="after")
+    assert evaluate_predictions(conn, "a1:general", source="pre_race")["races_evaluated"] == 0
+    assert evaluate_predictions(conn, "a1:general")["races_evaluated"] == 0  # batch がなければ主指標の対象外
+
+
+def test_favorite_tie_uses_smaller_number_and_scratched_honmei_is_excluded():
+    conn = sqlite3.connect(":memory:")
+    storage.init_db(conn)
+    _race_with_result(conn, fav_tie=True)  # h3(3番)と h4(4番)が同じ1.5倍 → 3番が1番人気(4着)
+    record_prediction(conn, {"race_id": "R1", "date": "2099-01-01"}, _prediction(), "a1:general", True, flag="batch")
+    assert evaluate_predictions(conn, "a1:general")["favorite_place_rate"] == 0.0
+    conn2 = sqlite3.connect(":memory:")
+    storage.init_db(conn2)
+    _race_with_result(conn2, scratch_h1=True)  # 本命 h1 が取消
+    record_prediction(conn2, {"race_id": "R1", "date": "2099-01-01"}, _prediction(), "a1:general", True, flag="batch")
+    res = evaluate_predictions(conn2, "a1:general")
+    assert res["races_evaluated"] == 0 and res["honmei_scratched_excluded"] == 1
