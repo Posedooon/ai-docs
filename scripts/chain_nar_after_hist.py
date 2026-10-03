@@ -26,7 +26,10 @@ NAR_DB = ROOT / "keiba_nar.db"
 STOP = ROOT / "logs" / "backfill_nar.stop"
 FROM, TO = "2023-10-01", "2025-09-30"
 SAMPLE = ("2023-10-01", "2023-10-03")
-ARGS = ["--interval=3", "--jra-pause=00:00-00:00"]
+INTERVAL_TRY, INTERVAL_SAFE = 2, 3  # まず2秒。一度でも弾かれたら(403・429/503 が続く)3秒に戻す(ユーザー指示 2026-10-04)
+ARGS = ["--jra-pause=00:00-00:00"]
+BLOCKED_CODES = (2, 5)  # backfill_nar: 2 = Bot 対策・403、5 = HTTP エラー(429・503 など)が続いた
+BLOCK_WAIT = 3600
 
 log = logging.getLogger("chain_nar")
 
@@ -59,26 +62,50 @@ def sample_quality(start: str, end: str) -> dict:
     return q
 
 
-def run_nar(start: str, end: str) -> int:
-    log.info("地方の取得を開始: %s〜%s", start, end)
-    return subprocess.run([str(PY), str(ROOT / "scripts" / "backfill_nar.py"), "run", f"--from={start}", f"--to={end}", *ARGS],
+def run_nar(start: str, end: str, interval: int) -> int:
+    log.info("地方の取得を開始: %s〜%s(間隔 %d 秒)", start, end, interval)
+    return subprocess.run([str(PY), str(ROOT / "scripts" / "backfill_nar.py"), "run", f"--from={start}", f"--to={end}",
+                           f"--interval={interval}", *ARGS],
                           cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
+
+
+def fall_back(code: int) -> int:
+    """弾かれた(403・HTTP エラーが続いた)→ 1時間あけて、以後は3秒で続ける。"""
+    log.warning("2秒の間隔で弾かれました(終了コード %d)。%d 分あけて、以後は %d 秒に戻します", code, BLOCK_WAIT // 60, INTERVAL_SAFE)
+    for _ in range(BLOCK_WAIT // 10):
+        if STOP.exists():
+            break
+        time.sleep(10)
+    return INTERVAL_SAFE
 
 
 def main() -> int:
     (ROOT / "logs").mkdir(exist_ok=True)
     logging.basicConfig(filename=ROOT / "logs" / "chain_nar.log", level=logging.INFO, encoding="utf-8",
                         format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    pid = int(sys.argv[1])
+    pids = [int(a) for a in sys.argv[1:] if a.isdigit()]
+    pid = pids[0]
     log.info("中央の過去データの取得(PID %d)の終了を待ちます", pid)
     while pid_alive(pid):
         time.sleep(60)
+    # 入れ替え前の古い見張り役(2番目以降の PID)は、停止ファイルで地方の取得をすぐ終えて自分で終了する。それを待ってから停止ファイルを消す
+    for old in pids[1:]:
+        log.info("古い見張り役(PID %d)の終了を待ちます", old)
+        while pid_alive(old):
+            time.sleep(10)
+    if "--clear-stop" in sys.argv[1:] and STOP.exists():
+        STOP.unlink()
+        log.info("入れ替え用の停止ファイルを消しました")
     if not hist_completed():
         log.error("中央の過去データの取得が「完了」で終わっていないため、地方の取得は始めません")
         return 1
     log.info("中央の取得の完了を確認")
-    code = run_nar(*SAMPLE)
+    interval = INTERVAL_TRY
+    code = run_nar(*SAMPLE, interval)
+    if code in BLOCKED_CODES:
+        interval = fall_back(code)
+        code = run_nar(*SAMPLE, interval)
     q = sample_quality(*SAMPLE)
     log.info("試し取り: 終了コード %d / 品質 %s", code, q)
     if code != 0 or not q["ok"]:
@@ -86,14 +113,20 @@ def main() -> int:
         return 2
     net_retries = 0
     while True:
-        code = run_nar(FROM, TO)
+        code = run_nar(FROM, TO, interval)
         log.info("地方の取得の終了コード %d", code)
         if code == 0:
             log.info("地方の取得が完了(停止ファイルによる終了も 0)")
             return 0
         if STOP.exists():
             return 0
-        if code == 4:  # 1日の上限
+        if code in BLOCKED_CODES:
+            if interval == INTERVAL_SAFE:
+                log.error("3秒に戻した後も弾かれたため、取得を止めます(コード %d)。サイト側の状況を確認してください", code)
+                return code
+            interval = fall_back(code)
+            continue
+        if code == 4:  # 1日の上限(今は上限なし。念のため残す)
             nxt = (datetime.now() + timedelta(days=1)).replace(hour=0, minute=5, second=0, microsecond=0)
             log.info("1日の上限のため %s まで待って再開します", nxt)
             time.sleep(max(60, (nxt - datetime.now()).total_seconds()))

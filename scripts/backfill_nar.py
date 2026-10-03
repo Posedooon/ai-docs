@@ -37,7 +37,7 @@ DB_PATH = ROOT / "keiba_nar.db"
 FROM, TO = "2025-10-01", "2026-09-30"
 VALIDATE_FROM, VALIDATE_TO = "2026-04-01", "2026-06-30"  # 検証用に取っておく 2026-07〜09 は使わない(4.6 軽微6)
 INTERVAL = 6.0  # 既定。--interval=秒 で変更できる(3秒未満は不可。ユーザー許可 2026-10-03「3秒に一回」)
-MIN_INTERVAL = 3.0
+MIN_INTERVAL = 2.0  # ユーザー許可 2026-10-04「2秒で試してみましょう。一度でも弾かれたら3秒に戻す」(chain_nar_after_hist.py が戻す)
 # 1日の回数の上限は設けない(ユーザー指示 2026-10-04「いらない」)。間隔3秒以上の制限だけで、1日あたり最大 28,800 回になる
 MAX_REQUESTS = 10**9
 PAUSE_FILE = ROOT / "logs" / "backfill_nar.pause"
