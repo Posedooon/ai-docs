@@ -1,0 +1,92 @@
+"""個人用サイトの生成(phase20)のテスト。データはテスト専用の合成値。ネットワークにはアクセスしない。"""
+
+import sqlite3
+import sys
+from pathlib import Path
+
+import pytest
+
+from keiba_ai import storage
+from keiba_ai.pipeline import RacePrediction
+from keiba_ai.probabilities import compute_finish_probabilities
+from keiba_ai.recommend import Bet, BetPlan, SkipDecision
+from keiba_ai.tracking import record_prediction
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import build_site  # noqa: E402
+
+
+def _pred(race_id, top):
+    probs = {"h1": 0.1, "h2": 0.1, "h3": 0.1, "h4": 0.1}
+    probs[top] = 0.7
+    s = sum(probs.values())
+    fp = compute_finish_probabilities({k: v / s for k, v in probs.items()})
+    p = RacePrediction(race_id=race_id, horse_scores=[])
+    p.finish = fp
+    p.horse_names = {k: f"馬{k}" for k in probs}
+    p.plan_a = BetPlan("A", "既定", [Bet("ワイド", (top, "h2" if top != "h2" else "h3"), 0.3)], 0.3, "default")
+    p.skip_decision = SkipDecision("買い", [], [], 0.6, "A")
+    return p
+
+
+@pytest.fixture()
+def db(tmp_path):
+    path = tmp_path / "k.db"
+    conn = sqlite3.connect(path)
+    storage.init_db(conn)
+    race = {"race_id": "202605040107", "date": "2026-10-03"}
+    storage.insert_race(conn, {**race, "race_name": "テスト特別", "surface": "芝", "distance_m": 1400, "head_count": 4})
+    record_prediction(conn, race, _pred("202605040107", "h1"), "a1:general", True, flag="same_day")  # 表示される発走前
+    record_prediction(conn, race, _pred("202605040107", "h3"), "a1:general", True, flag="after")  # 表示しない
+    record_prediction(conn, race, _pred("202605040107", "h2"), "a1:general", True, flag="batch")  # 成績の数え方に使う
+    record_prediction(conn, race, _pred("202605040107", "h1"), "v2", False, flag="batch")
+    for num, (h, pos, odds) in enumerate([("h1", 1, 2.0), ("h2", 4, 1.5), ("h3", 2, 9.0), ("h4", 3, 20.0)], start=1):
+        storage.insert_entry(conn, {"race_id": "202605040107", "horse_id": h, "horse_name": f"馬{h}", "horse_number": num,
+                                    "finish_position": pos, "win_odds": odds})
+    for comb in ("1", "3", "4"):
+        storage.insert_payout(conn, {"race_id": "202605040107", "bet_type": "複勝", "combination": comb, "payout_yen": 150, "popularity_rank": 1})
+    # 結果未取得の翌日のレース(一括の予想なし)
+    record_prediction(conn, {"race_id": "202605040207", "date": "2026-10-04"}, _pred("202605040207", "h4"), "a1:general", True, flag="before")
+    conn.commit()
+    conn.close()
+    return path
+
+
+def test_build_pages_and_selection(db, tmp_path):
+    out = tmp_path / "site"
+    stats = build_site.build(db, out, tmp_path)
+    assert stats["races"] == 2 and stats["days"] == 2
+    race = (out / "race_202605040107.html").read_text(encoding="utf-8")
+    assert "発走前か確認できない" in race  # same_day の注記
+    day = (out / "day_20261003.html").read_text(encoding="utf-8")
+    assert "◎馬h1" in day and "◎馬h3" not in day  # 'after' の予想は表示しない
+    assert "◎1着" in day  # 表示している本命(h1)の結果
+    idx = (out / "index.html").read_text(encoding="utf-8")
+    assert "本命 0/1" in idx  # 日別の的中は一括の予想(h2 = 4着)で数える
+    assert "結果待ち" in idx  # 10/4 は結果なし
+    assert 'name="robots" content="noindex,nofollow"' in idx and "http" not in idx.replace("http-equiv", "")
+
+
+def test_final_odds_prediction_not_shown(db, tmp_path):
+    conn = sqlite3.connect(db)
+    conn.execute("update predictions set odds_status='final' where pre_race_flag='same_day'")
+    conn.commit()
+    conn.close()
+    out = tmp_path / "site"
+    build_site.build(db, out, tmp_path)
+    day = (out / "day_20261003.html").read_text(encoding="utf-8")
+    assert "◎馬h2" in day  # 確定オッズの予想は選ばず、一括の予想を表示
+
+
+def test_db_is_not_modified(db, tmp_path):
+    before = db.read_bytes()
+    build_site.build(db, tmp_path / "site", tmp_path)
+    assert db.read_bytes() == before
+
+
+def test_refuses_unexpected_output_dir(db, tmp_path):
+    other = tmp_path / "important"
+    other.mkdir()
+    with pytest.raises(RuntimeError):
+        build_site.build(db, other, tmp_path)
+    assert other.exists()
