@@ -21,7 +21,7 @@ OUT = ROOT / "reports" / "model_freeze.json"
 GIT = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "MinGit" / "cmd" / "git.exe"
 MAIN_CONFIG = ("model_v2.json", "betting_rules.json", "betting_rules_v2.json", "calibration.json")
 MAIN_CODE = ("model.py", "model_v2.py", "pace.py", "features.py", "probabilities.py", "recommend.py", "calibration.py", "train_v2.py")
-DISPLAY_CODE = ("plan_b.py",)  # 連系の買い目B(参考、phase21)。判定に入らない
+DISPLAY_CODE = ("plan_b.py", "jockey_adj.py")  # 連系の買い目B(phase21)・騎手補正(phase25)。どちらも参考で判定に入らない
 MAIN_REGRESSION ="reports/phase13_logs/regression_before.json"  # scripts/regression_snapshot.py の出力(本命の出力の基準)
 
 

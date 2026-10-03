@@ -63,6 +63,8 @@ class RacePrediction:
     plan_a: object | None = None
     # 連系の買い目B(参考、plan_b.build_plan_b の dict。判定には使わない。phase21)
     plan_b: dict | None = None
+    # 騎手補正(参考、jockey_adj.apply_jockey_adj の dict。判定には使わない。phase25 A)
+    jockey_adj: dict | None = None
     skip_decision: object | None = None
     # 利用者に必ず表示すべき注意事項(モード・情報源・欠損など)
     notices: list[str] = field(default_factory=list)

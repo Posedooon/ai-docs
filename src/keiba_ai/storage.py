@@ -138,7 +138,9 @@ _ADDED_COLUMNS: dict[str, list[tuple[str, str]]] = {
                     # phase17: オッズの取得元(jra / netkeiba / manual)と、人気に使った単勝オッズの値(馬名→倍率、JSON)
                     ("odds_source", "TEXT"), ("odds_json", "TEXT"),
                     # phase21: 連系の買い目B(参考、JSON。判定には使わない)
-                    ("plan_b_json", "TEXT")],
+                    ("plan_b_json", "TEXT"),
+                    # phase25 A: 騎手補正(参考、JSON。判定には使わない)
+                    ("jockey_adj_json", "TEXT")],
 }
 
 

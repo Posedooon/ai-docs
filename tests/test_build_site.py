@@ -172,6 +172,27 @@ def test_plan_b_section(tmp_path):
     assert "買い目Bはこの予想にはありません" in (out / f"race_{old}.html").read_text(encoding="utf-8")
 
 
+def test_jockey_adj_section(tmp_path):
+    from keiba_ai.jockey_adj import apply_jockey_adj
+
+    path = tmp_path / "k.db"
+    conn = sqlite3.connect(path)
+    storage.init_db(conn)
+    rid = "202605040303"
+    storage.insert_race(conn, {"race_id": rid, "date": "2026-10-04", "race_name": "J特別", "head_count": 4})
+    p = _pred(rid, "h1")
+    p.jockey_adj = apply_jockey_adj(p.finish, {"surface": "ダート", "track_code": "05"},
+                                    {"h1": None, "h2": "01122", "h3": None, "h4": None}, {"h1": 1, "h2": 2, "h3": 3, "h4": 4}, p.horse_names)
+    record_prediction(conn, {"race_id": rid, "date": "2026-10-04"}, p, "a1:general", True, flag="before")
+    conn.commit()
+    conn.close()
+    out = tmp_path / "site"
+    build_site.build(path, out, tmp_path)
+    race = (out / f"race_{rid}.html").read_text(encoding="utf-8")
+    assert "騎手補正(参考・検証中)" in race and "馬h2" in race and "買い目・判定は変えていません" in race
+    assert "騎手補正</span>" in race  # 全馬の表の印
+
+
 def test_missing_bet_type_is_not_miss(db, tmp_path):
     out = tmp_path / "site"
     build_site.build(db, out, tmp_path)  # fixture には複勝の払戻しかない(ワイドの行なし)

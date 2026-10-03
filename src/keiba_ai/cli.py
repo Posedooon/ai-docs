@@ -469,6 +469,18 @@ def predict_race(
         prediction.popularity = {k: i + 1 for i, k in enumerate(ranked)}
         prediction.win_odds = odds_by_key
 
+    # --- 騎手補正(参考表示、phase25 A。本命・買い目・見送りには使わない) ---
+    try:
+        from keiba_ai.jockey_adj import apply_jockey_adj
+
+        prediction.jockey_adj = apply_jockey_adj(
+            finish, dict(race, track_code=race.get("track_code") or race_id[4:6]),
+            {k: e.get("jockey_id") for k, e in zip(scores, kept_entries)}, prediction.popularity, name_by_key,
+            odds_note=f"{prediction.odds_source}:{prediction.odds_as_of}" if prediction.popularity else None)
+    except Exception:  # noqa: BLE001 - 参考の表示
+        logger.warning("race_id=%s: 騎手補正の計算に失敗しました", race_id, exc_info=True)
+        prediction.jockey_adj = None
+
     # --- レース展開予想(隊列・ペース。表示用、phase7) ---
     try:
         prediction.pace_view = build_pace_view(conn, race, kept_entries, list(win_probs), before_date, race_id, history_v2)

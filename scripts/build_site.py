@@ -480,6 +480,8 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                "onload=\"try{this.style.height=(this.contentDocument.documentElement.scrollHeight+8)+'px'}catch(err){}\"></iframe></div>"
                f"<p class='note'><a href='{e(m['replay'])}'>別のページで大きく開く</a></p>")
     order = sorted((p1 or p2).items(), key=lambda kv: -(kv[1]["top3"] or 0))
+    adj = json.loads(a1[0]["jockey_adj_json"]) if a1 and "jockey_adj_json" in a1[0].keys() and a1[0]["jockey_adj_json"] else None
+    adj_keys = {x["horse"] for x in adj["applied"]} if adj else set()
     marks = ["◎", "○", "▲", "△", "△"]
     odds_rank = {n: i + 1 for i, n in enumerate(sorted(odds, key=lambda n: odds[n]))}
     trs = []
@@ -492,7 +494,8 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         pop = f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})" if v["name"] in odds else "—"
         trs.append(f"<tr><td class='mark' data-v='{i}'>{marks[i] if i < len(marks) and p1 else ''}</td>"
                    f"<td class='num' data-v='{num or 99}'>{waku(hm.get('frame'))} {e(str(num or ''))}</td>"
-                   f"<td>{e(v['name'])}<div class='note'>{e(hm.get('jockey') or '')}</div></td>"
+                   f"<td>{e(v['name'])}{' <span class=\"tag\" title=\"騎手補正の対象(参考)\">騎手補正</span>' if k in adj_keys else ''}"
+                   f"<div class='note'>{e(hm.get('jockey') or '')}</div></td>"
                    f"<td class='num' data-v='{-(v.get('win') or 0)}'>{pct(v.get('win'))}</td>"
                    f"<td class='num' data-v='{-(v.get('top2') or 0)}'>{pct(v.get('top2'))}</td>"
                    f"<td class='num' data-v='{-(v.get('top3') or 0)}'><b>{pct(v.get('top3'))}</b><div class='bar' style='width:{min(100, (v.get('top3') or 0) * 100):.0f}%'></div></td>"
@@ -515,7 +518,27 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                   f"{'(' + str(fav['num']) + '番 ' + e(fav['name']) + ' ' + (str(fav['finish']) + '着' if fav['finish'] else '着順なし') + ')' if fav else ''}。</div></div>")
     title = f"{row['track']}{row['r']}R {m['name'] or ''}"
     planb = plan_b_section(a1[0], p1, m, res) if a1 else ""
-    return page(title, "".join(head) + "".join(card) + planb + rep + table + resblk, fresh)
+    return page(title, "".join(head) + "".join(card) + jockey_adj_section(adj, p1) + planb + rep + table + resblk, fresh)
+
+
+def jockey_adj_section(adj, probs) -> str:
+    """騎手補正(参考、phase25 A)。対象の馬が無いレースでは何も出さない。"""
+    if not adj:
+        return ""
+    lines = []
+    for x in adj["applied"]:
+        what = "勝率" if x["metric"] == "win" else "3着内率"
+        cap = "(倍率の上限2倍に当たり、補正量に届かず)" if x["capped"] else ""
+        lines.append(f"<div>{e(x['name'] or x['horse'])} <span class='note'>{e(x['label'])}</span>: {what} {pct(x['before'])} → <b>{pct(x['after'])}</b>{cap}</div>")
+    for x in adj["skipped"]:
+        lines.append(f"<div class='note'>{e(x['name'] or x['horse'])}: {e(x['reason'])}ため騎手補正を使っていません</div>")
+    note = ""
+    if adj["applied"] and adj["honmei_after"] != adj["honmei_before"]:
+        name = probs.get(adj["honmei_after"], {}).get("name", adj["honmei_after"])
+        note = f"<div class='note warn'>参考: 騎手補正(検証中の近似)を入れた場合の本命は {e(name)}。買い目・判定には使っていません。</div>"
+    return ("<div class='card'><b>騎手補正(参考・検証中)</b>" + "".join(lines) + note +
+            "<div class='note'>経験則にもとづく補正(三浦皇成のダートの人気馬、北村友一の新馬、岩田望来の阪神・京都・中京の人気馬)。"
+            "過去の検証では偶然と区別できる差ではなく、安定モデルの確率に足す近似です。本命・買い目・判定は変えていません。</div></div>")
 
 
 def index_page(by_date: dict, fresh) -> str:
