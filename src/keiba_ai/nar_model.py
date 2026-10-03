@@ -1,0 +1,416 @@
+"""地方競馬モデル(reports/phase28_nar_model_design.md v2)。
+
+- 地方の平地(帯広を除く)。keiba_nar.db は読み取りのみ。中央の成績は keiba.db・keiba_hist.db を読み取りのみで、
+  レースの日付より前の分だけ使う(転入前の成績)。
+- 中央の model_v2 の条件付きロジット(fit_conditional_logit)・RaceRow は呼ぶだけで編集しない。保存・読み込みは専用
+  (config/nar_model.json)。fit_conditional_logit には必ず feature_names を渡す。
+- 特徴量は walk-forward。統計(基準タイム・騎手・調教師・枠・場の先行有利)は前日までのデータで作り、日付が変わるときに更新する。
+  馬の履歴は直近 365 日だけを見る(学習と判定で履歴の厚さをそろえる)。今回のレースのオッズは入力に使わない。
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+import sqlite3
+from collections import defaultdict, deque
+from dataclasses import asdict, dataclass, field
+from datetime import date as _date
+from pathlib import Path
+
+import numpy as np
+
+from keiba_ai.model_v2 import DNF_POSITION, RaceRow
+
+ROOT = Path(__file__).resolve().parents[2]
+NAR_DB = ROOT / "keiba_nar.db"
+JRA_DBS = (ROOT / "keiba.db", ROOT / "keiba_hist.db")
+MODEL_PATH = ROOT / "config" / "nar_model.json"
+BANEI = "65"
+WINDOW_DAYS = 365
+REGION = {"30": "北海道", "35": "岩手", "36": "岩手", "42": "南関東", "43": "南関東", "44": "南関東", "45": "南関東",
+          "46": "北陸", "47": "東海", "48": "東海", "50": "兵庫", "51": "兵庫", "54": "高知", "55": "佐賀"}
+_PRIZE = re.compile(r"本賞金[:：]\s*([\d.]+)")
+PRIZE_DIFF_CAP = 1.6
+JOCKEY_WINDOW = 300
+SHRINK_K = 30.0
+TRACK_SHRINK_K = 100.0
+MIN_TIME_N = 30
+
+FEATURES = (
+    "finish_mean5", "finish_best5", "finish_last", "dnf_rate5",
+    "time_z_mean3", "time_z_best3", "time_missing", "l3f_rank_mean3",
+    "pop_norm_mean3", "odds_log_mean3", "mkt_missing",
+    "prize_diff", "prize_missing",
+    "days_since_log", "runs_365_log", "dist_change_km",
+    "transfer_first", "jra_runs_log", "jra_finish_mean",
+    "jockey_top3", "jockey_track_top3", "trainer_top3",
+    "waku_bias", "umaban_rel",
+    "front", "style_fit", "pace_x_style",
+    "weight_dev", "is_female", "age",
+    "no_history", "outside_db",
+)
+BASELINE_FEATURES = ("pop_norm_mean3", "odds_log_mean3", "mkt_missing", "finish_last", "finish_mean5", "no_history")
+
+
+def prize_log(conditions: str | None) -> float | None:
+    """条件の文字列の「本賞金:55.0、19.3、…万円」から1着賞金(万円)の対数。読めなければ None。"""
+    m = _PRIZE.search(conditions or "")
+    if not m:
+        return None
+    try:
+        return math.log1p(float(m.group(1)))
+    except ValueError:
+        return None
+
+
+def last_corner_ratio(passing: str | None, head_count: int) -> float | None:
+    """通過順位の最後の値(4角)÷ 頭数。最初の値はコースによって何角か違うので使わない。"""
+    if not passing or head_count <= 1:
+        return None
+    vals = [x for x in str(passing).split("-") if x.strip().isdigit()]
+    return (int(vals[-1]) - 1) / (head_count - 1) if vals else None
+
+
+def _age_female(sex_age: str | None) -> tuple[float, float]:
+    s = sex_age or ""
+    m = re.search(r"(\d+)", s)
+    return (1.0 if s.startswith("牝") else 0.0), (float(m.group(1)) if m else 4.0)
+
+
+@dataclass
+class Run:
+    date: str
+    source: str  # "nar" / "jra"
+    finish_norm: float
+    dnf: int
+    l3f_norm: float | None
+    pop_norm: float | None
+    odds_log: float | None
+    corner4: float | None
+    distance: int | None
+    time_z: float | None = None
+    prize: float | None = None
+    region: str | None = None
+
+
+def _finish_norm(fin, head) -> tuple[float, int]:
+    if not fin:
+        return 1.0, 1
+    return ((fin - 1) / (head - 1) if head > 1 else 0.0), 0
+
+
+def load_jra_runs(horse_ids: set[str], dbs=JRA_DBS) -> dict[str, list[Run]]:
+    """中央の走(転入前の成績)。地方に出走した馬の分だけ。読み取りのみ。"""
+    out: dict[str, list[Run]] = defaultdict(list)
+    seen: set[tuple[str, str]] = set()
+    for db in dbs:
+        if not db.exists():
+            continue
+        conn = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
+        q = ("SELECT e.horse_id, r.race_id, r.date, r.distance_m, e.finish_position, e.final_3f, e.popularity, e.win_odds, "
+             "e.passing_order FROM entries e JOIN races r USING(race_id) WHERE e.win_odds IS NOT NULL AND r.date IS NOT NULL")
+        by_race = defaultdict(list)
+        for row in conn.execute(q):
+            by_race[row[1]].append(row)  # 頭数・上がりの順位のため、レースの全馬を読む
+        for rid, rows in by_race.items():
+            if not any(r[0] in horse_ids for r in rows):
+                continue
+            head = len(rows)
+            f3s = sorted(r[5] for r in rows if r[5] is not None)
+            for hid, _rid, d, dist, fin, f3, pop, odds, passing in rows:
+                if hid not in horse_ids or (hid, rid) in seen:
+                    continue
+                seen.add((hid, rid))
+                fn, dnf = _finish_norm(fin, head)
+                l3 = ((sum(1 for x in f3s if x < f3)) / max(len(f3s) - 1, 1)) if f3 is not None else None
+                pn = ((pop - 1) / (head - 1)) if pop and head > 1 and pop <= head else None
+                out[hid].append(Run(d, "jra", fn, dnf, l3, pn, math.log(odds) if odds else None,
+                                    last_corner_ratio(passing, head), dist))
+        conn.close()
+    for v in out.values():
+        v.sort(key=lambda r: r.date)
+    return out
+
+
+class _Rolling:
+    """直近 n 件の 0/1 の合計(縮小推定つきの率)。"""
+
+    def __init__(self, n: int):
+        self.n = n
+        self.data: dict[str, deque] = defaultdict(lambda: deque(maxlen=n))
+
+    def rate(self, key, prior: float, k: float = SHRINK_K) -> float:
+        d = self.data.get(key)
+        if not d:
+            return prior
+        return (sum(d) + k * prior) / (len(d) + k)
+
+    def add(self, key, v: int) -> None:
+        self.data[key].append(v)
+
+
+class _Dated:
+    """直近 365 日の (日付, 値) の率。"""
+
+    def __init__(self):
+        self.data: dict = defaultdict(deque)
+
+    def add(self, key, d: str, v: int) -> None:
+        self.data[key].append((d, v))
+
+    def prune(self, today: str) -> None:
+        cut = (_date.fromisoformat(today).toordinal() - WINDOW_DAYS)
+        for dq in self.data.values():
+            while dq and _date.fromisoformat(dq[0][0]).toordinal() < cut:
+                dq.popleft()
+
+    def stats(self, key) -> tuple[int, int]:
+        dq = self.data.get(key)
+        if not dq:
+            return 0, 0
+        return sum(v for _, v in dq), len(dq)
+
+
+class NarHistory:
+    def __init__(self, jra_runs: dict[str, list[Run]], db_start: str):
+        self.jra = jra_runs
+        self.db_start = db_start
+        self.runs: dict[str, list[Run]] = defaultdict(list)
+        self.first_seen: dict[str, tuple[str, float]] = {}
+        self.time_stats: dict[tuple, list[float]] = {}  # key -> [n, mean, m2]
+        self.jockey = _Rolling(JOCKEY_WINDOW)
+        self.jockey_track = _Rolling(JOCKEY_WINDOW)
+        self.trainer = _Rolling(JOCKEY_WINDOW)
+        self.waku = _Dated()
+        self.track_all = _Dated()
+        self.track_front = _Dated()
+        self.top3_total = [0, 0]
+
+    # --- 特徴量 ---
+    def _window(self, hid: str, d: str) -> list[Run]:
+        cut = _date.fromisoformat(d).toordinal() - WINDOW_DAYS
+        nar = [r for r in self.runs.get(hid, ()) if _date.fromisoformat(r.date).toordinal() >= cut]
+        jra = [r for r in self.jra.get(hid, ()) if r.date < d and _date.fromisoformat(r.date).toordinal() >= cut]
+        return sorted(nar + jra, key=lambda r: r.date)
+
+    def _track_rate(self, store: _Dated, key, base_key) -> float:
+        s, n = store.stats(key)
+        bs, bn = self.track_all.stats(base_key)
+        base = (bs + 0.3 * 50) / (bn + 50)
+        rate = (s + TRACK_SHRINK_K * base) / (n + TRACK_SHRINK_K)
+        return math.log(rate / base) if base > 0 else 0.0
+
+    def features_for_race(self, race: dict, entries: list[dict]) -> list[dict[str, float]]:
+        d = race["date"]
+        tc = race["track_code"]
+        region = REGION.get(tc)
+        head = len(entries)
+        prize = prize_log(race.get("conditions"))
+        prior = (self.top3_total[0] + 0.3 * 100) / (self.top3_total[1] + 100)
+        weights = [e.get("weight_carried") for e in entries if e.get("weight_carried") is not None]
+        mean_w = sum(weights) / len(weights) if weights else None
+        windows = [self._window(e["horse_id"], d) for e in entries]
+        fronts = []
+        for w in windows:
+            c = [r.corner4 for r in w[-3:] if r.corner4 is not None]
+            fronts.append(1 - sum(c) / len(c) if c else None)
+        front_share = sum(1 for f in fronts if f is not None and f >= 0.67) / head
+        track_front = self._track_rate(self.track_front, tc, tc)
+        out = []
+        for e, w, front in zip(entries, windows, fronts):
+            hid = e["horse_id"]
+            last5, last3 = w[-5:], w[-3:]
+            f = {}
+            f["no_history"] = 0.0 if w else 1.0
+            f["finish_mean5"] = float(np.mean([r.finish_norm for r in last5])) if last5 else 0.5
+            f["finish_best5"] = min((r.finish_norm for r in last5), default=0.5)
+            f["finish_last"] = w[-1].finish_norm if w else 0.5
+            f["dnf_rate5"] = float(np.mean([r.dnf for r in last5])) if last5 else 0.0
+            tz = [r.time_z for r in w if r.time_z is not None][-3:]
+            f["time_z_mean3"] = float(np.mean(tz)) if tz else 0.0
+            f["time_z_best3"] = max(tz) if tz else 0.0
+            f["time_missing"] = 0.0 if tz else 1.0
+            l3 = [r.l3f_norm for r in last3 if r.l3f_norm is not None]
+            f["l3f_rank_mean3"] = float(np.mean(l3)) if l3 else 0.5
+            pn = [r.pop_norm for r in last3 if r.pop_norm is not None]
+            ol = [r.odds_log for r in last3 if r.odds_log is not None]
+            f["pop_norm_mean3"] = float(np.mean(pn)) if pn else 0.5
+            f["odds_log_mean3"] = float(np.mean(ol)) if ol else math.log(20)
+            f["mkt_missing"] = 0.0 if pn else 1.0
+            pz = [r.prize for r in w if r.source == "nar" and r.prize is not None][-3:]
+            if prize is not None and pz:
+                f["prize_diff"] = max(-PRIZE_DIFF_CAP, min(PRIZE_DIFF_CAP, prize - float(np.mean(pz))))
+                f["prize_missing"] = 0.0
+            else:
+                f["prize_diff"], f["prize_missing"] = 0.0, 1.0
+            if w:
+                f["days_since_log"] = math.log1p(_date.fromisoformat(d).toordinal() - _date.fromisoformat(w[-1].date).toordinal())
+                prev = w[-1]
+                f["dist_change_km"] = ((race.get("distance_m") or 0) - (prev.distance or 0)) / 1000 if race.get("distance_m") and prev.distance else 0.0
+                f["transfer_first"] = 1.0 if prev.source == "jra" or (prev.region and region and prev.region != region) else 0.0
+            else:
+                f["days_since_log"], f["dist_change_km"], f["transfer_first"] = 0.0, 0.0, 0.0
+            f["runs_365_log"] = math.log1p(len(w))
+            jr = [r for r in w if r.source == "jra"]
+            f["jra_runs_log"] = math.log1p(len(jr))
+            f["jra_finish_mean"] = float(np.mean([r.finish_norm for r in jr[-5:]])) if jr else 0.5
+            jid = e.get("jockey_id")
+            f["jockey_top3"] = self.jockey.rate(jid, prior) if jid else prior
+            f["jockey_track_top3"] = self.jockey_track.rate((jid, tc), f["jockey_top3"]) if jid else prior
+            tn = e.get("trainer_name")
+            f["trainer_top3"] = self.trainer.rate(tn, prior) if tn else prior
+            f["waku_bias"] = self._track_rate(self.waku, (tc, e.get("post_position")), tc) if e.get("post_position") else 0.0
+            num = e.get("horse_number") or 1
+            f["umaban_rel"] = (num - 1) / (head - 1) if head > 1 else 0.0
+            fc = (front - 0.5) if front is not None else 0.0
+            f["front"] = front if front is not None else 0.5
+            f["style_fit"] = fc * track_front
+            f["pace_x_style"] = fc * front_share
+            f["weight_dev"] = (e["weight_carried"] - mean_w) if mean_w is not None and e.get("weight_carried") is not None else 0.0
+            f["is_female"], f["age"] = _age_female(e.get("sex_age"))
+            fs = self.first_seen.get(hid)
+            f["outside_db"] = 1.0 if (fs and (_date.fromisoformat(fs[0]) - _date.fromisoformat(self.db_start)).days <= 120 and fs[1] >= 3) or (not fs and f["age"] >= 4 and not jr) else 0.0
+            out.append(f)
+        return out
+
+    # --- 日付が変わるときの更新(前日までのデータだけを使うため) ---
+    def update_day(self, day: list[tuple[dict, list[dict]]]) -> None:
+        if not day:
+            return
+        today = day[0][0]["date"]
+        time_updates = []
+        for race, entries in day:
+            tc = race["track_code"]
+            head = len(entries)
+            prize = prize_log(race.get("conditions"))
+            key = (tc, race.get("distance_m"), race.get("track_condition"))
+            st = self.time_stats.get(key)
+            f3s = sorted(e["final_3f"] for e in entries if e.get("final_3f") is not None)
+            for e in entries:
+                hid, fin = e["horse_id"], e.get("finish_position")
+                fn, dnf = _finish_norm(fin, head)
+                tz = None
+                t = e.get("time")
+                if st and st[0] >= MIN_TIME_N and t:
+                    sd = math.sqrt(st[2] / (st[0] - 1)) if st[0] > 1 else 0
+                    tz = -(t - st[1]) / sd if sd > 0 else None
+                if t and fin:
+                    time_updates.append((key, t))
+                f3 = e.get("final_3f")
+                l3 = ((sum(1 for x in f3s if x < f3)) / max(len(f3s) - 1, 1)) if f3 is not None else None
+                pop = e.get("popularity")
+                pn = ((pop - 1) / (head - 1)) if pop and head > 1 and pop <= head else None
+                odds = e.get("win_odds")
+                c4 = last_corner_ratio(e.get("passing_order"), head)
+                self.runs[hid].append(Run(today, "nar", fn, dnf, l3, pn, math.log(odds) if odds else None, c4,
+                                          race.get("distance_m"), tz, prize, REGION.get(tc)))
+                if hid not in self.first_seen:
+                    self.first_seen[hid] = (today, _age_female(e.get("sex_age"))[1])
+                top3 = int(bool(fin) and fin <= 3)
+                self.top3_total[0] += top3
+                self.top3_total[1] += 1
+                if e.get("jockey_id"):
+                    self.jockey.add(e["jockey_id"], top3)
+                    self.jockey_track.add((e["jockey_id"], tc), top3)
+                if e.get("trainer_name"):
+                    self.trainer.add(e["trainer_name"], top3)
+                if e.get("post_position"):
+                    self.waku.add((tc, e["post_position"]), today, top3)
+                self.track_all.add(tc, today, top3)
+                if c4 is not None and c4 <= 0.33:
+                    self.track_front.add(tc, today, top3)
+        for key, t in time_updates:
+            st = self.time_stats.setdefault(key, [0, 0.0, 0.0])
+            st[0] += 1
+            delta = t - st[1]
+            st[1] += delta / st[0]
+            st[2] += delta * (t - st[1])
+        for store in (self.waku, self.track_all, self.track_front):
+            store.prune(today)
+        cut = _date.fromisoformat(today).toordinal() - WINDOW_DAYS - 1
+        for hid, runs in self.runs.items():
+            while runs and _date.fromisoformat(runs[0].date).toordinal() < cut:
+                runs.pop(0)
+
+
+ENTRY_COLS = ("horse_id", "horse_number", "post_position", "jockey_id", "trainer_name", "weight_carried", "finish_position",
+              "passing_order", "final_3f", "win_odds", "popularity", "sex_age", "time")
+
+
+def build_dataset(end: str, nar_db: Path = NAR_DB, jra_dbs=JRA_DBS, rows_from: str | None = None) -> list[RaceRow]:
+    """walk-forward のデータセット(end までのレースだけを読む。合否の判定の期間を読まないよう呼び出し側で end を決める)。"""
+    conn = sqlite3.connect(f"file:{nar_db.as_posix()}?mode=ro", uri=True)
+    races = conn.execute("SELECT race_id, date, track_code, distance_m, track_condition, conditions, race_name FROM races "
+                         "WHERE date IS NOT NULL AND date <= ? AND substr(race_id,5,2) <> ? ORDER BY date, race_id",
+                         (end, BANEI)).fetchall()
+    if not races:
+        return []
+    horse_ids = {r[0] for r in conn.execute("SELECT DISTINCT horse_id FROM entries WHERE horse_id IS NOT NULL")}
+    hist = NarHistory(load_jra_runs(horse_ids, jra_dbs), races[0][1])
+    cols = ",".join(ENTRY_COLS)
+    rows: list[RaceRow] = []
+    day: list[tuple[dict, list[dict]]] = []
+    cur = None
+    for rid, d, tc, dist, cond, conds, rname in races:
+        if d != cur:
+            hist.update_day(day)
+            day, cur = [], d
+        ents = [dict(zip(ENTRY_COLS, r)) for r in conn.execute(f"SELECT {cols} FROM entries WHERE race_id=?", (rid,))]
+        runners = [e for e in ents if e["win_odds"] and e["horse_id"]]  # 単勝オッズが無い = 発走前の取消
+        if len(runners) < 2:
+            continue
+        race = {"race_id": rid, "date": d, "track_code": tc or rid[4:6], "distance_m": dist, "track_condition": cond,
+                "conditions": conds, "race_name": rname}
+        day.append((race, runners))
+        if rows_from and d < rows_from:
+            continue
+        finish = [e["finish_position"] or DNF_POSITION for e in runners]
+        keys = [e["horse_id"] for e in runners]
+        if len(runners) < 3 or finish.count(1) != 1 or len(set(keys)) != len(keys) or not all(e["horse_number"] for e in runners):
+            continue
+        feats = hist.features_for_race(race, runners)
+        rows.append(RaceRow(
+            race_id=rid, date=d, keys=keys, X=np.array([[f[n] for n in FEATURES] for f in feats], dtype=float),
+            finish=dict(zip(keys, finish)), horse_numbers={e["horse_id"]: e["horse_number"] for e in runners},
+            win_odds={e["horse_id"]: e["win_odds"] for e in runners}, conditions=conds, race_name=rname,
+            no_history_share=float(np.mean([f["no_history"] for f in feats])), a1_scores=[],
+            course=f"{race['track_code']}|{dist}"))
+    return rows
+
+
+def subset(rows: list[RaceRow], names) -> list[RaceRow]:
+    idx = [FEATURES.index(n) for n in names]
+    out = []
+    for r in rows:
+        c = RaceRow(**{**r.__dict__})
+        c.X = r.X[:, idx]
+        out.append(c)
+    return out
+
+
+@dataclass
+class NarArtifact:
+    model: dict
+    calibration: dict
+    periods: dict
+    fitted_at: str
+    data: dict = field(default_factory=dict)
+    metrics: dict = field(default_factory=dict)
+    notes: list = field(default_factory=list)
+    kind: str = "nar_v1"
+
+
+def save_artifact(a: NarArtifact, path: Path = MODEL_PATH) -> None:
+    if path.resolve() == (ROOT / "config" / "model_v2.json").resolve():
+        raise ValueError("中央の凍結モデルの場所には保存しない")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(asdict(a), ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def load_artifact(path: Path = MODEL_PATH) -> NarArtifact | None:
+    try:
+        return NarArtifact(**json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError):
+        return None
