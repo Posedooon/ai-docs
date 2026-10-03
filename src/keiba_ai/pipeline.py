@@ -56,6 +56,7 @@ class RacePrediction:
     popularity: dict = field(default_factory=dict)
     win_odds: dict = field(default_factory=dict)
     odds_as_of: str | None = None
+    odds_source: str | None = None  # 人気に使ったオッズの取得元(jra / netkeiba / manual。phase17)
     # オッズ表示の取消・除外で確率計算から外した馬名(phase16。記録用)
     scratched_excluded: list = field(default_factory=list)
     # recommend.BetPlan(A: 的中率最優先) / recommend.SkipDecision

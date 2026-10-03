@@ -33,6 +33,8 @@ ODDS_DISPLAY_CAP = 999.9
 
 SOURCE_NETKEIBA = "netkeiba"
 SOURCE_MANUAL = "manual"
+SOURCE_JRA = "jra"  # JRA 公式(phase17)
+CLOCK_SKEW_TOLERANCE = timedelta(minutes=10)  # 値の時点が取得時刻より未来でも、この範囲なら同じ日とみなす(端末の時計のずれ)
 
 BET_TYPE_WIN = "win"
 BET_TYPE_PLACE = "place"
@@ -63,6 +65,7 @@ STATUS_LABELS: dict[OddsStatus, str] = {
 SOURCE_LABELS: dict[str, str] = {
     SOURCE_NETKEIBA: "netkeiba(非公式・補助情報源)",
     SOURCE_MANUAL: "手動入力(--odds)",
+    SOURCE_JRA: "JRA 公式",
 }
 
 _MISSING_TEXTS = frozenset({"", "---.-", "--", "**", "-", "----"})
@@ -106,7 +109,9 @@ class OddsSnapshot:
     raw_status: str | None
     quotes: tuple[OddsQuote, ...] = ()
     reason: str | None = None
-    odds_as_of: str | None = None  # 値の時点(JST ISO)。netkeiba の「オッズ最終更新」。読めなければ None
+    odds_as_of: str | None = None  # 値の時点(JST ISO)。netkeiba の「オッズ最終更新」/ JRA の「HH時MM分現在」。読めなければ None
+    attempts: tuple[str, ...] = ()  # 取得元を順に試した結果(例: "jra:no_link"、"netkeiba:interim"。phase17)
+    post_time: str | None = None  # 発走時刻(JST ISO。JRA のページから。分からなければ None)
 
     def quotes_by_name(self, bet_type: str) -> dict[str, OddsQuote]:
         return {
@@ -244,17 +249,22 @@ def parse_official_time(html: str, fetched_at: str) -> str | None:
     m = _OFFICIAL_TIME.search(html)
     if m is None:
         return None
+    return hhmm_to_iso(int(m.group(1)), int(m.group(2)), fetched_at)
+
+
+def hhmm_to_iso(hh: int, mm: int, fetched_at: str) -> str | None:
+    """取得日の HH:MM → JST の ISO。取得時刻より未来なら前日。ただし未来へのずれが10分以内なら同じ日(端末の時計のずれ)。"""
     try:
         fetched = datetime.fromisoformat(fetched_at)
     except ValueError:
         return None
-    hh, mm = int(m.group(1)), int(m.group(2))
     if not (0 <= hh < 24 and 0 <= mm < 60):
         return None
     if fetched.tzinfo is None:
         fetched = fetched.replace(tzinfo=JST)
-    as_of = fetched.astimezone(JST).replace(hour=hh, minute=mm, second=0, microsecond=0)
-    if as_of > fetched.astimezone(JST):
+    fetched = fetched.astimezone(JST)
+    as_of = fetched.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if as_of > fetched + CLOCK_SKEW_TOLERANCE:
         as_of -= timedelta(days=1)
     return as_of.isoformat(timespec="seconds")
 

@@ -257,3 +257,22 @@ def test_fetcher_applies_rate_limiter_per_request():
         m.get("https://db.netkeiba.com/race/1/", text="ok")
         fetcher.get("https://db.netkeiba.com/race/1/")
         assert calls == ["netkeiba.com"]
+
+
+def test_post_goes_through_robots_ua_and_403_detection():
+    # phase17: JRA 公式のオッズは POST。GET と同じ経路(robots・UA・403 の検知・回数の上限)を通る
+    fetcher = _make_fetcher()
+    with requests_mock.Mocker() as m:
+        m.post("https://www.jra.go.jp/JRADB/accessO.html", text="ok")
+        fetcher.post("https://www.jra.go.jp/JRADB/accessO.html", {"cname": "pw15oli00/6D"})
+        assert m.last_request.text == "cname=pw15oli00%2F6D" and "contact:" in m.last_request.headers["User-Agent"]
+        m.post("https://www.jra.go.jp/JRADB/accessO.html", status_code=403)
+        with pytest.raises(BotBlockedError):
+            fetcher.post("https://www.jra.go.jp/JRADB/accessO.html", {"cname": "x"})
+
+    class DenyAllRobotsChecker:
+        def is_allowed(self, url: str) -> bool:
+            return False
+
+    with pytest.raises(RobotsDisallowedError):
+        _make_fetcher(robots_checker=DenyAllRobotsChecker()).post("https://www.jra.go.jp/JRADB/accessO.html", {"cname": "x"})

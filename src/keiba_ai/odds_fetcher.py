@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 
 from keiba_ai.odds import (
     OddsSnapshot,
+    OddsStatus,
     build_snapshot,
     detect_bot_block,
     now_jst_iso,
@@ -173,3 +174,85 @@ def fetch_odds_snapshot(
 
     logger.warning("race_id=%s: オッズ取得を%d回試行しましたが失敗しました(確認できない)。", race_id, attempts)
     return unavailable_snapshot(race_id, "render_failed", source_url=url)
+
+
+# --- phase17: JRA 公式 → netkeiba の順に試す ------------------------------------------------------
+
+
+def _jra_matches_entries(snapshot: OddsSnapshot, entries: Sequence[dict]) -> bool:
+    """JRA の単勝の表が、出馬表の全頭と馬番・馬名の両方で一致するか(設計 6.2 中7)。"""
+    from keiba_ai.odds import BET_TYPE_WIN, normalize_horse_name
+
+    table = {(q.horse_number, normalize_horse_name(q.horse_name)) for q in snapshot.quotes if q.bet_type == BET_TYPE_WIN}
+    names_only = {n for _, n in table}
+    for e in entries:
+        name = normalize_horse_name(e.get("horse_name"))
+        num = e.get("horse_number")
+        if (num is not None and (num, name) not in table) or (num is None and name not in names_only):
+            return False
+    return True
+
+
+def fetch_best_odds(race_id: str, race_date: str | None, entries: Sequence[dict], user_agent: str,
+                    rate_limiter=None, now=None, jra_fetch=None, netkeiba_fetch=None, breaker=None) -> OddsSnapshot:
+    """発売中のオッズを、JRA 公式 → netkeiba の順に取る(reports/phase17_jra_odds_design.md)。例外は投げない。
+
+    JRA を試すのは、JRA の競馬場で、開催日が今日か翌日(前日発売)のときだけ。JRA が使えなければ netkeiba。
+    試した結果は snapshot.attempts に残す(両方だめなら netkeiba の結果に、両方の理由を付けて返す)。
+    """
+    from dataclasses import replace
+    from datetime import date as _date
+    from datetime import datetime, timedelta
+
+    from keiba_ai import jra_odds
+    from keiba_ai.odds import JST
+
+    breaker = breaker or jra_odds.DEFAULT_BREAKER
+    current = now or datetime.now(JST)
+    attempts: list[str] = []
+    skip = None
+    if race_id[4:6] not in jra_odds.JRA_TRACK_CODES:
+        skip = "not_jra_track"
+    elif not race_date:
+        skip = "date_unknown"
+    else:
+        try:
+            d = _date.fromisoformat(race_date)
+        except ValueError:
+            d = None
+        today = current.date()
+        if d is None or d not in (today, today + timedelta(days=1)):
+            skip = "not_today_or_tomorrow"
+        elif breaker.tripped:
+            skip = f"breaker:{breaker.reason}"
+    if skip is None:
+        if jra_fetch is None:
+            def jra_fetch():
+                import requests
+
+                from keiba_ai.fetcher import PoliteFetcher, RateLimiter, RobotsChecker
+
+                session = requests.Session()
+                pf = PoliteFetcher(user_agent=user_agent, rate_limiter=rate_limiter or RateLimiter(min_interval=3.0),
+                                   robots_checker=RobotsChecker(session=session), session=session, timeout=15.0)
+                return jra_odds.fetch_jra_snapshot(race_id, race_date, pf, breaker=breaker, now=current)
+        try:
+            jra = jra_fetch()
+        except Exception as exc:  # noqa: BLE001 - JRA の失敗で予想を止めない
+            jra = jra_odds._unavailable(race_id, f"jra_error:{type(exc).__name__}")
+        if jra.status == OddsStatus.INTERIM and not _jra_matches_entries(jra, entries):
+            jra = replace(jra, status=OddsStatus.UNAVAILABLE, reason="jra_mismatch")
+        attempts.append(f"jra:{jra.status.value if jra.status == OddsStatus.INTERIM else jra.reason}")
+        if jra.status == OddsStatus.INTERIM:
+            return replace(jra, attempts=tuple(attempts))
+    else:
+        attempts.append(f"jra:skipped:{skip}")
+    if netkeiba_fetch is None:
+        def netkeiba_fetch(rid):
+            return fetch_odds_snapshot(rid, user_agent=user_agent, rate_limiter=rate_limiter)
+    try:
+        nk = netkeiba_fetch(race_id)
+    except Exception as exc:  # noqa: BLE001
+        nk = unavailable_snapshot(race_id, f"unexpected_error:{type(exc).__name__}")
+    attempts.append(f"netkeiba:{nk.status.value}" + (f"({nk.reason})" if nk.reason else ""))
+    return replace(nk, attempts=tuple(attempts))

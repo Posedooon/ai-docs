@@ -162,6 +162,13 @@ class PoliteFetcher:
         self._request_count = 0
 
     def get(self, url: str) -> requests.Response:
+        return self._request("GET", url)
+
+    def post(self, url: str, data: dict) -> requests.Response:
+        """フォームの POST(JRA 公式のオッズのページ用、phase17)。robots・間隔・上限・403 の検知は GET と同じ経路。"""
+        return self._request("POST", url, data=data)
+
+    def _request(self, method: str, url: str, data: dict | None = None) -> requests.Response:
         if not self._robots_checker.is_allowed(url):
             raise RobotsDisallowedError(f"robots.txt disallows fetching: {url}")
 
@@ -177,7 +184,10 @@ class PoliteFetcher:
         headers = {"User-Agent": self._user_agent}
         for attempt in range(self._max_retries + 1):
             self._request_count += 1
-            response = self._session.get(url, headers=headers, timeout=self._timeout)
+            if method == "POST":
+                response = self._session.post(url, data=data, headers=headers, timeout=self._timeout)
+            else:
+                response = self._session.get(url, headers=headers, timeout=self._timeout)
 
             if response.status_code == 403:
                 raise BotBlockedError(f"possible bot-block page detected: {url}")

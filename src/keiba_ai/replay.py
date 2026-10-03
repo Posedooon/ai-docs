@@ -165,7 +165,9 @@ def build_prediction_replay_data(result: dict, prediction) -> dict:
                 if acc else "未測定")
     as_of = getattr(prediction, "odds_as_of", None)
     notes = [
-        *([f"人気は中間オッズ(netkeiba の最終更新 {as_of[11:16]} 時点、最大約1時間遅れ・締切の前後は判別できない)の単勝オッズの順です。"]
+        *([(f"人気は中間オッズ(JRA 公式 {as_of[11:16]} 現在、締切の前後は判別できない)の単勝オッズの順です。"
+            if getattr(prediction, "odds_source", None) == "jra" else
+            f"人気は中間オッズ(netkeiba の最終更新 {as_of[11:16]} 時点、最大約1時間遅れ・締切の前後は判別できない)の単勝オッズの順です。")]
           if as_of and prediction.popularity else []),
         "<strong>これは予想です</strong>: 各馬の過去の位置取り(3角・4角の通過順位)の平均に、騎手の前付け傾向と枠の傾向を加えて並べています。",
         f"<strong>予想の精度(実測)</strong>: {acc_text}。順位相関は1が完全一致、0が無関係です。",

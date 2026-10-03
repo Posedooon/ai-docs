@@ -165,7 +165,8 @@ def predict_race(
     from keiba_ai.betting import scores_to_win_probabilities
     from keiba_ai.calibration import load_calibration, model_key_for
     from keiba_ai.model import DISTANCE_CATEGORY_FEATURE_WEIGHTS, HorseRaceAdvisor
-    from keiba_ai.odds import BET_TYPE_WIN, REAL_ODDS_STATUSES, OddsStatus, manual_snapshot, unavailable_snapshot
+    from keiba_ai.odds import BET_TYPE_WIN, REAL_ODDS_STATUSES, SOURCE_JRA, OddsStatus, manual_snapshot
+    from keiba_ai.odds import unavailable_snapshot
     from keiba_ai.probabilities import compute_finish_probabilities, validate_finish_probabilities
     from keiba_ai.recommend import build_plan_a, decide_skip, load_rules
 
@@ -250,10 +251,11 @@ def predict_race(
         if odds_fetcher is not None:
             fetch_fn = odds_fetcher
         else:
-            from keiba_ai.odds_fetcher import fetch_odds_snapshot
+            from keiba_ai.odds_fetcher import fetch_best_odds
 
-            def fetch_fn(rid: str):
-                return fetch_odds_snapshot(rid, user_agent=DEFAULT_USER_AGENT, rate_limiter=rate_limiter)
+            def fetch_fn(rid: str):  # JRA 公式 → netkeiba(phase17)。開催日・出馬表は closure で渡す
+                return fetch_best_odds(rid, race.get("date"), entries, user_agent=DEFAULT_USER_AGENT,
+                                       rate_limiter=rate_limiter)
 
         try:
             snapshots.append(fetch_fn(race_id))
@@ -276,6 +278,13 @@ def predict_race(
             notices.append("事後検証モード: 確定オッズを使用しています(発走前の予想としては無効)。")
         elif snapshot.status == OddsStatus.INTERIM:
             notices.append(interim_odds_notice(snapshot))
+        if len(getattr(snapshot, "attempts", ())) > 1:
+            notices.append("オッズの取得元を順に試した結果: " + " → ".join(snapshot.attempts))
+        if snapshot.source == SOURCE_JRA and snapshot.status != OddsStatus.UNAVAILABLE:
+            jra_scr = [q.horse_name for q in snapshot.quotes if q.is_scratched and q.bet_type == BET_TYPE_WIN]
+            if jra_scr:  # JRA の取消の表示は未確認のため、確率からは外さない(設計 6.2 仕様)
+                notices.append("JRA のオッズ表に取消・除外の表示: " + "、".join(jra_scr)
+                               + "(表示の形を確認できていないため、確率の計算からは外していません)")
     if manual_win_odds:
         entry_names = {e.get("horse_name") for e in entries}
         for horse_name in manual_win_odds:
@@ -287,7 +296,7 @@ def predict_race(
 
     scratched_names: set[str] = set()
     for snapshot in snapshots:
-        if snapshot.status != OddsStatus.UNAVAILABLE:
+        if snapshot.status != OddsStatus.UNAVAILABLE and snapshot.source != SOURCE_JRA:
             scratched_names |= {normalize_horse_name(q.horse_name) for q in snapshot.quotes if q.is_scratched}
 
     # --- 出馬表との照合率(設計3.4) ---
@@ -430,6 +439,7 @@ def predict_race(
                  and (s.status != OddsStatus.INTERIM or s.odds_as_of)), None)
     if real is not None:
         prediction.odds_as_of = real.odds_as_of
+        prediction.odds_source = real.source
         quotes = real.quotes_by_name(BET_TYPE_WIN)
         odds_by_key = {}
         for key in win_probs:
@@ -659,17 +669,29 @@ INTERIM_LAG_WARN_MINUTES = 30
 def interim_odds_notice(snapshot) -> str:
     """中間オッズの注意書き(phase16): 値の時点は「オッズ最終更新」で、取得時刻ではない。締切の前後は判別できない。"""
     as_of = snapshot.odds_as_of
+    is_jra = snapshot.source == "jra"
     if not as_of:
         return ("中間オッズ: netkeiba の「オッズ最終更新」の時刻を確認できないため、人気・オッズは表示しません"
                 f"(取得 {snapshot.fetched_at[11:16]})。")
-    text = (f"中間オッズ: netkeiba の最終更新 {as_of[11:16]} 時点(取得 {snapshot.fetched_at[11:16]})。"
-            "無料表示のため最大約1時間遅れ、締切の前後は判別できません。人気はこの時点の単勝オッズの順です。")
+    if is_jra:  # phase17: JRA 公式は「HH時MM分現在」(取得時は約2分遅れだった)
+        text = (f"中間オッズ: JRA 公式 {as_of[11:16]} 現在(取得 {snapshot.fetched_at[11:16]})。"
+                "締切の前後は判別できません。人気はこの時点の単勝オッズの順です。")
+    else:
+        text = (f"中間オッズ: netkeiba の最終更新 {as_of[11:16]} 時点(取得 {snapshot.fetched_at[11:16]})。"
+                "無料表示のため最大約1時間遅れ、締切の前後は判別できません。人気はこの時点の単勝オッズの順です。")
     try:
         lag = (datetime.fromisoformat(snapshot.fetched_at) - datetime.fromisoformat(as_of)).total_seconds() / 60
     except ValueError:
         lag = None
     if lag is not None and lag > INTERIM_LAG_WARN_MINUTES:
         text += f" 注意: 取得時刻より {lag:.0f} 分前の値です。"
+    post = getattr(snapshot, "post_time", None)
+    if post:
+        try:
+            if datetime.fromisoformat(as_of) >= datetime.fromisoformat(post) - timedelta(minutes=2):
+                text += " 注意: 発走時刻の直前・以降の値で、締切後の可能性があります。"
+        except ValueError:
+            pass
     return text
 
 
@@ -888,7 +910,9 @@ def format_prediction(result: dict, prediction, weights: str, pace: str | None =
     lines.append("")
     lines.append("10. 推定確率(全馬。モデル推定値)")
     as_of = getattr(prediction, "odds_as_of", None)
-    pop_head = f" / オッズ順(中間オッズ {as_of[11:16]} 時点)" if as_of else " / 単勝人気(オッズ)"
+    src = getattr(prediction, "odds_source", None)
+    src_text = "JRA 公式" if src == "jra" else "netkeiba"
+    pop_head = f" / オッズ順(中間オッズ {src_text} {as_of[11:16]} 時点)" if as_of else " / 単勝人気(オッズ)"
     lines.append("   印 馬名  勝率 / 連対率 / 3着内率" + (pop_head if has_pop else ""))
     for k in sorted(finish.win, key=lambda k: finish.win[k], reverse=True):
         top3 = f"{finish.top3[k]:.1%}" if finish.top3 is not None else UNKNOWN

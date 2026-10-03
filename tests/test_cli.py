@@ -630,7 +630,7 @@ def test_interim_odds_popularity_notice_and_unchanged_probabilities():
     assert p.finish.win == base.finish.win and p.skip_decision.verdict == base.skip_decision.verdict  # 取消なしなら確率は不変
     assert [b.horses for b in p.plan_a.bets] == [b.horses for b in base.plan_a.bets]
     text = "\n".join(cli.format_prediction(result, p, "general"))
-    assert "中間オッズ 10:40 時点" in text
+    assert "中間オッズ netkeiba 10:40 時点" in text
 
 
 def test_interim_without_time_gives_no_popularity():

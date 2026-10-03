@@ -76,7 +76,8 @@ def record_prediction(conn: sqlite3.Connection, race: dict, prediction, model_ki
     cur = conn.execute(
         "INSERT INTO predictions (race_id, race_date, predicted_at, model_kind, is_primary, model_hash, rules_hash, "
         "code_commit, odds_status, odds_fetched_at, probability_source, probs_json, plan_json, verdict, grade, "
-        "confidence, pre_race_flag, odds_as_of, scratched_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "confidence, pre_race_flag, odds_as_of, scratched_json, odds_source, odds_json) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             prediction.race_id, race.get("date"), predicted_at, model_kind, int(is_primary),
             file_hash(ROOT / "config" / "model_v2.json"), file_hash(ROOT / "config" / "betting_rules.json"),
@@ -86,6 +87,9 @@ def record_prediction(conn: sqlite3.Connection, race: dict, prediction, model_ki
             decision.confidence_score if decision else None, pre_race_flag(race.get("date"), predicted_at),
             getattr(snap, "odds_as_of", None) if snap else None,
             json.dumps(getattr(prediction, "scratched_excluded", []) or [], ensure_ascii=False),
+            snap.source if snap else None,
+            json.dumps({prediction.horse_names.get(k, k): v for k, v in (getattr(prediction, "win_odds", {}) or {}).items()},
+                       ensure_ascii=False) if getattr(prediction, "win_odds", None) else None,
         ),
     )
     conn.commit()
