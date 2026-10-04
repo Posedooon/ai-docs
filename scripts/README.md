@@ -30,6 +30,7 @@
 | jockey_popularity_table.py | 騎手の人気別の成績表(記述) |
 | hist_recheck.py | 過去データでの騎手の規則の確かめ直し(phase25)。中央の DB の結合(union_connection)も提供 |
 | nar_conditions.py | 地方の条件・騎手の検証(phase26) |
+| ana_stage.py | 穴狙いモデルの段階0・1(phase22。A1+単勝オッズ) |
 
 ## 学習
 | スクリプト | 用途 |

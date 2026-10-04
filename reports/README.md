@@ -28,7 +28,7 @@
 | 19 | phase19_business_design.md / phase19_data_sources.md | 予想情報の販売 | **中止**(個人の私的利用に限る) |
 | 20 | phase20_site_design.md | 個人用の予想サイト | 採用(v3 まで改修) |
 | 21 | phase21_plan_b_design.md | 連系の買い目B(参考) | 採用(参考表示)。回収率は 58〜70% |
-| 22 | phase22_ana_model_design.md | 穴狙いモデル(オッズ使用) | **中止**(ユーザーの判断) |
+| 22 | phase22_ana_model_design.md | 穴狙いモデル(オッズ使用) | 再開して段階1で**不合格**(A1 はオッズに対して逆向き。単勝で EV≥1.2 が0頭) |
 | 23 | phase23_undervalued_design.md | 過小評価の条件(オッズ不使用) | 該当なし(芝⇔ダ替わりは過大評価) |
 | 24 | phase24_jockey_lore_design.md | 騎手の経験則 49 項目 | BH 後に有意なし。名目上4項目 |
 | 25 | phase25_jockey_adj_and_history_design.md | 騎手補正(参考)と過去データ | 採用(参考表示)。過去では確認できない |
