@@ -127,6 +127,25 @@ def test_h7_needs_four_timed_horses_and_ties():
     assert _flag(rows, "t", "H7", "C") is False and _flag(rows, "t", "H7", "F") is False
 
 
+def test_h4_sire_score_uses_only_past_offspring():
+    # 父 P の産駒 K が過去に不良で好走、今回 S(父 P、重の経験なし)と E(重の経験あり)が重に出走
+    past_k = _race("pk", "2021-01-01", [_runner("K", 1, 1)] + [_runner(f"k{i}", i + 2, i + 2) for i in range(5)], cond="不良")
+    past_e = _race("pe", "2021-02-01", [_runner("E", 1, 6)] + [_runner(f"e{i}", i + 2, i + 1) for i in range(5)], cond="重")
+    today = _race("t", "2021-05-01", [_runner("S", 1, 9), _runner("E", 2, 1), _runner("N", 3, 2)]
+                  + [_runner(f"t{i}", i + 4, i + 3) for i in range(3)], cond="重")
+    races = [past_k, past_e, today]
+    for r in races:
+        ha.finish_race(r)
+    rows = ha.build_rows(races, 0.0, test=("2021-01-01", "2025-12-31"), sires={"K": "P", "S": "P", "E": "P"})
+    score = {rw.horse_id: rw.flags["H4_score"] for rw in rows if rw.race_id == "t"}
+    # 父 P の重・不良の産駒の走: K の 1走(e=0.7)と E の 1走(e=-0.3)→ (0.7-0.3)/(2+30)
+    assert score["S"] == pytest.approx(0.4 / 32)
+    assert score["E"] == "exp" and score["N"] == "nosire"
+    ha.apply_h4_threshold(rows)
+    flags = {rw.horse_id: rw.flags["H4"] for rw in rows if rw.race_id == "t"}
+    assert flags["E"] is False and flags["N"] is None
+
+
 def test_load_races_keeps_race_with_scratched_horse(tmp_path):
     conn = sqlite3.connect(":memory:")
     conn.execute("CREATE TABLE races (race_id, date, track_code, surface, distance_m, track_condition, conditions, race_name)")

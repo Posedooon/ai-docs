@@ -11,6 +11,8 @@
 使い方:
   python scripts/horse_aptitude.py --counts   件数・補正の確認だけ(超過・回収率は計算しない。何度でも可)
   python scripts/horse_aptitude.py --run      検定(1回だけ。reports/phase31_logs/run.json があれば止まる)
+  python scripts/horse_aptitude.py --h4       H4 血統(keiba_extra.db の pedigree。父が分かる馬が 90% 未満なら実行しない。1回だけ)
+  H4 の父のスコアは、産駒の過去の重・不良(同じ芝ダ)の全走(3年の制限なし、今回より前の日)の超過を k=30 で縮めたもの。
 """
 from __future__ import annotations
 
@@ -291,8 +293,11 @@ def best_time(past: list[PastRun], r: RaceRec) -> float | None:
     return min(ts) if ts else None
 
 
-def build_rows(races: list[RaceRec], fb_q25: float, test: tuple[str, str] = TEST) -> list[Row]:
+def build_rows(races: list[RaceRec], fb_q25: float, test: tuple[str, str] = TEST,
+               sires: dict[str, str] | None = None) -> list[Row]:
+    """sires(馬 → 父の id)を渡すと H4 のための父のスコアも付ける(flags["H4_score"]、しきい値は後で決める)。"""
     hist: dict[str, list[PastRun]] = defaultdict(list)
+    sire_heavy: dict[tuple[str, str], list[float]] = defaultdict(list)  # (父, 芝ダ) -> 産駒の重・不良の超過
     rows: list[Row] = []
     i = 0
     while i < len(races):
@@ -315,6 +320,8 @@ def build_rows(races: list[RaceRec], fb_q25: float, test: tuple[str, str] = TEST
                               (r.win_pay.get(x.number, 0) / 100.0) if r.has_win_pay else math.nan,
                               (r.place_pay.get(x.number, 0) / 100.0) if r.has_place_pay else math.nan)
                     row.flags = judge(r, x, pasts[x.horse_id], fb_q25, h7)
+                    if sires is not None:
+                        row.flags["H4_score"] = h4_score(r, x, pasts[x.horse_id], sires, sire_heavy)
                     rows.append(row)
         # その日の結果は、その日のレースをすべて判定し終えてから履歴に入れる
         for r in races[i:j]:
@@ -322,8 +329,44 @@ def build_rows(races: list[RaceRec], fb_q25: float, test: tuple[str, str] = TEST
                 hist[x.horse_id].append(PastRun(r.date, r.track, r.surface, r.distance, r.condition,
                                                 float(x.top3) - x.exp3, x.top3, x.top5, x.finish, x.time,
                                                 x.tdiff, x.f3_rank, x.corner, r.front_bias))
+                if sires is not None and r.condition in HEAVY and sires.get(x.horse_id):
+                    sire_heavy[(sires[x.horse_id], r.surface)].append(float(x.top3) - x.exp3)
         i = j
     return rows
+
+
+H4_K = 30
+H4_TOP = 0.2
+
+
+def h4_score(r: RaceRec, x: Runner, past: list[PastRun], sires: dict[str, str],
+             sire_heavy: dict[tuple[str, str], list[float]]) -> float | str | None:
+    """今回が重・不良で、本人に同じ芝ダの重・不良の経験(3年以内)が無い馬だけ、父の産駒の超過(k=30 で縮める)。
+    今回が重・不良でない → None。経験あり → "exp"(対照)。父が分からない → "nosire"(対照に入れない)。"""
+    if r.condition not in HEAVY:
+        return None
+    if any(p.surface == r.surface and p.condition in HEAVY for p in past):
+        return "exp"
+    sire = sires.get(x.horse_id)
+    if not sire:
+        return "nosire"
+    return shrunk(sire_heavy.get((sire, r.surface), []), H4_K)
+
+
+def apply_h4_threshold(rows: list[Row]) -> float:
+    """経験の無い馬の父のスコアの上位 20% を当てはまりに(しきい値は結果を見ない分布だけで決める)。"""
+    scores = [rw.flags["H4_score"] for rw in rows if isinstance(rw.flags.get("H4_score"), float)]
+    thr = float(np.quantile(scores, 1 - H4_TOP))
+    for rw in rows:
+        s = rw.flags.get("H4_score")
+        rw.flags["H4"] = None if s is None or s == "nosire" else (isinstance(s, float) and s >= thr)
+    return thr
+
+
+def load_sires(path: Path = ROOT / "keiba_extra.db") -> dict[str, str]:
+    import sqlite3
+    conn = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+    return {h: s for h, s in conn.execute("SELECT horse_id, sire_id FROM pedigree WHERE status='ok' AND sire_id IS NOT NULL")}
 
 
 # ---- 集計 ---------------------------------------------------------------------
@@ -424,6 +467,9 @@ def counts(rows: list[Row]) -> dict:
 def main(argv: list[str]) -> None:
     from hist_recheck import union_connection
 
+    if "--h4" in argv:
+        run_h4()
+        return
     run = "--run" in argv
     if not run and "--counts" not in argv:
         print(__doc__)
@@ -484,6 +530,43 @@ def main(argv: list[str]) -> None:
                   f"差{e['diff']:+.4f} 95%[{e['ci95'][0]:+.4f},{e['ci95'][1]:+.4f}] p={e['p_two_sided']:.4f} "
                   f"単勝回収差{r['win_roi']['diff']:+.3f} 複勝回収差{r['place_roi']['diff']:+.3f} "
                   f"最小の差{r['mde_top3']:.3f} → {result['verdict'].get(h, '基準')}")
+
+
+def run_h4() -> None:
+    """H4(血統で見た重馬場の得意)。血統の取得の完了後に1回だけ。Holm は H4 単独(= 両側 5%)。"""
+    from hist_recheck import union_connection
+
+    out_path = OUT_DIR / "run_h4.json"
+    if out_path.exists():
+        print(f"{out_path} が既にあります。検定は1回だけのため実行しません。")
+        return
+    sires = load_sires()
+    races = load_races(union_connection())
+    params = market(races)
+    rows = build_rows(races, front_bias_q25(races), sires=sires)
+    thr = apply_h4_threshold(rows)
+    heavy_rows = [rw for rw in rows if rw.flags.get("H4_score") is not None]
+    coverage = sum(1 for rw in heavy_rows if rw.flags["H4_score"] != "nosire") / max(len(heavy_rows), 1)
+    if coverage < 0.9:
+        print(f"重・不良のレースの出走馬で父が分かる割合が {coverage:.1%}(90% 未満)。血統の取得の完了後に実行してください。")
+        return
+    deciles = np.quantile([rw.exp3 for rw in rows], np.linspace(0.1, 0.9, 9))
+    res = matched_diff(rows, "H4", deciles, np.random.default_rng(0), N_BOOT)
+    result = {"test_period": TEST, "market": params, "threshold": thr, "sire_coverage_heavy": coverage,
+              "n_no_experience": sum(1 for rw in heavy_rows if isinstance(rw.flags["H4_score"], float)),
+              "result": res}
+    if res.get("n"):
+        capd = matched_diff(rows, "H4", deciles, np.random.default_rng(0), N_BOOT_HORSE, cap=3)
+        horse = matched_diff(rows, "H4", deciles, np.random.default_rng(0), N_BOOT_HORSE, cluster="horse")
+        d = res["excess_top3"]["diff"]
+        result["sensitivity"] = {"cap3_diff": capd["excess_top3"]["diff"], "horse_block_ci95": horse["excess_top3"]["ci95"]}
+        sig = res["excess_top3"]["p_two_sided"] <= 0.05
+        result["verdict"] = ("通過(前向きの確認へ)" if sig and d > 0 and capd["excess_top3"]["diff"] > 0
+                             else "有意に過大評価" if sig and d < 0 else "有意だが感度分析で向きが逆(通過としない)" if sig
+                             else "有意でない")
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(result, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+    print(json.dumps(result, ensure_ascii=False, indent=1, default=float))
 
 
 if __name__ == "__main__":
