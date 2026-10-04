@@ -31,6 +31,7 @@
 | hist_recheck.py | 過去データでの騎手の規則の確かめ直し(phase25)。中央の DB の結合(union_connection)も提供 |
 | nar_conditions.py | 地方の条件・騎手の検証(phase26) |
 | ana_stage.py | 穴狙いモデルの段階0・1(phase22。A1+単勝オッズ) |
+| fade_check.py | 人気の割に来ない馬(芝⇔ダ替わり)の確認と、買い目Aから外したときの回収率(phase32。`--counts` / `--run` は1回だけ) |
 | horse_aptitude.py | 馬ごとの得意条件・着順に出ない好走の検証(phase31。`--counts` / `--run` は1回だけ) |
 
 ## 学習
