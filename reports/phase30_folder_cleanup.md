@@ -66,3 +66,22 @@ viz/
 5. reports の索引
 6. 削除はユーザーの確認後
 - 取得の実行中のスクリプト(backfill_nar・chain_*・backfill_pedigree)には触らない(実行中のファイルを動かさない)。
+
+## 5. レビュー(reviewer、2026-10-04)と対応 → v2
+- 重大1 → viz の移動と同じコミットで .gitignore に `viz/races/` を加える(`viz/predict_*.html` は直下だけに効くため)。
+- 重大2 → data/cache/v3_rows.pkl は**削除の候補から外す**(取得の途中で作り直すと中身が変わり、phase29 の数値を再現できない)。v3 の正式な学習のときに作り直して、それを記録の元にする。
+- 重大3 → git 管理の viz 8 個の行き先を個別に決める:
+
+| ファイル | 種類 | 行き先 |
+|---|---|---|
+| predict_202506050811.html | 2025 日本ダービーの展開アニメーション(生成物) | races/20250601/(サイトの対象外の日付) |
+| predict_202605040211.html | 2026-10-04 東京11R(生成物、git 管理) | races/20261004/(git の管理から外し、生成物として扱う) |
+| predict_202506050811_v2.html、predict_202605021211_sim_demo.html、predict_202605021211_sim_v2.html、predict_202605040211_scenario_demo.html | 開発時のデモ・比較 | demos/ |
+| predict_202605040111_v2_reference.html(git 対象外) | v2 の参考表示 | demos/ |
+| replay_202506050811.html、replay_202606040911.html | 結果の再生 | replays/ |
+- 中4 → archive の5本は `ROOT = parents[2]` に直す。capture_onsale_odds が tests/fixtures/odds_candidates の元であることを README に書く。archive は「通常は実行しない(記録として残す)」と明記。
+- 中5 → build_site は `viz/races/*/predict_<rid>.html` を glob で探す。cli の出力先は race["date"](無ければ races/unknown/)。tests/test_build_site.py の `../predict_…` の確認と cli の help(1176・1207 行)も直す。
+- 中6 → 確認した: keiba-ai-handoff/ の4ファイルは直下の CLAUDE.md・指示書.md・docs/prompt_spec.md・.claude/agents/reviewer.md と**ハッシュが一致**(完全な重複)。backups/pre_phase3_20261002/ のコードは git の最初のコミット 3d8a266(「backups/pre_phase3_20261002 から復元したスナップショット」)に入っている(全ファイルが git の履歴にあることを確認)。
+- 中7 → DB の控えは取得の完了後に sqlite の backup API で作る(コピー中の書き込みで壊れないように)。空き容量を事前に確認(今 約 45GB)。keiba_hist・keiba_nar・keiba_extra の控えは、取得が終わってから作るかユーザーに決めてもらう。
+- 軽微8 → 動かさないもの: .claude/、tests/fixtures/、uv.lock、pyproject.toml、直下の DB、logs・config・docs・src。
+- 軽微9 → 作業ごとにテスト全体・回帰確認・サイトの作り直しとリンクの確認。**viz の作業は取得の完了後**(血統の取得が終わる 10/6 朝以降)に行う。scripts の archive・README・reports の索引は取得に関係しないので先に行える(実行中のスクリプトには触らない)。
