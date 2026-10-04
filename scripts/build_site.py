@@ -521,6 +521,12 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
     return page(title, "".join(head) + "".join(card) + jockey_adj_section(adj, p1) + planb + rep + table + resblk, fresh)
 
 
+# 過去データ(2020-04〜2023-09)での事前に固定した確かめ直しの結果(phase25 D 中8、reports/phase25_logs/hist_recheck.json)
+ADJ_PAST_CHECK = {"R1": "過去(2020〜2023)では確認できない: 同じ向き +3.3%、区間が0を含む",
+                  "R2": "過去(2020〜2023)では確認できない: 同じ向き +2.2%、区間が0を含む",
+                  "R3": "「今は」の規則のため過去では確かめない(前向きの確認のみ)"}
+
+
 def jockey_adj_section(adj, probs) -> str:
     """騎手補正(参考、phase25 A)。対象の馬が無いレースでは何も出さない。"""
     if not adj:
@@ -529,7 +535,9 @@ def jockey_adj_section(adj, probs) -> str:
     for x in adj["applied"]:
         what = "勝率" if x["metric"] == "win" else "3着内率"
         cap = "(倍率の上限2倍に当たり、補正量に届かず)" if x["capped"] else ""
-        lines.append(f"<div>{e(x['name'] or x['horse'])} <span class='note'>{e(x['label'])}</span>: {what} {pct(x['before'])} → <b>{pct(x['after'])}</b>{cap}</div>")
+        past = ADJ_PAST_CHECK.get(x["rule"], "")
+        lines.append(f"<div>{e(x['name'] or x['horse'])} <span class='note'>{e(x['label'])}</span>: {what} {pct(x['before'])} → <b>{pct(x['after'])}</b>{cap}"
+                     f"{' <span class=\"note\">(' + e(past) + ')</span>' if past else ''}</div>")
     for x in adj["skipped"]:
         lines.append(f"<div class='note'>{e(x['name'] or x['horse'])}: {e(x['reason'])}ため騎手補正を使っていません</div>")
     note = ""
