@@ -124,10 +124,11 @@ def main() -> int:
     while True:
         code = run_nar(FROM, TO, interval)
         log.info("地方の取得の終了コード %d", code)
-        if code == 0:
-            log.info("地方の取得が完了(停止ファイルによる終了も 0)")
+        if STOP.exists():  # 停止ファイルによる途中終了は「完了」と書かない(血統の連携が始まらないように)
+            log.info("停止ファイルにより地方の取得を途中で終了しました(終了コード %d)", code)
             return 0
-        if STOP.exists():
+        if code == 0:
+            log.info("地方の取得が完了")
             return 0
         if code in BLOCKED_CODES:
             if interval == INTERVAL_SAFE:
