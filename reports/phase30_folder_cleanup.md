@@ -85,3 +85,10 @@ viz/
 - 中7 → DB の控えは取得の完了後に sqlite の backup API で作る(コピー中の書き込みで壊れないように)。空き容量を事前に確認(今 約 45GB)。keiba_hist・keiba_nar・keiba_extra の控えは、取得が終わってから作るかユーザーに決めてもらう。
 - 軽微8 → 動かさないもの: .claude/、tests/fixtures/、uv.lock、pyproject.toml、直下の DB、logs・config・docs・src。
 - 軽微9 → 作業ごとにテスト全体・回帰確認・サイトの作り直しとリンクの確認。**viz の作業は取得の完了後**(血統の取得が終わる 10/6 朝以降)に行う。scripts の archive・README・reports の索引は取得に関係しないので先に行える(実行中のスクリプトには触らない)。
+
+## 6. 実施(2026-10-04、ユーザーの承認「いいよ」)
+- 削除: keiba-ai-handoff/(直下と完全に重複)、backups/pre_phase3_20261002/(git の最初のコミットに同じ内容)。
+- scripts: 5本を scripts/archive/ へ(git mv、ROOT を parents[2] に修正、構文の確認済み)。scripts/README.md(用途別の一覧)。
+- reports: reports/README.md(フェーズごとの索引)。ファイルは動かしていない。
+- テスト 450 件合格。
+- 残り: viz の再構成(取得の完了後、10/6 朝以降)、DB の控え(取得の完了後に新しい控えを sqlite の backup で作ってから、10/2 の控え2つを削除。ユーザーの承認済み)、OPERATIONS.md への新しい決まりの追記。
