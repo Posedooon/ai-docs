@@ -473,10 +473,18 @@ def predict_race(
     try:
         from keiba_ai.jockey_adj import apply_jockey_adj
 
+        adj_pop, adj_note = prediction.popularity, (f"{prediction.odds_source}:{prediction.odds_as_of}" if prediction.popularity else None)
+        if batch_race_date is not None and not adj_pop:
+            # 一括の予想: 予想の入力には市場の値を使わないが、騎手補正の人気の区分にだけ確定オッズ(DB の結果)の人気を使う
+            # (ユーザー指示 2026-10-04「サイトにも出したい」。レース後の人気であることを記録・表示する)
+            final = {h: o for h, o in conn.execute("SELECT horse_id, win_odds FROM entries WHERE race_id=? AND win_odds IS NOT NULL",
+                                                   (race_id,)).fetchall() if h in win_probs}
+            if final:
+                ranked_final = sorted(final, key=lambda k: final[k])
+                adj_pop, adj_note = {k: i + 1 for i, k in enumerate(ranked_final)}, "final_odds(一括の予想・レース後の確定オッズの人気)"
         prediction.jockey_adj = apply_jockey_adj(
             finish, dict(race, track_code=race.get("track_code") or race_id[4:6]),
-            {k: e.get("jockey_id") for k, e in zip(scores, kept_entries)}, prediction.popularity, name_by_key,
-            odds_note=f"{prediction.odds_source}:{prediction.odds_as_of}" if prediction.popularity else None)
+            {k: e.get("jockey_id") for k, e in zip(scores, kept_entries)}, adj_pop, name_by_key, odds_note=adj_note)
     except Exception:  # noqa: BLE001 - 参考の表示
         logger.warning("race_id=%s: 騎手補正の計算に失敗しました", race_id, exc_info=True)
         prediction.jockey_adj = None

@@ -544,6 +544,8 @@ def jockey_adj_section(adj, probs) -> str:
     if adj["applied"] and adj["honmei_after"] != adj["honmei_before"]:
         name = probs.get(adj["honmei_after"], {}).get("name", adj["honmei_after"])
         note = f"<div class='note warn'>参考: 騎手補正(検証中の近似)を入れた場合の本命は {e(name)}。買い目・判定には使っていません。</div>"
+    if adj.get("odds_note", "") and str(adj["odds_note"]).startswith("final_odds"):
+        note += "<div class='note'>この予想は結果の取り込み後に作った一括の予想のため、人気の区分にはレース後の確定オッズの人気を使っています(発走前には分からない情報)。</div>"
     return ("<div class='card'><b>騎手補正(参考・検証中)</b>" + "".join(lines) + note +
             "<div class='note'>経験則にもとづく補正(三浦皇成のダートの人気馬、北村友一の新馬、岩田望来の阪神・京都・中京の人気馬)。"
             "過去の検証では偶然と区別できる差ではなく、安定モデルの確率に足す近似です。本命・買い目・判定は変えていません。</div></div>")
