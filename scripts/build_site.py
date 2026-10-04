@@ -64,7 +64,7 @@ details{margin:4px 0;font-size:14px}summary{cursor:pointer;color:var(--accent)}d
 .waku{display:inline-block;min-width:1.7em;text-align:center;border-radius:4px;border:1px solid #9994;font-weight:700;font-size:13px}
 .note{font-size:12px;color:var(--sub)}.warn{color:var(--warn)}.muted{opacity:.6}
 .nav{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin:4px 0 8px}
-footer{max-width:1000px;margin:24px auto;padding:0 16px 32px;font-size:12px;color:var(--sub)}
+main{padding-bottom:32px}.tag.warn{border-color:var(--warn)}
 """
 
 SORT_JS = """<script>
@@ -76,11 +76,11 @@ rows.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*(asc?1:-1)});rows.
 
 
 def page(title: str, body: str, freshness: str = "") -> str:
+    """freshness は使わない(ページ下の注記・取得時刻はユーザー指示で削除、phase34)。引数は呼び出し側との互換のため残す。"""
     return f"""<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>{e(title)}</title><style>{CSS}</style></head><body>
 <header><b>競馬AI 予想</b><a href="index.html">開催日</a><a href="results.html">成績</a><a href="guide.html">予想の見方</a></header>
-<main>{body}</main><footer>個人用(公開しない)。確率はモデルの推定で、的中を保証しません。馬券は20歳になってから、無理のない範囲で。
-{e(freshness)} / ページの生成: {datetime.now(JST):%Y-%m-%d %H:%M}</footer>{SORT_JS}</body></html>"""
+<main>{body}</main>{SORT_JS}</body></html>"""
 
 
 def pct(x, d=1):
@@ -152,6 +152,78 @@ def results(conn, rid: str) -> dict:
     done = bool(pays) and any(v["finish"] for v in by_name.values())
     return {"done": done, "by_name": by_name, "by_id": by_id, "by_num": by_num, "pays": pays, "fav": fav,
             "pay_keys": {(b, c): y for b, c, y in pays}, "place": {c for b, c, y in pays if b == "複勝"}}
+
+
+class X1Index:
+    """危険な人気馬(phase34、定義は phase32 の x1_rows と同じ)の前走の芝・ダ。
+    対象条件のレース(芝・ダート、新馬戦を除く、単勝オッズのある馬5頭以上)の、単勝オッズのある走だけを馬ごとに日付順で持つ。
+    keiba.db と(あれば)keiba_hist.db を読み取り専用で読む。同じ日の走は前走にしない。"""
+
+    def __init__(self, conns):
+        races, runs = {}, {}
+        for conn in conns:
+            for rid, d, surf, conds, name in conn.execute("select race_id, date, surface, conditions, race_name from races"):
+                if d and surf in ("芝", "ダート") and "新馬" not in nfkc(conds) and "新馬" not in nfkc(name):
+                    races.setdefault(rid, (d, surf))
+            for rid, hid, odds in conn.execute("select race_id, horse_id, win_odds from entries"):
+                if rid in races and hid and odds and odds > 0:
+                    runs.setdefault(rid, {})[hid] = None
+        self.by_horse: dict[str, list[tuple[str, str]]] = {}
+        for rid, hs in runs.items():
+            if len(hs) < 5:
+                continue
+            d, surf = races[rid]
+            for h in hs:
+                self.by_horse.setdefault(h, []).append((d, surf))
+        for v in self.by_horse.values():
+            v.sort()
+
+    def prev_surface(self, horse_id: str, date: str) -> str | None:
+        prev = None
+        for d, s in self.by_horse.get(horse_id, []):
+            if d >= date:
+                break
+            prev = s
+        return prev
+
+
+def popularity(odds: dict) -> dict:
+    """同じオッズは同じ順位(phase32 と同じ)。"""
+    return {k: 1 + sum(1 for o in odds.values() if o < v) for k, v in odds.items()}
+
+
+def danger_horses(row, idx: X1Index | None) -> tuple[dict, str | None]:
+    """{馬キー: (前走の芝ダ, 今回の芝ダ)} と人気の出どころ("pre" / "final")。判定できなければ ({}, None)。
+    人気: 発走前の予想で odds_json あり → そのオッズ / 一括の予想 → 確定オッズ / 発走前で odds_json なし → 判定しない。"""
+    if idx is None or not row["a1"]:
+        return {}, None
+    p, src = row["a1"]
+    probs = json.loads(p["probs_json"])
+    surf, cond_ok = row["surface"], row["eligible"]
+    if surf not in ("芝", "ダート") or not cond_ok or len(probs) < 5:
+        return {}, None
+    if src == "pre":
+        odds = json.loads(p["odds_json"]) if p["odds_json"] else {}
+        source = "pre"
+    else:
+        odds = {v["name"]: v["odds"] for v in row["res"]["by_name"].values() if v["odds"]}
+        source = "final"
+    if not odds:
+        return {}, None
+    pop = popularity(odds)
+    out = {}
+    for k, v in probs.items():
+        r = pop.get(v["name"])
+        if r is None or r > 5:
+            continue
+        prev = idx.prev_surface(k, row["date"])
+        if prev is not None and prev != surf:
+            out[k] = (prev, surf)
+    return out, source
+
+
+DANGER_TITLE = ("芝⇔ダート替わりの1〜5番人気。オッズから見た期待より3着内に来にくい(3つの期間で再現、−1.6〜−2.4pt。"
+                "1〜5番人気では −4.8pt、2021〜23 の1期間・参考の集計)。勝ちは人気並み〜やや上。モデルの確率は補正していない")
 
 
 def honmei(probs: dict):
@@ -229,9 +301,10 @@ def src_note(item) -> str:
         return ""
     p, src = item
     if src == "batch":
-        return "一括の予想(結果の取り込み後に、凍結したモデルで作成。レース前には見られなかった予想)"
-    t = (p["predicted_at"] or "")[:16].replace("T", " ")
-    return f"発走前の予想({t})" + ("・同じ日に作ったため発走前か確認できない" if p["pre_race_flag"] == "same_day" else "")
+        return "一括(レース後に作成)"
+    t = p["predicted_at"] or ""
+    label = f"{t[5:7]}/{t[8:10]} {t[11:16]}" if len(t) >= 16 else "時点不明"
+    return f"発走前 {label}" + ("(同じ日に作成のため発走前か確認できない)" if p["pre_race_flag"] == "same_day" else "")
 
 
 def odds_time(p, race_date: str) -> str:
@@ -272,8 +345,7 @@ def plan_b_section(p, probs, meta, res) -> str:
     """買い目B(連系・参考、phase21)。要約表(券種×形の点数・的中確率)と、各点は折りたたみ。"""
     raw = p["plan_b_json"] if p is not None and "plan_b_json" in p.keys() else None
     if not raw:
-        return ("<div class='card'><b>買い目B(連系・参考)</b><div class='note'>買い目Bはこの予想にはありません"
-                "(買い目Bを作る前に記録した予想のため。結果が出た後に作り直すことはしません)。</div></div>")
+        return "<div class='card'><b>買い目B(連系・参考)</b> <span class='note'>なし</span></div>"
     plan = json.loads(raw)
     forms = {(f["type"], f["form"]): f for f in plan["forms"]}
     head = "".join(f"<th>{e(FORM_LABELS[k])}</th>" for k in PLAN_B_FORMS)
@@ -298,10 +370,7 @@ def plan_b_section(p, probs, meta, res) -> str:
         rows.append(f"<tr><td>{e(bt)}</td>{''.join(cells)}</tr>")
     skip = p["verdict"] not in ("買い", "少額")
     return (f"<div class='card {'muted' if skip else ''}'><b>買い目B(連系・参考)</b>"
-            "<div class='note'>判定(買い/見送り)には使っていない参考の買い目。並びは3着内率の順(本命を必ず含む)。"
-            "3連複の本命の流しは、買い目Aの3連複(軸1頭-相手4頭)と同じ組になります。各欄は「点数・いずれか1点が当たる推定確率」。</div>"
-            f"<div class='scroll'><table><tr><th>券種</th>{head}</tr>{''.join(rows)}</table></div>{''.join(details)}"
-            "<div class='note'>確率はモデルの推定で、保証ではありません。的中の金額は100円あたりの払戻(実際の払戻データ)。合計・回収率は出していません。</div></div>")
+            f"<div class='scroll'><table><tr><th>券種</th>{head}</tr>{''.join(rows)}</table></div>{''.join(details)}</div>")
 
 
 def hit_tag(b: dict) -> str:
@@ -342,14 +411,22 @@ def build(db_path: Path, out: Path, viz: Path) -> dict:
         except (OSError, ValueError):
             rules[prof] = None
     latest = conn.execute("select max(predicted_at) from predictions").fetchone()[0]
+    hist_path = db_path.parent / "keiba_hist.db"
+    idx_conns = [conn] + ([sqlite3.connect(f"file:{hist_path.as_posix()}?mode=ro", uri=True)] if hist_path.exists() else [])
+    x1 = X1Index(idx_conns)
     rows_all = []
     for rid in rids:
         a1, v2 = shown["a1:general"].get(rid), shown["v2"].get(rid)
         base = a1 or v2
         meta = race_meta(conn, rid, viz)
-        rows_all.append({"rid": rid, "date": base[0]["race_date"] or "日付不明", "track": TRACKS.get(rid[4:6], rid[4:6]),
-                         "tcode": rid[4:6], "r": int(rid[10:12]), "meta": meta, "res": results(conn, rid), "a1": a1, "v2": v2,
-                         "batch_a1": batch["a1:general"].get(rid)})
+        rr = conn.execute("select surface, conditions, race_name from races where race_id=?", (rid,)).fetchone()
+        surface = rr[0] if rr and rr[0] else next((s for s in ("芝", "ダート") if (meta["course"] or "").startswith(s)), None)
+        eligible = "新馬" not in nfkc(meta["conditions"]) and "新馬" not in nfkc(meta["name"])
+        row = {"rid": rid, "date": base[0]["race_date"] or "日付不明", "track": TRACKS.get(rid[4:6], rid[4:6]),
+               "tcode": rid[4:6], "r": int(rid[10:12]), "meta": meta, "res": results(conn, rid), "a1": a1, "v2": v2,
+               "batch_a1": batch["a1:general"].get(rid), "surface": surface, "eligible": eligible}
+        row["danger"], row["danger_src"] = danger_horses(row, x1)
+        rows_all.append(row)
     by_date: dict[str, list] = {}
     for row in rows_all:
         by_date.setdefault(row["date"], []).append(row)
@@ -392,8 +469,7 @@ def day_page(date: str, rows: list, rules, fresh) -> str:
                             for b in bet_lines(p, probs, r["meta"], r["res"]))
             items.append(f"<div class='card'><a href='race_{r['rid']}.html'><b>{e(r['track'])}{r['r']}R</b> {e(r['meta']['name'] or '')}</a> "
                          f"{verdict_tag(p)} {src_mark(r['a1'])} {honmei_result(r)}{lines}</div>")
-        body.append("<h2>この日の「買い」「少額」</h2>" + "".join(items)
-                    + "<p class='note'>的中の金額は100円あたりの払戻(実際の払戻データ)。合計・回収率は出していません。</p>")
+        body.append("<h2>この日の「買い」「少額」</h2>" + "".join(items))
     else:
         body.append("<p class='note'>この日は A1 の「買い」「少額」のレースはありません。</p>")
     for tcode in sorted({r["tcode"] for r in rows}):
@@ -426,8 +502,7 @@ def day_page(date: str, rows: list, rules, fresh) -> str:
         fav = r["res"]["fav"]
         f += bool(fav) and str(fav["num"]) in r["res"]["place"]
     if n:
-        body.append(f"<p class='note'>この日の複勝の的中(一括の予想・見送りも含む全{n}レース・判定ではない): 本命 {h}/{n}、1番人気 {f}/{n}。"
-                    "「◎◯着」の欄は表示している予想(発走前があればそれ)の本命なので、数が合わないことがあります。</p>")
+        body.append(f"<p class='note'>この日の複勝の的中(一括の予想、全{n}レース): 本命 {h}/{n}、1番人気 {f}/{n}</p>")
     return page(f"{date} の予想", "".join(body), fresh)
 
 
@@ -457,13 +532,16 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
             skip = p["verdict"] not in ("買い", "少額")
             lines = "".join(f"<div>{e(b['type'])} {e(b['text'])} <span class='note'>推定 {pct(b['p'])}</span> {hit_tag(b)}</div>" for b in bets)
             card.append(f"<div style='margin-top:6px' class='{'muted' if skip else ''}'><b>買い目A</b>"
-                        f"{'<span class=\"tag skip\">見送りのため参考(買い目の対象外)</span>' if skip else ''}{lines}"
-                        "<div class='note'>推定的中率はモデルの値で、保証ではありません。的中の金額は100円あたりの払戻(実際の払戻データ)。</div></div>")
+                        f"{'<span class=\"tag skip\">見送りのため参考(買い目の対象外)</span>' if skip else ''}{lines}</div>")
         scr = json.loads(p["scratched_json"]) if p["scratched_json"] else []
         if scr:
             card.append(f"<div class='note warn'>取消・除外として予想から外した馬: {e('、'.join(scr))}</div>")
-        if odds:
-            card.append(f"<div class='note'>人気は {e(p['odds_source'] or '')} の中間オッズ({e(odds_time(p, row['date']))} 時点)の単勝オッズ順。</div>")
+        danger = row.get("danger") or {}
+        if danger:
+            items = "、".join(f"{horse_num(m, res, k, p1[k]['name']) or '?'}番 {e(p1[k]['name'])}(前走 {e(a)}→{e(b)})"
+                              for k, (a, b) in danger.items() if k in p1)
+            fin = "・確定オッズの人気" if row.get("danger_src") == "final" else ""
+            card.append(f"<div class='warn' style='margin-top:6px' title='{e(DANGER_TITLE)}'>危険な人気馬(参考・買い目/判定には使っていない{fin}): {items}</div>")
         card.append("</div>")
     # 展開アニメーションの古さの確認(本命の3着内率が DB の予想と違えば注意)
     stale = ""
@@ -471,10 +549,10 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         k, h = honmei(p1)
         d = m["data_top3"].get(h["name"])
         if d is None or abs(d - h["top3"]) > 0.005:
-            stale = "<p class='note warn'>この展開アニメーションは、表示している予想とは別の時点の予想から作られています(確率が異なる場合があります)。</p>"
-    rep = "<p class='note'>このレースの展開アニメーションは作っていません(障害レースは展開予想なし)。</p>"
+            stale = " <span class='tag warn'>別の時点の予想</span>"
+    rep = "<h2>展開予想</h2><p class='note'>なし</p>"
     if m["replay"] and m["replay_html"]:
-        rep = ("<h2>展開予想</h2>" + stale + "<div class='card' style='padding:0;overflow:hidden'>"
+        rep = ("<h2>展開予想" + stale + "</h2><div class='card' style='padding:0;overflow:hidden'>"
                f"<iframe title='展開予想' srcdoc=\"{html.escape(m['replay_html'], quote=True)}\" "
                "style='width:100%;height:900px;border:0;display:block' loading='lazy' "
                "onload=\"try{this.style.height=(this.contentDocument.documentElement.scrollHeight+8)+'px'}catch(err){}\"></iframe></div>"
@@ -483,7 +561,8 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
     adj = json.loads(a1[0]["jockey_adj_json"]) if a1 and "jockey_adj_json" in a1[0].keys() and a1[0]["jockey_adj_json"] else None
     adj_keys = {x["horse"] for x in adj["applied"]} if adj else set()
     marks = ["◎", "○", "▲", "△", "△"]
-    odds_rank = {n: i + 1 for i, n in enumerate(sorted(odds, key=lambda n: odds[n]))}
+    odds_rank = popularity(odds)  # 同じオッズは同じ順位(危険な人気馬の判定と合わせる)
+    danger = row.get("danger") or {}
     trs = []
     for i, (k, v) in enumerate(order):
         hm = m["horses"].get(v["name"], {})
@@ -495,6 +574,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         trs.append(f"<tr><td class='mark' data-v='{i}'>{marks[i] if i < len(marks) and p1 else ''}</td>"
                    f"<td class='num' data-v='{num or 99}'>{waku(hm.get('frame'))} {e(str(num or ''))}</td>"
                    f"<td>{e(v['name'])}{' <span class=\"tag\" title=\"騎手補正の対象(参考)\">騎手補正</span>' if k in adj_keys else ''}"
+                   f"{' <span class=\"tag warn\" title=\"' + e(DANGER_TITLE) + '\">危険な人気馬</span>' if k in danger else ''}"
                    f"<div class='note'>{e(hm.get('jockey') or '')}</div></td>"
                    f"<td class='num' data-v='{-(v.get('win') or 0)}'>{pct(v.get('win'))}</td>"
                    f"<td class='num' data-v='{-(v.get('top2') or 0)}'>{pct(v.get('top2'))}</td>"
@@ -503,8 +583,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                    f"<td class='note' data-v='{odds_rank.get(v['name'], 99)}'>{e(pop)}</td><td data-v='{fin_v}'>{e(fin_txt)}</td></tr>")
     table = ("<h2>全馬の確率</h2><div class='card scroll'><table data-sortable><tr><th data-k='0'>印</th><th data-k='1'>番</th><th>馬名</th>"
              "<th data-k='3'>勝率</th><th data-k='4'>連対率</th><th data-k='5'>3着内率</th><th data-k='6'>v2 3着内率</th>"
-             f"<th data-k='7'>人気(発走前)</th><th data-k='8'>着順</th></tr>{''.join(trs)}</table>"
-             "<p class='note'>見出しを押すと並べ替え。確率はモデルの推定で、勝率・連対率・3着内率の合計はそれぞれ1・2・3。</p></div>")
+             f"<th data-k='7'>人気{'(' + e(odds_time(a1[0], row['date'])) + ')' if odds else ''}</th><th data-k='8'>着順</th></tr>{''.join(trs)}</table></div>")
     resblk = ""
     if res["done"]:
         order_bt = {"単勝": 0, "複勝": 1, "ワイド": 2}
@@ -514,8 +593,8 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
             pays.append(f"<tr><td>{e(b)}</td><td>{e(c)}</td><td>{e(names)}</td><td class='num'>{y:,}円</td></tr>")
         fav = res["fav"]
         resblk = (f"<h2>結果</h2><div class='card scroll'><table><tr><th>券種</th><th>馬番</th><th>馬名</th><th>払戻</th></tr>{''.join(pays)}</table>"
-                  f"<div class='note'>1番人気は確定単勝オッズで決めています"
-                  f"{'(' + str(fav['num']) + '番 ' + e(fav['name']) + ' ' + (str(fav['finish']) + '着' if fav['finish'] else '着順なし') + ')' if fav else ''}。</div></div>")
+                  + (f"<div class='note'>1番人気(確定): {fav['num']}番 {e(fav['name'])} {str(fav['finish']) + '着' if fav['finish'] else '着順なし'}</div>" if fav else "")
+                  + "</div>")
     title = f"{row['track']}{row['r']}R {m['name'] or ''}"
     planb = plan_b_section(a1[0], p1, m, res) if a1 else ""
     return page(title, "".join(head) + "".join(card) + jockey_adj_section(adj, p1) + planb + rep + table + resblk, fresh)
@@ -531,24 +610,23 @@ def jockey_adj_section(adj, probs) -> str:
     """騎手補正(参考、phase25 A)。対象の馬が無いレースでは何も出さない。"""
     if not adj:
         return ""
+    if not adj["applied"]:
+        return ""  # 対象の馬が無い(使わなかった理由の行は出さない、phase34)
     lines = []
     for x in adj["applied"]:
         what = "勝率" if x["metric"] == "win" else "3着内率"
-        cap = "(倍率の上限2倍に当たり、補正量に届かず)" if x["capped"] else ""
+        cap = "(上限)" if x["capped"] else ""
+        # phase25 の決まり(過去では確認できないことを表示)は、短いタグで残す。詳しい文は title に
         past = ADJ_PAST_CHECK.get(x["rule"], "")
-        lines.append(f"<div>{e(x['name'] or x['horse'])} <span class='note'>{e(x['label'])}</span>: {what} {pct(x['before'])} → <b>{pct(x['after'])}</b>{cap}"
-                     f"{' <span class=\"note\">(' + e(past) + ')</span>' if past else ''}</div>")
-    for x in adj["skipped"]:
-        lines.append(f"<div class='note'>{e(x['name'] or x['horse'])}: {e(x['reason'])}ため騎手補正を使っていません</div>")
+        ptag = f" <span class='tag skip' title='{e(past)}'>過去では確認できない</span>" if past.startswith("過去") else ""
+        lines.append(f"<div>{e(x['name'] or x['horse'])} <span class='note'>{e(x['label'])}</span>: {what} {pct(x['before'])} → <b>{pct(x['after'])}</b>{cap}{ptag}</div>")
     note = ""
-    if adj["applied"] and adj["honmei_after"] != adj["honmei_before"]:
+    if adj["honmei_after"] != adj["honmei_before"]:
         name = probs.get(adj["honmei_after"], {}).get("name", adj["honmei_after"])
-        note = f"<div class='note warn'>参考: 騎手補正(検証中の近似)を入れた場合の本命は {e(name)}。買い目・判定には使っていません。</div>"
-    if adj.get("odds_note", "") and str(adj["odds_note"]).startswith("final_odds"):
-        note += "<div class='note'>この予想は結果の取り込み後に作った一括の予想のため、人気の区分にはレース後の確定オッズの人気を使っています(発走前には分からない情報)。</div>"
-    return ("<div class='card'><b>騎手補正(参考・検証中)</b>" + "".join(lines) + note +
-            "<div class='note'>経験則にもとづく補正(三浦皇成のダートの人気馬、北村友一の新馬、岩田望来の阪神・京都・中京の人気馬)。"
-            "過去の検証では偶然と区別できる差ではなく、安定モデルの確率に足す近似です。本命・買い目・判定は変えていません。</div></div>")
+        note = f"<div class='warn'>騎手補正を入れた場合の本命: {e(name)}</div>"
+    final = adj.get("odds_note", "") and str(adj["odds_note"]).startswith("final_odds")
+    tag = " <span class='tag skip' title='一括の予想のため、人気の区分にレース後の確定オッズを使用'>確定オッズ</span>" if final else ""
+    return "<div class='card'><b>騎手補正(参考・買い目/判定には使っていない)</b>" + tag + "".join(lines) + note + "</div>"
 
 
 def index_page(by_date: dict, fresh) -> str:
@@ -562,8 +640,7 @@ def index_page(by_date: dict, fresh) -> str:
         rows.append(f"<tr><td><a href='day_{date.replace('-', '')}.html'>{e(date)}</a></td><td>{e(tracks)}</td><td class='num'>{len(rs)}</td>"
                     f"<td class='num'>{buys}{f'(少額 {smalls})' if smalls else ''}</td><td class='num'>{done}/{len(rs)}</td></tr>")
     body = ("<h1>開催日</h1><div class='card scroll'><table><tr><th>開催日</th><th>場</th><th>レース</th><th>A1の「買い」</th>"
-            f"<th>結果の取り込み</th></tr>{''.join(rows)}</table></div>"
-            "<p class='note'>確認期間(2026-10-03〜)の途中経過は <a href='results.html'>成績</a> にあります。判定は8週分がたまってから行います。</p>")
+            f"<th>結果の取り込み</th></tr>{''.join(rows)}</table></div>")
     return page("競馬AI 予想", body, fresh)
 
 
@@ -573,9 +650,8 @@ def results_page(conn, fresh) -> str:
             return "開催日が少ないため未計算" if days is not None and days < 2 else "—"
         return f"{c[0] * 100:+.1f}% 〜 {c[1] * 100:+.1f}%"
     weeks = max(0, (datetime.now(JST).date() - _date.fromisoformat(CONFIRM_FROM)).days // 7 + 1)
-    blocks = [f"<h1>成績(確認期間の途中経過)</h1><p class='sub'>判定ではありません。進み具合: <b>{min(weeks, CONFIRM_WEEKS)}/{CONFIRM_WEEKS}週目</b>。"
-              "判定は2026-10-03から8週分がたまった時点(11月28日ごろ)。主指標 = 一括の予想の「本命の複勝的中 − 1番人気の複勝的中」(事前登録)。"
-              "途中経過を見て判定の時期・方法は変えません。</p>"]
+    blocks = [f"<h1>成績(途中経過・判定前)</h1><p class='sub'>進み具合: <b>{min(weeks, CONFIRM_WEEKS)}/{CONFIRM_WEEKS}週目</b>"
+              "(判定は11月28日ごろ。主指標 = 一括の予想の本命の複勝的中 − 1番人気の複勝的中)</p>"]
     for kind, label in KINDS:
         trs, verdicts = [], ""
         for source, name in (("batch", "主指標(一括)"), ("pre_race", "副指標(発走前)")):
@@ -593,7 +669,7 @@ def results_page(conn, fresh) -> str:
         blocks.append(f"<h2>{label}</h2><div class='card scroll'><table><tr><th></th><th>レース</th><th>本命の複勝率</th><th>1番人気の複勝率</th>"
                       "<th>差</th><th>95%区間</th><th>95%区間(開催日ブロック)</th><th>買い目Aの的中率</th><th>結果待ち</th><th>本命取消で除外</th></tr>"
                       f"{''.join(trs)}</table>"
-                      f"<p class='note'>判定ごとの内訳(一括・参考。判定には使わず、途中で基準も変えません): {verdicts or '—'}</p>"
+                      f"<p class='note'>判定ごとの内訳(一括): {verdicts or '—'}</p>"
                       f"<p class='note'>発走前と一括の両方があるレース: {ag['races_with_both']}R、本命が一致 {pct(ag['share'])}</p></div>")
     return page("成績", "".join(blocks), fresh)
 
@@ -615,6 +691,7 @@ def guide_page(rules: dict, fresh) -> str:
 A1: {e(cut('A1'))}<br>v2: {e(cut('v2'))}<br>
 <span class='note'>基準は過去のレースの自信スコアの分布から事前に決めた値。オッズ(人気とのズレ・期待値)は判定に使いません。見送りのレースの買い目は参考です。</span></div>
 <div class='card'><b>買い目A</b>: 的中率を優先した少ない点数の組み合わせ。推定的中率はモデルの値で、保証ではありません。結果が出たら各点に「的中/外れ」を表示します。</div>
+<div class='card'><b>危険な人気馬(参考)</b>: {e(DANGER_TITLE)}。前走は芝・ダートの平地のレース(新馬戦を除く、5頭以上)の直近の1走。人気は発走前のオッズ(一括の予想は確定オッズ、発走前でオッズが無い予想は判定しない)。買い目・判定には使っていません(reports/phase32・34)。</div>
 <div class='card'><b>展開予想</b>: 過去の位置取りから並べた隊列。3角の順位相関は約0.46、先頭の的中は約26%。ペースはほぼ予想できないため、自動では予想しません。</div>
 <div class='card'><b>表示している予想</b>: 「発走前」= 発走前に作った予想。「一括」= 結果の取り込み後に作った予想(レース前には見られなかった)。成績は事前登録どおり一括の予想で数えます。人気は中間オッズの時点の単勝オッズの順で、前日のオッズなら「前日」と表示します。</div>"""
     return page("予想の見方", body, fresh)

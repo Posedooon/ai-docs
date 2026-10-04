@@ -57,7 +57,8 @@ def test_build_pages_and_selection(db, tmp_path):
     stats = build_site.build(db, out, tmp_path)
     assert stats["races"] == 2 and stats["days"] == 2
     race = (out / "race_202605040107.html").read_text(encoding="utf-8")
-    assert "発走前か確認できない" in race  # same_day の注記
+    assert "発走前か確認できない" in race  # same_day の注記(短くしても「確認できない」は残す)
+    assert "<footer" not in race and "20歳" not in race and "保証ではありません" not in race  # 細かい注記は消した(phase34)
     day = (out / "day_20261003.html").read_text(encoding="utf-8")
     assert "◎馬h1" in day and "◎馬h3" not in day  # 'after' の予想は表示しない
     assert "◎1着" in day  # 表示している本命(h1)の結果
@@ -129,7 +130,7 @@ def test_review_fixes_reason_skip_bet_odds_date_and_hits(tmp_path):
     assert "見送りのため参考" in race  # 見送りのレースの買い目は対象外と明記
     assert "10/03 16:40(前日)" in race  # 前日のオッズに日付と「前日」
     assert "的中 300円(3.0倍)" in race and "1 馬h1 - 2 馬h2" in race  # 買い目に馬番、答え合わせの印と払戻額
-    assert "100円あたり" in race
+    assert "100円あたり" not in race and "中間オッズ" not in race  # 決まり文句の注記は消した(phase34)
     assert "騎手1" in race  # 展開アニメーションがなくても entries から騎手を補う
 
 
@@ -169,7 +170,7 @@ def test_plan_b_section(tmp_path):
     assert "払戻を確認できない" in race  # 3連単などの払戻が無い券種は外れと決めない
     day = (out / "day_20261004.html").read_text(encoding="utf-8")
     assert "買い目B" not in day  # 開催日ページには出さない
-    assert "買い目Bはこの予想にはありません" in (out / f"race_{old}.html").read_text(encoding="utf-8")
+    assert "買い目B(連系・参考)</b> <span class='note'>なし" in (out / f"race_{old}.html").read_text(encoding="utf-8")
 
 
 def test_jockey_adj_section(tmp_path):
@@ -189,8 +190,78 @@ def test_jockey_adj_section(tmp_path):
     out = tmp_path / "site"
     build_site.build(path, out, tmp_path)
     race = (out / f"race_{rid}.html").read_text(encoding="utf-8")
-    assert "騎手補正(参考・検証中)" in race and "馬h2" in race and "買い目・判定は変えていません" in race
+    assert "騎手補正(参考・買い目/判定には使っていない)" in race and "馬h2" in race
+    assert "過去では確認できない" in race  # phase25 の決まり(短いタグで残す)
     assert "騎手補正</span>" in race  # 全馬の表の印
+
+
+def _danger_db(tmp_path, odds_json=True, flag="before"):
+    """前走のレース(過去)と今回のレース。h1: 前走 芝→今回 ダートで1番人気、h5: 替わりだが6番人気、h2: 前走が新馬だけ、
+    h3: 前走が同じ日、h4: 前走が取消(オッズなし)。"""
+    import json as _json
+
+    path = tmp_path / "k.db"
+    conn = sqlite3.connect(path)
+    storage.init_db(conn)
+    past = [("202605010101", "2026-09-01", "芝", "3歳以上1勝クラス", ["h1", "h5", "x1", "x2", "x3"]),
+            ("202605010102", "2026-09-01", "芝", "2歳新馬", ["h2", "y1", "y2", "y3", "y4"]),
+            ("202605040101", "2026-10-04", "芝", "3歳以上1勝クラス", ["h3", "z1", "z2", "z3", "z4"])]
+    for rid, d, surf, cond, horses in past:
+        storage.insert_race(conn, {"race_id": rid, "date": d, "surface": surf, "conditions": cond, "race_name": "x"})
+        for n, h in enumerate(horses, start=1):
+            storage.insert_entry(conn, {"race_id": rid, "horse_id": h, "horse_name": h, "horse_number": n, "win_odds": 3.0 + n,
+                                        "finish_position": n})
+    storage.insert_race(conn, {"race_id": "202605010103", "date": "2026-09-01", "surface": "芝", "conditions": "1勝", "race_name": "x"})
+    storage.insert_entry(conn, {"race_id": "202605010103", "horse_id": "h4", "horse_name": "h4", "horse_number": 1, "win_odds": None})
+    rid = "202605040111"
+    storage.insert_race(conn, {"race_id": rid, "date": "2026-10-04", "surface": "ダート", "conditions": "3歳以上1勝クラス", "race_name": "D特別"})
+    probs = {f"h{i}": 0.1 for i in range(1, 7)}
+    s = sum(probs.values())
+    p = RacePrediction(race_id=rid, horse_scores=[])
+    p.finish = compute_finish_probabilities({k: v / s for k, v in probs.items()})
+    p.horse_names = {k: k for k in probs}
+    p.skip_decision = SkipDecision("買い", [], [], 0.6, "A")
+    record_prediction(conn, {"race_id": rid, "date": "2026-10-04"}, p, "a1:general", True, flag=flag)
+    odds = {"h1": 2.0, "h2": 3.0, "h3": 4.0, "h4": 5.0, "h6": 6.0, "h5": 7.0}
+    if odds_json:
+        conn.execute("update predictions set odds_json=?, odds_as_of='2026-10-04T09:30:00+09:00'", (_json.dumps(odds),))
+    for n, h in enumerate(probs, start=1):
+        storage.insert_entry(conn, {"race_id": rid, "horse_id": h, "horse_name": h, "horse_number": n, "win_odds": odds[h]})
+    conn.commit()
+    conn.close()
+    return path, rid
+
+
+def test_danger_popular_horse(tmp_path):
+    path, rid = _danger_db(tmp_path)
+    out = tmp_path / "site"
+    build_site.build(path, out, tmp_path)
+    race = (out / f"race_{rid}.html").read_text(encoding="utf-8")
+    assert "危険な人気馬(参考・買い目/判定には使っていない): 1番 h1(前走 芝→ダート)" in race
+    for h in ("h2", "h3", "h4", "h5"):
+        assert f"{h}(前走" not in race  # 新馬だけ・同じ日・取消・6番人気は対象外
+    assert race.count("危険な人気馬</span>") == 1  # 表のタグも h1 だけ
+    assert "人気(10/04 09:30)" in race  # オッズの時刻は表の見出しに
+
+
+def test_danger_not_judged_without_pre_race_odds(tmp_path):
+    path, rid = _danger_db(tmp_path, odds_json=False)
+    out = tmp_path / "site"
+    build_site.build(path, out, tmp_path)
+    race = (out / f"race_{rid}.html").read_text(encoding="utf-8")
+    assert "危険な人気馬(参考" not in race  # 発走前でオッズが無い → 確定オッズに落とさず判定しない
+
+
+def test_danger_batch_uses_final_odds(tmp_path):
+    path, rid = _danger_db(tmp_path, odds_json=False, flag="batch")
+    out = tmp_path / "site"
+    build_site.build(path, out, tmp_path)
+    race = (out / f"race_{rid}.html").read_text(encoding="utf-8")
+    assert "危険な人気馬(参考・買い目/判定には使っていない・確定オッズの人気): 1番 h1" in race
+
+
+def test_popularity_ties_share_rank():
+    assert build_site.popularity({"a": 2.0, "b": 3.0, "c": 3.0, "d": 4.0}) == {"a": 1, "b": 2, "c": 2, "d": 4}
 
 
 def test_missing_bet_type_is_not_miss(db, tmp_path):
