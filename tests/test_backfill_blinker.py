@@ -28,6 +28,9 @@ def test_links_from_page():
     html = ("doAction('/JRADB/accessS.html', 'pw01skl10202510/1E'); doAction('/JRADB/accessS.html','pw01skl10202609/3B');"
             "doAction('/JRADB/accessO.html', 'pw15oli00/6D')")
     assert bb.month_links(html) == {"202510": "pw01skl10202510/1E", "202609": "pw01skl10202609/3B"}
+    kaisai = '<a href="/JRADB/accessS.html?CNAME=pw01sde1004202504010120251018/98">1R</a>'
+    assert bb.cnames_in(kaisai) == ["pw01sde1004202504010120251018/98"]
+    assert bb.race_id_of("pw01sde1004202504010120251018/98") == ("202504040101", "2025-10-18")
 
 
 def test_parse_result_blinker_dead_heat_and_scratch():

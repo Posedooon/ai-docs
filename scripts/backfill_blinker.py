@@ -61,8 +61,12 @@ class Stop(Exception):
 
 
 # ---- 解析(ネットワークなし) -----------------------------------------------------------
+_HREF = re.compile(r"accessS\.html\?CNAME=(pw01s[^\"'&\s]+)")
+
+
 def cnames_in(html: str) -> list[str]:
-    return list(dict.fromkeys(_DOACTION.findall(html)))
+    """doAction('/JRADB/accessS.html', '...') の引数と、href の accessS.html?CNAME=...(レース結果へのリンクはこの形)。"""
+    return list(dict.fromkeys(_DOACTION.findall(html) + _HREF.findall(html)))
 
 
 def race_id_of(cname: str) -> tuple[str, str] | None:
