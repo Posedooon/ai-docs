@@ -5,7 +5,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]  # scripts/archive/ に移したため(phase30)
 sys.path.insert(0, str(ROOT / "src"))
 
 from keiba_ai.model import HorseRaceAdvisor  # noqa: E402

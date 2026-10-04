@@ -20,7 +20,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]  # scripts/archive/ に移したため(phase30)
 sys.path.insert(0, str(ROOT / "src"))
 
 from keiba_ai import odds_fetcher  # noqa: E402

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]  # scripts/archive/ に移したため(phase30)
 SRC = ROOT / "data" / "jra_baba"
 OUT = SRC / "baba.csv"
 TRACKS = {"sapporo": "01", "hakodate": "02", "fukushima": "03", "niigata": "04", "tokyo": "05",

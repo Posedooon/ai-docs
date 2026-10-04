@@ -1,0 +1,47 @@
+# reports の索引(2026-10-04 作成、reports/phase30_folder_cleanup.md)
+
+- 各ファイルは動かさない(コード・文書から `reports/phaseNN_…` で参照されているため)。新しいフェーズはこの表に1行足す。
+- SUMMARY.md はフェーズ12 時点の作業のまとめ(古い)。最新の状態はこの索引と各フェーズの末尾の章を見る。
+- phaseNN_logs/ は各フェーズの集計の元データ(JSON)。confirm/ は確認期間の事前登録と週の報告。model_freeze.json は凍結の記録(中央の確認期間の基準)。
+
+| フェーズ | ファイル | 題名 | 状態・結論(1行) |
+|---|---|---|---|
+| 1 | phase1_analysis.md | 解析 | 完了 |
+| 2 | phase2_design.md / phase2_review.md | ギャップ分析と改造計画 | 完了 |
+| 3a | phase3_report.md | オッズ取得と期待値計算の修正 | 完了(期待値は使わない方針へ) |
+| 3b | phase3b_design.md / phase3b_report.md | 1-2-3着率・推奨買い目・見送り判断 | 採用 |
+| 4 | phase4_model_design.md / phase4_report.md | 確率モデルの改善 | 採用 |
+| 5 | phase5_speed_figure_design.md / phase5_report.md | 自前の馬場差補正タイム指数 | 採用(v2 の特徴量) |
+| 6 | phase6_design.md | データ拡充・着順全体の学習・発売中オッズ | 完了 |
+| 7 | phase7_pace_design.md | 隊列予想と展開 | 採用(表示) |
+| 8 | phase8_scenario_design.md / phase8_report.md | 枠色・ペース手動切替・馬場切替 | 採用(表示) |
+| 9 | phase9_course_view_design.md | ゴールへ進むコース表示 | 採用(表示) |
+| 10 | phase10_course_map_design.md | 近似コース図 | 採用(表示) |
+| 11 | phase11_simulation_design.md | 展開シミュレーション | 不合格(表示しない) |
+| 12 | phase12_report.md | 全10場の拡充後の再評価・凍結 | 完了(★1 採用、v2 は影) |
+| 13 | phase13_redesign.md | シミュレーション/ペース切替の再設計 | v2 基準は合格・A1 基準は不合格 |
+| 14 | phase14_nar_design.md | 地方のデータ収集 | 完了(品質確認済み。2023-10〜2025-09 の拡張を取得中) |
+| 15 | (phase15_logs のみ) | JRA のクッション値 | 予測への効果なし・不採用 |
+| 16 | phase16_onsale_status_design.md | netkeiba の発売中オッズの扱い | 採用 |
+| 17 | phase17_jra_odds_design.md | JRA 公式の発売中オッズ | 採用 |
+| 18 | phase18_weekend_batch_design.md | 週末の一括処理と途中経過 | 採用(毎週運用) |
+| 19 | phase19_business_design.md / phase19_data_sources.md | 予想情報の販売 | **中止**(個人の私的利用に限る) |
+| 20 | phase20_site_design.md | 個人用の予想サイト | 採用(v3 まで改修) |
+| 21 | phase21_plan_b_design.md | 連系の買い目B(参考) | 採用(参考表示)。回収率は 58〜70% |
+| 22 | phase22_ana_model_design.md | 穴狙いモデル(オッズ使用) | **中止**(ユーザーの判断) |
+| 23 | phase23_undervalued_design.md | 過小評価の条件(オッズ不使用) | 該当なし(芝⇔ダ替わりは過大評価) |
+| 24 | phase24_jockey_lore_design.md | 騎手の経験則 49 項目 | BH 後に有意なし。名目上4項目 |
+| 25 | phase25_jockey_adj_and_history_design.md | 騎手補正(参考)と過去データ | 採用(参考表示)。過去では確認できない |
+| 26 | phase26_nar_conditions_design.md | 地方の条件・騎手の検証 | 該当なし(指定騎手の参考あり) |
+| 27 | phase27_nar_model_policy.md | 地方モデルの方針 | 決定済み |
+| 28 | phase28_nar_model_design.md | 地方モデルの本設計 | 実装済み。データの拡張の完了後に学習・判定 |
+| 29 | phase29_v3_draft.md | 中央モデル v3(長い履歴・血統・経験則) | 実装中(血統の取得後に調整) |
+| 30 | phase30_folder_cleanup.md | フォルダ構成の整理 | 進行中 |
+
+## その他
+| ファイル | 中身 |
+|---|---|
+| arima2025_comparison.md | 2025 年有馬記念の予想と実際の比較 |
+| onsale_capture_20261003.md | 2026-10-03 の発売中オッズの記録 |
+| questions.md | 夜間作業中に置いた仮定と確認事項(初期) |
+| SUMMARY.md | フェーズ12 時点の作業サマリー |
