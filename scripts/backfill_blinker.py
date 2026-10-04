@@ -41,8 +41,8 @@ STOP_FILE = ROOT / "logs" / "backfill_blinker.stop"
 BATCH_LOCK = ROOT / "logs" / "weekend_batch.lock"
 LOG_FILE = ROOT / "logs" / "backfill_blinker.log"
 FROM_MONTH = "202001"
-INTERVAL = 3.0
-SLOW_INTERVAL = 5.0
+INTERVAL = 2.0  # ユーザー指示(2026-10-04)「2秒一回でいいよ、はじかれたら3秒に戻す」
+SLOW_INTERVAL = 3.0
 MAX_CONSECUTIVE_FAIL = 20
 BOT_MARKERS = ("アクセスが制限", "Access Denied", "captcha", "CAPTCHA", "Too Many Requests")
 
@@ -188,19 +188,29 @@ class Crawler:
         try:
             html = self.fetcher.post(URL, {"cname": cname}).content.decode("cp932", errors="replace")
         except BotBlockedError as exc:
-            raise Stop(2, f"403 を受けたため停止します({exc})") from exc
+            return self.blocked(cname, f"403({exc})")
         except requests.HTTPError as exc:
             code = getattr(exc.response, "status_code", None)
-            if code in (429, 503) and not self.slowed:
-                log.warning("HTTP %s。1時間待って %s 秒間隔で再開します", code, SLOW_INTERVAL)
-                time.sleep(3600)
-                self.slowed = True
-                self.fetcher._rate_limiter._min_interval = SLOW_INTERVAL  # noqa: SLF001
-                return self.post(cname)
-            raise Stop(2, f"HTTP {code} が続いたため停止します") from exc
+            if code in (429, 503):
+                return self.blocked(cname, f"HTTP {code}")
+            raise
         if "doAction" not in html and any(mk in html for mk in BOT_MARKERS):
-            raise Stop(2, "Bot 対策のページの疑いがあるため停止します")
+            return self.blocked(cname, "Bot 対策のページの疑い")
         return html
+
+    def blocked(self, cname: str, why: str) -> str:
+        """弾かれたら1時間待って3秒間隔に戻す。3秒でも弾かれたら停止(地方の取得と同じ規則)。"""
+        if self.slowed:
+            raise Stop(2, f"{SLOW_INTERVAL} 秒間隔でも弾かれたため停止します({why})")
+        log.warning("弾かれました(%s)。1時間待って %s 秒間隔で再開します", why, SLOW_INTERVAL)
+        end = time.time() + 3600
+        while time.time() < end:
+            if STOP_FILE.exists():
+                raise Stop(0, "停止ファイルにより停止します")
+            time.sleep(30)
+        self.slowed = True
+        self.fetcher._rate_limiter._min_interval = SLOW_INTERVAL  # noqa: SLF001
+        return self.post(cname)
 
     def failed(self, what: str) -> None:
         self.fail += 1
