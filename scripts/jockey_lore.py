@@ -69,6 +69,7 @@ class Row:
     h3: float  # Harville の3着内率(補正前)
     exp_win: float = 0.0
     exp_top3: float = 0.0
+    horse_id: str | None = None  # phase29 の v3 で、経験則の当てはまりを馬ごとに結びつけるため
 
     @property
     def ana(self):
@@ -165,7 +166,8 @@ def load(conn) -> tuple[list[Row], list]:
                     bool(mean_w is not None and w is not None and w <= mean_w - 2), style_of(*prev) if prev else None,
                     tennori, form, debut, bool(HIRABA.match(rname or "")),
                     int(fin == 1), int(bool(fin) and fin <= 3),
-                    (pays[rid].get(str(num), 0) or 0) / 100.0 if rid in pays else float("nan"), q[hid], h3[hid]))
+                    (pays[rid].get(str(num), 0) or 0) / 100.0 if rid in pays else float("nan"), q[hid], h3[hid],
+                    horse_id=hid))
         for e in runners:
             hid, num, waku, jid, w, fin, passing, odds, pop = e
             if hid not in horse_debut_known:
