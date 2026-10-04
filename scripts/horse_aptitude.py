@@ -207,7 +207,8 @@ def finish_race(r: RaceRec) -> None:
 
 
 # ---- 市場の期待 ---------------------------------------------------------------
-def market(races: list[RaceRec], fit_period: tuple[str, str] = TEST) -> dict:
+def market(races: list[RaceRec], fit_period: tuple[str, str] = TEST, fixed: dict | None = None) -> dict:
+    """fixed(λ2・λ3・補正の数)を渡すと推定せずにそれを使う(phase32)。"""
     lam_races = []
     for r in races:
         s = sum(1 / x.odds for x in r.runners)
@@ -216,17 +217,20 @@ def market(races: list[RaceRec], fit_period: tuple[str, str] = TEST) -> dict:
         if fit_period[0] <= r.date <= fit_period[1]:
             order = sorted((x for x in r.runners if x.finish is not None), key=lambda x: (x.finish, x.number))
             lam_races.append(({x.horse_id: x.q for x in r.runners}, [x.horse_id for x in order[:3]]))
-    lam = fit_place_lambdas(lam_races)
+    lam = (fixed["lam2"], fixed["lam3"]) if fixed else fit_place_lambdas(lam_races)
     raw3 = {}
     for r in races:
         fp = compute_finish_probabilities({x.horse_id: x.q for x in r.runners}, *lam)
         for x in r.runners:
             raw3[(r.race_id, x.horse_id)] = fp.top3[x.horse_id]
-    fit_rows = [(raw3[(r.race_id, x.horse_id)], x.q, x.top3, x.win) for r in races
-                if fit_period[0] <= r.date <= fit_period[1] for x in r.runners]
-    arr = np.array(fit_rows, dtype=float)
-    c3 = fit_logistic(arr[:, 0], arr[:, 2])
-    cw = fit_logistic(arr[:, 1], arr[:, 3])
+    if fixed:
+        c3, cw = tuple(fixed["calib_top3"]), tuple(fixed["calib_win"])
+    else:
+        fit_rows = [(raw3[(r.race_id, x.horse_id)], x.q, x.top3, x.win) for r in races
+                    if fit_period[0] <= r.date <= fit_period[1] for x in r.runners]
+        arr = np.array(fit_rows, dtype=float)
+        c3 = fit_logistic(arr[:, 0], arr[:, 2])
+        cw = fit_logistic(arr[:, 1], arr[:, 3])
     for r in races:
         e3 = apply_logistic(np.array([raw3[(r.race_id, x.horse_id)] for x in r.runners]), c3)
         ew = apply_logistic(np.array([x.q for x in r.runners]), cw)
@@ -422,7 +426,8 @@ def matched_diff(rows: list[Row], hyp: str, deciles: np.ndarray, rng, n_boot: in
         out[name] = {"flag": float(mm[0]), "control": float(mc_[0]), "diff": float(mm[0] - mc_[0]),
                      "ci90": [float(np.quantile(d, 0.05)), float(np.quantile(d, 0.95))],
                      "ci95": [float(np.quantile(d, 0.025)), float(np.quantile(d, 0.975))],
-                     "p_two_sided": float(min(1.0, 2 * min((d <= 0).mean(), (d >= 0).mean())))}
+                     "p_two_sided": float(min(1.0, 2 * min((d <= 0).mean(), (d >= 0).mean()))),
+                     "p_one_sided_negative": float((d >= 0).mean())}  # 「マイナス向き」の片側(phase32)
     sd = float(np.std(metrics["excess_top3"][0][m]))
     out["mde_top3"] = (2.638 + 0.842) * sd / math.sqrt(n)  # 両側 0.05/6、検出力 80%
     return out
