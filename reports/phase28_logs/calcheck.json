@@ -1,0 +1,508 @@
+{
+ "periods": {
+  "train": [
+   "2024-01-01",
+   "2025-12-31"
+  ],
+  "select": [
+   "2026-01-01",
+   "2026-03-31"
+  ],
+  "check": [
+   "2026-04-01",
+   "2026-06-30"
+  ]
+ },
+ "l2": 0.001,
+ "methods": {
+  "harville_lambda": {
+   "forward": {
+    "tau": 1.142484030232695,
+    "calib": {
+     "method": "harville_lambda",
+     "lam2": 0.8067301141848657,
+     "lam3": 0.6817016694304201
+    },
+    "races": 3556,
+    "win": {
+     "groups": [
+      {
+       "expected": 20.39148411984023,
+       "actual": 18.0,
+       "ratio": 0.8827214289168195,
+       "eligible": false
+      },
+      {
+       "expected": 59.85265907367179,
+       "actual": 48.0,
+       "ratio": 0.801969381860169,
+       "eligible": false
+      },
+      {
+       "expected": 112.65824508247348,
+       "actual": 126.0,
+       "ratio": 1.1184267951960325,
+       "eligible": true
+      },
+      {
+       "expected": 186.63404976515952,
+       "actual": 193.0,
+       "ratio": 1.0341092648573544,
+       "eligible": true
+      },
+      {
+       "expected": 291.48080849262715,
+       "actual": 305.0,
+       "ratio": 1.0463810690566093,
+       "eligible": true
+      },
+      {
+       "expected": 453.53185221742524,
+       "actual": 415.0,
+       "ratio": 0.9150404717352622,
+       "eligible": true
+      },
+      {
+       "expected": 749.7103010733142,
+       "actual": 780.0,
+       "ratio": 1.0404018710738292,
+       "eligible": true
+      },
+      {
+       "expected": 1681.7406001754882,
+       "actual": 1671.0,
+       "ratio": 0.9936134025816066,
+       "eligible": true
+      }
+     ],
+     "eligible": 6,
+     "pass": true
+    },
+    "top3": {
+     "groups": [
+      {
+       "expected": 184.61852225706127,
+       "actual": 128.0,
+       "ratio": 0.6933215499459685,
+       "eligible": true
+      },
+      {
+       "expected": 406.8144739955035,
+       "actual": 389.0,
+       "ratio": 0.9562098324070437,
+       "eligible": true
+      },
+      {
+       "expected": 638.0302357701642,
+       "actual": 707.0,
+       "ratio": 1.1080979558070359,
+       "eligible": true
+      },
+      {
+       "expected": 906.9459483985142,
+       "actual": 956.0,
+       "ratio": 1.0540870728714378,
+       "eligible": true
+      },
+      {
+       "expected": 1228.8682640304928,
+       "actual": 1328.0,
+       "ratio": 1.0806691318110624,
+       "eligible": true
+      },
+      {
+       "expected": 1641.71456335747,
+       "actual": 1673.0,
+       "ratio": 1.0190565627794324,
+       "eligible": true
+      },
+      {
+       "expected": 2265.7429012406265,
+       "actual": 2297.0,
+       "ratio": 1.013795518786469,
+       "eligible": true
+      },
+      {
+       "expected": 3395.265090950167,
+       "actual": 3193.0,
+       "ratio": 0.940427305223003,
+       "eligible": true
+      }
+     ],
+     "eligible": 8,
+     "pass": false
+    },
+    "pass": false,
+    "low_group_eligible_top3": true,
+    "logloss": 1.727593303580782
+   },
+   "reverse(参考)": {
+    "tau": 1.1323377338282863,
+    "calib": {
+     "method": "harville_lambda",
+     "lam2": 0.7742909088536274,
+     "lam3": 0.6347581137312702
+    },
+    "races": 2906,
+    "win": {
+     "groups": [
+      {
+       "expected": 16.971039647826323,
+       "actual": 11.0,
+       "ratio": 0.6481630016938236,
+       "eligible": false
+      },
+      {
+       "expected": 46.804119729470386,
+       "actual": 45.0,
+       "ratio": 0.9614538262892611,
+       "eligible": false
+      },
+      {
+       "expected": 87.54106915460363,
+       "actual": 94.0,
+       "ratio": 1.0737817221993193,
+       "eligible": false
+      },
+      {
+       "expected": 143.26364860685314,
+       "actual": 131.0,
+       "ratio": 0.9143980435643707,
+       "eligible": true
+      },
+      {
+       "expected": 227.37760482657973,
+       "actual": 219.0,
+       "ratio": 0.9631555410526498,
+       "eligible": true
+      },
+      {
+       "expected": 362.13279214954593,
+       "actual": 361.0,
+       "ratio": 0.9968718874012433,
+       "eligible": true
+      },
+      {
+       "expected": 614.4050718948793,
+       "actual": 626.0,
+       "ratio": 1.0188717975087038,
+       "eligible": true
+      },
+      {
+       "expected": 1407.5046539902414,
+       "actual": 1419.0,
+       "ratio": 1.0081671815273716,
+       "eligible": true
+      }
+     ],
+     "eligible": 5,
+     "pass": true
+    },
+    "top3": {
+     "groups": [
+      {
+       "expected": 167.68753898403094,
+       "actual": 94.0,
+       "ratio": 0.5605663996831137,
+       "eligible": true
+      },
+      {
+       "expected": 343.6243958679695,
+       "actual": 278.0,
+       "ratio": 0.8090228847046579,
+       "eligible": true
+      },
+      {
+       "expected": 522.5737591576819,
+       "actual": 522.0,
+       "ratio": 0.9989020513417919,
+       "eligible": true
+      },
+      {
+       "expected": 730.5840611693923,
+       "actual": 758.0,
+       "ratio": 1.0375260566001467,
+       "eligible": true
+      },
+      {
+       "expected": 990.3814010204457,
+       "actual": 1033.0,
+       "ratio": 1.0430325114502776,
+       "eligible": true
+      },
+      {
+       "expected": 1328.7111462268708,
+       "actual": 1346.0,
+       "ratio": 1.0130117473780695,
+       "eligible": true
+      },
+      {
+       "expected": 1832.6573596089966,
+       "actual": 1896.0,
+       "ratio": 1.0345632750491438,
+       "eligible": true
+      },
+      {
+       "expected": 2801.780337964612,
+       "actual": 2792.0,
+       "ratio": 0.9965092417017541,
+       "eligible": true
+      }
+     ],
+     "eligible": 8,
+     "pass": false
+    },
+    "pass": false,
+    "low_group_eligible_top3": true,
+    "logloss": 1.7123508288446272
+   }
+  },
+  "harville_lambda_logistic": {
+   "forward": {
+    "tau": 1.142484030232695,
+    "calib": {
+     "method": "harville_lambda_logistic",
+     "lam2": 0.8067301141848657,
+     "lam3": 0.6817016694304201,
+     "a": 0.48004503072007243,
+     "b": 1.1705797263255804
+    },
+    "races": 3556,
+    "win": {
+     "groups": [
+      {
+       "expected": 20.39148411984023,
+       "actual": 18.0,
+       "ratio": 0.8827214289168195,
+       "eligible": false
+      },
+      {
+       "expected": 59.85265907367179,
+       "actual": 48.0,
+       "ratio": 0.801969381860169,
+       "eligible": false
+      },
+      {
+       "expected": 112.65824508247348,
+       "actual": 126.0,
+       "ratio": 1.1184267951960325,
+       "eligible": true
+      },
+      {
+       "expected": 186.63404976515952,
+       "actual": 193.0,
+       "ratio": 1.0341092648573544,
+       "eligible": true
+      },
+      {
+       "expected": 291.48080849262715,
+       "actual": 305.0,
+       "ratio": 1.0463810690566093,
+       "eligible": true
+      },
+      {
+       "expected": 453.53185221742524,
+       "actual": 415.0,
+       "ratio": 0.9150404717352622,
+       "eligible": true
+      },
+      {
+       "expected": 749.7103010733142,
+       "actual": 780.0,
+       "ratio": 1.0404018710738292,
+       "eligible": true
+      },
+      {
+       "expected": 1681.7406001754882,
+       "actual": 1671.0,
+       "ratio": 0.9936134025816066,
+       "eligible": true
+      }
+     ],
+     "eligible": 6,
+     "pass": true
+    },
+    "top3": {
+     "groups": [
+      {
+       "expected": 150.17949130732393,
+       "actual": 128.0,
+       "ratio": 0.8523134476335632,
+       "eligible": true
+      },
+      {
+       "expected": 372.1438975983159,
+       "actual": 393.0,
+       "ratio": 1.0560431127214014,
+       "eligible": true
+      },
+      {
+       "expected": 622.8531995666854,
+       "actual": 695.0,
+       "ratio": 1.115832752378099,
+       "eligible": true
+      },
+      {
+       "expected": 921.4405781443509,
+       "actual": 963.0,
+       "ratio": 1.045102660813293,
+       "eligible": true
+      },
+      {
+       "expected": 1278.3383441083026,
+       "actual": 1331.0,
+       "ratio": 1.0411953972392427,
+       "eligible": true
+      },
+      {
+       "expected": 1718.240847121685,
+       "actual": 1670.0,
+       "ratio": 0.9719242810444789,
+       "eligible": true
+      },
+      {
+       "expected": 2334.3258069501544,
+       "actual": 2294.0,
+       "ratio": 0.9827248592162716,
+       "eligible": true
+      },
+      {
+       "expected": 3285.1970563085442,
+       "actual": 3197.0,
+       "ratio": 0.9731531914838473,
+       "eligible": true
+      }
+     ],
+     "eligible": 8,
+     "pass": true
+    },
+    "pass": true,
+    "low_group_eligible_top3": true,
+    "logloss": 1.727593303580782
+   },
+   "reverse(参考)": {
+    "tau": 1.1323377338282863,
+    "calib": {
+     "method": "harville_lambda_logistic",
+     "lam2": 0.7742909088536274,
+     "lam3": 0.6347581137312702,
+     "a": 0.6465210293808661,
+     "b": 1.2346101591332301
+    },
+    "races": 2906,
+    "win": {
+     "groups": [
+      {
+       "expected": 16.971039647826323,
+       "actual": 11.0,
+       "ratio": 0.6481630016938236,
+       "eligible": false
+      },
+      {
+       "expected": 46.804119729470386,
+       "actual": 45.0,
+       "ratio": 0.9614538262892611,
+       "eligible": false
+      },
+      {
+       "expected": 87.54106915460363,
+       "actual": 94.0,
+       "ratio": 1.0737817221993193,
+       "eligible": false
+      },
+      {
+       "expected": 143.26364860685314,
+       "actual": 131.0,
+       "ratio": 0.9143980435643707,
+       "eligible": true
+      },
+      {
+       "expected": 227.37760482657973,
+       "actual": 219.0,
+       "ratio": 0.9631555410526498,
+       "eligible": true
+      },
+      {
+       "expected": 362.13279214954593,
+       "actual": 361.0,
+       "ratio": 0.9968718874012433,
+       "eligible": true
+      },
+      {
+       "expected": 614.4050718948793,
+       "actual": 626.0,
+       "ratio": 1.0188717975087038,
+       "eligible": true
+      },
+      {
+       "expected": 1407.5046539902414,
+       "actual": 1419.0,
+       "ratio": 1.0081671815273716,
+       "eligible": true
+      }
+     ],
+     "eligible": 5,
+     "pass": true
+    },
+    "top3": {
+     "groups": [
+      {
+       "expected": 128.0543405318796,
+       "actual": 96.0,
+       "ratio": 0.7496817335613895,
+       "eligible": true
+      },
+      {
+       "expected": 304.84806737588923,
+       "actual": 287.0,
+       "ratio": 0.9414525815120819,
+       "eligible": true
+      },
+      {
+       "expected": 503.6091047701281,
+       "actual": 511.0,
+       "ratio": 1.0146758570483856,
+       "eligible": true
+      },
+      {
+       "expected": 744.6418457055229,
+       "actual": 758.0,
+       "ratio": 1.0179390325315665,
+       "eligible": true
+      },
+      {
+       "expected": 1043.1143206069357,
+       "actual": 1039.0,
+       "ratio": 0.9960557337526132,
+       "eligible": true
+      },
+      {
+       "expected": 1414.1418717348706,
+       "actual": 1347.0,
+       "ratio": 0.9525211203508875,
+       "eligible": true
+      },
+      {
+       "expected": 1910.8950281008229,
+       "actual": 1884.0,
+       "ratio": 0.9859254288146048,
+       "eligible": true
+      },
+      {
+       "expected": 2689.6922227113996,
+       "actual": 2797.0,
+       "ratio": 1.0398959317287337,
+       "eligible": true
+      }
+     ],
+     "eligible": 8,
+     "pass": false
+    },
+    "pass": false,
+    "low_group_eligible_top3": true,
+    "logloss": 1.7123508288446272
+   }
+  }
+ },
+ "chosen": "harville_lambda_logistic"
+}

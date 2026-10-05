@@ -31,10 +31,13 @@
  "l2_baseline": 0.001,
  "tau": 1.1370131042819291,
  "tau_baseline": 1.1008074135795767,
- "lam": [
-  0.779224386587723,
-  0.633089648273213
- ],
+ "lam": {
+  "method": "harville_lambda_logistic",
+  "lam2": 0.7891933608033315,
+  "lam3": 0.6561423765177165,
+  "a": 0.5744444598995501,
+  "b": 1.2059520489001474
+ },
  "valid_metrics": {
   "races": 6462,
   "days": 180,
@@ -59,7 +62,7 @@
      "expected": 106.93143211176195,
      "actual": 93.0,
      "ratio": 0.8697162112520743,
-     "eligible": false
+     "eligible": true
     },
     {
      "expected": 200.50709858587538,
@@ -98,57 +101,57 @@
      "eligible": true
     }
    ],
-   "eligible": 6,
+   "eligible": 7,
    "pass": true
   },
   "calibration_top3": {
    "groups": [
     {
-     "expected": 371.7301526334931,
-     "actual": 220.0,
-     "ratio": 0.5918271586026241,
+     "expected": 279.9131242298188,
+     "actual": 218.0,
+     "ratio": 0.7788130713764394,
      "eligible": true
     },
     {
-     "expected": 774.2661729380102,
-     "actual": 658.0,
-     "ratio": 0.8498369462573451,
+     "expected": 680.029384842345,
+     "actual": 659.0,
+     "ratio": 0.969075770384216,
      "eligible": true
     },
     {
-     "expected": 1182.1620089404332,
-     "actual": 1248.0,
-     "ratio": 1.0556928665966665,
+     "expected": 1130.4878573017754,
+     "actual": 1239.0,
+     "ratio": 1.0959870041923485,
      "eligible": true
     },
     {
-     "expected": 1653.9079972884385,
-     "actual": 1702.0,
-     "ratio": 1.0290777980337527,
+     "expected": 1671.6288218947666,
+     "actual": 1713.0,
+     "ratio": 1.0247490217704789,
      "eligible": true
     },
     {
-     "expected": 2227.014290146498,
-     "actual": 2358.0,
-     "ratio": 1.0588167352284414,
+     "expected": 2328.2889949192395,
+     "actual": 2363.0,
+     "ratio": 1.0149083748437184,
      "eligible": true
     },
     {
-     "expected": 2962.3856085910697,
+     "expected": 3135.463145682527,
      "actual": 3027.0,
-     "ratio": 1.0218116072470598,
+     "ratio": 0.9654076158312119,
      "eligible": true
     },
     {
-     "expected": 4068.602628191004,
-     "actual": 4197.0,
-     "ratio": 1.0315581007885464,
+     "expected": 4242.068469151117,
+     "actual": 4181.0,
+     "ratio": 0.9856040821605745,
      "eligible": true
     },
     {
-     "expected": 6145.931141271052,
-     "actual": 5980.0,
-     "ratio": 0.9730014643091599,
+     "expected": 5955.400769191714,
+     "actual": 5990.0,
+     "ratio": 1.0058097233333605,
      "eligible": true
     }
    ],
