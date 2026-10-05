@@ -419,6 +419,7 @@ def load_artifact(path: Path = MODEL_PATH) -> NarArtifact | None:
 # ---- 勝率 → 3着内率の変換(phase28 11章 v2。評価・判定・予想はすべてこれを使う) -------------------------------
 METHOD_LAMBDA = "harville_lambda"  # 方法1: Harville(λ は2着内・3着内の 0/1 の対数損失で選ぶ)
 METHOD_LOGISTIC = "harville_lambda_logistic"  # 方法2: 方法1 + ロジスティック補正 + 合計3・上限・連対率の下限
+METHOD_PLACE = "place_model"  # 方法3(12章 v2): 2・3着の強さを場所のモデル(2・3着だけを学ぶ条件付きロジット)で別に学ぶ
 _LAM_BOUNDS = (0.2, 3.0)
 _CAP = 0.999
 
@@ -451,11 +452,80 @@ def _sum_to(p: np.ndarray, total: float, cap: float = _CAP) -> np.ndarray:
     return p
 
 
-def top3_from_win(win: np.ndarray, calib: dict) -> np.ndarray:
-    """勝率(レース内の合計1)→ 3着内率。calib = {"method", "lam2", "lam3", ("a", "b")}。
-    3頭以下は全馬 1(3着内は全員)。"""
+def _lse(a: np.ndarray, axis: int) -> np.ndarray:
+    m = np.max(a, axis=axis, keepdims=True)
+    m = np.where(np.isfinite(m), m, 0.0)
+    with np.errstate(divide="ignore"):
+        return np.squeeze(m, axis) + np.log(np.exp(a - m).sum(axis=axis))
+
+
+def place_finish_probs(win: np.ndarray, s: np.ndarray, lam2: float, lam3: float) -> tuple[np.ndarray, np.ndarray]:
+    """方法3(12章 v2 中7): 1着は勝率 win、2・3着は残りの馬から softmax(λ·s) で選ぶとしたときの連対率・3着内率(正確な計算)。
+    s は場所のモデルのスコア。「その馬たちを除いた残りの合計」は log-sum-exp で直接出す(弱い馬でも値がゆがまない)。"""
     win = np.asarray(win, dtype=float)
     n = len(win)
+    a2, a3 = lam2 * np.asarray(s, dtype=float), lam3 * np.asarray(s, dtype=float)
+    eye = np.eye(n, dtype=bool)
+    m1 = np.where(eye, -np.inf, a2[None, :])  # [j, i]: j を除いた中の i
+    q = np.where(eye, 0.0, np.exp(a2[None, :] - _lse(m1, 1)[:, None]))  # q[j, i] = P(2着 i | 1着 j)
+    gone = eye[:, None, :] | eye[None, :, :]  # [j, k, i]: i が j か k
+    m2 = np.where(gone, -np.inf, a3[None, None, :])
+    l2 = _lse(m2, 2)  # [j, k]
+    with np.errstate(invalid="ignore"):
+        r = np.where(gone, 0.0, np.exp(a3[None, None, :] - l2[:, :, None]))  # r[j, k, i] = P(3着 i | j, k)
+    r[eye] = 0.0
+    p2 = win @ q
+    w = win[:, None] * q  # P(1着 j, 2着 k)
+    p3 = np.einsum("jk,jki->i", w, r)
+    return win + p2, win + p2 + p3
+
+
+def place_scores(X: np.ndarray, place_model: dict) -> np.ndarray:
+    """場所のモデルのスコア。X の列は FEATURES の並び(12章 v2 中8: 合わなければ例外)。"""
+    names = list(place_model["feature_names"])
+    if names != list(FEATURES) or X.shape[1] != len(names):
+        raise ValueError(f"場所のモデルの特徴量の列が合いません(X の列数 {X.shape[1]}、モデル {len(names)})")
+    return ((X - np.array(place_model["mean"])) / np.array(place_model["std"])) @ np.array(place_model["coef"])
+
+
+def fit_place_model(rows: list[RaceRow], l2: float = 0.001) -> dict:
+    """方法3の場所のモデル: 2着・3着の選ばれ方だけを学ぶ条件付きロジット(stage_weights=(0,1,1))。rows は FEATURES の並び。"""
+    from dataclasses import asdict as _asdict
+
+    from keiba_ai.model_v2 import fit_conditional_logit
+
+    if rows and rows[0].X.shape[1] != len(FEATURES):
+        raise ValueError("場所のモデルは FEATURES の並びの行で当てはめる")
+    return _asdict(fit_conditional_logit(rows, l2, feature_names=list(FEATURES), stage_weights=(0.0, 1.0, 1.0)))
+
+
+def finish_probs(win: np.ndarray, calib: dict, X: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """勝率 → (連対率, 3着内率)。3頭以下は 3着内率が全馬 1。方法3は X(FEATURES の並び)が必要。"""
+    win = np.asarray(win, dtype=float)
+    n = len(win)
+    method = calib.get("method", METHOD_LAMBDA)
+    if method == METHOD_PLACE:
+        if X is None:
+            raise ValueError("方法3には特徴量 X が必要です")
+        s = place_scores(X, calib["place_model"])
+        if n <= 3:
+            return place_finish_probs(win, s, calib["lam2"], 1.0)[0] if n == 3 else np.ones(n), np.ones(n)
+        return place_finish_probs(win, s, calib["lam2"], calib["lam3"])
+    if n <= 3:
+        return _harville(win, calib.get("lam2", 1.0), 1.0)[0] if n == 3 else np.ones(n), np.ones(n)
+    top2, top3 = _harville(win, calib.get("lam2", 1.0), calib.get("lam3", 1.0))
+    if method == METHOD_LOGISTIC:
+        top3 = top3_from_win(win, calib)
+    return top2, top3
+
+
+def top3_from_win(win: np.ndarray, calib: dict, X: np.ndarray | None = None) -> np.ndarray:
+    """勝率(レース内の合計1)→ 3着内率。calib = {"method", "lam2", "lam3", ("a", "b"), ("place_model")}。
+    3頭以下は全馬 1(3着内は全員)。方法3は X(FEATURES の並び)が必要。"""
+    win = np.asarray(win, dtype=float)
+    n = len(win)
+    if calib.get("method") == METHOD_PLACE:
+        return finish_probs(win, calib, X)[1]
     if n <= 3:
         return np.ones(n)
     top2, top3 = _harville(win, calib.get("lam2", 1.0), calib.get("lam3", 1.0))
@@ -472,12 +542,27 @@ def _binary_ll(pred: np.ndarray, act: np.ndarray) -> float:
     return float(-(act * np.log(pred) + (1 - act) * np.log(1 - pred)).mean())
 
 
-def fit_top3_calibration(win_probs: list[np.ndarray], rows: list[RaceRow], method: str = METHOD_LAMBDA) -> dict:
-    """方法1: λ2 を2着内の、続けて λ3 を3着内の 0/1 の対数損失で選ぶ。方法2: さらに a・b を最終の出力の3着内の対数損失で選ぶ。"""
+def fit_top3_calibration(win_probs: list[np.ndarray], rows: list[RaceRow], method: str = METHOD_LAMBDA,
+                         place_model: dict | None = None) -> dict:
+    """方法1: λ2 を2着内の、続けて λ3 を3着内の 0/1 の対数損失で選ぶ。方法2: さらに a・b を最終の出力の3着内の対数損失で選ぶ。
+    方法3: 場所のモデル(place_model)のスコアで、λ2・λ3 を方法1と同じ順・同じ損失で選ぶ(rows は FEATURES の並び)。"""
     from scipy.optimize import minimize, minimize_scalar
 
     act2 = np.concatenate([[1.0 if r.finish[k] <= 2 else 0.0 for k in r.keys] for r in rows])
     act3 = np.concatenate([[1.0 if r.finish[k] <= 3 else 0.0 for k in r.keys] for r in rows])
+    if method == METHOD_PLACE:
+        if place_model is None:
+            raise ValueError("方法3には場所のモデルが必要です")
+        ss = [place_scores(r.X, place_model) for r in rows]
+
+        def pt(lam2, lam3, which):
+            return np.concatenate([place_finish_probs(w, s, lam2, lam3)[which] if len(w) > 3
+                                   else (place_finish_probs(w, s, lam2, 1.0)[0] if (len(w) == 3 and which == 0) else np.ones(len(w)))
+                                   for w, s in zip(win_probs, ss)])
+
+        lam2 = float(minimize_scalar(lambda x: _binary_ll(pt(x, 1.0, 0), act2), bounds=_LAM_BOUNDS, method="bounded").x)
+        lam3 = float(minimize_scalar(lambda x: _binary_ll(pt(lam2, x, 1), act3), bounds=_LAM_BOUNDS, method="bounded").x)
+        return {"method": METHOD_PLACE, "lam2": lam2, "lam3": lam3, "place_model": place_model}
 
     def t2(lam2):
         return np.concatenate([_harville(w, lam2, 1.0)[0] if len(w) > 3 else np.ones(len(w)) for w in win_probs])

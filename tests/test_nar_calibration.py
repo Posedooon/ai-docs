@@ -44,6 +44,145 @@ def _sample_race(rng, p, lam2, lam3):
     return SimpleNamespace(keys=list(range(n)), finish=finish)
 
 
+# ---- 方法3(phase28 12章 v2) ----------------------------------------------------------------
+from itertools import permutations  # noqa: E402
+
+from keiba_ai.model_v2 import RaceRow, fit_conditional_logit  # noqa: E402
+
+
+def _brute(win, s, lam2, lam3):
+    n = len(win)
+    t2, t3 = np.zeros(n), np.zeros(n)
+    for a, b, c in permutations(range(n), 3):
+        e2 = np.exp(lam2 * s)
+        e3 = np.exp(lam3 * s)
+        pr = win[a] * e2[b] / (e2.sum() - e2[a]) * e3[c] / (e3.sum() - e3[a] - e3[b])
+        t2[[a, b]] += pr
+        t3[[a, b, c]] += pr
+    return t2, t3
+
+
+def test_method3_matches_brute_force_and_sums():
+    rng = np.random.default_rng(3)
+    for n in (4, 5, 6):
+        win = rng.dirichlet(np.ones(n))
+        s = rng.normal(size=n)
+        t2, t3 = nm.place_finish_probs(win, s, 0.8, 1.3)
+        b2, b3 = _brute(win, s, 0.8, 1.3)
+        assert np.allclose(t2, b2) and np.allclose(t3, b3)
+        assert t2.sum() == pytest.approx(2.0) and t3.sum() == pytest.approx(3.0)
+        assert np.all(win <= t2 + 1e-12) and np.all(t2 <= t3 + 1e-12)
+
+
+def test_method3_equals_method1_when_place_strength_is_win():
+    w = np.array([0.45, 0.25, 0.15, 0.1, 0.05])
+    t2, t3 = nm.place_finish_probs(w, np.log(w), 0.8, 0.7)
+    h2, h3 = nm._harville(w, 0.8, 0.7)
+    assert np.allclose(t2, h2) and np.allclose(t3, h3)
+
+
+def test_method3_stable_for_very_weak_horses():
+    s = np.array([30.0, 10.0, 0.0, -30.0, -30.0, -30.0])
+    win = np.array([0.9, 0.06, 0.02, 0.01, 0.005, 0.005])
+    t2, t3 = nm.place_finish_probs(win, s, 1.0, 1.0)
+    assert np.all(np.isfinite(t3)) and t3.sum() == pytest.approx(3.0) and np.all(t3 >= win - 1e-12)
+
+
+def _pm(coef):
+    k = len(nm.FEATURES)
+    return {"coef": list(coef) + [0.0] * (k - len(coef)), "mean": [0.0] * k, "std": [1.0] * k,
+            "feature_names": list(nm.FEATURES), "l2": 0.0}
+
+
+def test_method3_needs_matching_X():
+    cal = {"method": nm.METHOD_PLACE, "lam2": 1.0, "lam3": 1.0, "place_model": _pm([1.0])}
+    w = np.array([0.4, 0.3, 0.2, 0.1])
+    with pytest.raises(ValueError):
+        nm.top3_from_win(w, cal)  # X なし
+    with pytest.raises(ValueError):
+        nm.top3_from_win(w, cal, np.zeros((4, 6)))  # 列数が違う(基準のモデルの行など)
+    X = np.zeros((4, len(nm.FEATURES)))
+    X[:, 0] = [1.0, 0.5, 0.0, -1.0]
+    assert nm.top3_from_win(w, cal, X).sum() == pytest.approx(3.0)
+    assert np.allclose(nm.top3_from_win(w[:3], cal, X[:3]), 1.0)
+
+
+def _synthetic_rows(rng, n_races=300, k=3):
+    rows = []
+    for i in range(n_races):
+        n = 6
+        X = rng.normal(size=(n, k))
+        sw, sp = X @ np.array([1.0, 0.0, 0.0]), X @ np.array([0.0, 1.0, -0.5])
+        first = int(rng.choice(n, p=np.exp(sw) / np.exp(sw).sum()))
+        rest = [j for j in range(n) if j != first]
+        e = np.exp(sp[rest])
+        second = rest[int(rng.choice(len(rest), p=e / e.sum()))]
+        rest.remove(second)
+        e = np.exp(sp[rest])
+        third = rest[int(rng.choice(len(rest), p=e / e.sum()))]
+        keys = [f"h{i}_{j}" for j in range(n)]
+        fin = {kk: 10 for kk in keys}
+        fin.update({keys[first]: 1, keys[second]: 2, keys[third]: 3})
+        rows.append(RaceRow(race_id=f"r{i}", date="2025-01-01", keys=keys, X=X, finish=fin,
+                            horse_numbers={kk: j + 1 for j, kk in enumerate(keys)}, win_odds={kk: 5.0 for kk in keys},
+                            conditions=None, race_name=None, no_history_share=0.0, a1_scores=[]))
+    return rows
+
+
+def test_place_stage_fit_minimizes_brute_force_stage23_likelihood():
+    rows = _synthetic_rows(np.random.default_rng(5))
+    m = fit_conditional_logit(rows, 0.0, feature_names=["a", "b", "c"], stage_weights=(0.0, 1.0, 1.0))
+
+    def nll(coef):
+        tot = 0.0
+        for r in rows:
+            s = ((r.X - np.array(m.mean)) / np.array(m.std)) @ coef
+            order = sorted(range(len(r.keys)), key=lambda j: r.finish[r.keys[j]])[:3]
+            rest = [j for j in range(len(r.keys)) if j != order[0]]  # 1着は学ばない
+            for pick in order[1:]:
+                tot += np.log(np.exp(s[rest]).sum()) - s[pick]
+                rest.remove(pick)
+        return tot
+
+    c = np.array(m.coef)
+    base = nll(c)
+    for d in np.eye(3) * 0.02:
+        assert nll(c + d) > base and nll(c - d) > base
+    # 2・3着の強さ(b・c)を学び、1着だけに効く a はほぼ 0
+    raw = c / np.array(m.std)
+    assert abs(raw[0]) < 0.15 and raw[1] > 0.7 and raw[2] < -0.3
+
+
+def test_judge_guard(tmp_path, monkeypatch):
+    import sys as _sys
+    from pathlib import Path as _P
+    _sys.path.insert(0, str(_P(__file__).resolve().parents[1] / "scripts"))
+    import train_nar as tn
+
+    monkeypatch.setattr(tn, "CALCHECK3", tmp_path / "calcheck3.json")
+    art = nm.NarArtifact(model={}, calibration={"method": nm.METHOD_PLACE, "place_model": {}}, periods={}, fitted_at="",
+                         metrics={"valid": {"full_period_check_pass": True}})
+    with pytest.raises(RuntimeError, match="--confirmed"):
+        tn.judge_guard(art, confirmed=False)
+    with pytest.raises(RuntimeError, match="calcheck3"):
+        tn.judge_guard(art, confirmed=True)  # calcheck3.json が無い(方法2 に戻らない)
+    import json as _json
+    one_way = {"chosen": nm.METHOD_PLACE, "methods": {nm.METHOD_PLACE: {"forward": {"pass": True}, "reverse": {"pass": False}}}}
+    tn.CALCHECK3.write_text(_json.dumps(one_way), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="両方"):
+        tn.judge_guard(art, confirmed=True)
+    one_way["methods"][nm.METHOD_PLACE]["reverse"]["pass"] = True
+    tn.CALCHECK3.write_text(_json.dumps(one_way), encoding="utf-8")
+    tn.judge_guard(art, confirmed=True)  # 条件がそろえば通る
+    art.calibration["method"] = nm.METHOD_LOGISTIC
+    with pytest.raises(RuntimeError, match="違います"):
+        tn.judge_guard(art, confirmed=True)
+    art.calibration["method"] = nm.METHOD_PLACE
+    art.metrics["valid"]["full_period_check_pass"] = False
+    with pytest.raises(RuntimeError, match="期間全体"):
+        tn.judge_guard(art, confirmed=True)
+
+
 def test_fit_recovers_lambda_roughly():
     rng = np.random.default_rng(1)
     probs, rows = [], []
