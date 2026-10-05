@@ -194,6 +194,10 @@ class Crawler:
             if code in (429, 503):
                 return self.blocked(cname, f"HTTP {code}")
             raise
+        except requests.RequestException as exc:  # 接続の切断・タイムアウトなど: 1分待って同じページを取り直す
+            self.failed(f"通信の失敗 {type(exc).__name__}")
+            time.sleep(60)
+            return self.post(cname)
         if "doAction" not in html and any(mk in html for mk in BOT_MARKERS):
             return self.blocked(cname, "Bot 対策のページの疑い")
         return html
@@ -302,6 +306,9 @@ def run(mode: str) -> int:
     except Stop as s:
         log.warning(str(s))
         return s.code
+    except Exception:  # pythonw では標準エラーが見えないので、想定外の例外はログに残してから終わる
+        log.exception("想定外のエラーで終了します")
+        return 1
 
 
 if __name__ == "__main__":
