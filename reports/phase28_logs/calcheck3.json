@@ -1,0 +1,550 @@
+{
+ "periods": {
+  "train": [
+   "2024-01-01",
+   "2025-12-31"
+  ],
+  "select": [
+   "2026-01-01",
+   "2026-03-31"
+  ],
+  "check": [
+   "2026-04-01",
+   "2026-06-30"
+  ]
+ },
+ "l2": 0.001,
+ "methods": {
+  "place_model": {
+   "forward": {
+    "tau": 1.142484030232695,
+    "calib": {
+     "method": "place_model",
+     "lam2": 1.1422753398444705,
+     "lam3": 0.973576944844964
+    },
+    "lam_at_edge": [],
+    "races": 3556,
+    "win": {
+     "groups": [
+      {
+       "expected": 20.39148411984023,
+       "actual": 18.0,
+       "ratio": 0.8827214289168195,
+       "eligible": false
+      },
+      {
+       "expected": 59.85265907367179,
+       "actual": 48.0,
+       "ratio": 0.801969381860169,
+       "eligible": false
+      },
+      {
+       "expected": 112.65824508247348,
+       "actual": 126.0,
+       "ratio": 1.1184267951960325,
+       "eligible": true
+      },
+      {
+       "expected": 186.63404976515952,
+       "actual": 193.0,
+       "ratio": 1.0341092648573544,
+       "eligible": true
+      },
+      {
+       "expected": 291.48080849262715,
+       "actual": 305.0,
+       "ratio": 1.0463810690566093,
+       "eligible": true
+      },
+      {
+       "expected": 453.53185221742524,
+       "actual": 415.0,
+       "ratio": 0.9150404717352622,
+       "eligible": true
+      },
+      {
+       "expected": 749.7103010733142,
+       "actual": 780.0,
+       "ratio": 1.0404018710738292,
+       "eligible": true
+      },
+      {
+       "expected": 1681.7406001754882,
+       "actual": 1671.0,
+       "ratio": 0.9936134025816066,
+       "eligible": true
+      }
+     ],
+     "eligible": 6,
+     "pass": true
+    },
+    "top3": {
+     "groups": [
+      {
+       "expected": 177.09155925497942,
+       "actual": 137.0,
+       "ratio": 0.7736111228358721,
+       "eligible": true
+      },
+      {
+       "expected": 398.66530120558195,
+       "actual": 391.0,
+       "ratio": 0.9807725899836235,
+       "eligible": true
+      },
+      {
+       "expected": 632.274542959751,
+       "actual": 694.0,
+       "ratio": 1.097624454009021,
+       "eligible": true
+      },
+      {
+       "expected": 905.5956274468532,
+       "actual": 949.0,
+       "ratio": 1.047929088036254,
+       "eligible": true
+      },
+      {
+       "expected": 1232.31866664378,
+       "actual": 1330.0,
+       "ratio": 1.079266293695165,
+       "eligible": true
+      },
+      {
+       "expected": 1648.5262766915293,
+       "actual": 1671.0,
+       "ratio": 1.0136326145516914,
+       "eligible": true
+      },
+      {
+       "expected": 2274.4777500072705,
+       "actual": 2305.0,
+       "ratio": 1.0134194541989394,
+       "eligible": true
+      },
+      {
+       "expected": 3399.0502757902545,
+       "actual": 3194.0,
+       "ratio": 0.9396742445233229,
+       "eligible": true
+      }
+     ],
+     "eligible": 8,
+     "pass": false
+    },
+    "pass": false,
+    "low_group_eligible_top3": true,
+    "logloss": 1.727593303580782,
+    "top3_low_group": {
+     "expected": 177.09155925497942,
+     "actual": 137.0,
+     "ratio": 0.7736111228358721,
+     "ratio_poisson95": [
+      0.6494975532300219,
+      0.9145348619065793
+     ],
+     "expected_from_win": 23.169959252855776,
+     "expected_from_2nd3rd": 153.92160000212363,
+     "outside_db_0": {
+      "n": 3246,
+      "expected": 126.32305172256619,
+      "actual": 92.0,
+      "ratio": 0.7282914618153199
+     },
+     "outside_db_1": {
+      "n": 1296,
+      "expected": 50.768507532413224,
+      "actual": 45.0,
+      "ratio": 0.8863762633020025
+     },
+     "head_9_11": {
+      "n": 2281,
+      "expected": 90.79604450229652,
+      "actual": 63.0,
+      "ratio": 0.6938628256917792
+     },
+     "head_other": {
+      "n": 2261,
+      "expected": 86.29551475268292,
+      "actual": 74.0,
+      "ratio": 0.8575184957419743
+     }
+    },
+    "calibration_top2_ref": {
+     "groups": [
+      {
+       "expected": 76.96309858099428,
+       "actual": 55.0,
+       "ratio": 0.7146281921344318,
+       "eligible": false
+      },
+      {
+       "expected": 193.39186604190627,
+       "actual": 179.0,
+       "ratio": 0.9255818440741056,
+       "eligible": true
+      },
+      {
+       "expected": 329.48652146399144,
+       "actual": 352.0,
+       "ratio": 1.068328981822915,
+       "eligible": true
+      },
+      {
+       "expected": 503.05177385611734,
+       "actual": 519.0,
+       "ratio": 1.0317029518087817,
+       "eligible": true
+      },
+      {
+       "expected": 724.0107183653631,
+       "actual": 811.0,
+       "ratio": 1.1201491627513984,
+       "eligible": true
+      },
+      {
+       "expected": 1032.8123244803653,
+       "actual": 1014.0,
+       "ratio": 0.9817853408267274,
+       "eligible": true
+      },
+      {
+       "expected": 1540.71623336352,
+       "actual": 1609.0,
+       "ratio": 1.0443194958019042,
+       "eligible": true
+      },
+      {
+       "expected": 2711.567463847742,
+       "actual": 2577.0,
+       "ratio": 0.9503728136430766,
+       "eligible": true
+      }
+     ],
+     "eligible": 7,
+     "pass": true
+    },
+    "honmei_swapped_share": 0.05230596175478065,
+    "honmei_swapped_top3": 0.5645161290322581,
+    "sim_pass_rate": {
+     "n_sim": 1000,
+     "win": 0.867,
+     "top3": 0.95,
+     "both": 0.824
+    }
+   },
+   "reverse": {
+    "tau": 1.1323377338282863,
+    "calib": {
+     "method": "place_model",
+     "lam2": 1.072861770456923,
+     "lam3": 0.8911217116783767
+    },
+    "lam_at_edge": [],
+    "races": 2906,
+    "win": {
+     "groups": [
+      {
+       "expected": 16.971039647826323,
+       "actual": 11.0,
+       "ratio": 0.6481630016938236,
+       "eligible": false
+      },
+      {
+       "expected": 46.804119729470386,
+       "actual": 45.0,
+       "ratio": 0.9614538262892611,
+       "eligible": false
+      },
+      {
+       "expected": 87.54106915460363,
+       "actual": 94.0,
+       "ratio": 1.0737817221993193,
+       "eligible": false
+      },
+      {
+       "expected": 143.26364860685314,
+       "actual": 131.0,
+       "ratio": 0.9143980435643707,
+       "eligible": true
+      },
+      {
+       "expected": 227.37760482657973,
+       "actual": 219.0,
+       "ratio": 0.9631555410526498,
+       "eligible": true
+      },
+      {
+       "expected": 362.13279214954593,
+       "actual": 361.0,
+       "ratio": 0.9968718874012433,
+       "eligible": true
+      },
+      {
+       "expected": 614.4050718948793,
+       "actual": 626.0,
+       "ratio": 1.0188717975087038,
+       "eligible": true
+      },
+      {
+       "expected": 1407.5046539902414,
+       "actual": 1419.0,
+       "ratio": 1.0081671815273716,
+       "eligible": true
+      }
+     ],
+     "eligible": 5,
+     "pass": true
+    },
+    "top3": {
+     "groups": [
+      {
+       "expected": 165.86682105084068,
+       "actual": 94.0,
+       "ratio": 0.5667197297474434,
+       "eligible": true
+      },
+      {
+       "expected": 343.11797486097544,
+       "actual": 289.0,
+       "ratio": 0.8422758968459668,
+       "eligible": true
+      },
+      {
+       "expected": 523.2385459057859,
+       "actual": 519.0,
+       "ratio": 0.9918994004953352,
+       "eligible": true
+      },
+      {
+       "expected": 734.8922665714792,
+       "actual": 742.0,
+       "ratio": 1.0096718032721732,
+       "eligible": true
+      },
+      {
+       "expected": 994.7544287765074,
+       "actual": 1028.0,
+       "ratio": 1.033420882844807,
+       "eligible": true
+      },
+      {
+       "expected": 1333.0579480398985,
+       "actual": 1353.0,
+       "ratio": 1.014959628716384,
+       "eligible": true
+      },
+      {
+       "expected": 1830.664709789088,
+       "actual": 1899.0,
+       "ratio": 1.0373281299658554,
+       "eligible": true
+      },
+      {
+       "expected": 2792.407305005425,
+       "actual": 2795.0,
+       "ratio": 1.0009284802363636,
+       "eligible": true
+      }
+     ],
+     "eligible": 8,
+     "pass": false
+    },
+    "pass": false,
+    "low_group_eligible_top3": true,
+    "logloss": 1.7123508288446272,
+    "top3_low_group": {
+     "expected": 165.86682105084068,
+     "actual": 94.0,
+     "ratio": 0.5667197297474434,
+     "ratio_poisson95": [
+      0.45796722887579094,
+      0.6935214227899934
+     ],
+     "expected_from_win": 19.305038175871047,
+     "expected_from_2nd3rd": 146.56178287496965,
+     "outside_db_0": {
+      "n": 2672,
+      "expected": 116.03570352189888,
+      "actual": 56.0,
+      "ratio": 0.48261007862490685
+     },
+     "outside_db_1": {
+      "n": 1134,
+      "expected": 49.83111752894183,
+      "actual": 38.0,
+      "ratio": 0.7625757134170162
+     },
+     "head_9_11": {
+      "n": 1656,
+      "expected": 73.20706456672481,
+      "actual": 32.0,
+      "ratio": 0.4371162836454602
+     },
+     "head_other": {
+      "n": 2150,
+      "expected": 92.65975648411589,
+      "actual": 62.0,
+      "ratio": 0.669114644291433
+     }
+    },
+    "calibration_top2_ref": {
+     "groups": [
+      {
+       "expected": 70.75987886965487,
+       "actual": 44.0,
+       "ratio": 0.6218213018856544,
+       "eligible": false
+      },
+      {
+       "expected": 163.26193547026818,
+       "actual": 122.0,
+       "ratio": 0.7472654274775369,
+       "eligible": true
+      },
+      {
+       "expected": 269.30704084783486,
+       "actual": 281.0,
+       "ratio": 1.043418690856924,
+       "eligible": true
+      },
+      {
+       "expected": 403.19947453786295,
+       "actual": 385.0,
+       "ratio": 0.9548623555159075,
+       "eligible": true
+      },
+      {
+       "expected": 580.8507857268633,
+       "actual": 595.0,
+       "ratio": 1.0243594648071805,
+       "eligible": true
+      },
+      {
+       "expected": 834.2014260269998,
+       "actual": 817.0,
+       "ratio": 0.9793797690937499,
+       "eligible": true
+      },
+      {
+       "expected": 1250.7969064985646,
+       "actual": 1314.0,
+       "ratio": 1.0505302604867834,
+       "eligible": true
+      },
+      {
+       "expected": 2239.6225520219514,
+       "actual": 2257.0,
+       "ratio": 1.0077590967113454,
+       "eligible": true
+      }
+     ],
+     "eligible": 7,
+     "pass": false
+    },
+    "honmei_swapped_share": 0.056434962147281484,
+    "honmei_swapped_top3": 0.6158536585365854,
+    "sim_pass_rate": {
+     "n_sim": 1000,
+     "win": 0.911,
+     "top3": 0.964,
+     "both": 0.878
+    }
+   }
+  }
+ },
+ "place_stage23_logloss_v1": 3.674587458823085,
+ "coef": {
+  "win": {
+   "finish_mean5": 0.0396408926201337,
+   "finish_best5": -0.13947475427339645,
+   "finish_last": -0.2889974922378448,
+   "dnf_rate5": 0.007569398950283286,
+   "time_z_mean3": 0.538608735337604,
+   "time_z_best3": 0.23681245610566262,
+   "time_missing": 0.013981601643432167,
+   "l3f_rank_mean3": -0.04886498991478271,
+   "pop_norm_mean3": 0.01656265045487307,
+   "odds_log_mean3": -0.1933496160257257,
+   "mkt_missing": -0.11424977922068502,
+   "prize_diff": -0.23178458941958424,
+   "prize_missing": 0.1939765277818495,
+   "days_since_log": -0.11199293029619091,
+   "runs_365_log": -0.21577667161462585,
+   "dist_change_km": -0.12664560232474026,
+   "transfer_first": 0.10817621608332437,
+   "jra_runs_log": 0.11988727693512168,
+   "jra_finish_mean": -0.04972041205515172,
+   "jockey_top3": 0.009154289783384981,
+   "jockey_track_top3": 0.18639580266489228,
+   "trainer_top3": 0.1393187138554749,
+   "waku_bias": 0.0632982488874834,
+   "umaban_rel": 0.04741730906162839,
+   "front": 0.14497182905161482,
+   "style_fit": 0.02428267424455284,
+   "pace_x_style": -0.021789159132350747,
+   "weight_dev": 0.0068558057558590745,
+   "is_female": -0.08875642357782967,
+   "age": -0.09192903805940628,
+   "no_history": -0.11424977922068502,
+   "outside_db": 0.001376560429973124
+  },
+  "place": {
+   "finish_mean5": -0.03656464314129193,
+   "finish_best5": -0.09097561550237314,
+   "finish_last": -0.249344722783911,
+   "dnf_rate5": -0.0003022042022988729,
+   "time_z_mean3": 0.4796352799371028,
+   "time_z_best3": 0.1639779003827649,
+   "time_missing": 0.019078557524114394,
+   "l3f_rank_mean3": -0.048751026220194,
+   "pop_norm_mean3": -0.0029724346427588842,
+   "odds_log_mean3": -0.12702285738831337,
+   "mkt_missing": -0.11973138418930901,
+   "prize_diff": -0.18536237719889184,
+   "prize_missing": 0.13739849756082734,
+   "days_since_log": -0.14920430345455515,
+   "runs_365_log": -0.1124708766532377,
+   "dist_change_km": -0.1288412194316613,
+   "transfer_first": 0.06571381753698557,
+   "jra_runs_log": 0.0957182364561731,
+   "jra_finish_mean": -0.039339457450644544,
+   "jockey_top3": 0.020282116996987128,
+   "jockey_track_top3": 0.15079151111245934,
+   "trainer_top3": 0.09864466784648337,
+   "waku_bias": 0.06112842587548415,
+   "umaban_rel": 0.027278282872332048,
+   "front": 0.08009115430246583,
+   "style_fit": 0.07312547015966692,
+   "pace_x_style": -0.06136087073970553,
+   "weight_dev": 0.01565033288796084,
+   "is_female": -0.05220311168896198,
+   "age": -0.06149858065151574,
+   "no_history": -0.11973138418930901,
+   "outside_db": 0.00767971707644917
+  }
+ },
+ "code": {
+  "nar_model.py": "1ce08b30a9981be481e21ac4d6778053e3041056a332dc46f45c4a5bd318b5bc",
+  "train_nar.py": "1ac6476d17a1492db4d1c9115027002a57bcae122e444ec3f0e7f98bd979d58c"
+ },
+ "data": {
+  "keiba_nar.db": {
+   "races": 45983,
+   "max_date": "2026-09-30",
+   "sha256": "aed84d258eaa0a25b0843b9ee955815416c2db1feac5ead4cb2bfcaf1655d2e5"
+  },
+  "keiba.db": {
+   "races": 10431,
+   "max_date": "2026-10-04",
+   "sha256": "bdeb1bffb1ec79ddf75b8f160b15f6886cc7ca4aa229e4047ca3c2bc382c83eb"
+  },
+  "keiba_hist.db": {
+   "races": 12960,
+   "max_date": "2023-09-30",
+   "sha256": "abf1d1a74e1f586b504260d17473bfdb9cba6f3caa16850f666a61baf8d94f4f"
+  }
+ },
+ "chosen": null
+}
