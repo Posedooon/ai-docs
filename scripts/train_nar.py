@@ -121,7 +121,10 @@ def block_ci(values: np.ndarray, dates: list[str], seed: int = 0) -> tuple[float
     return float(np.quantile(b, 0.025)), float(np.quantile(b, 0.975))
 
 
-def calibration_groups(pred: np.ndarray, actual: np.ndarray, groups: int = 8, min_exp: float = 200) -> dict:
+MIN_EXPECTED = 100  # 11.2: ユーザーの決定(2026-10-05)で 200 → 100(3か月の期間で一番低い群が対象外になって見かけ上通るのを防ぐ)
+
+
+def calibration_groups(pred: np.ndarray, actual: np.ndarray, groups: int = 8, min_exp: float = MIN_EXPECTED) -> dict:
     order = np.argsort(pred)
     parts = np.array_split(order, groups)
     rows = []
