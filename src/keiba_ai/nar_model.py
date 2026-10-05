@@ -420,6 +420,8 @@ def load_artifact(path: Path = MODEL_PATH) -> NarArtifact | None:
 METHOD_LAMBDA = "harville_lambda"  # 方法1: Harville(λ は2着内・3着内の 0/1 の対数損失で選ぶ)
 METHOD_LOGISTIC = "harville_lambda_logistic"  # 方法2: 方法1 + ロジスティック補正 + 合計3・上限・連対率の下限
 METHOD_PLACE = "place_model"  # 方法3(12章 v2): 2・3着の強さを場所のモデル(2・3着だけを学ぶ条件付きロジット)で別に学ぶ
+METHOD_ISOTONIC = "place_model_isotonic"  # 方法5(14章 v3): 方法3の3着内率に isotonic の写像 g(学習期間の窓で作る)
+_PLACE_METHODS = (METHOD_PLACE, METHOD_ISOTONIC)
 _LAM_BOUNDS = (0.2, 3.0)
 _CAP = 0.999
 
@@ -499,18 +501,52 @@ def fit_place_model(rows: list[RaceRow], l2: float = 0.001) -> dict:
     return _asdict(fit_conditional_logit(rows, l2, feature_names=list(FEATURES), stage_weights=(0.0, 1.0, 1.0)))
 
 
+def iso_hash(x, y) -> str:
+    """g の表のハッシュ(14章 v3 軽微2: 小数点以下 10 桁に丸め、sort_keys の JSON の sha256)。"""
+    import hashlib
+
+    s = json.dumps({"x": [round(float(v), 10) for v in x], "y": [round(float(v), 10) for v in y]}, sort_keys=True)
+    return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+
+def fit_iso(p3: np.ndarray, act: np.ndarray) -> dict:
+    """方法5の g: 3着内率 → 実際の率の単調に増える写像。IsotonicRegression の X_thresholds_・y_thresholds_ を保存する。"""
+    from sklearn.isotonic import IsotonicRegression
+
+    ir = IsotonicRegression(increasing=True, y_min=0.001, y_max=0.999, out_of_bounds="clip").fit(np.asarray(p3), np.asarray(act))
+    x = [round(float(v), 10) for v in ir.X_thresholds_]
+    y = [round(float(v), 10) for v in ir.y_thresholds_]
+    return {"x": x, "y": y, "sha256": iso_hash(x, y), "n_points": int(len(p3)), "n_thresholds": len(x)}
+
+
+def apply_iso(p: np.ndarray, iso: dict) -> np.ndarray:
+    """g を点の間の線でつないで使う(範囲の外は端の値)。"""
+    return np.interp(np.asarray(p, dtype=float), np.array(iso["x"]), np.array(iso["y"]))
+
+
+def honmei_index(t3: np.ndarray, win: np.ndarray) -> int:
+    """本命 = 3着内率が最大の馬。同じ値なら勝率の高い馬(14章 v2: 平らな区間で馬番の順に決まるのを防ぐ)。"""
+    t3, win = np.asarray(t3), np.asarray(win)
+    idx = np.flatnonzero(t3 == t3.max())
+    return int(idx[np.argmax(win[idx])])
+
+
 def finish_probs(win: np.ndarray, calib: dict, X: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """勝率 → (連対率, 3着内率)。3頭以下は 3着内率が全馬 1。方法3は X(FEATURES の並び)が必要。"""
     win = np.asarray(win, dtype=float)
     n = len(win)
     method = calib.get("method", METHOD_LAMBDA)
-    if method == METHOD_PLACE:
+    if method in _PLACE_METHODS:
         if X is None:
-            raise ValueError("方法3には特徴量 X が必要です")
+            raise ValueError("方法3・5には特徴量 X が必要です")
         s = place_scores(X, calib["place_model"])
         if n <= 3:
             return place_finish_probs(win, s, calib["lam2"], 1.0)[0] if n == 3 else np.ones(n), np.ones(n)
-        return place_finish_probs(win, s, calib["lam2"], calib["lam3"])
+        top2, top3 = place_finish_probs(win, s, calib["lam2"], calib["lam3"])
+        if method == METHOD_ISOTONIC:  # 14章 v3 中1: 下限は勝率だけ、連対率は3着内率で上を止める
+            top3 = np.minimum(np.maximum(apply_iso(top3, calib["iso"]), win), _CAP)
+            top2 = np.maximum(win, np.minimum(top2, top3))
+        return top2, top3
     if n <= 3:
         return _harville(win, calib.get("lam2", 1.0), 1.0)[0] if n == 3 else np.ones(n), np.ones(n)
     top2, top3 = _harville(win, calib.get("lam2", 1.0), calib.get("lam3", 1.0))
@@ -524,7 +560,7 @@ def top3_from_win(win: np.ndarray, calib: dict, X: np.ndarray | None = None) -> 
     3頭以下は全馬 1(3着内は全員)。方法3は X(FEATURES の並び)が必要。"""
     win = np.asarray(win, dtype=float)
     n = len(win)
-    if calib.get("method") == METHOD_PLACE:
+    if calib.get("method") in _PLACE_METHODS:
         return finish_probs(win, calib, X)[1]
     if n <= 3:
         return np.ones(n)

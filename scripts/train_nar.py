@@ -5,6 +5,7 @@
   python scripts/train_nar.py calcheck … 3着内の校正の直し方の確認(11章 v2。01〜03 で選び 04〜06 で確かめる。判定の期間は読まない)
   python scripts/train_nar.py train   … 期間の規則で学習・検証(3着内の変換は calcheck で通った方法) → 学習+検証で当てはめ直して config/nar_model.json に保存(2026-06-30 までしか読まない)
   python scripts/train_nar.py calcheck3 … 方法3(2・3着の強さを別に学ぶ、12章 v2)の確認。順向き・逆向きの両方の合格で選ぶ(判定の期間は読まない)
+  python scripts/train_nar.py calcheck5 … 方法5(方法3 + isotonic の g、14章 v3)の確認。g は学習期間の窓で作り、両方の向きで選ぶ
   python scripts/train_nar.py judge --confirmed … 凍結(reports/nar_model_freeze.json)して、合否の判定の期間(2026-07〜09)で1回だけ評価
                                      (calcheck3 の方法と同じ・期間全体の確認に合格・ユーザーの確認の後だけ)
 """
@@ -159,7 +160,7 @@ def evaluate(model, base, rows, tau, tau_b, lam) -> dict:
     # 本命(3着内率が最大)と1番人気(確定オッズ)の3着内(参考)
     hon, fav = [], []
     for p, r, t3 in zip(pm, rows, t3s):
-        h = r.keys[int(np.argmax(t3))]
+        h = r.keys[nm.honmei_index(t3, p)]
         f = min(r.keys, key=lambda k: (r.win_odds[k], r.horse_numbers[k]))
         hon.append(1.0 if r.finish[h] <= 3 else 0.0)
         fav.append(1.0 if r.finish[f] <= 3 else 0.0)
@@ -224,12 +225,21 @@ def run_train(dev: bool) -> dict:
     pv = probs_of(model, va, tau)
     # 3着内率への変換(11章 v2): calcheck で確認に通った方法で、検証期間全体で選ぶ
     method = nm.METHOD_LAMBDA if dev else chosen_method()
-    place = nm.fit_place_model(nm.subset(train, nm.FEATURES), CAL_L2) if method == nm.METHOD_PLACE else None
-    lam = nm.fit_top3_calibration(pv, va, method, place_model=place)
+    placey = method in (nm.METHOD_PLACE, nm.METHOD_ISOTONIC)
+    place = nm.fit_place_model(nm.subset(train, nm.FEATURES), CAL_L2) if placey else None
+    lam = nm.fit_top3_calibration(pv, va, nm.METHOD_PLACE if placey else method, place_model=place)
+    lam_pre = lam
+    if method == nm.METHOD_ISOTONIC:  # 14章: g は calcheck5.json から読む(作り直さない)
+        lam = {**lam, "method": nm.METHOD_ISOTONIC, "iso": json.loads(CALCHECK5.read_text(encoding="utf-8"))["iso"]}
     metrics = evaluate_with(pv, probs_of(base, nm.subset(valid, nm.BASELINE_FEATURES), tau_b), va, lam)
-    # 12章 v2 中5: 期間全体(01〜06)で選び同じ期間で評価した校正も満たすこと(判定に進む条件)
-    metrics["full_period_check_pass"] = bool(metrics["calibration_win"]["pass"] and metrics["calibration_top3"]["pass"])
-    if method == nm.METHOD_PLACE:
+    # 12章 v2 中5・14章: 期間全体(01〜06)で選び同じ期間で評価した校正(と方法5は条件2・情報量)も満たすこと(判定に進む条件)
+    ok = metrics["calibration_win"]["pass"] and metrics["calibration_top3"]["pass"]
+    if method == nm.METHOD_ISOTONIC:
+        c2 = _cond2(model, va, tau, lam_pre, lam)
+        metrics["cond2"] = c2
+        ok = ok and c2["pass"] and metrics["improve_vs_baseline_ci95"][0] > 0
+    metrics["full_period_check_pass"] = bool(ok)
+    if placey:
         metrics.update(_cal_detail(model, va, tau, lam))
     # 「DB の外に履歴がある可能性」の印のあり・なし(設計 9章 中5)
     io = nm.FEATURES.index("outside_db")
@@ -243,13 +253,13 @@ def run_train(dev: bool) -> dict:
     final_b = fit_conditional_logit(nm.subset(train + valid, nm.BASELINE_FEATURES), l2b,
                                     feature_names=list(nm.BASELINE_FEATURES), stage_weights=STAGE_WEIGHTS)
     calib_saved = dict(lam)
-    if method == nm.METHOD_PLACE:  # 場所のモデルも学習+検証で当てはめ直す(λ は検証期間で選んだ値)
+    if placey:  # 場所のモデルも学習+検証で当てはめ直す(λ は検証期間で選んだ値、g は変えない)
         calib_saved["place_model"] = nm.fit_place_model(both, CAL_L2)
-    lam_log = {k: v for k, v in lam.items() if k != "place_model"}
+    lam_log = {k: v for k, v in lam.items() if k not in ("place_model", "iso")}
     out = {"periods": periods, "rows": {"train": len(train), "valid": len(valid)}, "l2": l2, "l2_scores": scores,
            "l2_baseline": l2b, "tau": tau, "tau_baseline": tau_b, "lam": lam_log, "valid_metrics": metrics,
            "coef": dict(zip(nm.FEATURES, final.coef)), "code": _code_info()}
-    if method == nm.METHOD_PLACE:
+    if placey:
         out["coef_place"] = dict(zip(nm.FEATURES, calib_saved["place_model"]["coef"]))
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     if dev:
@@ -273,18 +283,38 @@ CAL_L2 = 0.001  # 11章 v2: L2 は固定(0.003 との差は 0.0007。候補の�
 
 
 CALCHECK3 = LOG_DIR / "calcheck3.json"
+CALCHECK5 = LOG_DIR / "calcheck5.json"
 
 
 def chosen_method() -> str:
-    """12章 v2 重大3: calcheck3 で順向き・逆向きの両方に通った方法。calcheck3.json が無い・通らなければ例外
-    (calcheck.json の方法2 には戻らない。判定・保存に進ませない)。"""
-    if not CALCHECK3.exists():
-        raise RuntimeError("先に calcheck3 を実行してください(12章 v2。calcheck.json の方法2 には戻らない)")
-    d = json.loads(CALCHECK3.read_text(encoding="utf-8"))
+    """14章 v3: calcheck5 で順向き・逆向きの両方に通った方法(方法5)。calcheck5.json が無い・通らなければ例外
+    (calcheck3・calcheck の方法には戻らない。判定・保存に進ませない)。"""
+    if not CALCHECK5.exists():
+        raise RuntimeError("先に calcheck5 を実行してください(14章 v3。calcheck3・calcheck の方法には戻らない)")
+    d = json.loads(CALCHECK5.read_text(encoding="utf-8"))
     m = d.get("chosen")
     if not m or not (d["methods"][m]["forward"]["pass"] and d["methods"][m]["reverse"]["pass"]):
-        raise RuntimeError("calcheck3 で両方の向きに通った方法がありません(判定はしない。相談する)")
+        raise RuntimeError("calcheck5 で両方の向きに通った方法がありません(判定はしない。相談する)")
     return m
+
+
+def _cond2(model, rows, tau, cal_pre, cal_post) -> dict:
+    """14章 v3 中3: 合格の条件2。3着内の 0/1 の対数損失と Brier の差(g の後 − 前、1頭あたり)の開催日ブロックの 95% 区間の上限が、
+    それぞれ +0.001・+0.0005 以下。"""
+    p = probs_of(model, rows, tau)
+    pre = np.concatenate([top3_probs(x, cal_pre, r.X) for x, r in zip(p, rows)])
+    post = np.concatenate([top3_probs(x, cal_post, r.X) for x, r in zip(p, rows)])
+    act = np.concatenate([[1.0 if r.finish[k] <= 3 else 0.0 for k in r.keys] for r in rows])
+    dates = [r.date for r in rows for _ in r.keys]
+
+    def ll(q):
+        q = np.clip(q, 1e-9, 1 - 1e-9)
+        return -(act * np.log(q) + (1 - act) * np.log(1 - q))
+
+    d_ll, d_br = ll(post) - ll(pre), (post - act) ** 2 - (pre - act) ** 2
+    ci_ll, ci_br = block_ci(d_ll, dates), block_ci(d_br, dates)
+    return {"logloss_diff": float(d_ll.mean()), "logloss_diff_ci95": ci_ll, "brier_diff": float(d_br.mean()),
+            "brier_diff_ci95": ci_br, "pass": bool(ci_ll[1] <= 0.001 and ci_br[1] <= 0.0005)}
 
 
 def _code_info() -> dict:
@@ -326,6 +356,135 @@ def run_calcheck3() -> dict:
     CALCHECK3.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     check_central_freeze()
     return out
+
+
+WINDOW_TARGETS = (("2024-10-01", "2024-12-31"), ("2025-01-01", "2025-03-31"), ("2025-04-01", "2025-06-30"),
+                  ("2025-07-01", "2025-09-30"), ("2025-10-01", "2025-12-31"))
+
+
+def _prev_quarter(start: str) -> tuple[str, str]:
+    y, m = int(start[:4]), int(start[5:7])
+    y, m = (y - 1, m + 9) if m <= 3 else (y, m - 3)
+    s = f"{y:04d}-{m:02d}-01"
+    return s, _month_end(f"{y:04d}-{m + 2:02d}")
+
+
+def window_plan() -> list[dict]:
+    """14章 v2: g を作る窓。対象の四半期 T ごとに、学習 = 2024-01-01〜(T の2つ前の四半期の末)、選択 = T の1つ前の四半期。"""
+    out = []
+    for t0, t1 in WINDOW_TARGETS:
+        s0, s1 = _prev_quarter(t0)
+        out.append({"train": ("2024-01-01", (datetime.fromisoformat(s0) - timedelta(days=1)).strftime("%Y-%m-%d")),
+                    "select": (s0, s1), "target": (t0, t1)})
+    return out
+
+
+def _window_preds(rows) -> tuple[list[dict], list[np.ndarray], list[np.ndarray]]:
+    """窓ごとに当てはめ・選択して、対象の四半期の方法3の3着内率(4頭以上のレース)と実際を返す。rows は FEATURES の並び。"""
+    fit = lambda rs: fit_conditional_logit(rs, CAL_L2, feature_names=list(nm.FEATURES), stage_weights=STAGE_WEIGHTS)  # noqa: E731
+    recs, p3s, acts = [], [], []
+    for w in window_plan():
+        tr, sel, tgt = in_period(rows, w["train"]), in_period(rows, w["select"]), in_period(rows, w["target"])
+        m, g = fit(tr), nm.fit_place_model(tr, CAL_L2)
+        tau = fit_temperature([({i: float(x) for i, x in enumerate(pp)}, winner_idx(r)) for pp, r in zip(probs_of(m, sel), sel)])
+        cal = nm.fit_top3_calibration(probs_of(m, sel, tau), sel, nm.METHOD_PLACE, place_model=g)
+        tg = [r for r in tgt if len(r.keys) > 3]
+        p3 = np.concatenate([top3_probs(x, cal, r.X) for x, r in zip(probs_of(m, tg, tau), tg)])
+        a = np.concatenate([[1.0 if r.finish[k] <= 3 else 0.0 for k in r.keys] for r in tg])
+        recs.append({**{k: list(v) for k, v in w.items()}, "train_rows": len(tr), "train_max_date": max(r.date for r in tr),
+                     "tau": tau, "lam2": cal["lam2"], "lam3": cal["lam3"],
+                     "lam_at_edge": [k for k in ("lam2", "lam3") if min(abs(cal[k] - b) for b in nm._LAM_BOUNDS) < 1e-3],
+                     "target_horses": int(len(p3)), "p3_quantiles": np.quantile(p3, [0.01, 0.05, 0.1, 0.25, 0.5]).tolist()})
+        p3s.append(p3)
+        acts.append(a)
+    return recs, p3s, acts
+
+
+def _iso_extra(model, rows, tau, cal_pre, cal_post, iso_a, iso_b) -> dict:
+    """方法5の記録(合否には使わない): g の前後の一番低い群、20群、場ごと、範囲の外の割合、合計のずれ、勝率の下限に当たった割合、
+    g を窓の一部で当てはめたときの差(中2 の読み方)、λ を ±0.05 ずらしたときの一番低い群。"""
+    p = probs_of(model, rows, tau)
+    pre = [top3_probs(x, cal_pre, r.X) for x, r in zip(p, rows)]
+    post = [top3_probs(x, cal_post, r.X) for x, r in zip(p, rows)]
+    P0, P1 = np.concatenate(pre), np.concatenate(post)
+    A = np.concatenate([[1.0 if r.finish[k] <= 3 else 0.0 for k in r.keys] for r in rows])
+    W = np.concatenate(p)
+    big = np.concatenate([[len(r.keys) > 3] * len(r.keys) for r in rows])
+    track = np.concatenate([[r.race_id[4:6]] * len(r.keys) for r in rows])
+    iso = cal_post["iso"]
+
+    def low(P):
+        g = np.array_split(np.argsort(P), 8)[0]
+        return g, float(A[g].sum() / P[g].sum())
+
+    g_low, r_post = low(P1)
+    _, r_pre = low(P0)
+    by_track = {}
+    for t in sorted(set(track[g_low])):
+        ix = g_low[track[g_low] == t]
+        by_track[t] = {"n": int(len(ix)), "ratio": float(A[ix].sum() / P1[ix].sum())}
+    sums = np.array([q.sum() for q, r in zip(post, rows) if len(r.keys) > 3])
+    heads = np.array([len(r.keys) for r in rows if len(r.keys) > 3])
+    dev = {str(h): {"median": float(np.median(sums[heads == h] - 3)), "p95_abs": float(np.quantile(np.abs(sums[heads == h] - 3), 0.95))}
+           for h in sorted(set(heads.tolist()))}
+    pm = float(np.median(P0[g_low]))
+    ra, rb = float(nm.apply_iso(pm, iso_a) / pm), float(nm.apply_iso(pm, iso_b) / pm)
+    sens = {}
+    for d in (-0.05, 0.05):
+        c = {**cal_post, "lam2": cal_post["lam2"] + d, "lam3": cal_post["lam3"] + d}
+        sens[str(d)] = low(np.concatenate([top3_probs(x, c, r.X) for x, r in zip(p, rows)]))[1]
+    raw_iso = np.concatenate([nm.apply_iso(q0, iso) for q0, r in zip(pre, rows) if len(r.keys) > 3])
+    return {"top3_low_ratio_pre_g": r_pre, "top3_low_ratio_post_g": r_post,
+            "calibration_top3_20groups": calibration_groups(P1, A, groups=20),
+            "low_group_by_track": by_track,
+            "out_of_range_share": {"below": float((P0[big] < iso["x"][0]).mean()), "above": float((P0[big] > iso["x"][-1]).mean())},
+            "sum_minus3_by_head": dev, "floor_by_win_share": float((raw_iso < W[big]).mean()),
+            "g_ratio_at_low_median": {"p3_median_low_group": pm, "g_2024Q4_only": ra, "g_2025_only": rb, "diff": abs(ra - rb),
+                                      "consult_before_judge": abs(ra - rb) >= 0.1},
+            "lam_shift_low_ratio": sens,
+            "p3_quantiles_pre_g": np.quantile(P0[big], [0.01, 0.05, 0.1, 0.25, 0.5]).tolist()}
+
+
+def run_calcheck5() -> dict:
+    """方法5の確認(14章 v3)。g は学習期間の中の窓(2024Q4〜2025Q4)で1回だけ作る。順向き・逆向きは calcheck3 と同じ流れで、
+    両方の向きで「8群の校正」と「条件2(対数損失・Brier が悪くならない)」を満たしたときだけ選ぶ。判定の期間は読まない。"""
+    check_central_freeze()
+    rows = nm.subset(nm.build_dataset(end=CAL_V2[1], rows_from=DEFAULT["train"][0]), nm.FEATURES)
+    trainp = in_period(rows, DEFAULT["train"])
+    recs, p3s, acts = _window_preds(trainp)
+    iso = nm.fit_iso(np.concatenate(p3s), np.concatenate(acts))
+    iso_a = nm.fit_iso(p3s[0], acts[0])
+    iso_b = nm.fit_iso(np.concatenate(p3s[1:]), np.concatenate(acts[1:]))
+    v1, v2 = in_period(rows, CAL_V1), in_period(rows, CAL_V2)
+    fit = lambda rs: fit_conditional_logit(rs, CAL_L2, feature_names=list(nm.FEATURES), stage_weights=STAGE_WEIGHTS)  # noqa: E731
+    tau_of = lambda m, rs: fit_temperature([({i: float(x) for i, x in enumerate(pp)}, winner_idx(r))  # noqa: E731
+                                            for pp, r in zip(probs_of(m, rs), rs)])
+    m_a, m_b = fit(trainp), fit(trainp + v1)
+    g_a, g_b = nm.fit_place_model(trainp, CAL_L2), nm.fit_place_model(trainp + v1, CAL_L2)
+    tau_f, tau_r = tau_of(m_a, v1), tau_of(m_a, v2)
+    pre_f = {**nm.fit_top3_calibration(probs_of(m_a, v1, tau_f), v1, nm.METHOD_PLACE, place_model=g_a), "place_model": g_b}
+    pre_r = nm.fit_top3_calibration(probs_of(m_a, v2, tau_r), v2, nm.METHOD_PLACE, place_model=g_a)
+    method = nm.METHOD_ISOTONIC
+    strip = lambda c: {k: v for k, v in c.items() if k not in ("place_model", "iso")}  # noqa: E731
+    res = {}
+    for name, model, rs, tau, pre in (("forward", m_b, v2, tau_f, pre_f), ("reverse", m_a, v1, tau_r, pre_r)):
+        post = {**pre, "method": method, "iso": iso}
+        ev = _cal_eval(model, rs, tau, post)
+        c2 = _cond2(model, rs, tau, pre, post)
+        res[name] = {"tau": tau, "calib": strip(post), **ev, **_cal_detail(model, rs, tau, post),
+                     "sim_pass_rate_pre_g(参考)": sim_pass_rate(model, rs, tau, pre),
+                     **_iso_extra(model, rs, tau, pre, post, iso_a, iso_b),
+                     "pass_calibration": ev["pass"], "cond2": c2, "pass": bool(ev["pass"] and c2["pass"])}
+    out = {"periods": {"train": DEFAULT["train"], "select": CAL_V1, "check": CAL_V2}, "l2": CAL_L2,
+           "iso": iso, "iso_2024Q4_only": iso_a, "iso_2025_only": iso_b, "windows": recs,
+           "methods": {method: res}, "code": _code_info(), "data": db_info(),
+           "coef": {"win": dict(zip(nm.FEATURES, m_a.coef)), "place": dict(zip(nm.FEATURES, g_a["coef"]))},
+           "consult_before_judge": bool(any(res[k]["g_ratio_at_low_median"]["consult_before_judge"] for k in res)),
+           "chosen": method if (res["forward"]["pass"] and res["reverse"]["pass"]) else None}
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    CALCHECK5.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    check_central_freeze()
+    return {k: v for k, v in out.items() if k not in ("iso", "iso_2024Q4_only", "iso_2025_only", "coef")}
 
 
 def _stage23_ll(model, rows) -> list[float]:
@@ -383,7 +542,7 @@ def _cal_detail(model, rows, tau, calib) -> dict:
 
     swaps, swap_hit = 0, []
     for x, r, f in zip(p, rows, fp):
-        h3, h1 = int(np.argmax(f[1])), int(np.argmax(x))
+        h3, h1 = nm.honmei_index(f[1], x), int(np.argmax(x))
         if h3 != h1:
             swaps += 1
             swap_hit.append(1.0 if r.finish[r.keys[h3]] <= 3 else 0.0)
@@ -415,7 +574,7 @@ def sim_pass_rate(model, rows, tau, calib, n_sim: int = 1000, seed: int = 0) -> 
     start = 0
     for x, r in zip(p, rows):
         n = len(x)
-        if calib.get("method") == nm.METHOD_PLACE:
+        if calib.get("method") in (nm.METHOD_PLACE, nm.METHOD_ISOTONIC):  # 方法5は g をかける前のモデルで引く(参考)
             s = nm.place_scores(r.X, calib["place_model"])
         else:
             s = np.log(np.clip(x, 1e-300, None))
@@ -480,8 +639,12 @@ def judge_guard(art, confirmed: bool) -> None:
         raise RuntimeError("config/nar_model.json がありません(先に train)")
     method = chosen_method()
     cal = art.calibration
-    if cal.get("method") != method or (method == nm.METHOD_PLACE and "place_model" not in cal):
-        raise RuntimeError(f"保存したモデルの方法({cal.get('method')})が calcheck3 の方法({method})と違います(train し直す)")
+    if cal.get("method") != method or "place_model" not in cal:
+        raise RuntimeError(f"保存したモデルの方法({cal.get('method')})が calcheck5 の方法({method})と違います(train し直す)")
+    want = json.loads(CALCHECK5.read_text(encoding="utf-8"))["iso"]["sha256"]
+    iso = cal.get("iso") or {}
+    if not iso or nm.iso_hash(iso["x"], iso["y"]) != want or iso.get("sha256") != want:
+        raise RuntimeError("保存したモデルの g が calcheck5 の g と違います(train し直す)")
     if not art.metrics.get("valid", {}).get("full_period_check_pass"):
         raise RuntimeError("期間全体の確認(12章 v2 中5)に通っていないため判定しない")
 
@@ -535,6 +698,8 @@ def main(argv: list[str]) -> None:
         res = run_calcheck()
     elif mode == "calcheck3":
         res = run_calcheck3()
+    elif mode == "calcheck5":
+        res = run_calcheck5()
     else:
         res = run_train(dev=(mode == "dev"))
     print(json.dumps(res, ensure_ascii=False, indent=1)[:6000])

@@ -159,28 +159,76 @@ def test_judge_guard(tmp_path, monkeypatch):
     _sys.path.insert(0, str(_P(__file__).resolve().parents[1] / "scripts"))
     import train_nar as tn
 
-    monkeypatch.setattr(tn, "CALCHECK3", tmp_path / "calcheck3.json")
-    art = nm.NarArtifact(model={}, calibration={"method": nm.METHOD_PLACE, "place_model": {}}, periods={}, fitted_at="",
-                         metrics={"valid": {"full_period_check_pass": True}})
+    monkeypatch.setattr(tn, "CALCHECK5", tmp_path / "calcheck5.json")
+    iso = nm.fit_iso(np.array([0.1, 0.2, 0.3, 0.6]), np.array([0.0, 0.0, 1.0, 1.0]))
+    art = nm.NarArtifact(model={}, calibration={"method": nm.METHOD_ISOTONIC, "place_model": {}, "iso": dict(iso)}, periods={},
+                         fitted_at="", metrics={"valid": {"full_period_check_pass": True}})
     with pytest.raises(RuntimeError, match="--confirmed"):
         tn.judge_guard(art, confirmed=False)
-    with pytest.raises(RuntimeError, match="calcheck3"):
-        tn.judge_guard(art, confirmed=True)  # calcheck3.json が無い(方法2 に戻らない)
+    with pytest.raises(RuntimeError, match="calcheck5"):
+        tn.judge_guard(art, confirmed=True)  # calcheck5.json が無い(calcheck3・方法2 に戻らない)
     import json as _json
-    one_way = {"chosen": nm.METHOD_PLACE, "methods": {nm.METHOD_PLACE: {"forward": {"pass": True}, "reverse": {"pass": False}}}}
-    tn.CALCHECK3.write_text(_json.dumps(one_way), encoding="utf-8")
+    m = nm.METHOD_ISOTONIC
+    one_way = {"chosen": m, "iso": iso, "methods": {m: {"forward": {"pass": True}, "reverse": {"pass": False}}}}
+    tn.CALCHECK5.write_text(_json.dumps(one_way), encoding="utf-8")
     with pytest.raises(RuntimeError, match="両方"):
         tn.judge_guard(art, confirmed=True)
-    one_way["methods"][nm.METHOD_PLACE]["reverse"]["pass"] = True
-    tn.CALCHECK3.write_text(_json.dumps(one_way), encoding="utf-8")
+    one_way["methods"][m]["reverse"]["pass"] = True
+    tn.CALCHECK5.write_text(_json.dumps(one_way), encoding="utf-8")
     tn.judge_guard(art, confirmed=True)  # 条件がそろえば通る
-    art.calibration["method"] = nm.METHOD_LOGISTIC
+    art.calibration["iso"]["y"] = [v * 0.9 for v in art.calibration["iso"]["y"]]
+    with pytest.raises(RuntimeError, match="g が"):
+        tn.judge_guard(art, confirmed=True)
+    art.calibration["iso"] = dict(iso)
+    art.calibration["method"] = nm.METHOD_PLACE
     with pytest.raises(RuntimeError, match="違います"):
         tn.judge_guard(art, confirmed=True)
-    art.calibration["method"] = nm.METHOD_PLACE
+    art.calibration["method"] = m
     art.metrics["valid"]["full_period_check_pass"] = False
     with pytest.raises(RuntimeError, match="期間全体"):
         tn.judge_guard(art, confirmed=True)
+
+
+# ---- 方法5(phase28 14章 v3) ----------------------------------------------------------------
+def test_iso_monotone_range_and_order():
+    rng = np.random.default_rng(7)
+    p = rng.uniform(0, 1, 3000)
+    y = (rng.uniform(0, 1, 3000) < p ** 1.5).astype(float)
+    iso = nm.fit_iso(p, y)
+    assert np.all(np.diff(iso["y"]) >= 0) and min(iso["y"]) >= 0.001 and max(iso["y"]) <= 0.999
+    assert iso["sha256"] == nm.iso_hash(iso["x"], iso["y"])
+    win = np.array([0.4, 0.25, 0.15, 0.1, 0.06, 0.04])
+    X = np.zeros((6, len(nm.FEATURES)))
+    X[:, 0] = [2.0, 1.0, 0.5, 0.0, -1.0, -2.0]
+    cal = {"method": nm.METHOD_ISOTONIC, "lam2": 1.0, "lam3": 1.0, "place_model": _pm([1.0]), "iso": iso}
+    t2, t3 = nm.finish_probs(win, cal, X)
+    assert np.all(win <= t2 + 1e-12) and np.all(t2 <= t3 + 1e-12) and np.all(t3 < 1) and np.all(t3 > 0)
+    assert np.allclose(nm.finish_probs(win[:3], cal, X[:3])[1], 1.0)
+    # 保存・読み込み(JSON を通す)で同じ出力
+    import json as _json
+    cal2 = _json.loads(_json.dumps(cal))
+    assert np.allclose(nm.finish_probs(win, cal2, X)[1], t3)
+
+
+def test_honmei_index_ties_use_win():
+    assert nm.honmei_index(np.array([0.5, 0.7, 0.7]), np.array([0.5, 0.2, 0.3])) == 2
+    t3 = np.array([0.3, 0.8, 0.6])
+    assert nm.honmei_index(t3, np.array([0.9, 0.05, 0.05])) == int(np.argmax(t3))
+
+
+def test_window_plan_uses_only_past_and_no_2026():
+    import sys as _sys
+    from pathlib import Path as _P
+    _sys.path.insert(0, str(_P(__file__).resolve().parents[1] / "scripts"))
+    import train_nar as tn
+
+    plan = tn.window_plan()
+    assert [p["target"][0] for p in plan] == ["2024-10-01", "2025-01-01", "2025-04-01", "2025-07-01", "2025-10-01"]
+    for p in plan:
+        assert p["train"][1] < p["select"][0] <= p["select"][1] < p["target"][0]
+        assert p["target"][1] <= "2025-12-31"
+    assert plan[0]["train"] == ("2024-01-01", "2024-06-30") and plan[0]["select"] == ("2024-07-01", "2024-09-30")
+    assert tn.CAL_V2[1] == "2026-06-30" < tn.HOLDOUT[0]
 
 
 def test_fit_recovers_lambda_roughly():
