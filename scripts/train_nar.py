@@ -2,7 +2,8 @@
 
 使い方:
   python scripts/train_nar.py dev     … 今あるデータで動作確認(学習 2026-01〜04、検証 05〜06)。結果は reports/phase28_logs/dev.json(正式ではない)
-  python scripts/train_nar.py train   … 期間の規則で学習・検証 → 学習+検証で当てはめ直して config/nar_model.json に保存(2026-06-30 までしか読まない)
+  python scripts/train_nar.py calcheck … 3着内の校正の直し方の確認(11章 v2。01〜03 で選び 04〜06 で確かめる。判定の期間は読まない)
+  python scripts/train_nar.py train   … 期間の規則で学習・検証(3着内の変換は calcheck で通った方法) → 学習+検証で当てはめ直して config/nar_model.json に保存(2026-06-30 までしか読まない)
   python scripts/train_nar.py judge   … 凍結(reports/nar_model_freeze.json)して、合否の判定の期間(2026-07〜09)で1回だけ評価
 """
 
@@ -132,10 +133,11 @@ def calibration_groups(pred: np.ndarray, actual: np.ndarray, groups: int = 8, mi
     return {"groups": rows, "eligible": len(elig), "pass": bool(ok)}
 
 
-def top3_probs(win: np.ndarray, lam) -> np.ndarray:
-    fp = compute_finish_probabilities({i: float(x) for i, x in enumerate(win)}, *lam)
-    top = fp.top3 if fp.top3 is not None else fp.top2
-    return np.array([top[i] for i in range(len(win))])
+def top3_probs(win: np.ndarray, calib) -> np.ndarray:
+    """勝率 → 3着内率(phase28 11章 v2: nar_model.top3_from_win に一本化)。calib が (λ2, λ3) の組なら方法1として扱う。"""
+    if not isinstance(calib, dict):
+        calib = {"method": nm.METHOD_LAMBDA, "lam2": calib[0], "lam3": calib[1]}
+    return nm.top3_from_win(win, calib)
 
 
 def evaluate(model, base, rows, tau, tau_b, lam) -> dict:
@@ -213,9 +215,9 @@ def run_train(dev: bool) -> dict:
     l2b, base, tau_b, _ = fit_select(train, valid, nm.BASELINE_FEATURES)
     va = nm.subset(valid, nm.FEATURES)
     pv = probs_of(model, va, tau)
-    lam = fit_place_lambdas([({i: float(x) for i, x in enumerate(p)},
-                              [r.keys.index(k) for k in sorted((k for k in r.keys if r.finish[k] < 99), key=lambda k: r.finish[k])[:3]])
-                             for p, r in zip(pv, va)])
+    # 3着内率への変換(11章 v2): calcheck で確認に通った方法で、検証期間全体で選ぶ
+    method = nm.METHOD_LAMBDA if dev else chosen_method()
+    lam = nm.fit_top3_calibration(pv, va, method)
     metrics = evaluate_with(pv, probs_of(base, nm.subset(valid, nm.BASELINE_FEATURES), tau_b), va, lam)
     # 「DB の外に履歴がある可能性」の印のあり・なし(設計 9章 中5)
     io = nm.FEATURES.index("outside_db")
@@ -229,13 +231,13 @@ def run_train(dev: bool) -> dict:
     final_b = fit_conditional_logit(nm.subset(train + valid, nm.BASELINE_FEATURES), l2b,
                                     feature_names=list(nm.BASELINE_FEATURES), stage_weights=STAGE_WEIGHTS)
     out = {"periods": periods, "rows": {"train": len(train), "valid": len(valid)}, "l2": l2, "l2_scores": scores,
-           "l2_baseline": l2b, "tau": tau, "tau_baseline": tau_b, "lam": list(lam), "valid_metrics": metrics,
+           "l2_baseline": l2b, "tau": tau, "tau_baseline": tau_b, "lam": lam, "valid_metrics": metrics,
            "coef": dict(zip(nm.FEATURES, final.coef))}
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     if dev:
         (LOG_DIR / "dev.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     else:
-        art = nm.NarArtifact(model=final.__dict__, calibration={"tau": tau, "lam2": lam[0], "lam3": lam[1]},
+        art = nm.NarArtifact(model=final.__dict__, calibration={"tau": tau, **lam},
                              periods={k: list(v) if isinstance(v, tuple) else v for k, v in periods.items()},
                              fitted_at=datetime.now(JST).isoformat(timespec="seconds"), data=db_info(),
                              metrics={"valid": metrics, "baseline_model": final_b.__dict__, "tau_baseline": tau_b,
@@ -243,6 +245,59 @@ def run_train(dev: bool) -> dict:
                              notes=["検証期間で L2・温度・λ を選び、学習+検証で当てはめ直したモデル(設計 9章 中8)"])
         nm.save_artifact(art)
         (LOG_DIR / "train.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    check_central_freeze()
+    return out
+
+
+CALCHECK = LOG_DIR / "calcheck.json"
+CAL_V1, CAL_V2 = ("2026-01-01", "2026-03-31"), ("2026-04-01", "2026-06-30")
+CAL_L2 = 0.001  # 11章 v2: L2 は固定(0.003 との差は 0.0007。候補の端)
+
+
+def chosen_method() -> str:
+    """calcheck で順向きの確認に通った方法。未実施・通らなければ例外(判定・保存に進ませない)。"""
+    if not CALCHECK.exists():
+        raise RuntimeError("先に calcheck を実行してください(11章 v2)")
+    d = json.loads(CALCHECK.read_text(encoding="utf-8"))
+    if not d.get("chosen"):
+        raise RuntimeError("calcheck で通った方法がありません(判定はしない。相談する)")
+    return d["chosen"]
+
+
+def _cal_eval(model, rows, tau, calib) -> dict:
+    p = probs_of(model, rows, tau)
+    win_pred = np.concatenate(p)
+    win_act = np.concatenate([[1.0 if r.finish[k] == 1 else 0.0 for k in r.keys] for r in rows])
+    t3_pred = np.concatenate([top3_probs(x, calib) for x in p])
+    t3_act = np.concatenate([[1.0 if r.finish[k] <= 3 else 0.0 for k in r.keys] for r in rows])
+    cw, c3 = calibration_groups(win_pred, win_act), calibration_groups(t3_pred, t3_act)
+    return {"races": len(rows), "win": cw, "top3": c3, "pass": bool(cw["pass"] and c3["pass"]),
+            "low_group_eligible_top3": c3["groups"][0]["eligible"], "logloss": float(race_ll(p, rows).mean())}
+
+
+def run_calcheck() -> dict:
+    """3着内の校正の直し方の確認(11章 v2)。判定と同じ流れ: 01〜03 で τ・変換を選ぶ → 2024-01〜2026-03 で当てはめ直す
+    → 04〜06 で評価(順向き = 合否)。参考に逆向き(04〜06 で選び 01〜03 で評価、当てはめ直しなし)。判定の期間は読まない。"""
+    check_central_freeze()
+    rows = nm.subset(nm.build_dataset(end=CAL_V2[1], rows_from=DEFAULT["train"][0]), nm.FEATURES)
+    train, v1, v2 = in_period(rows, DEFAULT["train"]), in_period(rows, CAL_V1), in_period(rows, CAL_V2)
+    fit = lambda rs: fit_conditional_logit(rs, CAL_L2, feature_names=list(nm.FEATURES), stage_weights=STAGE_WEIGHTS)  # noqa: E731
+    tau_of = lambda m, rs: fit_temperature([({i: float(x) for i, x in enumerate(pp)}, winner_idx(r))  # noqa: E731
+                                            for pp, r in zip(probs_of(m, rs), rs)])
+    m_a, m_b = fit(train), fit(train + v1)
+    out = {"periods": {"train": DEFAULT["train"], "select": CAL_V1, "check": CAL_V2}, "l2": CAL_L2, "methods": {}, "chosen": None}
+    tau_f, tau_r = tau_of(m_a, v1), tau_of(m_a, v2)
+    for method in (nm.METHOD_LAMBDA, nm.METHOD_LOGISTIC):  # 事前に決めた順番
+        cal_f = nm.fit_top3_calibration(probs_of(m_a, v1, tau_f), v1, method)
+        cal_r = nm.fit_top3_calibration(probs_of(m_a, v2, tau_r), v2, method)
+        fwd = _cal_eval(m_b, v2, tau_f, cal_f)
+        rev = _cal_eval(m_a, v1, tau_r, cal_r)
+        out["methods"][method] = {"forward": {"tau": tau_f, "calib": cal_f, **fwd}, "reverse(参考)": {"tau": tau_r, "calib": cal_r, **rev}}
+        if fwd["pass"]:
+            out["chosen"] = method
+            break
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    CALCHECK.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     check_central_freeze()
     return out
 
@@ -261,7 +316,8 @@ def run_judge() -> dict:
     model = ConditionalLogit(**art.model)
     base = ConditionalLogit(**art.metrics["baseline_model"])
     rows = in_period(nm.build_dataset(end=HOLDOUT[1], rows_from=HOLDOUT[0]), HOLDOUT)
-    lam = (art.calibration["lam2"], art.calibration["lam3"])
+    lam = {k: v for k, v in art.calibration.items() if k != "tau"}  # 学習と同じ変換(nar_model.top3_from_win)
+    lam.setdefault("method", nm.METHOD_LAMBDA)
     rows_m = nm.subset(rows, nm.FEATURES)
     rows_b = nm.subset(rows, nm.BASELINE_FEATURES)
     pm = probs_of(model, rows_m, art.calibration["tau"])
@@ -292,6 +348,8 @@ def main(argv: list[str]) -> None:
     mode = argv[0] if argv else "dev"
     if mode == "judge":
         res = run_judge()
+    elif mode == "calcheck":
+        res = run_calcheck()
     else:
         res = run_train(dev=(mode == "dev"))
     print(json.dumps(res, ensure_ascii=False, indent=1)[:6000])

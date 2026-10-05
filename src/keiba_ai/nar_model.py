@@ -414,3 +414,84 @@ def load_artifact(path: Path = MODEL_PATH) -> NarArtifact | None:
         return NarArtifact(**json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError, TypeError):
         return None
+
+
+# ---- 勝率 → 3着内率の変換(phase28 11章 v2。評価・判定・予想はすべてこれを使う) -------------------------------
+METHOD_LAMBDA = "harville_lambda"  # 方法1: Harville(λ は2着内・3着内の 0/1 の対数損失で選ぶ)
+METHOD_LOGISTIC = "harville_lambda_logistic"  # 方法2: 方法1 + ロジスティック補正 + 合計3・上限・連対率の下限
+_LAM_BOUNDS = (0.2, 3.0)
+_CAP = 0.999
+
+
+def _harville(win: np.ndarray, lam2: float, lam3: float) -> tuple[np.ndarray, np.ndarray]:
+    from keiba_ai.probabilities import compute_finish_probabilities
+
+    fp = compute_finish_probabilities({i: float(x) for i, x in enumerate(win)}, lam2, lam3)
+    top2 = np.array([fp.top2[i] for i in range(len(win))])
+    top3 = np.array([(fp.top3 or fp.top2)[i] for i in range(len(win))])
+    return top2, top3
+
+
+def _sum_to(p: np.ndarray, total: float, cap: float = _CAP) -> np.ndarray:
+    """合計を total にそろえる。上限で止めた馬を除いて残りに配り直す(繰り返し)。"""
+    p = p.astype(float).copy()
+    fixed = np.zeros(len(p), dtype=bool)
+    for _ in range(len(p) + 1):
+        free = ~fixed
+        rest = total - p[fixed].sum()
+        s = p[free].sum()
+        if s <= 0:
+            break
+        p[free] = p[free] * rest / s
+        over = free & (p > cap)
+        if not over.any():
+            break
+        p[over] = cap
+        fixed |= over
+    return p
+
+
+def top3_from_win(win: np.ndarray, calib: dict) -> np.ndarray:
+    """勝率(レース内の合計1)→ 3着内率。calib = {"method", "lam2", "lam3", ("a", "b")}。
+    3頭以下は全馬 1(3着内は全員)。"""
+    win = np.asarray(win, dtype=float)
+    n = len(win)
+    if n <= 3:
+        return np.ones(n)
+    top2, top3 = _harville(win, calib.get("lam2", 1.0), calib.get("lam3", 1.0))
+    if calib.get("method", METHOD_LAMBDA) != METHOD_LOGISTIC:
+        return top3
+    z = np.log(np.clip(top3, 1e-6, 1 - 1e-6) / (1 - np.clip(top3, 1e-6, 1 - 1e-6)))
+    p = 1 / (1 + np.exp(-(calib["a"] + calib["b"] * z)))
+    p = _sum_to(p, 3.0)
+    return np.maximum(p, np.minimum(top2, _CAP))  # 3着内率は連対率を下回らない(合計はわずかに 3 を超えうる)
+
+
+def _binary_ll(pred: np.ndarray, act: np.ndarray) -> float:
+    pred = np.clip(pred, 1e-9, 1 - 1e-9)
+    return float(-(act * np.log(pred) + (1 - act) * np.log(1 - pred)).mean())
+
+
+def fit_top3_calibration(win_probs: list[np.ndarray], rows: list[RaceRow], method: str = METHOD_LAMBDA) -> dict:
+    """方法1: λ2 を2着内の、続けて λ3 を3着内の 0/1 の対数損失で選ぶ。方法2: さらに a・b を最終の出力の3着内の対数損失で選ぶ。"""
+    from scipy.optimize import minimize, minimize_scalar
+
+    act2 = np.concatenate([[1.0 if r.finish[k] <= 2 else 0.0 for k in r.keys] for r in rows])
+    act3 = np.concatenate([[1.0 if r.finish[k] <= 3 else 0.0 for k in r.keys] for r in rows])
+
+    def t2(lam2):
+        return np.concatenate([_harville(w, lam2, 1.0)[0] if len(w) > 3 else np.ones(len(w)) for w in win_probs])
+
+    lam2 = float(minimize_scalar(lambda x: _binary_ll(t2(x), act2), bounds=_LAM_BOUNDS, method="bounded").x)
+
+    def t3(cal):
+        return np.concatenate([top3_from_win(w, cal) for w in win_probs])
+
+    lam3 = float(minimize_scalar(lambda x: _binary_ll(t3({"method": METHOD_LAMBDA, "lam2": lam2, "lam3": x}), act3),
+                                 bounds=_LAM_BOUNDS, method="bounded").x)
+    calib = {"method": METHOD_LAMBDA, "lam2": lam2, "lam3": lam3}
+    if method == METHOD_LOGISTIC:
+        res = minimize(lambda ab: _binary_ll(t3({**calib, "method": METHOD_LOGISTIC, "a": ab[0], "b": ab[1]}), act3),
+                       x0=np.array([0.0, 1.0]), method="Nelder-Mead", options={"xatol": 1e-4, "fatol": 1e-7})
+        calib = {**calib, "method": METHOD_LOGISTIC, "a": float(res.x[0]), "b": float(res.x[1])}
+    return calib
