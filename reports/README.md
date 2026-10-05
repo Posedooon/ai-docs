@@ -34,7 +34,7 @@
 | 25 | phase25_jockey_adj_and_history_design.md | 騎手補正(参考)と過去データ | 採用(参考表示)。過去では確認できない |
 | 26 | phase26_nar_conditions_design.md | 地方の条件・騎手の検証 | 該当なし(指定騎手の参考あり) |
 | 27 | phase27_nar_model_policy.md | 地方モデルの方針 | 決定済み |
-| 28 | phase28_nar_model_design.md | 地方モデルの本設計 | 実装済み。データの拡張の完了後に学習・判定 |
+| 28 | phase28_nar_model_design.md | 地方モデルの本設計 | **保留**(3着内の校正で弱い馬の群が外れる。12章の方法3(2・3着の強さを別に学ぶ)、14章の方法5(isotonic)でも両方の向きは合わず。外れの大きさが期間で揺れる。判定の期間は未使用で残す) |
 | 29 | phase29_v3_draft.md | 中央モデル v3(長い履歴・血統・経験則) | 実装中(血統の取得後に調整) |
 | 30 | phase30_folder_cleanup.md | フォルダ構成の整理 | 進行中 |
 | 34 | phase34_site_danger_and_notes_design.md | サイト: 危険な人気馬の印・細かい注記の削除 | 採用(表示のみ) |
