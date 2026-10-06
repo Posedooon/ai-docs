@@ -111,11 +111,18 @@ def prev_run(runs: list[tuple], date: str) -> tuple | None:
     return prev
 
 
-def nar_horses(path: Path = NAR_DB) -> set:
+def nar_horses(path: Path = NAR_DB) -> dict[str, str]:
+    """馬 → 地方の DB での最初の出走日(5章 v3: 今回より前に地方の走がある馬だけを外す。後で地方へ移った馬は外さない)。"""
     if not path.exists():
-        return set()
+        return {}
     c = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
-    return {r[0] for r in c.execute("SELECT DISTINCT horse_id FROM entries WHERE horse_id IS NOT NULL")}
+    return {h: d for h, d in c.execute("SELECT e.horse_id, min(r.date) FROM entries e JOIN races r ON r.race_id = e.race_id "
+                                       "WHERE e.horse_id IS NOT NULL AND r.date IS NOT NULL GROUP BY e.horse_id")}
+
+
+def nar_before(nar: dict[str, str], hid: str, date: str) -> bool:
+    d = nar.get(hid)
+    return d is not None and d < date
 
 
 # ---- 仮説の判定(今回より前の情報だけ) --------------------------------------------
@@ -244,7 +251,7 @@ def build_rows(races, period, ents, runs, nar) -> list[ha.Row]:
             f["H1_female"] = (marks[x.horse_id] == FEMALE) if (r.distance and r.distance <= SHORT and marks[x.horse_id] in ("", FEMALE)) else None
             f["H1_long"] = is_app(marks[x.horse_id]) if (r.distance and r.distance >= 1400 and marks[x.horse_id] != FEMALE
                                                                  and any(is_app(m) for m in marks.values())) else None
-            in_nar = x.horse_id in nar
+            in_nar = nar_before(nar, x.horse_id, r.date)
             h8, h9 = judge_h8(r.date, prev), judge_h9(r.date, prev, e)
             for k, v in {**h8, **h9}.items():
                 f[k] = None if (in_nar and k.startswith(("H8", "H9")) and k not in ("H8_corner_n", "H9_mismatch")) else v

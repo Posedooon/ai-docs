@@ -90,6 +90,13 @@ def test_h6_expect_matches_brute_force_and_is_unbiased():
     assert np.mean(ss) == pytest.approx(e8, abs=0.03)
 
 
+def test_nar_before_only_past():
+    nar = {"h1": "2024-05-01"}
+    assert ml.nar_before(nar, "h1", "2024-06-01") is True
+    assert ml.nar_before(nar, "h1", "2024-05-01") is False and ml.nar_before(nar, "h1", "2024-01-01") is False  # 後で地方へ移った馬は外さない
+    assert ml.nar_before(nar, "h2", "2024-06-01") is False
+
+
 def test_prepare_refuses_2026():
     with pytest.raises(RuntimeError):
         ml.prepare("2026-01-31")
