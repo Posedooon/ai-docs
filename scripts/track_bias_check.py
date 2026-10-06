@@ -132,25 +132,38 @@ def carry(rs: list[dict], key: str, rng, n_boot: int = N_BOOT) -> dict:
 
 
 def placebo(rs: list[dict], key: str, gamma: float, n: int = N_PLACEBO, seed: int = 0) -> dict:
-    """同じ場×芝ダ×年月の中で b をレースの間で入れ替えたときの γ の分布(別の日の b が当たる)。"""
+    """同じ場×芝ダ×年月の中で、日を入れ替えたときの γ の分布(6章 v2: **別の日**の b が当たる)。
+    日 d のレースには、入れ替え先の日 π(d)(d 自身は除く)の、同じ R のレースの b(無ければその日のレースから無作為)を当てる。
+    同じ日の後のレースの b(今回の結果を含む)が当たらないようにする(v2 の実装の誤りの修正、7章)。"""
     rng = np.random.default_rng(seed)
     sel = [x for x in rs if x.get(key) is not None]
-    groups = defaultdict(list)
+    groups = defaultdict(lambda: defaultdict(list))
     for i, x in enumerate(sel):
-        groups[(x["track"], x["surface"], x["date"][:7])].append(i)
-    xy_terms = []
-    for x in sel:
-        y = x["e"] - x["base"] * x["c"]
-        xy_terms.append((float((x["c"] * y).sum()), float((x["c"] * x["c"]).sum())))
-    cy = np.array([t[0] for t in xy_terms])
-    cc = np.array([t[1] for t in xy_terms])
+        groups[(x["track"], x["surface"], x["date"][:7])][x["date"]].append(i)
+    cy = np.array([float((x["c"] * (x["e"] - x["base"] * x["c"])).sum()) for x in sel])
+    cc = np.array([float((x["c"] * x["c"]).sum()) for x in sel])
     b = np.array([x[key] for x in sel])
+    R = np.array([x["R"] for x in sel])
+    usable = {g: d for g, d in groups.items() if len(d) >= 2}
+    mask = np.zeros(len(sel), bool)
+    for d in usable.values():
+        for idx in d.values():
+            mask[idx] = True
     out = []
     for _ in range(n):
-        bp = b.copy()
-        for idx in groups.values():
-            bp[idx] = rng.permutation(b[idx])
-        out.append(float((bp * cy).sum() / (bp * bp * cc).sum()))
+        bp = np.zeros(len(sel))
+        for days in usable.values():
+            ds = list(days)
+            while True:  # 自分の日に当たらない入れ替え
+                perm = rng.permutation(len(ds))
+                if all(perm[i] != i for i in range(len(ds))):
+                    break
+            for i, d in enumerate(ds):
+                src = days[ds[perm[i]]]
+                by_r = {R[j]: j for j in src}
+                for j in days[d]:
+                    bp[j] = b[by_r[R[j]]] if R[j] in by_r else b[src[rng.integers(len(src))]]
+        out.append(float((bp[mask] * cy[mask]).sum() / (bp[mask] ** 2 * cc[mask]).sum()))
     out = np.array(out)
     return {"n": n, "q025": float(np.quantile(out, 0.025)), "q975": float(np.quantile(out, 0.975)), "mean": float(out.mean()),
             "outside": bool(gamma > np.quantile(out, 0.975) or gamma < np.quantile(out, 0.025))}
@@ -261,11 +274,41 @@ def run_dev() -> dict:
     return out
 
 
+def run_placebo_fix() -> dict:
+    """7章: dev.json の偽の割り当ての検定の実装の誤り(同じ日の後のレースの b が当たる)を直して、その部分だけ計算し直す。
+    主指標 γ・Holm・感度分析は dev.json のまま。判定は直した偽の割り当てで決め直す。1回だけ。"""
+    path = OUT_DIR / "dev_placebo_fix.json"
+    if path.exists():
+        raise RuntimeError("dev_placebo_fix.json が既にあります(1回だけ)")
+    dev = json.loads((OUT_DIR / "dev.json").read_text(encoding="utf-8"))
+    races, dirs, conds = _setup(DEV[1], _market(P37_MARKET, "market"))
+    rs = build(races, DEV, dirs, conds)["races"]
+    plc = {k: placebo(rs, k, dev["results"][k]["gamma"]) for k in dev["placebo"]}
+    verdict = {}
+    for k, v in dev["verdict"].items():
+        if k not in plc:
+            verdict[k] = v
+            continue
+        g = dev["results"][k]["gamma"]
+        same = all(s["gamma"] * g > 0 for s in dev["sensitivity"][k].values())
+        if dev["holm"][k] and plc[k]["outside"] and same:
+            verdict[k] = "開発期間で通過(準確認へ)"
+        elif dev["holm"][k]:
+            verdict[k] = "Holm は通ったが偽の割り当て・感度分析の条件を満たさない"
+        else:
+            verdict[k] = "超過なし(開発期間)"
+    out = {"commit": ml.git_head(), "placebo_fixed": plc, "verdict": verdict, "placebo_v2(誤り)": dev["placebo"]}
+    _write(path.name, out)
+    return out
+
+
 def run_confirm() -> dict:
     if (OUT_DIR / "confirm.json").exists():
         raise RuntimeError("confirm.json が既にあります(1回だけ)")
     dev = json.loads((OUT_DIR / "dev.json").read_text(encoding="utf-8"))
-    go = [k for k, v in dev["verdict"].items() if v.startswith("開発期間で通過")]
+    fix = OUT_DIR / "dev_placebo_fix.json"
+    verdicts = json.loads(fix.read_text(encoding="utf-8"))["verdict"] if fix.exists() else dev["verdict"]
+    go = [k for k, v in verdicts.items() if v.startswith("開発期間で通過")]
     out = {"commit": ml.git_head(), "period": CONF, "hypotheses": go, "results": {}, "verdict": {}}
     if go:
         races, dirs, conds = _setup(CONF[1], _market(P37_MARKET, "market"))
@@ -290,6 +333,8 @@ def main(argv: list[str]) -> None:
         res = run_counts()
     elif "--dev" in argv:
         res = run_dev()
+    elif "--placebo-fix" in argv:
+        res = run_placebo_fix()
     elif "--confirm" in argv:
         res = run_confirm()
     else:

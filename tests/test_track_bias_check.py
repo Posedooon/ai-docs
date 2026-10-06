@@ -61,6 +61,20 @@ def test_b_prev_same_kai_within_14_days():
     assert rs["202405030101"]["b_prev"] is None
 
 
+def test_placebo_uses_other_days_only():
+    # 日ごとに偏りの向きがランダムで、日の中では続く → 本物の γ > 0、別の日の b を当てる偽の γ は 0 前後
+    rng = np.random.default_rng(2)
+    races = []
+    for d in range(1, 29):
+        inner = rng.random() < 0.5
+        for R in range(1, 9):
+            races.append(_race(f"20240502{d:02d}{R:02d}", f"2024-05-{d:02d}", _field(inner if rng.random() < 0.9 else not inner)))
+    rs = tb.build(races, ("2024-01-01", "2024-12-31"), {}, {})["races"]
+    g = tb.carry(rs, "b_day", np.random.default_rng(0), 300)["gamma"]
+    p = tb.placebo(rs, "b_day", g, n=100)
+    assert g > p["q975"] and abs(p["mean"]) < g / 2
+
+
 def test_carry_detects_persistence():
     rng = np.random.default_rng(1)
     races = []
