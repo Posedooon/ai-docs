@@ -101,7 +101,7 @@ v3 が A1 より log loss を改善しても、それだけで「実戦上の価
 | multiple_testing_family | 多重性グループ |
 | status | 探索中 / 採用 / 不採用 / 再検証 |
 | result | 結果 |
-| used_in_model | モデル採用 여부 |
+| used_in_model | モデル採用の有無 |
 | forward_confirmation | 前向き確認状態 |
 
 これにより「何を試したか / 何が再現したか / 何が採用されたか」を一元管理できる。
