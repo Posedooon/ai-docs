@@ -28,7 +28,8 @@ def test_jc_uses_only_previous_days_and_centers_levels():
     st.k = {d: 0.0 for d in hj.DIMS} | {"all": 0.0}
     assert st.features("a", _L())[0] == 0.0
     # 全騎手が芝で +0.1 超過(水準そのもののずれ)→ 中心化で騎手の条件別の値には入らない
-    st.update_day([("a", _L(surf="芝"), 0.1), ("b", _L(surf="芝"), 0.1), ("a", _L(surf="ダート"), -0.1), ("b", _L(surf="ダート"), -0.1)])
+    # 前の日に他の騎手で水準の平均ができている(中心化はその日より前の平均で行う)
+    st.update_day([("c", _L(surf="芝"), 0.1), ("c", _L(surf="ダート"), -0.1)])
     st.update_day([("a", _L(surf="芝"), 0.1), ("b", _L(surf="芝"), 0.1), ("a", _L(surf="ダート"), -0.1), ("b", _L(surf="ダート"), -0.1)])
     f = st.features("a", _L(surf="芝"))
     assert f[2 + 1] == pytest.approx(0.0, abs=1e-12)  # D2 芝の条件別
