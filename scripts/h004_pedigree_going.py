@@ -40,7 +40,7 @@ DEV = ("2021-01-01", "2024-12-31")
 WINDOWS = ((("2021-01-01", "2021-12-31"), ("2022-01-01", "2022-12-31")),
            (("2021-01-01", "2022-12-31"), ("2023-01-01", "2023-12-31")),
            (("2021-01-01", "2023-12-31"), ("2024-01-01", "2024-12-31")))
-K_PERIOD = ("2020-01-01", "2021-12-31")
+K_END_MAX = "2023-12-31"  # k の推定に使う騎乗の最後(評価年ごとに、その前の年の終わりまでで推定する。案B、2026-10-09 ユーザーの決定)
 MARKET_FIT = ("2020-01-01", "2021-12-31")
 LAST_ALLOWED = "2025-12-31"
 OUT_DIR = ROOT / "reports" / "phase44_logs"
@@ -120,8 +120,9 @@ def combine(a, b):
     return float(np.mean(vals)) if vals else None
 
 
-def estimate_k(rides: list[tuple]) -> dict:
-    """rides: [(親, 芝ダ, 良/稍/重, ec)](K_PERIOD)。d は差の分散 σ²(1/n重 + 1/n良) で τ² を出す。"""
+def estimate_k(rides: list[tuple], end: str = K_END_MAX) -> dict:
+    """rides: [(日付, 親, 芝ダ, 良/稍/重, ec)]。end までの騎乗で推定。d は差の分散 σ²(1/n重 + 1/n良) で τ² を出す。"""
+    rides = [r[1:] for r in rides if r[0] <= end]
     by = defaultdict(lambda: {"良": [], "稍": [], "重": []})
     for p, s, g, ec in rides:
         by[(p, s)][g].append(ec)
@@ -161,7 +162,7 @@ def load_ped(path: Path = EXTRA_DB) -> dict:
 
 
 def build(end: str, market: str = "fit", refresh: bool = False):
-    """(Dev 以降のレース, K_PERIOD の騎乗)。market = 'fit'(2020〜2021 で推定)/ 'p37'(phase31 の固定の値、感度)。"""
+    """(Dev 以降のレース, 2020〜2023 の騎乗 [(日付, 親, 芝ダ, 馬場, ec)])。market = 'fit'(2020〜2021 で推定)/ 'p37'(phase31 の固定の値、感度)。"""
     if end > LAST_ALLOWED:
         raise RuntimeError("2026 は読まない(v3 の最終の検証の期間)")
     cache = CACHE_DIR / f"phase44_rows_{end}_{market}.pkl"
@@ -252,8 +253,8 @@ def build(end: str, market: str = "fit", refresh: bool = False):
                 if parent:
                     st.add(parent, sf, k, g, ec)
                     target.add(parent, sf, k, g, ec)
-                    if K_PERIOD[0] <= d <= K_PERIOD[1]:
-                        k_rides.append((parent, sf, g, ec))
+                    if d <= K_END_MAX:
+                        k_rides.append((d, parent, sf, g, ec))
             if g == "重":
                 own_heavy[(k, sf)] += 1
     res = (out, k_rides)
@@ -303,10 +304,22 @@ def period(races, p):
     return [r for r in races if p[0] <= r.date <= p[1]]
 
 
-def window_ll(races, fmap, kinds, finishes=None, w0=None):
-    """3つの窓で学習・評価。返り値: {kind: [(評価年のレース, 損失の配列, 予想)...]}。重・不良のレースだけを評価に残す。"""
+def window_ks(k_by_year: dict) -> list[dict]:
+    """counts.json の k(評価年 → k)を窓の順に。"""
+    return [k_by_year[ep[0][:4]] for _, ep in WINDOWS]
+
+
+def make_fmaps(races, ks: list[dict], **kw) -> list[dict]:
+    """窓ごとの特徴(その窓の k で作る。案B: k は評価年の前の年の終わりまでで推定)。"""
+    return [{r.race_id: features(r, k, **kw) for r in races} for k in ks]
+
+
+def window_ll(races, fmaps, kinds, finishes=None, w0=None):
+    """3つの窓で学習・評価。fmaps は窓ごとの特徴の辞書のリスト。返り値: {kind: [(評価年のレース, 損失, 予想, 3着内)...]}。
+    重・不良のレースだけを評価に残す。"""
     out = {kd: [] for kd in kinds}
-    for (tp, ep) in WINDOWS:
+    for wi, (tp, ep) in enumerate(WINDOWS):
+        fmap = fmaps[wi]
         tr, ev = period(races, tp), period(races, ep)
         evh = [r for r in ev if r.going == "重"]
         for kd in kinds:
@@ -372,9 +385,11 @@ def reliability(races, k) -> dict:
             "r_main": float(np.corrcoef(ma, mb)[0, 1])}
 
 
-def power_sims(races, k) -> dict:
-    fmap = {r.race_id: features(r, k) for r in races}
+def power_sims(races, ks) -> dict:
+    """ks: 窓ごとの k。真の値のモデルは最後の窓(学習 2021〜2023)の特徴で作る。"""
     dev = period(races, DEV)
+    fmaps = make_fmaps(dev, ks)
+    fmap = fmaps[-1]
     big_tr = period(races, WINDOWS[-1][0])
     base = hp.fit_cl(hp.stack(big_tr, [model_X(r, fmap[r.race_id], "M2") for r in big_tr]))
     S = {r.race_id: hp.scores(base, model_X(r, fmap[r.race_id], "M2")) for r in dev}
@@ -404,7 +419,7 @@ def power_sims(races, k) -> dict:
     def one(rng, dl):
         fin = hp.sample_top3(Sall + dl * Zall, race_of, starts, rng)
         fins = {r.race_id: f for r, f in zip(dev, fin)}
-        res = window_ll(dev, fmap, ("M2", "M4"), fins, w0)
+        res = window_ll(dev, fmaps, ("M2", "M4"), fins, w0)
         races_ = [r for (evh, _, _, _) in res["M2"] for r in evh]
         l2 = np.concatenate([x[1] for x in res["M2"]])
         l4 = np.concatenate([x[1] for x in res["M4"]])
@@ -435,14 +450,15 @@ def run_counts() -> dict:
     races, k_rides = build(DEV[1])
     cov = coverage(period(races, DEV))
     cov.pop("_", None)
-    k = estimate_k(k_rides)
-    out = {"commit": ml.git_head(), "races_dev": len(period(races, DEV)), "coverage_heavy": cov, "k": k,
+    k_by_year = {ep[0][:4]: estimate_k(k_rides, tp[1]) for tp, ep in WINDOWS}  # 案B: 評価年 → その前の年の終わりまでで推定
+    ks = window_ks(k_by_year)
+    out = {"commit": ml.git_head(), "races_dev": len(period(races, DEV)), "coverage_heavy": cov, "k": k_by_year,
            "heavy_races_by_year": {y: sum(1 for r in races if r.date.startswith(y) and r.going == "重") for y in ("2021", "2022", "2023", "2024")}}
     if cov["sire_known"] < MIN_COVERAGE:
         out["status"] = "実行しない(重・不良の出走馬で父が分かる割合が 90% 未満)"
         _write("counts.json", out)
         return out
-    rel = reliability(races, k)
+    rel = reliability(races, ks[-1])
     out["reliability(まとめの値だけ)"] = rel
     if rel["sires_ge50_heavy_odd_half"] < REL_MIN_SIRES:
         out["status"] = "判定不能(折半の片方で重・不良の産駒の騎乗 50 以上の父が 30 頭未満)"
@@ -450,7 +466,7 @@ def run_counts() -> dict:
         out["status"] = "探索(ped_wet の折半の信頼性が 0.2 未満)"
     else:
         out["status"] = None
-    out["power"] = power_sims(races, k)
+    out["power"] = power_sims(races, ks)
     if out["status"] is None:
         out["status"] = "検定する" if out["power"]["GB_power"] >= POWER_MIN else "探索(G-B の検出力が 50% 未満)"
     out["power_note"] = "80% 未満は判定不能になり得る" if out["power"]["GB_power"] < 0.8 else None
@@ -522,10 +538,9 @@ def run_dev() -> dict:
     if cnt["status"] != "検定する":
         raise RuntimeError(f"counts.json の判定は「{cnt['status']}」。検定しない(ユーザーの判断を仰ぐ)")
     races, _ = build(DEV[1])
-    k = cnt["k"]
+    ks = window_ks(cnt["k"])
     dev = period(races, DEV)
-    fmap = {r.race_id: features(r, k) for r in dev}
-    res = window_ll(dev, fmap, ("M1", "M2", "M3", "M4", "V2", "V4", "P0", "P1"))
+    res = window_ll(dev, make_fmaps(dev, ks), ("M1", "M2", "M3", "M4", "V2", "V4", "P0", "P1"))
     GA = pooled_gain(res, "M1", "M3", per_window=True)
     GB = pooled_gain(res, "M2", "M4", per_window=True)
     GA["pass"] = bool(GA["p_two_sided"] < 0.05 and GA["gain_x1000"] > 0)
@@ -536,7 +551,7 @@ def run_dev() -> dict:
     ref = {"M2_vs_M1(A1 の増分)": pooled_gain(res, "M1", "M2", 1000), "V4_vs_V2(v2 の 41 特徴に対して)": pooled_gain(res, "V2", "V4", 1000),
            "P1_vs_P0(v3 の血統特徴に対して)": pooled_gain(res, "P0", "P1", 1000)}
     for nm, kw in (("稍重込み(w 稍重 0.5)", {"soft": True}), ("父だけ", {"only": "sire"}), ("母父だけ", {"only": "dsire"})):
-        fm = {r.race_id: features(r, k, **kw) for r in dev}
+        fm = make_fmaps(dev, ks, **kw)
         rr = window_ll(dev, fm, ("M2", "M4")) if not kw.get("soft") else _soft_ll(dev, fm)
         ref[nm] = pooled_gain(rr, "M2", "M4", 1000)
     # 寄与の大きい父の上位5頭(評価年の重・不良の産駒の頭数)を除く
@@ -547,7 +562,7 @@ def run_dev() -> dict:
                 if s:
                     cntr[s] += 1
     top5 = {s for s, _ in sorted(cntr.items(), key=lambda x: -x[1])[:5]}
-    fm = {r.race_id: features(r, k, drop_sires=top5) for r in dev}
+    fm = make_fmaps(dev, ks, drop_sires=top5)
     ref["父の上位5頭を除く"] = pooled_gain(window_ll(dev, fm, ("M2", "M4")), "M2", "M4", 1000)
     for sf in ("芝", "ダート"):
         sub = {kd: [([r for r in evh if r.surface == sf], ll[[i for i, r in enumerate(evh) if r.surface == sf]],
@@ -556,7 +571,7 @@ def run_dev() -> dict:
         ref[f"芝ダ別_{sf}"] = pooled_gain(sub, "M2", "M4", 1000)
     races_p, _ = build(DEV[1], market="p37")
     dev_p = period(races_p, DEV)
-    fm = {r.race_id: features(r, k) for r in dev_p}
+    fm = make_fmaps(dev_p, ks)
     sens_market = pooled_gain(window_ll(dev_p, fm, ("M2", "M4")), "M2", "M4", 1000)
     crit = {"G-A": GA["pass"], "G-B": GB["pass"], "実用(i)": prac["上げた側"]["i_ok"] and prac["下げた側"]["i_ok"],
             "実用(ii)": prac["上げた側"]["ii_ok"] and prac["下げた側"]["ii_ok"], "実用(iii)校正": prac["calibration"]["worsening"] <= 0.05,
@@ -569,8 +584,8 @@ def run_dev() -> dict:
         verdict = "Dev を通過(OOS 2025 はユーザーの確認の後)"
     else:
         verdict = "G-A・G-B は通ったが、実用・年ごとの向きの基準を満たさない(不採用。理由は criteria)"
-    out = {"commit": ml.git_head(), "k": k, "G-A": GA, "G-B": GB, "practical": prac, "reference": ref,
-           "sensitivity_market_phase31_fixed": sens_market, "phase31_like(記述)": phase31_like(races, k), "criteria": crit,
+    out = {"commit": ml.git_head(), "k": cnt["k"], "G-A": GA, "G-B": GB, "practical": prac, "reference": ref,
+           "sensitivity_market_phase31_fixed": sens_market, "phase31_like(記述)": phase31_like(races, ks[-1]), "criteria": crit,
            "verdict": verdict,
            "note": "評価: 拡大窓の3年(2022・2023・2024)の重・不良のレースの3着内の対数損失(1頭あたり ×1000、正 = 改善)。"
                    "A1 は本番の既定の重み。市場の物差しは 2020〜2021 で推定。"}
@@ -581,12 +596,13 @@ def run_dev() -> dict:
 def _soft_ll(dev, fm):
     """稍重込みの版: 評価も稍重・重・不良のレースで行う(参考)。"""
     out = {kd: [] for kd in ("M2", "M4")}
-    for (tp, ep) in WINDOWS:
+    for wi, (tp, ep) in enumerate(WINDOWS):
         tr, ev = period(dev, tp), period(dev, ep)
         evh = [r for r in ev if r.going in ("重", "稍")]
+        fmw = fm[wi]
         for kd in ("M2", "M4"):
-            mdl = hp.fit_cl(hp.stack(tr, [model_X(r, fm[r.race_id], kd) for r in tr]))
-            ps = hp.top3_probs(mdl, [model_X(r, fm[r.race_id], kd) for r in evh])
+            mdl = hp.fit_cl(hp.stack(tr, [model_X(r, fmw[r.race_id], kd) for r in tr]))
+            ps = hp.top3_probs(mdl, [model_X(r, fmw[r.race_id], kd) for r in evh])
             ys = [r.top3 for r in evh]
             out[kd].append((evh, np.array([hp.binary_ll(p, y).sum() for p, y in zip(ps, ys)]), ps, ys))
     return out
