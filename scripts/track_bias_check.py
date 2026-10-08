@@ -302,6 +302,66 @@ def run_placebo_fix() -> dict:
     return out
 
 
+FORWARD = ("2026-10-10", "2026-12-28")  # phase39 7章(ユーザーの決定 2026-10-08)
+
+
+def forward_rows(races, meta, period) -> list[dict]:
+    """phase39 の主の定義(普段の差は前日までの過去だけ、30 件未満は 0)で、period のレースの (date, b, c, e, base) を作る。"""
+    import track_bias_live as tl
+
+    pb = tl.PastBaseline()
+    out, cur, buf = [], None, []
+    day_groups = defaultdict(list)
+    for r in sorted(races, key=lambda r: (r.date, r.race_id)):
+        if r.date > period[1]:
+            break
+        if r.date != cur:
+            for k, v in buf:
+                pb.add(k, v)
+            buf, cur = [], r.date
+        if r.date < tl.HIST_FROM:
+            continue
+        d = meta.get(r.race_id, (None,))[0]
+        straight = tl.is_straight(d, r.track, r.surface, r.distance)
+        rr = tl.race_r(r, straight)
+        base = pb.base(tl.course_key(r))
+        if period[0] <= r.date and not straight:
+            g = day_groups[(r.date, r.track, r.surface)]
+            b = tl.b_day([(x[0], x[1]) for x in g])
+            if b is not None:
+                c = positions([x.number for x in r.runners])
+                e = np.array([float(x.top3) - x.exp3 for x in r.runners])
+                out.append({"date": r.date, "race_id": r.race_id, "b_day": b, "c": c, "e": e, "base": base,
+                            "track": r.track, "surface": r.surface, "R": rnum(r.race_id)})
+            if rr is not None:
+                g.append((rr, base))
+        if rr is not None:
+            buf.append((tl.course_key(r), rr))
+    return out
+
+
+def run_forward(today: str | None = None) -> dict:
+    """前向きの最終の判定(phase39 6〜7章)。期間が終わった後に1回だけ。途中では計算しない。"""
+    import track_bias_live as tl
+
+    today = today or _date.today().isoformat()
+    if today <= FORWARD[1]:
+        raise RuntimeError(f"前向きの判定は期間({FORWARD[0]}〜{FORWARD[1]})が終わった後に1回だけ(途中では計算しない)")
+    path = OUT_DIR / "forward.json"
+    if path.exists():
+        raise RuntimeError("forward.json が既にあります(1回だけ)")
+    races, meta = tl.history(FORWARD[1])
+    rows = forward_rows(races, meta, FORWARD)
+    res = carry(rows, "b_day", np.random.default_rng(0))
+    lo = res["ci90"][0]
+    verdict = ("合格(確認できた)" if lo > 0 else ("判定できない(向きは同じ、区間が 0 を含む)" if res["gamma"] > 0 else "逆向き(表示を外す)"))
+    out = {"commit": ml.git_head(), "period": FORWARD, "definition": "普段の差は前日までの過去だけ(phase39 6章 重大1)",
+           "result": res, "effect_size": effect_size(rows, "b_day"), "placebo(記録だけ)": placebo(rows, "b_day", res["gamma"]),
+           "days": sorted({x["date"] for x in rows}), "verdict": verdict}
+    _write(path.name, out)
+    return out
+
+
 def run_confirm() -> dict:
     if (OUT_DIR / "confirm.json").exists():
         raise RuntimeError("confirm.json が既にあります(1回だけ)")
@@ -333,6 +393,8 @@ def main(argv: list[str]) -> None:
         res = run_counts()
     elif "--dev" in argv:
         res = run_dev()
+    elif "--forward" in argv:
+        res = run_forward()
     elif "--placebo-fix" in argv:
         res = run_placebo_fix()
     elif "--confirm" in argv:

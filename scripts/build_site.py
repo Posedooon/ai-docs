@@ -597,7 +597,47 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                   + "</div>")
     title = f"{row['track']}{row['r']}R {m['name'] or ''}"
     planb = plan_b_section(a1[0], p1, m, res) if a1 else ""
-    return page(title, "".join(head) + "".join(card) + jockey_adj_section(adj, p1) + planb + rep + table + resblk, fresh)
+    bias = bias_live_section(load_bias_live(row["rid"]), row["date"])
+    return page(title, "".join(head) + "".join(card) + jockey_adj_section(adj, p1) + bias + planb + rep + table + resblk, fresh)
+
+
+BIAS_FROM = "2026-10-10"  # phase39: 前向きの判定の期間の始まり
+EXTRA_DB = ROOT / "keiba_extra.db"
+
+
+def load_bias_live(rid: str, path: Path = EXTRA_DB) -> dict | None:
+    """track_bias_live の、発走時刻より前に計算した最後の記録(phase39 6章 中5)。DB・表が無ければ None。"""
+    if not path.exists():
+        return None
+    try:
+        c = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True, timeout=30)
+        c.row_factory = sqlite3.Row
+        row = c.execute("SELECT * FROM track_bias_live WHERE race_id=? AND (post_time IS NULL OR computed_at < post_time) "
+                        "ORDER BY computed_at DESC LIMIT 1", (rid,)).fetchone()
+        return dict(row) if row else {}
+    except sqlite3.OperationalError:
+        return None  # 表がまだ無い
+
+
+def bias_live_section(rec: dict | None, race_date: str) -> str:
+    """当日の内外の偏り(参考・未確認、phase39)。前向きの判定の期間より前のレース・表が無いときは出さない。"""
+    if rec is None or race_date < BIAS_FROM:
+        return ""
+    title = "<b>当日の内外の偏り(参考・未確認、判定は前向きで。A1 の確率・買い目には使っていない)</b>"
+    if not rec:
+        return f"<div class='card'>{title}<div class='note'>発走前の記録なし</div></div>"
+    if rec["excluded"]:
+        return f"<div class='card'>{title}<div class='note'>対象外: {e(rec['excluded'])}</div></div>"
+    if rec["b_day"] is None:
+        return f"<div class='card'>{title}<div class='note'>同じ日・同じ芝ダの確定したレースがまだ無かった</div></div>"
+    horses = json.loads(rec["horses_json"] or "[]")
+    fav = [str(h["number"]) for h in horses if h["side"] == "有利"]
+    d = max((abs(h["delta_pt"]) for h in horses), default=0.0)
+    strong = " <span class='tag warn'>強</span>" if rec["strong"] else ""
+    return (f"<div class='card'>{title}<div>{e(rec['favored'] or '')}が来ている{strong}(前の {rec['n_prior']} レースから)。"
+            f"有利な側の馬番: {e('・'.join(fav))}</div>"
+            f"<div class='note'>市場の見込みに対して最大で約 {d:.1f}pt。計算 {e(rec['computed_at'][11:16])}"
+            f"{'・発走 ' + e(rec['post_time'][11:16]) if rec['post_time'] else ''}</div></div>")
 
 
 # 過去データ(2020-04〜2023-09)での事前に固定した確かめ直しの結果(phase25 D 中8、reports/phase25_logs/hist_recheck.json)

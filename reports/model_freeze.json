@@ -30,13 +30,20 @@
    "course_master.json": "c8ad095f6b5a721eb6625efb89c14db87c4cd3fd906e530fd9e46c16a0cd848b",
    "model_scenario.json": "9c6d7d66bc8ef60aa361e6cfba723b18311e1cd79cf5d6e19615dc7e41fd3bfd",
    "model_simulation.json": "5bbc4bcb15a5c27c3868fe03a0e5a0c8a33f9ffff23c05969f2b03f8197e442f",
-   "pace_accuracy.json": "44bf4a3af70aeaf24ac7bf82b3006fa87e0e6e741c9529ac36187ea4dd995bbb"
+   "pace_accuracy.json": "44bf4a3af70aeaf24ac7bf82b3006fa87e0e6e741c9529ac36187ea4dd995bbb",
+   "track_bias_live.json": "baa242906ddb132a5bf56576a28724cd647678cca812c428935eab5616baa04c"
   },
   "rule": "本命の確率・買い目・見送りに入らない。変わっても確認期間は数え直さない",
   "code_sha256": {
    "plan_b.py": "fb6d7d2ec625aad9ba80cd19858f82194f6bb8957d8428e057c4b70315000a1c",
    "jockey_adj.py": "bc4bf3d46680282b33b31c61f1b8423172b22b56af77813c9d5754dbca263408"
-  }
+  },
+  "scripts_sha256": {
+   "track_bias_live.py": "f960317f18f526f3d8f220d58dacad2e056ca4373c8e5f581e3faa3d19f114c2"
+  },
+  "notes": [
+   "2026-10-08: phase39 当日の内外の偏り(表示だけ・参考)を追加。本命の確率・買い目・見送りに入らない"
+  ]
  },
  "history": [
   {
