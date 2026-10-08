@@ -53,3 +53,10 @@
 | onsale_capture_20261003.md | 2026-10-03 の発売中オッズの記録 |
 | questions.md | 夜間作業中に置いた仮定と確認事項(初期) |
 | SUMMARY.md | フェーズ12 時点の作業サマリー |
+| ideas_backlog.md | 検証したい観点のメモ(ユーザーのアイデア 1〜8、各項目の状況つき) |
+| chatgpt_cross_review_2026-10-07.md | 横断レビューと新しい観点(ai-docs で作成、2026-10-08 に取り込み) |
+| hypothesis_registry.md | 仮説の台帳(H001〜、phase37・38 の ID との対応表つき) |
+| feature_registry.md | 特徴量の3層の整理 |
+| feature_graveyard.md | 不採用の特徴量・仮説(墓場) |
+| status_2026-10-07.md | 現状の課題と今後の方針(2026-10-07、ユーザーの決定つき) |
+| handoff_2026-10-07.md | ai-docs のセッションから手元のセッションへの引き継ぎ |
