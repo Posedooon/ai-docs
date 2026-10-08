@@ -539,7 +539,10 @@ def main(argv: list[str]) -> None:
 
 def run_h4() -> None:
     """H4(血統で見た重馬場の得意)。血統の取得の完了後に1回だけ。Holm は H4 単独(= 両側 5%)。"""
-    from hist_recheck import union_connection
+    # 2026-10-09: phase44(scripts/h004_pedigree_going.py)に置き換えたため実行しない(同じ問いを2回検定しない)
+    print("H4 は phase44 に置き換えました(reports/phase31_horse_aptitude_design.md 末尾)。実行しません。")
+    return
+    from hist_recheck import union_connection  # noqa: E402(以下は記録として残す)
 
     out_path = OUT_DIR / "run_h4.json"
     if out_path.exists():
