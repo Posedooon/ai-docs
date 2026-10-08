@@ -511,10 +511,10 @@ def ols_boot(X: np.ndarray, y: np.ndarray, blocks: np.ndarray, nb: int, cols: di
     return out
 
 
-def cluster_se(X: np.ndarray, y: np.ndarray, blocks: np.ndarray, nb: int, j: int) -> tuple[float, float]:
-    """(係数, 開催日でまとめた頑健な標準誤差)。シミュレーション用。"""
-    XtX = X.T @ X + np.eye(X.shape[1]) * 1e-8
-    inv = np.linalg.inv(XtX)
+def cluster_se(X: np.ndarray, y: np.ndarray, blocks: np.ndarray, nb: int, j: int, inv: np.ndarray | None = None) -> tuple[float, float]:
+    """(係数, 開催日でまとめた頑健な標準誤差)。シミュレーション用(inv = (X'X)⁻¹ を渡すと使い回す)。"""
+    if inv is None:
+        inv = np.linalg.inv(X.T @ X + np.eye(X.shape[1]) * 1e-8)
     b = inv @ (X.T @ y)
     u = y - X @ b
     g = np.zeros((nb, X.shape[1]))
@@ -547,13 +547,18 @@ def p3_design(races: list[Race], dvs: list[dict], deciles: np.ndarray, use_q: bo
     return X, names
 
 
-def standardize_cols(X: np.ndarray, skip: int) -> np.ndarray:
-    """v2 の特徴(スケールが様々)を標準化(定数・ダミーの列は skip まで触らない)。係数の解釈は H の列だけなので影響しない。"""
+def standardize_cols(X: np.ndarray, skip: int, names: list[str] | None = None):
+    """v2 の特徴(スケールが様々)と H の列を標準化(定数・ダミーの列は skip まで触らない)。
+    ばらつきの無い列(この期間で全部同じ値の v2 の特徴など)は落とす。names を渡すと (Z, names) を返す。"""
     Z = X.copy()
     sd = Z[:, skip:].std(0)
+    keep = np.r_[np.ones(skip, bool), sd >= 1e-9]
     sd[sd < 1e-9] = 1.0
     Z[:, skip:] = (Z[:, skip:] - Z[:, skip:].mean(0)) / sd
-    return Z
+    Z = Z[:, keep]
+    if names is None:
+        return Z
+    return Z, [n for n, k in zip(names, keep) if k]
 
 
 # ---- P1 -----------------------------------------------------------------------------
@@ -678,7 +683,7 @@ def run_counts() -> dict:
     deciles = np.quantile(np.concatenate([r.exp3 for r in races]), np.linspace(0.1, 0.9, 9))
     X3, names3 = p3_design(races, dvs, deciles, use_q)
     skip = 1 + len(deciles) + 6
-    Z3 = standardize_cols(X3, skip)
+    Z3, names3 = standardize_cols(X3, skip, names3)
     hcols = [i for i, n in enumerate(names3) if n in P3_H]
     C = np.corrcoef(Z3[:, 1:], rowvar=False)
     inv = np.linalg.pinv(C)
@@ -727,8 +732,9 @@ def power_sims(races, dvs, deciles, use_q) -> dict:
     pos_tr = [i for i, r in enumerate(dv_all) if r.date <= P2_TRAIN[1]]
     pos_ev = [i for i, r in enumerate(dv_all) if r.date >= P2_EVAL[0]]
     X3, names3 = p3_design(dv_all, d_all, deciles, use_q)
-    X3 = standardize_cols(X3, 1 + len(deciles) + 6)
+    X3, names3 = standardize_cols(X3, 1 + len(deciles) + 6, names3)
     j3 = names3.index(inj_name)
+    inv3 = np.linalg.inv(X3.T @ X3 + np.eye(X3.shape[1]) * 1e-8)
     exp_all = np.concatenate([r.exp3 for r in dv_all])
     b3, nb3 = day_blocks([r.date for r in dv_all for _ in r.keys])
     bev, nbev = day_blocks([r.date for r in ev])
@@ -746,16 +752,24 @@ def power_sims(races, dvs, deciles, use_q) -> dict:
         num, den, _, _ = ll_gain(m0, m1, X0ev, X1ev, ys)
         g, se = _quick_se(num, den, bev, nbev)
         y3 = np.concatenate(top3_from_finishes(dv_all, fin)) - exp_all
-        c, cse = cluster_se(X3, y3, b3, nb3, j3)
+        c, cse = cluster_se(X3, y3, b3, nb3, j3, inv3)
         return g * 1000, se * 1000, c * 100, cse * 100  # X3 は標準化済み → 係数は 1 SD あたり
 
+    def many(rng, delta, n, label):
+        res = []
+        for i in range(n):
+            res.append(one(rng, delta))
+            if (i + 1) % 10 == 0:
+                print(f"[sim] {label} {i + 1}/{n}", file=sys.stderr, flush=True)
+        return np.array(res)
+
     rng = np.random.default_rng(0)
-    null = np.array([one(rng, 0.0) for _ in range(N_NULL)])
+    null = many(rng, 0.0, N_NULL, "null")
     # 効果の大きさの合わせ込み(P3 の係数が −1pt/SD になる delta)
-    pilot = np.array([one(rng, -0.1) for _ in range(N_PILOT)])
+    pilot = many(rng, -0.1, N_PILOT, "pilot")
     c0 = pilot[:, 2].mean() - null[:, 2].mean()
     delta = -0.1 * (-INJECT_PT * 100) / c0 if abs(c0) > 1e-6 else -0.1
-    injs = np.array([one(rng, delta) for _ in range(N_INJECT)])
+    injs = many(rng, delta, N_INJECT, "inject")
     p2_pass = (injs[:, 0] - 1.96 * injs[:, 1] > 0).mean()
     p3_pass = ((injs[:, 2] < 0) & (np.abs(injs[:, 2] / injs[:, 3]) > 1.96)).mean()
     return {"inject_on": inj_name, "delta": float(delta), "pilot_c0_pt": float(c0),
@@ -852,7 +866,7 @@ def run_dev() -> dict:
     b1, nb1 = day_blocks(d1)
     P1 = ols_boot(X1, y1, b1, nb1, {"EP_race": 2, "pressure_z": 1}, {"EP_race": ep_sd})
     X3, names3 = p3_design(dv_all, dl, deciles, use_q)
-    X3 = standardize_cols(X3, 1 + len(deciles) + 6)
+    X3, names3 = standardize_cols(X3, 1 + len(deciles) + 6, names3)
     y3 = np.concatenate([r.top3 - r.exp3 for r in dv_all])
     b3, nb3 = day_blocks([r.date for r in dv_all for _ in r.keys])
     want = [n for n in ("T3", "T1", "T2") if n in names3]
@@ -910,4 +924,6 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    import h009_escape_pressure as _mod  # キャッシュ(pickle)のクラスを __main__ でなくモジュール名で保存するため
+
+    _mod.main(sys.argv[1:])
