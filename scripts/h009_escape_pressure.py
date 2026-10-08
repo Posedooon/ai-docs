@@ -880,7 +880,8 @@ def run_dev() -> dict:
     if use_q:
         sub["P3"] = {**P3all["T3"], "expected_sign": "−", "vif": vif.get("T3"), "vif_ok": (vif.get("T3") or 0) <= VIF_MAX}
     if p2_pass:
-        hp = holm({k: v["p_two_sided"] for k, v in sub.items()})
+        # Holm は事前に決めた2本のまま(P3 が探索扱いで検定しないときは p = 1 として数に入れる)
+        hp = holm({"P3": 1.0, **{k: v["p_two_sided"] for k, v in sub.items()}})
         for k, v in sub.items():
             v["p_holm"] = hp[k]
             right = (v["coef"] > 0) if v["expected_sign"] == "+" else (v["coef"] < 0)
