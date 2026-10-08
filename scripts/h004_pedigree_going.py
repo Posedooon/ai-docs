@@ -1,6 +1,7 @@
 """H4 血統 × 馬場(reports/phase44_h004_pedigree_going_design.md v2、8章を優先)。読み取りのみ・ネットワークなし。Issue: Posedooon/ai-docs #4。
 
-- 父(母父)の産駒の「重・不良の超過 − 良の超過」d を、前の日までの産駒の騎乗(本人を除く・中心化した超過)から作り、縮小する。
+- 父(母父)の産駒の「重・不良の超過 − 良の超過」d を、**レースの年の前の年の終わりまで**の産駒の騎乗(本人を除く・中心化した超過)から作り、縮小する
+  (2024 のレース → 2023 以前のデータだけ。評価年のレース・それ以降のレースは血統の値に入らない)。
 - 主の特徴 ped_wet = [今回が重・不良] × d(父・母父の分かる方の平均)。
 - 全モデル共通の対照: 市場2列・血統の欠けの印・父母父の主効果・[重・不良] × log 期待3着内率。
 - M1 Market / M2 + A1 / M3 + ped_wet / M4 + A1 + ped_wet。G-A(M3 vs M1)→ G-B(M4 vs M2)。
@@ -12,6 +13,7 @@
 """
 from __future__ import annotations
 
+import copy
 import json
 import math
 import pickle
@@ -183,7 +185,12 @@ def build(end: str, market: str = "fit", refresh: bool = False):
     cen = defaultdict(lambda: [0, 0.0])  # (芝ダ, 馬場, 十分位) → [n, Σe]
     own_heavy = defaultdict(int)  # (馬, 芝ダ) → 重・不良の過去走の数
     k_rides, out = [], []
+    cur_year, fz = None, None
     for di, (d, race_ids) in enumerate(m2._races_by_date(conn)):
+        if d[:4] != cur_year:
+            # 血統の値は「評価年の前の年の終わり」で固定する(2026-10-09 ユーザーの決定: 2024 評価 → 2023 以前で作る)
+            cur_year = d[:4]
+            fz = (copy.deepcopy(st), copy.deepcopy(so), copy.deepcopy(se))
         loaded, day = [], []
         for rid in race_ids:
             race = m2.storage.get_race(conn, rid) or {}
@@ -218,12 +225,13 @@ def build(end: str, market: str = "fit", refresh: bool = False):
             r.surface, r.going = sf, g
             sires = [ped.get(k, (None, None)) for k in rkeys]
             r.sire, r.dsire = [s for s, _ in sires], [x for _, x in sires]
-            r.raw_s = [st.raw(s, sf, k) for (s, _), k in zip(sires, rkeys)]
-            r.raw_d = [st.raw(x, sf, k) for (_, x), k in zip(sires, rkeys)]
-            r.raw_s_odd = [so.raw(s, sf, k) for (s, _), k in zip(sires, rkeys)]
-            r.raw_d_odd = [so.raw(x, sf, k) for (_, x), k in zip(sires, rkeys)]
-            r.raw_s_even = [se.raw(s, sf, k) for (s, _), k in zip(sires, rkeys)]
-            r.raw_d_even = [se.raw(x, sf, k) for (_, x), k in zip(sires, rkeys)]
+            f_st, f_so, f_se = fz  # 前の年の終わりの時点の血統の集計(今の年のレースは入らない)
+            r.raw_s = [f_st.raw(s, sf, k) for (s, _), k in zip(sires, rkeys)]
+            r.raw_d = [f_st.raw(x, sf, k) for (_, x), k in zip(sires, rkeys)]
+            r.raw_s_odd = [f_so.raw(s, sf, k) for (s, _), k in zip(sires, rkeys)]
+            r.raw_d_odd = [f_so.raw(x, sf, k) for (_, x), k in zip(sires, rkeys)]
+            r.raw_s_even = [f_se.raw(s, sf, k) for (s, _), k in zip(sires, rkeys)]
+            r.raw_d_even = [f_se.raw(x, sf, k) for (_, x), k in zip(sires, rkeys)]
             r.own_heavy = np.array([own_heavy[(k, sf)] for k in rkeys])
             r.v3ped = np.array([v3ped.get((rid, k), np.r_[np.zeros(len(v3f.PED_FEATURES) - 1), 1.0]) for k in rkeys])
             out.append(r)
