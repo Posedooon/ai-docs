@@ -55,8 +55,12 @@ def test_ped_wet_zero_on_good_going():
 
 def test_estimate_k_and_guard():
     rng = np.random.default_rng(0)
-    rides = [(f"s{i % 30}", "芝", ["良", "重"][i % 2], float(rng.normal(0, 0.4))) for i in range(6000)]
+    rides = [(f"202{i % 4}-06-01", f"s{i % 30}", "芝", ["良", "重"][i % 2], float(rng.normal(0, 0.4))) for i in range(6000)]
     k = hg.estimate_k(rides)
     assert k["d"]["k"] > 0 and k["main"]["k"] > 0
+    # 案B: end より後の騎乗は使わない
+    k1 = hg.estimate_k(rides, end="2021-12-31")
+    assert k1["d"]["groups"] <= k["d"]["groups"]
+    assert hg.estimate_k([r for r in rides if r[0] <= "2021-12-31"], end="2023-12-31") == k1
     with pytest.raises(RuntimeError):
         hg.build("2026-01-10")
