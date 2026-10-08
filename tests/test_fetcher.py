@@ -1,0 +1,278 @@
+"""fetcher モジュールのテスト。
+
+実ネットワークには一切アクセスせず、requests_mock でHTTP層をモックする
+(docs/scraping_design.md 6節の方針)。
+"""
+
+from __future__ import annotations
+
+import time
+
+import pytest
+import requests
+import requests_mock
+
+from keiba_ai.fetcher import (
+    BotBlockedError,
+    PoliteFetcher,
+    RateLimiter,
+    RobotsChecker,
+    RobotsDisallowedError,
+)
+
+
+# --- RateLimiter -----------------------------------------------------------
+
+
+def test_rate_limiter_does_not_wait_on_first_access():
+    clock = _FakeClock()
+    sleeps: list[float] = []
+    limiter = RateLimiter(min_interval=3.0, clock=clock.now, sleep=sleeps.append)
+
+    limiter.wait("netkeiba.com")
+
+    assert sleeps == []
+
+
+def test_rate_limiter_waits_min_interval_between_same_domain_requests():
+    clock = _FakeClock()
+    sleeps: list[float] = []
+    limiter = RateLimiter(min_interval=3.0, clock=clock.now, sleep=sleeps.append)
+
+    limiter.wait("netkeiba.com")
+    clock.advance(1.0)
+    limiter.wait("netkeiba.com")
+
+    assert sleeps == [2.0]
+
+
+def test_rate_limiter_shares_limit_across_domain_group():
+    """netkeiba.com系のサブドメインは同一グループとして扱う(scraping_design.md 3.1)。"""
+    clock = _FakeClock()
+    sleeps: list[float] = []
+    limiter = RateLimiter(min_interval=3.0, clock=clock.now, sleep=sleeps.append)
+
+    limiter.wait("www.netkeiba.com")
+    clock.advance(1.0)
+    limiter.wait("db.netkeiba.com")
+
+    assert sleeps == [2.0]
+
+
+def test_rate_limiter_does_not_wait_if_interval_already_elapsed():
+    clock = _FakeClock()
+    sleeps: list[float] = []
+    limiter = RateLimiter(min_interval=3.0, clock=clock.now, sleep=sleeps.append)
+
+    limiter.wait("netkeiba.com")
+    clock.advance(5.0)
+    limiter.wait("netkeiba.com")
+
+    assert sleeps == []
+
+
+def test_rate_limiter_treats_unrelated_domains_independently():
+    clock = _FakeClock()
+    sleeps: list[float] = []
+    limiter = RateLimiter(min_interval=3.0, clock=clock.now, sleep=sleeps.append)
+
+    limiter.wait("netkeiba.com")
+    clock.advance(0.1)
+    limiter.wait("jra.go.jp")
+
+    assert sleeps == []
+
+
+class _FakeClock:
+    def __init__(self) -> None:
+        self._now = 0.0
+
+    def now(self) -> float:
+        return self._now
+
+    def advance(self, seconds: float) -> None:
+        self._now += seconds
+
+
+# --- RobotsChecker -----------------------------------------------------------
+
+
+def test_robots_checker_allows_when_disallow_empty():
+    with requests_mock.Mocker() as m:
+        m.get("https://jra.go.jp/robots.txt", text="User-agent: *\nDisallow:\n")
+        checker = RobotsChecker(session=requests.Session())
+        assert checker.is_allowed("https://jra.go.jp/some/page.html") is True
+
+
+def test_robots_checker_disallows_matching_path():
+    with requests_mock.Mocker() as m:
+        m.get(
+            "https://example.com/robots.txt",
+            text="User-agent: *\nDisallow: /private/\n",
+        )
+        checker = RobotsChecker(session=requests.Session())
+        assert checker.is_allowed("https://example.com/private/page.html") is False
+        assert checker.is_allowed("https://example.com/public/page.html") is True
+
+
+def test_robots_checker_defaults_to_allowed_when_robots_txt_missing():
+    """netkeibaのようにrobots.txt未設置(404)の場合はデフォルト許可
+    (ただし保守的なレート制限は呼び出し側=PoliteFetcherが別途適用する)。
+    """
+    with requests_mock.Mocker() as m:
+        m.get("https://db.netkeiba.com/robots.txt", status_code=404)
+        checker = RobotsChecker(session=requests.Session())
+        assert checker.is_allowed("https://db.netkeiba.com/race/202405010101/") is True
+
+
+def test_robots_checker_caches_robots_txt_per_domain():
+    with requests_mock.Mocker() as m:
+        m.get("https://jra.go.jp/robots.txt", text="User-agent: *\nDisallow:\n")
+        checker = RobotsChecker(session=requests.Session())
+        checker.is_allowed("https://jra.go.jp/a.html")
+        checker.is_allowed("https://jra.go.jp/b.html")
+        assert m.call_count == 1
+
+
+def test_robots_checker_refetches_after_ttl_expires():
+    clock = _FakeClock()
+    with requests_mock.Mocker() as m:
+        m.get("https://jra.go.jp/robots.txt", text="User-agent: *\nDisallow:\n")
+        checker = RobotsChecker(session=requests.Session(), ttl=100.0, clock=clock.now)
+        checker.is_allowed("https://jra.go.jp/a.html")
+        clock.advance(200.0)
+        checker.is_allowed("https://jra.go.jp/a.html")
+        assert m.call_count == 2
+
+
+# --- PoliteFetcher -----------------------------------------------------------
+
+
+def _make_fetcher(**kwargs) -> PoliteFetcher:
+    defaults = dict(
+        user_agent="keiba-ai-research/0.1 (personal, non-commercial; contact: test@example.com)",
+        rate_limiter=RateLimiter(min_interval=0.0, sleep=lambda _s: None),
+        robots_checker=_AllowAllRobotsChecker(),
+        timeout=10.0,
+        max_retries=3,
+        sleep=lambda _s: None,
+    )
+    defaults.update(kwargs)
+    return PoliteFetcher(**defaults)
+
+
+class _AllowAllRobotsChecker:
+    def is_allowed(self, url: str) -> bool:
+        return True
+
+
+def test_fetcher_sends_explicit_user_agent_with_contact():
+    fetcher = _make_fetcher()
+    with requests_mock.Mocker() as m:
+        m.get("https://db.netkeiba.com/race/1/", text="ok")
+        fetcher.get("https://db.netkeiba.com/race/1/")
+        assert "contact:" in m.last_request.headers["User-Agent"]
+
+
+def test_fetcher_raises_when_robots_disallows():
+    class DenyAllRobotsChecker:
+        def is_allowed(self, url: str) -> bool:
+            return False
+
+    fetcher = _make_fetcher(robots_checker=DenyAllRobotsChecker())
+    with pytest.raises(RobotsDisallowedError):
+        fetcher.get("https://db.netkeiba.com/race/1/")
+
+
+def test_fetcher_retries_on_503_and_respects_retry_after():
+    sleeps: list[float] = []
+    fetcher = _make_fetcher(sleep=sleeps.append)
+    with requests_mock.Mocker() as m:
+        m.get(
+            "https://db.netkeiba.com/race/1/",
+            [
+                {"status_code": 503, "headers": {"Retry-After": "2"}},
+                {"status_code": 200, "text": "ok"},
+            ],
+        )
+        response = fetcher.get("https://db.netkeiba.com/race/1/")
+        assert response.text == "ok"
+        assert sleeps == [2.0]
+
+
+def test_fetcher_uses_exponential_backoff_without_retry_after():
+    sleeps: list[float] = []
+    fetcher = _make_fetcher(sleep=sleeps.append, backoff_base=1.0)
+    with requests_mock.Mocker() as m:
+        m.get(
+            "https://db.netkeiba.com/race/1/",
+            [
+                {"status_code": 503},
+                {"status_code": 503},
+                {"status_code": 200, "text": "ok"},
+            ],
+        )
+        response = fetcher.get("https://db.netkeiba.com/race/1/")
+        assert response.text == "ok"
+        assert sleeps == [1.0, 2.0]
+
+
+def test_fetcher_gives_up_after_max_retries():
+    fetcher = _make_fetcher(max_retries=2, sleep=lambda _s: None)
+    with requests_mock.Mocker() as m:
+        m.get("https://db.netkeiba.com/race/1/", status_code=503)
+        with pytest.raises(requests.HTTPError):
+            fetcher.get("https://db.netkeiba.com/race/1/")
+        # 初回 + リトライ2回 = 最大3回試行
+        assert m.call_count == 3
+
+
+def test_fetcher_detects_bot_block_page_via_403():
+    fetcher = _make_fetcher()
+    with requests_mock.Mocker() as m:
+        m.get("https://db.netkeiba.com/race/1/", status_code=403)
+        with pytest.raises(BotBlockedError):
+            fetcher.get("https://db.netkeiba.com/race/1/")
+
+
+def test_fetcher_enforces_daily_request_limit():
+    fetcher = _make_fetcher(max_requests_per_day=1)
+    with requests_mock.Mocker() as m:
+        m.get("https://db.netkeiba.com/race/1/", text="ok")
+        m.get("https://db.netkeiba.com/race/2/", text="ok")
+        fetcher.get("https://db.netkeiba.com/race/1/")
+        with pytest.raises(RuntimeError, match="daily request limit"):
+            fetcher.get("https://db.netkeiba.com/race/2/")
+
+
+def test_fetcher_applies_rate_limiter_per_request():
+    calls: list[str] = []
+
+    class RecordingRateLimiter:
+        def wait(self, domain_group: str) -> None:
+            calls.append(domain_group)
+
+    fetcher = _make_fetcher(rate_limiter=RecordingRateLimiter())
+    with requests_mock.Mocker() as m:
+        m.get("https://db.netkeiba.com/race/1/", text="ok")
+        fetcher.get("https://db.netkeiba.com/race/1/")
+        assert calls == ["netkeiba.com"]
+
+
+def test_post_goes_through_robots_ua_and_403_detection():
+    # phase17: JRA 公式のオッズは POST。GET と同じ経路(robots・UA・403 の検知・回数の上限)を通る
+    fetcher = _make_fetcher()
+    with requests_mock.Mocker() as m:
+        m.post("https://www.jra.go.jp/JRADB/accessO.html", text="ok")
+        fetcher.post("https://www.jra.go.jp/JRADB/accessO.html", {"cname": "pw15oli00/6D"})
+        assert m.last_request.text == "cname=pw15oli00%2F6D" and "contact:" in m.last_request.headers["User-Agent"]
+        m.post("https://www.jra.go.jp/JRADB/accessO.html", status_code=403)
+        with pytest.raises(BotBlockedError):
+            fetcher.post("https://www.jra.go.jp/JRADB/accessO.html", {"cname": "x"})
+
+    class DenyAllRobotsChecker:
+        def is_allowed(self, url: str) -> bool:
+            return False
+
+    with pytest.raises(RobotsDisallowedError):
+        _make_fetcher(robots_checker=DenyAllRobotsChecker()).post("https://www.jra.go.jp/JRADB/accessO.html", {"cname": "x"})
