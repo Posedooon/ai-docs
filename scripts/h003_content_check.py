@@ -59,7 +59,29 @@ def margin_lengths(s: str | None) -> float | None:
         return None
 
 
+def class_of_fixed(conditions: str | None, name: str | None = None) -> str:
+    """phase46 のレビューで見つかった誤りの修正版(2026-10-09): NFKC で正規化してから判定し、古い呼び名にも対応する。ラベルは同じ6つ。"""
+    import unicodedata
+    t = unicodedata.normalize("NFKC", f"{conditions or '} {name or '}")
+    for c, keys in (("新馬", ("新馬",)), ("未勝利", ("未勝利",)), ("1勝", ("1勝", "500万")), ("2勝", ("2勝", "1000万")),
+                    ("3勝", ("3勝", "1600万"))):
+        if any(k in t for k in keys):
+            return c
+    return "オープン"
+
+
 def class_of(conditions: str | None, name: str | None = None) -> str:
+    """phase41 の元の判定(全角の「２勝クラス」などを読めず、特別戦の多くをオープンにする誤りがある。記録として残す)。
+    CLASS_FIXED = True のときは修正版を使う(--dev-classfix)。"""
+    if CLASS_FIXED:
+        return class_of_fixed(conditions, name)
+    return _class_of_original(conditions, name)
+
+
+CLASS_FIXED = False
+
+
+def _class_of_original(conditions: str | None, name: str | None = None) -> str:
     t = f"{conditions or ''} {name or ''}"
     for c in ("新馬", "未勝利", "1勝", "2勝", "3勝"):
         if c in t:
@@ -326,9 +348,9 @@ def run_counts() -> dict:
     return out
 
 
-def run_dev() -> dict:
-    if (OUT_DIR / "dev.json").exists():
-        raise RuntimeError("dev.json が既にあります(1回だけ)")
+def run_dev(out_name: str = "dev.json") -> dict:
+    if (OUT_DIR / out_name).exists():
+        raise RuntimeError(f"{out_name} が既にあります(1回だけ)")
     cnt = json.loads((OUT_DIR / "counts.json").read_text(encoding="utf-8"))
     edges, deciles = cnt["edges"], np.array(cnt["deciles"])
     conn, races, runs, nar, dirs, facts = _setup(DEV[1])
@@ -380,13 +402,18 @@ def run_dev() -> dict:
     out = {"commit": ml.git_head(), "period": DEV, "main": main, "verdict": verdict, "secondary_within_flag": sec,
            "sensitivity": sens, "leave_one_out_delta(参考)": loo, "F5_reference(参考)": f5, "edges": edges,
            "note": "2025 の準確認は区間を記録するだけで合否に使わない。H003 系列で開発期間の3回目の検定"}
-    _write("dev.json", out)
+    _write(out_name, out)
     return out
 
 
 def main(argv):
     if "--counts" in argv:
         res = run_counts()
+    elif "--dev-classfix" in argv:
+        # 2026-10-09: クラスの判定を直して既存の Dev を集計し直す(独立した追試ではない。phase41 10章)
+        global CLASS_FIXED
+        CLASS_FIXED = True
+        res = run_dev("dev_classfix.json")
     elif "--dev" in argv:
         res = run_dev()
     else:
