@@ -313,7 +313,7 @@ Market + Feature が Market または Market + A1 を有意に改善しない。
 
 **再検証条件:** 格下げは件数が倍以上たまった場合に、同じ定義で事前登録して一度だけ。
 
-**source_issue:** (未作成) / **last_tested:** 2026-10-09 / **source_report:** reports/phase46_h011_class_change_design.md
+**source_issue:** Posedooon/ai-docs #13 / **last_tested:** 2026-10-09 / **source_report:** reports/phase46_h011_class_change_design.md
 
 ---
 
