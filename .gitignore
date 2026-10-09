@@ -20,3 +20,4 @@ keiba_extra.db
 
 # JRA-VAN の仕様書(JRA-VAN の文書。git・ai-docs に入れない)
 docs/jravan/
+*.db-journal
