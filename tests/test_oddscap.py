@@ -595,3 +595,91 @@ def test_t2_capture_flow_403_stops(env, monkeypatch):
     cap2 = capture.Capture(c, RDAY, "ua", sleep=env.clk.sleep, clock=lambda: env.clk.t.timestamp(), session=cap.session)
     cap2.capture_one({**item, "race_id": "202605040112"})  # 止まった後は送らない
     assert len(env.calls) == n
+
+
+# ---- レビューの指摘の修正の確認 ----
+@pytest.mark.parametrize("bad", ["no_link", "404"])
+def test_s1_parse_streak_via_capture_one(env, monkeypatch, bad):
+    """読み取りの失敗・予期しないページ(区分2、capture_status='ok')も連続2レースで停止する(S1)。"""
+    c, cap, item = t2_setup(env, monkeypatch)
+    date_hdr = "Sat, 03 Oct 2026 06:35:30 GMT"
+    for rid in (RID, "202605040112"):
+        if bad == "404":
+            env.responses.append(cp932_resp("Not Found", date_hdr, status=404))
+        else:
+            env.responses.append(cp932_resp("<html>doAction('/JRADB/accessO.html','pw15oli00/6D')</html>", date_hdr))
+        cap.capture_one({**item, "race_id": rid})
+    reasons = [r[0] for r in c.execute("SELECT capture_reason FROM odds_capture_runs ORDER BY rowid")]
+    assert all(r in state.PARSE for r in reasons)
+    assert state.stop_reason(c, RDAY) == "failure_streak:parse" and state.stop_file(RDAY).exists()
+
+
+def test_s2_run_only_today_and_m4_db_recreated(tmp_path, monkeypatch):
+    import odds_capture as oc
+    monkeypatch.setattr(oc, "LOG", tmp_path / "odds_capture.log")
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "keiba_odds.db")
+    monkeypatch.setattr(state, "LOGS", tmp_path / "logs")
+    assert "当日" in oc.start_refusal("run", "2026-10-10", "2026-10-11")
+    assert oc.start_refusal("morning-only", "2026-10-10", "2026-10-11") is None
+    assert oc.start_refusal("run", "2026-10-11", "2026-10-11") is None
+    oc.LOG.write_text("2026-10-11 09:00:00,000 INFO odds_capture 開始 run 2026-10-11(x)\n", encoding="utf-8")
+    assert "keiba_odds.db が無い" in oc.start_refusal("run", "2026-10-11", "2026-10-11")  # DB を消した
+    db.connect(db.DB_PATH).close()
+    assert "作り直された" in oc.start_refusal("run", "2026-10-11", "2026-10-11")      # 空の DB を作り直した
+    c = db.connect(db.DB_PATH)
+    state.add_event(c, "2026-10-11", "start", {}, "h")
+    c.close()
+    assert oc.start_refusal("run", "2026-10-11", "2026-10-11") is None
+
+
+def test_display_commands_do_not_create_db(tmp_path, monkeypatch):
+    import odds_capture as oc
+    monkeypatch.setattr(oc, "LOG", tmp_path / "odds_capture.log")
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "keiba_odds.db")
+    for cmd in ("status", "evaluate", "report"):
+        assert oc.main([cmd, "--date", "2026-10-11"]) == 1
+    assert not db.DB_PATH.exists()
+
+
+def test_m1_partial_race_not_refetched(env, monkeypatch):
+    c, cap, item = t2_setup(env, monkeypatch)
+    c.execute("INSERT INTO odds_capture_requests (date, kind, race_id, url, sent_at, received_at, status_code, host) "
+              "VALUES (?,?,?,?,?,?,?,?)", (RDAY, "top", RID, "https://www.jra.go.jp/JRADB/accessO.html",
+                                            "2026-10-03T15:35:00.000+09:00", "2026-10-03T15:35:01.000+09:00", 200, "host"))
+    items = cap.plan()
+    assert items[0]["partial"] is True
+    n = len(env.calls)
+    cap.run()
+    assert all("accessS" in u for u, _b, _k in env.calls[n:])  # JRA のオッズには送らない(前の開催日の一覧の取得だけ)
+    assert c.execute("SELECT capture_reason FROM odds_capture_runs WHERE race_id=?", (RID,)).fetchone()[0] == "restarted_partial"
+
+
+def test_m2_stop_file_restored_from_db(env, monkeypatch):
+    c, cap, item = t2_setup(env, monkeypatch)
+    c.execute("INSERT INTO odds_capture_requests (date, kind, race_id, url, sent_at, received_at, status_code, host) "
+              "VALUES (?,?,?,?,?,?,?,?)", (RDAY, "top", "X", "u", "2026-10-03T15:35:00.000+09:00",
+                                            "2026-10-03T15:35:01.000+09:00", 403, "host"))
+    assert not state.stop_file(RDAY).exists()  # 403 の記録の後、ファイルを書く前に落ちた
+    assert cap.start().startswith("reject")
+    assert state.stop_file(RDAY).exists()
+
+
+def test_m3_tamper_detected_by_start(env, monkeypatch):
+    c = env.conn
+    c.execute("INSERT INTO odds_capture_requests (date, kind, url, sent_at, received_at, status_code, host) VALUES (?,?,?,?,?,?,?)",
+              (DAY, "robots", "https://www.jra.go.jp/robots.txt", "2099-01-03T09:00:00.000+09:00",
+               "2099-01-03T09:00:01.000+09:00", 200, "host"))  # events を消された状態(start が無い)
+    monkeypatch.setattr(capture, "worktree_summary", lambda: None)
+    cap = capture.Capture(c, DAY, "ua", sleep=env.clk.sleep, session=env.session())
+    assert cap.start() == "tamper_no_start"
+    assert not state.events(c, DAY, "start") and state.stop_file(DAY).exists()
+
+
+def test_m9_gap_from_done_to_next_sent(env):
+    c = env.conn
+    c.executescript(evaluate.EVAL_SCHEMA)
+    for sent, rec in (("2099-01-03T09:00:00.000+09:00", "2099-01-03T09:00:02.000+09:00"),
+                      ("2099-01-03T09:00:04.000+09:00", "2099-01-03T09:00:05.000+09:00")):
+        c.execute("INSERT INTO odds_capture_requests (date, kind, url, sent_at, received_at, status_code, host) VALUES (?,?,?,?,?,?,?)",
+                  (DAY, "top", "u", sent, rec, 200, "h"))
+    assert evaluate.report(c, [DAY])["requests"][DAY]["min_gap_done_to_sent"] == 2.0

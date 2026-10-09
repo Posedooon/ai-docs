@@ -1,4 +1,4 @@
-"""発走前の固定の時点(約10分前)の JRA 公式オッズの記録(reports/phase48_odds_capture_design.md v5)。
+﻿"""発走前の固定の時点(約10分前)の JRA 公式オッズの記録(reports/phase48_odds_capture_design.md v5)。
 ユーザーの運用判断による取得(JRA の許可は未確認)。自動の購入はしない。取得したデータは外に公開しない。
 
 使い方(開催日の朝に手で起動。OS の設定は変えない):
@@ -41,6 +41,27 @@ def acquire_lock() -> bool:
         return False
 
 
+def start_refusal(command: str, day: str, today: str) -> str | None:
+    """起動してよいか(レビュー S2・M4)。停止・上限・間隔は day ごとなので、JRA に触る run は当日(JST)だけ。
+    当日の run の開始がログにあるのに DB に当日の start が無い(DB を消した・作り直した)なら起動しない。"""
+    if command == "run" and day != today:
+        return f"run は当日({today})だけです(指定 {day})。停止・上限・間隔は日ごとに数えるため、別の日では起動しません"
+    if command != "run":
+        return None
+    started_in_log = LOG.exists() and f"開始 run {day}" in LOG.read_text(encoding="utf-8", errors="replace")
+    has_db = db.DB_PATH.exists()
+    if not has_db and (state.stop_file(day).exists() or started_in_log):
+        return "keiba_odds.db が無いのに当日の記録の跡(停止ファイル・ログ)がある(記録の継続性が失われた)ため起動しません"
+    if has_db and started_in_log:
+        c = db.connect(db.DB_PATH)
+        try:
+            if not state.events(c, day, "start"):
+                return "ログに当日の run の開始があるのに DB に当日の開始の記録が無い(DB が作り直された)ため起動しません"
+        finally:
+            c.close()
+    return None
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("command", choices=["run", "morning-only", "resume-after-failure", "evaluate", "report", "status"])
@@ -53,8 +74,11 @@ def main(argv: list[str]) -> int:
                         handlers=[logging.FileHandler(LOG, encoding="utf-8"), logging.StreamHandler()])
     log = logging.getLogger("odds_capture")
     day = days[0]
+    if a.command in ("report", "status", "evaluate", "resume-after-failure") and not db.DB_PATH.exists():
+        print(f"{db.DB_PATH.name} がありません(表示・再開のコマンドでは作りません)")
+        return 1
     if a.command in ("report", "status", "evaluate"):
-        conn = db.connect()
+        conn = db.connect(db.DB_PATH)
         if a.command == "status":
             from oddscap.gate import daystate_snapshot
             print(json.dumps(daystate_snapshot(conn, day), ensure_ascii=False, indent=1))
@@ -63,24 +87,31 @@ def main(argv: list[str]) -> int:
             print(json.dumps(evaluate_day(conn, day), ensure_ascii=False, indent=1))
         else:
             from oddscap.evaluate import report
-            print(json.dumps(report(conn, days), ensure_ascii=False, indent=1, default=str))
+            from oddscap.snapshot import JRA_TRACKS, KEIBA_DB
+            import sqlite3
+            k = sqlite3.connect(f"file:{KEIBA_DB.as_posix()}?mode=ro", uri=True)
+            q = "SELECT COUNT(*) FROM races WHERE date=? AND substr(race_id,5,2) IN (%s)" % ",".join("?" * len(JRA_TRACKS))
+            targets = {d: k.execute(q, (d, *JRA_TRACKS)).fetchone()[0] for d in days}  # 分母は結果の DB の当日の JRA の全レース(M5)
+            k.close()
+            print(json.dumps({"targets_from_keiba_db": targets, **report(conn, days, targets)}, ensure_ascii=False, indent=1, default=str))
         return 0
     if a.command == "resume-after-failure":
         if not a.note:
             print("--note に確かめた原因を書いてください")
             return 1
-        conn = db.connect()
+        conn = db.connect(db.DB_PATH)
         print(state.resume_after_failure(conn, day, socket.gethostname(), a.note))
         return 0
     # run / morning-only
-    if not db.DB_PATH.exists() and state.stop_file(day).exists():
-        print("keiba_odds.db が無いのに当日の記録の写しがある(記録の継続性が失われた)ため起動しません")
+    refusal = start_refusal(a.command, day, datetime.now(state.JST).date().isoformat())
+    if refusal:
+        print(refusal)
         return 2
     if not acquire_lock():
         print(f"別の odds_capture が動いているか、古い lock が残っています({LOCK})。確かめてから消してください")
         return 1
     try:
-        conn = db.connect()
+        conn = db.connect(db.DB_PATH)
         from keiba_ai.cli import DEFAULT_USER_AGENT, build_default_fetcher
         from oddscap.morning import run_morning
         log.info("開始 %s %s(%s)", a.command, day, OPERATION_NOTE)

@@ -79,7 +79,12 @@ def race_outcomes(conn, day: str) -> list[tuple[str, str]]:
     for rid, started, status, reason in conn.execute(
             "SELECT race_id, request_started_at, capture_status, capture_reason FROM odds_capture_runs "
             "WHERE date=? AND capture_status IN ('ok','failed') AND request_started_at IS NOT NULL", (day,)):
-        out.append((started, "ok" if status == "ok" else (reason or "unclassified")))
+        # 読み取りの失敗・予期しないページは区分2 で capture_status='ok' と記録されるので、理由で数える(レビュー S1)。
+        # 使い回したページだけで jra_no_link になったレース(新しい送信なし)も読み取りの失敗として数える
+        if status == "ok":
+            out.append((started, reason if reason in PARSE else "ok"))
+        else:
+            out.append((started, reason or "unclassified"))
         seen.add(rid)
     for rid, sent, rec, fail, exc in conn.execute(
             "SELECT race_id, sent_at, received_at, failed_at, exception FROM odds_capture_requests "
@@ -143,6 +148,16 @@ def write_stop(conn, day: str, stop_kind: str, reason: str, host: str | None, la
     LOGS.mkdir(exist_ok=True)
     stop_file(day).write_text(json.dumps({"stop_kind": stop_kind, "reason": reason, "at": now_iso(), "host": host,
                                           "last": last}, ensure_ascii=False), encoding="utf-8")
+
+
+def ensure_stop_file(conn, day: str, host: str | None) -> str | None:
+    """DB の記録で停止しているのに停止ファイルが無ければ作る(DB → ファイルの間で落ちた場合。レビュー M2)。停止の理由を返す。"""
+    reason = stop_reason(conn, day)
+    if reason and not stop_file(day).exists():
+        LOGS.mkdir(exist_ok=True)
+        stop_file(day).write_text(json.dumps({"stop_kind": reason.split(":")[0], "reason": reason, "at": now_iso(), "host": host,
+                                              "restored_from_db": True}, ensure_ascii=False), encoding="utf-8")
+    return reason
 
 
 def resume_after_failure(conn, day: str, host: str | None, note: str) -> str:

@@ -138,8 +138,12 @@ class Capture:
 
     # ---- 起動の時の準備 ----
     def start(self) -> str | None:
+        # 改ざんの検知は start のイベントを書く前に(書いた後では events を消されても気づかない。レビュー M3)
+        reason = state.ensure_stop_file(self.conn, self.day, self.host)
+        if reason and reason.startswith("tamper"):
+            return reason
         state.add_event(self.conn, self.day, "start", {"note": OPERATION_NOTE}, self.host)
-        reason = state.stop_reason(self.conn, self.day)
+        reason = state.ensure_stop_file(self.conn, self.day, self.host)
         if reason:
             return reason
         if state.robots_decision(self.conn, self.day) is None:
@@ -155,13 +159,16 @@ class Capture:
     def plan(self) -> list[dict]:
         out = []
         done = {r[0] for r in self.conn.execute("SELECT race_id FROM odds_capture_runs WHERE date=?", (self.day,))}
+        # 送信の記録があるのに runs が無いレース(記録の前に落ちた)は取り直さない(1レース1回。レビュー M1)
+        partial = {r[0] for r in self.conn.execute(
+            "SELECT DISTINCT race_id FROM odds_capture_requests WHERE date=? AND race_id IS NOT NULL", (self.day,))} - done
         rows = self.conn.execute(
             "SELECT race_id, MAX(post_time), MAX(CASE WHEN status='ok' AND recompute_ok='true' THEN 1 ELSE 0 END) "
             "FROM morning_predictions WHERE as_of=? GROUP BY race_id", (self.day,)).fetchall()
         for rid, post, usable in rows:
             if rid in done:
                 continue
-            out.append({"race_id": rid, "post": parse_iso(post) if post else None, "usable": bool(usable)})
+            out.append({"race_id": rid, "post": parse_iso(post) if post else None, "usable": bool(usable), "partial": rid in partial})
         out.sort(key=lambda x: (x["post"] or datetime.max.replace(tzinfo=JST), x["race_id"]))
         return out
 
@@ -224,17 +231,25 @@ class Capture:
         restarted = bool(state.events(self.conn, self.day, "start"))
         reason = self.start()
         if before_plan is not None:
-            before_plan()  # 朝の予想(前の開催日の一覧の記録の後。設計 7.7 の 5c)
+            try:
+                before_plan()  # 朝の予想(前の開催日の一覧の記録の後。設計 7.7 の 5c)
+            except Exception as exc:  # noqa: BLE001 - 朝の予想の失敗で記録の流れを止めない(レビュー M8)
+                log.exception("朝の予想に失敗")
+                state.add_event(self.conn, self.day, "morning_failed", {"error": type(exc).__name__}, self.host)
         items = self.plan()
         summary = {"planned": len(items), "captured": 0, "not_attempted": 0, "stopped": reason}
         last_mono, last_wall = self.mono(), self.clock()
         for item in items:
             rid, post = item["race_id"], item["post"]
+            if item.get("partial"):
+                self.record_not_attempted(rid, "restarted_partial", post)
+                summary["not_attempted"] += 1
+                continue
             if not item["usable"] or post is None:
                 self.record_not_attempted(rid, "no_prediction" if not item["usable"] else "no_morning_time", post)
                 summary["not_attempted"] += 1
                 continue
-            stop = state.stop_reason(self.conn, self.day)
+            stop = state.ensure_stop_file(self.conn, self.day, self.host)
             if stop:
                 self.record_not_attempted(rid, "blocked" if stop.startswith(("reject", "tamper")) else stop.split(":")[0], post)
                 summary["not_attempted"] += 1
@@ -250,8 +265,14 @@ class Capture:
                 self.record_not_attempted(rid, "resume_late" if jumped else ("restarted_late" if restarted else "late"), post)
                 summary["not_attempted"] += 1
                 continue
-            self.capture_one(item)
-            summary["captured"] += 1
+            try:
+                self.capture_one(item)
+                summary["captured"] += 1
+            except Exception:  # noqa: BLE001 - 1レースの例外で1日を止めない(レビュー M8)。送った分は requests に残る
+                log.exception("%s の取得の記録に失敗", rid)
+                self.record_not_attempted(rid, "unclassified", post)
+                summary["not_attempted"] += 1
+                state.ensure_streak_stop(self.conn, self.day, self.host)
         summary["requests"] = state.request_count(self.conn, self.day)
         state.add_event(self.conn, self.day, "end", summary, self.host)
         return summary

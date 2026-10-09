@@ -105,6 +105,9 @@ def report(conn, days: list[str], all_target_races: dict[str, int] | None = None
         evals += latest
     n_all = sum((all_target_races or {}).values()) or len(evals)
     by_cat = {k: sum(1 for e in evals if e[1] == k) for k in (1, 2, 4, 3)}
+    # 独立の一覧にあって記録に無いレース(朝の予想の一覧から漏れた等)は区分1 の not_run(レビュー M5)
+    rep["not_run"] = max(0, n_all - len(evals))
+    by_cat[1] += rep["not_run"]
     den1 = n_all
     den2 = den1 - by_cat[1]
     den4 = den2 - by_cat[2]
@@ -132,8 +135,10 @@ def report(conn, days: list[str], all_target_races: dict[str, int] | None = None
     reqs = {}
     for d in days:
         n = state.request_count(conn, d)
-        times = [state.parse_iso(r[0]) for r in conn.execute("SELECT sent_at FROM odds_capture_requests WHERE date=? ORDER BY seq", (d,))]
-        gaps = [(b - a).total_seconds() for a, b in zip(times, times[1:])]
-        reqs[d] = {"n": n, "min_gap_sent_to_sent": min(gaps) if gaps else None}
+        rows = conn.execute("SELECT sent_at, COALESCE(received_at, failed_at, sent_at) FROM odds_capture_requests "
+                            "WHERE date=? ORDER BY seq", (d,)).fetchall()
+        # 規則は「前の受信の完了(または失敗)から次の送信まで」(レビュー M9)
+        gaps = [(state.parse_iso(b[0]) - state.parse_iso(a[1])).total_seconds() for a, b in zip(rows, rows[1:])]
+        reqs[d] = {"n": n, "min_gap_done_to_sent": min(gaps) if gaps else None}
     rep["requests"] = reqs
     return rep
