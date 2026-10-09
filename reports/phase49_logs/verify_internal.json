@@ -1,0 +1,196 @@
+{
+ "range": [
+  "2019-01-01",
+  "2024-12-31"
+ ],
+ "tables": {
+  "HC": [
+   {
+    "year": "2019",
+    "center": 0,
+    "rows": 201479,
+    "days": 327,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2019",
+    "center": 1,
+    "rows": 265971,
+    "days": 327,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2020",
+    "center": 0,
+    "rows": 201467,
+    "days": 323,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2020",
+    "center": 1,
+    "rows": 261741,
+    "days": 330,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2021",
+    "center": 0,
+    "rows": 209194,
+    "days": 324,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2021",
+    "center": 1,
+    "rows": 248137,
+    "days": 333,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2022",
+    "center": 0,
+    "rows": 216339,
+    "days": 326,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2022",
+    "center": 1,
+    "rows": 255444,
+    "days": 328,
+    "sum_mismatch": 1
+   },
+   {
+    "year": "2023",
+    "center": 0,
+    "rows": 161270,
+    "days": 215,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2023",
+    "center": 1,
+    "rows": 252017,
+    "days": 332,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2024",
+    "center": 0,
+    "rows": 251879,
+    "days": 323,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2024",
+    "center": 1,
+    "rows": 253144,
+    "days": 333,
+    "sum_mismatch": 0
+   }
+  ],
+  "HC_first_0": "2019-01-02",
+  "HC_first_1": "2019-01-02",
+  "HC_gaps": [
+   {
+    "center": 0,
+    "after": "2023-05-28",
+    "next": "2023-09-28"
+   }
+  ],
+  "WC": [
+   {
+    "year": "2021",
+    "center": 0,
+    "rows": 30188,
+    "days": 138,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2021",
+    "center": 1,
+    "rows": 6864,
+    "days": 22,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2022",
+    "center": 0,
+    "rows": 73472,
+    "days": 319,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2022",
+    "center": 1,
+    "rows": 80842,
+    "days": 327,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2023",
+    "center": 0,
+    "rows": 100734,
+    "days": 319,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2023",
+    "center": 1,
+    "rows": 74750,
+    "days": 323,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2024",
+    "center": 0,
+    "rows": 76928,
+    "days": 313,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2024",
+    "center": 1,
+    "rows": 73896,
+    "days": 325,
+    "sum_mismatch": 0
+   }
+  ],
+  "WC_first_0": "2021-07-27",
+  "WC_first_1": "2021-12-07",
+  "WC_gaps": []
+ },
+ "ingest_log": {
+  "files": 8190,
+  "lines": 4437890,
+  "inserted": 4437890,
+  "same": 0,
+  "bad": 0,
+  "conflicts": 0
+ },
+ "bad_reasons": {},
+ "conflict_rows": 0,
+ "horse_match": {
+  "2021": {
+   "runners": 11567,
+   "matched": 11121,
+   "rate": 0.9614
+  },
+  "2022": {
+   "runners": 11557,
+   "matched": 11399,
+   "rate": 0.9863
+  },
+  "2023": {
+   "runners": 11720,
+   "matched": 11606,
+   "rate": 0.9903
+  },
+  "2024": {
+   "runners": 11786,
+   "matched": 11696,
+   "rate": 0.9924
+  }
+ }
+}
