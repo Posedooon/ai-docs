@@ -31,7 +31,8 @@
    "model_scenario.json": "9c6d7d66bc8ef60aa361e6cfba723b18311e1cd79cf5d6e19615dc7e41fd3bfd",
    "model_simulation.json": "5bbc4bcb15a5c27c3868fe03a0e5a0c8a33f9ffff23c05969f2b03f8197e442f",
    "pace_accuracy.json": "44bf4a3af70aeaf24ac7bf82b3006fa87e0e6e741c9529ac36187ea4dd995bbb",
-   "track_bias_live.json": "baa242906ddb132a5bf56576a28724cd647678cca812c428935eab5616baa04c"
+   "track_bias_live.json": "baa242906ddb132a5bf56576a28724cd647678cca812c428935eab5616baa04c",
+   "track_bias_a1_ref.json": "889f38d354c2c76fc15911e09f8bb2b76e94a7479a905859ca1e944defd0952e"
   },
   "rule": "本命の確率・買い目・見送りに入らない。変わっても確認期間は数え直さない",
   "code_sha256": {
@@ -40,11 +41,12 @@
   },
   "scripts_sha256": {
    "track_bias_live.py": "f960317f18f526f3d8f220d58dacad2e056ca4373c8e5f581e3faa3d19f114c2",
-   "track_bias_check.py": "b86d2548fad88dd77add44df7fc9483438044ebb99d42db4f23960372fffc1d8"
+   "track_bias_check.py": "23ecabba9b9485f4e55ddbdc6c3925a2c618417c18d0ca6909b83df3b4bf363f"
   },
   "notes": [
    "2026-10-08: phase39 当日の内外の偏り(表示だけ・参考)を追加。本命の確率・買い目・見送りに入らない",
-   "2026-10-09: H006 の前向きの判定のコード(track_bias_check.py --forward、FORWARD = 2026-10-10〜12-28)のハッシュを事前登録として追加(phase39 6章 中3)。表示・判定だけで、本命の確率・買い目・見送りに入らない。main 区分は変えていない"
+   "2026-10-09: H006 の前向きの判定のコード(track_bias_check.py --forward、FORWARD = 2026-10-10〜12-28)のハッシュを事前登録として追加(phase39 6章 中3)。表示・判定だけで、本命の確率・買い目・見送りに入らない。main 区分は変えていない",
+   "2026-10-09: phase39 9章で H006 の前向きの判定を確定(1回目 α1 = 0.01・2回目 α2 = 0.04・最低の件数・データの欠け・A1 の参考)。track_bias_check.py のハッシュを b86d2548… から 23ecabba… に置き換え(Forward のデータを見る前、commit 9152f0e の作業ツリーの値)。track_bias_a1_ref.json を追加。main 区分は変えていない"
   ]
  },
  "history": [
