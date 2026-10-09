@@ -113,3 +113,41 @@ def test_ingest_from_date_filter(tmp_path):
     db = tmp_path / "t.db"
     ingest.main(["--src", str(src), "--from", "2099-01-06", "--db", str(db)])
     assert ingest.connect(db).execute("SELECT COUNT(*) FROM training_slope").fetchone()[0] == 0
+
+
+# ---- 照合の比べ方(設計 2.2。合成のレコード) ----
+from training import verify  # noqa: E402
+
+
+def rec(body, div="1", kind=None):
+    kind = kind or ("HC" if len(body) == 47 else "WC")
+    return kind + div + "20990106" + body
+
+
+def test_reduce_jv_last_version_and_delete():
+    a = hc()
+    a2 = hc(f4="0610", l43="160")                        # 同じキーの訂正
+    b = hc(time="0610", horse="2097100003")
+    recs = [("HCEW2099010520990105103000.jvd", rec(a)), ("HCEW2099010520990105103000.jvd", rec(b)),
+            ("HCEW2099010520990106103000.jvd", rec(a2)), ("HCEW2099010520990106103000.jvd", rec(b, div="0"))]
+    out, stats = verify.reduce_jv(recs)
+    rows = {body for body, _f in out[("HC", 0, "2099-01-05")].values()}
+    assert rows == {a2} and stats["deleted"] == 1 and stats["keys_with_versions"] == 2
+
+
+def test_compare_ok_mismatch_and_late():
+    a, b = hc(), hc(time="0610", horse="2097100003")
+    jv, _ = verify.reduce_jv([("HCEW2099010520990105103000.jvd", rec(a)), ("HCEW2099010520990105103000.jvd", rec(b))])
+    k = ("HC", 0, "2099-01-05")
+    assert verify.compare(jv, {k: {a, b}}, "2099-01-01", "2099-01-31")["ok"] == 1
+    r = verify.compare(jv, {k: {a}}, "2099-01-01", "2099-01-31")
+    assert r["ok"] == 0 and r["only_jv"] == 1 and r["mismatch_days"][0]["date"] == "2099-01-05"
+    late = verify.compare(jv, {k: {a}}, "2099-01-01", "2099-01-31", {k: "20990105000000"})   # 提供が TARGET の作成より後
+    assert late["ok"] == 1 and late["only_jv_late"] == 1
+    none = verify.compare(jv, {k: {a}}, "2099-01-06", "2099-01-31")                         # 範囲の外は比べない
+    assert none["days"] == 0 and none["ok"] == 0                                              # 0 日は合格にしない
+
+
+def test_provided_at():
+    assert verify.provided_at("WCEW2026091620260916103013.jvd") == "20260916103013"
+    assert verify.provided_at("x.txt") is None
