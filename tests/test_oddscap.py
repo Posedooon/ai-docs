@@ -167,9 +167,10 @@ def test_bot_page_stops(env):
 
 
 def test_budget_and_warning(env, monkeypatch):
+    monkeypatch.setattr(state, "BUDGET", 150)  # 上限を入れた場合の動作(既定は上限なし)
     start(env)
     warned = []
-    for _ in range(gate.BUDGET - 2):
+    for _ in range(state.BUDGET - 2):
         env.conn.execute("INSERT INTO odds_capture_requests (date, kind, sent_at, received_at, status_code) VALUES (?,?,?,?,?)",
                          (DAY, "top", "2099-01-03T08:00:00.000+09:00", "2099-01-03T08:00:00.000+09:00", 200))
     s = env.session()
@@ -180,16 +181,17 @@ def test_budget_and_warning(env, monkeypatch):
     assert state.stop_reason(env.conn, DAY).startswith("budget")
 
 
-def test_warning_at_120(env):
+def test_warning_at_120(env, monkeypatch):
+    monkeypatch.setattr(state, "BUDGET_WARN", 120)
     start(env)
-    for _ in range(gate.BUDGET_WARN - 2):
+    for _ in range(state.BUDGET_WARN - 2):
         env.conn.execute("INSERT INTO odds_capture_requests (date, kind, sent_at, received_at, status_code) VALUES (?,?,?,?,?)",
                          (DAY, "top", "2099-01-03T08:00:00.000+09:00", "2099-01-03T08:00:00.000+09:00", 200))
     warned = []
     s = env.session()
     s.on_warn = warned.append
     s.post(*TOP)
-    assert warned == [gate.BUDGET_WARN] and state.events(env.conn, DAY, "budget_warning")
+    assert warned == [state.BUDGET_WARN] and state.events(env.conn, DAY, "budget_warning")
 
 
 def test_triggers_block_tampering(env):
@@ -709,3 +711,13 @@ def test_n2_start_log_after_start_event(env, monkeypatch, caplog):
     with caplog.at_level("INFO", logger="oddscap.capture"):
         cap.start()
     assert f"開始 run {RDAY}" in caplog.text and state.events(c, RDAY, "start")
+
+
+def test_no_budget_by_default(env):
+    assert state.BUDGET is None and state.BUDGET_WARN is None
+    start(env)
+    for _ in range(200):
+        env.conn.execute("INSERT INTO odds_capture_requests (date, kind, sent_at, received_at, status_code) VALUES (?,?,?,?,?)",
+                         (DAY, "top", "2099-01-03T08:00:00.000+09:00", "2099-01-03T08:00:00.000+09:00", 200))
+    env.session().post(*TOP)
+    assert state.stop_reason(env.conn, DAY) is None

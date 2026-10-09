@@ -14,7 +14,7 @@ import requests
 from requests.adapters import HTTPAdapter
 
 from . import state
-from .state import BUDGET, BUDGET_WARN, INTERVAL_SEC, REJECT_STATUS, now_iso, parse_iso
+from .state import INTERVAL_SEC, REJECT_STATUS, now_iso, parse_iso
 
 JRA_HOST = "www.jra.go.jp"
 TOP_CNAME = "pw15oli00/6D"
@@ -93,7 +93,7 @@ class GatedSession(requests.Session):
         self.conn.execute("BEGIN IMMEDIATE")                             # 5 上限の確認と予約
         try:
             n = state.request_count(self.conn, self.day)
-            if n >= BUDGET:
+            if state.BUDGET is not None and n >= state.BUDGET:
                 self.conn.execute("ROLLBACK")
                 state.write_stop(self.conn, self.day, "budget", "limit", self.host)
                 raise StoppedError("1日の上限に達した")
@@ -107,7 +107,7 @@ class GatedSession(requests.Session):
         except Exception:
             self.conn.execute("ROLLBACK")
             raise
-        if n + 1 == BUDGET_WARN:
+        if state.BUDGET_WARN is not None and n + 1 == state.BUDGET_WARN:
             state.add_event(self.conn, self.day, "budget_warning", {"count": n + 1}, self.host)
             if self.on_warn:
                 self.on_warn(n + 1)

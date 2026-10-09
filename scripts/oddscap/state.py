@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[2]
 LOGS = ROOT / "logs"
 JST = timezone(timedelta(hours=9))
 
-BUDGET = 150          # 1日の上限(robots.txt・prev_day_list を含む)。暫定の基準(設計 16.3)
-BUDGET_WARN = 120     # 上限の 80%: 警告してユーザーの確認を求める
+BUDGET = None         # 1日の上限なし(2026-10-10 ユーザーの判断。件数は記録する)。数を入れれば上限として働く
+BUDGET_WARN = None    # 上限なしのため警告もなし
 INTERVAL_SEC = 3.0    # 最低の間隔(ユーザーの決定)
 TRANSIENT_LIMIT = 3   # タイムアウト等の連続(レース)。暫定
 PARSE_LIMIT = 2       # 読み取りの失敗の連続(レース)。暫定
@@ -134,7 +134,7 @@ def stop_reason(conn, day: str) -> str | None:
     dec = robots_decision(conn, day)
     if dec in ("disallow", "unavailable"):
         return f"robots:{dec}"
-    if len(reqs) >= BUDGET:
+    if BUDGET is not None and len(reqs) >= BUDGET:
         return "budget:limit"
     t, p = failure_streak(conn, day)
     if t >= TRANSIENT_LIMIT or p >= PARSE_LIMIT:
