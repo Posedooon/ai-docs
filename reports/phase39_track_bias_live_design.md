@@ -179,3 +179,4 @@
 ### 9.9 再確認(2026-10-09)と登録
 - 判定の順番(欠け → 件数 → 合格 → 逆向き → 判定できない)、信頼限界の定義、件数の条件、全体の第一種の過誤率を、実装(forward_verdict・forward_bounds・forward_guard)とテストで確かめた。テストを追加(逆向きの境目・2つの上限の両方を要する・推定がマイナスでも判定できないなら2回目の対象・1回目が逆向きなら2回目をしない・信頼限界の t の自由度)。全 552 件が通る。2025-10〜12 の過去の期間で通り道を試運転(Forward のデータは使っていない)。
 - ハッシュは 9.7 のものを、この版で登録し直す(model_freeze.json の display 区分。値は git の記録と model_freeze.json を正とする)。
+- 登録(2026-10-09、commit 767c5d8 の版): track_bias_check.py **01d9b181…**(9.7 の 23ecabba… を置き換え)、track_bias_live.py f960317f…、track_bias_live.json baa24290…、track_bias_a1_ref.json 889f38d3…。**これで確定**。以後は毎週の一括処理での取り込みだけを行い、Forward の結果は期間が終わるまで参照しない。

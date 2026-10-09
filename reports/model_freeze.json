@@ -41,12 +41,13 @@
   },
   "scripts_sha256": {
    "track_bias_live.py": "f960317f18f526f3d8f220d58dacad2e056ca4373c8e5f581e3faa3d19f114c2",
-   "track_bias_check.py": "23ecabba9b9485f4e55ddbdc6c3925a2c618417c18d0ca6909b83df3b4bf363f"
+   "track_bias_check.py": "01d9b181ec807c15008e3b83eac569e8af39fa0a5c7f27be36ac797d37c507f5"
   },
   "notes": [
    "2026-10-08: phase39 当日の内外の偏り(表示だけ・参考)を追加。本命の確率・買い目・見送りに入らない",
    "2026-10-09: H006 の前向きの判定のコード(track_bias_check.py --forward、FORWARD = 2026-10-10〜12-28)のハッシュを事前登録として追加(phase39 6章 中3)。表示・判定だけで、本命の確率・買い目・見送りに入らない。main 区分は変えていない",
-   "2026-10-09: phase39 9章で H006 の前向きの判定を確定(1回目 α1 = 0.01・2回目 α2 = 0.04・最低の件数・データの欠け・A1 の参考)。track_bias_check.py のハッシュを b86d2548… から 23ecabba… に置き換え(Forward のデータを見る前、commit 9152f0e の作業ツリーの値)。track_bias_a1_ref.json を追加。main 区分は変えていない"
+   "2026-10-09: phase39 9章で H006 の前向きの判定を確定(1回目 α1 = 0.01・2回目 α2 = 0.04・最低の件数・データの欠け・A1 の参考)。track_bias_check.py のハッシュを b86d2548… から 23ecabba… に置き換え(Forward のデータを見る前、commit 9152f0e の作業ツリーの値)。track_bias_a1_ref.json を追加。main 区分は変えていない",
+   "2026-10-09: phase39 9.8 で逆向きの基準を変更(推定 < 0 かつ 2つの上限 < 開発期間の γ 0.104)。track_bias_check.py のハッシュを 23ecabba… から 01d9b181… に置き換え(Forward のデータを見る前、commit 767c5d8 の作業ツリーの値)。main 区分は変えていない"
   ]
  },
  "history": [
