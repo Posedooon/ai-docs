@@ -737,8 +737,8 @@ def test_b1_decisions():
     assert evaluate.decide_b1(plan(("複勝", [1])), few, place)[:2] == ("no_bet", [])                    # 使える単勝7頭 → 複勝は外す
     d, kept, _ = evaluate.decide_b1(plan(("複勝", [1]), ("単勝", [2])), few, place)
     assert d == "buy" and [b["type"] for b in kept] == ["単勝"]
-    assert evaluate.decide_b1(plan(("単勝", [None])), win, place)[0] == "skip_target_unavailable"
-    assert evaluate.decide_b1(None, win, place)[0] == "no_bet"
+    assert evaluate.decide_b1(plan(("単勝", [None])), win, place)[0] == "plan_unmapped"   # 記録の不具合は見送りに数えない
+    assert evaluate.decide_b1(None, win, place) == ("no_bet", [], "plan_null")
     assert evaluate.decide_b1({"bets": []}, win, place)[0] == "no_bet"
     assert evaluate.decide_b1("unreadable", win, place)[0] == "plan_unreadable"
 
@@ -789,3 +789,50 @@ def test_evaluate_b1_and_x2(env, tmp_path):
     assert out["B"]["category"] is None and out["B"]["decision"] == "skip_target_unavailable" and out["B"]["mixed_info"] is None
     rep = evaluate.report(c, [DAY])
     assert rep["decision"]["skip_target_unavailable"] == 1 and rep["decision"]["buy"] == 1 and rep["overall"]["n"] == 0  # 見送りは欠けではない
+
+
+def test_b1_headcount_before_lacking_and_missing_row():
+    win5 = {n: 3.0 for n in range(1, 6)}                       # 5頭: 複勝の売りが無く複勝のオッズも無い
+    plan = {"bets": [{"type": "複勝", "numbers": [1]}, {"type": "ワイド", "numbers": [1, 2]}]}
+    d, kept, _ = evaluate.decide_b1(plan, win5, {})
+    assert d == "buy" and [b["type"] for b in kept] == ["ワイド"]    # 頭数の条件を先にかけるので複勝の欠けで見送らない
+    assert evaluate.decide_b1({"bets": [{"type": "単勝", "numbers": [9]}]}, win5, {})[0] == "skip_target_unavailable"  # 行が無い馬
+    assert evaluate.decide_b1({"bets": [{"type": "枠連", "numbers": [1, 2]}]}, win5, {})[0] == "plan_unmapped"
+
+
+def test_combination_digits_and_order():
+    assert evaluate.combination("馬連", [10, 2]) == "2-10" and evaluate.combination("3連複", [11, 8, 10]) == "8-10-11"
+    assert evaluate.combination("3連単", [9, 10, 4]) == "9-10-4" and evaluate.combination("馬単", [10, 2]) == "10-2"
+    with pytest.raises(ValueError):
+        evaluate.combination("枠連", [1, 2])
+
+
+def test_evaluate_old_table_and_old_plan(env, tmp_path):
+    """M7 より前の表(decision の列なし)に列を足す。旧版の repr の plan は plan_unreadable、朝の予想の id が NULL でも通る。"""
+    kdb = tmp_path / "k.db"
+    k = sqlite3.connect(kdb)
+    k.execute("CREATE TABLE entries (race_id TEXT, horse_number INT, horse_name TEXT, finish_position INT, win_odds REAL)")
+    for rid in ("A", "B"):
+        k.executemany("INSERT INTO entries VALUES (?,?,?,?,?)", [(rid, n, nm, n, 2.0) for n, nm in [(1, "アー"), (2, "イー"), (3, "ウー")]])
+    k.commit()
+    c = env.conn
+    c.executescript("""CREATE TABLE odds_capture_eval (race_id TEXT NOT NULL, evaluated_at TEXT NOT NULL, date TEXT NOT NULL,
+        primary_category INTEGER, reasons_json TEXT, link_status TEXT, link_fail_reason TEXT, mixed_info INTEGER,
+        no_odds_scratched TEXT, no_odds_running TEXT, PRIMARY KEY (race_id, evaluated_at));""")
+    c.execute("INSERT INTO odds_capture_eval (race_id, evaluated_at, date) VALUES ('Z','t0',?)", (DAY,))
+    entries = json.dumps([{"horse_number": n, "horse_name": nm} for n, nm in [(1, "アー"), (2, "イー"), (3, "ウー")]], ensure_ascii=False)
+    c.execute("INSERT INTO morning_predictions (morning_prediction_id, race_id, predicted_at, entries_json, plan_json) VALUES (1,'A','t',?,?)",
+              (entries, json.dumps("BetPlan(label='A', ...)")))
+    for rid, mid in (("A", 1), ("B", None)):
+        c.execute("INSERT INTO odds_capture_runs (race_id, date, capture_status, capture_reason, link_status, morning_prediction_id,"
+                  " no_odds_at_t10) VALUES (?,?,?,?,?,?,?)", (rid, DAY, "ok", "ok", "pending_runners", mid, "[]"))
+        for n, nm in [(1, "アー"), (2, "イー"), (3, "ウー")]:
+            c.execute("INSERT INTO odds_capture_quotes VALUES (?,?,?,?,?,?,?,?,?)", (rid, "T-10", n, nm, "win", 2.0, 2.0, 0, None))
+    for _ in range(2):
+        out = {r["race_id"]: r for r in evaluate.evaluate_day(c, DAY, kdb)}
+        env.clk.sleep(1)  # 評価の時刻を進める(実際の時計ではミリ秒の差がある)
+    assert out["A"]["decision"] == "plan_unreadable"
+    assert out["B"]["category"] == 3 or out["B"]["decision"] is not None or out["B"]["link"] != "linked"
+    assert {"decision", "decision_detail"} <= {r[1] for r in c.execute("PRAGMA table_info(odds_capture_eval)")}
+    rep = evaluate.report(c, [DAY])
+    assert rep["decision"]["plan_unreadable"] == 1 and rep["decision"]["record_problems"] >= 1

@@ -95,6 +95,7 @@ def plan_record(plan, entries: list[dict]) -> str | None:
         "rule": plan.rule_key, "hit_probability": plan.hit_probability,
         "bets": [{"type": b.bet_type, "horses": list(b.horses), "numbers": [num.get(h) for h in b.horses], "p": b.model_probability}
                  for b in plan.bets],
+        "best": {"type": plan.best_bet.bet_type, "horses": list(plan.best_bet.horses)} if plan.best_bet else None,
     }, ensure_ascii=False)
 
 
