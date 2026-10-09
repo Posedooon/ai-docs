@@ -135,6 +135,7 @@ def carry(rs: list[dict], key: str, rng, n_boot: int = N_BOOT, alphas: tuple = (
            "p_two_sided": float(min(1.0, 2 * min((gb <= 0).mean(), (gb >= 0).mean())))}
     if alphas:
         out["lower_boot"] = {str(a): float(np.quantile(gb, a)) for a in alphas}
+        out["upper_boot"] = {str(a): float(np.quantile(gb, 1 - a)) for a in alphas}
         out["se_boot"] = float(gb.std())
     return out
 
@@ -319,25 +320,34 @@ RACES_PER_DAY = 12
 A1_REF = ROOT / "config" / "track_bias_a1_ref.json"
 A1_REF_TRAIN = ("2025-01-01", "2025-12-31")  # 参考の「市場 + A1」の学習(phase39 9.4、レビュー 中3 で 2025 だけ)
 A1_STAGE = (1.0, 0.5, 0.25)
+GAMMA_DEV = 0.104  # 開発期間(2021〜2024)の γ の推定値(phase38 dev.json 0.1041)。「最小限必要な効果」ではない(phase39 9.8)
+
+
+def forward_bounds(res: dict, look: int) -> dict:
+    """その回の片側 (1 − α) の信頼限界(ブートストラップの分位点と、正規近似 γ ± t(開催日数 − 1, 1 − α)·SE_boot)。"""
+    from scipy.stats import t as _t
+
+    a = ALPHA[look]
+    tq = _t.ppf(1 - a, res["n_days"] - 1)
+    return {"alpha": a, "t": float(tq), "lower_boot": res["lower_boot"][str(a)], "lower_norm": res["gamma"] - tq * res["se_boot"],
+            "upper_boot": res["upper_boot"][str(a)], "upper_norm": res["gamma"] + tq * res["se_boot"]}
 
 
 def forward_verdict(res: dict, look: int, missing_rate: float) -> str:
-    """前向きの判定の規則(phase39 9章)。順番: データの欠け → 件数 → 合格 → 逆向き → 判定できない。"""
-    from scipy.stats import t as _t
-
+    """前向きの判定の規則(phase39 9.8)。順番: データの欠け → 件数 → 合格 → 逆向き → 判定できない。
+    合格 = 2つの下限がどちらも 0 より上。逆向き = 推定 < 0 かつ 2つの上限がどちらも GAMMA_DEV より下
+    (「γ が開発期間の推定値以上」を片側 α で退ける)。それ以外は判定できない(1回目なら2回目へ)。"""
     if missing_rate > MAX_MISSING:
         return "判定不能(データの欠け)"
     n, days = res.get("n_races", 0), res.get("n_days", 0)
     if n < MIN_N[look][0] or days < MIN_N[look][1]:
         return "判定不能(件数不足)"
-    a = ALPHA[look]
-    lo_boot = res["lower_boot"][str(a)]
-    lo_norm = res["gamma"] - _t.ppf(1 - a, days - 1) * res["se_boot"]
-    if lo_boot > 0 and lo_norm > 0:
+    b = forward_bounds(res, look)
+    if b["lower_boot"] > 0 and b["lower_norm"] > 0:
         return "合格(確認できた)"
-    if res["gamma"] < 0:
+    if res["gamma"] < 0 and b["upper_boot"] < GAMMA_DEV and b["upper_norm"] < GAMMA_DEV:
         return "逆向き(表示を外す)"
-    return "判定できない(向きは同じか 0、区間が 0 を含む)"
+    return "判定できない(区間が 0 も開発期間の γ も含む、または推定が 0 以上で下限が 0 以下)"
 
 
 def missing_rate(conn, period) -> dict:
@@ -533,7 +543,8 @@ def run_forward(look: int = 1, today: str | None = None) -> dict:
     verdict = forward_verdict(res, look, miss["rate"])
     out = {"commit": ml.git_head(), "look": look, "period": period, "alpha_one_sided": ALPHA[look], "min_n": MIN_N[look],
            "definition": "普段の差は前日までの過去だけ(phase39 6章 重大1)。判定の規則は phase39 9章",
-           "missing": miss, "result": res, "effect_size": effect_size(rows, "b_day"),
+           "missing": miss, "result": res, "bounds": forward_bounds(res, look) if res.get("n_days", 0) > 1 else None,
+           "gamma_dev": GAMMA_DEV, "effect_size": effect_size(rows, "b_day"),
            "placebo(記録だけ)": placebo(rows, "b_day", res["gamma"]) if rows else None,
            "A1_reference(参考、判定に使わない)": a1_reference(races, meta, rows, period),
            "days": sorted({x["date"] for x in rows}), "verdict": verdict,

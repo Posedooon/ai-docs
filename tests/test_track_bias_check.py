@@ -89,8 +89,9 @@ def test_carry_detects_persistence():
 
 
 # ---- phase39 9章: 前向きの判定の規則(合成の値だけ。2026-10-10 以降の実データは使わない) ----
-def _res(gamma, lo, se, n=600, days=26, a="0.01"):
-    return {"n_races": n, "n_days": days, "gamma": gamma, "lower_boot": {a: lo}, "se_boot": se}
+def _res(gamma, lo, se, n=600, days=26, a="0.01", up=None):
+    up = gamma + 3 * se if up is None else up
+    return {"n_races": n, "n_days": days, "gamma": gamma, "lower_boot": {a: lo}, "upper_boot": {a: up}, "se_boot": se}
 
 
 def test_forward_verdict_order_and_boundaries():
@@ -98,7 +99,11 @@ def test_forward_verdict_order_and_boundaries():
     assert v(_res(0.3, 0.05, 0.08), 1, 0.0).startswith("合格")
     assert v(_res(0.3, 0.05, 0.2), 1, 0.0).startswith("判定できない")  # 正規近似の下限が 0 以下なら合格にしない
     assert v(_res(0.3, -0.01, 0.05), 1, 0.0).startswith("判定できない")  # ブートストラップの下限が 0 以下
-    assert v(_res(-0.1, -0.3, 0.1), 1, 0.0).startswith("逆向き")
+    # 逆向き: 推定 < 0 かつ 2つの上限(ブートストラップ・正規近似)がどちらも開発期間の γ = 0.104 より下(phase39 9.8)
+    assert v(_res(-0.2, -0.4, 0.03, up=0.0), 1, 0.0).startswith("逆向き")  # 正規近似の上限 −0.2 + 2.49·0.03 < 0.104
+    assert v(_res(-0.1, -0.3, 0.1, up=0.0), 1, 0.0).startswith("判定できない")  # 正規近似の上限 −0.1 + 2.49·0.1 ≥ 0.104
+    assert v(_res(-0.2, -0.4, 0.03, up=0.11), 1, 0.0).startswith("判定できない")  # ブートストラップの上限が 0.104 以上
+    assert v(_res(-0.05, -0.15, 0.02, up=0.0, n=900, days=40, a="0.04"), 2, 0.0).startswith("逆向き")
     assert v(_res(0.0, -0.2, 0.1), 1, 0.0).startswith("判定できない")  # γ = 0 ちょうどは逆向きにしない
     # 件数不足は逆向きにしない
     assert v(_res(-0.5, -0.9, 0.1, n=299), 1, 0.0) == "判定不能(件数不足)"
@@ -153,3 +158,23 @@ def test_missing_rate_and_carry_alphas():
             rs.append({"date": f"d{d:02d}", "b_day": b, "c": cc, "e": 0.5 * b * cc + rng.normal(0, 0.3, 10), "base": 0.0})
     r = tb.carry(rs, "b_day", np.random.default_rng(0), n_boot=500, alphas=(0.01,))
     assert "0.01" in r["lower_boot"] and r["se_boot"] > 0 and r["lower_boot"]["0.01"] < r["gamma"]
+
+
+def test_forward_bounds_and_negative_undecided_goes_to_second_look(tmp_path, monkeypatch):
+    from scipy.stats import t
+    r = _res(0.05, -0.1, 0.1, up=0.3)
+    b = tb.forward_bounds(r, 1)
+    assert b["alpha"] == 0.01 and b["t"] == pytest.approx(t.ppf(0.99, 25))
+    assert b["lower_norm"] == pytest.approx(0.05 - b["t"] * 0.1) and b["upper_norm"] == pytest.approx(0.05 + b["t"] * 0.1)
+    assert tb.forward_bounds(_res(0.05, -0.1, 0.1, days=40, a="0.04", up=0.3), 2)["t"] == pytest.approx(t.ppf(0.96, 39))
+    assert tb.GAMMA_DEV == 0.104
+    # 推定がマイナスでも逆向きの条件を満たさなければ「判定できない」→ 2回目の対象
+    v = tb.forward_verdict(_res(-0.1, -0.3, 0.1, up=0.0), 1, 0.0)
+    assert v.startswith("判定できない")
+    monkeypatch.setattr(tb, "OUT_DIR", tmp_path)
+    (tmp_path / "forward.json").write_text('{"verdict": "%s"}' % v, encoding="utf-8")
+    tb.forward_guard(2, "2027-06-28")
+    (tmp_path / "forward.json").write_text('{"verdict": "%s"}' % tb.forward_verdict(_res(-0.2, -0.4, 0.03, up=0.0), 1, 0.0),
+                                           encoding="utf-8")
+    with pytest.raises(RuntimeError):
+        tb.forward_guard(2, "2027-06-28")  # 1回目が逆向きなら2回目はしない
