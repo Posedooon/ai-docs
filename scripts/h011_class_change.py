@@ -159,7 +159,8 @@ def rows_of(end: str = DEV[1]) -> tuple[list[dict], dict]:
             if g["skip"]:
                 stat[g["skip"]] += 1
             rows.append({"race_id": r.race_id, "date": r.date, "horse_id": hid, "i": i, "cur": cr, "age": ac,
-                         "prev_rank": prank, "prev_fin": prev[2] if prev else None, "exp3": float(r.exp3[i]),
+                         "prev_rank": prank, "prev_fin": prev[2] if prev else None,
+                         "prev_escape_win": bool(prev and prev[2] == 1 and (ml.first_pos(prev[3]) or (0,))[0] == 1), "exp3": float(r.exp3[i]),
                          "top3": float(r.top3[i]), **g})
     return rows, dict(stat)
 
@@ -265,11 +266,123 @@ def run_counts() -> dict:
     return out
 
 
+# ---- --dev --------------------------------------------------------------------------
+def crossfit(rows, kind: str, flag_hyp: str | None = None) -> np.ndarray:
+    """Dev の各年を残し、残りの3年で条件付きロジットを学習して残した年の3着内率(行の順)。
+    kind: 'a1'(市場 + A1)/ 'v2'(市場 + v2 の 41 特徴)。flag_hyp を渡すと、その仮説の当てはまりの印(0/1)を列に足す。"""
+    races, _k, _r = hj.build(DEV[1])
+    races = [r for r in races if DEV[0] <= r.date <= DEV[1]]
+    flag = defaultdict(float)
+    if flag_hyp:
+        for rw in rows:
+            if rw[flag_hyp] is True:
+                flag[(rw["race_id"], rw["i"])] = 1.0
+
+    def X(r):
+        cols = [hp.mkt_cols(r), r.a1[:, None] if kind == "a1" else r.X]
+        if flag_hyp:
+            cols.append(np.array([[flag[(r.race_id, i)]] for i in range(len(r.keys))]))
+        return np.hstack(cols)
+    pred = {}
+    for y in YEARS:
+        tr = [r for r in races if not r.date.startswith(y)]
+        ev = [r for r in races if r.date.startswith(y)]
+        m = hp.fit_cl(hp.stack(tr, [X(r) for r in tr]))
+        for r, p in zip(ev, hp.top3_probs(m, [X(r) for r in ev])):
+            for i in range(len(r.keys)):
+                pred[(r.race_id, i)] = p[i]
+    return np.array([pred[(rw["race_id"], rw["i"])] for rw in rows])
+
+
+def capped(rows, hyp: str, cap: int = 3) -> list[int]:
+    seen = defaultdict(int)
+    keep = []
+    for j, rw in enumerate(sorted(range(len(rows)), key=lambda j: rows[j]["date"])):
+        r = rows[rw]
+        if r[hyp] is True:
+            seen[r["horse_id"]] += 1
+            if seen[r["horse_id"]] > cap:
+                continue
+        keep.append(rw)
+    return sorted(keep)
+
+
+def run_dev() -> dict:
+    if (OUT_DIR / "dev.json").exists():
+        raise RuntimeError("dev.json が既にあります(1回だけ)")
+    cnt = json.loads((OUT_DIR / "counts.json").read_text(encoding="utf-8"))
+    rows, _stat = rows_of()
+    y = np.array([rw["top3"] for rw in rows])
+    e_mkt = y - np.array([rw["exp3"] for rw in rows])
+    out = {"commit": ml.git_head(), "status": cnt["status"], "results": {}}
+    tested = [h for h in ("A_up", "A_down") if cnt["status"][h] == "検定する"]
+    for h in ("A_up", "A_down"):
+        if h not in tested:
+            out["results"][h] = {"note": cnt["status"][h] + "。本物の差は計算しない"}
+            continue
+        res = {"market": diff_ci(rows, h, e_mkt)}
+        res["by_year"] = {yy: diff_ci([rw for rw in rows if rw["date"].startswith(yy)], h,
+                                      e_mkt[[j for j, rw in enumerate(rows) if rw["date"].startswith(yy)]], n_boot=0)["diff_pt"]
+                          for yy in YEARS}
+        for nm, (a, b) in (("前半(2021〜22)", ("2021", "2022")), ("後半(2023〜24)", ("2023", "2024"))):
+            idx = [j for j, rw in enumerate(rows) if rw["date"][:4] in (a, b)]
+            res[nm] = diff_ci([rows[j] for j in idx], h, e_mkt[idx], n_boot=0)["diff_pt"]
+        ci = capped(rows, h)
+        res["感度_1頭3回まで"] = diff_ci([rows[j] for j in ci], h, e_mkt[ci], n_boot=1000)
+        res["感度_馬ごとのブロック"] = diff_ci(rows, h, e_mkt, n_boot=1000, cluster="horse")
+        if h == "A_up":
+            idx = [j for j, rw in enumerate(rows) if not (rw[h] is True and rw["prev_escape_win"])]
+            res["感度_前走逃げ勝ちを除く(H003 との重なり)"] = diff_ci([rows[j] for j in idx], h, e_mkt[idx], n_boot=1000)
+        p_a1, p_v2 = crossfit(rows, "a1"), crossfit(rows, "v2")
+        res["市場 + A1(参考)"] = diff_ci(rows, h, y - p_a1)
+        res["市場 + v2 の 41 特徴(採用の条件)"] = diff_ci(rows, h, y - p_v2)
+        p_v2f = crossfit(rows, "v2", h)
+        fl = np.array([rw[h] is True for rw in rows])
+        res["予測の動き"] = {"mean_abs_dp_pt": float(np.abs(p_v2f[fl] - p_v2[fl]).mean() * 100),
+                         "mean_dp_pt": float((p_v2f[fl] - p_v2[fl]).mean() * 100)}
+        # 副: A_up をクラスの組み合わせで(BH、family 3 本。A_down の副は A_down が探索のため計算しない)
+        if h == "A_up":
+            sec = {}
+            for cr, nm in ((1, "未勝利段→1勝"), (2, "1勝→2勝"), (3, "2勝→3勝")):
+                idx = [j for j, rw in enumerate(rows) if rw["cur"] == cr and (rw[h] is not True or rw["prev_rank"] == cr - 1)]
+                sec[nm] = diff_ci([rows[j] for j in idx], h, e_mkt[idx], n_boot=N_BOOT)
+            adj = ml.bh({k: v["p_two_sided"] for k, v in sec.items()})
+            for k in sec:
+                sec[k]["p_bh"] = adj[k]
+            res["副_クラスの組み合わせ"] = sec
+        out["results"][h] = res
+    # Holm(主の2本。検定しない仮説は p = 1 として数える)
+    pv = {h: (out["results"][h]["market"]["p_two_sided"] if h in tested else 1.0) for h in ("A_up", "A_down")}
+    ph = hp.holm(pv)
+    verdict = {}
+    for h in tested:
+        r = out["results"][h]
+        d = r["market"]["diff_pt"]
+        p_holm = ph[h]
+        r["market"]["p_holm"] = p_holm
+        same = lambda x: x is not None and np.sign(x) == np.sign(d)  # noqa: E731
+        yrs = sum(1 for v in r["by_year"].values() if same(v))
+        half_ok = all(same(r[k]) and abs(r[k]) >= 0.5 * abs(d) for k in ("前半(2021〜22)", "後半(2023〜24)"))
+        v2 = r["市場 + v2 の 41 特徴(採用の条件)"]
+        crit = {"Holm": p_holm < 0.05, "年ごと 3 年以上同じ向き": yrs >= 3, "前半・後半とも半分以上": half_ok,
+                "感度の向き": same(r["感度_1頭3回まで"]["diff_pt"]) and same(r["感度_馬ごとのブロック"]["diff_pt"]),
+                "v2 に対する区間が 0 を含まない": v2["ci95_pt"][0] > 0 or v2["ci95_pt"][1] < 0,
+                "v2 に対する向きが同じ": same(v2["diff_pt"]), "予測の動き 1pt 以上": r["予測の動き"]["mean_abs_dp_pt"] >= 1.0}
+        r["criteria"] = crit
+        verdict[h] = ("Dev を通過(OOS 2025 はユーザーの確認の後)" if all(crit.values()) else
+                      "今回のデータからは、クラスの変化に市場のズレを確認できない" if not crit["Holm"] else
+                      "市場に対しては差があるが、他の採用の条件を満たさない(理由は criteria)")
+    out["verdict"] = verdict
+    out["note"] = "差 = 当てはまる − 対照(層ごと、当てはまる数で重みづけ)、pt。Dev 2021〜2024。前走1着の馬に関わる Dev の検定の 4 回目"
+    _write("dev.json", out)
+    return out
+
+
 def main(argv):
     if "--counts" in argv:
         res = run_counts()
     elif "--dev" in argv:
-        raise RuntimeError("--dev は counts の結果を確かめてから実装する")
+        res = run_dev()
     else:
         print(__doc__)
         return
