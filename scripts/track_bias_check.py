@@ -11,6 +11,9 @@
   python scripts/track_bias_check.py --counts    件数だけ(何度でも可)
   python scripts/track_bias_check.py --dev       開発期間(2021〜2024、1回だけ)
   python scripts/track_bias_check.py --confirm   準確認(2025、1回だけ・ユーザーの確認の後)
+  python scripts/track_bias_check.py --fit-a1-ref  前向きの参考「市場 + A1」の係数を 2025 で固定(1回だけ、phase39 9.4)
+  python scripts/track_bias_check.py --forward   前向きの1回目(2026-12-29 以降に1回だけ、phase39 9章)
+  python scripts/track_bias_check.py --forward2  前向きの2回目(2027-06-28 以降、1回目が判定できない・判定不能のときだけ)
 """
 from __future__ import annotations
 
@@ -109,8 +112,9 @@ def build(races, period, directions: dict, conds: dict, same_distance: bool = Fa
     return {"races": rs}
 
 
-def carry(rs: list[dict], key: str, rng, n_boot: int = N_BOOT) -> dict:
-    """持ち越しの傾き γ と開催日ブロックの区間。"""
+def carry(rs: list[dict], key: str, rng, n_boot: int = N_BOOT, alphas: tuple = ()) -> dict:
+    """持ち越しの傾き γ と開催日ブロックの区間。alphas を渡すと、片側の下限(ブートストラップの α 点、numpy の既定の linear)と
+    ブートストラップの標準偏差も返す(phase39 9章の前向きの判定)。"""
     sel = [x for x in rs if x.get(key) is not None]
     if not sel:
         return {"n_races": 0}
@@ -125,10 +129,14 @@ def carry(rs: list[dict], key: str, rng, n_boot: int = N_BOOT) -> dict:
     g = float(arr[:, 0].sum() / arr[:, 1].sum()) if arr[:, 1].sum() > 0 else 0.0
     b = bootstrap(arr, rng, n_boot)
     gb = b[:, 0] / b[:, 1]
-    return {"n_races": len(sel), "n_horses": int(sum(len(x["c"]) for x in sel)), "n_days": len(days), "gamma": g,
-            "ci90": [float(np.quantile(gb, 0.05)), float(np.quantile(gb, 0.95))],
-            "ci95": [float(np.quantile(gb, 0.025)), float(np.quantile(gb, 0.975))],
-            "p_two_sided": float(min(1.0, 2 * min((gb <= 0).mean(), (gb >= 0).mean())))}
+    out = {"n_races": len(sel), "n_horses": int(sum(len(x["c"]) for x in sel)), "n_days": len(days), "gamma": g,
+           "ci90": [float(np.quantile(gb, 0.05)), float(np.quantile(gb, 0.95))],
+           "ci95": [float(np.quantile(gb, 0.025)), float(np.quantile(gb, 0.975))],
+           "p_two_sided": float(min(1.0, 2 * min((gb <= 0).mean(), (gb >= 0).mean())))}
+    if alphas:
+        out["lower_boot"] = {str(a): float(np.quantile(gb, a)) for a in alphas}
+        out["se_boot"] = float(gb.std())
+    return out
 
 
 def placebo(rs: list[dict], key: str, gamma: float, n: int = N_PLACEBO, seed: int = 0) -> dict:
@@ -302,7 +310,160 @@ def run_placebo_fix() -> dict:
     return out
 
 
-FORWARD = ("2026-10-10", "2026-12-28")  # phase39 7章(ユーザーの決定 2026-10-08)
+FORWARD = ("2026-10-10", "2026-12-28")  # 1回目(phase39 7章、ユーザーの決定 2026-10-08)
+FORWARD2 = ("2026-10-10", "2027-06-27")  # 2回目(1回目が判定できない・判定不能のときだけ。phase39 9章)
+ALPHA = {1: 0.01, 2: 0.04}  # 片側。ボンフェローニで全体 5% 以下(phase39 9.3)
+MIN_N = {1: (300, 15), 2: (900, 40)}  # (b_day が作れたレース, その開催日)の最低(phase39 9.2)
+MAX_MISSING = 0.02  # 期間の(日・場)ごとの 12 R に対する欠けの割合の上限(phase39 9章 中5)
+RACES_PER_DAY = 12
+A1_REF = ROOT / "config" / "track_bias_a1_ref.json"
+A1_REF_TRAIN = ("2025-01-01", "2025-12-31")  # 参考の「市場 + A1」の学習(phase39 9.4、レビュー 中3 で 2025 だけ)
+A1_STAGE = (1.0, 0.5, 0.25)
+
+
+def forward_verdict(res: dict, look: int, missing_rate: float) -> str:
+    """前向きの判定の規則(phase39 9章)。順番: データの欠け → 件数 → 合格 → 逆向き → 判定できない。"""
+    from scipy.stats import t as _t
+
+    if missing_rate > MAX_MISSING:
+        return "判定不能(データの欠け)"
+    n, days = res.get("n_races", 0), res.get("n_days", 0)
+    if n < MIN_N[look][0] or days < MIN_N[look][1]:
+        return "判定不能(件数不足)"
+    a = ALPHA[look]
+    lo_boot = res["lower_boot"][str(a)]
+    lo_norm = res["gamma"] - _t.ppf(1 - a, days - 1) * res["se_boot"]
+    if lo_boot > 0 and lo_norm > 0:
+        return "合格(確認できた)"
+    if res["gamma"] < 0:
+        return "逆向き(表示を外す)"
+    return "判定できない(向きは同じか 0、区間が 0 を含む)"
+
+
+def missing_rate(conn, period) -> dict:
+    """period の (日, 場) ごとに、12 R に対して DB に無いレースの割合(結果は見ない。races の行の数だけ)。"""
+    cnt = defaultdict(int)
+    for d, tr in conn.execute("SELECT date, track_code FROM races WHERE date BETWEEN ? AND ?", period):
+        cnt[(d, tr)] += 1
+    miss = sum(max(0, RACES_PER_DAY - v) for v in cnt.values())
+    return {"track_days": len(cnt), "missing_races": miss, "rate": miss / (RACES_PER_DAY * len(cnt)) if cnt else 1.0}
+
+
+def a1_scores(end: str, start: str = "2021-01-01") -> dict:
+    """(race_id, horse_id) → A1 のスコア(本番の既定の汎用の重み、前の日までの履歴、track_bias は v2 と同じく中立)。"""
+    from fade_check import materialize
+    from keiba_ai import model_v2 as m2
+    from keiba_ai.model import HorseRaceAdvisor
+
+    conn = materialize(end=end)
+    score = HorseRaceAdvisor().score
+    hist = m2.HorseHistoryV2()
+    out = {}
+    for d, race_ids in m2._races_by_date(conn):
+        loaded = []
+        for rid in race_ids:
+            race = m2.storage.get_race(conn, rid) or {}
+            entries = m2.storage.get_entries_for_race(conn, rid)
+            keys = [e.get("horse_id") or str(e.get("horse_number")) for e in entries]
+            loaded.append((race, entries, keys))
+            if d < start or m2.is_jump_race(race.get("conditions")):
+                continue
+            runners, _ = m2.split_runners(entries)
+            rk = [k for k, e in zip(keys, entries) if e in runners]
+            if len(rk) < 2:
+                continue
+            for k, f in zip(rk, hist.features_for_race(race, runners, rk)):
+                out[(rid, k)] = score({n: f[n] for n in m2.A1_FEATURES})
+        hist.update_day(loaded)
+    return out
+
+
+def _ref_X(r, a1: dict):
+    vals = [a1.get((r.race_id, x.horse_id)) for x in r.runners]
+    if any(v is None for v in vals):
+        return None
+    return np.column_stack([np.log(np.clip([x.exp3 for x in r.runners], 1e-6, None)),
+                            np.log(np.clip([x.q for x in r.runners], 1e-9, None)), np.array(vals, float)])
+
+
+def run_fit_a1_ref() -> dict:
+    """参考の「市場 + A1」の条件付きロジットを 2025 で学習して固定する(1回だけ。2026 は読まない)。"""
+    import h009_escape_pressure as hp
+    import track_bias_live as tl
+    from fade_check import materialize
+    import horse_aptitude as ha
+
+    if A1_REF.exists():
+        raise RuntimeError(f"{A1_REF} が既にあります(1回だけ)")
+    conn = materialize(end=A1_REF_TRAIN[1])
+    races = [r for r in ha.load_races(conn, end=A1_REF_TRAIN[1]) if A1_REF_TRAIN[0] <= r.date <= A1_REF_TRAIN[1]]
+    ha.market(races, fixed=tl._market())
+    a1 = a1_scores(A1_REF_TRAIN[1], start=A1_REF_TRAIN[0])
+    Xs, rows = [], []
+    for r in races:
+        X = _ref_X(r, a1)
+        if X is None or sum(1 for x in r.runners if x.finish == 1) != 1:
+            continue
+        Xs.append(X)
+        rows.append(r)
+    top = np.full((len(rows), 3), -1, dtype=int)
+    st = hp.Stacked(Xs, top)
+    for i, (s, r) in enumerate(zip(st.starts, rows)):
+        order = sorted((j for j, x in enumerate(r.runners) if x.finish is not None), key=lambda j: (r.runners[j].finish, r.runners[j].number))
+        for j, idx in enumerate(order[:3]):
+            top[i, j] = s + idx
+    st.top = top
+    m = hp.fit_cl(st)
+    cfg = {"columns": ["log_exp3", "log_qwin", "a1_general"], "coef": m["coef"].tolist(), "mean": m["mean"].tolist(),
+           "std": m["std"].tolist(), "train": A1_REF_TRAIN, "races": len(rows), "stage": A1_STAGE, "l2": hp.L2,
+           "note": "phase39 9.4 の参考(H006 の前向きの判定の γ_A1)。主の判定には使わない"}
+    A1_REF.write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {k: v for k, v in cfg.items() if k not in ("mean", "std")}
+
+
+def a1_reference(races, meta, rows, period) -> dict:
+    """γ_A1(参考)。超過を「3着内 − 市場 + A1 の3着内率」にし、普段の差もその超過から過去だけで作り直す(主は base_A1、
+    市場の普段の差を流用する版は感度)。b_day は主と同じ。"""
+    import h009_escape_pressure as hp
+    import track_bias_live as tl
+
+    if not A1_REF.exists():
+        return {"note": "config/track_bias_a1_ref.json が無いので出さない"}
+    cfg = json.loads(A1_REF.read_text(encoding="utf-8"))
+    model = {"coef": np.array(cfg["coef"]), "mean": np.array(cfg["mean"]), "std": np.array(cfg["std"])}
+    a1 = a1_scores(period[1])
+    ea1, base_a1 = {}, {}
+    sums = defaultdict(lambda: [0.0, 0])
+    cur, buf = None, []
+    for r in sorted(races, key=lambda r: (r.date, r.race_id)):
+        if r.date > period[1]:
+            break
+        if r.date != cur:
+            for k, v in buf:
+                sums[k][0] += v
+                sums[k][1] += 1
+            buf, cur = [], r.date
+        if r.date < tl.HIST_FROM:
+            continue
+        X = _ref_X(r, a1)
+        if X is None:
+            continue
+        p3 = hp.top3_probs(model, [X])[0]
+        e = np.array([float(x.top3) for x in r.runners]) - p3
+        k = tl.course_key(r)
+        s, n = sums[k]
+        if period[0] <= r.date:
+            ea1[r.race_id] = e
+            base_a1[r.race_id] = s / n if n >= tl.MIN_COURSE_N else 0.0
+        d = meta.get(r.race_id, (None,))[0]
+        top3_ok = sum(1 for x in r.runners if x.finish is not None and x.finish <= 3) == 3
+        if top3_ok and not tl.is_straight(d, r.track, r.surface, r.distance):
+            buf.append((k, race_slope(e, positions([x.number for x in r.runners]))))
+    ra = [{**x, "e": ea1[x["race_id"]], "base": base_a1[x["race_id"]]} for x in rows if x["race_id"] in ea1]
+    rb = [{**x, "e": ea1[x["race_id"]]} for x in rows if x["race_id"] in ea1]
+    return {"rows_used": len(ra), "rows_main": len(rows), "gamma_A1(普段の差も A1 の超過から)": carry(ra, "b_day", np.random.default_rng(0)),
+            "gamma_A1_市場の普段の差を流用(感度)": carry(rb, "b_day", np.random.default_rng(0)),
+            "note": "参考。合格・逆向き・判定できないの判断には使わない(phase39 9.4)"}
 
 
 def forward_rows(races, meta, period) -> list[dict]:
@@ -340,25 +501,44 @@ def forward_rows(races, meta, period) -> list[dict]:
     return out
 
 
-def run_forward(today: str | None = None) -> dict:
-    """前向きの最終の判定(phase39 6〜7章)。期間が終わった後に1回だけ。途中では計算しない。"""
+def forward_guard(look: int, today: str) -> None:
+    """前向きの判定を走らせてよいかの守り(phase39 9.3)。"""
+    period = FORWARD if look == 1 else FORWARD2
+    if today <= period[1]:
+        raise RuntimeError(f"{look}回目の判定は期間({period[0]}〜{period[1]})が終わった後に1回だけ(途中では計算しない)")
+    name = "forward.json" if look == 1 else "forward2.json"
+    if (OUT_DIR / name).exists():
+        raise RuntimeError(f"{name} が既にあります(1回だけ)")
+    if look == 2:
+        f1 = OUT_DIR / "forward.json"
+        if not f1.exists():
+            raise RuntimeError("1回目の判定(forward.json)がまだ無い")
+        v = json.loads(f1.read_text(encoding="utf-8"))["verdict"]
+        if not (v.startswith("判定できない") or v.startswith("判定不能")):
+            raise RuntimeError(f"1回目の判定が「{v}」なので2回目は行わない(予定外の再判定はしない)")
+
+
+def run_forward(look: int = 1, today: str | None = None) -> dict:
+    """前向きの判定(phase39 9章)。1回目 = 2026-10-10〜12-28、2回目 = 2026-10-10〜2027-06-27(1回目が判定できない・判定不能のときだけ)。"""
     import track_bias_live as tl
+    from fade_check import materialize
 
     today = today or _date.today().isoformat()
-    if today <= FORWARD[1]:
-        raise RuntimeError(f"前向きの判定は期間({FORWARD[0]}〜{FORWARD[1]})が終わった後に1回だけ(途中では計算しない)")
-    path = OUT_DIR / "forward.json"
-    if path.exists():
-        raise RuntimeError("forward.json が既にあります(1回だけ)")
-    races, meta = tl.history(FORWARD[1])
-    rows = forward_rows(races, meta, FORWARD)
-    res = carry(rows, "b_day", np.random.default_rng(0))
-    lo = res["ci90"][0]
-    verdict = ("合格(確認できた)" if lo > 0 else ("判定できない(向きは同じ、区間が 0 を含む)" if res["gamma"] > 0 else "逆向き(表示を外す)"))
-    out = {"commit": ml.git_head(), "period": FORWARD, "definition": "普段の差は前日までの過去だけ(phase39 6章 重大1)",
-           "result": res, "effect_size": effect_size(rows, "b_day"), "placebo(記録だけ)": placebo(rows, "b_day", res["gamma"]),
-           "days": sorted({x["date"] for x in rows}), "verdict": verdict}
-    _write(path.name, out)
+    forward_guard(look, today)
+    period = FORWARD if look == 1 else FORWARD2
+    races, meta = tl.history(period[1])
+    rows = forward_rows(races, meta, period)
+    res = carry(rows, "b_day", np.random.default_rng(0), alphas=(ALPHA[look],))
+    miss = missing_rate(materialize(end=period[1]), period)
+    verdict = forward_verdict(res, look, miss["rate"])
+    out = {"commit": ml.git_head(), "look": look, "period": period, "alpha_one_sided": ALPHA[look], "min_n": MIN_N[look],
+           "definition": "普段の差は前日までの過去だけ(phase39 6章 重大1)。判定の規則は phase39 9章",
+           "missing": miss, "result": res, "effect_size": effect_size(rows, "b_day"),
+           "placebo(記録だけ)": placebo(rows, "b_day", res["gamma"]) if rows else None,
+           "A1_reference(参考、判定に使わない)": a1_reference(races, meta, rows, period),
+           "days": sorted({x["date"] for x in rows}), "verdict": verdict,
+           "note": "JRA のカレンダーで期間の最後の日が最後の開催日かを確かめて追記する"}
+    _write("forward.json" if look == 1 else "forward2.json", out)
     return out
 
 
@@ -393,8 +573,12 @@ def main(argv: list[str]) -> None:
         res = run_counts()
     elif "--dev" in argv:
         res = run_dev()
+    elif "--forward2" in argv:
+        res = run_forward(2)
     elif "--forward" in argv:
-        res = run_forward()
+        res = run_forward(1)
+    elif "--fit-a1-ref" in argv:
+        res = run_fit_a1_ref()
     elif "--placebo-fix" in argv:
         res = run_placebo_fix()
     elif "--confirm" in argv:

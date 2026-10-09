@@ -86,3 +86,70 @@ def test_carry_detects_persistence():
     rs = tb.build(races, ("2024-01-01", "2024-12-31"), {}, {})["races"]
     r = tb.carry(rs, "b_day", np.random.default_rng(0), 500)
     assert r["gamma"] > 0 and r["ci95"][0] > 0
+
+
+# ---- phase39 9章: 前向きの判定の規則(合成の値だけ。2026-10-10 以降の実データは使わない) ----
+def _res(gamma, lo, se, n=600, days=26, a="0.01"):
+    return {"n_races": n, "n_days": days, "gamma": gamma, "lower_boot": {a: lo}, "se_boot": se}
+
+
+def test_forward_verdict_order_and_boundaries():
+    v = tb.forward_verdict
+    assert v(_res(0.3, 0.05, 0.08), 1, 0.0).startswith("合格")
+    assert v(_res(0.3, 0.05, 0.2), 1, 0.0).startswith("判定できない")  # 正規近似の下限が 0 以下なら合格にしない
+    assert v(_res(0.3, -0.01, 0.05), 1, 0.0).startswith("判定できない")  # ブートストラップの下限が 0 以下
+    assert v(_res(-0.1, -0.3, 0.1), 1, 0.0).startswith("逆向き")
+    assert v(_res(0.0, -0.2, 0.1), 1, 0.0).startswith("判定できない")  # γ = 0 ちょうどは逆向きにしない
+    # 件数不足は逆向きにしない
+    assert v(_res(-0.5, -0.9, 0.1, n=299), 1, 0.0) == "判定不能(件数不足)"
+    assert v(_res(-0.5, -0.9, 0.1, days=14), 1, 0.0) == "判定不能(件数不足)"
+    assert v(_res(0.3, 0.1, 0.05, n=899, days=60, a="0.04"), 2, 0.0) == "判定不能(件数不足)"
+    assert v(_res(0.3, 0.1, 0.05, n=900, days=40, a="0.04"), 2, 0.0).startswith("合格")
+    assert v(_res(0.3, 0.1, 0.05), 1, 0.021) == "判定不能(データの欠け)"
+    assert tb.ALPHA[1] + tb.ALPHA[2] <= 0.05  # 全体の第一種の過誤率の上限(ボンフェローニ)
+
+
+def test_forward_guard(tmp_path, monkeypatch):
+    monkeypatch.setattr(tb, "OUT_DIR", tmp_path)
+    with pytest.raises(RuntimeError):
+        tb.forward_guard(1, "2026-12-28")  # 期間中は計算しない
+    tb.forward_guard(1, "2026-12-29")
+    with pytest.raises(RuntimeError):
+        tb.forward_guard(2, "2027-06-27")
+    with pytest.raises(RuntimeError):
+        tb.forward_guard(2, "2027-06-28")  # 1回目が無い
+    f1 = tmp_path / "forward.json"
+    for v, ok in (("合格(確認できた)", False), ("逆向き(表示を外す)", False), ("判定できない(向きは同じか 0、区間が 0 を含む)", True),
+                  ("判定不能(件数不足)", True)):
+        f1.write_text('{"verdict": "%s"}' % v, encoding="utf-8")
+        if ok:
+            tb.forward_guard(2, "2027-06-28")
+        else:
+            with pytest.raises(RuntimeError):
+                tb.forward_guard(2, "2027-06-28")
+    (tmp_path / "forward2.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(RuntimeError):
+        tb.forward_guard(2, "2027-06-28")  # 2回目も1回だけ
+    f1.unlink()
+    (tmp_path / "forward.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(RuntimeError):
+        tb.forward_guard(1, "2027-01-05")  # 1回目も1回だけ
+
+
+def test_missing_rate_and_carry_alphas():
+    import sqlite3
+    c = sqlite3.connect(":memory:")
+    c.execute("CREATE TABLE races (race_id, date, track_code)")
+    c.executemany("INSERT INTO races VALUES (?,?,?)", [(f"a{i}", "2026-10-10", "05") for i in range(12)] +
+                  [(f"b{i}", "2026-10-10", "08") for i in range(11)])
+    m = tb.missing_rate(c, ("2026-10-10", "2026-10-11"))
+    assert m["missing_races"] == 1 and m["rate"] == pytest.approx(1 / 24)
+    rng = np.random.default_rng(0)
+    rs = []
+    for d in range(30):
+        for _ in range(10):
+            cc = tb.positions(list(range(1, 11)))
+            b = rng.normal(0, 0.1)
+            rs.append({"date": f"d{d:02d}", "b_day": b, "c": cc, "e": 0.5 * b * cc + rng.normal(0, 0.3, 10), "base": 0.0})
+    r = tb.carry(rs, "b_day", np.random.default_rng(0), n_boot=500, alphas=(0.01,))
+    assert "0.01" in r["lower_boot"] and r["se_boot"] > 0 and r["lower_boot"]["0.01"] < r["gamma"]
