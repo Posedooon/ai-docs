@@ -193,6 +193,15 @@ def _jra_matches_entries(snapshot: OddsSnapshot, entries: Sequence[dict]) -> boo
     return True
 
 
+def odds_capture_stopped(current) -> bool:
+    """phase48 P2: アクセスする当日(JST)の odds_capture の停止ファイルがあるか。存在の確認だけ(中身は読まない)。
+    場所は作業フォルダに依らないプロジェクトの根の logs/。"""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    return (root / "logs" / f"odds_capture_stop_{current.strftime('%Y%m%d')}.json").exists()
+
+
 def fetch_best_odds(race_id: str, race_date: str | None, entries: Sequence[dict], user_agent: str,
                     rate_limiter=None, now=None, jra_fetch=None, netkeiba_fetch=None, breaker=None) -> OddsSnapshot:
     """発売中のオッズを、JRA 公式 → netkeiba の順に取る(reports/phase17_jra_odds_design.md)。例外は投げない。
@@ -223,6 +232,8 @@ def fetch_best_odds(race_id: str, race_date: str | None, entries: Sequence[dict]
         today = current.date()
         if d is None or d not in (today, today + timedelta(days=1)):
             skip = "not_today_or_tomorrow"
+        elif odds_capture_stopped(current):
+            skip = "stop_file"  # phase48 P2: odds_capture がその日の JRA の取得を止めていれば、JRA を試さない
         elif breaker.tripped:
             skip = f"breaker:{breaker.reason}"
     if skip is None:
