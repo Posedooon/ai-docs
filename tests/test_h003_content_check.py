@@ -79,3 +79,10 @@ def test_delta_beta_synthetic():
     y2 = np.array([-0.04 * r["flag"] for r in rows2]) + np.random.default_rng(2).normal(0, 0.3, 6000)
     r2 = hc.delta_beta(rows2, y2, hc.quintile_edges(rows2), dec, None, 0)
     assert abs(r2["delta"]) < 0.01 and r2["beta_A"] < -0.02
+
+
+def test_class_of_fixed_fullwidth():
+    assert hc.class_of_fixed("サラ系３歳以上 ２勝クラス", "茨城新聞杯") == "2勝"
+    assert hc.class_of_fixed("サラ系４歳以上 1600万下", None) == "3勝"
+    assert hc.class_of_fixed("サラ系２歳 新馬", None) == "新馬"
+    assert hc._class_of_original("サラ系３歳以上 ２勝クラス", "茨城新聞杯") == "オープン"  # 元の判定の誤り(記録)
