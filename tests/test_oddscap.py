@@ -721,3 +721,71 @@ def test_no_budget_by_default(env):
                          (DAY, "top", "2099-01-03T08:00:00.000+09:00", "2099-01-03T08:00:00.000+09:00", 200))
     env.session().post(*TOP)
     assert state.stop_reason(env.conn, DAY) is None
+
+
+# ---- M7: b1・X2・精算(設計 5章) ----
+def test_b1_decisions():
+    win = {n: 3.0 for n in range(1, 11)}
+    place = {n: 1.2 for n in range(1, 11)}
+    plan = lambda *bets: {"bets": [{"type": t, "numbers": ns} for t, ns in bets]}  # noqa: E731
+    assert evaluate.decide_b1(plan(("単勝", [1]), ("ワイド", [1, 2])), win, place)[0] == "buy"
+    d, kept, detail = evaluate.decide_b1(plan(("単勝", [1]), ("馬連", [2, 3])), {**win, 3: None}, place)
+    assert d == "skip_target_unavailable" and kept == [] and '"horses": [3]' in detail   # 繰り上げない
+    assert evaluate.decide_b1(plan(("複勝", [4])), win, {**place, 4: None})[0] == "skip_target_unavailable"  # 複勝は複勝の下限で
+    assert evaluate.decide_b1(plan(("複勝", [4])), {**win, 4: None}, place)[0] == "buy"                   # 複勝の買い目は単勝を見ない
+    few = {n: (3.0 if n <= 7 else None) for n in range(1, 11)}
+    assert evaluate.decide_b1(plan(("複勝", [1])), few, place)[:2] == ("no_bet", [])                    # 使える単勝7頭 → 複勝は外す
+    d, kept, _ = evaluate.decide_b1(plan(("複勝", [1]), ("単勝", [2])), few, place)
+    assert d == "buy" and [b["type"] for b in kept] == ["単勝"]
+    assert evaluate.decide_b1(plan(("単勝", [None])), win, place)[0] == "skip_target_unavailable"
+    assert evaluate.decide_b1(None, win, place)[0] == "no_bet"
+    assert evaluate.decide_b1({"bets": []}, win, place)[0] == "no_bet"
+    assert evaluate.decide_b1("unreadable", win, place)[0] == "plan_unreadable"
+
+
+def test_settle_refund_and_combination():
+    pays = [("単勝", "5", 420), ("ワイド", "1-4", 380), ("馬単", "5-4", 1200), ("複勝", "4", 120)]
+    bets = [{"type": "単勝", "numbers": [5]}, {"type": "ワイド", "numbers": [4, 1]}, {"type": "馬単", "numbers": [4, 5]},
+            {"type": "複勝", "numbers": [7]}]
+    assert evaluate.settle(bets, pays, scratched={7}) == {"stake": 300, "payout": 420 + 380, "refund": 100}
+
+
+def test_plan_record_maps_keys_to_numbers():
+    from keiba_ai.recommend import Bet, BetPlan
+    from oddscap.morning import plan_record
+    plan = BetPlan("A", "r", [Bet("単勝", ("2019100001",), 0.3), Bet("馬連", ("2019100001", "7"), 0.1), Bet("単勝", ("x",), 0.1)],
+                   0.4, "rule1")
+    entries = [{"horse_id": "2019100001", "horse_number": 3}, {"horse_id": None, "horse_number": 7}]
+    rec = json.loads(plan_record(plan, entries))
+    assert [b["numbers"] for b in rec["bets"]] == [[3], [3, 7], [None]] and rec["rule"] == "rule1"
+    assert plan_record(None, entries) is None
+
+
+def test_evaluate_b1_and_x2(env, tmp_path):
+    kdb = tmp_path / "k.db"
+    k = sqlite3.connect(kdb)
+    k.execute("CREATE TABLE entries (race_id TEXT, horse_number INT, horse_name TEXT, finish_position INT, win_odds REAL)")
+    for rid in ("A", "B"):
+        k.executemany("INSERT INTO entries VALUES (?,?,?,?,?)",
+                      [(rid, n, nm, n, 2.0) for n, nm in [(1, "アー"), (2, "イー"), (3, "ウー"), (4, "エー"), (5, "オー")]]
+                      + [(rid, 6, "カー", None, None)])
+    k.commit()
+    c = env.conn
+    entries = json.dumps([{"horse_number": n, "horse_name": nm} for n, nm in
+                          [(1, "アー"), (2, "イー"), (3, "ウー"), (4, "エー"), (5, "オー"), (6, "カー")]], ensure_ascii=False)
+    plans = {"A": {"bets": [{"type": "単勝", "numbers": [1]}]},            # 買える → buy、取消の馬(6)のオッズ無し → mixed_info
+             "B": {"bets": [{"type": "単勝", "numbers": [6]}]}}            # 買い対象の 6 にオッズ無し → 見送り、mixed_info は付けない
+    for i, rid in enumerate(("A", "B"), 1):
+        c.execute("INSERT INTO morning_predictions (morning_prediction_id, race_id, predicted_at, entries_json, plan_json) "
+                  "VALUES (?,?,?,?,?)", (i, rid, "t", entries, json.dumps(plans[rid], ensure_ascii=False)))
+        c.execute("INSERT INTO odds_capture_runs (race_id, date, capture_status, capture_reason, link_status, morning_prediction_id,"
+                  " no_odds_at_t10) VALUES (?,?,?,?,?,?,?)", (rid, DAY, "ok", "ok", "pending_runners", i, json.dumps([6])))
+        for n, nm in [(1, "アー"), (2, "イー"), (3, "ウー"), (4, "エー"), (5, "オー")]:
+            c.execute("INSERT INTO odds_capture_quotes VALUES (?,?,?,?,?,?,?,?,?)", (rid, "T-10", n, nm, "win", 2.0, 2.0, 0, None))
+            c.execute("INSERT INTO odds_capture_quotes VALUES (?,?,?,?,?,?,?,?,?)", (rid, "T-10", n, nm, "place", 1.1, 1.3, 0, None))
+        c.execute("INSERT INTO odds_capture_quotes VALUES (?,?,?,?,?,?,?,?,?)", (rid, "T-10", 6, "カー", "win", None, None, 1, "x"))
+    out = {r["race_id"]: r for r in evaluate.evaluate_day(c, DAY, kdb)}
+    assert out["A"]["category"] is None and out["A"]["decision"] == "buy" and out["A"]["mixed_info"] == 1
+    assert out["B"]["category"] is None and out["B"]["decision"] == "skip_target_unavailable" and out["B"]["mixed_info"] is None
+    rep = evaluate.report(c, [DAY])
+    assert rep["decision"]["skip_target_unavailable"] == 1 and rep["decision"]["buy"] == 1 and rep["overall"]["n"] == 0  # 見送りは欠けではない
