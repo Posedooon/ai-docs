@@ -45,3 +45,10 @@ def test_strat_diff_weighting():
     st = np.array([0, 0, 0, 1, 1])
     arr = hc.strat_sums(flag, val, st, np.zeros(5, int), 1, 2)
     assert hc.strat_diff(arr.sum(0), 2)[0] == pytest.approx(0.8 / 3)
+
+
+def test_unwon_rule_only_when_career_seen():
+    prev = ("2024-01-01", "r1", 1)
+    assert hc.groups_of(1, prev, 0, 0, 30, career_seen=True)["skip"] == "未勝利馬の格上出走"
+    g = hc.groups_of(2, ("2024-01-01", "r1", 1), 1, 0, 30, career_seen=False)  # 2020 年より前の勝ちが見えない古馬
+    assert g["skip"] is None and g["A_up"] is True

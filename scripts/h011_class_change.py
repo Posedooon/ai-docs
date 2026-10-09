@@ -77,13 +77,15 @@ def fin_band(fin: int) -> int:
     return 0 if fin <= 5 else (1 if fin <= 9 else 2)
 
 
-def groups_of(cur_rank: int, prev: tuple | None, prev_rank: int | None, wins_before: int, days: int | None) -> dict:
-    """1頭の分類(前走だけで決まる)。prev = (日付, race_id, 着順, …)。返り値の値は True / False / None(その比較の対象外)。"""
+def groups_of(cur_rank: int, prev: tuple | None, prev_rank: int | None, wins_before: int, days: int | None,
+              career_seen: bool = True) -> dict:
+    """1頭の分類(前走だけで決まる)。prev = (日付, race_id, 着順, …)。返り値の値は True / False / None(その比較の対象外)。
+    career_seen = DB の中で最初の出走が未勝利段(新馬・未勝利)= 経歴を全部見られる馬。見られない馬には「未勝利馬の格上出走」を当てない。"""
     out = {"A_up": None, "A_down": None, "ref_down13": None, "skip": None}
     if prev is None or prev_rank is None or days is None or days > 365 or prev[2] is None:
         out["skip"] = "前走なし・365日超・中止"
         return out
-    if cur_rank >= 1 and wins_before == 0:
+    if cur_rank >= 1 and wins_before == 0 and career_seen:
         out["skip"] = "未勝利馬の格上出走"
         return out
     fin = int(prev[2])
@@ -151,7 +153,9 @@ def rows_of(end: str = DEV[1]) -> tuple[list[dict], dict]:
                 days = (_date.fromisoformat(r.date) - _date.fromisoformat(prev[0])).days
             else:
                 prank, days = None, None
-            g = groups_of(cr, prev, prank, wins, days)
+            first = hr[0] if hr else None
+            seen = first is not None and class_rank(*meta.get(first[1], (None, None, None))[1:]) == 0
+            g = groups_of(cr, prev, prank, wins, days, seen)
             if g["skip"]:
                 stat[g["skip"]] += 1
             rows.append({"race_id": r.race_id, "date": r.date, "horse_id": hid, "i": i, "cur": cr, "age": ac,
