@@ -112,3 +112,25 @@ def test_judge_requires_counts_decision(monkeypatch, tmp_path):
     (tmp_path / "counts.json").write_text('{"decision": "探索(テスト)"}', encoding="utf-8")
     with pytest.raises(SystemExit):
         h13.run_judge()
+
+@pytest.mark.parametrize("lo,dr2,exp", [(0.001, 0.0099, (True, False)), (0.001, 0.01, (True, True)), (0.0, 0.05, (False, True))])
+def test_judge_verdict_boundaries(lo, dr2, exp):
+    b_ci, b_eff, v = h13.judge_verdict({"mse_diff": {"ci95": [lo, 1.0]}, "dR2": dr2})
+    assert (b_ci, b_eff) == exp
+    assert ("採用:" in v) == (b_ci and b_eff)
+
+
+def test_judge_uses_2025_population_variance(monkeypatch, tmp_path):
+    rows = _fake_rows(ep_effect=2.0)
+    _setup(monkeypatch, tmp_path, rows)
+    res = h13.run_judge()
+    y = np.array([r["pace_z"] for r in rows if r["date"].startswith("2025")])
+    assert res["var_pace_z_2025"] == pytest.approx(np.var(y))
+    assert res["Q1a"]["dR2"] == pytest.approx(res["Q1a"]["mse_diff"]["est"] / np.var(y))
+
+
+def test_judge_started_marker_blocks_rerun(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path, _fake_rows())
+    (tmp_path / "judge_started.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        h13.run_judge()

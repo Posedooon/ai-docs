@@ -336,16 +336,32 @@ def _compare(train: list, test: list, k0: str, k1: str, var_y: float) -> dict:
 def run_judge() -> dict:
     if (OUT_DIR / "judge.json").exists():
         raise SystemExit("judge.json がある: 2025 の判定は1回だけ")
+    # 判定の分かれ目は judge_verdict に分けてテストする
     counts = json.loads((OUT_DIR / "counts.json").read_text(encoding="utf-8"))
     if not counts["decision"].startswith("検定できる"):
         raise SystemExit(f"counts の判定が検定できるでない: {counts['decision']}")
+    if (OUT_DIR / "judge_started.json").exists():
+        raise SystemExit("judge_started.json がある: 2025 の判定は1回だけ(途中で落ちた場合もユーザーに確認)")
     rows = build()
+    if any(r["date"] > LAST_ALLOWED for r in rows):
+        raise RuntimeError("2026 の行がある")
     tr = [r for r in rows if DEV[0] <= r["date"] <= DEV[1] and r["pace_z"] is not None]
     te = [r for r in rows if JUDGE[0] <= r["date"] <= JUDGE[1] and r["pace_z"] is not None]
+    n25 = counts.get("per_year", {}).get("2025", {})
+    if n25 and (len(te) != n25["races_with_pace_z"] or len({r["date"] for r in te}) != n25["days_with_pace_z"]):
+        raise SystemExit("2025 の行が counts と一致しない")
+    import hashlib
+    import subprocess
+    prov = {"git_head": subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()}
+    cache = CACHE_DIR / f"phase47_rows_{LAST_ALLOWED}.pkl"
+    if cache.exists():
+        prov["cache_sha256"] = hashlib.sha256(cache.read_bytes()).hexdigest()
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    (OUT_DIR / "judge_started.json").write_text(json.dumps(prov, ensure_ascii=False), encoding="utf-8")
     tr_alt = [r for r in tr if r["date"] >= "2022-01-01"]
     y = np.array([r["pace_z"] for r in te])
     var_y = float(np.var(y))  # 2025 の SST / n
-    out: dict = {"n_train": len(tr), "n_judge": len(te), "judge_days": len({r["date"] for r in te}), "var_pace_z_2025": var_y,
+    out: dict = {"provenance": prov, "n_train": len(tr), "n_judge": len(te), "judge_days": len({r["date"] for r in te}), "var_pace_z_2025": var_y,
                  "rule": "Q1a: 二乗誤差の差の 95% 区間の下限 > 0 で通過 → 通ったときだけ Q1b: 下限 > 0 かつ ΔR²(点推定)≥ 0.01 で採用"}
     q1a = _compare(tr, te, "B0", "B0E", var_y)
     q1a["sens_train_2022_2024"] = _compare(tr_alt, te, "B0", "B0E", var_y)["mse_diff"]
@@ -359,16 +375,20 @@ def run_judge() -> dict:
     q1b = _compare(tr, te, "B0E", "B1", var_y)
     q1b["sens_train_2022_2024"] = _compare(tr_alt, te, "B0E", "B1", var_y)["mse_diff"]
     out["Q1b"] = q1b
+    out["Q1b_ci_excludes_0"], out["Q1b_dR2_ok"], out["verdict"] = judge_verdict(q1b)
+    return out
+
+
+def judge_verdict(q1b: dict) -> tuple[bool, bool, str]:
     b_ci = q1b["mse_diff"]["ci95"][0] > 0
     b_eff = q1b["dR2"] >= DR2_TARGET
-    out["Q1b_ci_excludes_0"], out["Q1b_dR2_ok"] = b_ci, b_eff
     if b_ci and b_eff:
-        out["verdict"] = "Q1a 通過・Q1b 採用: 構成の特徴は表示のペースの予想を替える候補(Forward で向きを確かめてから)"
+        v = "Q1a 通過・Q1b 採用: 構成の特徴は表示のペースの予想を替える候補(Forward で向きを確かめてから)"
     elif b_ci:
-        out["verdict"] = "Q1a 通過・Q1b 不採用(区間は 0 を含まないが ΔR² が 0.01 に届かない)"
+        v = "Q1a 通過・Q1b 不採用(区間は 0 を含まないが ΔR² が 0.01 に届かない)"
     else:
-        out["verdict"] = "Q1a 通過・Q1b 不通過: 逃げ候補の情報(EP_race)は再試で確認、新しい5つの特徴の増分は確認できない"
-    return out
+        v = "Q1a 通過・Q1b 不通過: 逃げ候補の情報(EP_race)は再試で確認、新しい5つの特徴の増分は確認できない"
+    return b_ci, b_eff, v
 
 
 def _write(name, obj):
