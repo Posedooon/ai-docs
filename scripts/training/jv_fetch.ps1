@@ -1,4 +1,4 @@
-# phase49 照合用: JV-Link から SLOP(坂路)・WOOD(ウッド)の通常データを取り、生のレコードをファイルに保存する(設計 2.1)。
+﻿# phase49 照合用: JV-Link から SLOP(坂路)・WOOD(ウッド)の通常データを取り、生のレコードをファイルに保存する(設計 2.1)。
 # 32bit の PowerShell で実行する: C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe -File scripts\training\jv_fetch.ps1 -FromTime 20251010000000
 # - JRA-VAN のサーバーに接続し、C:\ProgramData\JRA-VAN\Data Lab(JV-Link の cache)に書き込む → 実行の直前にユーザーの明示の承認が要る(設計 2.3)。
 # - 設定を変えるメソッド(JVSetUIProperties・JVSetServiceKey・JVSetSavePath・JVSetSaveFlag)は呼ばない。option 1(通常データ)だけ。
