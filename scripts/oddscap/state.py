@@ -17,7 +17,7 @@ TRANSIENT_LIMIT = 3   # タイムアウト等の連続(レース)。暫定
 PARSE_LIMIT = 2       # 読み取りの失敗の連続(レース)。暫定
 REJECT_STATUS = (401, 403, 429, 451, 503)
 TRANSIENT = {"timeout", "http_5xx", "connection", "time_budget"}
-PARSE = {"parse_error", "unexpected_page"}
+PARSE = {"parse_error", "unexpected_page", "no_as_of"}  # no_as_of もページの形の変化の症状になり得る(再レビュー)
 
 
 def now_iso() -> str:
@@ -127,7 +127,7 @@ def stop_reason(conn, day: str) -> str | None:
             return f"reject:{status if status in REJECT_STATUS else 'bot'}"
     for _seq, _at, _k, detail in events(conn, day, "stop"):
         d = json.loads(detail or "{}")
-        if d.get("stop_kind") in ("reject", "robots", "budget"):
+        if d.get("stop_kind") in ("reject", "robots", "budget", "internal_error"):
             return f"{d['stop_kind']}:{d.get('reason')}"
     if any(k == "robots" for k, _s, _b in reqs) and robots_decision(conn, day) is None:
         return "robots:no_decision"

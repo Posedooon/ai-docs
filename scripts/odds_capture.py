@@ -1,4 +1,4 @@
-﻿"""発走前の固定の時点(約10分前)の JRA 公式オッズの記録(reports/phase48_odds_capture_design.md v5)。
+"""発走前の固定の時点(約10分前)の JRA 公式オッズの記録(reports/phase48_odds_capture_design.md v5)。
 ユーザーの運用判断による取得(JRA の許可は未確認)。自動の購入はしない。取得したデータは外に公開しない。
 
 使い方(開催日の朝に手で起動。OS の設定は変えない):
@@ -114,7 +114,7 @@ def main(argv: list[str]) -> int:
         conn = db.connect(db.DB_PATH)
         from keiba_ai.cli import DEFAULT_USER_AGENT, build_default_fetcher
         from oddscap.morning import run_morning
-        log.info("開始 %s %s(%s)", a.command, day, OPERATION_NOTE)
+        log.info("起動 %s %s(%s)", a.command, day, OPERATION_NOTE)  # 「開始 run」は Capture.start が start のイベントの後に書く(N2)
         nk = build_default_fetcher(min_interval_seconds=3.0, max_requests_per_day=200)
 
         def morning():

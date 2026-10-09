@@ -1,4 +1,4 @@
-﻿"""phase48 odds_capture の T0 のテスト(ネットワークなし。設計 14章)。"""
+"""phase48 odds_capture の T0 のテスト(ネットワークなし。設計 14章)。"""
 import json
 import sqlite3
 import sys
@@ -683,3 +683,29 @@ def test_m9_gap_from_done_to_next_sent(env):
         c.execute("INSERT INTO odds_capture_requests (date, kind, url, sent_at, received_at, status_code, host) VALUES (?,?,?,?,?,?,?)",
                   (DAY, "top", "u", sent, rec, 200, "h"))
     assert evaluate.report(c, [DAY])["requests"][DAY]["min_gap_done_to_sent"] == 2.0
+
+
+def test_n1_internal_error_stops_day(env, monkeypatch):
+    """capture_one の内部の例外で、その日の取得を止める(再レビュー N1)。"""
+    c, cap, item = t2_setup(env, monkeypatch)
+    c.execute("INSERT INTO morning_predictions (race_id, predicted_at, as_of, post_time, status, recompute_ok) VALUES (?,?,?,?,?,?)",
+              ("202605040112", "2026-10-03T08:30:00.000+09:00", RDAY, "2026-10-03T16:25:00+09:00", "ok", "true"))
+    state.add_event(c, RDAY, "dummy", {}, "host")
+    c.execute("INSERT INTO prev_day_lists (date, fetched_at, for_date, source, status) VALUES (?,?,?,?,?)",
+              (RDAY, "2026-10-03T08:00:00.000+09:00", RDAY, "jra", "unavailable"))
+
+    def boom(_item):
+        raise TypeError("x")
+    monkeypatch.setattr(cap, "capture_one", boom)
+    summary = cap.run()
+    assert summary["stopped"] == "internal_error:TypeError"
+    rows = dict(c.execute("SELECT race_id, capture_status || ':' || capture_reason FROM odds_capture_runs"))
+    assert rows[RID] == "failed:unclassified" and rows["202605040112"].startswith("not_attempted")
+    assert state.stop_reason(c, RDAY).startswith("internal_error") and state.stop_file(RDAY).exists()
+
+
+def test_n2_start_log_after_start_event(env, monkeypatch, caplog):
+    c, cap, item = t2_setup(env, monkeypatch)
+    with caplog.at_level("INFO", logger="oddscap.capture"):
+        cap.start()
+    assert f"開始 run {RDAY}" in caplog.text and state.events(c, RDAY, "start")

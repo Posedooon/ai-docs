@@ -104,7 +104,7 @@ def latest_record(conn, today: str) -> dict | None:
                        (today,)).fetchone()
     if row is None:
         return None
-    d = json.loads(row[0])
+    d = json.loads(row[0] or "{}")
     d.update(status=row[1], reason=row[2])
     return d
 

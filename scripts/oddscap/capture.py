@@ -143,6 +143,8 @@ class Capture:
         if reason and reason.startswith("tamper"):
             return reason
         state.add_event(self.conn, self.day, "start", {"note": OPERATION_NOTE}, self.host)
+        # 「開始 run」のログは start のイベントの後に書く(起動の途中で落ちた日に再起動を拒まないため。再レビュー N2)
+        log.info("開始 run %s(%s)", self.day, OPERATION_NOTE)
         reason = state.ensure_stop_file(self.conn, self.day, self.host)
         if reason:
             return reason
@@ -268,11 +270,16 @@ class Capture:
             try:
                 self.capture_one(item)
                 summary["captured"] += 1
-            except Exception:  # noqa: BLE001 - 1レースの例外で1日を止めない(レビュー M8)。送った分は requests に残る
+            except Exception as exc:  # noqa: BLE001 - 内部の例外は記録して、その日の取得を止める(再レビュー N1)
                 log.exception("%s の取得の記録に失敗", rid)
-                self.record_not_attempted(rid, "unclassified", post)
-                summary["not_attempted"] += 1
-                state.ensure_streak_stop(self.conn, self.day, self.host)
+                self.conn.execute(
+                    "INSERT OR IGNORE INTO odds_capture_runs (race_id, date, scheduled_at, post_time_morning, capture_status,"
+                    " capture_reason, primary_category, link_status, host, code_commit, operation_note, recorded_at)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (rid, self.day, (post - LEAD).isoformat(), post.isoformat(), "failed", "unclassified", 1, "not_evaluated",
+                     self.host, self.commit, OPERATION_NOTE, now_iso()))
+                state.write_stop(self.conn, self.day, "internal_error", type(exc).__name__, self.host)
+                summary["stopped"] = f"internal_error:{type(exc).__name__}"
         summary["requests"] = state.request_count(self.conn, self.day)
         state.add_event(self.conn, self.day, "end", summary, self.host)
         return summary
