@@ -1,0 +1,19 @@
+{
+ "jv_stats": {
+  "records_HC": 544602,
+  "deleted": 345,
+  "records_WC": 160619,
+  "keys_with_versions": 52540
+ },
+ "range": [
+  "2025-10-17",
+  "2026-10-09"
+ ],
+ "days": 1258,
+ "rows_matched": 638920,
+ "only_jv_late": 0,
+ "only_jv": 0,
+ "only_target": 0,
+ "ok": 1,
+ "mismatch_days": []
+}
