@@ -80,6 +80,25 @@ def probs_of(pred) -> dict:
     return {"win": fp.win, "top2": fp.top2, "top3": fp.top3}
 
 
+def plan_record(plan, entries: list[dict]) -> str | None:
+    """買い目 A を JSON に(tracking.record_prediction と同じ形 + 馬番)。馬キーは horse_id か馬番の文字列(cli.predict_race)。
+    馬番が分からない馬は None のまま残す(b1 の判定で見送りになる)。"""
+    if plan is None:
+        return None
+    num = {}
+    for e in entries:
+        if e.get("horse_id"):
+            num[e["horse_id"]] = e.get("horse_number")
+        if e.get("horse_number") is not None:
+            num.setdefault(str(e["horse_number"]), e.get("horse_number"))
+    return json.dumps({
+        "rule": plan.rule_key, "hit_probability": plan.hit_probability,
+        "bets": [{"type": b.bet_type, "horses": list(b.horses), "numbers": [num.get(h) for h in b.horses], "p": b.model_probability}
+                 for b in plan.bets],
+        "best": {"type": plan.best_bet.bet_type, "horses": list(plan.best_bet.horses)} if plan.best_bet else None,
+    }, ensure_ascii=False)
+
+
 def run_morning(odds: sqlite3.Connection, day: str, netkeiba_fetcher, sleep=time.sleep) -> dict:
     """その日の全レースの朝の予想を作って記録する。戻り値は要約。"""
     sys.path.insert(0, str(ROOT / "src"))
@@ -159,7 +178,7 @@ def run_morning(odds: sqlite3.Connection, day: str, netkeiba_fetcher, sleep=time
                      info["through"], pmiss, int(comp["ok"]), comp["reason"], "a1:general", int(freeze_ok), digest, int(base_ok),
                      commit, 0, json.dumps(changes["dirty_other"], ensure_ascii=False), host, json.dumps(versions()),
                      json.dumps(probs_of(pred), ensure_ascii=False, default=str),
-                     json.dumps(getattr(pred, "plan_a", None), ensure_ascii=False, default=str),
+                     plan_record(getattr(pred, "plan_a", None), entries),
                      str(getattr(pred, "skip_decision", None)), json.dumps(entries, ensure_ascii=False),
                      json.dumps({k: race.get(k) for k in ("distance_m", "surface", "conditions", "track_condition", "race_name")},
                                 ensure_ascii=False), row["status"], row["reason"], recompute))

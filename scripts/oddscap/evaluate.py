@@ -19,9 +19,66 @@ EVAL_SCHEMA = """
 CREATE TABLE IF NOT EXISTS odds_capture_eval (
     race_id TEXT NOT NULL, evaluated_at TEXT NOT NULL, date TEXT NOT NULL, primary_category INTEGER, reasons_json TEXT,
     link_status TEXT, link_fail_reason TEXT, mixed_info INTEGER, no_odds_scratched TEXT, no_odds_running TEXT,
+    decision TEXT, decision_detail TEXT,
     PRIMARY KEY (race_id, evaluated_at)
 );
 """
+
+PLACE_MIN_RUNNERS = 8  # 複勝の買い方は T−10 の使える単勝オッズの頭数で8頭以上のレースだけ(設計 5章の既定)
+UNORDERED = {"馬連", "ワイド", "3連複"}
+# 枠連は組み合わせが枠番なので、馬番の買い目からは作れない(今の買い目 A に枠連は無い)
+
+
+def decide_b1(plan: dict | None, win: dict, place: dict) -> tuple[str, list[dict], str | None]:
+    """設計 5章 b1。判断に使うのは朝の予想の買い目 A と T−10 の記録だけ(結果の DB は使わない)。
+    win・place は 馬番 → T−10 のオッズ(下限。数値が無ければ None。行が無い馬も None)。戻り値 (decision, 残す買い目, 詳細)。
+    0. 馬番が分からない買い目があれば plan_unmapped(記録・紐付けの不具合。b1 の見送りには数えない)。
+    1. 頭数の条件を先にかける: 複勝の買い目は、T−10 の使える単勝オッズの頭数が8頭未満なら外す(買い対象 = 条件をかけた後の買い目)。
+    2. 残った買い対象に T−10 で使える数値のオッズが無い馬が1頭でもいれば、レースを見送る(繰り上げない)。複勝は複勝の下限、ほかは単勝で見る。
+    3. 残りが無ければ no_bet、あれば buy。確率は正規化し直さない(使わない)。"""
+    if plan is None:
+        return "no_bet", [], "plan_null"
+    if not isinstance(plan, dict):
+        return "plan_unreadable", [], None
+    bets = plan.get("bets") or []
+    if not bets:
+        return "no_bet", [], "no_bets_in_plan"
+    for b in bets:
+        nums = b.get("numbers") or []
+        if not nums or any(n is None for n in nums) or b.get("type") == "枠連":
+            return "plan_unmapped", [], json.dumps({"type": b.get("type"), "horses": b.get("horses")}, ensure_ascii=False)
+    n_win = sum(1 for v in win.values() if v is not None)
+    kept = [b for b in bets if not (b.get("type") == "複勝" and n_win < PLACE_MIN_RUNNERS)]
+    if not kept:
+        return "no_bet", [], f"place_runners_{n_win}"
+    for b in kept:
+        book = place if b.get("type") == "複勝" else win
+        lacking = [n for n in b["numbers"] if book.get(n) is None]
+        if lacking:
+            return "skip_target_unavailable", [], json.dumps({"type": b.get("type"), "horses": lacking}, ensure_ascii=False)
+    return "buy", kept, None
+
+
+def combination(bet_type: str, nums: list[int]) -> str:
+    if bet_type == "枠連":
+        raise ValueError("枠連は枠番の組み合わせ(馬番からは作れない)")
+    seq = sorted(nums) if bet_type in UNORDERED else list(nums)
+    return "-".join(str(n) for n in seq)
+
+def settle(bets: list[dict], payouts: list[tuple[str, str, int]], scratched: set[int], stake: int = 100) -> dict:
+    """精算(設計 5章)。bets は decide_b1 が buy で返した買い目だけ。scratched は結果の DB の取消・除外(scratched_numbers と同じ基準)。
+    T−10 の後に取消・除外になった馬を含む買い目は返還(購入額から除き、払戻にも数えない)。
+    payouts は (券種, 組み合わせ, 払戻) の確定の配当。競走中止は外れ。回収率は R1・R2 では評価しない(この関数は Stage 3 用)。"""
+    pay = {(bt, c): y for bt, c, y in payouts}
+    out = {"stake": 0, "payout": 0, "refund": 0}
+    for b in bets:
+        nums = b["numbers"]
+        if any(n in scratched for n in nums):
+            out["refund"] += stake
+            continue
+        out["stake"] += stake
+        out["payout"] += (pay.get((b["type"], combination(b["type"], nums))) or 0) * stake // 100
+    return out
 
 
 def norm(name: str | None) -> str:
@@ -41,13 +98,17 @@ def results(race_id: str, src: Path = KEIBA_DB) -> dict | None:
 
 def evaluate_day(conn, day: str, src: Path = KEIBA_DB) -> list[dict]:
     conn.executescript(EVAL_SCHEMA)
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(odds_capture_eval)")}
+    for col in ("decision", "decision_detail"):
+        if col not in cols:
+            conn.execute(f"ALTER TABLE odds_capture_eval ADD COLUMN {col} TEXT")
     out = []
     for (rid, cat, reason, link, link_fail, mid, no_odds) in conn.execute(
             "SELECT race_id, primary_category, capture_reason, link_status, link_fail_reason, morning_prediction_id, no_odds_at_t10 "
             "FROM odds_capture_runs WHERE date=?", (day,)).fetchall():
         res = results(rid, src)
         reasons = [reason] if reason and reason != "ok" else []
-        mixed = None
+        mixed = decision = detail = None
         nos = json.loads(no_odds or "[]")
         no_scr = no_run = []
         if cat is None or cat == 3 or link == "pending_runners":
@@ -67,8 +128,9 @@ def evaluate_day(conn, day: str, src: Path = KEIBA_DB) -> list[dict]:
                     cat2, link2, lf2 = 2, "not_evaluated", None
                     reasons.append("missing_odds")
                 elif cat is None:
-                    entries = json.loads(conn.execute("SELECT entries_json FROM morning_predictions WHERE morning_prediction_id=?",
-                                                      (mid,)).fetchone()[0] or "[]") if mid else []
+                    mrow = conn.execute("SELECT entries_json, plan_json FROM morning_predictions WHERE morning_prediction_id=?",
+                                        (mid,)).fetchone() if mid else None
+                    entries = json.loads(mrow[0] or "[]") if mrow else []
                     morning = {e["horse_number"]: norm(e["horse_name"]) for e in entries}
                     bad = [n for n, nm in res["running"].items()
                            if morning.get(n) != norm(nm) or n not in win or norm(win[n][0]) != norm(nm)]
@@ -76,12 +138,23 @@ def evaluate_day(conn, day: str, src: Path = KEIBA_DB) -> list[dict]:
                         cat2, link2, lf2 = 3, "unlinked", "runner_mismatch"
                     else:
                         link2, lf2 = "linked", None
-                    mixed = int(bool(no_scr)) if link2 == "linked" else None
+                    if link2 == "linked":
+                        # b1 は欠けの判定の後(どの区分にも当たらないレースだけ)。X2 の印は b1 で見送らなかったレースだけ
+                        try:
+                            plan = json.loads(mrow[1]) if mrow and mrow[1] else None
+                        except json.JSONDecodeError:
+                            plan = "unreadable"
+                        decision, _kept, detail = decide_b1(plan, {n: v[1] for n, v in win.items()}, place)
+                        mixed = int(bool(set(no_scr) & set(morning))) if decision != "skip_target_unavailable" else None
         else:
             cat2, link2, lf2 = cat, link, link_fail
-        rec = {"race_id": rid, "category": cat2, "reasons": reasons, "link": link2, "link_fail": lf2, "mixed_info": mixed}
-        conn.execute("INSERT INTO odds_capture_eval VALUES (?,?,?,?,?,?,?,?,?,?)",
-                     (rid, state.now_iso(), day, cat2, json.dumps(reasons), link2, lf2, mixed, json.dumps(no_scr), json.dumps(no_run)))
+        rec = {"race_id": rid, "category": cat2, "reasons": reasons, "link": link2, "link_fail": lf2, "mixed_info": mixed,
+               "decision": decision, "decision_detail": detail}
+        conn.execute("INSERT INTO odds_capture_eval (race_id, evaluated_at, date, primary_category, reasons_json, link_status,"
+                     " link_fail_reason, mixed_info, no_odds_scratched, no_odds_running, decision, decision_detail)"
+                     " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                     (rid, state.now_iso(), day, cat2, json.dumps(reasons), link2, lf2, mixed, json.dumps(no_scr), json.dumps(no_run),
+                      decision, detail))
         out.append(rec)
     return out
 
@@ -99,7 +172,7 @@ def report(conn, days: list[str], all_target_races: dict[str, int] | None = None
     evals = []
     for d in days:
         latest = conn.execute(
-            "SELECT e.race_id, e.primary_category, e.reasons_json, e.mixed_info FROM odds_capture_eval e "
+            "SELECT e.race_id, e.primary_category, e.reasons_json, e.mixed_info, e.decision FROM odds_capture_eval e "
             "JOIN (SELECT race_id, MAX(evaluated_at) m FROM odds_capture_eval WHERE date=? GROUP BY race_id) x "
             "ON e.race_id=x.race_id AND e.evaluated_at=x.m", (d,)).fetchall()
         evals += latest
@@ -121,6 +194,13 @@ def report(conn, days: list[str], all_target_races: dict[str, int] | None = None
     rep["overall"] = {"n": total, "den": n_all, "rate": rate(total, n_all)}
     rep["unclassified"] = sum(1 for e in evals if "unclassified" in json.loads(e[2] or "[]"))
     rep["mixed_info"] = sum(1 for e in evals if e[3])
+    # b1 の見送りは欠けに入れない。どの区分にも当たらないレースの中の件数と割合(設計 4章・5章)
+    main = [e for e in evals if e[1] is None]
+    dec = {k: sum(1 for e in main if e[4] == k) for k in ("buy", "skip_target_unavailable", "no_bet", "plan_unreadable", "plan_unmapped")}
+    dec["undecided"] = sum(1 for e in main if e[4] is None)  # M7 より前の評価の行。1件以上なら evaluate をやり直す
+    rep["decision"] = {"main_n": len(main), **dec, "skip_rate": rate(dec["skip_target_unavailable"], len(main)),
+                       # plan_unmapped・plan_unreadable は記録の不具合。試験の合否では unclassified と同じ重さで扱う
+                       "record_problems": dec["plan_unmapped"] + dec["plan_unreadable"] + dec["undecided"]}
     ds = [r[0] for d in days for r in conn.execute(
         "SELECT d_seconds FROM odds_capture_runs WHERE date=? AND d_seconds IS NOT NULL AND primary_category IS NOT 1 "
         "AND primary_category IS NOT 2", (d,))]
