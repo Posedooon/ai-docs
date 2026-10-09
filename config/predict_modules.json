@@ -1,0 +1,92 @@
+{
+ "generated_by": "scripts/oddscap/modules.py probe (predict_race on tests/fixtures/regression/shutuba_202605021211.html)",
+ "modules": {
+  "keiba_ai": {
+   "file": "src/keiba_ai/__init__.py",
+   "sha256": "cb7aa9c5efd915683fafa2ff01b6075988dfc863b4015c7b6c3d9e0431349b3e"
+  },
+  "keiba_ai.backtest": {
+   "file": "src/keiba_ai/backtest.py",
+   "sha256": "7b09d4e186c06069813fb7bcd7f27451995a2502c8e4623a2641454a1ddf5e07"
+  },
+  "keiba_ai.betting": {
+   "file": "src/keiba_ai/betting.py",
+   "sha256": "5c0e337d0ed372ab4f105fdb3c53f84a6c33d2bf7a9a7d0b3eb1df9510adfe0a"
+  },
+  "keiba_ai.bias": {
+   "file": "src/keiba_ai/bias.py",
+   "sha256": "3a918a99bcc3937bc7ce357880bbb493c4f7f4412bd29867990afe08a183d116"
+  },
+  "keiba_ai.cache": {
+   "file": "src/keiba_ai/cache.py",
+   "sha256": "d2c847bd3ec07ce7a292153667303d28cacdcaa479e41152c8cc6368a190d1c7"
+  },
+  "keiba_ai.calibration": {
+   "file": "src/keiba_ai/calibration.py",
+   "sha256": "681e5f78bb0adaf217e41d7604e7725b58d535859202871b3f7e2212e6e09ea1"
+  },
+  "keiba_ai.cli": {
+   "file": "src/keiba_ai/cli.py",
+   "sha256": "0862ed30e0e4dc1cea8ef86c5156f2e358ade1cb84f5658e86d9ec1a695bfc93"
+  },
+  "keiba_ai.features": {
+   "file": "src/keiba_ai/features.py",
+   "sha256": "3bc05a0a06e3d833a571f52a3d3defbbf05811d496f9b64a8dae6e1790a3316f"
+  },
+  "keiba_ai.jockey_adj": {
+   "file": "src/keiba_ai/jockey_adj.py",
+   "sha256": "bc4bf3d46680282b33b31c61f1b8423172b22b56af77813c9d5754dbca263408"
+  },
+  "keiba_ai.model": {
+   "file": "src/keiba_ai/model.py",
+   "sha256": "5cd3d5df2f27c94f340c9bc323fcf7eabcc0f998899bdd56be310a6760b31b53"
+  },
+  "keiba_ai.model_v2": {
+   "file": "src/keiba_ai/model_v2.py",
+   "sha256": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834"
+  },
+  "keiba_ai.odds": {
+   "file": "src/keiba_ai/odds.py",
+   "sha256": "5bdca584ad56ecfeb3f1b7cf89bdea627e5735d9d6b540118ed5ba4de300e4c6"
+  },
+  "keiba_ai.pace": {
+   "file": "src/keiba_ai/pace.py",
+   "sha256": "1e79de2c33719596e824208bc5c0c4618a86f2efbf92dea20c2f448ad903e83f"
+  },
+  "keiba_ai.parser": {
+   "file": "src/keiba_ai/parser.py",
+   "sha256": "b318b99df91cbb0e429f73388a062f9018fd2dc32a63121d6953fd130b2da119"
+  },
+  "keiba_ai.pipeline": {
+   "file": "src/keiba_ai/pipeline.py",
+   "sha256": "1a92329afe7db7e30d68a5def85ce4c9ba815bee704c3e13b2b423108bd26293"
+  },
+  "keiba_ai.plan_b": {
+   "file": "src/keiba_ai/plan_b.py",
+   "sha256": "fb6d7d2ec625aad9ba80cd19858f82194f6bb8957d8428e057c4b70315000a1c"
+  },
+  "keiba_ai.probabilities": {
+   "file": "src/keiba_ai/probabilities.py",
+   "sha256": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da"
+  },
+  "keiba_ai.rating": {
+   "file": "src/keiba_ai/rating.py",
+   "sha256": "d0393ea6ca8b7a9b4c49d55ffbae056784526e1b3f474348aa4408f4be080cc3"
+  },
+  "keiba_ai.recommend": {
+   "file": "src/keiba_ai/recommend.py",
+   "sha256": "7db8387e4355002edf1537773260054f947c27cbc5d7e4714b3ffa46b2a7de80"
+  },
+  "keiba_ai.scenario": {
+   "file": "src/keiba_ai/scenario.py",
+   "sha256": "66d1d7469314c4b31acfc5d072c912385f434eaf81c0db72faa29cdf16864d6b"
+  },
+  "keiba_ai.storage": {
+   "file": "src/keiba_ai/storage.py",
+   "sha256": "f96d10517c0b94fc242e3c888b21f763d781902dbbbb6dcb9bc4884988a83d54"
+  }
+ },
+ "notes": [
+  "2026-10-09 照合: 入口は cli.predict_race(朝の予想は weekend_batch と同じ引数: auto_fetch_odds=False・batch_race_date・model_v2 adopted=False)。この引数では odds_fetcher・jra_odds・fetcher(JRA・netkeiba の取得)は読まれない(predict_race の中の遅延の import は auto_fetch_odds が真のときだけ)。simulation・scenario_model の分岐は scenarios=False・simulate=False で通らないが scenario は読み込まれる(一覧に含む)。設定のファイル(config/calibration.json・betting_rules.json・model_v2.json など)は model_freeze の main で照合する(freeze_ok)。tracking・weekend_batch は記録の側で、予測の値には入らない。"
+ ]
+}
