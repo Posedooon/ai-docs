@@ -58,6 +58,57 @@ def test_build_refuses_2026():
         h13.build(end="2026-01-31")
 
 
-def test_judge_not_available(monkeypatch):
+def _fake_rows(seed=0, ep_effect=0.0):
+    rng = np.random.default_rng(seed)
+    rows = []
+    for y in ("2021", "2022", "2023", "2024", "2025"):
+        for i in range(400):
+            d = f"{y}-{1 + i % 12:02d}-{1 + i % 28:02d}"
+            comp = {"EP_race": rng.random(), "n_front": float(rng.integers(0, 5)), "share_front": rng.random() * 0.3,
+                    "sd_front5": rng.random() * 0.1, "p_max": rng.random(), "p_gap": rng.random() * 0.3}
+            pz = rng.normal()
+            rows.append({"date": d, "surface": "芝", "distance": 1600, "head": 12, "going": 0, "cls": 1, "two_yo": False,
+                         "pressure_z": pz, "comp": comp, "pace_z": 0.3 * pz + ep_effect * comp["EP_race"] + rng.normal()})
+    return rows
+
+
+def _setup(monkeypatch, tmp_path, rows):
+    monkeypatch.setattr(h13, "OUT_DIR", tmp_path)
+    monkeypatch.setattr(h13, "build", lambda *a, **k: rows)
+    (tmp_path / "counts.json").write_text('{"decision": "検定できる(テスト)"}', encoding="utf-8")
+
+
+def test_judge_skips_q1b_when_q1a_fails(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path, _fake_rows(ep_effect=0.0))
+    calls = []
+
+    def fake(tr, te, k0, k1, v):
+        calls.append((k0, k1))
+        return {"mse_diff": {"est": 0.0, "ci95": [-0.01, 0.01]}, "dR2": 0.0}
+
+    monkeypatch.setattr(h13, "_compare", fake)
+    res = h13.run_judge()
+    assert res["Q1a_pass"] is False
+    assert calls and all(k == ("B0", "B0E") for k in calls)
+    assert isinstance(res["Q1b"], str)
+
+
+def test_judge_runs_q1b_when_q1a_passes(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path, _fake_rows(ep_effect=2.0))
+    res = h13.run_judge()
+    assert res["Q1a_pass"] is True
+    assert isinstance(res["Q1b"], dict)
+
+
+def test_judge_only_once(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path, _fake_rows())
+    (tmp_path / "judge.json").write_text("{}", encoding="utf-8")
     with pytest.raises(SystemExit):
-        h13.main(["--judge"])
+        h13.run_judge()
+
+
+def test_judge_requires_counts_decision(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path, _fake_rows())
+    (tmp_path / "counts.json").write_text('{"decision": "探索(テスト)"}', encoding="utf-8")
+    with pytest.raises(SystemExit):
+        h13.run_judge()

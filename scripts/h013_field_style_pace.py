@@ -9,7 +9,7 @@
 使い方:
   python scripts/h013_field_style_pace.py --counts   件数・品質・安定性(Dev の年を1つずつ残す見込み)・検出力。2025 は件数と特徴の分布だけ見て、
                                                      2025 の pace_z の値は読まない
-  (--judge は counts の結果をユーザーが確認した後に実装する)
+  python scripts/h013_field_style_pace.py --judge    2025 の判定(1回だけ。judge.json があれば止まる。Q1a が通ったときだけ Q1b)
 """
 from __future__ import annotations
 
@@ -288,6 +288,89 @@ def run_counts() -> dict:
     return out
 
 
+# ---- judge(2025、1回だけ) -----------------------------------------------------------
+def _pred(train: list, test: list, kind: str) -> np.ndarray:
+    return b_design(test, kind) @ ols_fit(b_design(train, kind), np.array([r["pace_z"] for r in train]))
+
+
+def _ci(d: np.ndarray, dates: list[str], seed: int = 0, n_boot: int = N_BOOT) -> dict:
+    """レースごとの値の平均の開催日ブロックのブートストラップ(95% 区間・両側 p)。"""
+    blocks, nb = hp.day_blocks(dates)
+    s, c = np.zeros(nb), np.zeros(nb)
+    np.add.at(s, blocks, d)
+    np.add.at(c, blocks, 1.0)
+    rng = np.random.default_rng(seed)
+    bs = np.concatenate([(w @ s) / (w @ c) for w in hp.boot_counts(nb, rng, n_boot)])
+    return {"est": float(d.mean()), "ci95": [float(np.quantile(bs, 0.025)), float(np.quantile(bs, 0.975))],
+            "p_two_sided": float(min(1.0, 2 * min((bs <= 0).mean(), (bs >= 0).mean())))}
+
+
+def _tercile_agree(pred: np.ndarray, y: np.ndarray) -> float:
+    lab = lambda v: np.searchsorted(np.quantile(v, [1 / 3, 2 / 3]), v, side="right")  # noqa: E731
+    return float((lab(pred) == lab(y)).mean())
+
+
+def _model_stats(pred: np.ndarray, y: np.ndarray) -> dict:
+    from scipy.stats import spearmanr
+    pc = pred - pred.mean()
+    slope = float((pc * (y - y.mean())).sum() / max((pc ** 2).sum(), 1e-12))
+    return {"mse": float(((y - pred) ** 2).mean()), "mae": float(np.abs(y - pred).mean()), "corr": float(np.corrcoef(pred, y)[0, 1]),
+            "spearman": float(spearmanr(pred, y)[0]), "tercile_agree": _tercile_agree(pred, y),
+            "calib_slope": slope, "mean_bias": float((y - pred).mean())}
+
+
+def _compare(train: list, test: list, k0: str, k1: str, var_y: float) -> dict:
+    y = np.array([r["pace_z"] for r in test])
+    dates = [r["date"] for r in test]
+    p0, p1 = _pred(train, test, k0), _pred(train, test, k1)
+    d = (y - p0) ** 2 - (y - p1) ** 2
+    main = _ci(d, dates)
+    yc = np.clip(y, -3, 3)
+    return {"models": [k0, k1], "mse_diff": main, "dR2": main["est"] / var_y,
+            "dR2_ci95": [v / var_y for v in main["ci95"]],
+            "mae_diff": _ci(np.abs(y - p0) - np.abs(y - p1), dates, n_boot=2000)["est"],
+            "clip3_mse_diff": _ci((yc - p0) ** 2 - (yc - p1) ** 2, dates, n_boot=2000),
+            k0: _model_stats(p0, y), k1: _model_stats(p1, y)}
+
+
+def run_judge() -> dict:
+    if (OUT_DIR / "judge.json").exists():
+        raise SystemExit("judge.json がある: 2025 の判定は1回だけ")
+    counts = json.loads((OUT_DIR / "counts.json").read_text(encoding="utf-8"))
+    if not counts["decision"].startswith("検定できる"):
+        raise SystemExit(f"counts の判定が検定できるでない: {counts['decision']}")
+    rows = build()
+    tr = [r for r in rows if DEV[0] <= r["date"] <= DEV[1] and r["pace_z"] is not None]
+    te = [r for r in rows if JUDGE[0] <= r["date"] <= JUDGE[1] and r["pace_z"] is not None]
+    tr_alt = [r for r in tr if r["date"] >= "2022-01-01"]
+    y = np.array([r["pace_z"] for r in te])
+    var_y = float(np.var(y))  # 2025 の SST / n
+    out: dict = {"n_train": len(tr), "n_judge": len(te), "judge_days": len({r["date"] for r in te}), "var_pace_z_2025": var_y,
+                 "rule": "Q1a: 二乗誤差の差の 95% 区間の下限 > 0 で通過 → 通ったときだけ Q1b: 下限 > 0 かつ ΔR²(点推定)≥ 0.01 で採用"}
+    q1a = _compare(tr, te, "B0", "B0E", var_y)
+    q1a["sens_train_2022_2024"] = _compare(tr_alt, te, "B0", "B0E", var_y)["mse_diff"]
+    out["Q1a"] = q1a
+    a_pass = q1a["mse_diff"]["ci95"][0] > 0
+    out["Q1a_pass"] = a_pass
+    if not a_pass:
+        out["Q1b"] = "実行しない(Q1a が通らない。固定の順序)"
+        out["verdict"] = "Q1a 不通過: H009 P1 の時間外の再試は確認できない。Q1b は実行しない"
+        return out
+    q1b = _compare(tr, te, "B0E", "B1", var_y)
+    q1b["sens_train_2022_2024"] = _compare(tr_alt, te, "B0E", "B1", var_y)["mse_diff"]
+    out["Q1b"] = q1b
+    b_ci = q1b["mse_diff"]["ci95"][0] > 0
+    b_eff = q1b["dR2"] >= DR2_TARGET
+    out["Q1b_ci_excludes_0"], out["Q1b_dR2_ok"] = b_ci, b_eff
+    if b_ci and b_eff:
+        out["verdict"] = "Q1a 通過・Q1b 採用: 構成の特徴は表示のペースの予想を替える候補(Forward で向きを確かめてから)"
+    elif b_ci:
+        out["verdict"] = "Q1a 通過・Q1b 不採用(区間は 0 を含まないが ΔR² が 0.01 に届かない)"
+    else:
+        out["verdict"] = "Q1a 通過・Q1b 不通過: 逃げ候補の情報(EP_race)は再試で確認、新しい5つの特徴の増分は確認できない"
+    return out
+
+
 def _write(name, obj):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / name).write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -299,7 +382,9 @@ def main(argv):
         _write("counts.json", res)
         print(json.dumps({k: res[k] for k in ("power", "decision", "judge_races_ok")}, ensure_ascii=False, indent=1))
     elif "--judge" in argv:
-        raise SystemExit("--judge はまだ実装していない(counts の結果をユーザーが確認した後)")
+        res = run_judge()
+        _write("judge.json", res)
+        print(json.dumps(res, ensure_ascii=False, indent=1))
     else:
         print(__doc__)
 
