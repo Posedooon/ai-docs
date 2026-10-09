@@ -171,6 +171,7 @@ def main(argv: list[str]) -> int:
     except FileExistsError:
         print(f"別の一括処理が実行中です({LOCK})。終わっていなければ待ってください")
         return 1
+    log.info("実行の開始: %s", " ".join(dates))  # phase48 7.7 条件6: 実行の区切り(odds_capture の完全性の判定がログを読む)
     paused_by_me = False
     summary = {"recorded": 0, "skipped": 0, "pending": [], "failed": [], "no_prediction": [], "added_days": [],
                "passing_missing": []}
