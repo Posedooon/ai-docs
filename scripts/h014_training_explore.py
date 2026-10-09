@@ -358,14 +358,15 @@ def v2_corr(rows, races, feat) -> dict:
         return {"n": len(idx)}
     f = np.array([rows[j][feat] for j in idx], dtype=float)
     X = np.array([races[rows[j]["ri"]].X[rows[j]["i"]] for j in idx], dtype=float)
-    rf = np.argsort(np.argsort(f))
+    from scipy.stats import rankdata   # 同じ値は平均の順位(argsort だと同じ値の並びが行の順になり、見かけの相関が出る)
+    rf = rankdata(f)
     best = (0.0, None)
     for c in range(X.shape[1]):
         col = X[:, c]
         ok = ~np.isnan(col)
         if ok.sum() < 100 or np.nanstd(col) == 0:
             continue
-        rc = np.argsort(np.argsort(col[ok]))
+        rc = rankdata(col[ok])
         r = abs(float(np.corrcoef(rf[ok], rc)[0, 1]))
         if r > best[0]:
             best = (r, hp.V2N[c] if hasattr(hp, "V2N") else c)
@@ -391,6 +392,14 @@ def main(argv: list[str]) -> int:
     if "--counts" in argv:
         out = run_counts()
         print(json.dumps({k: out[k] for k in ("rows", "races", "non_null", "groups", "status")}, ensure_ascii=False, indent=1))
+        return 0
+    if "--corr" in argv:
+        # dev.json の v2_corr_max_abs は同じ値の順位の付け方の不具合があった(2026-10-10)。記述の量だけを正しい順位で出し直す
+        rows, races = rows_of()
+        out = {"commit": git_head(), "note": "dev.json の v2_corr_max_abs の訂正(同じ値に平均の順位)。判定・優先度には使わない記述の量",
+               "v2_corr_max_abs": {k: v2_corr(rows, races, k) for k in FEATS}}
+        _write("corr_fix.json", out)
+        print(json.dumps(out, ensure_ascii=False, indent=1, default=float))
         return 0
     if "--dev" in argv:
         run_dev()
