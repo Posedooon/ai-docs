@@ -339,30 +339,75 @@ ENTRY_COLS = ("horse_id", "horse_number", "post_position", "jockey_id", "trainer
               "passing_order", "final_3f", "win_odds", "popularity", "sex_age", "time")
 
 
-def build_dataset(end: str, nar_db: Path = NAR_DB, jra_dbs=JRA_DBS, rows_from: str | None = None) -> list[RaceRow]:
-    """walk-forward のデータセット(end までのレースだけを読む。合否の判定の期間を読まないよう呼び出し側で end を決める)。"""
-    conn = sqlite3.connect(f"file:{nar_db.as_posix()}?mode=ro", uri=True)
-    races = conn.execute("SELECT race_id, date, track_code, distance_m, track_condition, conditions, race_name FROM races "
-                         "WHERE date IS NOT NULL AND date <= ? AND substr(race_id,5,2) <> ? ORDER BY date, race_id",
-                         (end, BANEI)).fetchall()
-    if not races:
-        return []
-    horse_ids = {r[0] for r in conn.execute("SELECT DISTINCT horse_id FROM entries WHERE horse_id IS NOT NULL")}
-    hist = NarHistory(load_jra_runs(horse_ids, jra_dbs), races[0][1])
+def _races_until(conn, end: str, before: bool = False) -> list:
+    op = "<" if before else "<="
+    return conn.execute("SELECT race_id, date, track_code, distance_m, track_condition, conditions, race_name FROM races "
+                        f"WHERE date IS NOT NULL AND date {op} ? AND substr(race_id,5,2) <> ? ORDER BY date, race_id",
+                        (end, BANEI)).fetchall()
+
+
+def _iter_races(conn, races):
+    """学習と予想で同じ読み方(phase51 3章): レースごとに (race, runners)。runners は単勝オッズと馬の ID がある馬(取消を除く)、2頭未満は飛ばす。"""
     cols = ",".join(ENTRY_COLS)
-    rows: list[RaceRow] = []
-    day: list[tuple[dict, list[dict]]] = []
-    cur = None
     for rid, d, tc, dist, cond, conds, rname in races:
-        if d != cur:
-            hist.update_day(day)
-            day, cur = [], d
         ents = [dict(zip(ENTRY_COLS, r)) for r in conn.execute(f"SELECT {cols} FROM entries WHERE race_id=?", (rid,))]
         runners = [e for e in ents if e["win_odds"] and e["horse_id"]]  # 単勝オッズが無い = 発走前の取消
         if len(runners) < 2:
             continue
-        race = {"race_id": rid, "date": d, "track_code": tc or rid[4:6], "distance_m": dist, "track_condition": cond,
-                "conditions": conds, "race_name": rname}
+        yield ({"race_id": rid, "date": d, "track_code": tc or rid[4:6], "distance_m": dist, "track_condition": cond,
+                "conditions": conds, "race_name": rname}, runners)
+
+
+def build_history(before: str, extra_horse_ids=(), nar_db: Path = NAR_DB, jra_dbs=JRA_DBS,
+                  db_start: str | None = None) -> tuple[NarHistory, dict]:
+    """予想用(phase51 3章): before より前の全レースで NarHistory を作る(最終日まで update_day する点が build_dataset と違う)。
+    db_start はモデルの慣らしの開始日に固定する(DB の最小の日付と違えば info に記録)。"""
+    conn = sqlite3.connect(f"file:{nar_db.as_posix()}?mode=ro", uri=True)
+    races = _races_until(conn, before, before=True)
+    horse_ids = {r[0] for r in conn.execute("SELECT DISTINCT horse_id FROM entries WHERE horse_id IS NOT NULL")} | set(extra_horse_ids)
+    first = races[0][1] if races else None
+    hist = NarHistory(load_jra_runs(horse_ids, jra_dbs), db_start or first or before)
+    day: list[tuple[dict, list[dict]]] = []
+    cur = None
+    n = 0
+    for race, runners in _iter_races(conn, races):
+        if race["date"] != cur:
+            hist.update_day(day)
+            day, cur = [], race["date"]
+        day.append((race, runners))
+        n += 1
+    hist.update_day(day)
+    total = conn.execute("SELECT count(*) FROM races").fetchone()[0]
+    conn.close()
+    return hist, {"history_through": races[-1][1] if races else None, "history_races": n, "db_races": total,
+                  "db_first_date": first, "db_start": hist.db_start}
+
+
+def apply_tau(p: np.ndarray, tau: float) -> np.ndarray:
+    """勝率の温度(train_nar.probs_of と同じ: 下限 1e-12 → べき乗 → 正規化。phase51 12章 中6e)。"""
+    p = np.asarray(p, dtype=float)
+    if tau == 1.0:
+        return p
+    p = np.power(np.clip(p, 1e-12, None), tau)
+    return p / p.sum()
+
+
+def build_dataset(end: str, nar_db: Path = NAR_DB, jra_dbs=JRA_DBS, rows_from: str | None = None) -> list[RaceRow]:
+    """walk-forward のデータセット(end までのレースだけを読む。合否の判定の期間を読まないよう呼び出し側で end を決める)。"""
+    conn = sqlite3.connect(f"file:{nar_db.as_posix()}?mode=ro", uri=True)
+    races = _races_until(conn, end)
+    if not races:
+        return []
+    horse_ids = {r[0] for r in conn.execute("SELECT DISTINCT horse_id FROM entries WHERE horse_id IS NOT NULL")}
+    hist = NarHistory(load_jra_runs(horse_ids, jra_dbs), races[0][1])
+    rows: list[RaceRow] = []
+    day: list[tuple[dict, list[dict]]] = []
+    cur = None
+    for race, runners in _iter_races(conn, races):
+        rid, d, dist, conds, rname = race["race_id"], race["date"], race["distance_m"], race["conditions"], race["race_name"]
+        if d != cur:
+            hist.update_day(day)
+            day, cur = [], d
         day.append((race, runners))
         if rows_from and d < rows_from:
             continue

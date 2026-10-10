@@ -75,11 +75,15 @@ rows.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*(asc?1:-1)});rows.
 </script>"""
 
 
-def page(title: str, body: str, freshness: str = "") -> str:
-    """freshness は使わない(ページ下の注記・取得時刻はユーザー指示で削除、phase34)。引数は呼び出し側との互換のため残す。"""
+NAV_CENTRAL = '<a href="index.html">中央</a><a href="nar_index.html">地方</a><a href="results.html">成績</a><a href="guide.html">予想の見方</a>'
+
+
+def page(title: str, body: str, freshness: str = "", nav: str = NAV_CENTRAL) -> str:
+    """freshness は使わない(ページ下の注記・取得時刻はユーザー指示で削除、phase34)。引数は呼び出し側との互換のため残す。
+    nav: ヘッダーのリンク(地方のページは site_nar.NAV_NAR。phase51 12章 中8d)。"""
     return f"""<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>{e(title)}</title><style>{CSS}</style></head><body>
-<header><b>競馬AI 予想</b><a href="index.html">開催日</a><a href="results.html">成績</a><a href="guide.html">予想の見方</a></header>
+<header><b>競馬AI 予想</b>{nav}</header>
 <main>{body}</main>{SORT_JS}</body></html>"""
 
 
@@ -390,7 +394,7 @@ def hit_tag(b: dict) -> str:
 # --- ページ -------------------------------------------------------------------------------------
 
 
-def build(db_path: Path, out: Path, viz: Path) -> dict:
+def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None) -> dict:
     conn = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
     shown, batch = {}, {}
     for kind, _ in KINDS:
@@ -442,7 +446,15 @@ def build(db_path: Path, out: Path, viz: Path) -> dict:
     (out / "index.html").write_text(index_page(by_date, fresh), encoding="utf-8")
     (out / "results.html").write_text(results_page(conn, fresh), encoding="utf-8")
     (out / "guide.html").write_text(guide_page(rules, fresh), encoding="utf-8")
-    return {"races": len(rows_all), "pages": len(list(out.glob("*.html"))), "days": len(by_date)}
+    # 地方(phase51 6章): 例外は受け止めて中央の生成は続ける(地方の一覧ページにエラーを出す)
+    try:
+        import site_nar
+        nar_stats = site_nar.build_nar(nar_db, out)
+    except Exception as exc:  # noqa: BLE001
+        nar_stats = {"error": f"{type(exc).__name__}: {exc}"}
+        (out / "nar_index.html").write_text(page("地方の予想", f"<h1>地方の予想</h1><div class='card warn'>地方のページを作れませんでした: "
+                                                 f"{e(nar_stats['error'])}</div>"), encoding="utf-8")
+    return {"races": len(rows_all), "pages": len(list(out.glob("*.html"))), "days": len(by_date), "nar": nar_stats}
 
 
 def honmei_result(row) -> str:
@@ -738,7 +750,7 @@ A1: {e(cut('A1'))}<br>v2: {e(cut('v2'))}<br>
 
 
 def main() -> int:
-    stats = build(ROOT / "keiba.db", ROOT / "viz" / "site", ROOT / "viz")
+    stats = build(ROOT / "keiba.db", ROOT / "viz" / "site", ROOT / "viz", nar_db=ROOT / "keiba_nar.db")
     print(json.dumps(stats, ensure_ascii=False), "→", ROOT / "viz" / "site" / "index.html")
     return 0
 
