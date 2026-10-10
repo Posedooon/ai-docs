@@ -1,0 +1,23 @@
+{
+ "commit": "15e3c0b75dae33ccf8329255278ae5d3241e5250",
+ "dev": {
+  "races": 23404,
+  "h6_races": 23363,
+  "b_day_races": 21357,
+  "b_day_horses": 219581,
+  "b_day_days": 638,
+  "day_tracks": 2043,
+  "duplicate_R": 0,
+  "R_gaps(load_races の除外を含む)": 111
+ },
+ "confirm": {
+  "races": 13344,
+  "h6_races": 13329,
+  "b_day_races": 12176,
+  "b_day_horses": 125845,
+  "b_day_days": 364,
+  "day_tracks": 1168,
+  "duplicate_R": 0,
+  "R_gaps(load_races の除外を含む)": 76
+ }
+}

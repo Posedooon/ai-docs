@@ -90,6 +90,43 @@ def _meta_card(r: dict) -> str:
             + "".join(f"<div class='warn'>{e(w)}</div>" for w in warn) + "</div>")
 
 
+def load_bias(conn, r: dict) -> dict | None:
+    """発走より前に計算した最新の当日の偏りの行(phase52 6章 軽微4)。表が無ければ None。"""
+    try:
+        conn.row_factory = sqlite3.Row
+        q = "SELECT * FROM nar_bias_live WHERE race_id=?" + (" AND computed_at < ?" if r.get("post_time") else "")
+        args = (r["race_id"], r["post_time"]) if r.get("post_time") else (r["race_id"],)
+        row = conn.execute(q + " ORDER BY computed_at DESC LIMIT 1", args).fetchone()
+    except sqlite3.OperationalError:
+        return None
+    return dict(row) if row else None
+
+
+def bias_section(b: dict | None) -> str:
+    """当日の内外の偏り(参考・未検証)。確率の表とは別の欄。段階は phase52 6章 中2 で事前に固定。"""
+    if not b or b.get("stage") == "hidden":
+        return ""
+    bs = _bs()
+    e = bs.e
+    when = (b.get("computed_at") or "")[11:16]
+    head = f"<h2>当日の内外の偏り(参考・未検証)</h2><div class='card'><div class='note'>{e(when)} に計算。発走直前の情報。"
+    if b.get("excluded"):
+        return head + f"</div><div>対象外: {e(b['excluded'])}</div></div>"
+    if b.get("b_day") is None:
+        return head + "</div><div>同じ日・同じ場のダートで、確定したレースがまだありません。</div></div>"
+    size = "(過去の分布の上位 25% に入る大きさ)" if b.get("strong") else ""
+    body = (f"</div><div>今日ここまでの確定したレース {b['n_prior']} 件で、3着内の馬は市場(オッズ)の見込みより"
+            f"<b>{e(b['lean'] or '—')}寄り</b>だった{size}。<span class='note'>値 {b['b_day']:+.3f}</span></div>")
+    if b.get("stage") == "full" and b.get("horses_json"):
+        hs = json.loads(b["horses_json"])
+        trs = "".join(f"<tr><td class='num'>{h['number']}</td><td>{e(h['side'])}</td><td class='num'>{h['delta_pt']:+.1f}pt</td></tr>" for h in hs)
+        body += ("<div class='scroll'><table><tr><th>番</th><th>側</th><th>市場の見込みに対する超過の変化</th></tr>" + trs + "</table></div>")
+    body += ("<p class='note'>中央では、前のレースの内外の偏りが後のレースでも続く傾向が開発期間・2025 年で見られた(前向きの判定は 2026-12 以降)。"
+             "地方では検証中で、確認できていない。上の確率(勝率・3着内率)には入れていない。地方モデルは枠・馬番の位置の"
+             "普段の傾向を特徴量に持つので、足し合わせると二重に数える恐れがある。</p></div>")
+    return head + body
+
+
 def race_page(r: dict, conn) -> str:
     bs = _bs()
     e, pct = bs.e, bs.pct
@@ -121,7 +158,8 @@ def race_page(r: dict, conn) -> str:
              "<th>勝率</th><th>連対率※</th><th>3着内率</th><th>着順</th></tr>"
              f"{''.join(trs)}</table><p class='note'>※連対率は参考(校正を確かめていない)。並びは3着内率の順。◎ = 3着内率が最大の馬(推奨ではない)。"
              f"着順は結果の取り込み後に表示({'取り込み済み' if res else '結果の取り込みなし。中止のレースは取り込まれない'})。</p></div>")
-    return page(f"{r['track']}{r['race_number']}R(地方)", head + WARN + _meta_card(r) + table)
+    bias = bias_section(load_bias(conn, r)) if conn is not None else ""
+    return page(f"{r['track']}{r['race_number']}R(地方)", head + WARN + _meta_card(r) + table + bias)
 
 
 def day_page(d: str, rows: list[dict], conn) -> str:
