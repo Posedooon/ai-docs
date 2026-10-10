@@ -19,6 +19,7 @@ import nar_predict as npd  # noqa: E402
 import site_nar  # noqa: E402
 import train_nar as tn  # noqa: E402
 
+NOW = npd.datetime(2026, 10, 11, 8, 0, tzinfo=npd.JST)
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "nar_shutuba_sample.html"
 
 
@@ -255,13 +256,13 @@ class _FakeRunner:
 def test_run_no_model_and_no_races(tmp_path, monkeypatch):
     mi = _minfo(tmp_path)
     monkeypatch.setattr(npd, "model_info", lambda: None)
-    assert npd.run("2026-10-11", None, True, False, db_path=tmp_path / "x.db", today="2026-10-11", jra_dbs=())[0] == npd.EXIT_NO_MODEL
+    assert npd.run("2026-10-11", None, True, False, db_path=tmp_path / "x.db", today="2026-10-11", jra_dbs=(), now=NOW)[0] == npd.EXIT_NO_MODEL
     monkeypatch.setattr(npd, "model_info", lambda: mi)
     db = tmp_path / "n.db"
     _make_db(db, _days())
-    code, s = npd.run("2026-10-11", None, True, True, db_path=db, runner_factory=_FakeRunner, today="2026-10-11", jra_dbs=())
+    code, s = npd.run("2026-10-11", None, True, True, db_path=db, runner_factory=_FakeRunner, today="2026-10-11", jra_dbs=(), now=NOW)
     assert code == npd.EXIT_OK and s["note"] == "予想の対象なし"
-    assert npd.run("2025-10-02", None, True, True, db_path=db, runner_factory=_FakeRunner, today="2026-10-11", jra_dbs=())[0] == npd.EXIT_DATE
+    assert npd.run("2025-10-02", None, True, True, db_path=db, runner_factory=_FakeRunner, today="2026-10-11", jra_dbs=(), now=NOW)[0] == npd.EXIT_DATE
 
 
 def test_run_stale_history_stops(tmp_path, monkeypatch):
@@ -273,22 +274,22 @@ def test_run_stale_history_stops(tmp_path, monkeypatch):
     class R(_FakeRunner):
         def nar_days(self, s, e):
             return ["20251005"]
-    code, s = npd.run("2026-10-11", None, True, False, db_path=db, runner_factory=R, today="2026-10-11", jra_dbs=())
+    code, s = npd.run("2026-10-11", None, True, False, db_path=db, runner_factory=R, today="2026-10-11", jra_dbs=(), now=NOW)
     assert code == npd.EXIT_STALE and s["history_gaps"] == ["2025-10-05"]
 
 
 def test_run_end_to_end_with_fake_pages(tmp_path, monkeypatch):
     mi = _minfo(tmp_path)
     monkeypatch.setattr(npd, "model_info", lambda: mi)
-    monkeypatch.setattr(npd, "history_gaps", lambda runner, conn, day: [])
+    monkeypatch.setattr(npd, "history_gaps", lambda runner, conn, day, now=None: [])
     db = tmp_path / "n.db"
     _make_db(db, _days())
     rid = "202644101101"
     pages = {nar.NAR_RACE_LIST_URL.format(date="20261011"): f"<a href='?race_id={rid}'></a><a href='?race_id=202665101101'></a>",
              nar.NAR_SHUTUBA_URL.format(race_id=rid): _four()}
-    code, s = npd.run("2026-10-11", None, True, False, db_path=db, runner_factory=lambda c: _FakeRunner(c, pages), today="2026-10-11", jra_dbs=())
+    code, s = npd.run("2026-10-11", None, True, False, db_path=db, runner_factory=lambda c: _FakeRunner(c, pages), today="2026-10-11", jra_dbs=(), now=NOW)
     assert code == npd.EXIT_OK and s["races"] == 1 and s["inserted"] == 1  # 帯広は除く
-    code, s = npd.run("2026-10-11", None, True, False, db_path=db, runner_factory=lambda c: _FakeRunner(c, pages), today="2026-10-11", jra_dbs=())
+    code, s = npd.run("2026-10-11", None, True, False, db_path=db, runner_factory=lambda c: _FakeRunner(c, pages), today="2026-10-11", jra_dbs=(), now=NOW)
     assert s["duplicate"] == 1 and s["inserted"] == 0  # 再実行で重複しない
     st = npd.status("2026-10-11", db)
     assert st["races"] == 1 and st["by_status"] == {"ok": 1}
@@ -316,12 +317,12 @@ def test_site_without_nar_db(tmp_path):
 def test_site_with_nar_predictions(tmp_path, monkeypatch):
     mi = _minfo(tmp_path)
     monkeypatch.setattr(npd, "model_info", lambda: mi)
-    monkeypatch.setattr(npd, "history_gaps", lambda runner, conn, day: [])
+    monkeypatch.setattr(npd, "history_gaps", lambda runner, conn, day, now=None: [])
     db = tmp_path / "n.db"
     _make_db(db, _days())
     rid = "202644101101"
     pages = {nar.NAR_RACE_LIST_URL.format(date="20261011"): f"?race_id={rid}", nar.NAR_SHUTUBA_URL.format(race_id=rid): _four(scratch_last=True)}
-    npd.run("2026-10-11", None, True, False, db_path=db, runner_factory=lambda c: _FakeRunner(c, pages), today="2026-10-11", jra_dbs=())
+    npd.run("2026-10-11", None, True, False, db_path=db, runner_factory=lambda c: _FakeRunner(c, pages), today="2026-10-11", jra_dbs=(), now=NOW)
     out = tmp_path / "site"
     build_site.build(_central_db(tmp_path), out, tmp_path, nar_db=db)
     race = (out / f"nar_race_{rid}.html").read_text(encoding="utf-8")
@@ -337,3 +338,14 @@ def test_site_nar_error_does_not_break_central(tmp_path, monkeypatch):
     stats = build_site.build(_central_db(tmp_path), out, tmp_path, nar_db=None)
     assert (out / "index.html").exists() and "boom" in stats["nar"]["error"]
     assert "作れませんでした" in (out / "nar_index.html").read_text(encoding="utf-8")
+
+
+def test_history_end_and_partial_today(tmp_path):
+    assert npd.history_end("2026-10-12", npd.datetime(2026, 10, 11, 20, 0, tzinfo=npd.JST)) == "2026-10-10"  # 今日のレースは途中
+    assert npd.history_end("2026-10-12", npd.datetime(2026, 10, 11, 23, 30, tzinfo=npd.JST)) == "2026-10-11"
+    db = tmp_path / "n.db"
+    _make_db(db, _days())
+    conn = sqlite3.connect(db)
+    conn.execute("UPDATE races SET date='2026-10-11' WHERE race_id='202544010302'")
+    gaps = npd.history_gaps(_FakeRunner(conn), conn, "2026-10-12", npd.datetime(2026, 10, 11, 20, 0, tzinfo=npd.JST))
+    assert gaps == ["2026-10-11(今日のレースが終わっていない)"]  # 途中までの取り込みを「そろった」と数えない

@@ -147,18 +147,32 @@ def check_date(day: str, today: str, db_max: str | None) -> str | None:
     return None
 
 
-def history_gaps(runner, conn: sqlite3.Connection, day: str) -> list[str]:
-    """(DB の最終日, day) の間の地方の開催日で、keiba_nar.db に無い日(12章 重大4)。"""
-    last = db_max_date(conn)
+DAY_DONE_HOUR = 23  # この時刻より前は、今日の地方のレース(ナイター)が終わっていないとみなす
+
+
+def history_end(day: str, now: datetime) -> str:
+    """結果を取り込む最後の日: day の前日。ただし今日のレースが終わっていない時刻なら昨日まで。"""
+    prev = date.fromisoformat(day) - timedelta(days=1)
+    done = now.date() if now.hour >= DAY_DONE_HOUR else now.date() - timedelta(days=1)
+    return min(prev, done).isoformat()
+
+
+def history_gaps(runner, conn: sqlite3.Connection, day: str, now: datetime | None = None) -> list[str]:
+    """(DB の最終日, day) の間の地方の開催日で、keiba_nar.db に無い日(12章 重大4)。
+    day の前日が今日で、今日のレースが終わっていない時刻なら、今日も欠けとする(途中までの取り込みを「そろった」と数えない)。"""
+    now = now or datetime.now(JST)
     prev = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+    partial = [f"{prev}(今日のレースが終わっていない)"] if history_end(day, now) < prev else []
+    last = db_max_date(conn)
     if last is None:
         return ["(DB が空)"]
     if last >= prev:
-        return []
+        return partial
     start = (date.fromisoformat(last) + timedelta(days=1)).isoformat()
     have = {r[0] for r in conn.execute("SELECT DISTINCT date FROM races WHERE date BETWEEN ? AND ?", (start, prev))}
-    days = [f"{d[:4]}-{d[4:6]}-{d[6:]}" for d in runner.nar_days(start, prev)]
-    return [d for d in days if d not in have]
+    end = history_end(day, now)
+    days = [f"{d[:4]}-{d[4:6]}-{d[6:]}" for d in runner.nar_days(start, end)] if start <= end else []
+    return [d for d in days if d not in have] + partial
 
 
 # ---- 1 レースの予想 ------------------------------------------------------------------------------
@@ -285,14 +299,16 @@ def _setup_logging() -> None:
 
 
 def run(day: str, tracks: set[str] | None, skip_history: bool, allow_stale: bool, db_path: Path = NAR_DB,
-        runner_factory=LiveRunner, today: str | None = None, jra_dbs=nm.JRA_DBS) -> tuple[int, dict]:
+        runner_factory=LiveRunner, today: str | None = None, jra_dbs=nm.JRA_DBS,
+        now: datetime | None = None) -> tuple[int, dict]:
     minfo = model_info()
     if minfo is None:
         return EXIT_NO_MODEL, {"error": "モデル(config/nar_model.json)が無い・読めない"}
     conn = sqlite3.connect(db_path, timeout=30)
     conn.execute("PRAGMA busy_timeout = 30000")
     ensure_schema(conn)
-    today = today or datetime.now(JST).date().isoformat()
+    now = now or datetime.now(JST)
+    today = today or now.date().isoformat()
     why = check_date(day, today, db_max_date(conn))
     if why:
         return EXIT_DATE, {"error": why}
@@ -303,11 +319,11 @@ def run(day: str, tracks: set[str] | None, skip_history: bool, allow_stale: bool
         if not skip_history:
             last = db_max_date(conn)
             start = (date.fromisoformat(last) + timedelta(days=1)).isoformat() if last else minfo["artifact"].periods["warmup"][0]
-            end = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+            end = history_end(day, now)
             if start <= end:
                 log.info("前日までの結果を取り込む: %s〜%s", start, end)
                 bf.run_all(runner, start, end)
-        gaps = history_gaps(runner, conn, day)
+        gaps = history_gaps(runner, conn, day, now)
         if gaps:
             summary["history_gaps"] = gaps
             if not allow_stale:

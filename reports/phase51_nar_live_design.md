@@ -152,3 +152,27 @@ python scripts/build_site.py
 - 8 → keiba_nar.db は busy_timeout 30 秒。
 - 9 → ログ logs/nar_predict.log。status はその日のレースごとの最新の行(状態・作成時刻・post_hoc・理由)と件数。
 - 10 → 実ページのテストデータで parser の非公開関数への依存を守る。
+
+## 13. 実装と確認の記録(2026-10-10)
+### 13.1 変更・追加したファイル
+- 追加: scripts/nar_predict.py(run・status)、scripts/site_nar.py(地方のページ)、scripts/nar_shutuba_check.py(1回だけの確認)、tests/test_nar_predict.py(22 件)、tests/fixtures/nar_shutuba_sample.html・.json(実ページ1件。私的利用、ai-docs には送らない)。
+- 変更: src/keiba_ai/nar.py(parse_nar_shutuba・NAR_SHUTUBA_URL を追加。結果の解析は変えない)、src/keiba_ai/nar_model.py(_races_until・_iter_races に切り出し、build_history・apply_tau を追加)、scripts/train_nar.py(probs_of が apply_tau を呼ぶ。値は同じ)、scripts/backfill_nar.py(開催日が無いとき 0 で戻る)、scripts/build_site.py(ヘッダーに「地方」、build に nar_db、地方の部分の例外を受け止める)、scripts/README.md。
+- keiba_nar.db に表 nar_shutuba・nar_predictions を追加(CREATE TABLE IF NOT EXISTS。既存の表は変えない)。中央のモデル・凍結の対象・parser の中央の関数は変えていない(中央の凍結のテストは通る)。
+- 12章との差: 履歴の欠けの判定に「予想の日の前日が今日で、23 時より前なら、今日のレース(ナイター)が終わっていないので欠け」を足した(途中までの取り込みを「そろった」と数えないため。テストあり)。結果の取り込みも同じく今日の分は 23 時より前は取らない。
+
+### 13.2 確認の結果(実データ)
+| 確認 | 結果 |
+|---|---|
+| 切り出しの前後の build_dataset(end=2026-06-30, rows_from=2024-01-01) | 33,546 行、X・keys・finish のハッシュが一致(a197c3f8…) |
+| build_history + DB の出走馬の X と build_dataset の X(D0 = 2026-06-30、60 レース) | 差の最大 0(reports/phase51_logs/history_check.json。確認のスクリプトは一時的なもの) |
+| 出馬表の解析と DB の項目(10-08・10-09 の 20 レース、判定の期間の外) | 馬の ID・枠・騎手の ID・厩舎・斤量・性齢・距離・本賞金 すべて 100% 一致。出馬表で作った X と DB で作った X は 20 レースすべて同じ(差の最大 0)(reports/phase51_logs/shutuba_check.json) |
+| 10-01〜10-09 の結果の取り込み | 402 レース、失敗 0(backfill_nar、3 秒間隔) |
+| 本番の取得(10-11 の盛岡 12 レース、`--allow-stale`) | 履歴の欠け(今日 10-10 のレースが途中)で、まず終了コード 12 で止まった → `--allow-stale` で 12 レースを予想・保存(ok_stale)。同じ実行の2回目は追記 0・重複 12 |
+| サイト | 中央 72 レース・3 日(今までどおり)+ 地方 12 レース。スマートフォンの幅で表が横に動く(馬名がつぶれない)ことを確かめた |
+| テスト | 全体 735 件通過 |
+
+### 13.3 確認できていないこと
+- 取消・除外の表示の読み取り(実際の取消のページで未確認)。
+- 「発走後に作成」の印が実際の運用で正しく付くか(合成のテストだけ)。
+- 23 時の区切りが全場のナイターの終わりに合うか(高知・佐賀などの最終レースの時刻は確かめていない)。
+- モデルの性能: 判定の期間(2026-07〜09)は使っていない。前向きの評価は未設計。

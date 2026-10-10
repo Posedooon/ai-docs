@@ -117,9 +117,9 @@ def race_page(r: dict, conn) -> str:
                    f"<td class='num'>{pct(h['win'])}</td><td class='num note'>{pct(h['top2'])}</td>"
                    f"<td class='num'><b>{pct(h['top3'])}</b><div class='bar' style='width:{min(100, (h['top3'] or 0) * 100):.0f}%'></div></td>"
                    f"<td>{e(_finish_text(res, h.get('horse_number')))}</td></tr>")
-    table = ("<h2>全馬の確率(モデルの推定)</h2><div class='card scroll'><table><tr><th>◎</th><th>番</th><th>馬名</th>"
-             "<th>勝率</th><th>連対率<br><span class='note'>(参考・校正は未確認)</span></th><th>3着内率</th><th>着順</th></tr>"
-             f"{''.join(trs)}</table><p class='note'>並びは3着内率の順。◎ = 3着内率が最大の馬(推奨ではない)。"
+    table = ("<h2>全馬の確率(モデルの推定)</h2><div class='card scroll'><table style='min-width:540px'><tr><th>◎</th><th>番</th><th>馬名</th>"
+             "<th>勝率</th><th>連対率※</th><th>3着内率</th><th>着順</th></tr>"
+             f"{''.join(trs)}</table><p class='note'>※連対率は参考(校正を確かめていない)。並びは3着内率の順。◎ = 3着内率が最大の馬(推奨ではない)。"
              f"着順は結果の取り込み後に表示({'取り込み済み' if res else '結果の取り込みなし。中止のレースは取り込まれない'})。</p></div>")
     return page(f"{r['track']}{r['race_number']}R(地方)", head + WARN + _meta_card(r) + table)
 
@@ -143,7 +143,7 @@ def day_page(d: str, rows: list[dict], conn) -> str:
                        f"<td class='{'warn' if r['status'] not in ('ok',) or r.get('post_hoc') else ''}'>{e(label)}"
                        f"{'<div class=note>' + e(r.get('reason') or '') + '</div>' if r.get('reason') else ''}</td>"
                        f"<td>{e(_finish_text(res, top.get('horse_number')) if top else '—')}</td></tr>")
-        body.append(f"<h2>{e(track)}</h2><div class='card scroll'><table><tr><th>R</th><th>発走</th><th>レース</th>"
+        body.append(f"<h2>{e(track)}</h2><div class='card scroll'><table style='min-width:560px'><tr><th>R</th><th>発走</th><th>レース</th>"
                     f"<th>3着内率が最大の馬</th><th>状態</th><th>その馬の着順</th></tr>{''.join(trs)}</table></div>")
     return page(f"{d} の地方の予想", "".join(body))
 

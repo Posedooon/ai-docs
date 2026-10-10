@@ -12,6 +12,15 @@
 | regression_snapshot.py | 本命の出力の回帰確認(cli.py を変えたときに必ず実行) |
 | freeze_models.py | モデルの凍結の記録(reports/model_freeze.json) |
 
+## 地方競馬の予想(暫定版・未承認モデル、reports/phase51_nar_live_design.md)
+| スクリプト | 用途 |
+|---|---|
+| nar_predict.py | `nar_predict.py run [--date YYYY-MM-DD] [--tracks 44,45]`: 前日までの地方の結果を取り込み(`--skip-history` で飛ばす)、その日の出馬表を取得して地方モデルで予想し、keiba_nar.db の nar_predictions に保存。日付は今日以降だけ。開催日の欠けがあれば止まる(`--allow-stale` で「履歴が欠けている」印つきで予想)。`nar_predict.py status --date …` で状態。3 秒間隔、一括処理の一時停止に従う。終了コードは先頭の説明 |
+| site_nar.py | サイトの地方のページ(build_site.py から呼ばれる。nar_index.html・nar_day_*.html・nar_race_*.html・nar_guide.html) |
+| nar_shutuba_check.py | 出馬表の解析と DB の項目・特徴量の一致の確認(1回だけの確認用。結果は reports/phase51_logs/) |
+
+手順(毎日): `.venv\Scripts\python scripts\nar_predict.py run` → `.venv\Scripts\python scripts\build_site.py` → viz/site/nar_index.html を開く。
+
 ## データの取得(netkeiba、2秒以上の間隔。一括処理の実行中は止まる)
 | スクリプト | 用途 |
 |---|---|

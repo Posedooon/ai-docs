@@ -1,0 +1,238 @@
+{
+ "days": [
+  "2026-10-08",
+  "2026-10-09"
+ ],
+ "races": [
+  {
+   "race_id": "202630100807",
+   "n_db_runners": 9,
+   "n_shutuba": 10,
+   "scratched_shutuba": 1,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202644100807",
+   "n_db_runners": 14,
+   "n_shutuba": 14,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202647100806",
+   "n_db_runners": 8,
+   "n_shutuba": 8,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202650100807",
+   "n_db_runners": 9,
+   "n_shutuba": 9,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202630100806",
+   "n_db_runners": 7,
+   "n_shutuba": 7,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202644100806",
+   "n_db_runners": 14,
+   "n_shutuba": 14,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202647100807",
+   "n_db_runners": 8,
+   "n_shutuba": 8,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202650100806",
+   "n_db_runners": 12,
+   "n_shutuba": 12,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202630100808",
+   "n_db_runners": 7,
+   "n_shutuba": 7,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202644100808",
+   "n_db_runners": 8,
+   "n_shutuba": 8,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202644100906",
+   "n_db_runners": 14,
+   "n_shutuba": 14,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202647100907",
+   "n_db_runners": 10,
+   "n_shutuba": 10,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202650100907",
+   "n_db_runners": 10,
+   "n_shutuba": 10,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202644100905",
+   "n_db_runners": 13,
+   "n_shutuba": 13,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202647100906",
+   "n_db_runners": 8,
+   "n_shutuba": 9,
+   "scratched_shutuba": 1,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202650100906",
+   "n_db_runners": 9,
+   "n_shutuba": 9,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202644100907",
+   "n_db_runners": 10,
+   "n_shutuba": 10,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202647100908",
+   "n_db_runners": 9,
+   "n_shutuba": 9,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202650100908",
+   "n_db_runners": 10,
+   "n_shutuba": 10,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  },
+  {
+   "race_id": "202644100904",
+   "n_db_runners": 10,
+   "n_shutuba": 10,
+   "scratched_shutuba": 0,
+   "mismatch": [],
+   "x_max_abs_diff": 0.0,
+   "x_diff_features": []
+  }
+ ],
+ "field_match": {
+  "horse_id": [
+   199,
+   199
+  ],
+  "post_position": [
+   199,
+   199
+  ],
+  "jockey_id": [
+   199,
+   199
+  ],
+  "trainer_name": [
+   199,
+   199
+  ],
+  "weight_carried": [
+   199,
+   199
+  ],
+  "sex_age": [
+   199,
+   199
+  ]
+ },
+ "race_fields": {
+  "distance_m": [
+   20,
+   20
+  ],
+  "conditions": [
+   20,
+   20
+  ]
+ },
+ "field_match_rate": {
+  "horse_id": 1.0,
+  "post_position": 1.0,
+  "jockey_id": 1.0,
+  "trainer_name": 1.0,
+  "weight_carried": 1.0,
+  "sex_age": 1.0
+ },
+ "race_field_match_rate": {
+  "distance_m": 1.0,
+  "conditions": 1.0
+ },
+ "x_max_abs_diff_all": 0.0,
+ "x_races_identical": 20
+}
