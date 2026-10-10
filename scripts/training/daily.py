@@ -280,3 +280,39 @@ def ingest_from_log(conn, base: Path = BASE) -> dict:
             tot[k] += res[k]
     conn.commit()
     return tot
+
+
+
+# ---- 照合の分の取り込み(設計 11.1。試行の開始の前に 1 回)----
+VERIFY_DIR = ROOT / "data" / "raw" / "jravan" / "phase49_verify"
+VERIFY_STAMP = "20261010030104"
+
+
+def iso_of_mtime(path: Path) -> str:
+    """ファイルの更新の時刻を、PowerShell の要約・now_iso と同じ形(yyyy-MM-ddTHH:mm:ss.fff+09:00)に。"""
+    return datetime.fromtimestamp(path.stat().st_mtime).astimezone().isoformat(timespec="milliseconds")
+
+
+def import_verify(conn, trial_start: str, vdir: Path = VERIFY_DIR, stamp: str = VERIFY_STAMP) -> dict:
+    """phase49 の照合の生のファイルのうち、調教日が「試行の開始 − 15 日」以降の行を取り込む。取得の時刻は要約の更新の時刻。"""
+    from datetime import date, timedelta
+    min_date = (date.fromisoformat(trial_start) - timedelta(days=15)).isoformat()
+    fetched = iso_of_mtime(vdir / f"summary_{stamp}.json")
+    out = {"min_date": min_date, "fetched_at": fetched}
+    for spec in SPECS:
+        raw = vdir / f"{spec}_{stamp}.txt"
+        out[spec] = ingest_raw(conn, raw, fetched, min_date=min_date, label=f"phase49_verify/{raw.name}")
+    return out
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("command", choices=["import-verify", "ingest"])
+    ap.add_argument("--start")
+    a = ap.parse_args()
+    c = connect()
+    if a.command == "import-verify":
+        print(json.dumps(import_verify(c, a.start), ensure_ascii=False, indent=1))
+    else:
+        print(json.dumps(ingest_from_log(c), ensure_ascii=False, indent=1))

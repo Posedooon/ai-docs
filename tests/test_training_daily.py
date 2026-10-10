@@ -206,3 +206,59 @@ def test_target_running_parse():
     assert tl.target_running(run=lambda *a, **k: R()) is True
     R.stdout = "情報: 指定された条件に一致するタスクは実行されていません。\n"
     assert tl.target_running(run=lambda *a, **k: R()) is False
+
+
+# ---- 再確認の指摘の分 ----
+import re  # noqa: E402
+
+
+def test_iso_of_mtime_format(tmp_path):
+    p = tmp_path / "x.json"
+    p.write_text("{}", encoding="utf-8")
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}[+-]\d\d:\d\d", daily.iso_of_mtime(p))
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}[+-]\d\d:\d\d", daily.now_iso())
+
+
+def test_import_verify_min_date(tmp_path):
+    old = HC_BODY.replace("20991005", "20990920")
+    for spec in daily.SPECS:
+        write_raw(tmp_path / f"{spec}_S.txt", ["F1.jvd\t" + rec(), "F0.jvd\t" + rec(body=old)])
+    (tmp_path / "summary_S.json").write_text("{}", encoding="utf-8")
+    c = daily.connect(tmp_path / "t.db")
+    out = daily.import_verify(c, "2099-10-10", vdir=tmp_path, stamp="S")
+    assert out["min_date"] == "2099-09-25" and out["SLOP"]["skipped_old"] == 1
+    assert c.execute("SELECT COUNT(*) FROM training_versions").fetchone()[0] == 1   # 同じ本体は 1 行(SLOP・WOOD の別ファイルでも主キーが同じ)
+
+
+def test_run_slot_target_unknown_skips(tmp_path):
+    t = tl.slot_times(date(2099, 10, 5))[0]
+    called = []
+    tl.run_slot(t, tl.StopRules(), tmp_path, run_once=lambda s, b: called.append(s), is_target=lambda: None)
+    assert called == [] and daily.read_log(tmp_path / "fetch_log.jsonl")[-1]["result"] == "skipped_target_unknown"
+
+
+def test_target_running_error_is_unknown():
+    def bad(*a, **k):
+        raise OSError("x")
+    assert tl.target_running(run=bad) is None
+
+
+class SlowProc(FakeProc):
+    def __init__(self, cmd, s, lines):
+        super().__init__(cmd, s, lines)
+        self.n = 0
+
+    def poll(self):
+        self.n += 1
+        return None if self.n < 3 else 0
+
+
+def test_run_once_stuck_writes_status_and_skew_flag(tmp_path, monkeypatch):
+    clock = iter(range(0, 1000000, 10000))                             # 呼ぶたびに 10000 秒進む時計(60 分を超える)
+    monkeypatch.setattr(daily.time, "monotonic", lambda: next(clock))
+    lines = ["F1.jvd\t" + rec()]
+    r = daily.run_once("SLOP", tmp_path, launch=lambda cmd: SlowProc(cmd, summ(max_file_ts="20991005120000"), lines),
+                       sleep=lambda s: None)
+    assert r["stuck"] is True and r["file_ts_after_end"] is True     # ファイルの時刻(12:00)が終了(11:01)より後
+    st = json.loads((tmp_path / "status.json").read_text(encoding="utf-8"))
+    assert st["state"] == "running"                                    # 終わった後は戻す

@@ -42,13 +42,13 @@ def slots_between(after: datetime, upto: datetime) -> list[datetime]:
     return out
 
 
-def target_running(run=subprocess.run) -> bool:
-    """TARGET(TFJV)が動いているか(読み取りだけ)。"""
+def target_running(run=subprocess.run) -> bool | None:
+    """TARGET(TFJV)が動いているか(読み取りだけ)。確かめられなければ None(その枠は飛ばす)。"""
     try:
         out = run(["tasklist", "/FI", "IMAGENAME eq TFJV.EXE", "/NH"], capture_output=True, text=True, timeout=30).stdout
     except (OSError, subprocess.SubprocessError):
-        return False
-    return "TFJV.EXE" in out.upper()
+        return None
+    return "TFJV.EXE" in (out or "").upper()
 
 
 class StopRules:
@@ -83,8 +83,10 @@ def run_slot(t: datetime, rules: StopRules, base: Path, run_once=daily.run_once,
     if rules.skip_day == d:
         daily.append_log({"type": "slot", "slot": t.isoformat(), "result": "skipped_temp_streak"}, base)
         return None
-    if is_target():
-        daily.append_log({"type": "slot", "slot": t.isoformat(), "result": "skipped_target_running"}, base)
+    tr = is_target()
+    if tr is None or tr:
+        daily.append_log({"type": "slot", "slot": t.isoformat(),
+                          "result": "skipped_target_unknown" if tr is None else "skipped_target_running"}, base)
         return None
     for spec in daily.SPECS:
         rec = run_once(spec, base)
@@ -108,9 +110,11 @@ def run_slot(t: datetime, rules: StopRules, base: Path, run_once=daily.run_once,
 def _ingest(base: Path) -> None:
     conn = daily.connect()
     try:
-        daily.ingest_from_log(conn, base)
+        tot = daily.ingest_from_log(conn, base)
     finally:
         conn.close()
+    if tot.get("bad") or tot.get("sha_mismatch"):
+        daily.set_status("warning", f"取り込みで不正な行 {tot.get('bad')}・sha256 の不一致 {tot.get('sha_mismatch')}", base)
 
 
 def main(argv: list[str]) -> int:
