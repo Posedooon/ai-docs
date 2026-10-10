@@ -70,9 +70,18 @@ class GatedSession(requests.Session):
         self.current_race_id: str | None = None
         self.trust_env = False
         self.headers["User-Agent"] = user_agent
+        # 接続を使い回さない(T3 初日: 成功の 15 分後の要求が、残っていた接続で応答を待ち続けてタイムアウトした疑い。phase48 19.8)
+        self.headers["Connection"] = "close"
         adapter = HTTPAdapter(max_retries=0)
         self.mount("https://", adapter)
         self.mount("http://", adapter)
+
+    def _drop_pool(self, url: str) -> None:
+        """接続の使い回しの置き場を空にする(次の要求は新しい接続で送る)。送信はしない。"""
+        try:
+            self.get_adapter(url).close()
+        except Exception:  # noqa: BLE001 - 空にできなくても関門の動作には影響しない
+            pass
 
     # ---- 関門 ----
     def send(self, request, **kwargs):
@@ -119,8 +128,10 @@ class GatedSession(requests.Session):
         except Exception as exc:                                          # 7 記録(失敗)
             self.conn.execute("UPDATE odds_capture_requests SET failed_at=?, exception=? WHERE seq=?",
                               (self.now(), type(exc).__name__, seq))
+            self._drop_pool(request.url)
             raise
         text = resp.content.decode("cp932", errors="replace") if kind != "robots" else resp.text
+        self._drop_pool(request.url)                                      # 本文を読んだ後、手元の接続の置き場を空にする
         bot = looks_blocked(kind, text) and resp.status_code == 200
         self.conn.execute("UPDATE odds_capture_requests SET received_at=?, status_code=?, date_header=?, body_len=?, "
                           "bot_detected=? WHERE seq=?",
