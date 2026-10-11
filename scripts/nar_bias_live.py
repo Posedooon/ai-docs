@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -98,15 +99,24 @@ def _pid_alive(pid) -> bool:
 
 
 # ---- 結果のページの判定 ----------------------------------------------------------------------
+PARTIAL_AFTER = timedelta(minutes=60)  # 発走からこれを過ぎても全頭が載らなければ partial で保存して先へ進む
+_HEADS = re.compile(r"(\d+)頭")
+
+
 def page_status(html: str, race_id: str) -> str:
-    """confirmed(着順3頭以上・単勝と複勝の払戻)/ cancelled(中止)/ pending。"""
+    """confirmed(着順3頭以上・単勝と複勝の払戻・全頭の行)/ cancelled(中止)/ pending。
+
+    発走直後の「速報」のページは上位3頭の行と払戻しか載らない(2026-10-11 に確認)。条件文の「N頭」より行が少なければ pending。
+    過去の地方の結果ページ 3000 件では行数と「N頭」は全て一致した(取消・中止の行も entries に入る)。「N頭」が読めなければ pending。"""
     res = nar.parse_nar_race_result(html, race_id)
     ents = res["entries"]
     if ents and nar.is_cancelled_page(html, ents):
         return "cancelled"
     n_fin = sum(1 for e in ents if e.get("finish_position") is not None)
     kinds = {p["bet_type"] if isinstance(p, dict) else p[1] for p in parse_payouts(html, race_id)}
-    return "confirmed" if n_fin >= 3 and {"単勝", "複勝"} <= kinds else "pending"
+    m = _HEADS.search(res["race"].get("conditions") or "")
+    full = m is not None and len(ents) >= int(m.group(1))
+    return "confirmed" if n_fin >= 3 and {"単勝", "複勝"} <= kinds and full else "pending"
 
 
 def targets(conn, day: str, tracks: set[str] | None) -> dict[str, list[dict]]:
@@ -122,7 +132,8 @@ def targets(conn, day: str, tracks: set[str] | None) -> dict[str, list[dict]]:
 
 
 def fetch_results(conn, day: str, tg: dict, runner, budget: Budget, now: datetime) -> dict:
-    """各場で、発走時刻を過ぎた未確定のレースを R の順に確かめる。中止は飛ばして進む(中4)。確定していなければその場は終わり。"""
+    """各場で、発走時刻を過ぎた未確定のレースを R の順に確かめる。中止は飛ばして進む(中4)。確定していなければその場は終わり。
+    発走から PARTIAL_AFTER を過ぎても確定しないページは status='partial' で保存して先へ進む(計算には使わない、取り直さない)。"""
     done = {r[0] for r in conn.execute("SELECT race_id FROM nar_live_results WHERE date=?", (day,))}
     log = {}
     for track, races in tg.items():
@@ -139,7 +150,9 @@ def fetch_results(conn, day: str, tg: dict, runner, budget: Budget, now: datetim
             html = runner.get(nar.NAR_RESULT_URL.format(race_id=x["race_id"]), cache=False)
             st = page_status(html, x["race_id"])
             if st == "pending":
-                break
+                if not (x["post_time"] and now > datetime.fromisoformat(x["post_time"]) + PARTIAL_AFTER):
+                    break
+                st = "partial"
             conn.execute("INSERT INTO nar_live_results (race_id, date, fetched_at, status, sha256, html_zlib) VALUES (?,?,?,?,?,?) "
                          "ON CONFLICT DO NOTHING", (x["race_id"], day, npd.now_iso(), st, npd.sha256_bytes(html.encode("utf-8")),
                                                     zlib.compress(html.encode("utf-8"))))

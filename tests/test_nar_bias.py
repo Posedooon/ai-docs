@@ -142,6 +142,52 @@ def test_fetch_results_rules(tmp_path, monkeypatch):
     assert len(r2.urls) == 1  # 保存済みは取り直さない
 
 
+FIX = Path(__file__).resolve().parent / "fixtures"
+
+
+def test_page_status_real_pages():
+    """2026-10-11 に実際に取得した結果ページ(テスト専用の fixture)。速報(上位3頭の行だけ)は pending、全頭は confirmed。"""
+    sok = (FIX / "nar_result_sokuhou_202646101101.html").read_text(encoding="utf-8")
+    full = (FIX / "nar_result_full_202635101101.html").read_text(encoding="utf-8")
+    assert nbl.page_status(sok, "202646101101") == "pending"
+    assert nbl.page_status(full, "202635101101") == "confirmed"
+
+
+def _fake_result(monkeypatch, n_rows, conditions):
+    """テスト専用の合成: 行数と条件文だけを変えた結果(着順・払戻はそろっている)。"""
+    ents = [{"finish_position": i, "horse_number": i} for i in range(1, n_rows + 1)]
+    monkeypatch.setattr(nbl.nar, "parse_nar_race_result", lambda html, rid: {"race": {"conditions": conditions}, "entries": ents})
+    monkeypatch.setattr(nbl.nar, "is_cancelled_page", lambda html, ents: False)
+    monkeypatch.setattr(nbl, "parse_payouts", lambda html, rid: [{"bet_type": "単勝"}, {"bet_type": "複勝"}])
+
+
+@pytest.mark.parametrize("n_rows, conditions, want", [
+    (4, "サラ系一般 C2 8頭", "pending"),     # 3着同着の速報(4行)は全頭ではない
+    (8, "サラ系一般 C2 8頭", "confirmed"),
+    (3, "サラ系一般 3頭", "confirmed"),      # 頭数3以下はその頭数で足りる
+    (8, "サラ系一般 C2", "pending"),         # 「N頭」が読めなければ確定にしない
+])
+def test_page_status_requires_all_rows(monkeypatch, n_rows, conditions, want):
+    _fake_result(monkeypatch, n_rows, conditions)
+    assert nbl.page_status("x", "202646101101") == want
+
+
+def test_fetch_results_partial_after_timeout(tmp_path, monkeypatch):
+    conn = _live_db(tmp_path, ["2026-10-10T15:00:00+09:00", "2026-10-10T15:30:00+09:00", "2026-10-10T20:00:00+09:00"])
+    status = {"01": "pending", "02": "confirmed"}
+    monkeypatch.setattr(nbl, "page_status", lambda html, rid: status[rid[-2:]])
+    tg = nbl.targets(conn, "2026-10-10", None)
+    b = nbl.Budget("2026-10-10", cache_dir=tmp_path)
+    nbl.fetch_results(conn, "2026-10-10", tg, _Runner(), b, datetime(2026, 10, 10, 15, 50, tzinfo=JST))
+    assert dict(conn.execute("SELECT race_id, status FROM nar_live_results")) == {}  # 発走から60分以内は待つ
+    nbl.fetch_results(conn, "2026-10-10", tg, _Runner(), b, datetime(2026, 10, 10, 16, 5, tzinfo=JST))
+    got = dict(conn.execute("SELECT race_id, status FROM nar_live_results"))
+    assert got == {"202644101001": "partial", "202644101002": "confirmed"}  # 60分を過ぎたら partial で先へ進む
+    r = _Runner()
+    nbl.fetch_results(conn, "2026-10-10", tg, r, b, datetime(2026, 10, 10, 16, 20, tzinfo=JST))
+    assert r.urls == []  # partial は取り直さない
+
+
 def test_budget_limit(tmp_path):
     b = nbl.Budget("2026-10-10", limit=2, cache_dir=tmp_path)
     b.take()
