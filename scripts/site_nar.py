@@ -111,10 +111,13 @@ def pre_check(rid: str | None, day: str | None, log_dir: Path = NAR_PRE_DIR) -> 
     x = recs[-1]
     t = (x.get("at") or "")[11:16]
     res = x.get("result")
+    changed = x.get("input_changed")
     if res == "inserted":
-        return f"発走30分前の確かめ({t}): 出馬表が朝と変わったため予想し直した(この予想)"
+        why = "出馬表の入力(取消・騎手など)が朝と変わった" if changed else "入力は朝と同じだが、予想の版が朝と違う"
+        return f"発走30分前の確かめ({t}): {why}ため予想し直した(この予想)"
     if res == "duplicate":
-        return f"発走30分前の確かめ({t}): 出馬表は朝の版と同じ入力(変化なし)"
+        why = "出馬表の入力は変わったが、予想に使う値は朝と同じ" if changed else "出馬表は朝の版と同じ入力(変化なし)"
+        return f"発走30分前の確かめ({t}): {why}"
     return f"発走30分前の確かめ({t}): 確認できない({x.get('why') or res}。朝の版を表示)"
 
 

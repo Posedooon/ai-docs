@@ -253,15 +253,15 @@ def test_nar_pre_skips_when_history_differs(tmp_path, monkeypatch):
 @pytest.mark.parametrize("job, rc, act", [
     ("nar_predict", 0, ll.OK), ("nar_predict", 12, ll.RETRY), ("nar_predict", 22, ll.ALL_STOP),
     ("jra_pre", 2, ll.ALL_STOP), ("jra_pre", 13, ll.SKIP), ("jra_pre", 14, ll.DAY_STOP), ("jra_bias", 1, ll.RETRY),
-    ("weekend_batch", 1, ll.RETRY), ("weekend_batch", 2, ll.DAY_STOP), ("nar_bias", 13, ll.SKIP), ("nar_pre", 20, ll.ALL_STOP),
+    ("jra_bias", 16, ll.DAY_STOP), ("weekend_batch", 1, ll.DAY_STOP), ("weekend_batch", 2, ll.DAY_STOP),
+    ("nar_bias", 13, ll.SKIP), ("nar_pre", 20, ll.ALL_STOP),
 ])
 def test_action_table(job, rc, act):
     assert ll.action(job, rc) == act
 
 
 def _st(tmp_path, **data):
-    st = ll.DayState("2026-10-17", tmp_path / "state.json", dict(data))
-    return st
+    return ll.DayState("2026-10-17", tmp_path / "state.json", dict(data))
 
 
 def test_due_jobs_order_and_once(tmp_path, monkeypatch):
@@ -278,6 +278,16 @@ def test_due_jobs_order_and_once(tmp_path, monkeypatch):
     assert [j[0] for j in ll.due_jobs(datetime(2026, 10, 13, 8, 31, tzinfo=JST), off)] == ["nar_predict"]  # 中央の開催なし
 
 
+def test_morning_done_with_unparseable_or_absent_start(tmp_path, monkeypatch):
+    monkeypatch.setattr(ll, "BATCH_LOCK", tmp_path / "weekend_batch.lock")
+    now = datetime(2026, 10, 17, 7, 40, tzinfo=JST)
+    assert ll.odds_capture_morning_done("2026-10-17", now, _st(tmp_path), db=tmp_path / "none.db")  # 起動していない日は待たない
+    assert ll.odds_capture_morning_done("2026-10-17", now, _st(tmp_path, odds_capture_started_at="already"), db=tmp_path / "none.db")
+    st = _st(tmp_path, odds_capture_started_at="2026-10-17T07:20:00+09:00")
+    assert not ll.odds_capture_morning_done("2026-10-17", now, st, db=tmp_path / "none.db")  # 30 分までは待つ
+    assert ll.odds_capture_morning_done("2026-10-17", now + timedelta(minutes=15), st, db=tmp_path / "none.db") and st.get("warnings")
+
+
 class FakeProc:
     def __init__(self, name, args, logfile, rc=0):
         self.name, self.args, self.rc, self.pid = name, args, rc, 99999
@@ -287,12 +297,15 @@ class FakeProc:
 
 
 def _launcher(tmp_path, monkeypatch, now, cmdlines=(), rcs=None):
-    for k in ("DIR", "STATUS", "BLOCKED", "STOP"):
-        monkeypatch.setattr(ll, k, tmp_path / {"DIR": "ll", "STATUS": "status.json", "BLOCKED": "blocked", "STOP": "stop"}[k])
+    monkeypatch.setattr(ll, "DIR", tmp_path / "ll")
+    monkeypatch.setattr(ll, "STATUS", tmp_path / "status.json")
+    monkeypatch.setattr(ll, "BLOCKED", tmp_path / "blocked")
+    monkeypatch.setattr(ll, "STOP", tmp_path / "stop")
     monkeypatch.setattr(ll, "LOGS", tmp_path)
     monkeypatch.setattr(ll, "BATCH_LOCK", tmp_path / "weekend_batch.lock")
     monkeypatch.setattr(ll, "CHILD_LOCKS", [tmp_path / "odds_capture.lock"])
-    monkeypatch.setattr(ll, "TRAINING_STATUS", tmp_path / "training_status.json")
+    monkeypatch.setattr(ll, "TRAINING_DIR", tmp_path / "training")
+    monkeypatch.setattr(ll, "nar_ok_rows", lambda day, db=None: 10)
     spawned = []
     rcs = rcs or {}
 
@@ -300,8 +313,17 @@ def _launcher(tmp_path, monkeypatch, now, cmdlines=(), rcs=None):
         spawned.append(name)
         return FakeProc(name, args, logfile, rcs.get(name, 0))
     clock = {"t": now}
-    la = ll.Launcher(clock=lambda: clock["t"], spawn=spawn, cmdlines=lambda: list(cmdlines), build_site=False)
+    la = ll.Launcher(clock=lambda: clock["t"], spawn=spawn, cmdlines=lambda: None if cmdlines is None else list(cmdlines),
+                     build_site=False, port_check=lambda: False)
     return la, spawned, clock
+
+
+def _training(tmp_path, state, start="2026-10-10"):
+    d = tmp_path / "training"
+    d.mkdir(exist_ok=True)
+    (d / "status.json").write_text(json.dumps({"state": state, "reason": "x"}), encoding="utf-8")  # 実物と同じ形(キーは state)
+    if start:
+        (d / "fetch_log.jsonl").write_text(json.dumps({"type": "launcher_start", "trial_start": start}) + "\n", encoding="utf-8")
 
 
 def test_launcher_does_not_restart_odds_capture(tmp_path, monkeypatch):
@@ -309,45 +331,167 @@ def test_launcher_does_not_restart_odds_capture(tmp_path, monkeypatch):
     (tmp_path / "odds_capture.log").write_text("2026-10-17 07:00 開始 run 2026-10-17\n", encoding="utf-8")
     la.st = ll.DayState("2026-10-17", tmp_path / "ll" / "state.json", {"jra_races": 24})
     la.ensure_odds_capture()
-    assert "odds_capture" not in spawned and la.st.get("odds_capture_started") == "already"  # 自動では起動し直さない
+    assert "odds_capture" not in spawned and la.st.get("odds_capture_checked")  # 自動では起動し直さない
+    assert not la.st.get("odds_capture_started_at")
 
 
-def test_launcher_training_stopped_and_running(tmp_path, monkeypatch):
+def test_launcher_training_rules(tmp_path, monkeypatch):
+    _training(tmp_path, "stopped")
     la, spawned, _ = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 17, 7, 1, tzinfo=JST))
-    la.st = ll.DayState("2026-10-17", tmp_path / "ll" / "state.json", {})
-    (tmp_path / "training_status.json").write_text(json.dumps({"status": "stopped"}), encoding="utf-8")
+    la.st = ll.DayState("2026-10-17", tmp_path / "ll" / "s1.json", {})
     la.ensure_training()
-    assert "training" not in spawned  # stopped は起動しない
-    (tmp_path / "training_status.json").write_text(json.dumps({"status": "running"}), encoding="utf-8")
+    assert "training" not in spawned and any("stopped" in w for w in la.warnings)  # stopped は起動しない
+    _training(tmp_path, "running")
     la2, spawned2, _ = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 17, 7, 1, tzinfo=JST),
-                                 cmdlines=["python.exe scripts/training/trial_launcher.py --start 2026-10-10"])
-    la2.st = ll.DayState("2026-10-17", tmp_path / "ll" / "state2.json", {})
+                                 cmdlines=["pythonw.exe C:\\x\\scripts\\training\\trial_launcher.py --start 2026-10-10"])
+    la2.st = ll.DayState("2026-10-17", tmp_path / "ll" / "s2.json", {})
     la2.ensure_training()
-    assert "training" not in spawned2  # 既に動いている
-    la3, spawned3, _ = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 17, 7, 1, tzinfo=JST))
-    la3.cmdlines = lambda: None
-    la3.st = ll.DayState("2026-10-17", tmp_path / "ll" / "state3.json", {})
+    assert "training" not in spawned2  # 既に動いている(部分一致)
+    la3, spawned3, _ = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 17, 7, 1, tzinfo=JST), cmdlines=None)
+    la3.st = ll.DayState("2026-10-17", tmp_path / "ll" / "s3.json", {})
     la3.ensure_training()
-    assert "training" not in spawned3  # 確かめられなければ起動しない
+    assert "training" not in spawned3 and not la3.st.get("training_checked")  # 確かめられなければ起動しない(次の回に)
+    la4, spawned4, _ = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 17, 7, 1, tzinfo=JST))
+    la4.st = ll.DayState("2026-10-17", tmp_path / "ll" / "s4.json", {})
+    la4.ensure_training()
+    la4.training = None
+    la4.ensure_training()
+    assert spawned4.count("training") == 1  # 1 日 1 回まで
 
 
 def test_launcher_blocked_on_bot(tmp_path, monkeypatch):
-    la, spawned, clock = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 17, 10, 6, tzinfo=JST), rcs={"jra_pre": 2})
+    _training(tmp_path, "running")
+    la, spawned, clock = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 17, 10, 6, tzinfo=JST), rcs={"jra_pre": 2},
+                                   cmdlines=["trial_launcher.py", "odds_capture.py"])
     monkeypatch.setattr(ll, "odds_capture_morning_done", lambda day, now, st: True)
     monkeypatch.setattr(ll.DayState, "load", classmethod(lambda cls, day, d=None: cls(day, tmp_path / "ll" / f"state_{day}.json",
-                                                                                     {"jra_races": 24, "odds_capture_started": "already",
-                                                                                      "training_started": "x", "jra_morning_ok": True})))
+                                                                                     {"jra_races": 24, "jra_morning_ok": True})))
     la.tick()  # jra_pre を開始
     la.tick()  # 終了コード 2 → 全体を止める
     assert (tmp_path / "blocked").exists()
     n = len(spawned)
     la.tick()
-    assert len(spawned) == n  # 止めた後は何も起動しない(閲覧のサーバーは除く)
+    assert len(spawned) == n  # 止めた後は何も起動しない
+    assert "全体を止めている" in (tmp_path / "status.json").read_text(encoding="utf-8")
+
+
+def test_weekend_batch_after_restart_when_t3_finished(tmp_path, monkeypatch):
+    """起動し直した後(self.odds は無い)でも、T3 が動いていなければ 17:30 以降に夜の一括処理を動かす。"""
+    _training(tmp_path, "running")
+    la, spawned, clock = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 17, 17, 40, tzinfo=JST), cmdlines=["trial_launcher.py"])
+    monkeypatch.setattr(ll.DayState, "load", classmethod(lambda cls, day, d=None: cls(
+        day, tmp_path / "ll" / f"state_{day}.json", {"jra_races": 24, "jra_morning_ok": True, "nar_predict_ok": True,
+                                                     "odds_capture_checked": True, "odds_capture_started_at": "2026-10-17T07:00:00+09:00",
+                                                     **{f"done:{n}:{k}": True for n, k in (("nar_pre", "17:40"), ("nar_bias", "17:30"),
+                                                                                              ("jra_bias", "17:37"))}})))
+    la.tick()
+    assert "weekend_batch" in spawned
+    la2, spawned2, _ = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 17, 17, 40, tzinfo=JST),
+                                 cmdlines=["trial_launcher.py", "odds_capture.py run"])
+    la2.tick()
+    assert "weekend_batch" not in spawned2  # T3 がまだ動いている
+
+
+def test_finish_seq_writes_to_start_day(tmp_path, monkeypatch):
+    la, spawned, clock = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 17, 22, 50, tzinfo=JST))
+    d1 = ll.DayState("2026-10-17", tmp_path / "ll" / "s17.json", {})
+    la.st = ll.DayState("2026-10-18", tmp_path / "ll" / "s18.json", {})  # 日付が変わった後に終わった
+    la.seq = ("weekend_batch", "once", FakeProc("weekend_batch", [], None), datetime(2026, 10, 17, 22, 50, tzinfo=JST), d1)
+    la.finish_seq(0)
+    assert d1.get("weekend_batch_done") and not la.st.get("weekend_batch_done")
+
+
+def test_jra_races_empty_before_7_retries(tmp_path, monkeypatch):
+    la, spawned, clock = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 17, 6, 31, tzinfo=JST))
+    st = ll.DayState("2026-10-17", tmp_path / "ll" / "s.json", {})
+    la.st = st
+    la.seq = ("jra_races", "once", FakeProc("jra_races", [], None), clock["t"], st)
+    la.finish_seq(0)  # 一覧の記録が無い = 0 件
+    assert st.get("jra_races") is None and st.get("retry_at:jra_races")  # 07:00 までは取り直す
+    clock["t"] = datetime(2026, 10, 17, 7, 5, tzinfo=JST)
+    la.seq = ("jra_races", "once", FakeProc("jra_races", [], None), clock["t"], st)
+    la.finish_seq(0)
+    assert st.get("jra_races") == 0
+
+
+def test_jra_pre_failure_does_not_block_other_races(tmp_path, monkeypatch):
+    la, spawned, clock = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 17, 10, 5, tzinfo=JST))
+    st = ll.DayState("2026-10-17", tmp_path / "ll" / "s.json", {})
+    la.st = st
+    la.seq = ("jra_pre", "10:05", FakeProc("jra_pre", [], None, rc=1), clock["t"], st)
+    la.finish_seq(1)
+    assert not st.get("retry_at:jra_pre")
 
 
 def test_stale_locks(tmp_path, monkeypatch):
     p = tmp_path / "odds_capture.lock"
     p.write_text(json.dumps({"pid": 999999}), encoding="utf-8")
-    monkeypatch.setattr(ll, "CHILD_LOCKS", [p])
+    q = tmp_path / "weekend_batch.lock"
+    q.write_text("", encoding="utf-8")
+    import os
+    os.utime(q, (0, 0))
+    monkeypatch.setattr(ll, "CHILD_LOCKS", [p, q])
     monkeypatch.setattr(ll, "pid_alive", lambda pid: False)
-    assert ll.stale_locks(set()) and p.exists()  # 知らせるだけで消さない
+    w = ll.stale_locks(False)
+    assert len(w) == 2 and p.exists() and q.exists()  # 知らせるだけで消さない
+    assert len(ll.stale_locks(True)) == 1  # 順番の子が動いている間は、PID の無い lock は言わない
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="msvcrt は Windows だけ")
+def test_single_instance_rejects_second(tmp_path):
+    lock, pid = tmp_path / "x.lock", tmp_path / "x.pid"
+    lock.write_bytes(b"x" * 33)  # 前の内容が残っていても
+    h1 = ll.single_instance(lock, pid)
+    assert h1 is not None
+    assert ll.single_instance(lock, pid) is None
+    h1.close()
+    h3 = ll.single_instance(lock, pid)
+    assert h3 is not None
+    h3.close()
+
+
+def test_jra_live_never_calls_jra_official(tmp_path, monkeypatch):
+    """自動の予想のオッズの取得は netkeiba だけ(fetch_best_odds・JRA 公式を呼ぶと失敗する)。"""
+    import keiba_ai.odds_fetcher as of
+    from keiba_ai import jra_odds
+    monkeypatch.setattr(of, "fetch_best_odds", lambda *a, **k: (_ for _ in ()).throw(AssertionError("fetch_best_odds")))
+    monkeypatch.setattr(jra_odds, "fetch_jra_snapshot", lambda *a, **k: (_ for _ in ()).throw(AssertionError("JRA")))
+    called = []
+    monkeypatch.setattr(of, "fetch_odds_snapshot", lambda rid, **k: called.append(rid) or SimpleNamespace(
+        status=OddsStatus.INTERIM, source="netkeiba", reason=None, odds_as_of=None))
+    monkeypatch.setattr(jl, "record_shadow", lambda *a, **k: None)
+
+    def predict(rid, fetcher, cache, conn, **kw):
+        snap = kw["odds_fetcher"](rid)
+        return {"race": {"date": "2026-10-17"}}, SimpleNamespace(shutuba_html="<div>10:00発走</div>", odds_snapshots=[snap],
+                                                                  finish=object(), notices=[])
+    rec = jl.predict_and_record("202605040101", "2026-10-17", "pre30", None, None, None, None, jl.Budget("2026-10-17", log_dir=tmp_path),
+                                now_fn=lambda: datetime(2026, 10, 17, 9, 40, tzinfo=JST), predict=predict,
+                                record=lambda *a, **k: 1)
+    assert rec["result"] == "recorded" and called == ["202605040101"]
+
+
+def test_jra_fail_streak(tmp_path):
+    for r in ("recorded", "failed", "failed"):
+        jl.write_journal("2026-10-17", {"race_id": "x", "result": r}, tmp_path)
+    assert jl.fail_streak("2026-10-17", tmp_path) == 2
+
+
+def test_prev_day_missing(tmp_path):
+    d = tmp_path / "jl"
+    d.mkdir()
+    (d / "races_2026-10-12.json").write_text(json.dumps(["202605040101", "202605040102"]), encoding="utf-8")
+    conn = sqlite3.connect(":memory:")
+    storage.init_db(conn)
+    storage.insert_race(conn, {"race_id": "202605040101", "date": "2026-10-12"})
+    storage.insert_entry(conn, {"race_id": "202605040101", "horse_id": "h", "horse_number": 1, "finish_position": 1})
+    assert "1/2" in tbf.prev_day_missing("2026-10-17", conn, d)
+    storage.insert_race(conn, {"race_id": "202605040102", "date": "2026-10-12"})
+    storage.insert_entry(conn, {"race_id": "202605040102", "horse_id": "h2", "horse_number": 1, "finish_position": 1})
+    assert tbf.prev_day_missing("2026-10-17", conn, d) is None
+
+
+def test_site_nar_pre_check_wording(tmp_path):
+    for rec in ({"race_id": "r", "result": "inserted", "input_changed": False},):
+        npre.write_journal("2026-10-11", rec, tmp_path)
+    assert "予想の版が朝と違う" in site_nar.pre_check("r", "2026-10-11", tmp_path)

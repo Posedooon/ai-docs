@@ -1,13 +1,13 @@
-"""予想サイトの常時の自動作成・自動更新(reports/phase59_live_automation_design.md 3・9・13・14章)。
+"""予想サイトの常時の自動作成・自動更新(reports/phase59_live_automation_design.md 3・9・13・14・15章)。
 
 ログオン時に 1 つだけ起動する(タスクスケジューラー、登録はユーザーが行う)。手で起動するとき:
   .venv\\Scripts\\pythonw.exe scripts\\live_launcher.py
 止める: logs/live_launcher.stop を置く(30 秒以内に終わる。子は kill しない)。
 ログ: logs/live_launcher/<日>.log。状態: logs/live_launcher_status.json(サイトの index に出る)。
-全体の停止の印: logs/live_launcher.blocked(Bot 対策・403。消して再開するのはユーザー)。
+全体の停止の印: logs/live_launcher.blocked(Bot 対策・403・取得の停止。消して再開するのはユーザー)。
 
 - 順番に動かす子(一度に一つ、終わるまで次を始めない): 中央の30分前 → 地方の30分前 → 地方の朝 → 中央の朝 → 開催の確認
-  → 地方の偏り → 中央の偏り → 夜の一括処理。各子の後にサイトを作り直す。
+  → 地方の偏り → 中央の偏り → 夜の一括処理。子が終わったらサイトを作り直す。
 - 常駐の子: 閲覧のサーバー(127.0.0.1:8765)・T3(odds_capture、中央の開催日)・調教の取得(trial_launcher)。
 - その日に 1 回だけの処理の状態は logs/live_launcher/state_<日>.json に残す(起動し直しても繰り返さない)。
 """
@@ -15,12 +15,13 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import sqlite3
 import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
-from datetime import date as _date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +29,7 @@ PY = str(ROOT / ".venv" / "Scripts" / "python.exe")
 LOGS = ROOT / "logs"
 DIR = LOGS / "live_launcher"
 LOCK = LOGS / "live_launcher.lock"
+PIDFILE = LOGS / "live_launcher.pid"
 STOP = LOGS / "live_launcher.stop"
 BLOCKED = LOGS / "live_launcher.blocked"
 STATUS = LOGS / "live_launcher_status.json"
@@ -35,46 +37,47 @@ JST = timezone(timedelta(hours=9))
 PORT = 8765
 TICK = 15.0
 LONG_RUN = timedelta(minutes=10)
+CMDLINE_TTL = 300.0  # プロセスの一覧(powershell)を読み直す間隔
+LOCK_CHECK_EVERY = timedelta(hours=1)
 CREATE_NO_WINDOW = 0x08000000
 BATCH_LOCK = LOGS / "weekend_batch.lock"
 NAR_PAUSE = LOGS / "backfill_nar.pause"
-# 子が残す lock(14章 中M2)。PID が書かれていて、そのプロセスが無ければ警告する
+# 子が残す lock(14章 中M2)。PID が書かれていれば生死で、無ければ古さで判定して警告する(自動では消さない)
 CHILD_LOCKS = [LOGS / "odds_capture.lock", LOGS / "nar_predict.lock", LOGS / "nar_bias_live.lock", BATCH_LOCK, NAR_PAUSE,
                LOGS / "jra_live" / "jra_live.lock"]
-TRAINING_STATUS = ROOT / "data" / "raw" / "jravan" / "daily" / "status.json"
+TRAINING_DIR = ROOT / "data" / "raw" / "jravan" / "daily"
+NAR_DB = ROOT / "keiba_nar.db"
+ODDS_DB = ROOT / "keiba_odds.db"
+KEIBA_DB = ROOT / "keiba.db"
 
 
 def hm(t: datetime) -> tuple[int, int]:
     return (t.hour, t.minute)
 
 
-# ---- 子ごとの終了コードの扱い(9章の表) ---------------------------------------------------------
+# ---- 子ごとの終了コードの扱い(9章の表、15章で修正) ---------------------------------------------
 SKIP, RETRY, DAY_STOP, ALL_STOP, OK = "skip", "retry", "day_stop", "all_stop", "ok"
 
 
 def action(job: str, rc: int) -> str:
     if rc == 0:
         return OK
-    if job in ("nar_predict",):
-        if rc == 13:
-            return RETRY
-        if rc == 12:
-            return RETRY  # 履歴の欠け(8:50/9:10/9:30 に再試行、それでも欠ければその日は止める)
+    if job == "nar_predict":
+        if rc in (12, 13):
+            return RETRY  # 履歴の欠け(20 分後に、4 回まで)・lock
         if rc == 1:
-            return OK  # 一部のレースの失敗(予想はある)
+            return OK  # 一部のレースの失敗。予想の行があるかは finish_seq で DB を見て確かめる
         return ALL_STOP if rc >= 20 else DAY_STOP
     if job in ("nar_pre", "nar_bias"):
         if rc == 13:
             return SKIP
         if rc >= 20:
             return ALL_STOP
-        if rc == 1:
-            return RETRY
-        return DAY_STOP
+        return RETRY if rc == 1 else DAY_STOP
     if job in ("jra_races", "jra_morning", "jra_pre", "jra_bias"):
-        return {13: SKIP, 1: RETRY, 2: ALL_STOP, 14: DAY_STOP, 15: DAY_STOP}.get(rc, RETRY)
+        return {13: SKIP, 1: RETRY, 2: ALL_STOP, 14: DAY_STOP, 15: DAY_STOP, 16: DAY_STOP}.get(rc, RETRY)
     if job == "weekend_batch":
-        return RETRY if rc == 1 else DAY_STOP  # rc=1 は lock(10 分おきに 6 回まで)。2(Stop)はユーザーに知らせる
+        return DAY_STOP  # 開始の前に lock が無いことを確かめているので、失敗は再試行しない(14章 中M5、15章)
     return DAY_STOP
 
 
@@ -86,8 +89,8 @@ class DayState:
     data: dict = field(default_factory=dict)
 
     @classmethod
-    def load(cls, day: str, d: Path = DIR) -> "DayState":
-        p = d / f"state_{day}.json"
+    def load(cls, day: str, d: Path | None = None) -> "DayState":
+        p = (d or DIR) / f"state_{day}.json"
         try:
             data = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -110,10 +113,17 @@ class DayState:
         self.set(k, n)
         return n
 
+    def warn(self, msg: str) -> None:
+        w = self.data.setdefault("warnings", [])
+        if msg not in w:
+            w.append(msg)
+            self.save()
+
 
 # ---- 予定(どの子を、いつ動かすか) ---------------------------------------------------------------
-def every(now: datetime, start: tuple[int, int], end: tuple[int, int], minutes: tuple[int, ...] | None = None, step: int | None = None) -> str | None:
-    """今の時刻が窓の中で、刻みに当たっていれば、その刻みの鍵(同じ刻みで2回動かさないため)。"""
+def every(now: datetime, start: tuple[int, int], end: tuple[int, int], minutes: tuple[int, ...] | None = None,
+          step: int | None = None) -> str | None:
+    """今の時刻が窓の中なら、今の刻みの鍵(同じ刻みで 2 回動かさないため)。刻みの中なら遅れても 1 回だけ動く。"""
     if not (start <= hm(now) <= end):
         return None
     if minutes is not None:
@@ -121,8 +131,7 @@ def every(now: datetime, start: tuple[int, int], end: tuple[int, int], minutes: 
         if slot is None:
             return None
         return f"{now.hour:02d}:{slot:02d}"
-    m = (now.minute // step) * step
-    return f"{now.hour:02d}:{m:02d}"
+    return f"{now.hour:02d}:{(now.minute // step) * step:02d}"
 
 
 def due_jobs(now: datetime, st: DayState) -> list[tuple[str, list[str], str]]:
@@ -144,8 +153,8 @@ def due_jobs(now: datetime, st: DayState) -> list[tuple[str, list[str], str]]:
         add("jra_pre", ["scripts/jra_live.py", "pre", "--date", day], every(now, (9, 0), (17, 0), step=5))
     if st.get("nar_predict_ok"):
         add("nar_pre", ["scripts/nar_pre.py", "--date", day], every(now, (9, 30), (21, 50), step=10))
-    if not st.get("nar_predict_ok") and hm(now) >= (8, 30):
-        add("nar_predict", ["scripts/nar_predict.py", "run", "--date", day], "once" if hm(now) < (21, 0) else None)
+    if not st.get("nar_predict_ok") and (8, 30) <= hm(now) < (21, 0):
+        add("nar_predict", ["scripts/nar_predict.py", "run", "--date", day], "once")
     if jra and not st.get("jra_morning_ok") and (7, 30) <= hm(now) <= (16, 30) and odds_capture_morning_done(day, now, st):
         add("jra_morning", ["scripts/jra_live.py", "morning", "--date", day], "once")
     if jra is None and (6, 30) <= hm(now) <= (15, 0):
@@ -154,40 +163,40 @@ def due_jobs(now: datetime, st: DayState) -> list[tuple[str, list[str], str]]:
         add("nar_bias", ["scripts/nar_bias_live.py", "--date", day], every(now, (9, 45), (22, 0), minutes=(0, 15, 30, 45)))
     if jra:
         add("jra_bias", ["scripts/track_bias_fetch.py", "--date", day], every(now, (9, 52), (17, 30), minutes=(7, 22, 37, 52)))
-    if jra and hm(now) >= (17, 30) and not st.get("odds_capture_running") and not st.get("weekend_batch_done"):
-        add("weekend_batch", ["scripts/weekend_batch.py", day], "once" if hm(now) < (23, 0) else None)
+    if jra and (17, 30) <= hm(now) < (23, 0) and not st.get("weekend_batch_done"):
+        add("weekend_batch", ["scripts/weekend_batch.py", day], "once")  # T3 が動いていないことは tick で確かめる
     return jobs
 
 
-def odds_capture_morning_done(day: str, now: datetime, st: DayState, db: Path = ROOT / "keiba_odds.db") -> bool:
+def odds_capture_morning_done(day: str, now: datetime, st: DayState, db: Path | None = None) -> bool:
     """T3 の朝の予想が終わったか(14章 中M6): weekend_batch.lock が無く、keiba_odds.db に当日の朝の予想がある。
-    T3 を起動しない日・30 分を過ぎた場合は進む(ログとサイトに出す)。"""
-    if not st.get("odds_capture_started"):
-        return True
+    T3 をこの起動スクリプトが起動していない日・時刻が読めない・30 分を過ぎた場合は進む(ログとサイトに出す)。"""
+    started = st.get("odds_capture_started_at")
+    if not started:
+        return not BATCH_LOCK.exists()
     if BATCH_LOCK.exists():
         return False
     try:
-        c = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True, timeout=5)
-        n = c.execute("SELECT COUNT(*) FROM morning_predictions WHERE race_id LIKE ? AND substr(predicted_at,1,10)=?",
-                      (f"{day[:4]}%", day)).fetchone()[0]
+        c = sqlite3.connect(f"file:{(db or ODDS_DB).as_posix()}?mode=ro", uri=True, timeout=5)
+        n = c.execute("SELECT COUNT(*) FROM morning_predictions WHERE substr(predicted_at,1,10)=?", (day,)).fetchone()[0]
         c.close()
     except sqlite3.Error:
         n = 0
     if n:
         return True
-    started = st.get("odds_capture_started")
-    if started and now >= datetime.fromisoformat(started) + timedelta(minutes=30):
-        if not st.get("warned_morning_wait"):
-            st.set("warned_morning_wait", True)
-            st.data.setdefault("warnings", []).append(f"{now:%H:%M} T3 の朝の予想が30分で終わらないため、中央の朝の版を始めた")
-            st.save()
+    try:
+        t0 = datetime.fromisoformat(started)
+    except ValueError:
+        return True
+    if now >= t0 + timedelta(minutes=30):
+        st.warn(f"{now:%H:%M} T3 の朝の予想が30分で終わらないため、中央の朝の版を始めた")
         return True
     return False
 
 
 # ---- 子のプロセス ------------------------------------------------------------------------------
 class Proc:
-    """子のプロセス(テストで差し替える)。"""
+    """子のプロセス(テストで差し替える)。出力はファイルへ。"""
 
     def __init__(self, name: str, args: list[str], logfile: Path):
         logfile.parent.mkdir(parents=True, exist_ok=True)
@@ -196,8 +205,8 @@ class Proc:
         self.out.write(f"\n===== {datetime.now(JST).isoformat(timespec='seconds')} {' '.join(args)}\n")
         self.out.flush()
         env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
-        self.p = subprocess.Popen([PY, *args], cwd=ROOT, stdout=self.out, stderr=subprocess.STDOUT, env=env,
-                                  creationflags=CREATE_NO_WINDOW if os.name == "nt" else 0)
+        self.p = subprocess.Popen([PY, *args], cwd=ROOT, stdout=self.out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                  env=env, creationflags=CREATE_NO_WINDOW if os.name == "nt" else 0)
         self.pid = self.p.pid
 
     def poll(self) -> int | None:
@@ -247,7 +256,13 @@ def running(cmdlines: list[str] | None, script: str) -> bool | None:
     return any(script in c for c in cmdlines)
 
 
-def stale_locks(running_pids: set[int], now: float | None = None) -> list[str]:
+def port_in_use(port: int = PORT) -> bool:
+    with socket.socket() as s:
+        s.settimeout(1)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def stale_locks(seq_running: bool, now: float | None = None) -> list[str]:
     """子が終わっているのに残っている lock(14章 中M2)。自動では消さない。"""
     now = now or time.time()
     out = []
@@ -262,19 +277,52 @@ def stale_locks(running_pids: set[int], now: float | None = None) -> list[str]:
         if pid:
             if not pid_alive(pid):
                 out.append(f"{p.name}(PID {pid} は終わっている)")
-        elif not running_pids and now - p.stat().st_mtime > 30 * 60:
-            out.append(f"{p.name}(30 分以上残っている、作った処理が分からない)")
+        elif not seq_running and now - p.stat().st_mtime > 30 * 60:
+            out.append(f"{p.name}(30 分以上残っている。作った処理が動いていないか確かめる)")
     return out
+
+
+def training_info(d: Path | None = None) -> tuple[str | None, str | None]:
+    """調教の取得の状態(status.json の state)と、最後の起動の trial_start(fetch_log.jsonl の launcher_start)。"""
+    d = d or TRAINING_DIR
+    try:
+        state = json.loads((d / "status.json").read_text(encoding="utf-8")).get("state")
+    except (OSError, ValueError):
+        state = None
+    start = None
+    try:
+        for line in (d / "fetch_log.jsonl").read_text(encoding="utf-8").splitlines():
+            if '"launcher_start"' in line:
+                start = json.loads(line).get("trial_start") or start
+    except (OSError, ValueError):
+        pass
+    return state, start
+
+
+def nar_ok_rows(day: str, db: Path | None = None) -> int:
+    try:
+        c = sqlite3.connect(f"file:{(db or NAR_DB).as_posix()}?mode=ro", uri=True, timeout=10)
+        n = c.execute("SELECT COUNT(*) FROM nar_predictions WHERE race_date=? AND status IN ('ok','ok_stale')", (day,)).fetchone()[0]
+        c.close()
+        return n
+    except sqlite3.Error:
+        return 0
 
 
 # ---- 本体 ----------------------------------------------------------------------------------------
 class Launcher:
-    def __init__(self, clock=lambda: datetime.now(JST), spawn=Proc, cmdlines=python_cmdlines, build_site=True):
+    def __init__(self, clock=lambda: datetime.now(JST), spawn=Proc, cmdlines=python_cmdlines, build_site=True,
+                 port_check=port_in_use, mono=time.monotonic):
         self.clock = clock
         self.spawn = spawn
-        self.cmdlines = cmdlines
+        self._cmdlines = cmdlines
+        self._cmd_cache: tuple[float, list[str] | None] | None = None
+        self.mono = mono
+        self.port_check = port_check
         self.build_site_enabled = build_site
-        self.seq = None  # (name, key, proc, started_at)
+        self.seq = None  # (name, key, proc, started_at, DayState)
+        self.build = None  # build_site の子(打ち切らずに終わるのを待つ)
+        self.need_build = False
         self.server = None
         self.server_fails = 0
         self.server_next = 0.0
@@ -283,14 +331,29 @@ class Launcher:
         self.jobs_status: dict = {}
         self.warnings: list[str] = []
         self.st: DayState | None = None
-        self.need_build = False
+        self.next_lock_check: datetime | None = None
 
     # ログ・状態
     def say(self, msg: str) -> None:
-        now = self.clock()
-        DIR.mkdir(parents=True, exist_ok=True)
-        with (DIR / f"{now.date().isoformat()}.log").open("a", encoding="utf-8") as f:
-            f.write(f"{now.isoformat(timespec='seconds')} {msg}\n")
+        try:
+            now = self.clock()
+            DIR.mkdir(parents=True, exist_ok=True)
+            with (DIR / f"{now.date().isoformat()}.log").open("a", encoding="utf-8") as f:
+                f.write(f"{now.isoformat(timespec='seconds')} {msg}\n")
+        except OSError:
+            pass
+
+    def warn(self, msg: str) -> None:
+        if msg not in self.warnings:
+            self.warnings.append(msg)
+            self.say("警告: " + msg)
+            self.need_build = True
+
+    def cmdlines(self) -> list[str] | None:
+        t = self.mono()
+        if self._cmd_cache is None or t - self._cmd_cache[0] > CMDLINE_TTL:
+            self._cmd_cache = (t, self._cmdlines())
+        return self._cmd_cache[1]
 
     def write_status(self) -> None:
         budgets = []
@@ -301,62 +364,75 @@ class Launcher:
                 budgets.append(f"{label} {json.loads(p.read_text(encoding='utf-8')).get('pages', 0)} ページ")
             except (OSError, ValueError):
                 pass
-        try:
-            tr = json.loads(TRAINING_STATUS.read_text(encoding="utf-8")).get("status")
-        except (OSError, ValueError):
-            tr = None
+        state, _start = training_info()
         warns = list(self.warnings) + (self.st.get("warnings", []) if self.st else [])
         if BLOCKED.exists():
             warns.insert(0, "全体を止めている(logs/live_launcher.blocked): " + BLOCKED.read_text(encoding="utf-8")[:200])
         jobs = dict(self.jobs_status)
-        if tr:
-            jobs["調教の取得(status.json)"] = {"last_ok": None, "last_result": tr}
-        STATUS.write_text(json.dumps({"updated_at": self.clock().isoformat(timespec="seconds"), "jobs": jobs, "warnings": warns,
-                                      "budgets": "今日の取得: " + "、".join(budgets) if budgets else ""},
-                                     ensure_ascii=False, indent=1), encoding="utf-8")
+        if state:
+            jobs["調教の取得"] = {"last_ok": None, "last_result": f"status.json: {state}"}
+        try:
+            STATUS.write_text(json.dumps({"updated_at": self.clock().isoformat(timespec="seconds"), "jobs": jobs, "warnings": warns,
+                                          "budgets": ("今日の取得: " + "、".join(budgets)) if budgets else ""},
+                                         ensure_ascii=False, indent=1), encoding="utf-8")
+        except OSError:
+            pass
 
     def record(self, name: str, rc: int, act: str) -> None:
         now = self.clock().isoformat(timespec="seconds")
         s = self.jobs_status.setdefault(name, {"last_ok": None, "last_result": None})
         s["last_result"] = f"{now[11:16]} 終了コード {rc}({act})"
-        if act == OK:
+        if act in (OK, SKIP):
             s["last_ok"] = now[5:16].replace("T", " ")
 
     # 常駐の子
     def ensure_server(self) -> None:
         if self.server is not None and self.server.poll() is None:
             return
-        if time.monotonic() < self.server_next:
+        if self.mono() < self.server_next:
             return
         if self.server is not None:
             self.server_fails += 1
-            self.say(f"閲覧のサーバーが終わった(終了コード {self.server.poll()})。起動し直す")
-        self.server_next = time.monotonic() + min(300, 10 * (2 ** min(self.server_fails, 5)))
+            self.say(f"閲覧のサーバーが終わった(終了コード {self.server.poll()})")
+            self.server = None
+        self.server_next = self.mono() + min(300, 10 * (2 ** min(self.server_fails, 5)))
+        if self.port_check():
+            if not self.st or not self.st.get("warned_port"):
+                self.say(f"ポート {PORT} は既に使われている(前の起動のサーバーとみなし、起動しない)")
+                if self.st:
+                    self.st.set("warned_port", True)
+            return
+        day = self.clock().date().isoformat()
         self.server = self.spawn("server", ["-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", "viz/site"],
-                                 DIR / "server.log")
+                                 DIR / f"server_{day}.log")
 
     def ensure_training(self) -> None:
         st = self.st
         if self.training is not None and self.training.poll() is None:
             return
-        if st.get("training_started"):
-            return  # 1 日 1 回まで(14章 重大S4)
-        try:
-            info = json.loads(TRAINING_STATUS.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            info = {}
-        if info.get("status") == "stopped":
-            if not st.get("warned_training"):
-                st.set("warned_training", True)
-                self.warnings.append("調教の取得が stopped のため起動しない(phase50 の停止の規則。再開はユーザー)")
-                self.say("調教の取得は stopped。起動しない")
+        if st.get("training_checked"):
+            return  # 1 日 1 回だけ確かめる(14章 重大S4)
+        state, start = training_info()
+        if state == "stopped":
+            st.set("training_checked", True)
+            self.warn("調教の取得が stopped のため起動しない(phase50 の停止の規則。再開はユーザー)")
             return
-        if running(self.cmdlines(), "trial_launcher.py") is not False:
-            return  # 既に動いている(部分一致、14章 中M3)か、確かめられない
-        start = info.get("trial_start") or "2026-10-10"
-        st.set("training_started", self.clock().isoformat(timespec="seconds"))
+        r = running(self.cmdlines(), "trial_launcher.py")
+        if r is None:
+            return  # 確かめられない。次の回に
+        st.set("training_checked", True)
+        if r:
+            return  # 既に動いている(部分一致、14章 中M3)
+        if not start:
+            self.warn("調教の取得の trial_start がログに無いため起動しない")
+            return
         self.say(f"調教の取得を起動する(--start {start})")
         self.training = self.spawn("training", ["scripts/training/trial_launcher.py", "--start", start], DIR / "training.log")
+
+    def odds_running(self) -> bool | None:
+        if self.odds is not None and self.odds.poll() is None:
+            return True
+        return running(self.cmdlines(), "odds_capture.py")
 
     def ensure_odds_capture(self) -> None:
         st = self.st
@@ -367,37 +443,39 @@ class Launcher:
                 return
             self.say(f"T3(odds_capture)が終わった(終了コード {rc})")
             self.record("T3 odds_capture", rc, OK if rc == 0 else DAY_STOP)
+            if rc != 0:
+                st.warn(f"{now:%H:%M} T3(odds_capture)が終了コード {rc} で終わった(ログ logs/odds_capture.log を確かめる)")
             self.odds = None
-            st.set("odds_capture_running", False)
             return
-        if not st.get("jra_races") or st.get("odds_capture_started") or not ((7, 0) <= hm(now) <= (15, 0)):
+        if not st.get("jra_races") or st.get("odds_capture_checked") or not ((7, 0) <= hm(now) <= (15, 0)):
             return
         log = LOGS / "odds_capture.log"
         if log.exists() and f"開始 run {st.day}" in log.read_text(encoding="utf-8", errors="replace"):
-            st.set("odds_capture_started", "already")  # 自動では起動し直さない(14章 重大S3)
-            self.warnings.append(f"T3 は今日すでに起動されている。自動では起動し直さない(手で起動すると phase48 19.9 の扱い)")
+            st.set("odds_capture_checked", True)  # 自動では起動し直さない(14章 重大S3)
+            st.warn("T3 は今日すでに起動されている。自動では起動し直さない(手で起動すると phase48 19.9 の扱い)")
             return
         r = running(self.cmdlines(), "odds_capture.py")
         if r is None:
-            return  # 確かめられない。次の回に
-        if r:
-            st.set("odds_capture_started", "already")
             return
-        st.set("odds_capture_started", now.isoformat(timespec="seconds"))
-        st.set("odds_capture_running", True)
+        st.set("odds_capture_checked", True)
+        if r:
+            return
+        st.set("odds_capture_started_at", now.isoformat(timespec="seconds"))
         self.say("T3(odds_capture run)を起動する")
         self.odds = self.spawn("odds_capture", ["scripts/odds_capture.py", "run"], DIR / "odds_capture.log")
 
     # 順番に動かす子
     def finish_seq(self, rc: int) -> None:
-        name, key, proc, started = self.seq
+        name, key, proc, started, st = self.seq  # 開始した日の状態に書く(日付をまたいでも、15章)
         self.seq = None
-        st = self.st
         act = action(name, rc)
+        if name == "nar_predict" and act == OK and nar_ok_rows(st.day) == 0:
+            act = RETRY  # 予想の行が無い(例外で落ちた等)
         self.say(f"終了 {name}({key}): 終了コード {rc} → {act}")
         self.record(name, rc, act)
         if act in (OK, SKIP):
             st.set(f"done:{name}:{key}", True)
+            st.set(f"tries:{name}", 0)
             if name == "nar_predict" and act == OK:
                 st.set("nar_predict_ok", True)
             if name == "jra_morning" and act == OK:
@@ -405,55 +483,73 @@ class Launcher:
             if name == "weekend_batch":
                 st.set("weekend_batch_done", True)
             if name == "jra_races":
-                st.set("jra_races", self.read_races())
+                n = self.read_races(st.day)
+                if n or hm(self.clock()) >= (7, 0) or st.count("tries:jra_races_empty") >= 4:
+                    st.set("jra_races", n)
+                else:  # 一覧がまだ空(未掲載)。07:00 までは 30 分おきに取り直す(15章)
+                    st.set(f"done:{name}:{key}", False)
+                    st.set(f"retry_at:{name}", (self.clock() + timedelta(minutes=30)).isoformat())
         elif act == RETRY:
-            n = st.count(f"tries:{name}")
-            limits = {"nar_predict": 4, "weekend_batch": 6}
-            if n >= limits.get(name, 3) and key == "once":
-                self.stop_day(name, f"{n} 回失敗した")
-            elif n >= limits.get(name, 3):
-                st.set(f"done:{name}:{key}", True)  # この刻みは諦めて次の刻みへ
-                st.set(f"tries:{name}", 0)
+            if name == "jra_pre":
+                pass  # 5 分ごとの刻みが再試行になる(他のレースを止めない、15章)
             else:
-                wait = 20 if name == "nar_predict" and rc == 12 else 10
-                st.set(f"retry_at:{name}", (self.clock() + timedelta(minutes=wait)).isoformat())
+                n = st.count(f"tries:{name}")
+                limit = 4 if name == "nar_predict" else 3
+                if n >= limit and key == "once":
+                    self.stop_day(st, name, f"{n} 回失敗した")
+                elif n >= limit:
+                    st.set(f"done:{name}:{key}", True)  # この刻みは諦めて次の刻みへ
+                    st.set(f"tries:{name}", 0)
+                else:
+                    wait = 20 if name == "nar_predict" and rc == 12 else 10
+                    st.set(f"retry_at:{name}", (self.clock() + timedelta(minutes=wait)).isoformat())
         elif act == DAY_STOP:
-            self.stop_day(name, f"終了コード {rc}")
+            self.stop_day(st, name, f"終了コード {rc}")
+            if name in ("jra_pre", "jra_morning") and rc == 15:
+                self.stop_day(st, "jra_pre" if name == "jra_morning" else "jra_morning", "中央の予想が続けて失敗した")
             if name == "weekend_batch":
                 st.set("weekend_batch_done", True)
         elif act == ALL_STOP:
-            BLOCKED.write_text(f"{self.clock().isoformat()} {name} → {rc}\n", encoding="utf-8")
+            BLOCKED.write_text(f"{self.clock().isoformat()} {name} → 終了コード {rc}\n", encoding="utf-8")
             self.say(f"全体を止める({name} の終了コード {rc}。Bot 対策・取得の停止)")
-        if act != ALL_STOP and self.build_site_enabled and name not in ("jra_races",):
-            self.run_build_site()
+        if name != "jra_races":
+            self.need_build = True
 
-    def read_races(self) -> int:
-        """jra_live races の結果(logs/jra_live/races_<日>.json)。無ければ 0(開催なし)。"""
-        p = LOGS / "jra_live" / f"races_{self.st.day}.json"
+    def read_races(self, day: str) -> int:
+        """jra_live races の結果(logs/jra_live/races_<日>.json)。無ければ 0。"""
+        p = LOGS / "jra_live" / f"races_{day}.json"
         try:
             return len(json.loads(p.read_text(encoding="utf-8")))
         except (OSError, ValueError):
             return 0
 
-    def stop_day(self, name: str, why: str) -> None:
-        stopped = self.st.get("day_stopped", [])
+    def stop_day(self, st: DayState, name: str, why: str) -> None:
+        stopped = st.get("day_stopped", [])
         if name not in stopped:
-            self.st.set("day_stopped", stopped + [name])
-        msg = f"{self.clock():%H:%M} {name} をその日は止めた({why})"
-        self.st.data.setdefault("warnings", []).append(msg)
-        self.st.save()
-        self.say(msg)
+            st.set("day_stopped", stopped + [name])
+        st.warn(f"{self.clock():%H:%M} {name} をその日は止めた({why})")
+        self.say(f"{name} をその日は止めた({why})")
 
-    def run_build_site(self) -> None:
-        if BATCH_LOCK.exists():
-            self.need_build = True  # 一括処理の間は作り直さない(既存の決まり)。lock が無くなってから
+    def maybe_build(self) -> None:
+        """サイトを作り直す。一括処理の lock の間はしない(既存の決まり)。前の作り直しが終わるまで次を始めない。"""
+        if self.build is not None:
+            rc = self.build.poll()
+            if rc is None:
+                return
+            self.record("サイトの作り直し", rc, OK if rc == 0 else RETRY)
+            self.build = None
+        if not (self.need_build and self.build_site_enabled) or BATCH_LOCK.exists():
             return
         self.need_build = False
         self.write_status()
-        p = self.spawn("build_site", ["scripts/build_site.py"], DIR / "build_site.log")
-        t0 = time.monotonic()
-        while p.poll() is None and time.monotonic() - t0 < 300:
-            time.sleep(0.5)
+        self.build = self.spawn("build_site", ["scripts/build_site.py"], DIR / "build_site.log")
+
+    def check_locks(self, now: datetime) -> None:
+        if self.next_lock_check and now < self.next_lock_check:
+            return
+        self.next_lock_check = now + LOCK_CHECK_EVERY
+        for w in stale_locks(self.seq is not None):
+            self.warn(f"残っている lock: {w}(自動では消さない。確かめてから消す)")
 
     def tick(self) -> None:
         now = self.clock()
@@ -461,41 +557,42 @@ class Launcher:
         if self.st is None or self.st.day != day:
             self.st = DayState.load(day)
             self.warnings = []
+            self.next_lock_check = None
             self.say(f"日付 {day} の予定を作る")
         self.ensure_server()
+        self.check_locks(now)
         if BLOCKED.exists():
+            if not self.st.get("blocked_built"):
+                self.st.set("blocked_built", True)
+                self.need_build = True  # 止めたことをサイトに出す(1 回)
+            self.maybe_build()
             self.write_status()
             return
         self.ensure_odds_capture()
         self.ensure_training()
         if self.seq is not None:
-            name, key, proc, started = self.seq
+            name, key, proc, started, _st = self.seq
             rc = proc.poll()
             if rc is None:
-                if now - started > LONG_RUN and not self.st.get(f"warned_long:{name}:{key}"):
-                    self.st.set(f"warned_long:{name}:{key}", True)
-                    self.say(f"{name} が 10 分を超えて動いている(kill しない。他の回は待つ)")
+                if now - started > LONG_RUN:
+                    self.warn(f"{name} が 10 分を超えて動いている({started:%H:%M} 開始。kill しない。他の処理は待つ)")
+                self.maybe_build()
                 return
             self.finish_seq(rc)
-            running = {x.pid for x in (self.odds, self.training) if x is not None and x.poll() is None}
-            for w in stale_locks(running):
-                if w not in self.warnings:
-                    self.warnings.append(f"残っている lock: {w}(自動では消さない。確かめてから消す)")
-                    self.say(f"残っている lock: {w}")
             self.write_status()
+            self.maybe_build()
             return
-        if self.need_build and self.build_site_enabled:
-            self.run_build_site()
+        self.maybe_build()
         jobs = due_jobs(now, self.st)
         if not jobs:
             return
         name, args, key = jobs[0]
         if name in ("jra_bias", "weekend_batch") and BATCH_LOCK.exists():
             return  # 一括処理か別の取り込みが実行中
-        if name == "weekend_batch" and running(self.cmdlines(), "odds_capture.py") is not False:
+        if name == "weekend_batch" and self.odds_running() is not False:
             return  # T3 がまだ動いている(か確かめられない)。終わってから(14章 中M5)
         self.say(f"開始 {name}({key}): {' '.join(args)}")
-        self.seq = (name, key, self.spawn(name, args, DIR / f"{name}.log"), now)
+        self.seq = (name, key, self.spawn(name, args, DIR / f"{name}.log"), now, self.st)
 
     def loop(self) -> None:
         self.say(f"開始(pid {os.getpid()})")
@@ -503,26 +600,30 @@ class Launcher:
             try:
                 self.tick()
             except Exception as exc:  # noqa: BLE001 - 1 回の失敗で常駐を終えない
-                self.say(f"例外: {type(exc).__name__}: {exc}")
+                try:
+                    self.say(f"例外: {type(exc).__name__}: {exc}")
+                except Exception:  # noqa: BLE001
+                    pass
             time.sleep(TICK)
         self.say("停止のファイルがあるので終わる(子は kill しない)")
 
 
-def single_instance():
-    """開いたファイルをロックする(プロセスが終われば自動で解ける、14章 中M5)。取れなければ None。"""
+def single_instance(lock: Path | None = None, pidfile: Path | None = None):
+    """lock のファイルの先頭の 1 バイトをロックする(プロセスが終われば自動で解ける、14章 中M5)。取れなければ None。
+    ロックしたファイルには書かない(位置がずれないように)。PID は別のファイルに書く。"""
     import msvcrt
 
-    LOGS.mkdir(exist_ok=True)
-    f = LOCK.open("a+")
+    lock = lock or LOCK
+    pidfile = pidfile or PIDFILE
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    f = lock.open("a+b")
+    f.seek(0)
     try:
         msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
     except OSError:
         f.close()
         return None
-    f.seek(0)
-    f.truncate()
-    f.write(f"{os.getpid()} {datetime.now(JST).isoformat(timespec='seconds')}\n")
-    f.flush()
+    pidfile.write_text(f"{os.getpid()} {datetime.now(JST).isoformat(timespec='seconds')}\n", encoding="utf-8")
     return f
 
 

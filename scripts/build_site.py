@@ -736,11 +736,13 @@ def results_page(conn, fresh) -> str:
                 verdicts = "、".join(f"{e(v)} {x['races']}R(本命の複勝 {pct(x['honmei_place_hits'] / x['races'] if x['races'] else None)}・"
                                      f"買い目A {pct(x['plan_hits'] / x['races'] if x['races'] else None)})" for v, x in r["by_verdict"].items())
         ag = honmei_agreement(conn, kind, CONFIRM_FROM)
+        ag_auto = honmei_agreement(conn, kind, CONFIRM_FROM, source="auto")
         blocks.append(f"<h2>{label}</h2><div class='card scroll'><table><tr><th></th><th>レース</th><th>本命の複勝率</th><th>1番人気の複勝率</th>"
                       "<th>差</th><th>95%区間</th><th>95%区間(開催日ブロック)</th><th>買い目Aの的中率</th><th>結果待ち</th><th>本命取消で除外</th></tr>"
                       f"{''.join(trs)}</table>"
                       f"<p class='note'>判定ごとの内訳(一括): {verdicts or '—'}</p>"
-                      f"<p class='note'>発走前と一括の両方があるレース: {ag['races_with_both']}R、本命が一致 {pct(ag['share'])}</p></div>")
+                      f"<p class='note'>発走前と一括の両方があるレース: {ag['races_with_both']}R、本命が一致 {pct(ag['share'])}</p>"
+                      f"<p class='note'>自動の発走前と一括の両方があるレース(参考): {ag_auto['races_with_both']}R、本命が一致 {pct(ag_auto['share'])}</p></div>")
     return page("成績", "".join(blocks), fresh)
 
 

@@ -85,12 +85,42 @@ def write_journal(day: str, rec: dict, log_dir: Path = LOG_DIR) -> None:
 
 
 def post_times(day: str, log_dir: Path = LOG_DIR) -> dict[str, str]:
-    """記録の中の発走時刻(最後のもの)。"""
+    """発走時刻: 出馬表だけ取った記録(posts_<日>.json)→ 予想の記録(最後のもの)の順に上書き。"""
     out = {}
+    p = log_dir / f"posts_{day}.json"
+    if p.exists():
+        out.update(json.loads(p.read_text(encoding="utf-8")))
     for r in journal(day, log_dir):
         if r.get("post_time"):
             out[r["race_id"]] = r["post_time"]
     return out
+
+
+def fill_post_times(rids: list[str], day: str, fetcher, budget: "Budget", log_dir: Path = LOG_DIR) -> dict[str, str]:
+    """発走時刻が分からないレースだけ、出馬表を 1 ページ取って発走時刻を読む(予想はしない、15章)。"""
+    from keiba_ai import cli
+
+    posts = post_times(day, log_dir)
+    p = log_dir / f"posts_{day}.json"
+    saved = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    for rid in rids:
+        if rid in posts:
+            continue
+        budget.take()
+        pt = post_time_from_html(fetcher.get(cli.NETKEIBA_SHUTUBA_URL.format(race_id=rid)).text, day)
+        saved[rid] = posts[rid] = pt or ""  # 読めなければ空(同じ日に取り直さない)
+        p.write_text(json.dumps(saved), encoding="utf-8")
+    return posts
+
+
+def fail_streak(day: str, log_dir: Path = LOG_DIR) -> int:
+    """その日の記録の末尾から続く failed の数(プロセスをまたいで数える、15章)。"""
+    n = 0
+    for r in reversed(journal(day, log_dir)):
+        if r.get("result") != "failed":
+            break
+        n += 1
+    return n
 
 
 def done(day: str, version: str, log_dir: Path = LOG_DIR) -> set[str]:
@@ -251,14 +281,24 @@ def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, 
         if not rids:
             return EXIT_OK, {**summary, "note": "開催なし"}
         version = "morning" if command == "morning" else "pre30"
+        if fail_streak(day) >= MAX_FAILS:
+            return EXIT_FAILS, {**summary, "error": f"{MAX_FAILS} 回続けて失敗している(その日の中央の予想を止める)"}
         already = done(day, version)
-        posts = post_times(day)
+        try:
+            # 発走時刻の分からないレースは出馬表 1 ページで調べる(朝の版が無いレースも 30 分前の版を作る。
+            # 遅く始めた朝の版では、発走済みのレースを取得の前に除く、15章)
+            late_morning = command == "morning" and now_fn().hour * 60 + now_fn().minute >= 9 * 60 + 30
+            posts = fill_post_times(rids, day, fetcher, budget) if (command == "pre" or late_morning) else post_times(day)
+        except BotBlockedError as exc:
+            return EXIT_BLOCKED, {**summary, "error": f"Bot 対策・403: {exc}"}
+        except BudgetExceeded as exc:
+            return EXIT_BUDGET, {**summary, "error": str(exc)}
         if command == "morning":
             targets = [r for r in rids if r not in already
                        and not (posts.get(r) and now_fn() > datetime.fromisoformat(posts[r]) - NO_RECORD_BEFORE)]
         else:
             targets = due_for_pre(rids, posts, already, now_fn())
-        fails = 0
+        fails = fail_streak(day)
         for rid in targets:
             try:
                 rec = predict_and_record(rid, day, version, conn, cache, fetcher, rl, budget, now_fn, replay=(command == "morning"))

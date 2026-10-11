@@ -8,6 +8,7 @@ track_bias_live.py は凍結(model_freeze display、H006 の判定が import)の
 
 使い方: python scripts/track_bias_fetch.py --date YYYY-MM-DD [--no-fetch]
 終了コード: 0 成功 / 1 その他の例外 / 2 Bot 対策・403 / 13 lock(weekend_batch.lock)が取れない / 14 1日の上限
+          / 16 前の開催日の結果が DB にそろっていない(その日の偏りは止める)
 """
 from __future__ import annotations
 
@@ -29,7 +30,8 @@ import track_bias_live as tbl  # noqa: E402
 
 JST = tbl.JST
 PARTIAL_AFTER = timedelta(minutes=60)
-EXIT_OK, EXIT_ERROR, EXIT_BLOCKED, EXIT_LOCK, EXIT_BUDGET = 0, 1, 2, 13, 14
+EXIT_OK, EXIT_ERROR, EXIT_BLOCKED, EXIT_LOCK, EXIT_BUDGET, EXIT_PREV_MISSING = 0, 1, 2, 13, 14, 16
+JRA_LIVE_DIR = ROOT / "logs" / "jra_live"
 _HEADS = re.compile(r"(\d+)頭")
 
 
@@ -149,12 +151,33 @@ def fetch_day(conn, iso: str, memo: dict, budget: Budget, now: datetime, fetcher
     return log_out
 
 
+def prev_day_missing(iso: str, conn, jra_dir: Path = JRA_LIVE_DIR) -> str | None:
+    """前の中央の開催日(jra_live の開催一覧の記録)の結果が DB にそろっているか(5章)。足りなければ理由。
+    普段の差(baseline_<日>.json)は、その日の最初の計算のときに前日までの DB で固定されるため。"""
+    prev = sorted(p.stem[len("races_"):] for p in jra_dir.glob("races_*.json") if p.stem[len("races_"):] < iso)
+    if not prev:
+        return None
+    day = prev[-1]
+    want = len(json.loads((jra_dir / f"races_{day}.json").read_text(encoding="utf-8")))
+    have = conn.execute("SELECT COUNT(DISTINCT r.race_id) FROM races r JOIN entries e ON e.race_id=r.race_id "
+                        "WHERE r.date=? AND e.finish_position IS NOT NULL", (day,)).fetchone()[0]
+    return None if have >= want else f"前の開催日 {day} の結果が {have}/{want} レースしか DB に無い(夜の一括処理を確かめる)"
+
+
 def run(iso: str, fetch: bool, now: datetime | None = None, fetcher=None) -> tuple[int, dict]:
     from keiba_ai.fetcher import BotBlockedError
 
     now = now or datetime.now(JST)
     cfg = json.loads(tbl.CONFIG.read_text(encoding="utf-8"))
     tbl.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    if not (tbl.CACHE_DIR / f"baseline_{iso}.json").exists():
+        c = sqlite3.connect(f"file:{(ROOT / 'keiba.db').as_posix()}?mode=ro", uri=True, timeout=30)
+        try:
+            why = prev_day_missing(iso, c)
+        finally:
+            c.close()
+        if why:
+            return EXIT_PREV_MISSING, {"date": iso, "error": why}
     memo_path = tbl.CACHE_DIR / f"memo_{iso}.json"
     memo = json.loads(memo_path.read_text(encoding="utf-8")) if memo_path.exists() else {}
     out: dict = {"date": iso}

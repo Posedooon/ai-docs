@@ -108,6 +108,10 @@ def run(day: str, db_path: Path = npd.NAR_DB, runner_factory=npd.LiveRunner, clo
             return npd.EXIT_DATE, {**summary, "error": why}
         rows = morning_rows(conn, day)
         checked = {r["race_id"] for r in journal(day, log_dir) if r.get("result") != "failed"}
+        for rid, r in rows.items():  # 他の処理の間に窓を過ぎたレースは「確認できない」として残す(14章 中M4)
+            if rid not in checked and r["post_time"] and now > datetime.fromisoformat(r["post_time"]) - WINDOW[0]:
+                write_journal(day, {"race_id": rid, "result": "skipped", "why": "30分前の窓を過ぎた(他の処理の間など)"}, log_dir)
+                checked.add(rid)
         targets = due(rows, checked, now)
         summary["targets"] = len(targets)
         if not targets:

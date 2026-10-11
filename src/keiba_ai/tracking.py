@@ -225,9 +225,9 @@ def evaluate_predictions(conn: sqlite3.Connection, model_kind: str, since: str |
     }
 
 
-def honmei_agreement(conn: sqlite3.Connection, model_kind: str, since: str | None = None) -> dict:
-    """発走前と一括の両方があるレースで、本命が一致した割合(一括の予想の公平さの確認材料)。"""
-    pre = {r["race_id"]: _honmei(json.loads(r["probs_json"])) for r in select_predictions(conn, model_kind, since, "pre_race")
+def honmei_agreement(conn: sqlite3.Connection, model_kind: str, since: str | None = None, source: str = "pre_race") -> dict:
+    """発走前(既定は pre_race、auto も可)と一括の両方があるレースで、本命が一致した割合(一括の予想の公平さの確認材料)。"""
+    pre = {r["race_id"]: _honmei(json.loads(r["probs_json"])) for r in select_predictions(conn, model_kind, since, source)
            if json.loads(r["probs_json"])}
     bat = {r["race_id"]: _honmei(json.loads(r["probs_json"])) for r in select_predictions(conn, model_kind, since, "batch")
            if json.loads(r["probs_json"])}
