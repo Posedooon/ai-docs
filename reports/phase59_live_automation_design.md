@@ -1,7 +1,8 @@
-# phase59 設計案 v2: 予想サイトの常時の自動作成・自動更新と、スマートフォンからの閲覧
+﻿# phase59 設計案 v3: 予想サイトの常時の自動作成・自動更新と、スマートフォンからの閲覧
 
 - 作成: 2026-10-11(Opus)。v1 を reviewer がレビューし(重大5・中9・軽微9)、指摘を 12章で v2 に反映した。
-- 状態: **ユーザーの回答待ち(10章)**。コード・DB・OS の設定は変更していない。
+- v3(同日): ユーザーの回答(10章)を 13章に記録し、追加の設計(地方の 30 分前の版、T3・調教の取得の取り込み、切り替え)を 13章に書いた。
+- 状態: **13章を reviewer がレビュー → 実装**。この時点でコード・DB・OS の設定は変更していない。
 - ユーザーの依頼(2026-10-11):
   - 地方は毎日、中央は開催日(基本は土日)に、予想のページを自動で作成・更新し、常に最新の情報を取れる状態にする。
   - ログオン時に自動で起動する。自分の PC でホスティングし、スマートフォンからいつでも見られるようにする。
@@ -225,3 +226,100 @@
 | 軽微7 馬体重の記述 | 4章 |
 | 軽微8 tracking.py の docstring | 実装のときに直す |
 | 軽微9 上限の一覧 | index に出す(7章)。実装の前に、ホスト別の表を作る |
+
+## 13. ユーザーの回答(2026-10-11)と追加の設計(v3)
+
+### 13.1 回答
+
+| 問い | 回答 | 設計への反映 |
+|---|---|---|
+| Q1 閲覧 | Tailscale でよい | 8章のとおり。導入・ログイン・`tailscale serve` はユーザーが行う |
+| Q2 起動 | タスクスケジューラーへの登録でよい | 登録のコマンドを示し、ユーザーが実行する(13.6) |
+| Q3 T3 | 続ける | odds_capture を常駐の子にする(13.3) |
+| Q4 地方の 30 分前 | 必要 | 13.2 |
+| Q5 印 auto | よい | 4・7章のとおり |
+| Q6 地方の前向き | 参考表示でよい | 6章の ledger への記入を、切り替えの日に行う |
+| Q7 調教の取得 | 含める | 13.4 |
+
+### 13.2 地方の 30 分前の版(新しく作る `scripts/nar_pre.py`)
+
+- `nar_predict.py` は変えない。このファイルは予想の行の code_sha256(`CODE_FILES`)に入っているため。`nar_pre.py` は nar_predict の関数(model_info・code_sha・git_state・predict_one・save_row・LiveRunner)を import して使う。
+- `nar_pre.py --race R --date D` の動き:
+  1. 発走時刻を確かめる。発走の 5 分前を過ぎていれば何もしない。発走時刻は、その日の最新の行の post_time から取る。
+  2. 出馬表を 1 ページ取る(キャッシュなし、3 秒間隔)。nar_shutuba に保存する。
+  3. 履歴を `nm.build_history(day, extra, ...)` で作る。その日の朝と同じ関数を使い、`history_through` は朝と同じ前日までになる(当日の結果は入らない。履歴の終わりは `history_end` が決める)。
+  4. `predict_one` で行を作り、`save_row` で保存する。features が朝と同じなら duplicate になり、行は増えない。取消・騎手の変更で入力が変わったときだけ新しい行が増える。
+- 表示: `latest_rows` は「発走前の ok の最新」を選ぶので、変更は要らない。地方のレースのページには、予想の時刻(predicted_at)が既に出ている。
+- 地方のモデルはオッズを使わない(nar_predict の docstring)。30 分前の版で変わるのは、取消・騎手の変更・馬場の表記だけ。ページには「朝の版と同じ入力(変化なし)」か「HH:MM に取消などで更新」を出す(site_nar の変更)。
+- 取得の量: 1 レースにつき出馬表 1 ページ。地方は 1 日 40〜60 レースなので、40〜60 ページになる。
+- 所要時間: `build_history` は朝の実行で数十秒かかる。そのため、1 レースごとに作り直さない。起動スクリプトの中で、同じ日の 30 分前の回をまとめて 1 回の子にする。具体的には、`nar_pre.py --date D --window 40` で、今から 40 分以内に発走する未処理のレースをまとめて処理する。実装の前に時間を測る。
+- 終了コード: 0 = 成功、1 = 一部のレースの失敗、13 = lock(nar_predict と同じ lock を使う)、20+n = 取得の停止。
+
+### 13.3 T3(odds_capture)を常駐の子にする
+
+- 中央の開催日の 07:00 に、`odds_capture.py run` を常駐の子として起動する。今の t3_launcher と同じ時刻で、子は 1 日中動く。
+- odds_capture の朝の予想は、weekend_batch.lock を取って netkeiba を読む(morning.py 65〜75 行)。
+- 中央の朝の版(`jra_live morning`)は 07:30 に始める。odds_capture の朝の予想が終わったこと(odds_capture.log の当日の「朝の予想:」の行)を確かめてから始める。終わっていなければ 5 分ごとに確かめ、最大 30 分待つ。
+- 夜の weekend_batch は、今の t3_launcher と同じく 17:30 以降に、順番に動かす子として 1 回だけ実行する。翌朝の odds_capture の完全性の判定に要るため。
+- odds_capture の終了コード 1・2 は、その日だけ止める扱いにする。理由はログに残し、ユーザーに知らせる(odds_capture の既存の決まり。停止のファイルや resume-after-failure はユーザーの操作のまま)。
+- JRA 公式へのアクセスは odds_capture だけが行う。上限については、memory の決定(state.BUDGET=None、Bot 対策で停止)をそのまま続ける。
+
+### 13.4 調教の取得(trial_launcher)を含める
+
+- 今動いている `scripts/training/trial_launcher.py --start 2026-10-10` を、起動スクリプトの常駐の子として起動する(ログオンの後)。
+- trial_launcher には単一起動の仕組みがない。そのため、起動の前に、同じコマンドラインの python のプロセスがないかを確かめる(CIM の Win32_Process の CommandLine で読むだけ)。あれば起動しない。
+- 状態は今までどおり `data/raw/jravan/daily/status.json` で見る。サイトの index にも、その status を出す。
+
+### 13.5 切り替えの手順
+
+1. 10/12 の試行の終了を待つ。nar_live_launcher は 22:00 に、t3_launcher は weekend_batch の後に終わる。
+2. 2 つのプロセスが終わったことを確かめる。trial_launcher は止めない(live_launcher が「既に動いている」と見て起動しない)。
+3. `live_launcher.py` を手で起動する(切り離したプロセス)。10/13(火)は地方だけの日なので、地方の流れから確かめる。
+4. 中央の流れは、次の開催日(10/17・18 の予定。開催一覧で確かめる)に確かめる。
+5. ledger の 5 節に、6章の 1 行を記入する。
+6. 1 日見てから、タスクスケジューラーへの登録をユーザーに依頼する(13.6)。
+
+### 13.6 タスクスケジューラーへの登録(ユーザーが実行するコマンドの案)
+
+- 対象はユーザーのアカウントで、ログオン時に起動する。
+- 設定: 実行時間の上限なし、AC 電源の条件なし、既に動いていれば新しく起動しない。
+- 実行するもの: `.venv\Scripts\pythonw.exe scripts\live_launcher.py`。作業フォルダはプロジェクトの根。
+- コマンドは実装の後に、実際のパスで示す。
+
+### 13.7 この phase で作るもの(実装の単位)
+
+1. `scripts/track_bias_fetch.py`(5章)とテスト
+2. `scripts/jra_live.py`(4章)とテスト
+3. `scripts/nar_pre.py`(13.2)とテスト
+4. `build_site.py`(7章: 置き換え式、auto の表示、index の状態)と `site_nar.py`(13.2 の表示)
+5. `scripts/live_launcher.py`(3・9・13.3・13.4章)と、時計を差し替えたテスト
+6. `tracking.select_predictions` に source="auto" を足す(tracking.py は凍結・predict_modules の外であることを確かめてから行う)
+
+## 14. 13章のレビューの指摘と対応(v3 → v3.1)
+
+測定(2026-10-11、読み取りだけ):
+- 地方の `build_history`: 17.6 秒(467 頭、履歴 41,121 レース)。
+- 中央の結果ページ 2000 件(page_cache)では、5章の確定の条件 ①行数 ≥「N頭」②着順のある行に単勝オッズ・人気 ③単勝・複勝の払戻、のどれも全件で真だった。この中には、取消・中止の行のある 209 件、同着の 38 件、7 頭以下の 55 件を含む。
+
+| 指摘 | 対応 |
+|---|---|
+| 重大S1 nar_pre が朝の判定を引き継がない。履歴は backfill で変わる | 対象は、朝の行が ok か ok_stale のレースだけにする。stale は朝の行から引き継ぐ。check_date を呼ぶ。今回の hinfo の history_through・history_races が朝の行と違えば保存せず、「確認できない(履歴が朝と違う)」とログと記録に残す |
+| 重大S2 確かめた記録がなく、未処理を判定できない | `logs/nar_pre/YYYY-MM-DD.jsonl` に記録する(race_id・確かめた時刻・結果 inserted / duplicate / failed / skipped と理由・shutuba_sha)。nar_pre が作った行の notes_json には `{"source":"nar_pre"}` を入れる。site_nar と処理済みの判定は jsonl を読む |
+| 重大S3 odds_capture を起動し直す決まりがない | 自動で起動するのは、その開催日の 07:00〜15:00 の間に 1 回だけとする。当日の「開始 run D」がログにある日は、自動で起動し直さない(blocked の印を置き、サイトに出す)。手で起動し直したときは、phase48 19.9 の扱いになる |
+| 重大S4 trial_launcher を起動し直すと停止の規則が消える | 起動の前に status.json を読み、stopped なら起動しない(サイトに出す)。子としての起動は 1 日 1 回まで |
+| 中M1 「OS のタスクスケジューラーを使わない」(phase48 19.6・phase50 4.4)との関係 | 2026-10-11 のユーザーの回答 Q2・Q7 でこの決まりを変えたことを記録する(この章)。T3 の評価日は 10/10〜12 に固定し、10/13 以降は運用の記録として別に扱う。このことを phase48 と oos_ledger に 1 行書く |
+| 中M2 親が死んだときの子と、残る lock | 起動のときに、odds_capture.lock・nar_predict.lock・nar_bias_live.lock・weekend_batch.lock・backfill_nar.pause を読みだけで確かめる。記録された PID が生きていなければ blocked にし、ユーザーに知らせる(自動では消さない)。子は CREATE_NO_WINDOW で起動し、出力はファイルに向ける。親が終わっても子は残る(Windows)ので、起動のときに子の種類ごとに、生きているプロセスの有無を確かめる |
+| 中M3 二重起動の確かめ方が壊れやすい | CommandLine に `trial_launcher.py` を含む python のプロセスがあれば起動しない(部分一致)。--start は status.json の trial_start から取る |
+| 中M4 nar_pre が優先の順にない。weekend_batch と重なる | 優先の順: 中央の 30 分前 → 地方の 30 分前 → 地方の朝 → 中央の朝 → 地方の偏り → 中央の偏り → 夜の処理。weekend_batch(と backfill_nar.pause)の間に飛んだ地方の 30 分前の回は、jsonl に skipped(理由)として残し、ページに「30 分前の版は確認できない」と出す |
+| 中M5 weekend_batch の条件が食い違う | 条件は「odds_capture の子が終わっている、かつ 17:30 以降」。lock(rc=1)のときだけ 10 分おきに 6 回まで再試行する。t3_launcher と同じにする |
+| 中M6 朝の予想の終わりをログの文字列で確かめるのは弱い | weekend_batch.lock がないこと、かつ keiba_odds.db(mode=ro)に当日の朝の予想の行があることで判定する。30 分で打ち切って進んだときは、ログとサイトに出す |
+| 中M7 プロセスをまたぐ netkeiba の間隔・nar_pre の上限 | nar_pre に 1 日の上限のファイル(80 ページ)を付ける。odds_capture の常駐の子と順番に動かす子は、netkeiba で同時に動き得る(odds_capture の netkeiba は朝の予想の間だけで、その間は jra_live の朝を待たせる)。このことを前提として書く |
+| 中M8 将来の前向きの評価で使う行 | ledger の記入案に「将来の事前登録で、朝の行と発走前の最新の行のどちらを使うかを決める」を足す |
+| 軽微L1 10/13 は火曜日 | 13.5 を「10/13(火)」に直す |
+| 軽微L2 30 分前の版の失敗 | site_nar に「30 分前の版の作成に失敗(朝の版を表示)」を出す |
+| 軽微L3 発走時刻 | 取り直した出馬表の post_time でも確かめる。朝の行に post_time がなければ対象にしない |
+| 軽微L4 窓 | nar_pre は 10 分ごとに起動し、発走の 35〜15 分前のレースを対象にする |
+| 軽微L5 pythonw の子 | 中M2 の対応に含めた |
+| 軽微L6 select_predictions の既定 | 既定の動きが変わらないことをテストで固定する |
+| 13.5 の抜け | 起動の前の lock の確かめ、10/17 の 07:00 より前に全部をコミットすること、odds_capture が 07:10 までに始まらなければ手で起動するという戻し方、memory・phase48 の記録の更新を足す |
+| 13.7 の抜け | 決定性のテスト(nar_pre を 2 回実行すると全部 duplicate)、live_launcher のテスト(起動し直しの拒否・stopped・残った lock)、ledger・phase48 への記録、.gitignore、tracking の docstring、運用の手順書(`OPERATIONS_LIVE.md`)を足す |
