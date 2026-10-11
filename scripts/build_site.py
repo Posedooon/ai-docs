@@ -16,6 +16,7 @@ import re
 import shutil
 import sqlite3
 import sys
+import time
 import unicodedata
 from datetime import date as _date
 from datetime import datetime, timedelta, timezone
@@ -206,7 +207,7 @@ def danger_horses(row, idx: X1Index | None) -> tuple[dict, str | None]:
     surf, cond_ok = row["surface"], row["eligible"]
     if surf not in ("芝", "ダート") or not cond_ok or len(probs) < 5:
         return {}, None
-    if src == "pre":
+    if src in ("pre", "auto"):  # 自動の発走前の予想も、その時点のオッズで判定する(確定オッズを使わない)
         odds = json.loads(p["odds_json"]) if p["odds_json"] else {}
         source = "pre"
     else:
@@ -297,6 +298,8 @@ def src_mark(item) -> str:
     p, src = item
     if src == "batch":
         return "<span class='tag skip' title='結果の取り込み後に作った予想(レース前には見られなかった)'>一括</span>"
+    if src == "auto":
+        return "<span class='tag' title='自動で作った発走前の予想(朝の版・30分前の版。成績の判定には使わない)'>自動</span>"
     return "<span class='tag' title='発走前に作った予想'>発走前</span>"
 
 
@@ -308,6 +311,8 @@ def src_note(item) -> str:
         return "一括(レース後に作成)"
     t = p["predicted_at"] or ""
     label = f"{t[5:7]}/{t[8:10]} {t[11:16]}" if len(t) >= 16 else "時点不明"
+    if src == "auto":
+        return f"自動の発走前の予想 {label} 時点(発走の5分前より前に作成。最終確定版ではない)"
     return f"発走前 {label}" + ("(同じ日に作成のため発走前か確認できない)" if p["pre_race_flag"] == "same_day" else "")
 
 
@@ -394,17 +399,30 @@ def hit_tag(b: dict) -> str:
 # --- ページ -------------------------------------------------------------------------------------
 
 
-def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None) -> dict:
+OUT_NAMES = ("site", "site_new")
+
+
+def pick_shown(pre, auto, bat):
+    """表示する予想(phase59 7章): 発走前のもの(手 pre・自動 auto、確定オッズを除く)のうち predicted_at が最新、なければ一括。"""
+    cands = [(p["predicted_at"], src, p) for p, src in ((pre, "pre"), (auto, "auto")) if p is not None]
+    if cands:
+        _t, src, p = max(cands, key=lambda x: x[0])
+        return p, src
+    return bat, "batch"
+
+
+def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, status_html: str = "") -> dict:
     conn = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
     shown, batch = {}, {}
     for kind, _ in KINDS:
         pre = {r["race_id"]: r for r in select_predictions(conn, kind, None, "pre_race")}
+        auto = {r["race_id"]: r for r in select_predictions(conn, kind, None, "auto")}
         bat = {r["race_id"]: r for r in select_predictions(conn, kind, None, "batch")}
         batch[kind] = bat
-        shown[kind] = {rid: (pre.get(rid) or bat[rid], "pre" if rid in pre else "batch") for rid in set(pre) | set(bat)}
+        shown[kind] = {rid: pick_shown(pre.get(rid), auto.get(rid), bat.get(rid)) for rid in set(pre) | set(auto) | set(bat)}
     rids = sorted(set(shown["a1:general"]) | set(shown["v2"]), key=lambda r: (r[:4], r[6:10], r[4:6], r[10:]))
     if out.exists():
-        if out.resolve().name != "site":  # 消すのは「site」という名前のフォルダだけ
+        if out.resolve().name not in OUT_NAMES:  # 消すのは「site」「site_new」という名前のフォルダだけ
             raise RuntimeError(f"出力先が想定外です: {out}")
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -443,7 +461,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None) -> di
             next_r = rows[i + 1] if i + 1 < len(rows) and rows[i + 1]["tcode"] == row["tcode"] else None
             (out / f"race_{row['rid']}.html").write_text(race_page(row, rules, prev_r, next_r, fresh), encoding="utf-8")
         (out / f"day_{date.replace('-', '')}.html").write_text(day_page(date, rows, rules, fresh), encoding="utf-8")
-    (out / "index.html").write_text(index_page(by_date, fresh), encoding="utf-8")
+    (out / "index.html").write_text(index_page(by_date, fresh, status_html), encoding="utf-8")
     (out / "results.html").write_text(results_page(conn, fresh), encoding="utf-8")
     (out / "guide.html").write_text(guide_page(rules, fresh), encoding="utf-8")
     # 地方(phase51 6章): 例外は受け止めて中央の生成は続ける(地方の一覧ページにエラーを出す)
@@ -681,7 +699,7 @@ def jockey_adj_section(adj, probs) -> str:
     return "<div class='card'><b>騎手補正(参考・買い目/判定には使っていない)</b>" + tag + "".join(lines) + note + "</div>"
 
 
-def index_page(by_date: dict, fresh) -> str:
+def index_page(by_date: dict, fresh, status_html: str = "") -> str:
     rows = []
     for date in sorted(by_date, reverse=True):
         rs = by_date[date]
@@ -691,7 +709,7 @@ def index_page(by_date: dict, fresh) -> str:
         tracks = "・".join(dict.fromkeys(r["track"] for r in sorted(rs, key=lambda x: x["tcode"])))
         rows.append(f"<tr><td><a href='day_{date.replace('-', '')}.html'>{e(date)}</a></td><td>{e(tracks)}</td><td class='num'>{len(rs)}</td>"
                     f"<td class='num'>{buys}{f'(少額 {smalls})' if smalls else ''}</td><td class='num'>{done}/{len(rs)}</td></tr>")
-    body = ("<h1>開催日</h1><div class='card scroll'><table><tr><th>開催日</th><th>場</th><th>レース</th><th>A1の「買い」</th>"
+    body = (status_html + "<h1>開催日</h1><div class='card scroll'><table><tr><th>開催日</th><th>場</th><th>レース</th><th>A1の「買い」</th>"
             f"<th>結果の取り込み</th></tr>{''.join(rows)}</table></div>")
     return page("競馬AI 予想", body, fresh)
 
@@ -706,7 +724,7 @@ def results_page(conn, fresh) -> str:
               "(判定は11月28日ごろ。主指標 = 一括の予想の本命の複勝的中 − 1番人気の複勝的中)</p>"]
     for kind, label in KINDS:
         trs, verdicts = [], ""
-        for source, name in (("batch", "主指標(一括)"), ("pre_race", "副指標(発走前)")):
+        for source, name in (("batch", "主指標(一括)"), ("pre_race", "副指標(発走前)"), ("auto", "参考(自動の発走前、判定には使わない)")):
             r = evaluate_predictions(conn, kind, CONFIRM_FROM, source=source)
             d = r["paired_diff_honmei_minus_favorite"]
             trs.append(f"<tr><td>{name}</td><td class='num'><b>{r['races_evaluated']}</b>({r['race_days']}日)</td>"
@@ -745,14 +763,53 @@ A1: {e(cut('A1'))}<br>v2: {e(cut('v2'))}<br>
 <div class='card'><b>買い目A</b>: 的中率を優先した少ない点数の組み合わせ。推定的中率はモデルの値で、保証ではありません。結果が出たら各点に「的中/外れ」を表示します。</div>
 <div class='card'><b>危険な人気馬(参考)</b>: {e(DANGER_TITLE)}。前走は芝・ダートの平地のレース(新馬戦を除く、5頭以上)の直近の1走。人気は発走前のオッズ(一括の予想は確定オッズ、発走前でオッズが無い予想は判定しない)。買い目・判定には使っていません(reports/phase32・34)。</div>
 <div class='card'><b>展開予想</b>: 過去の位置取りから並べた隊列。3角の順位相関は約0.46、先頭の的中は約26%。ペースはほぼ予想できないため、自動では予想しません。</div>
-<div class='card'><b>表示している予想</b>: 「発走前」= 発走前に作った予想。「一括」= 結果の取り込み後に作った予想(レース前には見られなかった)。成績は事前登録どおり一括の予想で数えます。人気は中間オッズの時点の単勝オッズの順で、前日のオッズなら「前日」と表示します。</div>"""
+<div class='card'><b>表示している予想</b>: 「発走前」= 発走前に作った予想。「自動」= 自動で作った発走前の予想(朝の版と発走30分前の版。オッズは netkeiba。成績の判定には使わない)。「一括」= 結果の取り込み後に作った予想(レース前には見られなかった)。成績は事前登録どおり一括の予想で数えます。人気は中間オッズの時点の単勝オッズの順で、前日のオッズなら「前日」と表示します。</div>"""
     return page("予想の見方", body, fresh)
 
 
+STATUS_FILE = ROOT / "logs" / "live_launcher_status.json"
+
+
+def status_section(path: Path = STATUS_FILE) -> str:
+    """自動の運用の状態(phase59 7章)。live_launcher が書く。無ければ何も出さない。"""
+    try:
+        st = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    rows = "".join(f"<tr><td>{e(k)}</td><td>{e(v.get('last_ok') or '—')}</td><td>{e(v.get('last_result') or '')}</td></tr>"
+                   for k, v in sorted((st.get("jobs") or {}).items()))
+    warn = "".join(f"<div class='warn'>{e(w)}</div>" for w in st.get("warnings") or [])
+    return (f"<div class='card'><b>自動の更新の状態</b> <span class='note'>{e(st.get('updated_at') or '')} 時点</span>{warn}"
+            f"<div class='scroll'><table><tr><th>処理</th><th>最後の成功</th><th>最後の結果</th></tr>{rows}</table></div>"
+            f"<div class='note'>{e(st.get('budgets') or '')}</div></div>")
+
+
+def swap_in(new: Path, out: Path, tries: int = 3, sleep=time.sleep) -> bool:
+    """site_new を site と入れ替える(書きかけのページを見せない、phase59 7章)。失敗したら前の版を残す。"""
+    old = out.parent / "site_old"
+    for i in range(tries):
+        try:
+            if old.exists():
+                shutil.rmtree(old)
+            if out.exists():
+                out.rename(old)
+            new.rename(out)
+            shutil.rmtree(old, ignore_errors=True)
+            return True
+        except OSError:
+            if not out.exists() and old.exists():
+                old.rename(out)  # 前の版に戻す
+            sleep(2 * (i + 1))
+    return False
+
+
 def main() -> int:
-    stats = build(ROOT / "keiba.db", ROOT / "viz" / "site", ROOT / "viz", nar_db=ROOT / "keiba_nar.db")
-    print(json.dumps(stats, ensure_ascii=False), "→", ROOT / "viz" / "site" / "index.html")
-    return 0
+    viz = ROOT / "viz"
+    new = viz / "site_new"
+    stats = build(ROOT / "keiba.db", new, viz, nar_db=ROOT / "keiba_nar.db", status_html=status_section())
+    ok = swap_in(new, viz / "site")
+    print(json.dumps({**stats, "swapped": ok}, ensure_ascii=False), "→", viz / "site" / "index.html")
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

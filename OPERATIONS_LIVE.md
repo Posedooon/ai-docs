@@ -1,0 +1,76 @@
+# 予想サイトの自動更新の運用(phase59)
+
+- 作成: 2026-10-11。設計は `reports/phase59_live_automation_design.md`(v3.1)。
+- 個人の私的利用に限る(公開・配布しない)。
+
+## 1. 何が動くか
+
+`scripts/live_launcher.py` を 1 つ常駐させると、次が自動で動く。
+
+| 時刻(JST) | 地方(毎日) | 中央(開催日だけ。開催一覧で判定) |
+|---|---|---|
+| 06:30 | — | 開催の確認(`jra_live.py races`) |
+| 07:00〜15:00 | — | T3(`odds_capture.py run`、常駐。1 日 1 回だけ) |
+| 07:30〜 | — | 朝の版(`jra_live.py morning`。T3 の朝の予想の後) |
+| 08:30 | 朝の予想(`nar_predict.py run`) | — |
+| 発走の 30〜10 分前(5 分ごと) | — | 30 分前の版(`jra_live.py pre`) |
+| 発走の 35〜15 分前(10 分ごと) | 30 分前の確かめ(`nar_pre.py`) | — |
+| 09:45〜22:00 の :00/:15/:30/:45 | 当日の偏り(`nar_bias_live.py`) | — |
+| 09:52〜17:30 の :07/:22/:37/:52 | — | 当日の偏り(`track_bias_fetch.py`) |
+| 17:30 以降(T3 が終わってから) | — | 夜の一括処理(`weekend_batch.py`、1 回) |
+| 常時 | 閲覧のサーバー(127.0.0.1:8765)・調教の取得(`trial_launcher.py`) | 同左 |
+
+各処理の後にサイト(`viz/site`)を作り直す。サイトの一番上の「自動の更新の状態」で、最後の成功の時刻・警告・その日の取得のページ数が見られる。
+
+## 2. 起動・停止
+
+```powershell
+# 起動(切り離して起動する。画面は出ない)
+Start-Process -WindowStyle Hidden -FilePath .venv\Scripts\pythonw.exe -ArgumentList scripts\live_launcher.py -WorkingDirectory C:\Users\kudou\競馬AI
+
+# 停止(30 秒以内に終わる。動いている子は最後まで動く)
+New-Item -ItemType File logs\live_launcher.stop
+```
+
+- 再開するときは `logs\live_launcher.stop` を消してから起動する。
+- 二重に起動しても、2 つ目はすぐに終わる(`logs\live_launcher.lock` をロックしている)。
+
+## 3. 止まったとき
+
+| 印 | 意味 | すること |
+|---|---|---|
+| `logs\live_launcher.blocked` | Bot 対策・403、取得の停止で全体を止めた | 原因(`logs\live_launcher\<日>.log` と各子のログ)を確かめてから、ファイルを消して起動し直す |
+| サイトの「その日は止めた」 | その処理だけ、その日は止めた | 翌日に自動で再開する。続くなら原因を確かめる |
+| サイトの「残っている lock」 | 子が途中で終わり、lock が残った | 子が動いていないことを確かめてから、その lock を消す(自動では消さない) |
+| サイトの「T3 は今日すでに起動されている」 | T3 は自動では起動し直さない | 手で起動すると phase48 19.9 の扱い(再起動の後のレースは朝の予想とつなぐ評価から外す) |
+| 調教の取得が stopped | phase50 の停止の規則 | `data\raw\jravan\daily\status.json` を確かめる。再開はユーザーの判断 |
+
+## 4. スマートフォンから見る(Tailscale)
+
+1. PC とスマートフォンに Tailscale を入れ、同じアカウントでログインする(tailnet には自分の端末だけを入れる)。
+2. PC で `tailscale serve --bg 8765` を 1 回実行する。
+3. スマートフォンのブラウザで、`tailscale serve status` に出る `https://<PC名>.<tailnet>.ts.net/` を開く。
+
+- Funnel(インターネットへの公開)は使わない。
+- serve の HTTPS を使うと、PC の名前と tailnet の名前が証明書の公開のログに載る。
+
+## 5. ログオン時の自動起動(タスクスケジューラー)
+
+ユーザーが PowerShell で 1 回実行する(内容: ログオン時に起動、実行時間の上限なし、AC 電源の条件なし、既に動いていれば新しく起動しない)。
+
+```powershell
+$a = New-ScheduledTaskAction -Execute "C:\Users\kudou\競馬AI\.venv\Scripts\pythonw.exe" -Argument "scripts\live_launcher.py" -WorkingDirectory "C:\Users\kudou\競馬AI"
+$t = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
+Register-ScheduledTask -TaskName "keiba-live-launcher" -Action $a -Trigger $t -Settings $s
+```
+
+- 取り消すとき: `Unregister-ScheduledTask -TaskName keiba-live-launcher`
+- PC がスリープしている間は動かない。戻ったら、過ぎた回をまとめずに次の予定から続ける。
+
+## 6. 研究の決まりとの関係
+
+- 自動の中央の予想は印 `auto` で記録する。事前登録の主指標(一括)・副指標(発走前の before・same_day)には入らない。サイトの成績のページには「参考」として出す。
+- 地方の毎日の表示は参考表示で、前向きの判定には使わない(oos_ledger 5 節)。
+- T3 の評価の日は 2026-10-10〜12 に固定する。10/13 以降の取得は運用の記録として扱う。
+- `scripts/track_bias_live.py`(凍結)・`src/keiba_ai/cli.py`(T3 の基準)は変えていない。

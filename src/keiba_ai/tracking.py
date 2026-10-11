@@ -1,7 +1,8 @@
 """予想の記録と自動の答え合わせ (reports/phase6_design.md 検証計画3・7章-6/7)。
 
 - predictions テーブルに追記のみ(上書き禁止)で記録する。
-- 同一レース・同一モデルで複数回予想した場合は「発走前(pre_race_flag != 'after')の最後の予想」を採用する。
+- 同一レース・同一モデルで複数回予想した場合は、select_predictions の source ごとの最後の予想を採用する
+  (batch = 一括の予想、pre_race = 'before'・'same_day' で確定オッズを除く、auto = 自動の発走前の予想で確定オッズを除く)。
 - 答え合わせは entries(確定着順)と payouts(実際の払戻)で行う。結果が未取込のレースは「未確定」。
 - 主指標(事前固定): 本命(3着内率1位)の複勝的中 と 1番人気(確定単勝オッズ最小)の複勝的中 の
   対応のある差(同じレース)。回収率は参考。
@@ -54,6 +55,7 @@ def pre_race_flag(race_date: str | None, predicted_at: str) -> str:
 
 BATCH_FLAG = "batch"  # 結果の取り込み後に、凍結したモデルで全レースを同じ条件で作った予想(phase18)
 PRE_RACE_FLAGS = ("before", "same_day")
+AUTO_FLAG = "auto"  # 自動で作った発走前の予想(phase59)。表示用で、事前登録の主指標・副指標には入れない
 
 
 def record_prediction(conn: sqlite3.Connection, race: dict, prediction, model_kind: str, is_primary: bool,
@@ -108,12 +110,15 @@ def select_predictions(conn: sqlite3.Connection, model_kind: str, since: str | N
 
     source="batch": 一括の予想('batch')の最後のもの = 主指標。
     source="pre_race": 発走前の予想('before'・'same_day' で、確定オッズで作ったものを除く)の最後のもの = 副指標。
+    source="auto": 自動の発走前の予想('auto' で、確定オッズで作ったものを除く)の最後のもの = 表示用(phase59)。
     """
     conn.row_factory = sqlite3.Row
     if source == "batch":
         cond, params = "pre_race_flag = ?", [BATCH_FLAG]
     elif source == "pre_race":
         cond, params = "pre_race_flag IN (?, ?) AND COALESCE(odds_status, '') != 'final'", list(PRE_RACE_FLAGS)
+    elif source == "auto":
+        cond, params = "pre_race_flag = ? AND COALESCE(odds_status, '') != 'final'", [AUTO_FLAG]
     else:
         raise ValueError(f"unknown source: {source}")
     sql = f"SELECT * FROM predictions WHERE model_kind=? AND {cond} " + ("AND race_date >= ? " if since else "") + "ORDER BY predicted_at"

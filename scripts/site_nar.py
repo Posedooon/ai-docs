@@ -86,8 +86,36 @@ def _meta_card(r: dict) -> str:
         warn.append("この予想は発走後に作成した(発走前の予想ではない)")
     if r.get("status") == "ok_stale":
         warn.append("前日までの結果の一部が取り込まれていない状態で作成した")
+    pre = pre_check(r.get("race_id"), r.get("race_date"))
+    if pre:
+        items.append(pre)
     return ("<div class='card note'>" + "<br>".join(items)
             + "".join(f"<div class='warn'>{e(w)}</div>" for w in warn) + "</div>")
+
+
+NAR_PRE_DIR = Path(__file__).resolve().parents[1] / "logs" / "nar_pre"
+
+
+def pre_check(rid: str | None, day: str | None, log_dir: Path = NAR_PRE_DIR) -> str:
+    """発走30分前の確かめ(nar_pre、phase59 13.2・14章)の最後の記録を1行で。記録が無ければ空。"""
+    if not rid or not day:
+        return ""
+    p = log_dir / f"{day}.jsonl"
+    try:
+        recs = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
+    except (OSError, ValueError):
+        return ""
+    recs = [x for x in recs if x.get("race_id") == rid]
+    if not recs:
+        return ""
+    x = recs[-1]
+    t = (x.get("at") or "")[11:16]
+    res = x.get("result")
+    if res == "inserted":
+        return f"発走30分前の確かめ({t}): 出馬表が朝と変わったため予想し直した(この予想)"
+    if res == "duplicate":
+        return f"発走30分前の確かめ({t}): 出馬表は朝の版と同じ入力(変化なし)"
+    return f"発走30分前の確かめ({t}): 確認できない({x.get('why') or res}。朝の版を表示)"
 
 
 def load_bias(conn, r: dict) -> dict | None:
