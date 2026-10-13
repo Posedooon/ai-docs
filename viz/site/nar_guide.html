@@ -1,0 +1,40 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>地方の予想の見方</title><style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1d1d1f;--sub:#6b6b70;--line:#e3e3e0;--accent:#1f6feb;--buy:#b45309;--buybg:#fff4e5;
+--small:#6d28d9;--smallbg:#f1eafe;--hit:#16794a;--hitbg:#e6f4ec;--miss:#8a8a8f;--warn:#a61b1b}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1d1d20;--ink:#ececee;--sub:#a0a0a8;--line:#2e2e33;--accent:#6aa6ff;
+--buy:#f5b25a;--buybg:#3a2a12;--small:#c4a6ff;--smallbg:#2a1f3d;--hit:#5fd39a;--hitbg:#12301f;--miss:#7d7d85;--warn:#ff7b7b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Hiragino Sans","Yu Gothic UI",sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header b{font-size:17px}header a{color:var(--accent);text-decoration:none;font-size:14px}
+main{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:8px 0 4px}h2{font-size:16px;margin:24px 0 8px}.sub{color:var(--sub);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--sub);font-weight:600;font-size:12px}th.sort{cursor:pointer;text-decoration:underline dotted}td.num{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}a{color:var(--accent)}
+details{margin:4px 0;font-size:14px}summary{cursor:pointer;color:var(--accent)}details>div{padding-left:14px}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line);white-space:nowrap}
+.buy{background:var(--buybg);color:var(--buy);border-color:transparent;font-weight:700}.small{background:var(--smallbg);color:var(--small);border-color:transparent;font-weight:700}
+.skip{color:var(--sub)}.hit{background:var(--hitbg);color:var(--hit);border-color:transparent;font-weight:700}.miss{color:var(--miss)}
+.mark{font-weight:700;width:1.6em}.bar{height:6px;background:var(--accent);border-radius:3px;opacity:.75}
+.waku{display:inline-block;min-width:1.7em;text-align:center;border-radius:4px;border:1px solid #9994;font-weight:700;font-size:13px}
+.note{font-size:12px;color:var(--sub)}.warn{color:var(--warn)}.muted{opacity:.6}
+.nav{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin:4px 0 8px}
+main{padding-bottom:32px}.tag.warn{border-color:var(--warn)}
+</style></head><body>
+<header><b>競馬AI 予想</b><a href="index.html">中央</a><a href="nar_index.html">地方</a><a href="nar_guide.html">地方の見方</a></header>
+<main><h1>地方の予想の見方</h1><div class='card warn'><b>暫定版(未承認モデル)</b>: 地方のモデルは合否の判定の前で「保留」です(phase28 14.5)。勝率・連対率・3着内率はモデルの推定で、<b>予測の低い馬の3着内率は高めに出る傾向</b>があります。◎は「3着内率が最大の馬」で、推奨ではありません(検証期間では、この馬の3着内率は1番人気より低かった)。買い目・判定は出しません。<a href='nar_guide.html'>詳しく</a></div>
+<div class='card'><b>勝率</b>: 1着になる確率の推定(レース内の合計1)。<b>連対率</b>: 2着以内(参考。校正を確かめていない)。
+<b>3着内率</b>: 3着以内(合計3)。どれもモデルの推定で、保証ではありません。今回のレースのオッズ・人気は入力に使っていません。</div>
+<div class='card'><b>モデルの状態</b>: 保留(未承認)。合否の判定(2026-07〜09 の1回だけ)は実行していません。
+勝率と情報量は検証期間で基準を満たしましたが、予測の一番低い群の3着内率が実際より高く(過大)、どの直し方でも合わせられませんでした(phase28 11〜14章)。</div>
+<div class='card'><b>検証期間の結果</b>(独立した検証ではありません: この期間は開発で何度も使い、表示中のモデルはこの期間も学習に使って当てはめ直しています)
+<div class='scroll'><table><tr><th>項目</th><th>値(検証期間 2026-01-01 〜 2026-06-30、6462レース)</th></tr><tr><td>対数損失(小さいほど良い)</td><td>モデル 1.721 / 基準(過去の人気+前走の着順)1.982 / 市場(今回のオッズ)1.529</td></tr><tr><td>基準との差</td><td>+0.261(95%区間 +0.242〜+0.281)</td></tr><tr><td>勝率の校正(見込みと実際の比、低い群→高い群)</td><td>0.77、0.87、1.08、0.99、1.02、0.96、1.03、1.00(合格。基準: 見込み100以上の群がすべて0.85〜1.15)</td></tr><tr><td>3着内率の校正</td><td>0.78、0.97、1.10、1.02、1.01、0.97、0.99、1.01(不合格)</td></tr><tr><td>3着内率が最大の馬の3着内率</td><td>70.3%(1番人気 76.4%、差 -6.1pt、95%区間 -7.2〜-5.1pt)</td></tr></table></div></div>
+<div class='card'><b>取得</b>: 出馬表は netkeiba の地方のページ(3秒間隔)。取消・除外の表示の読み取りは、実際の取消のページでは未確認です。
+「発走後に作成」の予想は、発走前の予想として扱わないでください。</div></main><script>
+document.querySelectorAll('table[data-sortable]').forEach(t=>{t.querySelectorAll('th[data-k]').forEach(th=>{th.classList.add('sort');
+th.addEventListener('click',()=>{const k=+th.dataset.k,rows=[...t.querySelectorAll('tr')].slice(1);const asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+const v=r=>{const c=r.children[k];const s=c?(c.dataset.v??c.textContent):'';const n=parseFloat(s);return isNaN(n)?s:n};
+rows.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*(asc?1:-1)});rows.forEach(r=>t.appendChild(r));});});});
+</script></body></html>
