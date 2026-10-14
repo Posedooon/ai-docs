@@ -314,25 +314,34 @@ def _sha(p: Path) -> str | None:
     return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
 
 
-def freeze_mismatches() -> list[str]:
-    """model_freeze.json に記録したハッシュと今のファイルの違い(空なら一致)。"""
+def _sha_lf(p: Path) -> str | None:
+    return hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest() if p.exists() else None
+
+
+def _freeze_check() -> tuple[list[str], list[str]]:
+    """(中身が違うファイル, 改行コード(CRLF/LF)だけが違うファイル)。"""
     rec = json.loads(FREEZE.read_text(encoding="utf-8"))
-    bad = []
+    bad, eol = [], []
     for part in ("main", "display"):
         sec = rec[part]
-        for name, h in sec.get("config_sha256", {}).items():
-            if _sha(ROOT / "config" / name) != h:
-                bad.append(f"config/{name}")
-        for name, h in sec.get("code_sha256", {}).items():
-            if _sha(ROOT / "src" / "keiba_ai" / name) != h:
-                bad.append(f"src/keiba_ai/{name}")
-        for name, h in sec.get("scripts_sha256", {}).items():
-            if _sha(ROOT / "scripts" / name) != h:
-                bad.append(f"scripts/{name}")
-        for rel, h in sec.get("regression_snapshot_sha256", {}).items():
-            if _sha(ROOT / rel) != h:
-                bad.append(rel)
-    return bad
+        items = ([(ROOT / "config" / n, h) for n, h in sec.get("config_sha256", {}).items()]
+                 + [(ROOT / "src" / "keiba_ai" / n, h) for n, h in sec.get("code_sha256", {}).items()]
+                 + [(ROOT / "scripts" / n, h) for n, h in sec.get("scripts_sha256", {}).items()]
+                 + [(ROOT / rel, h) for rel, h in sec.get("regression_snapshot_sha256", {}).items()])
+        for p, h in items:
+            if _sha(p) == h:
+                continue
+            (eol if _sha_lf(p) == h else bad).append(p.relative_to(ROOT).as_posix())
+    return bad, eol
+
+
+def freeze_mismatches() -> list[str]:
+    """model_freeze.json に記録したハッシュと中身が違うファイル(空なら一致)。改行コードだけの違いは含めない(freeze_eol_only)。"""
+    return _freeze_check()[0]
+
+
+def freeze_eol_only() -> list[str]:
+    return _freeze_check()[1]
 
 
 CODE_FILES = (Path(__file__).resolve(), ROOT / "scripts" / "db_window.py", ROOT / "scripts" / "hist_recheck.py")
@@ -401,6 +410,7 @@ def run_counts() -> dict:
     out["timing_one_fit_mkt_full_sec"] = round(time.monotonic() - t1, 1)
     out["timing_run_estimate_min"] = round(out["timing_one_fit_mkt_full_sec"] * len(versions()) * len(folds()) * 2 / 60, 1)
     out["freeze_mismatch_after"] = freeze_mismatches()
+    out["freeze_eol_only"] = freeze_eol_only()
     out["finished_at"] = now_iso()
     _write("counts.json", out)
     return out
@@ -556,6 +566,7 @@ def run_main() -> dict:
            "fold_meta": fold_meta,
            "elapsed_sec": round(time.monotonic() - t0, 1)}
     out["freeze_mismatch_after"] = freeze_mismatches()
+    out["freeze_eol_only"] = freeze_eol_only()
     out["finished_at"] = now_iso()
     _write("run.json", out)
     return out
