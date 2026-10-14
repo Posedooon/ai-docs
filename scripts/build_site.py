@@ -51,7 +51,7 @@ CSS = """
 header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 header b{font-size:17px;color:var(--lime)}header a{color:var(--accent);text-decoration:none;font-size:14px}
 main{max-width:1000px;margin:0 auto;padding:16px}
-h1{font-size:20px;margin:8px 0 4px}h2{font-size:16px;margin:24px 0 8px}.sub{color:var(--sub);font-size:13px}
+h1{font-size:20px;margin:8px 0 4px}h2{font-size:16px;margin:24px 0 8px}h3{font-size:14px;margin:16px 0 6px}.sub{color:var(--sub);font-size:13px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{color:var(--sub);font-weight:600;font-size:12px}th.sort{cursor:pointer;text-decoration:underline dotted}td.num{text-align:right;font-variant-numeric:tabular-nums}
@@ -571,6 +571,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["post_time"] = posts[row["date"]].get(rid)
         row["post_hoc"] = bool(a1 and a1[1] in ("pre", "auto") and _after(a1[0]["predicted_at"], row["post_time"]))
         row["state"] = jra_state(row, today)
+        row["stats"] = stats_records(row, today)
         rows_all.append(row)
     by_date: dict[str, list] = {}
     for row in rows_all:
@@ -595,9 +596,36 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
     nar_cards = nar_stats.pop("cards", [])
     (out / "index.html").write_text(index_page(by_date, fresh, status_html, nar_cards=nar_cards, nar_error=nar_stats.get("error"),
                                                now=now), encoding="utf-8")
-    (out / "results.html").write_text(results_page(conn, fresh), encoding="utf-8")
+    (out / "results.html").write_text(results_page(conn, fresh, rows_all), encoding="utf-8")
     (out / "guide.html").write_text(guide_page(rules, fresh), encoding="utf-8")
     return {"races": len(rows_all), "pages": len(list(out.glob("*.html"))), "days": len(by_date), "nar": nar_stats}
+
+
+STATS_SOURCES = {"batch": "一括の予想(レース後に作成。発走前には見られなかった)",
+                 "shown": "表示した予想(発走前・手動と自動の新しい方)"}
+
+
+def stats_records(row, today: str) -> dict:
+    """5.4 の印の買い目の判定(site_stats)を、一括の予想と表示した予想(発走前)のそれぞれで。phase62 2章。
+    表示した予想は、発走前のもの(手・自動)で発走時刻より後に作っていないものだけ。"""
+    import site_stats
+
+    res = row["res"]
+    pending = row["date"] != "日付不明" and row["date"] >= today
+    out = {}
+    cands = {"batch": row["batch_a1"],
+             "shown": row["a1"][0] if row["a1"] and row["a1"][1] in ("pre", "auto") and not row.get("post_hoc") else None}
+    for src, p in cands.items():
+        probs = json.loads(p["probs_json"]) if p is not None else {}
+        if not probs:
+            continue
+
+        def lookup(k, probs=probs):
+            v = finish_of(res, k, probs.get(k, {}).get("name"))
+            return {"num": v["num"], "scratched": v["scratched"]} if v else None
+        out[src] = {"rid": row["rid"], "date": row["date"], "track": row["track"], "verdict": p["verdict"] or "不明",
+                    "types": site_stats.race_record(probs, lookup, res["done"], pending, res["pay_keys"])}
+    return out
 
 
 def _st(key: str, label: str, cls: str = "", note: str = "") -> dict:
@@ -851,6 +879,31 @@ def info_card(row, odds: dict) -> str:
     return "<div class='card note'><b>補足</b><br>" + "<br>".join(items) + "</div>"
 
 
+def mark_bets_section(row) -> str:
+    """印の買い目(仕様 5.4 の集計用の固定ルール)の答え合わせ。推奨ではないので、結果の後の振り返りにだけ出す(phase62 中7)。
+    使う予想は成績の「表示した予想」と同じ(発走前の予想が無ければ一括の予想)。"""
+    import site_stats
+
+    stats = row.get("stats") or {}
+    src = "shown" if "shown" in stats else "batch" if "batch" in stats else None
+    if src is None:
+        return ""
+    lines = []
+    for bt in site_stats.TYPES:
+        x = stats[src]["types"][bt]
+        if x["status"] != site_stats.OK:
+            lines.append(f"<div>{e(bt)}: <span class='note'>集計から外す({e(x['status'])})</span></div>")
+            continue
+        sep = "→" if bt == "3連単" else "-"
+        pts = " ".join(sep.join(map(str, b["nums"])) + (f"(的中 {b['payout']:,}円)" if b["payout"] else "") for b in x["bets"])
+        lines.append(f"<div>{e(bt)} {x['points']}点・{x['stake']:,}円 → 払戻 {x['payout']:,}円 "
+                     f"{'<span class=\"tag hit\">的中</span>' if x['hit'] else '<span class=\"tag miss\">外れ</span>'}"
+                     f"<div class='note'>{e(pts)}</div></div>")
+    return (f"<details class='card'><summary>印の買い目の答え合わせ(仕様 5.4 の集計用の固定ルール・推奨ではない)</summary>"
+            f"<div class='note'>{e(STATS_SOURCES[src])}の印 ◎○▲△☆ から作った買い目(1点100円)。成績のページの回収率はこれを足したもの</div>"
+            f"{''.join(lines)}</details>")
+
+
 def race_page(row, rules, prev_r, next_r, fresh) -> str:
     """レースのページ(UI 仕様 4.1 の順、phase62 1章): 本命・注目馬 → 分析マーク → 本線の買い目 → 押さえ・穴目 → 理由と詳しい分析
     → 全馬の表 → 補足・予想の履歴 → 結果・振り返り。"""
@@ -940,6 +993,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         body.append(f"<h2>結果・振り返り</h2><div class='card scroll'><table><tr><th>券種</th><th>馬番</th><th>馬名</th><th>払戻</th></tr>{''.join(pays)}</table>"
                     + (f"<div class='note'>1番人気(確定): {fav['num']}番 {e(fav['name'])} {str(fav['finish']) + '着' if fav['finish'] else '着順なし'}</div>" if fav else "")
                     + f"<div>結果状態: {state_tag(row['state'])}</div></div>")
+        body.append(mark_bets_section(row))
     title = f"{row['track']}{row['r']}R {m['name'] or ''}"
     return page(title, "".join(head) + "".join(body), fresh)
 
@@ -1193,13 +1247,101 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
     return page("競馬AI 予想", body, fresh)
 
 
-def results_page(conn, fresh) -> str:
+ROI_SCOPES = {"rec": "判定が買い・少額のレース", "all": "全レース(見送りを含む)"}
+ROI_JS = """<script>
+(function(){var ids=['r-src','r-scope','r-period'];if(!document.getElementById('r-src'))return;
+function apply(){var k=ids.map(function(i){return document.getElementById(i).value}).join('|');
+document.querySelectorAll('[data-view]').forEach(function(b){b.hidden=b.dataset.view!==k})}
+ids.forEach(function(i){document.getElementById(i).addEventListener('change',apply)});apply()})();
+</script>"""
+
+
+def _roi_rows(agg: dict) -> str:
+    import site_stats
+
+    trs = []
+    for bt in ("単勝", "複勝", "馬連", site_stats.TOTAL, "3連複", "3連単"):
+        a = agg[bt]
+        ex = "、".join(f"{k} {a['excluded'][k]}" for k in site_stats.EXCLUDED if a["excluded"].get(k))
+        name = "<b>総合(単勝・複勝・馬連)</b>" if bt == site_stats.TOTAL else e(bt)
+        sep = " style='border-top:2px solid var(--line)'" if bt == "3連複" else ""
+        trs.append(f"<tr{sep}><td>{name}</td><td class='num'><b>{a['races']}</b></td><td class='num'>{a['points']}</td>"
+                   f"<td class='num'>{a['stake']:,}円</td><td class='num'>{a['payout']:,}円</td><td class='num'><b>{pct(a['roi'])}</b></td>"
+                   f"<td class='num'>{a['hits']}</td><td class='num'>{pct(a['hit_rate'])}</td><td class='note'>{e(ex or '—')}</td></tr>")
+    return ("<table style='min-width:760px'><tr><th>券種</th><th>対象レース</th><th>点数</th><th>購入想定額</th><th>払戻額</th><th>回収率</th>"
+            "<th>的中レース</th><th>的中率</th><th>集計から外したレース</th></tr>" + "".join(trs) + "</table>")
+
+
+def _sub_table(groups: dict, label: str) -> str:
+    """総合(単勝・複勝・馬連)を、競馬場別・判定別などに分けた表。"""
+    import site_stats
+
+    trs = []
+    for g, recs in groups.items():
+        a = site_stats.aggregate(recs)[site_stats.TOTAL]
+        trs.append(f"<tr><td>{e(g)}</td><td class='num'><b>{a['races']}</b></td><td class='num'>{a['stake']:,}円</td>"
+                   f"<td class='num'>{a['payout']:,}円</td><td class='num'><b>{pct(a['roi'])}</b></td><td class='num'>{a['hits']}</td>"
+                   f"<td class='num'>{pct(a['hit_rate'])}</td></tr>")
+    return (f"<table><tr><th>{e(label)}</th><th>対象レース</th><th>購入想定額</th><th>払戻額</th><th>回収率</th><th>的中レース</th><th>的中率</th></tr>"
+            + ("".join(trs) or "<tr><td colspan='7' class='note'>なし</td></tr>") + "</table>")
+
+
+def roi_views(rows_all: list) -> dict:
+    """(予想の種類, 範囲, 期間) → その条件のレースの記録。期間は全期間・確認期間・月別(Python で前もって分ける。phase62 2章)。"""
+    periods = {"all": lambda d: True, "confirm": lambda d: d >= CONFIRM_FROM}
+    for mth in sorted({r["date"][:7] for r in rows_all if r["date"] != "日付不明"}, reverse=True):
+        periods[mth] = lambda d, mth=mth: d[:7] == mth
+    views = {}
+    for src in STATS_SOURCES:
+        recs = [r["stats"][src] for r in rows_all if src in (r.get("stats") or {})]
+        for scope in ROI_SCOPES:
+            for pk, ok in periods.items():
+                views[(src, scope, pk)] = [x for x in recs if ok(x["date"]) and (scope == "all" or x["verdict"] in ("買い", "少額"))]
+    return views, list(periods)
+
+
+def roi_section(rows_all: list) -> str:
+    """回収率・的中率(UI 仕様 5.4 の固定ルール・参考)。中央だけ。地方は集計しない。"""
+    import site_stats
+
+    views, periods = roi_views(rows_all)
+    plabel = {"all": "全期間", "confirm": f"確認期間({CONFIRM_FROM}〜)"}
+    sel = ("<div class='card filters'>"
+           "<select id='r-src' aria-label='予想の種類'>" + "".join(f"<option value='{k}'>{e(v)}</option>" for k, v in STATS_SOURCES.items()) + "</select>"
+           "<select id='r-scope' aria-label='範囲'>" + "".join(f"<option value='{k}'>{e(v)}</option>" for k, v in ROI_SCOPES.items()) + "</select>"
+           "<select id='r-period' aria-label='期間'>" + "".join(f"<option value='{k}'>{e(plabel.get(k, k))}</option>" for k in periods) + "</select></div>")
+    blocks = []
+    for (src, scope, pk), recs in views.items():
+        hide = "" if (src, scope, pk) == ("batch", "rec", "all") else " hidden"
+        by_track: dict[str, list] = {}
+        for x in sorted(recs, key=lambda x: x["rid"][4:6]):
+            by_track.setdefault(x["track"], []).append(x)
+        by_verdict: dict[str, list] = {}
+        for x in views[(src, "all", pk)]:
+            by_verdict.setdefault(x["verdict"], []).append(x)
+        title = f"{STATS_SOURCES[src]} / {ROI_SCOPES[scope]} / {plabel.get(pk, pk)}"
+        blocks.append(f"<div data-view='{src}|{scope}|{pk}'{hide}><p class='sub'>{e(title)}</p>"
+                      f"<div class='card scroll'>{_roi_rows(site_stats.aggregate(recs))}</div>"
+                      f"<h3>競馬場別(総合)</h3><div class='card scroll'>{_sub_table(by_track, '競馬場')}</div>"
+                      f"<h3>判定別(総合・全レース)</h3><div class='card scroll'>{_sub_table(by_verdict, '判定')}</div></div>")
+    return ("<h2>回収率・的中率(仕様 5.4 の固定ルール・参考)</h2>"
+            "<p class='note'>印 ◎○▲△☆(3着内率の順)から決まった買い目を1点100円で買ったとして数える(実際の購入とは関係ない)。"
+            "回収率 = 払戻額 ÷ 購入想定額、的中率 = 的中レース ÷ 対象レース(同じレースで複数の点が当たっても1)。"
+            "総合は単勝・複勝・馬連の3つとも数えられるレースだけで、払戻と購入想定額を足して割る。3連複・3連単は別。"
+            "結果待ち・結果未取得・返還・取消などは外して件数を出す(不的中にしない)。<b>確認期間の事前登録の主指標ではない</b>。"
+            "対象レースが少ないうちは回収率のぶれが大きい。<a href='guide.html'>定義</a></p>"
+            "<p class='note'>中央だけ。地方は集計しない(phase51 12章 中2: 評価の方法を事前に決める前に結果を集計しない)。</p>"
+            + sel + "".join(blocks) + ROI_JS)
+
+
+def results_page(conn, fresh, rows_all: list | None = None) -> str:
     def ci(c, days):
         if c is None:
             return "開催日が少ないため未計算" if days is not None and days < 2 else "—"
         return f"{c[0] * 100:+.1f}% 〜 {c[1] * 100:+.1f}%"
     weeks = max(0, (datetime.now(JST).date() - _date.fromisoformat(CONFIRM_FROM)).days // 7 + 1)
-    blocks = [f"<h1>成績(途中経過・判定前)</h1><p class='sub'>進み具合: <b>{min(weeks, CONFIRM_WEEKS)}/{CONFIRM_WEEKS}週目</b>"
+    blocks = ["<h1>成績</h1>" + (roi_section(rows_all) if rows_all is not None else ""),
+              f"<h2>確認期間の途中経過(判定前)</h2><p class='sub'>進み具合: <b>{min(weeks, CONFIRM_WEEKS)}/{CONFIRM_WEEKS}週目</b>"
               "(判定は11月28日ごろ。主指標 = 一括の予想の本命の複勝的中 − 1番人気の複勝的中)</p>"]
     for kind, label in KINDS:
         trs, verdicts = [], ""
@@ -1216,7 +1358,7 @@ def results_page(conn, fresh) -> str:
                                      f"買い目A {pct(x['plan_hits'] / x['races'] if x['races'] else None)})" for v, x in r["by_verdict"].items())
         ag = honmei_agreement(conn, kind, CONFIRM_FROM)
         ag_auto = honmei_agreement(conn, kind, CONFIRM_FROM, source="auto")
-        blocks.append(f"<h2>{label}</h2><div class='card scroll'><table><tr><th></th><th>レース</th><th>本命の複勝率</th><th>1番人気の複勝率</th>"
+        blocks.append(f"<h3>{label}</h3><div class='card scroll'><table><tr><th></th><th>レース</th><th>本命の複勝率</th><th>1番人気の複勝率</th>"
                       "<th>差</th><th>95%区間</th><th>95%区間(開催日ブロック)</th><th>買い目Aの的中率</th><th>結果待ち</th><th>本命取消で除外</th></tr>"
                       f"{''.join(trs)}</table>"
                       f"<p class='note'>判定ごとの内訳(一括): {verdicts or '—'}</p>"
@@ -1244,6 +1386,12 @@ def guide_page(rules: dict, fresh) -> str:
 騎手補正は、対象の騎手がいないレースと計算できなかったレースを記録で区別できないため、どちらも「該当なし(または計算できず)」です。</div>
 <div class='card'><b>おすすめ</b>: 中央の発走前の予想(手・自動)で、A1 の判定が「買い」「少額」のレース。一括の予想(レース後に作成)と、発走時刻より後に作った予想は入れません。</div>
 <div class='card'><b>予想の履歴</b>: 発走前の予想の最初と最終(表示中)を並べます。予想の記録は追記だけで、後から上書きしません。</div>
+<div class='card'><b>回収率・的中率(成績のページ、仕様 5.4 の固定ルール・参考)</b>: 印 ◎○▲△☆ から次の買い目を作り、1点100円で買ったとして数えます(実際の購入とは関係ありません)。
+単勝 ◎・○(2点)/ 複勝 ◎(1点)/ 馬連 ◎○ から ◎○▲△☆(7点)/ 3連複 ◎ から ○▲△☆ の2頭(6点)/ 3連単 ◎○ を軸に ▲ または △ との3頭の並べ替え(12点)。
+回収率 = 払戻額 ÷ 購入想定額、的中率 = 的中レース ÷ 対象レース(同じレースで複数の点が当たっても1)。総合 = 単勝・複勝・馬連の3つとも数えられるレースだけで、払戻と購入想定額を足して割ります(券種の回収率の平均ではありません)。3連複・3連単は総合に入れません。<br>
+集計から外すもの(件数を出します): 指数を確認できない(3着内率の無い馬がいる)/ 組めない(頭数が足りない)/ 同順位(役割の境目で3着内率が同じ値)/ 結果待ち / 結果未取得 / 払戻の行なし(発売なし・取り込みの欠け)/
+照合できない(買い目の馬が結果の表に無い)/ ◎取消 / 返還(一部返還を含む。返還の点だけを除く計算はまだ決めていません)。
+予想は「一括の予想(レース後に作成)」と「表示した予想(発走前)」を選べます。範囲の既定は判定が買い・少額のレース。中央だけで、地方は集計しません。確認期間の事前登録の主指標ではありません。</div>
 <div class='card'><b>netkeiba</b>: レースのページから netkeiba のそのレースのページ(結果の前は出馬表、後は結果)を開けます。このサイトを作るときにはネットワークを使いません。</div>
 <div class='card'><b>判定(買い/少額/見送り)と信頼度</b><br>
 1. 次のどれかなら「見送り」(信頼度D): 2歳戦・新馬戦、情報不足(開催日・馬番が不明、5頭未満)、自信スコアが基準未満。<br>
