@@ -1,0 +1,305 @@
+"""サイトを UI 仕様 v1 に合わせる(reports/phase62)のテスト。データはテスト専用の合成値。ネットワークにはアクセスしない。"""
+
+import json
+import sqlite3
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+from keiba_ai import storage
+from keiba_ai.pipeline import RacePrediction
+from keiba_ai.probabilities import compute_finish_probabilities
+from keiba_ai.recommend import Bet, BetPlan, SkipDecision
+from keiba_ai.tracking import record_prediction
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import build_site  # noqa: E402
+import site_nar  # noqa: E402
+
+JST = timezone(timedelta(hours=9))
+NOW = datetime(2026, 10, 11, 12, 0, tzinfo=JST)
+
+
+@pytest.fixture(autouse=True)
+def _no_real_logs(tmp_path, monkeypatch):
+    """実際の logs/(発走時刻・開催の確認)を読まない。"""
+    monkeypatch.setattr(build_site, "JRA_LIVE_DIR", tmp_path / "jra_live")
+    monkeypatch.setattr(build_site, "LAUNCHER_DIR", tmp_path / "launcher")
+
+
+def _pred(rid, top, n=6, bets=(("ワイド", ("h1", "h2")),), verdict="買い"):
+    probs = {f"h{i}": 0.05 + 0.01 * i for i in range(1, n + 1)}
+    probs[top] = 0.6
+    s = sum(probs.values())
+    p = RacePrediction(race_id=rid, horse_scores=[])
+    p.finish = compute_finish_probabilities({k: v / s for k, v in probs.items()})
+    p.horse_names = {k: f"馬{k}" for k in probs}
+    p.plan_a = BetPlan("A", "既定", [Bet(t, hs, 0.3) for t, hs in bets], 0.3, "default")
+    p.skip_decision = SkipDecision(verdict, [], [], 0.6, "A")
+    return p
+
+
+def _db(tmp_path, name="k.db"):
+    path = tmp_path / name
+    conn = sqlite3.connect(path)
+    storage.init_db(conn)
+    return path, conn
+
+
+def _entries(conn, rid, rows):
+    """rows: [(horse_id, 着順, 単勝オッズ)]。馬番は並びの順。"""
+    for num, (h, pos, odds) in enumerate(rows, start=1):
+        storage.insert_entry(conn, {"race_id": rid, "horse_id": h, "horse_name": f"馬{h}", "horse_number": num, "post_position": num,
+                                    "finish_position": pos, "win_odds": odds})
+
+
+def _build(path, tmp_path, now=NOW):
+    out = tmp_path / "site"
+    build_site.build(path, out, tmp_path, now=now)
+    return out
+
+
+def test_refund_and_unmatched_are_not_miss(tmp_path):
+    """取消・除外の馬を含む点は「返還」、結果の表に無い馬を含む点は「照合できない」。どちらも外れ・不的中にしない。"""
+    path, conn = _db(tmp_path)
+    for rid, bets in (("202605040101", (("ワイド", ("h1", "h2")),)), ("202605040102", (("ワイド", ("h1", "h9")),))):
+        storage.insert_race(conn, {"race_id": rid, "date": "2026-10-04", "race_name": "R", "surface": "芝", "head_count": 6})
+        record_prediction(conn, {"race_id": rid, "date": "2026-10-04"}, _pred(rid, "h1", bets=bets), "a1:general", True, flag="before")
+        _entries(conn, rid, [("h1", 1, 2.0), ("h2", None, None), ("h3", 2, 4.0), ("h4", 3, 5.0), ("h5", 4, 6.0), ("h6", 5, 7.0)])
+        storage.insert_payout(conn, {"race_id": rid, "bet_type": "ワイド", "combination": "1-3", "payout_yen": 200, "popularity_rank": 1})
+    conn.commit()
+    conn.close()
+    out = _build(path, tmp_path)
+    refund = (out / "race_202605040101.html").read_text(encoding="utf-8")
+    assert "↺ 返還" in refund and "外れ" not in refund and "買い目A 不的中" not in refund
+    unmatched = (out / "race_202605040102.html").read_text(encoding="utf-8")
+    assert "照合できない" in unmatched and "外れ" not in unmatched and "払戻を確認できない" in unmatched  # 結果状態は確認できない
+
+
+def test_states_hit_miss_scratched_honmei_and_pending(tmp_path):
+    path, conn = _db(tmp_path)
+    cases = {"202605040101": ([("h1", 1, 2.0), ("h2", 2, 3.0)], "1-2", "✓ 買い目A 的中"),
+             "202605040102": ([("h1", 1, 2.0), ("h2", 5, 3.0)], "1-3", "✗ 買い目A 不的中"),
+             "202605040103": ([("h1", None, None), ("h2", 1, 3.0)], "2-3", "⊘ ◎取消")}
+    for rid, (head, comb, _) in cases.items():
+        storage.insert_race(conn, {"race_id": rid, "date": "2026-10-04", "race_name": "R", "surface": "芝", "head_count": 6})
+        record_prediction(conn, {"race_id": rid, "date": "2026-10-04"}, _pred(rid, "h1"), "a1:general", True, flag="before")
+        _entries(conn, rid, head + [("h3", 3, 5.0), ("h4", 4, 6.0), ("h5", 6, 7.0), ("h6", 7, 8.0)])
+        storage.insert_payout(conn, {"race_id": rid, "bet_type": "ワイド", "combination": comb, "payout_yen": 300, "popularity_rank": 1})
+    for rid, d in (("202605040201", "2026-10-11"), ("202605040202", "2026-10-05")):  # 結果なし: 今日 → 結果待ち、過去 → 結果未取得
+        record_prediction(conn, {"race_id": rid, "date": d}, _pred(rid, "h1"), "a1:general", True, flag="before")
+    conn.commit()
+    conn.close()
+    out = _build(path, tmp_path)
+    for rid, (_, _, label) in cases.items():
+        assert label in (out / f"race_{rid}.html").read_text(encoding="utf-8"), rid
+    assert "… 結果待ち" in (out / "race_202605040201.html").read_text(encoding="utf-8")
+    assert "? 結果未取得" in (out / "race_202605040202.html").read_text(encoding="utf-8")
+
+
+def test_skip_race_has_no_amount_and_buy_race_has_amount(tmp_path):
+    path, conn = _db(tmp_path)
+    for rid, verdict in (("202605040101", "買い"), ("202605040102", "見送り")):
+        bets = (("ワイド", ("h1", "h2")), ("ワイド", ("h1", "h3")), ("馬連", ("h1", "h2")))
+        record_prediction(conn, {"race_id": rid, "date": "2026-10-11"}, _pred(rid, "h1", bets=bets, verdict=verdict), "a1:general", True,
+                          flag="same_day")
+    conn.commit()
+    conn.close()
+    out = _build(path, tmp_path)
+    buy = (out / "race_202605040101.html").read_text(encoding="utf-8")
+    assert "ワイド 2点・馬連 1点 / 計 3点・購入想定額 300円(1点100円)" in buy
+    skip = (out / "race_202605040102.html").read_text(encoding="utf-8")
+    assert "見送りのため参考" in skip and "購入想定額" not in skip
+
+
+def test_first_and_final_prediction_and_recommendation(tmp_path):
+    """最終 = pick_shown が選ぶ予想。最初の予想も出す。一括の予想だけのレースはおすすめにしない。"""
+    path, conn = _db(tmp_path)
+    rid = "202605040111"
+    race = {"race_id": rid, "date": "2026-10-11"}
+    storage.insert_race(conn, {**race, "race_name": "最初最終特別", "surface": "芝"})
+    record_prediction(conn, race, _pred(rid, "h2"), "a1:general", True, flag="same_day")
+    record_prediction(conn, race, _pred(rid, "h3"), "a1:general", True, flag="auto")
+    conn.execute("update predictions set predicted_at='2026-10-11T09:00:00+09:00' where pre_race_flag='same_day'")
+    conn.execute("update predictions set predicted_at='2026-10-11T10:00:00+09:00' where pre_race_flag='auto'")
+    other = "202605040112"
+    record_prediction(conn, {"race_id": other, "date": "2026-10-11"}, _pred(other, "h1"), "a1:general", True, flag="batch")
+    conn.commit()
+    shown = build_site.pick_shown(*(next(iter(build_site.select_predictions(conn, "a1:general", None, s)), None)
+                                    for s in ("pre_race", "auto", "batch")))
+    hist = build_site.pre_race_history(conn, "a1:general")[rid]
+    assert hist[-1]["prediction_id"] == shown[0]["prediction_id"] and hist[0]["pre_race_flag"] == "same_day"
+    conn.close()
+    out = _build(path, tmp_path)
+    race_html = (out / f"race_{rid}.html").read_text(encoding="utf-8")
+    assert "最初 10/11 09:00(発走前): ◎馬h2" in race_html and "最終 10/11 10:00(自動): ◎馬h3" in race_html and "◎○▲が変わった" in race_html
+    idx = (out / "index.html").read_text(encoding="utf-8")
+    rec = idx.split("data-sec='rec'")[1].split("</section>")[0]
+    assert f"race_{rid}.html" in rec and f"race_{other}.html" not in rec  # 一括の予想はおすすめにしない
+    assert f"race_{other}.html" in idx.split("data-sec='jra'")[1]
+
+
+def test_prediction_after_post_time_is_marked_and_not_recommended(tmp_path):
+    path, conn = _db(tmp_path)
+    rid = "202605040111"
+    record_prediction(conn, {"race_id": rid, "date": "2026-10-11"}, _pred(rid, "h1"), "a1:general", True, flag="same_day")
+    conn.execute("update predictions set predicted_at='2026-10-11T15:50:00+09:00'")
+    conn.commit()
+    conn.close()
+    logs = tmp_path / "jra_live"
+    logs.mkdir()
+    (logs / "posts_2026-10-11.json").write_text(json.dumps({rid: "2026-10-11T15:40:00+09:00"}), encoding="utf-8")
+    (logs / "2026-10-11.jsonl").write_text('{"race_id": "x", "post_time": ""}\n{broken\n', encoding="utf-8")  # 壊れた行・空の値は飛ばす
+    out = _build(path, tmp_path)
+    race_html = (out / f"race_{rid}.html").read_text(encoding="utf-8")
+    assert "15:40発走" in race_html and "発走時刻より後に作った" in race_html
+    rec = (out / "index.html").read_text(encoding="utf-8").split("data-sec='rec'")[1].split("</section>")[0]
+    assert f"race_{rid}.html" not in rec
+
+
+def test_analysis_marks_none_and_unjudged(tmp_path):
+    path, conn = _db(tmp_path)
+    for rid, cond in (("202605040101", "3歳以上1勝クラス"), ("202605040102", "2歳新馬")):
+        storage.insert_race(conn, {"race_id": rid, "date": "2026-10-04", "race_name": "M", "surface": "芝", "conditions": cond})
+        record_prediction(conn, {"race_id": rid, "date": "2026-10-04"}, _pred(rid, "h1"), "a1:general", True, flag="batch")
+        _entries(conn, rid, [(f"h{i}", i, 2.0 + i) for i in range(1, 7)])
+    conn.commit()
+    conn.close()
+    out = _build(path, tmp_path)
+    plain = (out / "race_202605040101.html").read_text(encoding="utf-8")
+    assert "危険な人気馬: 該当なし" in plain and "(1〜5番人気のうち 5頭は前走を確認できない)" in plain
+    assert "騎手補正: 該当なし" in plain
+    newcomer = (out / "race_202605040102.html").read_text(encoding="utf-8")
+    assert "危険な人気馬: <span class='note'>判定できない(新馬戦は対象外)" in newcomer
+
+
+def test_race_page_order_waku_and_nav_edges(tmp_path):
+    path, conn = _db(tmp_path)
+    for r in (1, 3):
+        rid = f"2026050401{r:02d}"
+        record_prediction(conn, {"race_id": rid, "date": "2026-10-11"}, _pred(rid, "h1"), "a1:general", True, flag="same_day")
+        _entries(conn, rid, [(f"h{i}", None, None) for i in range(1, 7)])  # 発走前(着順・オッズなし)
+    conn.commit()
+    conn.close()
+    out = _build(path, tmp_path)
+    first = (out / "race_202605040101.html").read_text(encoding="utf-8")
+    last = (out / "race_202605040103.html").read_text(encoding="utf-8")
+    assert "最初のレース" in first and "race_202605040103.html'>3R →" in first  # R が飛んでも次の予想のあるレースへ
+    assert "最後のレース" in last and "← 1R" in last
+    order = [first.index(s) for s in ("本命・注目馬", "分析マーク", "本線の買い目", "理由と詳しい分析", "全馬の確率", "補足", "予想の履歴")]
+    assert order == sorted(order)
+    assert "<th data-k='1'>枠</th><th data-k='2'>馬番</th>" in first and "title='1枠'" in first
+    assert "◎" in first and "☆" in first
+
+
+def test_external_urls_only_on_race_pages(tmp_path):
+    from keiba_ai import cli, nar
+
+    assert build_site.NETKEIBA_JRA["shutuba"] == cli.NETKEIBA_SHUTUBA_URL and build_site.NETKEIBA_JRA["result"] == cli.NETKEIBA_RESULT_URL
+    assert build_site.NETKEIBA_NAR["shutuba"] == nar.NAR_SHUTUBA_URL and build_site.NETKEIBA_NAR["result"] == nar.NAR_RESULT_URL
+    path, conn = _db(tmp_path)
+    for rid, done in (("202605040101", True), ("202605040102", False)):
+        record_prediction(conn, {"race_id": rid, "date": "2026-10-04"}, _pred(rid, "h1"), "a1:general", True, flag="batch")
+        if done:
+            _entries(conn, rid, [(f"h{i}", i, 2.0 + i) for i in range(1, 7)])
+            storage.insert_payout(conn, {"race_id": rid, "bet_type": "ワイド", "combination": "1-2", "payout_yen": 150, "popularity_rank": 1})
+    conn.commit()
+    conn.close()
+    out = _build(path, tmp_path)
+    for f in out.glob("*.html"):
+        text = f.read_text(encoding="utf-8")
+        if f.name.startswith("race_"):
+            assert text.count("://") == 1 and "netkeiba.com" in text and "noopener noreferrer" in text
+        else:
+            assert "://" not in text, f.name
+    assert "race/result.html?race_id=202605040101" in (out / "race_202605040101.html").read_text(encoding="utf-8")
+    assert "race/shutuba.html?race_id=202605040102" in (out / "race_202605040102.html").read_text(encoding="utf-8")
+
+
+def test_top_empty_states_by_schedule(tmp_path):
+    """「開催なし」「開催あり・予想なし」「確認できない」と、今日の予想が無いときの「本日の予想なし」。"""
+    path, conn = _db(tmp_path)
+    record_prediction(conn, {"race_id": "202605040101", "date": "2026-10-10"}, _pred("202605040101", "h1"), "a1:general", True,
+                      flag="batch")
+    conn.commit()
+    conn.close()
+    launcher = tmp_path / "launcher"
+    launcher.mkdir()
+    (launcher / "state_2026-10-11.json").write_text(json.dumps({"jra_races": 0}), encoding="utf-8")
+    idx = (_build(path, tmp_path) / "index.html").read_text(encoding="utf-8")
+    assert "この日は中央の開催なし" in idx and "本日の予想なし" in idx and "地方の予想なし" in idx
+    (launcher / "state_2026-10-11.json").write_text(json.dumps({"jra_races": 24}), encoding="utf-8")
+    assert "中央は開催あり(24レース)・予想なし" in (_build(path, tmp_path) / "index.html").read_text(encoding="utf-8")
+    (launcher / "state_2026-10-11.json").write_text(json.dumps({"jra_races": None}), encoding="utf-8")
+    idx = (_build(path, tmp_path) / "index.html").read_text(encoding="utf-8")
+    assert "中央の予想なし(開催の有無は確認できない)" in idx
+    assert "data-built='2026-10-11'" in idx and "id='stale'" in idx  # 見る側の今日が後なら古いと出す
+    assert "直近の振り返り" in idx
+
+
+def test_top_lists_only_recent_days(tmp_path):
+    path, conn = _db(tmp_path)
+    for i in range(10):
+        d = f"2026-10-{i + 1:02d}"
+        rid = f"2026050401{i + 1:02d}"
+        record_prediction(conn, {"race_id": rid, "date": d}, _pred(rid, "h1"), "a1:general", True, flag="batch")
+    conn.commit()
+    conn.close()
+    idx = (_build(path, tmp_path) / "index.html").read_text(encoding="utf-8")
+    cards = idx.split("data-sec='jra'")[1].split("</section>")[0]
+    assert "race_202605040110.html" in cards and "race_202605040104.html" in cards and "race_202605040103.html" not in cards
+    assert "day_20261003.html" in idx  # 古い日は開催日の表から
+
+
+# ---- 地方 ----------------------------------------------------------------------------------------
+
+
+def _nar_db(tmp_path, rows):
+    import nar_predict
+
+    path = tmp_path / "nar.db"
+    conn = sqlite3.connect(path)
+    storage.init_db(conn)
+    conn.executescript(nar_predict.SCHEMA)
+    for i, (rid, day, num, predicted_at, top, post_hoc) in enumerate(rows):
+        horses = [{"horse_number": n, "horse_name": f"地方{n}", "post_position": n, "jockey": "J", "sex_age": "牡3",
+                   "weight_carried": 56, "scratched": False, "win": 0.2, "top2": 0.4, "top3": 0.6 if n == top else 0.3,
+                   "top3_max": n == top} for n in range(1, 6)]
+        race = {"race_name": f"地方{num}R", "conditions": "1回 大井 2日目 サラ系", "distance_m": 1200, "post_time_text": f"1{num}:00"}
+        conn.execute("INSERT INTO nar_predictions (race_id, race_date, race_number, predicted_at, status, post_hoc, model_sha256, model_status, "
+                     "code_sha256, features_sha256, race_json, horses_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                     (rid, day, num, predicted_at, "ok", post_hoc, "m", "pending", "c", f"f{i}", json.dumps(race, ensure_ascii=False),
+                      json.dumps(horses, ensure_ascii=False)))
+    conn.commit()
+    conn.close()
+    return path
+
+
+def test_nar_top_cards_history_and_nav(tmp_path):
+    nar_path = _nar_db(tmp_path, [("202644101101", "2026-10-11", 1, "2026-10-11T08:00:00+09:00", 2, 0),
+                                  ("202644101101", "2026-10-11", 1, "2026-10-11T10:30:00+09:00", 3, 0),
+                                  ("202644101102", "2026-10-11", 2, "2026-10-11T08:00:00+09:00", 1, 0)])
+    path, conn = _db(tmp_path)
+    conn.close()
+    out = tmp_path / "site"
+    build_site.build(path, out, tmp_path, nar_db=nar_path, now=NOW)
+    idx = (out / "index.html").read_text(encoding="utf-8")
+    nar_sec = idx.split("data-sec='nar'")[1].split("</section>")[0]
+    assert "nar_race_202644101101.html" in nar_sec and "3着内率が最大: 3 地方3" in nar_sec and "本命" not in nar_sec
+    assert "暫定版(未承認モデル)" in nar_sec and "data-rec='0'" in nar_sec and "… 結果待ち" in nar_sec
+    race = (out / "nar_race_202644101101.html").read_text(encoding="utf-8")
+    assert "最初 10/11 08:00: 3着内率が最大 2 地方2" in race and "3着内率が最大の馬が変わった" in race
+    assert "最初のレース" in race and "nar_race_202644101102.html'>2R →" in race
+    assert "nar.netkeiba.com/race/shutuba.html?race_id=202644101101" in race
+    assert "的中" not in race and "外れ" not in race  # 地方は的中・外れを出さない(phase61)
+
+
+def test_nar_state_waits_until_next_day():
+    r = {"race_date": "2026-10-10", "horses": []}
+    assert site_nar.nar_state(r, None, today="2026-10-11")["key"] == "結果待ち"
+    assert site_nar.nar_state(r, None, today="2026-10-12")["key"] == "結果未取得"
+    assert site_nar.nar_state(r, {"cancelled": True, "source": "live"}, today="2026-10-12")["key"] == "中止"
+    live = site_nar.nar_state(r, {"cancelled": False, "source": "live", "finish": {}}, today="2026-10-12")
+    assert live["label"] == "■ 結果あり(速報)"
