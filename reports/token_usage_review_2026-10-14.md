@@ -94,4 +94,5 @@
 ## 6. 変更しないもの
 
 - 研究の決まり(research_policy.md の内容)、凍結、事前登録の仕組みそのものは変えない。変えるのは「どの文書を、誰が、どの長さで読むか」だけ。
-- 本案に合わせた `STATUS.md` と改訂版 `CLAUDE.md` の下書きを同じ PR に入れた(系統A-1〜3、B-1〜2・5〜6、C-1、D-2 に対応)。`.claude/settings.json` の Read deny(D-1)と `reviewer.md` の短縮(B-2)も同じ PR に入れた。文書の移動・分割(A-2・5、B-3、C-2〜4)は未実施。
+- 本案に合わせた `STATUS.md` と改訂版 `CLAUDE.md` の下書きを同じ PR に入れた(系統A-1〜3、B-1〜2・5〜6、C-1、D-2 に対応)。`.claude/settings.json` の Read deny(D-1)と `reviewer.md` の短縮(B-2)も同じ PR に入れた。文書の移動・分割も同じ PR で実施: 指示書.md と日付付き文書を `reports/archive/` へ(A-2、C-4)、OPERATIONS.md の実績・変更履歴を分離(A-5)、phase48 の 17章を `phase48_history.md` へ(B-3)、索引の結論の列を短縮し全文を archive に保存(C-3)、research_policy に 0章の要約(C-2)。
+- 既存の他の設計書(phase2・13・14・28・39・42・43 など)は分割していない。「レビューと対応 → v2(1〜N章より優先)」の章が拘束力のある決定を含み、章番号で他の文書から参照されているため、機械的に分けると決定と設計が離れる。分割の決まりは新しい設計書から適用する(CLAUDE.md)。
