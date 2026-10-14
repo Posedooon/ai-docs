@@ -55,6 +55,15 @@ def _entries(conn, rid, rows):
                                     "finish_position": pos, "win_odds": odds})
 
 
+def _row(html: str, href: str) -> str:
+    """トップのレース一覧の1行(href のレース)。"""
+    import re
+
+    m = re.search(r"<a class='race' href='" + re.escape(href) + r"'.*?</a>", html, re.S)
+    assert m, href
+    return m.group(0)
+
+
 def _build(path, tmp_path, now=NOW):
     out = tmp_path / "site"
     build_site.build(path, out, tmp_path, now=now)
@@ -136,9 +145,9 @@ def test_first_and_final_prediction_and_recommendation(tmp_path):
     race_html = (out / f"race_{rid}.html").read_text(encoding="utf-8")
     assert "最初 10/11 09:00(発走前): ◎馬h2" in race_html and "最終 10/11 10:00(自動): ◎馬h3" in race_html and "◎○▲が変わった" in race_html
     idx = (out / "index.html").read_text(encoding="utf-8")
-    rec = idx.split("data-sec='rec'")[1].split("</section>")[0]
-    assert f"race_{rid}.html" in rec and f"race_{other}.html" not in rec  # 一括の予想はおすすめにしない
-    assert f"race_{other}.html" in idx.split("data-sec='jra'")[1]
+    assert _row(idx, f"race_{rid}.html").count("data-rec='1'") == 1  # 発走前の買い → おすすめ
+    assert _row(idx, f"race_{other}.html").count("data-rec='0'") == 1  # 一括の予想はおすすめにしない(一覧には残す)
+    assert f"class='btn' href='race_{rid}.html'" in idx and f"class='btn' href='race_{other}.html'" not in idx  # 右の欄も同じ
 
 
 def test_prediction_after_post_time_is_marked_and_not_recommended(tmp_path):
@@ -154,9 +163,8 @@ def test_prediction_after_post_time_is_marked_and_not_recommended(tmp_path):
     (logs / "2026-10-11.jsonl").write_text('{"race_id": "x", "post_time": ""}\n{broken\n', encoding="utf-8")  # 壊れた行・空の値は飛ばす
     out = _build(path, tmp_path)
     race_html = (out / f"race_{rid}.html").read_text(encoding="utf-8")
-    assert "15:40発走" in race_html and "発走時刻より後に作った" in race_html
-    rec = (out / "index.html").read_text(encoding="utf-8").split("data-sec='rec'")[1].split("</section>")[0]
-    assert f"race_{rid}.html" not in rec
+    assert "15:40 発走" in race_html and "発走時刻より後に作った" in race_html
+    assert "data-rec='0'" in _row((out / "index.html").read_text(encoding="utf-8"), f"race_{rid}.html")
 
 
 def test_analysis_marks_none_and_unjudged(tmp_path):
@@ -169,10 +177,10 @@ def test_analysis_marks_none_and_unjudged(tmp_path):
     conn.close()
     out = _build(path, tmp_path)
     plain = (out / "race_202605040101.html").read_text(encoding="utf-8")
-    assert "危険な人気馬: 該当なし" in plain and "(1〜5番人気のうち 5頭は前走を確認できない)" in plain
-    assert "騎手補正: 該当なし" in plain
+    assert "<h3>危険な人気馬</h3><p><b>該当なし</b> (1〜5番人気のうち 5頭は前走を確認できない)</p>" in plain
+    assert "騎手補正</h3><p><b>該当なし</b>(または計算できず)" in plain
     newcomer = (out / "race_202605040102.html").read_text(encoding="utf-8")
-    assert "危険な人気馬: <span class='note'>判定できない(新馬戦は対象外)" in newcomer
+    assert "<h3>危険な人気馬</h3><p>判定できない(新馬戦は対象外)</p>" in newcomer
 
 
 def test_race_page_order_waku_and_nav_edges(tmp_path):
@@ -188,9 +196,10 @@ def test_race_page_order_waku_and_nav_edges(tmp_path):
     last = (out / "race_202605040103.html").read_text(encoding="utf-8")
     assert "最初のレース" in first and "race_202605040103.html'>3R →" in first  # R が飛んでも次の予想のあるレースへ
     assert "最後のレース" in last and "← 1R" in last
-    order = [first.index(s) for s in ("本命・注目馬", "分析マーク", "本線の買い目", "理由と詳しい分析", "全馬の確率", "補足", "予想の履歴")]
+    # UI 仕様 4.1 の順: 本命・注目馬 → 分析マーク → 本線の買い目 → 予想の根拠 → 全頭(オッズ)→ 補足 → 予想の履歴
+    order = [first.index(s) for s in ("本命・注目馬", "分析マーク", "本線の買い目", "予想の根拠", "全頭の予測一覧", "<h3>補足", "予想の履歴")]
     assert order == sorted(order)
-    assert "<th data-k='1'>枠</th><th data-k='2'>馬番</th>" in first and "title='1枠'" in first
+    assert "<th data-k='1'>枠</th><th class='l' data-k='2'>馬番 / 馬名</th>" in first and "title='1枠'" in first
     assert "◎" in first and "☆" in first
 
 
@@ -248,8 +257,7 @@ def test_top_lists_only_recent_days(tmp_path):
     conn.commit()
     conn.close()
     idx = (_build(path, tmp_path) / "index.html").read_text(encoding="utf-8")
-    cards = idx.split("data-sec='jra'")[1].split("</section>")[0]
-    assert "race_202605040110.html" in cards and "race_202605040104.html" in cards and "race_202605040103.html" not in cards
+    assert "href='race_202605040110.html'" in idx and "href='race_202605040104.html'" in idx and "href='race_202605040103.html'" not in idx
     assert "day_20261003.html" in idx  # 古い日は開催日の表から
 
 
@@ -286,9 +294,9 @@ def test_nar_top_cards_history_and_nav(tmp_path):
     out = tmp_path / "site"
     build_site.build(path, out, tmp_path, nar_db=nar_path, now=NOW)
     idx = (out / "index.html").read_text(encoding="utf-8")
-    nar_sec = idx.split("data-sec='nar'")[1].split("</section>")[0]
-    assert "nar_race_202644101101.html" in nar_sec and "3着内率が最大: 3 地方3" in nar_sec and "本命" not in nar_sec
-    assert "暫定版(未承認モデル)" in nar_sec and "data-rec='0'" in nar_sec and "… 結果待ち" in nar_sec
+    nar_row = _row(idx, "nar_race_202644101101.html")
+    assert "3着内率が最大: 3 地方3" in nar_row and "本命" not in nar_row and "data-rec='0'" in nar_row and "… 結果待ち" in nar_row
+    assert "判定なし" in nar_row and "class='race-note'" in idx and "暫定版(未承認モデル)" in idx
     race = (out / "nar_race_202644101101.html").read_text(encoding="utf-8")
     assert "最初 10/11 08:00: 3着内率が最大 2 地方2" in race and "3着内率が最大の馬が変わった" in race
     assert "最初のレース" in race and "nar_race_202644101102.html'>2R →" in race

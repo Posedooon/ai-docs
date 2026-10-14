@@ -141,7 +141,7 @@ def test_results_page_and_race_page(site_db, tmp_path):
     assert "<td class='num'>1,000円</td><td class='num'>420円</td><td class='num'><b>42.0%</b>" in view  # 総合 = 420 / 1000
     assert "地方は集計しない" in res and "確認期間の途中経過" in res
     race = (out / f"race_{rid}.html").read_text(encoding="utf-8")
-    assert "印の買い目の答え合わせ" in race and "一括の予想(レース後に作成" in race and "3連複: <span class='note'>集計から外す(払戻の行なし)" in race
+    assert "印の買い目の答え合わせ" in race and "一括の予想(レース後に作成" in race and "<tr><td>3連複</td><td colspan='3' class='l note'>集計から外す(払戻の行なし)</td>" in race
 
 
 def test_cli_prints_bets(site_db, capsys):
@@ -161,10 +161,10 @@ def test_top_summary_hides_roi_by_default(site_db, tmp_path):
     out = tmp_path / "site"
     build_site.build(path, out, tmp_path, now=NOW)
     idx = (out / "index.html").read_text(encoding="utf-8")
-    assert "過去成績(中央)" in idx and "対象レース<strong>1</strong>" in idx and "42.0%" not in idx and "トップには出さない設定" in idx
+    assert "過去成績(中央・参考)" in idx and "<strong>1<span style='font-size:14px'> レース</span></strong>" in idx and "42.0%" not in idx and "確認期間の途中のため" in idx
     pays = {("単勝", "1"): 300, ("複勝", "1"): 120, ("馬連", "1-2"): 900}
     rows = [{"stats": {"batch": {"verdict": "買い", "types": ss.race_record(P8, _num, True, False, pays)}}},
             {"stats": {"batch": {"verdict": "見送り", "types": ss.race_record(P8, _num, True, False, pays)}}}]
     shown = build_site.top_summary(rows, show_roi=True)
     # 買い・少額の1レースだけ: (300 + 120 + 900) ÷ (200 + 100 + 700) = 132.0%
-    assert "回収率<strong>132.0%</strong>" in shown and "的中率<strong>100.0%</strong>" in shown and "対象レース<strong>1</strong>" in shown
+    assert "<strong>132.0%</strong>" in shown and "的中率 100.0%" in shown and "対象 1レース" in shown

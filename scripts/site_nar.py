@@ -16,7 +16,7 @@ import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-NAV_NAR = '<a href="index.html">トップ</a><a href="nar_index.html">地方</a><a href="nar_guide.html">地方の見方</a>'
+NAV_NAR = '<a href="nar_index.html">地方の開催日</a><a href="nar_guide.html">地方の見方</a>'
 _TRACK_FROM_COND = re.compile(r"^\s*\d+回\s+(\S+)\s+\d+日目")
 STATUS_LABEL = {"ok": "予想あり", "ok_stale": "予想あり(履歴が欠けている)", "failed": "失敗", "no_entries": "対象外"}
 WARN = ("<div class='card warn'><b>暫定版(未承認モデル)</b>: 地方のモデルは合否の判定の前で「保留」です(phase28 14.5)。"
@@ -30,8 +30,9 @@ def _bs():
     return build_site
 
 
-def page(title: str, body: str) -> str:
-    return _bs().page(title, body, nav=NAV_NAR)
+def page(title: str, body: str, active: str = "home") -> str:
+    """見た目はサイト全体と同じモック準拠の枠(phase62 10章)。"""
+    return _bs().page(title, body, nav=NAV_NAR, active=active)
 
 
 def track_name(rid: str, race: dict) -> str:
@@ -256,13 +257,15 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
     res = race_result(conn, r["race_id"], r["race_date"]) if r["status"] in ("ok", "ok_stale") else None
     nav = bs.race_nav(_nav_item(prev_r), _nav_item(next_r), f"nar_day_{r['race_date'].replace('-', '')}.html", r["race_date"], prefix="nar_race_")
     state = nar_state(r, res, today)
-    head = (nav + f"<p class='sub'>{e(r['race_date'])} {e(r['track'])} {r['race_number']}R ・ {e(race.get('post_time_text') or '')}発走 ・ "
-            f"{e(str(race.get('distance_m') or ''))}m</p><h1>{e(race.get('race_name') or r['race_id'])}</h1>"
-            f"<p class='note'>{e(race.get('conditions') or '')}</p>"
-            f"<div class='links'>{bs.state_tag(state)}{bs.netkeiba_link(r['race_id'], res is not None and not res['cancelled'], nar=True)}</div>")
+    sub = " · ".join(x for x in (e(r["race_date"]), f"{e(race.get('post_time_text'))} 発走" if race.get("post_time_text") else "",
+                                 f"{e(str(race.get('distance_m')))}m" if race.get("distance_m") else "", e(race.get("conditions") or "")) if x)
+    head = (bs.heading("RACE DETAIL · 地方(暫定版)", f"{e(r['track'])} {r['race_number']}R　{e(race.get('race_name') or r['race_id'])}",
+                             sub, "<span class='signal skip'>判定なし</span>")
+            + f"<div class='links'>{bs.state_tag(state)}{bs.netkeiba_link(r['race_id'], res is not None and not res['cancelled'], nar=True)}{nav}</div>")
     if r["status"] not in ("ok", "ok_stale"):
         return page(f"{r['track']}{r['race_number']}R(地方)", head + WARN
-                    + f"<div class='card warn'>{e(STATUS_LABEL.get(r['status'], r['status']))}: {e(r.get('reason') or '')}</div>" + _meta_card(r))
+                    + f"<div class='card warn'>{e(STATUS_LABEL.get(r['status'], r['status']))}: {e(r.get('reason') or '')}</div>" + _meta_card(r),
+                    active="detail")
     order = sorted(r["horses"], key=lambda h: (h["top3"] is None, -(h["top3"] or 0)))
     trs = []
     for h in order:
@@ -284,13 +287,13 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
              f"着順: {e(res['note']) if res else '結果の取り込みなし(中止のレースは取り込まれない)'}。</p></div>")
     bias = bias_section(load_bias(conn, r)) if conn is not None else ""
     return page(f"{r['track']}{r['race_number']}R(地方)", head + WARN + _meta_card(r) + history_card(conn, r) + table
-                + payout_section(res, r["horses"]) + bias)
+                + payout_section(res, r["horses"]) + bias, active="detail")
 
 
 def day_page(d: str, rows: list[dict], conn) -> str:
     bs = _bs()
     e, pct = bs.e, bs.pct
-    body = [f"<h1>{e(d)} の地方の予想</h1>", WARN]
+    body = [bs.heading("RACE DAY · 地方(暫定版)", f"{e(d)} の地方の予想"), WARN]
     for track in dict.fromkeys(r["track"] for r in sorted(rows, key=lambda x: x["race_id"])):
         trs = []
         for r in (x for x in rows if x["track"] == track):
@@ -314,7 +317,7 @@ def day_page(d: str, rows: list[dict], conn) -> str:
 def index_page(by_date: dict[str, list[dict]]) -> str:
     e = _bs().e
     if not by_date:
-        return page("地方の予想", f"<h1>地方の予想</h1>{WARN}<div class='card'>地方の予想はまだありません"
+        return page("地方の予想", f"{_bs().heading('RACE DAYS · 地方(暫定版)', '地方の予想')}{WARN}<div class='card'>地方の予想はまだありません"
                     "(<code>python scripts/nar_predict.py run</code> で作成)。</div>")
     trs = []
     for d in sorted(by_date, reverse=True):
@@ -324,7 +327,7 @@ def index_page(by_date: dict[str, list[dict]]) -> str:
         tracks = "・".join(dict.fromkeys(r["track"] for r in sorted(rs, key=lambda x: x["race_id"])))
         trs.append(f"<tr><td><a href='nar_day_{d.replace('-', '')}.html'>{e(d)}</a></td><td>{e(tracks)}</td>"
                    f"<td class='num'>{ok}</td><td class='num'>{ng}</td></tr>")
-    return page("地方の予想", f"<h1>地方の予想</h1>{WARN}<div class='card scroll'><table><tr><th>開催日</th><th>場</th>"
+    return page("地方の予想", f"{_bs().heading('RACE DAYS · 地方(暫定版)', '地方の開催日')}{WARN}<div class='card scroll'><table><tr><th>開催日</th><th>場</th>"
                 f"<th>予想あり</th><th>失敗</th></tr>{''.join(trs)}</table></div>")
 
 
@@ -351,7 +354,7 @@ def guide_page(model_path: Path | None = None) -> str:
                 f"<tr><td>3着内率の校正</td><td>{e(ratios(c3))}({'合格' if c3.get('pass') else '不合格'})</td></tr>"
                 f"<tr><td>3着内率が最大の馬の3着内率</td><td>{pct(v.get('honmei_top3'))}(1番人気 {pct(v.get('favorite_top3'))}、差 "
                 f"{(v.get('honmei_minus_favorite') or 0) * 100:+.1f}pt、95%区間 {(hc[0] or 0) * 100:+.1f}〜{(hc[1] or 0) * 100:+.1f}pt)</td></tr></table>")
-    body = f"""<h1>地方の予想の見方</h1>{WARN}
+    body = f"""{bs.heading('HOW TO READ · 地方', '地方の予想の見方')}{WARN}
 <div class='card'><b>勝率</b>: 1着になる確率の推定(レース内の合計1)。<b>連対率</b>: 2着以内(参考。校正を確かめていない)。
 <b>3着内率</b>: 3着以内(合計3)。どれもモデルの推定で、保証ではありません。今回のレースのオッズ・人気は入力に使っていません。</div>
 <div class='card'><b>モデルの状態</b>: 保留(未承認)。合否の判定(2026-07〜09 の1回だけ)は実行していません。
@@ -360,7 +363,7 @@ def guide_page(model_path: Path | None = None) -> str:
 <div class='scroll'>{perf}</div></div>
 <div class='card'><b>取得</b>: 出馬表は netkeiba の地方のページ(3秒間隔)。取消・除外の表示の読み取りは、実際の取消のページでは未確認です。
 「発走後に作成」の予想は、発走前の予想として扱わないでください。</div>"""
-    return page("地方の予想の見方", body)
+    return page("地方の予想の見方", body, active="guide")
 
 
 def _nav_item(r: dict | None) -> dict | None:
