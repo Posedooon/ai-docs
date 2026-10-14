@@ -403,8 +403,7 @@ class Launcher:
                     self.st.set("warned_port", True)
             return
         day = self.clock().date().isoformat()
-        self.server = self.spawn("server", ["-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", "viz/site"],
-                                 DIR / f"server_{day}.log")
+        self.server = self.spawn("server", ["scripts/site_server.py", str(PORT)], DIR / f"server_{day}.log")  # no-cache(phase63)
 
     def ensure_training(self) -> None:
         st = self.st

@@ -257,11 +257,13 @@ def race_meta(conn, rid: str, viz: Path) -> dict:
 
 
 def results(conn, rid: str) -> dict:
-    ents = conn.execute("select horse_id, horse_name, horse_number, finish_position, win_odds from entries where race_id=?", (rid,)).fetchall()
+    ents = conn.execute("select horse_id, horse_name, horse_number, finish_position, win_odds, post_position from entries where race_id=?",
+                        (rid,)).fetchall()
     pays = conn.execute("select bet_type, combination, payout_yen from payouts where race_id=?", (rid,)).fetchall()
     # scratched: 取消・除外 = 着順なし・単勝オッズなし(tracking.evaluate_predictions と同じ)。競走中止(着順なし・オッズあり)は含めない
-    by_name = {n: {"id": h, "num": num, "finish": fp, "odds": o, "name": n, "scratched": fp is None and not o}
-               for h, n, num, fp, o in ents}
+    # frame: 同じ entries の行の枠(馬番と枠を同じ出どころから取る、phase63 重大1)
+    by_name = {n: {"id": h, "num": num, "finish": fp, "odds": o, "name": n, "scratched": fp is None and not o, "frame": pp}
+               for h, n, num, fp, o, pp in ents}
     by_id = {v["id"]: v for v in by_name.values() if v["id"]}
     by_num = {v["num"]: v for v in by_name.values() if v["num"]}
     runners = [v for v in by_name.values() if v["odds"]]
@@ -372,6 +374,26 @@ def horse_num(meta: dict, res: dict, key: str, name: str):
     return (v or {}).get("num") or meta["horses"].get(name, {}).get("num")
 
 
+def num_frame(meta: dict, res: dict, key: str, name: str) -> tuple:
+    """(馬番, 枠)。両方を同じ出どころから取る: entries に馬がいれば entries の行、いなければ出馬表(DATA)の行(phase63 重大1)。
+    枠は馬番から計算しない。分からなければ None。"""
+    v = finish_of(res, key, name)
+    if v and v.get("num"):
+        return v["num"], v.get("frame")
+    h = meta["horses"].get(name, {})
+    return h.get("num"), h.get("frame")
+
+
+def num_chip(num, frame) -> str:
+    """馬番の箱。枠が分かれば枠色(色だけに頼らず title に「N枠」)、分からなければ数字だけ。"""
+    if not num:
+        return "?"
+    if not frame:
+        return f"<b>{int(num)}</b>"
+    bg, fg = WAKU_COLORS.get(int(frame), ("#ccc", "#222"))
+    return f"<span class='waku' style='background:{bg};color:{fg}' title='{int(frame)}枠'>{int(num)}</span>"
+
+
 # --- 表示の部品 ---------------------------------------------------------------------------------
 
 
@@ -461,10 +483,12 @@ def bet_lines(p, probs, meta, res) -> list[dict]:
 def annotate_bet(bet_type: str, horses, prob, probs, meta, res) -> dict:
     """1点の表示用の文字列(馬番と馬名)と、結果が出ていれば的中/外れ/払戻額/返還/照合できない。
     照合に使う馬番は entries からだけ取る(展開アニメーションの馬番では照合しない、phase62 1.1)。"""
-    labels, found, refund = [], [], False
+    labels, chips, found, refund = [], [], [], False
     for h in horses:
         name = probs.get(h, {}).get("name", h)
-        labels.append(f"{horse_num(meta, res, h, name) or '?'} {name}")
+        num, frame = num_frame(meta, res, h, name)
+        labels.append(f"{num or '?'} {name}")
+        chips.append(f"{num_chip(num, frame)} {e(name)}")  # 表示用(馬名はここでエスケープする、phase63 中3)
         v = finish_of(res, h, name)
         found.append(v["num"] if v and v.get("num") else None)
         refund = refund or bool(v and v.get("scratched"))
@@ -480,7 +504,7 @@ def annotate_bet(bet_type: str, horses, prob, probs, meta, res) -> dict:
         else:
             unknown = True  # その券種の払戻が保存されていない(組数の不一致・返還など)→ 外れと決めない
     sep = " → " if bet_type in ("馬単", "3連単") else " - "
-    return {"type": bet_type, "text": sep.join(labels), "p": prob, "hit": hit, "yen": yen, "unknown": unknown,
+    return {"type": bet_type, "text": sep.join(labels), "html": e(sep).join(chips), "p": prob, "hit": hit, "yen": yen, "unknown": unknown,
             "refund": bool(res["done"] and refund and all(found)), "unmatched": unmatched}
 
 
@@ -509,7 +533,7 @@ def plan_b_section(p, probs, meta, res) -> str:
                         " <span class='tag miss'>外れ</span>")
             cells.append(f"<td>{len(lines)}点 <span class='note'>{pct(f['hit_probability'])}</span>{mark}</td>")
             body = ("<div class='tablewrap'><table style='min-width:0'><tr><th class='l'>組み合わせ</th><th>推定的中率</th><th>結果</th></tr>"
-                    + "".join(f"<tr><td class='l'>{e(b['text'])}</td><td>推定 {pct(b['p'])}</td><td>{hit_tag(b) or '—'}</td></tr>" for b in lines)
+                    + "".join(f"<tr><td class='l'>{b['html']}</td><td>推定 {pct(b['p'])}</td><td>{hit_tag(b) or '—'}</td></tr>" for b in lines)
                     + "</table></div>")
             details.append(f"<details><summary>{e(bt)} {e(FORM_LABELS[form])}({len(lines)}点・的中確率 {pct(f['hit_probability'])})</summary>{body}</details>")
         rows.append(f"<tr><td>{e(bt)}</td>{''.join(cells)}</tr>")
@@ -792,7 +816,7 @@ def day_page(date: str, rows: list, rules, fresh) -> str:
         for r in buys:
             p = r["a1"][0]
             probs = json.loads(p["probs_json"])
-            lines = "".join(f"<div>{e(b['type'])} {e(b['text'])} <span class='note'>推定 {pct(b['p'])}</span> {hit_tag(b)}</div>"
+            lines = "".join(f"<div>{e(b['type'])} {b['html']} <span class='note'>推定 {pct(b['p'])}</span> {hit_tag(b)}</div>"
                             for b in bet_lines(p, probs, r["meta"], r["res"]))
             items.append(f"<div class='card'><a href='race_{r['rid']}.html'><b>{e(r['track'])}{r['r']}R</b> {e(r['meta']['name'] or '')}</a> "
                          f"{verdict_tag(p)} {src_mark(r['a1'])} {honmei_result(r)}{lines}</div>")
@@ -949,7 +973,7 @@ def main_bets_panel(p, p1: dict, m: dict, res: dict) -> str:
     if not bets:
         return panel("本線の買い目(買い目A)", "なし")
     skip = p["verdict"] not in ("買い", "少額")
-    trs = "".join(f"<tr><td>{e(b['type'])}</td><td class='l'>{e(b['text'])}</td><td>推定 {pct(b['p'])}</td><td>{hit_tag(b) or '—'}</td></tr>"
+    trs = "".join(f"<tr><td>{e(b['type'])}</td><td class='l'>{b['html']}</td><td>推定 {pct(b['p'])}</td><td>{hit_tag(b) or '—'}</td></tr>"
                   for b in bets)
     table = ("<div class='tablewrap'><table><tr><th>券種</th><th class='l'>組み合わせ</th><th>推定的中率</th><th>結果</th></tr>"
              f"{trs}</table></div>")
@@ -1046,8 +1070,10 @@ def review_info(row) -> str:
     order_bt = {"単勝": 0, "複勝": 1, "ワイド": 2}
     pays = []
     for b, c, y in sorted((x for x in res["pays"] if x[0] in order_bt), key=lambda x: (order_bt[x[0]], x[1])):
-        names = "・".join(res["by_num"].get(int(n), {}).get("name", "?") for n in c.split("-") if n.isdigit())
-        pays.append(f"<tr><td>{e(b)}</td><td>{e(c)}</td><td class='l'>{e(names)}</td><td>{y:,}円</td></tr>")
+        nums = [int(n) for n in c.split("-") if n.isdigit()]
+        names = "・".join(res["by_num"].get(n, {}).get("name", "?") for n in nums)
+        chips = "-".join(num_chip(n, res["by_num"].get(n, {}).get("frame")) for n in nums)  # 枠は同じ entries の行(phase63)
+        pays.append(f"<tr><td>{e(b)}</td><td>{chips}</td><td class='l'>{e(names)}</td><td>{y:,}円</td></tr>")
     fav = res["fav"]
     return ("<section class='info'><h3>結果・レース後レビュー</h3>"
             f"<p>結果状態: {state_tag(row['state'])}</p>"
@@ -1687,10 +1713,17 @@ def status_section(path: Path = STATUS_FILE) -> str:
         return ""
     rows = "".join(f"<tr><td>{e(k)}</td><td>{e(v.get('last_ok') or '—')}</td><td>{e(v.get('last_result') or '')}</td></tr>"
                    for k, v in sorted((st.get("jobs") or {}).items()))
-    warn = "".join(f"<div class='warn'>{e(w)}</div>" for w in st.get("warnings") or [])
-    return (f"<div class='card'><b>自動の更新の状態</b> <span class='note'>{e(st.get('updated_at') or '')} 時点</span>{warn}"
-            f"<div class='scroll'><table><tr><th>処理</th><th>最後の成功</th><th>最後の結果</th></tr>{rows}</table></div>"
-            f"<div class='note'>{e(st.get('budgets') or '')}</div></div>")
+    warns = st.get("warnings") or []
+    warn = "".join(f"<div class='warn'>{e(w)}</div>" for w in warns)
+    t = st.get("updated_at") or ""
+    when = f"{t[5:7]}/{t[8:10]} {t[11:16]}" if len(t) >= 16 else "時刻不明"
+    head = (f"<span class='warn'>警告 {len(warns)} 件</span>" if warns else "<span class='note'>警告なし</span>")
+    # 折りたたみ(phase63 2.3): 警告があるときだけ開いておく(止まっていることに気づけるように)。表は横スクロールの枠に入れる
+    return (f"<div class='card'><details{' open' if warns else ''}><summary><b>自動の更新の状態</b> "
+            f"<span class='note'>{e(when)} 時点</span> {head}</summary>{warn}"
+            f"<div class='tablewrap' style='overflow-x:auto;max-width:100%'><table style='min-width:0'><tr><th>処理</th><th>最後の成功</th>"
+            f"<th>最後の結果</th></tr>{rows}</table></div>"
+            f"<div class='note'>{e(st.get('budgets') or '')}</div></details></div>")
 
 
 def swap_in(new: Path, out: Path, tries: int = 3, sleep=time.sleep) -> bool:

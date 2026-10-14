@@ -84,7 +84,9 @@ def race_result(conn, rid: str, race_date: str, today: str | None = None) -> dic
             pays = conn.execute("SELECT bet_type, combination, payout_yen, popularity_rank FROM payouts WHERE race_id=?", (rid,)).fetchall()
         except sqlite3.OperationalError:
             pays = []
-        return {"source": "official", "finish": off, "pays": [tuple(p) for p in pays], "cancelled": False, "note": "結果の取り込み済み"}
+        frames = dict(conn.execute("SELECT horse_number, post_position FROM entries WHERE race_id=?", (rid,)).fetchall())
+        return {"source": "official", "finish": off, "pays": [tuple(p) for p in pays], "cancelled": False, "note": "結果の取り込み済み",
+                "frames": frames}  # 正式な結果の馬番と同じ entries の行の枠(phase63)
     try:
         row = conn.execute("SELECT status, fetched_at, html_zlib FROM nar_live_results WHERE race_id=?", (rid,)).fetchone()
     except sqlite3.OperationalError:
@@ -145,17 +147,18 @@ def payout_section(res: dict | None, horses: list[dict]) -> str:
     if not res["pays"]:
         return f"<h2>払戻</h2><div class='card note'>払戻は確認できない({e(res['note'])})</div>"
     names = {h.get("horse_number"): h.get("horse_name") for h in horses}
+    frames = res.get("frames") or {h.get("horse_number"): h.get("post_position") for h in horses}  # 枠は計算しない(phase63)
     hon = next((h.get("horse_number") for h in horses if h.get("top3_max")), None)
     trs = []
     for bt, combo, yen, ninki in sorted(res["pays"], key=lambda p: (BET_ORDER.index(p[0]) if p[0] in BET_ORDER else 99, p[1])):
         nums = [int(x) for x in str(combo).split("-") if x.isdigit()]
         if bt == "枠連":
-            label = "枠 " + "-".join(str(n) for n in nums)  # 枠の番号(馬番ではない)
+            label = "枠 " + "-".join(bs.num_chip(n, n) for n in nums)  # 枠の番号(馬番ではない)。枠の番号 = 枠なので計算ではない
             mark = ""
         else:
-            label = " - ".join(f"{n} {names.get(n) or ''}".strip() for n in nums)
+            label = " - ".join(f"{bs.num_chip(n, frames.get(n))} {e(names.get(n) or '')}".strip() for n in nums)
             mark = " <span class='tag'>◎</span>" if hon is not None and hon in nums else ""
-        trs.append(f"<tr><td>{e(bt)}</td><td>{e(label)}{mark}</td><td class='num'>{yen:,}円</td>"
+        trs.append(f"<tr><td>{e(bt)}</td><td>{label}{mark}</td><td class='num'>{yen:,}円</td>"
                    f"<td class='num note'>{e(str(ninki) + '人気' if ninki else '—')}</td></tr>")
     return ("<h2>払戻</h2><div class='card scroll'><table><tr><th>券種</th><th>馬番</th><th>払戻(100円)</th><th>人気</th></tr>"
             + "".join(trs) + f"</table><p class='note'>{e(res['note'])}。◎ = 3着内率が最大の馬(推奨ではない)。</p></div>")
