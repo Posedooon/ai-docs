@@ -1,0 +1,209 @@
+{
+ "started_at": "2026-10-15T08:16:49+09:00",
+ "commit": "511eecaaaa91f5a985d4ebda689685e141975f30",
+ "code_sha256": {
+  "m003_group_compare.py": "7d3c1b08f74b3ee821838f6fdb0f2e45e0a520a47ce8c96e1767ee8e202f54c0",
+  "db_window.py": "b1ec661d1e8ae625622c7a20db88c64aaf80244c4cb5306115a5e2d8ef15391a",
+  "hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3"
+ },
+ "load": {
+  "window": {
+   "start": "2020-01-01",
+   "end": "2024-12-31",
+   "rows": {
+    "races": 17278,
+    "entries": 238176,
+    "payouts": 206473
+   },
+   "min_date": "2020-01-05",
+   "max_date": "2024-12-28",
+   "race_id_sha256": "1819b226d580a7d35df434900979a3598574c8df0ee6800e681abe714df42d3a"
+  },
+  "excluded_no_full_odds": {
+   "2021": 0,
+   "2022": 0,
+   "2023": 0,
+   "2024": 0
+  },
+  "rows_all": 14905,
+  "first_row_date": "2020-07-04",
+  "last_row_date": "2024-12-28"
+ },
+ "load_sec": 12.3,
+ "eval_rows": {
+  "2021": {
+   "races": 3320,
+   "horses": 46055,
+   "surface_none": 0,
+   "fold_ok": true
+  },
+  "2022": {
+   "races": 3327,
+   "horses": 45599,
+   "surface_none": 0,
+   "fold_ok": true
+  },
+  "2023": {
+   "races": 3326,
+   "horses": 45998,
+   "surface_none": 0,
+   "fold_ok": true
+  },
+  "2024": {
+   "races": 3321,
+   "horses": 45515,
+   "surface_none": 0,
+   "fold_ok": true
+  }
+ },
+ "groups": {
+  "G1": {
+   "name": "過去の市場の評価",
+   "n_features": 3,
+   "features": [
+    "mkt_log_mean3",
+    "pop_norm_mean3",
+    "mkt_missing"
+   ]
+  },
+  "G2": {
+   "name": "近走の着順・着差・上がり",
+   "n_features": 7,
+   "features": [
+    "margin_mean3",
+    "margin_missing",
+    "l3f_rank_mean3",
+    "finish_mean5",
+    "finish_best5",
+    "dnf_rate5",
+    "recent_form"
+   ]
+  },
+  "G3": {
+   "name": "速さ",
+   "n_features": 5,
+   "features": [
+    "time_index",
+    "fig_last",
+    "fig_best3",
+    "fig_mean3",
+    "fig_missing"
+   ]
+  },
+  "G4": {
+   "name": "騎手・調教師",
+   "n_features": 3,
+   "features": [
+    "jockey_top3",
+    "trainer_top3",
+    "jockey_score"
+   ]
+  },
+  "G5": {
+   "name": "展開・脚質",
+   "n_features": 7,
+   "features": [
+    "pos3_pred",
+    "pos4_pred",
+    "pace_x_pos",
+    "lone_speed",
+    "course_style_adv",
+    "style_fit",
+    "pace_style"
+   ]
+  },
+  "G6": {
+   "name": "適性(コース・馬場)",
+   "n_features": 3,
+   "features": [
+    "track_score",
+    "course_aptitude",
+    "track_condition_aptitude"
+   ]
+  },
+  "G7": {
+   "name": "格・ローテ",
+   "n_features": 5,
+   "features": [
+    "prize_log",
+    "prize_diff",
+    "runs_365_log",
+    "days_since_log",
+    "dist_change_km"
+   ]
+  },
+  "G8": {
+   "name": "馬体・斤量・枠",
+   "n_features": 6,
+   "features": [
+    "weight_dev",
+    "is_female",
+    "age",
+    "weight_burden",
+    "umaban_rel",
+    "umaban_missing"
+   ]
+  },
+  "G9": {
+   "name": "履歴の有無",
+   "n_features": 2,
+   "features": [
+    "no_history",
+    "no_history_outside_db"
+   ]
+  }
+ },
+ "versions": 30,
+ "M": {
+  "M": 8.017813574855151e-05,
+  "kl_up_mean": 0.0003903311131459352,
+  "kl_down_mean": 0.00041145024433957976,
+  "n_in_range": 104670,
+  "n_all": 137652,
+  "share_in_range": 0.7603957806642838,
+  "p_range": [
+   0.05,
+   0.8
+  ],
+  "dp": 0.01,
+  "f_each_side_of_all_horses": 0.1,
+  "M_x1000": 0.08017813574855151
+ },
+ "mkt_p3_quantiles": {
+  "0.05": 0.019296022835012652,
+  "0.25": 0.05592159756498469,
+  "0.5": 0.147239585835499,
+  "0.75": 0.32612581217245085,
+  "0.95": 0.6438241142283375
+ },
+ "mkt_calib_by_fold": {
+  "eval_2021": {
+   "tau": 1.14394562884446,
+   "lam2": 0.808060481292593,
+   "lam3": 0.6486617082982973
+  },
+  "eval_2022": {
+   "tau": 1.141182053462227,
+   "lam2": 0.8080256215457554,
+   "lam3": 0.6480293739020633
+  },
+  "eval_2023": {
+   "tau": 1.1311985238284288,
+   "lam2": 0.8078744470614674,
+   "lam3": 0.6486483678554719
+  }
+ },
+ "timing_mkt_only_sec": {
+  "eval_2021": 2.7,
+  "eval_2022": 2.5,
+  "eval_2023": 2.4
+ },
+ "timing_one_fit_mkt_full_sec": 1.6,
+ "timing_run_estimate_min": 8.0,
+ "freeze_mismatch_after": [],
+ "freeze_eol_only": [
+  "config/course_master.json",
+  "config/pace_accuracy.json"
+ ],
+ "finished_at": "2026-10-15T08:16:58+09:00"
+}
