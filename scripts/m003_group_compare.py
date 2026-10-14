@@ -301,7 +301,9 @@ def git_head() -> str:
 
 def git_dirty() -> bool:
     try:
-        out = subprocess.run(["git", "status", "--porcelain", "--", "src", "config", "scripts"], cwd=ROOT,
+        # M003 が使うコードだけを見る(他の作業の scripts の変更では止めない)
+        paths = ["src", "config"] + [str(p.relative_to(ROOT)) for p in CODE_FILES]
+        out = subprocess.run(["git", "status", "--porcelain", "--", *paths], cwd=ROOT,
                              capture_output=True, text=True, check=True).stdout
         return bool(out.strip())
     except (OSError, subprocess.CalledProcessError):
