@@ -836,3 +836,36 @@ def test_evaluate_old_table_and_old_plan(env, tmp_path):
     assert {"decision", "decision_detail"} <= {r[1] for r in c.execute("PRAGMA table_info(odds_capture_eval)")}
     rep = evaluate.report(c, [DAY])
     assert rep["decision"]["plan_unreadable"] == 1 and rep["decision"]["record_problems"] >= 1
+
+def test_connection_close_and_pool_dropped(env, monkeypatch):
+    """接続を使い回さない(phase48 19.8): Connection: close を付け、応答ごと・失敗ごとに置き場を空にする。"""
+    start(env)
+    seen, closed = [], []
+
+    def fake_send(self, request, **kw):
+        seen.append(request.headers.get("Connection"))
+        if env.responses and env.responses[0] == "boom":
+            env.responses.pop(0)
+            raise requests.exceptions.ReadTimeout("x")
+        return resp()
+
+    monkeypatch.setattr(requests.Session, "send", fake_send)
+    monkeypatch.setattr(gate.HTTPAdapter, "close", lambda self: closed.append(1))
+    s = env.session()
+    s.post(*TOP)
+    assert seen == ["close"] and len(closed) == 1
+    env.responses.append("boom")
+    with pytest.raises(requests.exceptions.ReadTimeout):
+        s.post(*TOP)
+    assert seen == ["close", "close"] and len(closed) == 2
+
+
+def test_real_adapter_close_then_new_pool():
+    """本物の HTTPAdapter: close の後も同じ adapter で置き場が作り直される(送信はしない)。"""
+    ad = gate.HTTPAdapter(max_retries=0)
+    ad.poolmanager.connection_from_url("https://www.jra.go.jp/")
+    assert len(ad.poolmanager.pools) == 1
+    ad.close()
+    assert len(ad.poolmanager.pools) == 0
+    ad.poolmanager.connection_from_url("https://www.jra.go.jp/")
+    assert len(ad.poolmanager.pools) == 1 and ad.max_retries.total == 0

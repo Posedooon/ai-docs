@@ -1,0 +1,349 @@
+"""中央の発走前の予想を自動で作る(reports/phase59_live_automation_design.md 4章・14章)。**表示用**(印 auto)。
+
+使い方:
+  python scripts/jra_live.py races --date YYYY-MM-DD     その日の中央のレースの数だけ(開催一覧 1 ページ。0 なら開催なし)
+  python scripts/jra_live.py morning --date YYYY-MM-DD  その日の発走前の全レース(朝の版。展開のアニメーションも作る)
+  python scripts/jra_live.py pre --date YYYY-MM-DD       発走の 30〜10 分前に入ったレースで、まだ 30 分前の版の無いもの
+
+- 予想の関数は cli.predict_race をそのまま使う(cli.py は T3 の基準のモジュールなので変えない)。
+- オッズは netkeiba だけから取る(JRA 公式には触らない。JRA 公式は odds_capture だけ)。
+- 記録は tracking.record_prediction(flag="auto")。事前登録の主指標(batch)・副指標(before・same_day)には入らない。
+- 発走の 5 分前を過ぎたレース・確定オッズ(final)で作った予想は記録しない。
+- 取得の上限(netkeiba、1 日 250 ページ。出馬表 1 + オッズ 1 を 1 レース 2 ページと数える)はファイルで数える。
+- 記録: logs/jra_live/<日>.jsonl(レース・版・結果)。
+
+終了コード: 0 成功 / 1 その他の例外・一部の失敗 / 2 Bot 対策・403 / 13 lock / 14 1日の上限 / 15 5 回続けての失敗(その日を止める)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import sqlite3
+import sys
+from dataclasses import replace
+from datetime import date as _date, datetime, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from keiba_ai.odds import JST  # noqa: E402
+
+LOG_DIR = ROOT / "logs" / "jra_live"
+LOCK = LOG_DIR / "jra_live.lock"
+DAILY_PAGES = 250
+PAGES_PER_RACE = 2
+PRE_WINDOW = (timedelta(minutes=10), timedelta(minutes=30))  # 発走の 30〜10 分前
+NO_RECORD_BEFORE = timedelta(minutes=5)  # 発走の 5 分前を過ぎたら記録しない
+MAX_FAILS = 5
+EXIT_OK, EXIT_ERROR, EXIT_BLOCKED, EXIT_LOCK, EXIT_BUDGET, EXIT_FAILS = 0, 1, 2, 13, 14, 15
+BLOCK_REASONS = ("bot_block_suspected", "http_403", "http_429", "http_503")
+log = logging.getLogger("jra_live")
+
+
+class Blocked(Exception):
+    pass
+
+
+class BudgetExceeded(Exception):
+    pass
+
+
+class Budget:
+    def __init__(self, day: str, limit: int = DAILY_PAGES, log_dir: Path = LOG_DIR):
+        log_dir.mkdir(parents=True, exist_ok=True)
+        self.path = log_dir / f"budget_{day}.json"
+        self.limit = limit
+        self.used = json.loads(self.path.read_text(encoding="utf-8")).get("pages", 0) if self.path.exists() else 0
+
+    def take(self, n: int = 1) -> None:
+        if self.used + n > self.limit:
+            raise BudgetExceeded(f"1日の取得の上限({self.limit} ページ)に達した")
+        self.used += n
+        self.path.write_text(json.dumps({"pages": self.used}), encoding="utf-8")
+
+
+# ---- 記録(jsonl) ----------------------------------------------------------------------------
+def journal_path(day: str, log_dir: Path = LOG_DIR) -> Path:
+    return log_dir / f"{day}.jsonl"
+
+
+def journal(day: str, log_dir: Path = LOG_DIR) -> list[dict]:
+    p = journal_path(day, log_dir)
+    if not p.exists():
+        return []
+    return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
+
+
+def write_journal(day: str, rec: dict, log_dir: Path = LOG_DIR) -> None:
+    log_dir.mkdir(parents=True, exist_ok=True)
+    with journal_path(day, log_dir).open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"at": datetime.now(JST).isoformat(timespec="seconds"), **rec}, ensure_ascii=False) + "\n")
+
+
+def post_times(day: str, log_dir: Path = LOG_DIR) -> dict[str, str]:
+    """発走時刻: 出馬表だけ取った記録(posts_<日>.json)→ 予想の記録(最後のもの)の順に上書き。"""
+    out = {}
+    p = log_dir / f"posts_{day}.json"
+    if p.exists():
+        out.update(json.loads(p.read_text(encoding="utf-8")))
+    for r in journal(day, log_dir):
+        if r.get("post_time"):
+            out[r["race_id"]] = r["post_time"]
+    return out
+
+
+def fill_post_times(rids: list[str], day: str, fetcher, budget: "Budget", log_dir: Path = LOG_DIR) -> dict[str, str]:
+    """発走時刻が分からないレースだけ、出馬表を 1 ページ取って発走時刻を読む(予想はしない、15章)。"""
+    from keiba_ai import cli
+
+    posts = post_times(day, log_dir)
+    p = log_dir / f"posts_{day}.json"
+    saved = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    for rid in rids:
+        if rid in posts:
+            continue
+        budget.take()
+        pt = post_time_from_html(fetcher.get(cli.NETKEIBA_SHUTUBA_URL.format(race_id=rid)).text, day)
+        saved[rid] = posts[rid] = pt or ""  # 読めなければ空(同じ日に取り直さない)
+        p.write_text(json.dumps(saved), encoding="utf-8")
+    return posts
+
+
+def fail_streak(day: str, log_dir: Path = LOG_DIR) -> int:
+    """その日の記録の末尾から続く failed の数(プロセスをまたいで数える、15章)。"""
+    n = 0
+    for r in reversed(journal(day, log_dir)):
+        if r.get("result") != "failed":
+            break
+        n += 1
+    return n
+
+
+def done(day: str, version: str, log_dir: Path = LOG_DIR) -> set[str]:
+    """その版で処理済みのレース(記録した・発走直前で見送った・対象外)。失敗は数えない(次の回で取り直す)。"""
+    return {r["race_id"] for r in journal(day, log_dir) if r.get("version") == version
+            and r.get("result") in ("recorded", "too_late", "final_odds", "no_prediction")}
+
+
+def due_for_pre(rids: list[str], posts: dict[str, str], already: set[str], now: datetime) -> list[str]:
+    """発走の 30〜10 分前の窓に入っていて、まだ 30 分前の版の無いレース(発走の早い順)。"""
+    out = []
+    for rid in rids:
+        pt = posts.get(rid)
+        if rid in already or not pt:
+            continue
+        t = datetime.fromisoformat(pt)
+        if t - PRE_WINDOW[1] <= now <= t - PRE_WINDOW[0]:
+            out.append((pt, rid))
+    return [rid for _pt, rid in sorted(out)]
+
+
+# ---- 予想 ------------------------------------------------------------------------------------
+def post_time_from_html(html: str, day: str) -> str | None:
+    import track_bias_live as tbl
+
+    m = tbl._POST.search(html or "")
+    return f"{day}T{int(m.group(1)):02d}:{m.group(2)}:00+09:00" if m else None
+
+
+def predict_and_record(rid: str, day: str, version: str, conn, cache, fetcher, rate_limiter, budget: Budget,
+                       now_fn=lambda: datetime.now(JST), replay: bool = False, predict=None, record=None) -> dict:
+    """1 レースを予想して印 auto で記録する。戻り値は jsonl に書く dict。"""
+    from keiba_ai import cli
+    from keiba_ai.odds import OddsStatus
+    from keiba_ai.odds_fetcher import fetch_odds_snapshot
+    from keiba_ai.tracking import record_prediction
+
+    predict = predict or cli.predict_race
+    record = record or record_prediction
+    budget.take(PAGES_PER_RACE)
+
+    def netkeiba_only(r):  # JRA 公式には触らない(設計 4章)
+        return fetch_odds_snapshot(r, user_agent=cli.DEFAULT_USER_AGENT, rate_limiter=rate_limiter)
+
+    result, prediction = predict(rid, fetcher, cache, conn, odds_fetcher=netkeiba_only, rate_limiter=rate_limiter,
+                                 scenarios=replay, simulate=replay)
+    pt = post_time_from_html(getattr(prediction, "shutuba_html", ""), day)
+    snap = prediction.odds_snapshots[0] if prediction.odds_snapshots else None
+    rec = {"race_id": rid, "version": version, "post_time": pt,
+           "odds": None if snap is None else {"status": snap.status.value, "source": snap.source, "reason": snap.reason,
+                                              "as_of": getattr(snap, "odds_as_of", None)}}
+    if snap is not None and snap.reason in BLOCK_REASONS:
+        raise Blocked(f"{rid}: {snap.reason}")
+    if result["race"].get("date") not in (None, day):
+        return {**rec, "result": "no_prediction", "why": f"出馬表の開催日 {result['race'].get('date')} が {day} と違う"}
+    if prediction.finish is None:
+        return {**rec, "result": "no_prediction", "why": "予想を作れない(障害・頭数など)"}
+    if pt is None:
+        return {**rec, "result": "failed", "why": "発走時刻が読めない(発走前か確かめられないので記録しない)"}
+    if now_fn() > datetime.fromisoformat(pt) - NO_RECORD_BEFORE:
+        return {**rec, "result": "too_late", "why": "発走の5分前を過ぎた"}
+    if snap is not None and snap.status == OddsStatus.FINAL:
+        return {**rec, "result": "final_odds", "why": "確定オッズで作った予想は記録しない"}
+    race = result["race"]
+    primary_kind = "v2" if any("確率モデル: v2" in n for n in prediction.notices) else "a1:general"
+    pid = record(conn, race, prediction, primary_kind, True, flag="auto")
+    shadow_id = record_shadow(rid, race, prediction, primary_kind, conn, cache, fetcher, record, predict)
+    if replay:
+        write_replay(rid, result, prediction)
+    return {**rec, "result": "recorded", "prediction_id": pid, "shadow_id": shadow_id, "model_kind": primary_kind}
+
+
+def record_shadow(rid, race, prediction, primary_kind, conn, cache, fetcher, record, predict):
+    """影の予想(cli.record_with_shadow と同じ作り方。出馬表・オッズは本予想と同じものを使う)。"""
+    from keiba_ai import cli
+    from keiba_ai.model_v2 import load_artifact
+
+    snapshot = prediction.odds_snapshots[0] if prediction.odds_snapshots else None
+    memo = cli._MemoFetcher(fetcher, cli.NETKEIBA_SHUTUBA_URL.format(race_id=rid), getattr(prediction, "shutuba_html", ""))
+    try:
+        artifact = load_artifact()
+        if primary_kind == "v2":
+            shadow_kind, model_v2 = "a1:general", None
+        elif artifact is not None:
+            shadow_kind, model_v2 = "v2", replace(artifact, adopted=True)
+        else:
+            return None
+        _r, shadow = predict(rid, memo, cache, conn, auto_fetch_odds=snapshot is not None,
+                             odds_fetcher=(lambda _rid: snapshot), model_v2=model_v2)
+        if shadow.finish is not None:
+            return record(conn, race, shadow, shadow_kind, False, flag="auto")
+    except Exception:  # noqa: BLE001 - 影の予想の失敗で本予想を妨げない
+        log.warning("影の予想(%s)の記録に失敗しました", rid, exc_info=True)
+    return None
+
+
+def write_replay(rid: str, result, prediction) -> None:
+    """展開のアニメーション(viz/predict_<race_id>.html)。サイトの馬番・枠・騎手の表示にも使う(cli の --replay と同じ)。"""
+    from keiba_ai.replay import build_prediction_replay_data, render_html
+
+    out = ROOT / "viz" / f"predict_{rid}.html"
+    try:
+        out.write_text(render_html(build_prediction_replay_data(result, prediction)), encoding="utf-8")
+    except ValueError as exc:
+        log.info("アニメーションを作れない(%s): %s", rid, exc)
+
+
+# ---- 実行 ------------------------------------------------------------------------------------
+def acquire_lock() -> bool:
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        with LOCK.open("x", encoding="utf-8") as f:
+            f.write(json.dumps({"pid": os.getpid(), "at": datetime.now(JST).isoformat(timespec="seconds")}))
+        return True
+    except FileExistsError:
+        return False
+
+
+def race_ids_for(day: str, fetcher, budget: Budget) -> list[str]:
+    """開催一覧(1 ページ)。その日の memo(logs/jra_live/races_<日>.json)があれば使う。空は保存しない。"""
+    from keiba_ai import cli
+    from keiba_ai.jra_odds import JRA_TRACK_CODES
+
+    p = LOG_DIR / f"races_{day}.json"
+    if p.exists():
+        return json.loads(p.read_text(encoding="utf-8"))
+    budget.take()
+    ids = sorted(cli.discover_race_ids_for_date(day.replace("-", ""), fetcher, track_codes=JRA_TRACK_CODES))
+    if ids:
+        p.write_text(json.dumps(ids), encoding="utf-8")
+    return ids
+
+
+def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, dict]:
+    from keiba_ai import cli, storage
+    from keiba_ai.cache import TwoStageCache
+    from keiba_ai.fetcher import BotBlockedError, RateLimiter
+
+    if day != now_fn().date().isoformat():
+        return EXIT_ERROR, {"error": "当日だけ実行する(発走前の予想のため)"}
+    if not acquire_lock():
+        return EXIT_LOCK, {"error": f"lock が取れない({LOCK})"}
+    summary = {"command": command, "date": day, "recorded": 0, "skipped": 0, "failed": 0}
+    try:
+        rl = RateLimiter(min_interval=3.0)
+        fetcher = cli.build_default_fetcher(rate_limiter=rl)
+        budget = Budget(day)
+        conn = sqlite3.connect(ROOT / "keiba.db", timeout=30)
+        conn.execute("PRAGMA busy_timeout = 30000")
+        storage.init_db(conn)
+        cache = TwoStageCache(conn)
+        try:
+            rids = race_ids_for(day, fetcher, budget)
+        except BotBlockedError as exc:
+            return EXIT_BLOCKED, {**summary, "error": f"Bot 対策・403: {exc}"}
+        if command == "races":
+            return EXIT_OK, {**summary, "races": len(rids)}
+        if not rids:
+            return EXIT_OK, {**summary, "note": "開催なし"}
+        version = "morning" if command == "morning" else "pre30"
+        if fail_streak(day) >= MAX_FAILS:
+            return EXIT_FAILS, {**summary, "error": f"{MAX_FAILS} 回続けて失敗している(その日の中央の予想を止める)"}
+        already = done(day, version)
+        try:
+            # 発走時刻の分からないレースは出馬表 1 ページで調べる(朝の版が無いレースも 30 分前の版を作る。
+            # 遅く始めた朝の版では、発走済みのレースを取得の前に除く、15章)
+            late_morning = command == "morning" and now_fn().hour * 60 + now_fn().minute >= 9 * 60 + 30
+            posts = fill_post_times(rids, day, fetcher, budget) if (command == "pre" or late_morning) else post_times(day)
+        except BotBlockedError as exc:
+            return EXIT_BLOCKED, {**summary, "error": f"Bot 対策・403: {exc}"}
+        except BudgetExceeded as exc:
+            return EXIT_BUDGET, {**summary, "error": str(exc)}
+        if command == "morning":
+            targets = [r for r in rids if r not in already
+                       and not (posts.get(r) and now_fn() > datetime.fromisoformat(posts[r]) - NO_RECORD_BEFORE)]
+        else:
+            targets = due_for_pre(rids, posts, already, now_fn())
+        fails = fail_streak(day)
+        for rid in targets:
+            try:
+                rec = predict_and_record(rid, day, version, conn, cache, fetcher, rl, budget, now_fn, replay=(command == "morning"))
+            except (Blocked, BotBlockedError) as exc:
+                write_journal(day, {"race_id": rid, "version": version, "result": "blocked", "why": str(exc)})
+                return EXIT_BLOCKED, {**summary, "error": f"Bot 対策・403: {exc}"}
+            except BudgetExceeded as exc:
+                write_journal(day, {"race_id": rid, "version": version, "result": "skipped", "why": str(exc)})
+                return EXIT_BUDGET, {**summary, "error": str(exc)}
+            except Exception as exc:  # noqa: BLE001 - そのレースは「確認できない」として次へ
+                log.warning("race_id=%s の予想に失敗", rid, exc_info=True)
+                rec = {"race_id": rid, "version": version, "result": "failed", "why": f"{type(exc).__name__}: {exc}"[:300]}
+            write_journal(day, rec)
+            if rec["result"] == "recorded":
+                summary["recorded"] += 1
+                fails = 0
+            elif rec["result"] == "failed":
+                summary["failed"] += 1
+                fails += 1
+                if fails >= MAX_FAILS:
+                    return EXIT_FAILS, {**summary, "error": f"{MAX_FAILS} 回続けて失敗した"}
+            else:
+                summary["skipped"] += 1
+        summary["targets"] = len(targets)
+        summary["budget_used"] = budget.used
+        return (EXIT_ERROR if summary["failed"] else EXIT_OK), summary
+    finally:
+        LOCK.unlink(missing_ok=True)
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description="中央の発走前の予想(自動、印 auto)")
+    ap.add_argument("command", choices=("races", "morning", "pre"))
+    ap.add_argument("--date", default=None)
+    a = ap.parse_args(argv)
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s",
+                        handlers=[logging.FileHandler(LOG_DIR / "jra_live.log", encoding="utf-8")]
+                        + ([logging.StreamHandler()] if sys.stderr is not None else []))
+    day = a.date or datetime.now(JST).date().isoformat()
+    _date.fromisoformat(day)
+    code, out = run(a.command, day)
+    print(json.dumps(out, ensure_ascii=False))
+    return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

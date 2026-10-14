@@ -185,6 +185,67 @@ def parse_nar_race_result(html: str, race_id: str) -> dict:
     return result
 
 
+# --- 出馬表(phase51 2.1) ----------------------------------------------------------------------
+NAR_SHUTUBA_URL = "https://nar.netkeiba.com/race/shutuba.html?race_id={race_id}"
+_POST_TIME = re.compile(r"(\d{1,2}):(\d{2})発走")
+_SCRATCH_WORDS = ("取消", "除外")
+
+
+def parse_nar_shutuba(html: str, race_id: str) -> dict:
+    """地方の出馬表 → {"race", "entries", "post_time"(HH:MM か None), "has_chushi"}。中央の parse_shutuba は地方の表を読めないので別に作る。
+    予想オッズ・人気は読まない(取得時点・種類が分からない)。取消・除外の馬は scratched = True(実際の取消のページでは未確認)。
+    「中止」の表示は発走後の印として has_chushi で返す(取消には数えない、phase51 12章 中6c)。"""
+    soup = BeautifulSoup(html, "lxml")
+    race = parser._parse_race_header(soup, race_id)
+    if race.get("date") is None and soup.title is not None and parser._DATE_PATTERN.search(soup.title.get_text()):
+        race["date"] = parser._to_iso_date(soup.title.get_text())
+    data01 = soup.find(class_="RaceData01")
+    m = _POST_TIME.search(data01.get_text(" ", strip=True)) if data01 is not None else None
+    table = soup.find("table", class_="ShutubaTable")
+    if table is None:
+        table = next((t for t in soup.find_all("table") if t.find("tr", class_="HorseList")), None)
+    entries: list[dict] = []
+    has_chushi = False
+    for tr in (table.find_all("tr", class_="HorseList") if table is not None else []):
+        text = tr.get_text(" ", strip=True)
+        classes = " ".join(tr.get("class") or [])
+        scratched = "Cancel" in classes or any(w in text for w in _SCRATCH_WORDS)
+        has_chushi |= "中止" in text
+        horse = tr.find(class_="HorseInfo")
+        name_el = horse.find(class_="HorseName") if horse is not None else None
+        age = tr.find(class_="Age") or tr.find(class_="Barei")
+        age_td = age if age is None or age.name == "td" else age.find_parent("td")
+        weight_td = age_td.find_next_sibling("td") if age_td is not None else None
+        jockey = tr.find("td", class_="Jockey")
+        trainer = tr.find("td", class_="Trainer")
+        label = trainer.find(class_="LabelGray") if trainer is not None else None
+        t_anchor = trainer.find("a") if trainer is not None else None
+        j_anchor = jockey.find("a") if jockey is not None else None
+
+        def anchor_id(cell):
+            a = cell.find("a", href=True) if cell is not None else None
+            mm = _ID_PATTERN.search(a["href"]) if a is not None else None
+            return mm.group(1) if mm else None
+
+        frame, number = parser._shutuba_frame_and_number(tr)
+        entries.append({
+            "race_id": race_id, "post_position": frame, "horse_number": number,
+            "horse_name": (name_el or horse).get_text(strip=True) if (name_el or horse) is not None else None,
+            "horse_id": anchor_id(horse),
+            "sex_age": age.get_text(strip=True) or None if age is not None else None,
+            "weight_carried": parser._to_float(weight_td.get_text(strip=True) or None) if weight_td is not None else None,
+            "jockey_name": j_anchor.get_text(strip=True) if j_anchor is not None else None,
+            "jockey_id": anchor_id(jockey),
+            "affiliation": label.get_text(strip=True) if label is not None else None,
+            "trainer_name": t_anchor.get_text(strip=True) if t_anchor is not None else None,
+            "scratched": scratched,
+        })
+    active = [e for e in entries if not e["scratched"]]
+    parser._validate_shutuba_frames(active, race_id)  # 取消の馬の枠の欠けで全頭の枠を消さないよう、取消を除いて検証する
+    return {"race": race, "entries": entries, "post_time": f"{int(m.group(1)):02d}:{m.group(2)}" if m else None,
+            "has_chushi": has_chushi}
+
+
 # --- 取得と保存 -------------------------------------------------------------------------------
 
 

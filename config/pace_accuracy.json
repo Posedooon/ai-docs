@@ -1,0 +1,7 @@
+{
+ "basis": "拡充後データ・訓練期間 5,784レース(2026-10-02測定、reports/phase6_logs/pace_eval_post_expansion.json)",
+ "rho3": 0.457,
+ "rho4": 0.419,
+ "lead": 0.260,
+ "pace_corr": 0.104
+}

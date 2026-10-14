@@ -1,0 +1,184 @@
+{
+ "frozen_at": "2026-10-04T02:15:19+09:00",
+ "confirm_from": "2026-10-03",
+ "git_commit": "26f76b199b9f3599550c0a4444a547bdc2cb3d01",
+ "reason": "display 区分に騎手補正(jockey_adj.py、phase25 A)を登録。main 区分は変更なし(ハッシュ一致・回帰確認一致)、確認期間は数え直さない",
+ "main": {
+  "config_sha256": {
+   "betting_rules.json": "61e8f60e1463e90465262c86f1db7b5212b6938e27e63413d85d81d92200379d",
+   "betting_rules_v2.json": "7ebe4decd586acd2269124be179b1b5579fa04eba328ffabb61ddf535c53bcb5",
+   "calibration.json": "9f765e65d3d45379f137e6b0721984d55681f06f0ab0a3fcdca158f31416766b",
+   "model_v2.json": "606786322174f1e1cec5cace2e058048f53be39d9e1dd4f161ac9e4bc43b9c1b"
+  },
+  "code_sha256": {
+   "model.py": "5cd3d5df2f27c94f340c9bc323fcf7eabcc0f998899bdd56be310a6760b31b53",
+   "model_v2.py": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834",
+   "pace.py": "1e79de2c33719596e824208bc5c0c4618a86f2efbf92dea20c2f448ad903e83f",
+   "features.py": "3bc05a0a06e3d833a571f52a3d3defbbf05811d496f9b64a8dae6e1790a3316f",
+   "probabilities.py": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da",
+   "recommend.py": "7db8387e4355002edf1537773260054f947c27cbc5d7e4714b3ffa46b2a7de80",
+   "calibration.py": "681e5f78bb0adaf217e41d7604e7725b58d535859202871b3f7e2212e6e09ea1",
+   "train_v2.py": "36656c38754ba4f1c6de4279aa825bdb8e50b1764cdb152e3f26a672d411d31c"
+  },
+  "regression_snapshot_sha256": {
+   "reports/phase13_logs/regression_before.json": "205474a1967780124d79749ea664d26e0e19c458e42022faf132729adf0e406f"
+  },
+  "rule": "この区分が変わったら確認期間は数え直し。cli.py の変更時は scripts/regression_snapshot.py で本命の出力の一致を確かめる"
+ },
+ "display": {
+  "config_sha256": {
+   "course_master.json": "c8ad095f6b5a721eb6625efb89c14db87c4cd3fd906e530fd9e46c16a0cd848b",
+   "model_scenario.json": "9c6d7d66bc8ef60aa361e6cfba723b18311e1cd79cf5d6e19615dc7e41fd3bfd",
+   "model_simulation.json": "5bbc4bcb15a5c27c3868fe03a0e5a0c8a33f9ffff23c05969f2b03f8197e442f",
+   "pace_accuracy.json": "44bf4a3af70aeaf24ac7bf82b3006fa87e0e6e741c9529ac36187ea4dd995bbb",
+   "track_bias_live.json": "baa242906ddb132a5bf56576a28724cd647678cca812c428935eab5616baa04c",
+   "track_bias_a1_ref.json": "889f38d354c2c76fc15911e09f8bb2b76e94a7479a905859ca1e944defd0952e"
+  },
+  "rule": "本命の確率・買い目・見送りに入らない。変わっても確認期間は数え直さない",
+  "code_sha256": {
+   "plan_b.py": "fb6d7d2ec625aad9ba80cd19858f82194f6bb8957d8428e057c4b70315000a1c",
+   "jockey_adj.py": "bc4bf3d46680282b33b31c61f1b8423172b22b56af77813c9d5754dbca263408"
+  },
+  "scripts_sha256": {
+   "track_bias_live.py": "f960317f18f526f3d8f220d58dacad2e056ca4373c8e5f581e3faa3d19f114c2",
+   "track_bias_check.py": "01d9b181ec807c15008e3b83eac569e8af39fa0a5c7f27be36ac797d37c507f5"
+  },
+  "notes": [
+   "2026-10-08: phase39 当日の内外の偏り(表示だけ・参考)を追加。本命の確率・買い目・見送りに入らない",
+   "2026-10-09: H006 の前向きの判定のコード(track_bias_check.py --forward、FORWARD = 2026-10-10〜12-28)のハッシュを事前登録として追加(phase39 6章 中3)。表示・判定だけで、本命の確率・買い目・見送りに入らない。main 区分は変えていない",
+   "2026-10-09: phase39 9章で H006 の前向きの判定を確定(1回目 α1 = 0.01・2回目 α2 = 0.04・最低の件数・データの欠け・A1 の参考)。track_bias_check.py のハッシュを b86d2548… から 23ecabba… に置き換え(Forward のデータを見る前、commit 9152f0e の作業ツリーの値)。track_bias_a1_ref.json を追加。main 区分は変えていない",
+   "2026-10-09: phase39 9.8 で逆向きの基準を変更(推定 < 0 かつ 2つの上限 < 開発期間の γ 0.104)。track_bias_check.py のハッシュを 23ecabba… から 01d9b181… に置き換え(Forward のデータを見る前、commit 767c5d8 の作業ツリーの値)。main 区分は変えていない"
+  ]
+ },
+ "history": [
+  {
+   "frozen_at": "2026-10-02T17:54:28+09:00",
+   "confirm_from": "2026-10-03",
+   "git_commit": "b6330c1501c9be1ad0f1c4a12ebffb027bb25203",
+   "config_sha256": {
+    "betting_rules.json": "61e8f60e1463e90465262c86f1db7b5212b6938e27e63413d85d81d92200379d",
+    "betting_rules_v2.json": "7ebe4decd586acd2269124be179b1b5579fa04eba328ffabb61ddf535c53bcb5",
+    "calibration.json": "9f765e65d3d45379f137e6b0721984d55681f06f0ab0a3fcdca158f31416766b",
+    "course_master.json": "c8ad095f6b5a721eb6625efb89c14db87c4cd3fd906e530fd9e46c16a0cd848b",
+    "model_scenario.json": "9c6d7d66bc8ef60aa361e6cfba723b18311e1cd79cf5d6e19615dc7e41fd3bfd",
+    "model_simulation.json": "5e079263b0eae69ef52fd988dc42cec277ec15c6dc5fb16d33266f4b483d34b1",
+    "model_v2.json": "606786322174f1e1cec5cace2e058048f53be39d9e1dd4f161ac9e4bc43b9c1b",
+    "pace_accuracy.json": "44bf4a3af70aeaf24ac7bf82b3006fa87e0e6e741c9529ac36187ea4dd995bbb"
+   }
+  },
+  {
+   "frozen_at": "2026-10-02T18:53:25+09:00",
+   "confirm_from": "2026-10-03",
+   "git_commit": "ac89d76b3934270c5597d9d66040435e5605a02e",
+   "reason": "凍結の区分を分割(phase13 5.5-2、ユーザー承認 2026-10-02)。本命の確率の設定ファイルは前回の凍結から変更なし(回帰確認で出力一致)。確認期間は 2026-10-03 からのまま",
+   "main": {
+    "config_sha256": {
+     "betting_rules.json": "61e8f60e1463e90465262c86f1db7b5212b6938e27e63413d85d81d92200379d",
+     "betting_rules_v2.json": "7ebe4decd586acd2269124be179b1b5579fa04eba328ffabb61ddf535c53bcb5",
+     "calibration.json": "9f765e65d3d45379f137e6b0721984d55681f06f0ab0a3fcdca158f31416766b",
+     "model_v2.json": "606786322174f1e1cec5cace2e058048f53be39d9e1dd4f161ac9e4bc43b9c1b"
+    },
+    "code_sha256": {
+     "model.py": "5cd3d5df2f27c94f340c9bc323fcf7eabcc0f998899bdd56be310a6760b31b53",
+     "model_v2.py": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834",
+     "pace.py": "1e79de2c33719596e824208bc5c0c4618a86f2efbf92dea20c2f448ad903e83f",
+     "features.py": "3bc05a0a06e3d833a571f52a3d3defbbf05811d496f9b64a8dae6e1790a3316f",
+     "probabilities.py": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da",
+     "recommend.py": "7db8387e4355002edf1537773260054f947c27cbc5d7e4714b3ffa46b2a7de80",
+     "calibration.py": "681e5f78bb0adaf217e41d7604e7725b58d535859202871b3f7e2212e6e09ea1",
+     "train_v2.py": "36656c38754ba4f1c6de4279aa825bdb8e50b1764cdb152e3f26a672d411d31c"
+    },
+    "regression_snapshot_sha256": {
+     "reports/phase13_logs/regression_before.json": "205474a1967780124d79749ea664d26e0e19c458e42022faf132729adf0e406f"
+    },
+    "rule": "この区分が変わったら確認期間は数え直し。cli.py の変更時は scripts/regression_snapshot.py で本命の出力の一致を確かめる"
+   },
+   "display": {
+    "config_sha256": {
+     "course_master.json": "c8ad095f6b5a721eb6625efb89c14db87c4cd3fd906e530fd9e46c16a0cd848b",
+     "model_scenario.json": "9c6d7d66bc8ef60aa361e6cfba723b18311e1cd79cf5d6e19615dc7e41fd3bfd",
+     "model_simulation.json": "5e079263b0eae69ef52fd988dc42cec277ec15c6dc5fb16d33266f4b483d34b1",
+     "pace_accuracy.json": "44bf4a3af70aeaf24ac7bf82b3006fa87e0e6e741c9529ac36187ea4dd995bbb"
+    },
+    "rule": "本命の確率・買い目・見送りに入らない。変わっても確認期間は数え直さない"
+   }
+  },
+  {
+   "frozen_at": "2026-10-02T19:01:13+09:00",
+   "confirm_from": "2026-10-03",
+   "git_commit": "8c19089d31af73c1624fad630d7a4cb38ea1460d",
+   "reason": "展開の表示の区分を更新(phase13 判定後の model_simulation.json)。本命の確率は変更なし、確認期間は数え直さない",
+   "main": {
+    "config_sha256": {
+     "betting_rules.json": "61e8f60e1463e90465262c86f1db7b5212b6938e27e63413d85d81d92200379d",
+     "betting_rules_v2.json": "7ebe4decd586acd2269124be179b1b5579fa04eba328ffabb61ddf535c53bcb5",
+     "calibration.json": "9f765e65d3d45379f137e6b0721984d55681f06f0ab0a3fcdca158f31416766b",
+     "model_v2.json": "606786322174f1e1cec5cace2e058048f53be39d9e1dd4f161ac9e4bc43b9c1b"
+    },
+    "code_sha256": {
+     "model.py": "5cd3d5df2f27c94f340c9bc323fcf7eabcc0f998899bdd56be310a6760b31b53",
+     "model_v2.py": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834",
+     "pace.py": "1e79de2c33719596e824208bc5c0c4618a86f2efbf92dea20c2f448ad903e83f",
+     "features.py": "3bc05a0a06e3d833a571f52a3d3defbbf05811d496f9b64a8dae6e1790a3316f",
+     "probabilities.py": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da",
+     "recommend.py": "7db8387e4355002edf1537773260054f947c27cbc5d7e4714b3ffa46b2a7de80",
+     "calibration.py": "681e5f78bb0adaf217e41d7604e7725b58d535859202871b3f7e2212e6e09ea1",
+     "train_v2.py": "36656c38754ba4f1c6de4279aa825bdb8e50b1764cdb152e3f26a672d411d31c"
+    },
+    "regression_snapshot_sha256": {
+     "reports/phase13_logs/regression_before.json": "205474a1967780124d79749ea664d26e0e19c458e42022faf132729adf0e406f"
+    },
+    "rule": "この区分が変わったら確認期間は数え直し。cli.py の変更時は scripts/regression_snapshot.py で本命の出力の一致を確かめる"
+   },
+   "display": {
+    "config_sha256": {
+     "course_master.json": "c8ad095f6b5a721eb6625efb89c14db87c4cd3fd906e530fd9e46c16a0cd848b",
+     "model_scenario.json": "9c6d7d66bc8ef60aa361e6cfba723b18311e1cd79cf5d6e19615dc7e41fd3bfd",
+     "model_simulation.json": "5bbc4bcb15a5c27c3868fe03a0e5a0c8a33f9ffff23c05969f2b03f8197e442f",
+     "pace_accuracy.json": "44bf4a3af70aeaf24ac7bf82b3006fa87e0e6e741c9529ac36187ea4dd995bbb"
+    },
+    "rule": "本命の確率・買い目・見送りに入らない。変わっても確認期間は数え直さない"
+   }
+  },
+  {
+   "frozen_at": "2026-10-04T00:38:42+09:00",
+   "confirm_from": "2026-10-03",
+   "git_commit": "a3c0e8ae90112dbfad1cef6509e34b98af9bb2eb",
+   "reason": "display 区分に連系の買い目B(plan_b.py、phase21)を登録。main 区分は変更なし(ハッシュ一致・回帰確認一致)、確認期間は数え直さない",
+   "main": {
+    "config_sha256": {
+     "betting_rules.json": "61e8f60e1463e90465262c86f1db7b5212b6938e27e63413d85d81d92200379d",
+     "betting_rules_v2.json": "7ebe4decd586acd2269124be179b1b5579fa04eba328ffabb61ddf535c53bcb5",
+     "calibration.json": "9f765e65d3d45379f137e6b0721984d55681f06f0ab0a3fcdca158f31416766b",
+     "model_v2.json": "606786322174f1e1cec5cace2e058048f53be39d9e1dd4f161ac9e4bc43b9c1b"
+    },
+    "code_sha256": {
+     "model.py": "5cd3d5df2f27c94f340c9bc323fcf7eabcc0f998899bdd56be310a6760b31b53",
+     "model_v2.py": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834",
+     "pace.py": "1e79de2c33719596e824208bc5c0c4618a86f2efbf92dea20c2f448ad903e83f",
+     "features.py": "3bc05a0a06e3d833a571f52a3d3defbbf05811d496f9b64a8dae6e1790a3316f",
+     "probabilities.py": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da",
+     "recommend.py": "7db8387e4355002edf1537773260054f947c27cbc5d7e4714b3ffa46b2a7de80",
+     "calibration.py": "681e5f78bb0adaf217e41d7604e7725b58d535859202871b3f7e2212e6e09ea1",
+     "train_v2.py": "36656c38754ba4f1c6de4279aa825bdb8e50b1764cdb152e3f26a672d411d31c"
+    },
+    "regression_snapshot_sha256": {
+     "reports/phase13_logs/regression_before.json": "205474a1967780124d79749ea664d26e0e19c458e42022faf132729adf0e406f"
+    },
+    "rule": "この区分が変わったら確認期間は数え直し。cli.py の変更時は scripts/regression_snapshot.py で本命の出力の一致を確かめる"
+   },
+   "display": {
+    "config_sha256": {
+     "course_master.json": "c8ad095f6b5a721eb6625efb89c14db87c4cd3fd906e530fd9e46c16a0cd848b",
+     "model_scenario.json": "9c6d7d66bc8ef60aa361e6cfba723b18311e1cd79cf5d6e19615dc7e41fd3bfd",
+     "model_simulation.json": "5bbc4bcb15a5c27c3868fe03a0e5a0c8a33f9ffff23c05969f2b03f8197e442f",
+     "pace_accuracy.json": "44bf4a3af70aeaf24ac7bf82b3006fa87e0e6e741c9529ac36187ea4dd995bbb"
+    },
+    "rule": "本命の確率・買い目・見送りに入らない。変わっても確認期間は数え直さない",
+    "code_sha256": {
+     "plan_b.py": "fb6d7d2ec625aad9ba80cd19858f82194f6bb8957d8428e057c4b70315000a1c"
+    }
+   }
+  }
+ ]
+}

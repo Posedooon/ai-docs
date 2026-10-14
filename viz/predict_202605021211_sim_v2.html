@@ -1,0 +1,799 @@
+<title>日本ダービー 展開予想</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* Layout: 中継のポジションバー。右端が先頭、左へ行くほど後方。下にタイムライン、右(狭い画面では下)に通過順の一覧。
+   単一のダークテーマ(中継画面の世界観)を意図的に採用。 */
+:root {
+  color-scheme: dark;
+  --ground: #0e1915;
+  --panel: #15231e;
+  --panel-2: #1b2c26;
+  --rail: #e7e1cf;
+  --ink: #e8eee9;
+  --muted: #8ea398;
+  --line: rgba(231, 225, 207, 0.14);
+  --accent: #f0b23c;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  /* JRA の枠色 */
+  --w1: #ffffff; --w1t: #141414;
+  --w2: #1d1d1d; --w2t: #ffffff;
+  --w3: #d8262f; --w3t: #ffffff;
+  --w4: #2063c4; --w4t: #ffffff;
+  --w5: #f3cf00; --w5t: #141414;
+  --w6: #1f8b3d; --w6t: #ffffff;
+  --w7: #f08a24; --w7t: #141414;
+  --w8: #f39bb8; --w8t: #141414;
+}
+html, body { background: var(--ground); color: var(--ink); }
+body { font-family: var(--font-body); font-size: 15px; line-height: 1.6; padding-inline: 16px; padding-block: 20px 40px; }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
+header { display: grid; gap: 6px; }
+.eyebrow { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-size: 13px; }
+h1 { margin: 0; font-size: clamp(26px, 5vw, 40px); line-height: 1.15; font-weight: 700; text-wrap: balance; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 13px; }
+.meta b { color: var(--ink); font-weight: 500; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.phase { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.phase-name { font-family: var(--font-display); font-weight: 700; font-size: 34px; letter-spacing: 0.02em; line-height: 1; }
+.phase-note { color: var(--muted); font-size: 12px; }
+.leader { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.leader .disc { position: static; transform: none; }
+
+.track { position: relative; border-top: 2px solid var(--rail); border-bottom: 1px solid var(--line); background:
+  repeating-linear-gradient(90deg, transparent 0 calc(var(--tick, 60px) - 1px), var(--line) calc(var(--tick, 60px) - 1px) var(--tick, 60px));
+  overflow: hidden; }
+.ruler { position: relative; height: 18px; font-family: var(--font-display); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ruler span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.axis { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.scale { display: flex; align-items: center; gap: 6px; }
+.scale-bar { display: inline-block; height: 6px; border: 1px solid var(--muted); border-top: 0; }
+.track { background: linear-gradient(90deg, rgba(231,225,207,0.03), rgba(231,225,207,0.07)); }
+.mark-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed rgba(231, 225, 207, 0.35); }
+.mark-line.goal { border-left: 3px solid var(--rail); box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.ruler .goal-label { color: var(--rail); font-weight: 700; }
+.disc.far { opacity: .5; }
+.row .nopos { color: #e0b46b; }
+
+.disc { position: absolute; top: 0; left: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-display); font-weight: 700; font-size: 16px; line-height: 1; cursor: pointer; user-select: none;
+  box-shadow: 0 1px 3px rgba(0,0,0,.5); border: 2px solid rgba(255,255,255,.25); will-change: transform; padding: 0; }
+.disc { background: #5d6d66; color: #ffffff; }  /* 枠番が未確定の場合 */
+.disc[data-frame="1"] { background: var(--w1); color: var(--w1t); border-color: #9aa39e; }
+.disc[data-frame="2"] { background: var(--w2); color: var(--w2t); border-color: #6b6b6b; }
+.disc[data-frame="3"] { background: var(--w3); color: var(--w3t); }
+.disc[data-frame="4"] { background: var(--w4); color: var(--w4t); }
+.disc[data-frame="5"] { background: var(--w5); color: var(--w5t); }
+.disc[data-frame="6"] { background: var(--w6); color: var(--w6t); }
+.disc[data-frame="7"] { background: var(--w7); color: var(--w7t); }
+.disc[data-frame="8"] { background: var(--w8); color: var(--w8t); }
+.disc.lead { outline: 3px solid var(--accent); outline-offset: 1px; }
+.disc.selected { outline: 3px solid var(--rail); outline-offset: 3px; z-index: 2; }
+.disc:focus-visible { outline: 3px solid var(--rail); outline-offset: 3px; }
+
+.timeline { display: grid; gap: 8px; }
+.marks { display: flex; justify-content: space-between; gap: 6px; }
+.mark { flex: 1; background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 6px 4px;
+  font-family: var(--font-body); font-size: 13px; cursor: pointer; }
+.mark[aria-current="step"] { color: var(--ground); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button.ctl { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px;
+  font-family: var(--font-body); font-size: 14px; cursor: pointer; min-width: 44px; }
+button.ctl.primary { background: var(--accent); color: var(--ground); border-color: var(--accent); font-weight: 700; min-width: 96px; }
+button.ctl:focus-visible, .mark:focus-visible, select:focus-visible { outline: 2px solid var(--rail); outline-offset: 2px; }
+label.speed { margin-left: auto; color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+select { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 6px; font-family: var(--font-body); }
+
+aside.order { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+aside.order h2 { margin: 0 0 8px; font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+aside.order h2 small { color: var(--muted); font-weight: 400; font-size: 12px; }
+ol.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.row { display: grid; grid-template-columns: 26px 30px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.row:hover, .row.selected { background: var(--panel-2); }
+.row .rank { font-family: var(--font-display); font-weight: 700; font-size: 17px; text-align: right; font-variant-numeric: tabular-nums; }
+.row .disc { position: static; transform: none; width: 26px; height: 26px; font-size: 14px; }
+.row .who { min-width: 0; }
+.row .who b { display: block; font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .who span { color: var(--muted); font-size: 12px; }
+.row .delta { font-family: var(--font-display); font-size: 14px; font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
+.up { color: #7fd38a; } .down { color: #f08a7e; } .flat { color: var(--muted); }
+
+.scn { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; display: grid; gap: 10px; }
+.scn[hidden] { display: none; }
+.views { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.views[hidden], .course[hidden], .course-reason[hidden], .axis[hidden], .ruler[hidden], .track[hidden] { display: none; }
+.remain { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+svg.course { width: 100%; height: auto; display: block; background: #0b1411; border: 1px solid var(--line); border-radius: 8px; }
+.course .infield { fill: #12241c; }
+.course .surface-turf { stroke: #1f5a36; }
+.course .surface-dirt { stroke: #6b5235; }
+.course .rail { stroke: var(--rail); fill: none; }
+.course .goal { stroke: var(--rail); }
+.course .lbl { fill: var(--muted); font-family: var(--font-body); }
+.course .lbl-goal { fill: var(--rail); font-weight: 700; }
+.course .tick { stroke: rgba(231,225,207,.5); }
+.course .start { stroke: var(--accent); }
+.course text.num { font-family: var(--font-display); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.course-reason { color: var(--muted); font-size: 12.5px; }
+.course [hidden] { display: none; }
+.sim { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.sim[hidden], .sim-banner[hidden] { display: none; }
+.sim h2 { margin: 0; font-size: 16px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.sim h2 small { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.sim-body { overflow-x: auto; }
+.sim table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+.sim th, .sim td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+.sim th { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+.sim td.share { font-variant-numeric: tabular-nums; }
+.sim .mini { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; font-variant-numeric: tabular-nums; }
+.sim .mini .disc { position: static; transform: none; width: 22px; height: 22px; font-size: 12px; }
+.sim button { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-family: var(--font-body); font-size: 13px; }
+.sim button:disabled { opacity: .4; cursor: not-allowed; }
+.sim-lead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.sim-lead .disc { position: static; transform: none; width: 26px; height: 26px; font-size: 14px; }
+.sim-lead b { font-size: 18px; font-family: var(--font-display); }
+.sim-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.sim-card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; }
+.sim-card .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sim-card .pace { font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1; }
+.sim-card .share { font-family: var(--font-display); font-size: 20px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.sim-card .chip { color: var(--muted); font-size: 12px; }
+.sim-card .tops { display: flex; gap: 10px; flex-wrap: wrap; }
+.sim-matrix td.cell { font-variant-numeric: tabular-nums; text-align: right; border-radius: 4px; }
+.sim-matrix td.cell.best { font-weight: 700; color: var(--ink); }
+.sim-matrix th.col { text-align: right; }
+.sim details { color: var(--muted); font-size: 12.5px; }
+.sim details summary { cursor: pointer; }
+.sim-banner { background: rgba(240,178,60,.12); border: 1px solid rgba(240,178,60,.5); border-radius: 8px; padding: 8px 12px; font-size: 13px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.course .pack { stroke: rgba(240, 178, 60, 0.55); }
+.course g[data-num] { cursor: pointer; }
+.scn-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.scn-label { font-weight: 700; font-size: 14px; min-width: 3.5em; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px;
+  font-family: var(--font-body); font-size: 14px; cursor: pointer; min-height: 36px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--ground); border-color: var(--accent); font-weight: 700; }
+.seg button:disabled { opacity: .4; cursor: not-allowed; }
+.seg button:focus-visible { outline: 2px solid var(--rail); outline-offset: 2px; }
+.scn-note { color: var(--muted); font-size: 12.5px; display: grid; gap: 2px; }
+.scn-note b { color: var(--ink); font-weight: 500; }
+.notes { color: var(--muted); font-size: 12.5px; display: grid; gap: 4px; max-width: 75ch; }
+.notes strong { color: var(--ink); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .disc { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow" id="eyebrow">Race Replay · 試作</div>
+    <h1 id="race-name"></h1>
+    <div class="meta" id="race-meta"></div>
+  </header>
+
+  <section class="scn" id="scn" aria-label="ペース・馬場の切り替え" hidden>
+    <div class="scn-row"><span class="scn-label">ペース</span><div class="seg" id="seg-pace" role="group" aria-label="ペース"></div></div>
+    <div class="scn-row"><span class="scn-label">馬場</span><div class="seg" id="seg-going" role="group" aria-label="馬場"></div></div>
+    <div class="scn-note" id="scn-note" aria-live="polite"></div>
+  </section>
+
+  <div class="layout">
+    <section class="stage" aria-label="隊列のアニメーション">
+      <div class="phase">
+        <div>
+          <div class="phase-name" id="phase-name"></div>
+          <div class="phase-note" id="phase-note"></div>
+        </div>
+        <div class="leader" id="leader"></div>
+      </div>
+      <div class="views" id="views" hidden>
+        <div class="seg" role="group" aria-label="表示">
+          <button type="button" id="v-course" aria-pressed="true">コース全体</button>
+          <button type="button" id="v-follow" aria-pressed="false">追尾</button>
+          <button type="button" id="v-line" aria-pressed="false">直線</button>
+        </div>
+        <span class="remain" id="remain"></span>
+      </div>
+      <svg class="course" id="course-svg" role="img" aria-label="コース全体の近似図" hidden></svg>
+      <div class="course-reason" id="course-reason" hidden></div>
+      <div class="ruler" id="ruler" aria-hidden="true"></div>
+      <div class="track" id="track"></div>
+      <div class="axis"><span class="scale"><span class="scale-bar" id="scale-bar"></span>5馬身(目安)</span><span>進行方向 → ゴール</span></div>
+      <div class="timeline">
+        <div class="marks" id="marks" role="list"></div>
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="再生位置">
+      </div>
+      <div class="controls">
+        <button class="ctl" id="prev" type="button" aria-label="前の地点へ">◀</button>
+        <button class="ctl primary" id="play" type="button">再生</button>
+        <button class="ctl" id="next" type="button" aria-label="次の地点へ">▶</button>
+        <label class="speed" for="speed">速さ
+          <select id="speed"><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option></select>
+        </label>
+      </div>
+    </section>
+
+    <aside class="order" aria-live="polite">
+      <h2><span id="order-title">通過順</span><small id="order-sub"></small></h2>
+      <ol class="rows" id="rows"></ol>
+    </aside>
+  </div>
+
+  <section class="sim" id="sim" aria-label="展開シミュレーション" hidden>
+    <h2>展開シミュレーション <small id="sim-sub"></small></h2>
+    <div class="sim-banner" id="sim-banner" hidden></div>
+    <div class="sim-body" id="sim-body"></div>
+    <div class="scn-note" id="sim-note"></div>
+  </section>
+
+  <div class="notes" id="notes"></div>
+</div>
+
+<script>
+const DATA = {"mode": "prediction", "eyebrow": "展開予想 · 展開シミュレーション(v2 基準で合格したモデル。v2 を本命扱いにしたデモ)", "race": {"id": "202605021211", "name": "日本ダービー", "date": "2026-05-31", "course": "芝2400m", "direction": "左", "going": "良", "weather": "晴", "conditions": "2回 東京 12日目 サラ系３歳 オープン (国際) 牡・牝(指) 馬齢 18頭 本賞金:30000,12000,7500,4500,3000万円", "head_count": 18}, "corner_labels": ["3コーナー(予想)", "4コーナー(予想)"], "corner_note": "予想隊列 · 間隔は予想位置の差から作った相対位置(目安)", "finish_label": "ゴール(予想)", "finish_note": "勝率の高い順 · 間隔は目安", "corner_spacing": 0.8, "horses": [{"num": 1, "frame": 1, "name": "ライヒスアドラー", "jockey": "佐々木", "finish": 3, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [5, 6], "finish_gap": 1.6, "win": 0.10315178497552197, "top3": 0.28753706771591536, "style": "先行", "corner_gaps": [6.221, 6.653], "no_position": false}, {"num": 2, "frame": 1, "name": "マテンロウゲイル", "jockey": "横山和", "finish": 9, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [15, 11], "finish_gap": 6.4, "win": 0.043034404390789975, "top3": 0.1453728120697957, "style": "追込", "corner_gaps": [12.147, 8.865], "no_position": false}, {"num": 3, "frame": 2, "name": "ケントン", "jockey": "丹内", "finish": 18, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [4, 5], "finish_gap": 13.6, "win": 0.004040872121848164, "top3": 0.021302581908104183, "style": "先行", "corner_gaps": [5.036, 6.175], "no_position": false}, {"num": 4, "frame": 2, "name": "アルトラムス", "jockey": "横山武", "finish": 10, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [16, 18], "finish_gap": 7.2, "win": 0.03306252615261631, "top3": 0.11762045017280501, "style": "追込", "corner_gaps": [12.167, 13.6], "no_position": false}, {"num": 5, "frame": 3, "name": "バステール", "jockey": "川田", "finish": 6, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [18, 17], "finish_gap": 4.0, "win": 0.06995344746450302, "top3": 0.21350425072586232, "style": "追込", "corner_gaps": [13.6, 13.267], "no_position": false}, {"num": 6, "frame": 3, "name": "コンジェスタス", "jockey": "西村淳", "finish": 12, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [6, 3], "finish_gap": 8.8, "win": 0.031567048133050404, "top3": 0.11330759081948638, "style": "好位", "corner_gaps": [6.73, 4.174], "no_position": false}, {"num": 7, "frame": 4, "name": "メイショウハチコウ", "jockey": "ディー", "finish": 16, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [3, 4], "finish_gap": 12.0, "win": 0.010600817926296486, "top3": 0.04666917707634335, "style": "先行", "corner_gaps": [4.632, 4.829], "no_position": false}, {"num": 8, "frame": 4, "name": "ショウナンガルフ", "jockey": "浜中", "finish": 17, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [12, 13], "finish_gap": 12.8, "win": 0.005969467737046382, "top3": 0.029241297655025117, "style": "差し", "corner_gaps": [10.483, 9.649], "no_position": false}, {"num": 9, "frame": 5, "name": "アウダーシア", "jockey": "レーン", "finish": 14, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [17, 12], "finish_gap": 10.4, "win": 0.026483004368913786, "top3": 0.0983019690472562, "style": "追込", "corner_gaps": [12.502, 9.461], "no_position": false}, {"num": 10, "frame": 5, "name": "ジャスティンビスタ", "jockey": "坂井", "finish": 15, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [9, 15], "finish_gap": 11.2, "win": 0.02497269146510164, "top3": 0.09373223687062392, "style": "好位", "corner_gaps": [9.339, 11.037], "no_position": false}, {"num": 11, "frame": 6, "name": "リアライズシリウス", "jockey": "津村", "finish": 2, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [1, 1], "finish_gap": 0.8, "win": 0.10619277966668723, "top3": 0.2938667935080944, "style": "逃げ", "corner_gaps": [0.0, 0.0], "no_position": false}, {"num": 12, "frame": 6, "name": "アスクエジンバラ", "jockey": "岩田康", "finish": 7, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [8, 8], "finish_gap": 4.8, "win": 0.060542569406117505, "top3": 0.19064778365892518, "style": "好位", "corner_gaps": [9.133, 7.826], "no_position": false}, {"num": 13, "frame": 7, "name": "パントルナイーフ", "jockey": "ルメール", "finish": 11, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [13, 16], "finish_gap": 8.0, "win": 0.032653463458315816, "top3": 0.11644501857688581, "style": "差し", "corner_gaps": [10.977, 11.529], "no_position": false}, {"num": 14, "frame": 7, "name": "ゴーイントゥスカイ", "jockey": "武豊", "finish": 5, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [11, 9], "finish_gap": 3.2, "win": 0.08090993877941745, "top3": 0.23900266635004963, "style": "差し", "corner_gaps": [10.294, 8.05], "no_position": false}, {"num": 15, "frame": 7, "name": "フォルテアンジェロ", "jockey": "荻野極", "finish": 8, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [10, 10], "finish_gap": 5.6, "win": 0.060061708818246066, "top3": 0.1894542944433934, "style": "差し", "corner_gaps": [9.667, 8.821], "no_position": false}, {"num": 16, "frame": 8, "name": "グリーンエナジー", "jockey": "戸崎圭", "finish": 4, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [14, 14], "finish_gap": 2.4, "win": 0.08477969953677973, "top3": 0.2477449478175977, "style": "追込", "corner_gaps": [11.316, 9.821], "no_position": false}, {"num": 17, "frame": 8, "name": "ロブチェン", "jockey": "松山", "finish": 1, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [2, 2], "finish_gap": 0.0, "win": 0.19209647826909662, "top3": 0.44772126576275134, "style": "先行", "corner_gaps": [2.292, 2.62], "no_position": false}, {"num": 18, "frame": 8, "name": "エムズビギン", "jockey": "ゴンサルベ", "finish": 13, "margin": null, "time": null, "last3f": null, "pop": null, "odds": null, "corners": [7, 7], "finish_gap": 9.6, "win": 0.029927297329651343, "top3": 0.10852779582108443, "style": "好位", "corner_gaps": [7.749, 7.158], "no_position": false}], "notes": ["<strong>デモ</strong>: 展開シミュレーションは判定に合格したモデル(v2 基準)です。ただし v2 は本命として未採用(確認期間で判定中)のため、通常の予想ではまだ表示されません。", "<strong>これは予想です</strong>: 各馬の過去の位置取り(3角・4角の通過順位)の平均に、騎手の前付け傾向と枠の傾向を加えて並べています。", "<strong>予想の精度(実測)</strong>: 3角の順位相関 0.46、4角 0.42、先頭の的中 26%(拡充後データ・訓練期間 5,784レース(2026-10-02測定、reports/phase6_logs/pace_eval_post_expansion.json))。順位相関は1が完全一致、0が無関係です。", "想定ペース: 確認できない(自動予想は実際のペースとの相関 0.08 で精度不足のため行いません)。上のボタンで選んだペース・馬場のときの予想を確認できます。", "隊列(3角・4角)はペース・馬場では変わりません。変わるのはゴールの順番と確率です。通常予想の印・推奨買い目・見送り判断は、ボタンの選択に関係なく固定です。", "<strong>コーナーでの前後の位置</strong>: 各馬の予想位置の差から作った相対位置(目安)です。詰まっている・離れているの関係だけを表し、馬群全体の長さは常に同じ幅にしています(馬群の長さ=ペースは予想していません)。間隔の精度は未検証です(実測は順位の相関のみ)。同じ位置の馬は、上下にずらして重なりを避けています(内・外の進路ではありません)。再生中の小さな上下の揺れは装飾で、地点の間は一定の速さで補間した動きです(速さ・追い抜きのタイミングの予想ではありません)。", "コース図の3コーナー・4コーナー・ゴールの位置は模式的なもので、実際の距離の比率ではありません。左から右へ進む向きは、右回り・左回りとは関係ありません。", "ゴールの順番は勝率の高い順で、ゴール地点の間隔は順位から作った目安です。"], "scenarios": {"goings": ["良", "稍重", "重", "不良"], "announced_going": "良", "used_going": "良", "paces": ["none", "slow", "middle", "high"], "pace_enabled": true, "pace_reason": null, "provisional": true, "going_change": 0.006590909882633111, "pace_change": 0.05091908185025493, "honmei": 17, "honmei_min_top3": 0.4064536832580155, "probs": {"base|none": {"win": {"1": 0.10315178497552197, "2": 0.043034404390789975, "3": 0.004040872121848164, "4": 0.03306252615261631, "5": 0.06995344746450302, "6": 0.031567048133050404, "7": 0.010600817926296486, "8": 0.005969467737046382, "9": 0.026483004368913786, "10": 0.02497269146510164, "11": 0.10619277966668723, "12": 0.060542569406117505, "13": 0.032653463458315816, "14": 0.08090993877941745, "15": 0.060061708818246066, "16": 0.08477969953677973, "17": 0.19209647826909662, "18": 0.029927297329651343}, "top3": {"1": 0.28753706771591536, "2": 0.1453728120697957, "3": 0.021302581908104183, "4": 0.11762045017280501, "5": 0.21350425072586232, "6": 0.11330759081948638, "7": 0.04666917707634335, "8": 0.029241297655025117, "9": 0.0983019690472562, "10": 0.09373223687062392, "11": 0.2938667935080944, "12": 0.19064778365892518, "13": 0.11644501857688581, "14": 0.23900266635004963, "15": 0.1894542944433934, "16": 0.2477449478175977, "17": 0.44772126576275134, "18": 0.10852779582108443}}, "base|slow": {"win": {"1": 0.10835194769315072, "2": 0.036884728422126575, "3": 0.004784356956851672, "4": 0.028845017923201523, "5": 0.055027548389564564, "6": 0.03215129799051069, "7": 0.011753249870830037, "8": 0.005886527192064151, "9": 0.02128943014855659, "10": 0.02426516708003494, "11": 0.1290454460803468, "12": 0.061716038853063836, "13": 0.02975699714602624, "14": 0.07523409046851491, "15": 0.056246443074186546, "16": 0.07229294574281417, "17": 0.21579457677380118, "18": 0.030674190194354876}, "top3": {"1": 0.3020371203242774, "2": 0.1302870754438141, "3": 0.02483372508533313, "4": 0.10687832646399503, "5": 0.17922063587043294, "6": 0.1166583166933333, "7": 0.0515562552024528, "8": 0.02938247374959823, "9": 0.0835734366850205, "10": 0.092926742913445, "11": 0.3433935894523372, "12": 0.1961644382011709, "13": 0.10959890683068219, "14": 0.22891283344781366, "15": 0.1823479702948126, "16": 0.22194698499106416, "17": 0.48796402920402937, "18": 0.11231713914638738}}, "base|middle": {"win": {"1": 0.1030839045158125, "2": 0.04310582738167022, "3": 0.004032710687776558, "4": 0.033110708416463214, "5": 0.0701380524976296, "6": 0.03155735969422853, "7": 0.010587326155542295, "8": 0.00596983358460441, "9": 0.026546329008423426, "10": 0.024978417914082493, "11": 0.1059468988631078, "12": 0.0605233963791347, "13": 0.032684822754500104, "14": 0.08096905256127639, "15": 0.06010072840191193, "16": 0.08492536551830906, "17": 0.1918233042147662, "18": 0.02991596145076062}, "top3": {"1": 0.2873618195591701, "2": 0.14554709971024773, "3": 0.021264454309762034, "4": 0.11774314722749571, "5": 0.21391734277556385, "6": 0.11326449091039607, "7": 0.046614058178376445, "8": 0.029238388645788198, "9": 0.09847912880671572, "10": 0.09373699122099811, "11": 0.2933238955451928, "12": 0.19057657648243065, "13": 0.11651984066626896, "14": 0.23910859022706465, "15": 0.18952767877413462, "16": 0.24804196422915062, "17": 0.4472544217181962, "18": 0.10848011101304741}}, "base|high": {"win": {"1": 0.09661031652922317, "2": 0.049288349062280516, "3": 0.0033619482697835605, "4": 0.03720858529390853, "5": 0.08721630466343677, "6": 0.03048122946280712, "7": 0.009411939848717498, "8": 0.005951473433536111, "9": 0.03231701011461829, "10": 0.025263361839581965, "11": 0.08610589460844827, "12": 0.05841046938340197, "13": 0.03519770174042809, "14": 0.08549246988751052, "15": 0.06301909838195799, "16": 0.09759402012971516, "17": 0.16835181758310933, "18": 0.028718009767535135}, "top3": {"1": 0.27154960321501004, "2": 0.16062643367061707, "3": 0.018165687686556013, "4": 0.1282346181884066, "5": 0.25118041357325377, "6": 0.10917185701801338, "7": 0.04194877928949102, "8": 0.02887949497535566, "9": 0.11445705375947096, "10": 0.09376374040962485, "11": 0.2487246424808957, "12": 0.1837938724810702, "13": 0.1226221929048848, "14": 0.24736351644349813, "15": 0.19513099212279683, "16": 0.2736417068944901, "17": 0.4067138026251973, "18": 0.10403159226136748}}, "良|none": {"win": {"1": 0.10315178497552197, "2": 0.043034404390789975, "3": 0.004040872121848164, "4": 0.03306252615261631, "5": 0.06995344746450302, "6": 0.031567048133050404, "7": 0.010600817926296486, "8": 0.005969467737046382, "9": 0.026483004368913786, "10": 0.02497269146510164, "11": 0.10619277966668723, "12": 0.060542569406117505, "13": 0.032653463458315816, "14": 0.08090993877941745, "15": 0.060061708818246066, "16": 0.08477969953677973, "17": 0.19209647826909662, "18": 0.029927297329651343}, "top3": {"1": 0.28753706771591536, "2": 0.1453728120697957, "3": 0.021302581908104183, "4": 0.11762045017280501, "5": 0.21350425072586232, "6": 0.11330759081948638, "7": 0.04666917707634335, "8": 0.029241297655025117, "9": 0.0983019690472562, "10": 0.09373223687062392, "11": 0.2938667935080944, "12": 0.19064778365892518, "13": 0.11644501857688581, "14": 0.23900266635004963, "15": 0.1894542944433934, "16": 0.2477449478175977, "17": 0.44772126576275134, "18": 0.10852779582108443}}, "良|slow": {"win": {"1": 0.10835194769315072, "2": 0.036884728422126575, "3": 0.004784356956851672, "4": 0.028845017923201523, "5": 0.055027548389564564, "6": 0.03215129799051069, "7": 0.011753249870830037, "8": 0.005886527192064151, "9": 0.02128943014855659, "10": 0.02426516708003494, "11": 0.1290454460803468, "12": 0.061716038853063836, "13": 0.02975699714602624, "14": 0.07523409046851491, "15": 0.056246443074186546, "16": 0.07229294574281417, "17": 0.21579457677380118, "18": 0.030674190194354876}, "top3": {"1": 0.3020371203242774, "2": 0.1302870754438141, "3": 0.02483372508533313, "4": 0.10687832646399503, "5": 0.17922063587043294, "6": 0.1166583166933333, "7": 0.0515562552024528, "8": 0.02938247374959823, "9": 0.0835734366850205, "10": 0.092926742913445, "11": 0.3433935894523372, "12": 0.1961644382011709, "13": 0.10959890683068219, "14": 0.22891283344781366, "15": 0.1823479702948126, "16": 0.22194698499106416, "17": 0.48796402920402937, "18": 0.11231713914638738}}, "良|middle": {"win": {"1": 0.1030839045158125, "2": 0.04310582738167022, "3": 0.004032710687776558, "4": 0.033110708416463214, "5": 0.0701380524976296, "6": 0.03155735969422853, "7": 0.010587326155542295, "8": 0.00596983358460441, "9": 0.026546329008423426, "10": 0.024978417914082493, "11": 0.1059468988631078, "12": 0.0605233963791347, "13": 0.032684822754500104, "14": 0.08096905256127639, "15": 0.06010072840191193, "16": 0.08492536551830906, "17": 0.1918233042147662, "18": 0.02991596145076062}, "top3": {"1": 0.2873618195591701, "2": 0.14554709971024773, "3": 0.021264454309762034, "4": 0.11774314722749571, "5": 0.21391734277556385, "6": 0.11326449091039607, "7": 0.046614058178376445, "8": 0.029238388645788198, "9": 0.09847912880671572, "10": 0.09373699122099811, "11": 0.2933238955451928, "12": 0.19057657648243065, "13": 0.11651984066626896, "14": 0.23910859022706465, "15": 0.18952767877413462, "16": 0.24804196422915062, "17": 0.4472544217181962, "18": 0.10848011101304741}}, "良|high": {"win": {"1": 0.09661031652922317, "2": 0.049288349062280516, "3": 0.0033619482697835605, "4": 0.03720858529390853, "5": 0.08721630466343677, "6": 0.03048122946280712, "7": 0.009411939848717498, "8": 0.005951473433536111, "9": 0.03231701011461829, "10": 0.025263361839581965, "11": 0.08610589460844827, "12": 0.05841046938340197, "13": 0.03519770174042809, "14": 0.08549246988751052, "15": 0.06301909838195799, "16": 0.09759402012971516, "17": 0.16835181758310933, "18": 0.028718009767535135}, "top3": {"1": 0.27154960321501004, "2": 0.16062643367061707, "3": 0.018165687686556013, "4": 0.1282346181884066, "5": 0.25118041357325377, "6": 0.10917185701801338, "7": 0.04194877928949102, "8": 0.02887949497535566, "9": 0.11445705375947096, "10": 0.09376374040962485, "11": 0.2487246424808957, "12": 0.1837938724810702, "13": 0.1226221929048848, "14": 0.24736351644349813, "15": 0.19513099212279683, "16": 0.2736417068944901, "17": 0.4067138026251973, "18": 0.10403159226136748}}, "稍重|none": {"win": {"1": 0.10288439836131187, "2": 0.04381440210398667, "3": 0.004232589798086175, "4": 0.0329768225758214, "5": 0.06977211647275822, "6": 0.03148522108446461, "7": 0.011078616508986717, "8": 0.006375917274684472, "9": 0.026414356008887873, "10": 0.02490795808777664, "11": 0.10614627756914383, "12": 0.06007778679467575, "13": 0.032568820240184176, "14": 0.08070020673657098, "15": 0.05990601886127252, "16": 0.08455993642925552, "17": 0.19203825253110204, "18": 0.0300603025610305}, "top3": {"1": 0.2868139715010908, "2": 0.14738126852103756, "3": 0.022100829663182824, "4": 0.11729594687058592, "5": 0.21294283505323122, "6": 0.11299435993821515, "7": 0.0483404891837656, "8": 0.0308263550925858, "9": 0.0980283331278804, "10": 0.09347077289485997, "11": 0.29360453555010846, "12": 0.1893763694383176, "13": 0.11612358263888066, "14": 0.23838321328412906, "15": 0.1889496644445959, "16": 0.24710614143242648, "17": 0.44741733868993794, "18": 0.10884399267516842}}, "稍重|slow": {"win": {"1": 0.10806442129192434, "2": 0.037550949086455496, "3": 0.00501104016029964, "4": 0.028768473805875112, "5": 0.05488152542187809, "6": 0.03206598021632403, "7": 0.012282233740793944, "8": 0.006286941998678865, "9": 0.021232935795062267, "10": 0.02420077621015009, "11": 0.12898098753618217, "12": 0.06123847339162754, "13": 0.029678032969720613, "14": 0.07503444673582249, "15": 0.056097185606247844, "16": 0.07210110673146246, "17": 0.21571587323641572, "18": 0.030808616065079328}, "top3": {"1": 0.3012583215691882, "2": 0.13207933109868542, "3": 0.02576198805738171, "4": 0.10657159034226352, "5": 0.17872390288220358, "6": 0.11632503030528762, "7": 0.05339504508844013, "8": 0.030969804260846126, "9": 0.08333098192659061, "10": 0.09265831986808468, "11": 0.3430700257347544, "12": 0.19484200755146025, "13": 0.10928475932197595, "14": 0.22829507528616483, "15": 0.18184337667732198, "16": 0.2213456733054119, "17": 0.4876121268130988, "18": 0.11263263991084024}}, "稍重|middle": {"win": {"1": 0.10281676410170815, "2": 0.043887149618083994, "3": 0.004224044033602005, "4": 0.033024902505257095, "5": 0.06995629077181317, "6": 0.03147557926326452, "7": 0.011064524198120878, "8": 0.006376312388283552, "9": 0.026477534589376437, "10": 0.024913686713449554, "11": 0.10590057678686648, "12": 0.060058801989307846, "13": 0.03260012051968881, "14": 0.08075922245896842, "15": 0.059944978253053366, "16": 0.08470528268948059, "17": 0.19176529228841696, "18": 0.03004893683125824}, "top3": {"1": 0.2866393538966742, "2": 0.14755803846732085, "3": 0.022061290767179456, "4": 0.11741844643340317, "5": 0.2133551806626081, "6": 0.11295149102829852, "7": 0.04828346404240079, "8": 0.030823341861570548, "9": 0.09820512558125725, "10": 0.0934756133494397, "11": 0.29306228762845465, "12": 0.18930578046707017, "13": 0.1161983306569094, "14": 0.23848913488772727, "15": 0.18902306280648307, "16": 0.24740274690217579, "17": 0.44695102062267983, "18": 0.10879628993834764}}, "稍重|high": {"win": {"1": 0.0963654409040203, "2": 0.05018459198913684, "3": 0.0035216576411617505, "4": 0.037114273672602484, "5": 0.08699523979273133, "6": 0.030403969493170244, "7": 0.009836720464259709, "8": 0.006357064188940276, "9": 0.032235097040106096, "10": 0.02519932746160409, "11": 0.08607314978561623, "12": 0.05796539587953477, "13": 0.03510848705271114, "14": 0.08527577437541674, "15": 0.06285936553281309, "16": 0.09734665113690064, "17": 0.1683104902692922, "18": 0.02884730331998213}, "top3": {"1": 0.27088092645341316, "2": 0.16285059826399964, "3": 0.018847320210975467, "4": 0.12789346020925646, "5": 0.25055404364135625, "6": 0.10887883804279619, "7": 0.043455560919459374, "8": 0.030448896433065205, "9": 0.1141505951600868, "10": 0.09351029929689347, "11": 0.24851463656017697, "12": 0.18257910808077685, "13": 0.12229511093303454, "14": 0.2467452500150243, "15": 0.19462877330346073, "16": 0.2729687768092981, "17": 0.4064536832580155, "18": 0.10434412240891133}}, "重|none": {"win": {"1": 0.10329415444877786, "2": 0.04317290260024876, "3": 0.004086257814223021, "4": 0.03310815885237011, "5": 0.07004999679198504, "6": 0.031610616783035596, "7": 0.010815527961338021, "8": 0.006080904446220258, "9": 0.02651955605227177, "10": 0.025007158623672983, "11": 0.10302134644450135, "12": 0.060317057658409154, "13": 0.03269853157219912, "14": 0.08102161019031866, "15": 0.06014460562753863, "16": 0.08489671196820503, "17": 0.19413358350272897, "18": 0.030021318661955666}, "top3": {"1": 0.2878468758486906, "2": 0.1457526733320858, "3": 0.021496953622521256, "4": 0.1177558063448154, "5": 0.213742580723418, "6": 0.11343810290783385, "7": 0.047439576030452665, "8": 0.02968522709664939, "9": 0.0984155125398061, "10": 0.09384057937737053, "11": 0.2872758836254613, "12": 0.1900959320662368, "13": 0.1165790560546473, "14": 0.2392665385439381, "15": 0.1896677520816193, "16": 0.24801736537482746, "17": 0.4508761830278144, "18": 0.10880740140181164}}, "重|slow": {"win": {"1": 0.10855400952524806, "2": 0.03702134484544622, "3": 0.0048404348714315105, "4": 0.028898810008092773, "5": 0.055130167377779794, "6": 0.03221125584373422, "7": 0.011997105212985198, "8": 0.005999317872782327, "9": 0.021329132076871787, "10": 0.024310418358122022, "11": 0.12525211417948431, "12": 0.06151591563987922, "13": 0.02981248994970034, "14": 0.07537439194421425, "15": 0.05635133513730585, "16": 0.07242776237856008, "17": 0.21818854370562787, "18": 0.030785451072734216}, "top3": {"1": 0.3024368384735538, "2": 0.13066356550858624, "3": 0.0250665905975435, "4": 0.10702999858661799, "5": 0.1794709685642456, "6": 0.11682365774311096, "7": 0.05241988895017034, "8": 0.02983545217325967, "9": 0.08369221296297125, "10": 0.09305877214199251, "11": 0.33601779113392716, "12": 0.19565048038567756, "13": 0.1097543901148807, "14": 0.22922687651587326, "15": 0.18260242249180464, "16": 0.2222523354730031, "17": 0.4913617505310548, "18": 0.11263600765172727}}, "重|middle": {"win": {"1": 0.1032256597163923, "2": 0.04324433736419999, "3": 0.0040779841477535045, "4": 0.03315624040455545, "5": 0.07023450241138461, "6": 0.0316007556043295, "7": 0.010801708452054741, "8": 0.006081246454584758, "9": 0.02658283403033662, "10": 0.02501276683264751, "11": 0.10278229048988712, "12": 0.06029765195673456, "13": 0.03272976908853008, "14": 0.08108039665849986, "15": 0.06018337555084972, "16": 0.08504215011508884, "17": 0.19385653489704013, "18": 0.030009795825130862}, "top3": {"1": 0.2876706477730824, "2": 0.1459269643244075, "3": 0.021458416919723396, "4": 0.1178782902451952, "5": 0.2141554643266939, "6": 0.11339461724926368, "7": 0.04738341719736988, "8": 0.029682194787331258, "9": 0.09859258104786836, "10": 0.0938450609508754, "11": 0.28674223090070283, "12": 0.19002434621319453, "13": 0.11665361505765232, "14": 0.23937186908921937, "15": 0.18974065234620585, "16": 0.24831394896459424, "17": 0.4504064075971984, "18": 0.10875927500942195}}, "重|high": {"win": {"1": 0.09670503377964203, "2": 0.04942723332447287, "3": 0.0033983512296289647, "4": 0.037245064781996615, "5": 0.0873018119763842, "6": 0.030511113416693457, "7": 0.009598736518060178, "8": 0.006060153820064065, "9": 0.03234869387728238, "10": 0.025288130169256757, "11": 0.08350100345975486, "12": 0.05816966657335009, "13": 0.03523220974795449, "14": 0.08557628714399176, "15": 0.0630808826296145, "16": 0.09768970180819526, "17": 0.17006919514759616, "18": 0.028796730596061304}, "top3": {"1": 0.2717793284982631, "2": 0.16100417887186724, "3": 0.018326965099104885, "4": 0.12834975863712142, "5": 0.2513951507257969, "6": 0.10927041617876454, "7": 0.04263119659165088, "8": 0.029311199935412223, "9": 0.11456023525513649, "10": 0.09384871986120782, "11": 0.2429477116578395, "12": 0.18321449248764077, "13": 0.12273247790586655, "14": 0.24757538993362416, "15": 0.19530208561391596, "16": 0.2738729426353303, "17": 0.4096038080310482, "18": 0.10427394208040891}}, "不良|none": {"win": {"1": 0.10315375580436928, "2": 0.04311422147707577, "3": 0.004080703723956417, "4": 0.033063157848716586, "5": 0.06995478400242396, "6": 0.031567651256390446, "7": 0.010800827366977782, "8": 0.006072639208505853, "9": 0.026483510355979217, "10": 0.02497316859596996, "11": 0.10556922529355435, "12": 0.06023507399558577, "13": 0.032654087338821275, "14": 0.08091148465321323, "15": 0.06006285636356858, "16": 0.08478131934663134, "17": 0.19254102004002344, "18": 0.02998051332823673}, "top3": {"1": 0.2875120566200308, "2": 0.14557134228809704, "3": 0.021469437932079706, "4": 0.11760789808431045, "5": 0.21348403725020088, "6": 0.11329542317267843, "7": 0.04737893745081118, "8": 0.02964722023048285, "9": 0.09829116857253, "10": 0.0937218622369744, "11": 0.29254507527789086, "12": 0.18986354831534416, "13": 0.11643257089776811, "14": 0.23898068906206443, "15": 0.1894358492124201, "16": 0.247722392382767, "17": 0.44837014092247846, "18": 0.10867035009107126}}, "不良|slow": {"win": {"1": 0.10836145041411328, "2": 0.03695567433463201, "3": 0.004831848640112878, "4": 0.02884754769919835, "5": 0.055032374435138566, "6": 0.03215411773505514, "7": 0.011975824083655138, "8": 0.0059886759506455915, "9": 0.0212912972817135, "10": 0.02426729519232808, "11": 0.1282965028093788, "12": 0.06140679530348573, "13": 0.029759606904748475, "14": 0.0752406886754121, "15": 0.05625137601969468, "16": 0.07229928600439305, "17": 0.21630879638081074, "18": 0.030730842135483757}, "top3": {"1": 0.3020184515719381, "2": 0.13046849100291688, "3": 0.02502879792765815, "4": 0.10686923304039081, "5": 0.17920731402939516, "6": 0.1166485963285795, "7": 0.05234055110465491, "8": 0.02979040142698623, "9": 0.08356592088614465, "10": 0.09291857889811148, "11": 0.34190740804513137, "12": 0.19536486431331745, "13": 0.10958963705124124, "14": 0.22889708878766435, "15": 0.1823344851794754, "16": 0.22193155832622946, "17": 0.4886515762250989, "18": 0.11246704585506584}}, "不良|middle": {"win": {"1": 0.10308580166328576, "2": 0.04318574661410688, "3": 0.004072458981578047, "4": 0.033111317783144696, "5": 0.0701393433124246, "6": 0.03155794047321133, "7": 0.010787073467706082, "8": 0.0060730071147545635, "9": 0.02654681756482066, "10": 0.02497887761477636, "11": 0.10532471432320319, "12": 0.06021595606607389, "13": 0.03268542428321786, "14": 0.08097054270888189, "15": 0.06010183449064193, "16": 0.08492692847756414, "17": 0.19226707881207628, "18": 0.029969136248531782}, "top3": {"1": 0.28733673986982416, "2": 0.145745821269186, "3": 0.02143100532901808, "4": 0.1177305520652878, "5": 0.2138970401034026, "6": 0.11325229624937305, "7": 0.04732297501005661, "8": 0.029644268614084292, "9": 0.09846828538561717, "10": 0.09372659100566158, "11": 0.29200409864005206, "12": 0.18979255104069157, "13": 0.11650735450143868, "14": 0.23908653935505506, "15": 0.18950917506197032, "16": 0.24801932054685757, "17": 0.4479028102519475, "18": 0.10862257570047588}}, "不良|high": {"win": {"1": 0.09660688174911664, "2": 0.04937706651180101, "3": 0.003394902028893595, "4": 0.03720726241957013, "5": 0.0872132038680043, "6": 0.03048014576569958, "7": 0.009588994155714563, "8": 0.006054002988204669, "9": 0.0323158611501243, "10": 0.025262463652972206, "11": 0.08559560986294969, "12": 0.05811062651446163, "13": 0.035196450358897874, "14": 0.08548943037946026, "15": 0.06301685786817819, "16": 0.09759055037606046, "17": 0.16873218736970472, "18": 0.028767502980186228}, "top3": {"1": 0.27151918879812204, "2": 0.1608412605181626, "3": 0.01830744981331632, "4": 0.12821812483381556, "5": 0.2511517203429765, "6": 0.10915752335049381, "7": 0.04258612732984944, "8": 0.02928008595460363, "9": 0.11444211392455307, "10": 0.09375120724584568, "11": 0.2475709741084583, "12": 0.1830309127920532, "13": 0.12260632778371941, "14": 0.24733515576518195, "15": 0.19510748700643332, "16": 0.27361112088356343, "17": 0.4073172094116242, "18": 0.10416601013722773}}}, "runs_by_going": {"良": {"1": 4, "2": 5, "3": 3, "4": 4, "5": 4, "6": 3, "7": 3, "8": 3, "9": 3, "10": 2, "11": 3, "12": 7, "13": 3, "14": 3, "15": 4, "16": 3, "17": 3, "18": 3}, "稍重": {"1": 0, "2": 1, "3": 0, "4": 0, "5": 0, "6": 0, "7": 1, "8": 1, "9": 0, "10": 0, "11": 1, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 1}, "重": {"1": 0, "2": 0, "3": 0, "4": 0, "5": 0, "6": 0, "7": 0, "8": 0, "9": 0, "10": 0, "11": 1, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 1, "18": 0}, "不良": {"1": 0, "2": 0, "3": 0, "4": 0, "5": 0, "6": 0, "7": 0, "8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0}}}, "simulation": {"available": true, "provisional": true, "pace_note": null, "lead": 11, "hana_share": 0.1804, "n": 10000, "overall": {"1": 0.10315186811887518, "2": 0.043034367103167444, "3": 0.004040875326950085, "4": 0.03306250041401943, "5": 0.06995316578658363, "6": 0.031567059933634005, "7": 0.01060082478466841, "8": 0.0059694674133176475, "9": 0.02648298019224199, "10": 0.0249726952783494, "11": 0.10619288814048769, "12": 0.06054259416313016, "13": 0.032653452580978556, "14": 0.08090983552374754, "15": 0.06006169025506907, "16": 0.08477945636967514, "17": 0.19209697383439267, "18": 0.029927304780710602}, "types": [{"name": "スロー × 逃げ予想の馬がハナ", "share": 0.0586, "count": 586, "pace": "スロー", "hana": true, "win": {"1": 0.09482230231634453, "2": 0.03426764647623423, "3": 0.0039976909306044, "4": 0.025943037716384874, "5": 0.04959853406753762, "6": 0.030002287957927358, "7": 0.010616783484583503, "8": 0.004956669478587646, "9": 0.01892983936895638, "10": 0.02197770793145104, "11": 0.20804004472442256, "12": 0.05749136561529404, "13": 0.02537564589769905, "14": 0.06827347550704113, "15": 0.05603641910905601, "16": 0.06988646647342556, "17": 0.1916245973239619, "18": 0.028159485620488135}, "example": {"pos3": {"1": 0.17647058823529413, "2": 1.0, "3": 0.11764705882352941, "4": 0.7647058823529411, "5": 0.8823529411764706, "6": 0.29411764705882354, "7": 0.058823529411764705, "8": 0.5882352941176471, "9": 0.8235294117647058, "10": 0.5294117647058824, "11": 0.0, "12": 0.4117647058823529, "13": 0.7058823529411765, "14": 0.6470588235294118, "15": 0.35294117647058826, "16": 0.9411764705882353, "17": 0.23529411764705882, "18": 0.47058823529411764}, "p_sim": {"1": 0.16780671923656343, "2": 0.009926873679387091, "3": 0.00738996375052222, "4": 0.015087254616258601, "5": 0.023860008546037485, "6": 0.037847869917843655, "7": 0.020818693811285285, "8": 0.003966621537704551, "9": 0.01022745815167376, "10": 0.018098420767111226, "11": 0.21592272935602178, "12": 0.06004848792680055, "13": 0.01641607603908581, "14": 0.045935305193518156, "15": 0.073027064310484, "16": 0.022935836455668396, "17": 0.22804241954387655, "18": 0.02264219716015736}}}, {"name": "スロー × 逃げ予想の馬がハナを取れず", "share": 0.2571, "count": 2571, "pace": "スロー", "hana": false, "win": {"1": 0.11258409503552838, "2": 0.03785249813524253, "3": 0.00492692694115593, "4": 0.027469333262292832, "5": 0.055461844629484655, "6": 0.03460462452794599, "7": 0.012634117910033665, "8": 0.005630433049253066, "9": 0.0212143649530407, "10": 0.024741434928315438, "11": 0.10653387272684305, "12": 0.06429120395764987, "13": 0.029395778023191096, "14": 0.07433683553195493, "15": 0.05654599667172211, "16": 0.07215368570053676, "17": 0.22913610915828245, "18": 0.030486844857526542}, "example": {"pos3": {"1": 0.23529411764705882, "2": 0.8235294117647058, "3": 0.17647058823529413, "4": 0.7058823529411765, "5": 0.8823529411764706, "6": 0.29411764705882354, "7": 0.0, "8": 0.7647058823529411, "9": 1.0, "10": 0.4117647058823529, "11": 0.11764705882352941, "12": 0.47058823529411764, "13": 0.6470588235294118, "14": 0.5294117647058824, "15": 0.9411764705882353, "16": 0.5882352941176471, "17": 0.058823529411764705, "18": 0.35294117647058826}, "p_sim": {"1": 0.1344253976605891, "2": 0.013267508075713984, "3": 0.00608390033825026, "4": 0.014897788817424991, "5": 0.019287444707458568, "6": 0.03512256167988206, "7": 0.02410116435216788, "8": 0.002069272537821314, "9": 0.005020385188031643, "10": 0.02250860535292632, "11": 0.15128160417875186, "12": 0.04614410148645263, "13": 0.016512506020521543, "14": 0.055642055297698056, "15": 0.012022601825141236, "16": 0.05175608576176476, "17": 0.36147636440968045, "18": 0.028380652309723302}}}, {"name": "平均 × 逃げ予想の馬がハナ", "share": 0.0486, "count": 486, "pace": "平均", "hana": true}, {"name": "平均 × 逃げ予想の馬がハナを取れず", "share": 0.2066, "count": 2066, "pace": "平均", "hana": false, "win": {"1": 0.10714669600336642, "2": 0.041710640711457754, "3": 0.004332349464282588, "4": 0.03290675057634036, "5": 0.06717464077959406, "6": 0.03237114621583545, "7": 0.010934574166305626, "8": 0.006115486568165324, "9": 0.025576055069441453, "10": 0.025234752380713266, "11": 0.09547803354234242, "12": 0.06083872903438722, "13": 0.032918192156544825, "14": 0.08099813356232693, "15": 0.06008380786061624, "16": 0.08383511868602092, "17": 0.20147502910228166, "18": 0.03086986411997768}, "example": {"pos3": {"1": 0.29411764705882354, "2": 1.0, "3": 0.058823529411764705, "4": 0.7647058823529411, "5": 0.9411764705882353, "6": 0.17647058823529413, "7": 0.23529411764705882, "8": 0.8823529411764706, "9": 0.8235294117647058, "10": 0.35294117647058826, "11": 0.11764705882352941, "12": 0.47058823529411764, "13": 0.5882352941176471, "14": 0.4117647058823529, "15": 0.6470588235294118, "16": 0.7058823529411765, "17": 0.0, "18": 0.5294117647058824}, "p_sim": {"1": 0.10899242023231859, "2": 0.013457680272766387, "3": 0.006643889434571665, "4": 0.018395211487490338, "5": 0.02760346563921356, "6": 0.04471860145196039, "7": 0.010991040267843357, "8": 0.002196332720441074, "9": 0.013040140502719911, "10": 0.027918812426869596, "11": 0.12680047327870425, "12": 0.04995945091534085, "13": 0.024840629960378696, "14": 0.0870533908566416, "15": 0.03609747951600861, "16": 0.05132630201252277, "17": 0.3299140657468264, "18": 0.020050613277382133}}}, {"name": "ハイ × 逃げ予想の馬がハナ", "share": 0.0732, "count": 732, "pace": "ハイ", "hana": true, "win": {"1": 0.0919986767836999, "2": 0.04662415270585862, "3": 0.00316957821429272, "4": 0.03664031715134394, "5": 0.08139710464499422, "6": 0.028029452988571204, "7": 0.00876194559757127, "8": 0.005942141380186679, "9": 0.0299538048880892, "10": 0.02419352493691078, "11": 0.12543853897966875, "12": 0.05746806075890274, "13": 0.03489697916197144, "14": 0.08696397734162026, "15": 0.06150642150854626, "16": 0.09312799156504395, "17": 0.15604735546422813, "18": 0.027839975928499537}, "example": {"pos3": {"1": 0.17647058823529413, "2": 0.4117647058823529, "3": 0.23529411764705882, "4": 0.9411764705882353, "5": 1.0, "6": 0.35294117647058826, "7": 0.058823529411764705, "8": 0.7647058823529411, "9": 0.8823529411764706, "10": 0.29411764705882354, "11": 0.0, "12": 0.47058823529411764, "13": 0.8235294117647058, "14": 0.7058823529411765, "15": 0.6470588235294118, "16": 0.5882352941176471, "17": 0.11764705882352941, "18": 0.5294117647058824}, "p_sim": {"1": 0.0990343153081326, "2": 0.06748825497083906, "3": 0.0028983180675899284, "4": 0.03682831806409519, "5": 0.08599275395300354, "6": 0.0281980944371515, "7": 0.008960850384055991, "8": 0.005737787047057335, "9": 0.03299834021525825, "10": 0.02968773899499979, "11": 0.08283558919521, "12": 0.05525848041154166, "13": 0.03369930828032248, "14": 0.08244210990629051, "15": 0.05956741830981006, "16": 0.11391292288370142, "17": 0.14725629976698928, "18": 0.027203099803951556}}}, {"name": "ハイ × 逃げ予想の馬がハナを取れず", "share": 0.3559, "count": 3559, "pace": "ハイ", "hana": false, "win": {"1": 0.09896791312730462, "2": 0.048994331504533827, "3": 0.003444799778642117, "4": 0.03788629507759598, "5": 0.0838790121881516, "6": 0.030168793780071625, "7": 0.009433291450959613, "8": 0.006332779981510757, "9": 0.03164112181177292, "10": 0.02577353354667142, "11": 0.08301569846862607, "12": 0.059374992226272745, "13": 0.035694397425245585, "14": 0.08721869627655242, "15": 0.06327830138098324, "16": 0.09558380245729481, "17": 0.16920298128533748, "18": 0.030109258232473218}, "example": {"pos3": {"1": 0.35294117647058826, "2": 0.8235294117647058, "3": 0.058823529411764705, "4": 1.0, "5": 0.8823529411764706, "6": 0.11764705882352941, "7": 0.0, "8": 0.6470588235294118, "9": 0.5294117647058824, "10": 0.5882352941176471, "11": 0.17647058823529413, "12": 0.47058823529411764, "13": 0.7647058823529411, "14": 0.4117647058823529, "15": 0.7058823529411765, "16": 0.9411764705882353, "17": 0.23529411764705882, "18": 0.29411764705882354}, "p_sim": {"1": 0.10916888173445659, "2": 0.032056109146147115, "3": 0.0062191491763873355, "4": 0.018901607315255836, "5": 0.053573207870405544, "6": 0.0524907686449145, "7": 0.017564663207018834, "8": 0.005249469988527559, "9": 0.035738661551966984, "10": 0.021914950174617878, "11": 0.11378679069704935, "12": 0.06101809874274209, "13": 0.02523458622751485, "14": 0.10862694511459989, "15": 0.04541591652766687, "16": 0.0507310997289103, "17": 0.2026387859955338, "18": 0.039670308156284646}}}], "best_worst": {"1": {"best": "スロー × 逃げ予想の馬がハナを取れず", "best_win": 0.11258409503552838, "worst": "ハイ × 逃げ予想の馬がハナ", "worst_win": 0.0919986767836999}, "2": {"best": "ハイ × 逃げ予想の馬がハナを取れず", "best_win": 0.048994331504533827, "worst": "スロー × 逃げ予想の馬がハナ", "worst_win": 0.03426764647623423}, "3": {"best": "スロー × 逃げ予想の馬がハナを取れず", "best_win": 0.00492692694115593, "worst": "ハイ × 逃げ予想の馬がハナ", "worst_win": 0.00316957821429272}, "4": {"best": "ハイ × 逃げ予想の馬がハナを取れず", "best_win": 0.03788629507759598, "worst": "スロー × 逃げ予想の馬がハナ", "worst_win": 0.025943037716384874}, "5": {"best": "ハイ × 逃げ予想の馬がハナを取れず", "best_win": 0.0838790121881516, "worst": "スロー × 逃げ予想の馬がハナ", "worst_win": 0.04959853406753762}, "6": {"best": "スロー × 逃げ予想の馬がハナを取れず", "best_win": 0.03460462452794599, "worst": "ハイ × 逃げ予想の馬がハナ", "worst_win": 0.028029452988571204}, "7": {"best": "スロー × 逃げ予想の馬がハナを取れず", "best_win": 0.012634117910033665, "worst": "ハイ × 逃げ予想の馬がハナ", "worst_win": 0.00876194559757127}, "8": {"best": "ハイ × 逃げ予想の馬がハナを取れず", "best_win": 0.006332779981510757, "worst": "スロー × 逃げ予想の馬がハナ", "worst_win": 0.004956669478587646}, "9": {"best": "ハイ × 逃げ予想の馬がハナを取れず", "best_win": 0.03164112181177292, "worst": "スロー × 逃げ予想の馬がハナ", "worst_win": 0.01892983936895638}, "10": {"best": "ハイ × 逃げ予想の馬がハナを取れず", "best_win": 0.02577353354667142, "worst": "スロー × 逃げ予想の馬がハナ", "worst_win": 0.02197770793145104}, "11": {"best": "スロー × 逃げ予想の馬がハナ", "best_win": 0.20804004472442256, "worst": "ハイ × 逃げ予想の馬がハナを取れず", "worst_win": 0.08301569846862607}, "12": {"best": "スロー × 逃げ予想の馬がハナを取れず", "best_win": 0.06429120395764987, "worst": "ハイ × 逃げ予想の馬がハナ", "worst_win": 0.05746806075890274}, "13": {"best": "ハイ × 逃げ予想の馬がハナを取れず", "best_win": 0.035694397425245585, "worst": "スロー × 逃げ予想の馬がハナ", "worst_win": 0.02537564589769905}, "14": {"best": "ハイ × 逃げ予想の馬がハナを取れず", "best_win": 0.08721869627655242, "worst": "スロー × 逃げ予想の馬がハナ", "worst_win": 0.06827347550704113}, "15": {"best": "ハイ × 逃げ予想の馬がハナを取れず", "best_win": 0.06327830138098324, "worst": "スロー × 逃げ予想の馬がハナ", "worst_win": 0.05603641910905601}, "16": {"best": "ハイ × 逃げ予想の馬がハナを取れず", "best_win": 0.09558380245729481, "worst": "スロー × 逃げ予想の馬がハナ", "worst_win": 0.06988646647342556}, "17": {"best": "スロー × 逃げ予想の馬がハナを取れず", "best_win": 0.22913610915828245, "worst": "ハイ × 逃げ予想の馬がハナ", "worst_win": 0.15604735546422813}, "18": {"best": "平均 × 逃げ予想の馬がハナを取れず", "best_win": 0.03086986411997768, "worst": "ハイ × 逃げ予想の馬がハナ", "worst_win": 0.027839975928499537}}}, "course": {"kind": "loop", "lap": 2120.8, "straight": 525.9, "length": null, "dir": "左", "track": "東京", "variant": "single", "letter": "C", "distance": 2400, "checkpoint_rems": [2400.0, 926.7750000000001, 659.525, 0.0], "checkpoint_names": ["スタート", "3コーナー", "4コーナー", "ゴール"], "show_start": true, "corner_rems": {"1": 1987.1750000000002, "2": 1719.9250000000002, "3": 926.7750000000001, "4": 659.525}, "length_m": 2.4, "notes": []}, "course_reason": null};
+const LANE_H = 36, DISC = 30, PAD = 22;
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const race = DATA.race;
+const MODE = DATA.mode || "result";
+const NOTES = DATA.notes || [
+  "<strong>データについて</strong>: コーナーの順位は公式の通過順位、ゴールの差は着差(ハナ0.1・アタマ0.2・クビ0.3馬身として換算)から描いています。",
+  "コーナー地点の馬同士の間隔は、順位から作った目安です(通過順位には馬身差の記録がありません)。地点と地点の間の動きは補間で、実際の走行位置ではありません。",
+  "上下の位置は重なりを避けるためのもので、内・外の進路を表していません。再生中の小さな上下の揺れは装飾です。地点の間は一定の速さで補間しており、速さの意味はありません。",
+  "コース図のコーナー・ゴールの位置は模式的なもので、実際の距離の比率ではありません。左から右へ進む向きは、右回り・左回りとは関係ありません。実際の馬身差(着差)はゴール地点のみです。",
+];
+document.getElementById("notes").innerHTML = NOTES.map(n => `<div>${n}</div>`).join("");
+if (DATA.eyebrow) document.getElementById("eyebrow").textContent = DATA.eyebrow;
+document.getElementById("race-name").textContent = race.name;
+const metaParts = [
+  ["開催日", race.date], ["コース", `${race.course}${race.direction ? "(" + race.direction + ")" : ""}`],
+  ["馬場", race.going], ["天候", race.weather], ["頭数", `${race.head_count}頭`],
+];
+document.getElementById("race-meta").innerHTML = metaParts.filter(p => p[1]).map(p => `<span>${p[0]} <b>${p[1]}</b></span>`).join("");
+
+// 出走馬(着順も通過順もない馬=取消は除く)
+const horses = DATA.horses.filter(h => h.finish != null || h.corners.length);
+const maxFinishGap = Math.max(...horses.map(h => h.finish_gap ?? 0));
+
+// 地点: 各コーナー(通過順位)とゴール(着差)
+const checkpoints = DATA.corner_labels.map((label, ci) => {
+  const ranks = new Map(horses.map(h => [h.num, h.corners[ci] ?? null]));
+  // 予想モードは予想位置の差から作った相対位置(corner_gaps)、結果モードは順位×目安の間隔
+  const gaps = new Map(horses.map(h => [h.num, h.corner_gaps ? h.corner_gaps[ci]
+    : ranks.get(h.num) != null ? (ranks.get(h.num) - 1) * DATA.corner_spacing : null]));
+  return { label, note: DATA.corner_note || "通過順位(実データ) · 間隔は目安", ranks, gaps };
+});
+const finishRanks = new Map(horses.map(h => [h.num, h.finish]));
+checkpoints.push({
+  label: DATA.finish_label || "ゴール", note: DATA.finish_note || "着順と着差(実データ)",
+  ranks: finishRanks,
+  gaps: new Map(horses.map(h => [h.num, h.finish_gap != null ? h.finish_gap : maxFinishGap + 3])),
+});
+// コース全体の近似図(phase10)。スタート地点を描く場合は、横一線(差0)・ゲート順(馬番順)の地点を先頭に加える
+const COURSE = DATA.course || null;
+if (COURSE && COURSE.show_start) {
+  checkpoints.unshift({
+    label: "スタート", note: "横一線 · 上下の並びはゲート順(馬番順)",
+    ranks: new Map(horses.map(h => [h.num, null])), gaps: new Map(horses.map(h => [h.num, 0])), isStart: true,
+  });
+}
+// 欠けている値は直前の地点の値で埋める
+checkpoints.forEach((cp, i) => horses.forEach(h => {
+  if (cp.gaps.get(h.num) == null) cp.gaps.set(h.num, i > 0 ? checkpoints[i - 1].gaps.get(h.num) : 0);
+}));
+
+const track = document.getElementById("track");
+const ruler = document.getElementById("ruler");
+const scaleBar = document.getElementById("scale-bar");
+// 目印の縦線(コーナーは点線、ゴールは実線)
+const markLines = checkpoints.map((_c, k) => {
+  const line = document.createElement("div");
+  line.className = k === checkpoints.length - 1 ? "mark-line goal" : "mark-line";
+  line.setAttribute("aria-hidden", "true");
+  track.appendChild(line);
+  return line;
+});
+const discs = new Map();
+horses.forEach(h => {
+  const b = document.createElement("button");
+  b.className = "disc"; b.type = "button";
+  b.dataset.frame = h.frame ?? ""; b.dataset.num = h.num;
+  b.textContent = h.num;
+  b.setAttribute("aria-label", `${h.num}番 ${h.name}`);
+  b.title = `${h.num} ${h.name}(${h.jockey})`;
+  b.addEventListener("click", () => select(h.num));
+  track.appendChild(b);
+  discs.set(h.num, b);
+});
+
+// コースの模式図: 各地点の先頭の位置(幅に対する割合)。実際の距離の比率ではない(phase9)
+const nCorners = checkpoints.length - 1;
+const MARK_FRAC = [...(nCorners === 1 ? [0.6] : Array.from({ length: nCorners }, (_, i) => 0.25 + 0.45 * i / Math.max(1, nCorners - 1))), 0.92];
+const cornerSpread = Math.max(4, (horses.length - 1) * DATA.corner_spacing);
+
+let width = 0, layouts = [], scale = 10, markX = [];
+function computeLayouts() {
+  width = track.clientWidth;
+  markX = MARK_FRAC.map(f => f * width - DISC / 2);
+  // 縮尺は全地点で一定: コーナーでの馬群の幅が、最初の目印より左の空きに収まるように(上下限あり)
+  scale = Math.min(40, (markX[0] - PAD) / cornerSpread);   // px / 馬身
+  // どの馬も後ろへ下がって見えないように: 区間で先頭との差が開く量 × 縮尺 ≦ 目印の間隔(phase9 6.1 M1)
+  for (let k = 0; k + 1 < checkpoints.length; k++) {
+    const inc = Math.max(0, ...horses.map(h => checkpoints[k + 1].gaps.get(h.num) - checkpoints[k].gaps.get(h.num)));
+    if (inc > 0) scale = Math.min(scale, (markX[k + 1] - markX[k]) / inc);
+  }
+  scale = Math.max(3, scale);
+  layouts = checkpoints.map(cp => {
+    const maxGap = Math.max(6, ...horses.map(h => cp.gaps.get(h.num)));
+    const sep = (DISC + 4) / scale;             // 重なりを避ける最小間隔(馬身)
+    const order = [...horses].sort((a, b) => cp.gaps.get(a.num) - cp.gaps.get(b.num) || a.num - b.num);
+    const laneLast = [];
+    const lanes = new Map();
+    order.forEach(h => {
+      const g = cp.gaps.get(h.num);
+      let lane = laneLast.findIndex(last => g - last >= sep);
+      if (lane === -1) { lane = laneLast.length; laneLast.push(g); } else laneLast[lane] = g;
+      lanes.set(h.num, lane);
+    });
+    return { scale, lanes, nLanes: laneLast.length, maxGap };
+  });
+  // 高さはスタート(全馬横一線)を除いて決める。スタート付近だけ段の間隔を縮める
+  const nLanes = Math.max(1, ...layouts.filter((_l, k) => !checkpoints[k].isStart).map(l => l.nLanes));
+  layouts.forEach(l => { l.laneH = Math.min(LANE_H, nLanes * LANE_H / Math.max(1, l.nLanes)); });
+  track.style.height = `${nLanes * LANE_H + 10}px`;
+  if (typeof computeCourseLanes === "function" && geo) computeCourseLanes();
+}
+
+// 地点の間は線形補間(加減速なし)。2頭の差も線形になるため、データにない追い抜きは出ない(phase9 6.1 H1)
+const TOTAL_SECONDS = 9;  // 1倍で全体9秒(地点数によらず固定)
+// 再生の進み具合 u(0〜1)と地点の位置 pos の対応。区間の時間は目印の間隔に比例 → 先頭は等速で進む
+function segFracs() {
+  // コース全体の表示では道のりの長さに比例(先頭が実際の距離に対して等速)、直線表示では目印の間隔に比例
+  const d = (COURSE && view !== "line")
+    ? COURSE.checkpoint_rems.slice(1).map((r, k) => COURSE.checkpoint_rems[k] - r)
+    : MARK_FRAC.slice(1).map((f, k) => f - MARK_FRAC[k]);
+  const total = d.reduce((a, b) => a + b, 0) || 1;
+  return d.map(x => x / total);
+}
+function posFromU(u) {
+  const fr = segFracs();
+  let acc = 0;
+  for (let k = 0; k < fr.length; k++) {
+    if (u <= acc + fr[k] || k === fr.length - 1) return k + Math.min(1, Math.max(0, (u - acc) / (fr[k] || 1)));
+    acc += fr[k];
+  }
+  return 0;
+}
+function uFromPos(p) {
+  const fr = segFracs();
+  const k = Math.min(Math.floor(p), fr.length - 1);
+  return fr.slice(0, k).reduce((a, b) => a + b, 0) + fr[k] * (p - k);
+}
+let pos = 0; // 0 .. checkpoints.length - 1
+let selected = null;
+
+function render() {
+  const i = Math.min(Math.floor(pos), checkpoints.length - 2);
+  const f = checkpoints.length > 1 ? Math.min(1, pos - i) : 0;
+  const bobT = performance.now() / 95;  // 再生中だけの小さな上下の揺れ(装飾。位置の意味はない)
+  const A = checkpoints[i], B = checkpoints[Math.min(i + 1, checkpoints.length - 1)];
+  const LA = layouts[i], LB = layouts[Math.min(i + 1, layouts.length - 1)];
+  // 先頭の位置は目印の間を補間 → 馬群全体がゴールへ向かって進む
+  const leaderX = markX[i] + (markX[Math.min(i + 1, markX.length - 1)] - markX[i]) * f;
+  let minGap = Infinity;
+  const cur = new Map();
+  horses.forEach(h => {
+    const g = A.gaps.get(h.num) + (B.gaps.get(h.num) - A.gaps.get(h.num)) * f;
+    const laneY = LA.lanes.get(h.num) * LA.laneH + (LB.lanes.get(h.num) * LB.laneH - LA.lanes.get(h.num) * LA.laneH) * f;
+    cur.set(h.num, g);
+    minGap = Math.min(minGap, g);
+    const x = leaderX - g * scale;
+    const far = x < PAD - DISC / 2;           // 画面に収まらない大差の馬は左端に寄せて半透明
+    const d = discs.get(h.num);
+    d.classList.toggle("far", far);
+    const bob = playing && !reduceMotion ? Math.sin(bobT + h.num * 1.7) : 0;
+    d.style.transform = `translate(${far ? PAD - DISC / 2 : x}px, ${5 + laneY + bob}px)`;
+  });
+  horses.forEach(h => discs.get(h.num).classList.toggle("lead", cur.get(h.num) - minGap < 0.05));
+  if (COURSE && view !== "line") renderCourse(i, f);
+
+  // コースの目印(模式図)とスケールバー
+  ruler.innerHTML = checkpoints.map((c, k) =>
+    `<span class="${k === checkpoints.length - 1 ? "goal-label" : ""}" style="left:${markX[k] + DISC / 2}px">${k === checkpoints.length - 1 ? "ゴール" : c.label.replace("(予想)", "")}</span>`).join("");
+  markLines.forEach((line, k) => { line.style.left = `${markX[k] + DISC / 2}px`; });
+  scaleBar.style.width = `${5 * scale}px`;
+
+  const near = Math.round(pos);
+  const cp = checkpoints[near];
+  document.getElementById("phase-name").textContent = cp.label;
+  document.getElementById("phase-note").textContent = cp.note;
+  const leaders = horses.filter(h => cp.ranks.get(h.num) === 1);
+  document.getElementById("leader").innerHTML = leaders.length
+    ? `${near === checkpoints.length - 1 ? (MODE === "prediction" ? "予想1位" : "1着") : (MODE === "prediction" ? "予想先頭" : "先頭")} ` + leaders.map(h => discHTML(h) + ` ${h.name}`).join(" ")
+    : "";
+  document.querySelectorAll(".mark").forEach((m, k) => m.setAttribute("aria-current", k === near ? "step" : "false"));
+  document.getElementById("scrub").value = Math.round(pos / (checkpoints.length - 1) * 1000);
+  renderOrder(near);
+}
+
+function discHTML(h, small) {
+  return `<span class="disc" data-frame="${h.frame ?? ""}" aria-hidden="true">${h.num}</span>`;
+}
+
+let lastOrderIndex = -1;
+function renderOrder(k) {
+  if (k === lastOrderIndex) return;
+  lastOrderIndex = k;
+  const cp = checkpoints[k], prev = k > 0 ? checkpoints[k - 1] : null;
+  const isGoal = k === checkpoints.length - 1;
+  const pred = MODE === "prediction";
+  document.getElementById("order-title").textContent = isGoal ? (pred ? "予想着順" : "着順")
+    : cp.isStart ? "スタート(ゲート順)" : `${cp.label}の${pred ? "予想" : ""}通過順`;
+  document.getElementById("order-sub").textContent = isGoal
+    ? (pred ? (SCN && !scnIsBase() ? "勝率 · 3着内率 · 通常予想からの増減" : "勝率 · 3着内率") : "着差 · 上がり3F")
+    : (prev ? "前の地点からの変化" : "");
+  const list = [...horses].sort((a, b) => (cp.ranks.get(a.num) ?? 99) - (cp.ranks.get(b.num) ?? 99) || a.num - b.num);
+  document.getElementById("rows").innerHTML = list.map(h => {
+    const r = cp.ranks.get(h.num);
+    let right = "";
+    if (isGoal) {
+      const diff = h.diff != null && Math.abs(h.diff) >= 0.0005
+        ? ` <span class="${h.diff > 0 ? "up" : "down"}">${h.diff > 0 ? "↑" : "↓"}${Math.abs(h.diff * 100).toFixed(1)}</span>` : "";
+      right = MODE === "prediction"
+        ? `<span class="delta flat">${h.win != null ? (h.win * 100).toFixed(1) + "%" : ""}${h.top3 != null ? " · " + (h.top3 * 100).toFixed(0) + "%" : ""}${diff}</span>`
+        : `<span class="delta flat">${h.margin ?? ""}${h.last3f ? " · " + h.last3f.toFixed(1) : ""}</span>`;
+    } else if (prev && prev.ranks.get(h.num) != null && r != null) {
+      const d = prev.ranks.get(h.num) - r;
+      right = `<span class="delta ${d > 0 ? "up" : d < 0 ? "down" : "flat"}">${d > 0 ? "↑" + d : d < 0 ? "↓" + (-d) : "—"}</span>`;
+    } else right = `<span class="delta flat"></span>`;
+    return `<li class="row${selected === h.num ? " selected" : ""}" data-num="${h.num}">
+      <span class="rank">${r ?? "—"}</span>${discHTML(h)}
+      <span class="who"><b>${h.name}</b><span>${h.jockey ?? ""}${h.style ? " · " + h.style : ""}${h.pop ? " · " + h.pop + "番人気" : ""}${isGoal ? runsText(h) : ""}${!isGoal && h.no_position ? ' · <span class="nopos">位置データなし</span>' : ""}</span></span>${right}</li>`;
+  }).join("");
+  document.querySelectorAll(".row").forEach(row => row.addEventListener("click", () => select(Number(row.dataset.num))));
+}
+
+function select(num) {
+  selected = selected === num ? null : num;
+  discs.forEach((d, n) => d.classList.toggle("selected", n === selected));
+  document.querySelectorAll(".row").forEach(r => r.classList.toggle("selected", Number(r.dataset.num) === selected));
+  if (typeof COURSE !== "undefined" && COURSE && view === "course") render();  // 全体表示では選択中の馬の丸を出す
+}
+
+// タイムライン
+const marks = document.getElementById("marks");
+checkpoints.forEach((cp, k) => {
+  const m = document.createElement("button");
+  m.className = "mark"; m.type = "button"; m.textContent = cp.label; m.setAttribute("role", "listitem");
+  m.addEventListener("click", () => { stop(); pos = k; render(); });
+  marks.appendChild(m);
+});
+
+let playing = false, lastTs = 0;
+const playBtn = document.getElementById("play");
+function frame(ts) {
+  if (!playing) return;
+  const speed = Number(document.getElementById("speed").value);
+  const dt = lastTs ? (ts - lastTs) / 1000 : 0;
+  lastTs = ts;
+  const total = (COURSE && view !== "line") ? 6 + COURSE.distance / 400 : TOTAL_SECONDS;  // コース全体: 1倍で 6秒+距離÷400秒
+  pos = posFromU(Math.min(1, uFromPos(pos) + dt * speed / total));
+  render();
+  if (pos >= checkpoints.length - 1) { stop(); return; }
+  requestAnimationFrame(frame);
+}
+function play() {
+  if (pos >= checkpoints.length - 1) pos = 0;
+  if (reduceMotion) { pos = Math.min(checkpoints.length - 1, Math.floor(pos) + 1); render(); return; }
+  playing = true; lastTs = 0; playBtn.textContent = "一時停止"; requestAnimationFrame(frame);
+}
+function stop() { playing = false; playBtn.textContent = pos >= checkpoints.length - 1 ? "最初から" : "再生"; }
+playBtn.addEventListener("click", () => playing ? stop() : play());
+document.getElementById("prev").addEventListener("click", () => { stop(); pos = Math.max(0, Math.ceil(pos) - 1); render(); });
+document.getElementById("next").addEventListener("click", () => { stop(); pos = Math.min(checkpoints.length - 1, Math.floor(pos) + 1); render(); });
+document.getElementById("scrub").addEventListener("input", e => { stop(); pos = e.target.value / 1000 * (checkpoints.length - 1); render(); });
+window.addEventListener("resize", () => { computeLayouts(); render(); });
+
+// --- コース全体の近似図(phase10)。位置は「ゴールまでの残り距離 rem(m)」 ---
+let view = COURSE ? "course" : "line";
+const svgNS = "http://www.w3.org/2000/svg";
+const courseSvg = document.getElementById("course-svg");
+let TRACK_W = 28;              // 走路の幅(描画上の目安、m)。必要な段数に合わせて広げる(内外の意味はない)
+const FOLLOW_W = 110;          // 追尾表示の横幅(m)
+const DOT_PX_OVERVIEW = 12;    // 全体表示での先頭・選択中の馬の丸の半径(px)
+const R_FOLLOW = 2.2;          // 追尾表示の丸の半径(m)
+const LANE_SEP = 2 * R_FOLLOW + 0.4;
+const courseDots = new Map();
+const courseLabels = [];
+let geo = null, courseLanes = [];
+function setupCourse() {
+  if (!COURSE) return;
+  const S = COURSE.straight, r = COURSE.kind === "loop" ? (COURSE.lap - 2 * S) / (2 * Math.PI) : 0;
+  const sx = COURSE.dir === "左" ? -1 : 1;   // 右回り: 画面上で時計回り(ゴールはホームストレッチの左端)
+  geo = { S, r, sx };
+  // 道のり上の点と外向きの法線(m)。rem はゴールまでの残り距離
+  geo.at = rem => {
+    if (COURSE.kind === "straight") return { x: -rem, y: 0, nx: 0, ny: 1 };
+    const L = COURSE.lap, d = ((rem % L) + L) % L, turn = Math.PI * r;
+    let x, y, nx, ny;
+    if (d <= S) { x = -S / 2 + d; y = r; nx = 0; ny = 1; }
+    else if (d <= S + turn) { const a = (d - S) / r; x = S / 2 + r * Math.sin(a); y = r * Math.cos(a); nx = Math.sin(a); ny = Math.cos(a); }
+    else if (d <= 2 * S + turn) { x = S / 2 - (d - S - turn); y = -r; nx = 0; ny = -1; }
+    else { const a = (d - 2 * S - turn) / r; x = -S / 2 - r * Math.sin(a); y = -r * Math.cos(a); nx = -Math.sin(a); ny = -Math.cos(a); }
+    return { x: x * sx, y, nx: nx * sx, ny };
+  };
+  // 段の数を先に求め、重ならずに並ぶ幅まで走路を描画上広げる(phase10 見やすさ改善)
+  computeCourseLanes();
+  // スタート(全馬横一線)は除いて決める。スタート付近だけは段の間隔を縮めて走路に収める
+  TRACK_W = Math.max(28, 3 + Math.max(1, ...courseLanes.filter((_l, k) => !checkpoints[k].isStart).map(l => l.n)) * LANE_SEP);
+  const pad = TRACK_W + 70;
+  geo.box = COURSE.kind === "loop"
+    ? [-(S / 2 + r) - pad, -r - pad, S + 2 * r + 2 * pad, 2 * r + 2 * pad]
+    : [-COURSE.length - 40, -60, COURSE.length + 80, 140];
+  // 走路・ラチ・ゴール・コーナー・スタート・残り距離の目印
+  const el = (tag, attrs, parent = courseSvg) => { const e = document.createElementNS(svgNS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
+  const loopPath = o => {
+    const R = r + o, a = -S / 2, b = S / 2;
+    return `M ${a} ${R} L ${b} ${R} A ${R} ${R} 0 0 0 ${b} ${-R} L ${a} ${-R} A ${R} ${R} 0 0 0 ${a} ${R} Z`;
+  };
+  const surf = COURSE.variant === "dirt" ? "surface-dirt" : "surface-turf";
+  if (COURSE.kind === "loop") {
+    el("path", { d: loopPath(0), class: "infield" });
+    el("path", { d: loopPath(TRACK_W / 2), fill: "none", class: surf, "stroke-width": TRACK_W });
+    el("path", { d: loopPath(0), class: "rail", "stroke-width": 1.5, "vector-effect": "non-scaling-stroke" });
+    el("path", { d: loopPath(TRACK_W), class: "rail", "stroke-width": 1, opacity: 0.5, "vector-effect": "non-scaling-stroke" });
+  } else {
+    el("line", { x1: -COURSE.length, y1: TRACK_W / 2, x2: 0, y2: TRACK_W / 2, class: surf, "stroke-width": TRACK_W });
+    el("line", { x1: -COURSE.length, y1: 0, x2: 0, y2: 0, class: "rail", "stroke-width": 1.2 });
+  }
+  const across = (rem, cls, w) => { const p = geo.at(rem); return el("line", { x1: p.x, y1: p.y, x2: p.x + p.nx * TRACK_W, y2: p.y + p.ny * TRACK_W, class: cls, "stroke-width": w, "vector-effect": "non-scaling-stroke" }); };
+  // 文字は画面上で一定の大きさ(px)にする(拡大しても大きくならない)。size は px、off は px 相当
+  const label = (rem, text, cls, off = -16, size = 15) => { const t = el("text", { class: cls, "text-anchor": "middle", "dominant-baseline": "central" }); t.textContent = text; courseLabels.push({ t, rem, off, size }); return t; };
+  across(0, "goal", 3); label(0, "ゴール", "lbl lbl-goal", 16, 16);
+  Object.entries(COURSE.corner_rems || {}).forEach(([c, rem]) => label(rem, `${c}コーナー`, "lbl", -42, 13));
+  [1000, 600, 200].filter(m => m < COURSE.distance).forEach(m => { across(m, "tick", 1); label(m, `残り${m}m`, "lbl", 12, 11); });
+  if (COURSE.show_start) { across(COURSE.distance, "start", 2.5); label(COURSE.distance, "スタート", "lbl", 16, 13); }
+  // 全体表示: 馬群のいる範囲(先頭〜最後方)を走路上の帯で示す
+  geo.pack = el("path", { class: "pack", fill: "none", "stroke-linecap": "round" });
+  const gDots = el("g", {});
+  horses.forEach(h => {
+    const g = el("g", { "data-num": h.num }, gDots);
+    const disc = discs.get(h.num), cs = getComputedStyle(disc);
+    el("circle", { r: R_FOLLOW, fill: cs.backgroundColor, stroke: "rgba(0,0,0,.6)", "stroke-width": 0.4 }, g);
+    const t = el("text", { class: "num", fill: cs.color, "font-size": 2.6 }, g); t.textContent = h.num;
+    g.addEventListener("click", () => select(h.num));
+    courseDots.set(h.num, g);
+  });
+}
+// 地点ごとの上下(コースの幅方向)の段: 重なり回避のためだけ。スタートは差0なので馬番順=ゲート順になる
+function computeCourseLanes() {
+  if (!COURSE) return;
+  courseLanes = checkpoints.map(cp => {
+    const order = [...horses].sort((a, b) => cp.gaps.get(a.num) - cp.gaps.get(b.num) || a.num - b.num);
+    const last = [], lanes = new Map();
+    order.forEach(h => {
+      const gm = cp.gaps.get(h.num) * COURSE.length_m;
+      let lane = last.findIndex(v => gm - v >= LANE_SEP);
+      if (lane === -1) { lane = last.length; last.push(gm); } else last[lane] = gm;
+      lanes.set(h.num, lane);
+    });
+    return { lanes, n: last.length };
+  });
+}
+function renderCourse(i, f) {
+  if (!geo) return;
+  const rems = COURSE.checkpoint_rems;
+  const remLead = rems[i] + (rems[Math.min(i + 1, rems.length - 1)] - rems[i]) * f;
+  const A = checkpoints[i], B = checkpoints[Math.min(i + 1, checkpoints.length - 1)];
+  const LA = courseLanes[i], LB = courseLanes[Math.min(i + 1, courseLanes.length - 1)];
+  const follow = view === "follow";
+  const laneW = Math.min(LANE_SEP, (TRACK_W - 3) / Math.max(LA.n, LB.n, 1));
+  let spread = 0, minG = Infinity;
+  const pts = horses.map(h => {
+    const g = A.gaps.get(h.num) + (B.gaps.get(h.num) - A.gaps.get(h.num)) * f;
+    spread = Math.max(spread, g); minG = Math.min(minG, g);
+    const lane = LA.lanes.get(h.num) + (LB.lanes.get(h.num) - LA.lanes.get(h.num)) * f;
+    const p = geo.at(remLead + g * COURSE.length_m), off = 1.5 + R_FOLLOW + lane * laneW;
+    return [h, p.x + p.nx * off, p.y + p.ny * off, g];
+  });
+  let vb = geo.box;
+  if (follow) {
+    const c = geo.at(remLead + spread * COURSE.length_m / 2);
+    const H = FOLLOW_W * 0.6;
+    vb = [c.x + c.nx * TRACK_W / 2 - FOLLOW_W / 2, c.y + c.ny * TRACK_W / 2 - H / 2, FOLLOW_W, H];
+  }
+  courseSvg.setAttribute("viewBox", vb.join(" "));
+  const unit = vb[2] / Math.max(courseSvg.clientWidth, 300);   // 1px あたりの m
+  courseLabels.forEach(({ t, rem, off, size }) => { const p = geo.at(rem); const o = off > 0 ? TRACK_W + off * unit : off * unit;  // 正: 走路の外側、負: 内側(内馬場)
+    t.setAttribute("x", p.x + p.nx * o); t.setAttribute("y", p.y + p.ny * o); t.setAttribute("font-size", size * unit); });
+  // 全体表示: 馬群の範囲を帯で示し、丸は先頭と選択中の馬だけを大きく描く(全頭を描くと重なって読めないため)
+  if (!follow) {
+    const steps = 24, d = [];
+    for (let s = 0; s <= steps; s++) {
+      const p = geo.at(remLead + (minG + (spread - minG) * s / steps) * COURSE.length_m);
+      d.push(`${s ? "L" : "M"} ${p.x + p.nx * TRACK_W / 2} ${p.y + p.ny * TRACK_W / 2}`);
+    }
+    geo.pack.setAttribute("d", d.join(" "));
+    geo.pack.setAttribute("stroke-width", Math.max(TRACK_W * 0.9, 14 * unit));
+  }
+  geo.pack.toggleAttribute("hidden", follow);
+  const scaleDot = follow ? 1 : DOT_PX_OVERVIEW * unit / R_FOLLOW;
+  pts.forEach(([h, x, y, g]) => {
+    const dot = courseDots.get(h.num);
+    const visible = follow || g - minG < 0.05 || h.num === selected;
+    dot.toggleAttribute("hidden", !visible);
+    if (!visible) return;
+    const p = follow ? [x, y] : (() => { const q = geo.at(remLead + g * COURSE.length_m); return [q.x + q.nx * TRACK_W / 2, q.y + q.ny * TRACK_W / 2]; })();
+    dot.setAttribute("transform", `translate(${p[0]} ${p[1]}) scale(${scaleDot})`);
+  });
+  // 先頭が手前に来るよう、後ろの馬から順に描く
+  const parent = courseDots.get(horses[0].num).parentNode;
+  [...pts].sort((a, b) => (B.gaps.get(b[0].num) ?? 0) - (B.gaps.get(a[0].num) ?? 0)).forEach(([h]) => parent.appendChild(courseDots.get(h.num)));
+  document.getElementById("remain").textContent = `先頭 残り ${Math.max(0, Math.round(remLead)).toLocaleString()}m(近似図上)`;
+}
+function setView(v) {
+  view = v;
+  const line = v === "line", strip = v !== "follow";  // コース全体では、下に読みやすい隊列の帯(直線表示)を同期して出す
+  ["track", "ruler"].forEach(id => { document.getElementById(id).hidden = !strip; });
+  document.querySelector(".axis").hidden = !strip;
+  courseSvg.toggleAttribute("hidden", line);
+  document.getElementById("remain").hidden = line;
+  [["v-course", "course"], ["v-follow", "follow"], ["v-line", "line"]].forEach(([id, k]) => document.getElementById(id).setAttribute("aria-pressed", String(k === v)));
+  computeLayouts(); render();
+}
+if (COURSE) {
+  document.getElementById("views").hidden = false;
+  setupCourse();
+  courseSvg.removeAttribute("hidden");
+  [["v-course", "course"], ["v-follow", "follow"], ["v-line", "line"]].forEach(([id, k]) => document.getElementById(id).addEventListener("click", () => setView(k)));
+  const notes = ["<strong>コース全体の図について</strong>: JRA 公式の一周距離・直線距離から作った近似図で、実際のコースの形とは異なります(向こう正面も直線と同じ長さと仮定、コーナーの位置は目安)。引き込み線・芝スタートのダート戦などは表していません。",
+    "前後の差は 1馬身=2.4m(目安)で道のりに置いています。上下(コースの幅方向)の位置は重なりを避けるためだけで、内外の進路ではありません(スタートのみゲート順)。重ならないように走路の幅は描画上広げています。",
+    "「コース全体」では、オレンジの帯が馬群のいる範囲(先頭〜最後方)、丸は先頭の馬と、一覧で選んだ馬です(丸の大きさは縮尺どおりではありません)。全頭の並びは下の隊列の帯、または「追尾」で見られます。",
+    `${COURSE.track}・${COURSE.variant === "dirt" ? "ダート" : COURSE.variant === "outer" ? "芝外回り" : COURSE.variant === "inner" ? "芝内回り" : COURSE.variant === "straight" ? "芝直線" : "芝"}${COURSE.letter ? "(" + COURSE.letter + "コース)" : ""}・${COURSE.distance}m`]
+    .concat(COURSE.notes || []);
+  document.getElementById("notes").insertAdjacentHTML("afterbegin", notes.map(n => `<div>${n}</div>`).join(""));
+} else if (DATA.course_reason) {
+  const el = document.getElementById("course-reason");
+  el.hidden = false; el.textContent = `コース全体の図: 表示できません(${DATA.course_reason})`;
+}
+
+// --- 展開シミュレーション(phase11)。型ごとの表と「この展開の一例」の再生 ---
+const SIM = DATA.simulation || null;
+let simSaved = null;   // 一例の再生中は、元の 3角・ゴールの並びを保存
+function simIdx3() { return checkpoints.findIndex(cp => cp.label.startsWith("3コーナー")); }
+function exitExample() {
+  if (!simSaved) return;
+  const i3 = simIdx3(), goal = checkpoints[checkpoints.length - 1];
+  checkpoints[i3].ranks = simSaved.r3; checkpoints[i3].gaps = simSaved.g3;
+  goal.ranks = simSaved.rg; goal.gaps = simSaved.gg;
+  horses.forEach(h => { h.win = simSaved.win.get(h.num); });
+  simSaved = null;
+  document.getElementById("sim-banner").hidden = true;
+  computeLayouts(); lastOrderIndex = -1; render();
+}
+function playExample(t) {
+  const ex = SIM.types[t].example;
+  if (!ex) return;
+  exitExample();
+  const i3 = simIdx3(), goal = checkpoints[checkpoints.length - 1];
+  simSaved = { r3: checkpoints[i3].ranks, g3: checkpoints[i3].gaps, rg: goal.ranks, gg: goal.gaps, win: new Map(horses.map(h => [h.num, h.win])) };
+  const by3 = [...horses].sort((a, b) => ex.pos3[a.num] - ex.pos3[b.num] || a.num - b.num);
+  checkpoints[i3].ranks = new Map(by3.map((h, k) => [h.num, k + 1]));
+  checkpoints[i3].gaps = new Map(by3.map((h, k) => [h.num, k * DATA.corner_spacing]));
+  const byWin = [...horses].sort((a, b) => ex.p_sim[b.num] - ex.p_sim[a.num] || a.num - b.num);
+  goal.ranks = new Map(byWin.map((h, k) => [h.num, k + 1]));
+  goal.gaps = new Map(byWin.map((h, k) => [h.num, k * DATA.corner_spacing]));
+  horses.forEach(h => { h.win = ex.p_sim[h.num]; });
+  const b = document.getElementById("sim-banner");
+  b.hidden = false;
+  b.innerHTML = `<span><b>シミュレーションの無作為の1例</b>(実際のレースでも予想でもありません): ${SIM.types[t].name}。3角はこの回の並び、4角は予想の並び、ゴールはこの展開での勝率順(着順ではありません)。間隔は順位から作った目安です。</span>`;
+  const back = document.createElement("button"); back.type = "button"; back.textContent = "通常の予想に戻す";
+  back.addEventListener("click", exitExample); b.appendChild(back);
+  computeLayouts(); lastOrderIndex = -1; stop(); pos = 0; render(); play();
+}
+function renderSim() {
+  const sec = document.getElementById("sim");
+  if (!SIM || MODE !== "prediction") return;
+  sec.hidden = false;
+  if (!SIM.available) {
+    document.getElementById("sim-body").textContent = `使えません(${SIM.reason})`;
+    return;
+  }
+  const byNum = new Map(horses.map(h => [h.num, h]));
+  const lead = byNum.get(SIM.lead);
+  const pct = (v, d = 1) => `${(v * 100).toFixed(d)}%`;
+  document.getElementById("sim-sub").textContent = `${SIM.n.toLocaleString()}回${SIM.provisional ? " · 暫定" : ""}`;
+  // 1) 逃げ予想の馬がハナを取れる確率(1行)
+  const leadHtml = lead ? `${discHTML(lead)} ${lead.name}` : SIM.lead;
+  // 2) 展開の型のカード(回数が十分な型のみ)。見出しはペース、小さくハナの有無
+  const shown = SIM.types.map((r, t) => ({ ...r, t })).filter(r => r.win);
+  const hidden = SIM.types.filter(r => !r.win);
+  const short = r => (r.pace ? r.pace : "全体");
+  const chip = r => (r.hana ? "逃げ馬がハナ ○" : "逃げ馬がハナ ✕");
+  const cards = shown.map(r => {
+    const top = Object.entries(r.win).sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([num, w]) => `<span class="mini">${discHTML(byNum.get(Number(num)))}${pct(w)}</span>`).join("");
+    return `<div class="sim-card"><div class="head"><span class="pace">${short(r)}</span><span class="share">${pct(r.share, 0)}</span></div>
+      <div class="chip">${chip(r)} · 出現率</div><div class="tops">${top}</div>
+      <div><button type="button" data-t="${r.t}">一例を再生</button></div></div>`;
+  }).join("");
+  // 3) 主な6頭 × 型の勝率(色の濃さで比較、各馬の最大を太字)
+  const main6 = Object.entries(SIM.overall || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n]) => Number(n));
+  const maxAll = Math.max(...shown.flatMap(r => main6.map(n => r.win[n] ?? 0)), 1e-9);
+  const matrix = `<table class="sim-matrix"><thead><tr><th>主な馬</th>${shown.map(r => `<th class="col">${short(r)}<br><span class="chip">${r.hana ? "ハナ○" : "ハナ✕"}</span></th>`).join("")}</tr></thead><tbody>${
+    main6.map(n => {
+      const h = byNum.get(n), vals = shown.map(r => r.win[n] ?? 0), best = Math.max(...vals);
+      return `<tr><td><span class="mini">${discHTML(h)}${h ? h.name : n}</span></td>${vals.map(v =>
+        `<td class="cell${v === best ? " best" : ""}" style="background: rgba(240,178,60,${(0.08 + 0.5 * v / maxAll).toFixed(2)})">${pct(v)}</td>`).join("")}</tr>`;
+    }).join("")}</tbody></table>`;
+  document.getElementById("sim-body").innerHTML =
+    `<div class="sim-lead">逃げ予想 ${leadHtml} がハナを取れる確率 <b>${pct(SIM.hana_share, 0)}</b></div>
+     <div class="sim-cards" style="margin-top:10px">${cards}</div>
+     <div style="margin-top:12px">${matrix}</div>`;
+  document.querySelectorAll("#sim-body button[data-t]").forEach(b => b.addEventListener("click", () => playExample(Number(b.dataset.t))));
+  // 4) 注記は折りたたみ
+  const notes = [];
+  if (hidden.length) notes.push(`回数が少ないため表示していない型: ${hidden.map(r => `${r.name}(${pct(r.share, 0)})`).join("、")}`);
+  if (SIM.pace_note) notes.push(SIM.pace_note);
+  notes.push("出現率・勝率は目安です。型の効果には、展開だけでなく当日の出来(実際に前に行けたか)も混ざります。特にハナの型の勝率差は、出来の良い馬が前に行けた分を含みます。勝率は1万回の平均(着順を引いた頻度ではありません)。");
+  notes.push("通常予想の印・推奨買い目・見送り判断は、このシミュレーションでは変わりません。");
+  document.getElementById("sim-note").innerHTML = `<details><summary>注記(${notes.length}件)</summary>${notes.map(n => `<div>${n}</div>`).join("")}</details>`;
+}
+
+// --- ペース・馬場のシナリオ(phase8)。隊列は共通、ゴールの順番と確率だけを切り替える ---
+const SCN = DATA.scenarios || null;
+const PACE_LABEL = { none: "指定なし", slow: "スロー", middle: "平均", high: "ハイ" };
+let scnGoing = SCN ? (SCN.announced_going || "base") : null, scnPace = "none";
+function scnIsBase() { return scnPace === "none" && (scnGoing === "base" || scnGoing === SCN.used_going); }
+function runsText(h) {
+  if (!SCN || scnGoing === "base") return "";
+  const n = (SCN.runs_by_going[scnGoing] || {})[h.num];
+  return n != null ? ` · ${scnGoing}${n}走` : "";
+}
+function applyScenario() {
+  if (simSaved) exitExample();   // 一例の再生中にペース・馬場を切り替えたら通常の予想に戻す
+  const p = SCN.probs[`${scnGoing}|${scnPace}`], b = SCN.probs["base|none"];
+  horses.forEach(h => { h.win = p.win[h.num]; h.top3 = p.top3[h.num]; h.diff = scnIsBase() ? null : p.top3[h.num] - b.top3[h.num]; });
+  const goal = checkpoints[checkpoints.length - 1];
+  [...horses].sort((a, c) => c.win - a.win || a.num - c.num).forEach((h, i) => {
+    goal.ranks.set(h.num, i + 1); goal.gaps.set(h.num, i * DATA.corner_spacing);
+  });
+  computeLayouts(); lastOrderIndex = -1; render(); renderScnUI();
+}
+function segButton(label, pressed, disabled, onClick) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", String(pressed)); b.disabled = disabled;
+  b.addEventListener("click", onClick);
+  return b;
+}
+function renderScnUI() {
+  const segPace = document.getElementById("seg-pace"), segGoing = document.getElementById("seg-going");
+  segPace.replaceChildren(...["none", "slow", "middle", "high"].map(p => segButton(
+    PACE_LABEL[p], scnPace === p, p !== "none" && !SCN.paces.includes(p), () => { scnPace = p; applyScenario(); })));
+  const goingOpts = (SCN.announced_going ? [] : [["base", "確認できない(馬場なし)"]]).concat(SCN.goings.map(g => [g, g + (g === SCN.announced_going ? "(発表)" : "")]));
+  segGoing.replaceChildren(...goingOpts.map(([g, label]) => segButton(label, scnGoing === g, false, () => { scnGoing = g; applyScenario(); })));
+  const notes = [];
+  if (!SCN.pace_enabled) notes.push(`ペース: 切り替えできません(${SCN.pace_reason})。`);
+  else if (SCN.provisional) notes.push("ペースのシナリオは暫定です(確認期間での確認前)。");
+  if (SCN.pace_enabled && SCN.pace_change < 0.01) notes.push("ペースによる差はほぼありません(全馬で3着内率の差が1ポイント未満)。");
+  if (SCN.going_change < 0.01) notes.push("馬場による差はほぼありません(全馬・全馬場で3着内率の差が1ポイント未満)。");
+  if (!SCN.announced_going) notes.push("馬場: 確認できない(未発表)。発表後に再実行してください。各馬場を選ぶと、その馬場での予想になります。");
+  const hm = horses.find(h => h.num === SCN.honmei);
+  if (hm) notes.push(`<b>本命 ${hm.num} ${hm.name}</b> の全シナリオでの3着内率の最小値: <b>${(SCN.honmei_min_top3 * 100).toFixed(1)}%</b>`);
+  notes.push("通常予想の印・推奨買い目・見送り判断は、この切り替えでは変わりません。");
+  document.getElementById("scn-note").innerHTML = notes.map(n => `<div>${n}</div>`).join("");
+}
+renderSim();
+if (SCN && MODE === "prediction") {
+  document.getElementById("scn").hidden = false;
+  applyScenario();
+} else {
+  computeLayouts();
+  render();
+}
+</script>

@@ -1,0 +1,12 @@
+{
+ "D0": "2026-06-30",
+ "races": 60,
+ "max_abs_diff": 0.0,
+ "history": {
+  "history_through": "2026-06-29",
+  "history_races": 37086,
+  "db_races": 46385,
+  "db_first_date": "2023-10-01",
+  "db_start": "2023-10-01"
+ }
+}

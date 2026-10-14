@@ -1,0 +1,27 @@
+{
+ "commit": "3d7fdf41fbd9bae214b8c4a27d65bcb3d82f6dd4",
+ "dev": {
+  "races": 12023,
+  "straight_excluded": 90,
+  "b_day_races": 9716,
+  "b_day_horses": 133434,
+  "b_day_days": 427,
+  "b_prev_races": 10552,
+  "b_prev_days": 397,
+  "day_tracks": 1152,
+  "duplicate_R": 0,
+  "R_gaps(load_races の除外を含む)": 932
+ },
+ "confirm": {
+  "races": 3009,
+  "straight_excluded": 22,
+  "b_day_races": 2433,
+  "b_day_horses": 33716,
+  "b_day_days": 109,
+  "b_prev_races": 2635,
+  "b_prev_days": 102,
+  "day_tracks": 288,
+  "duplicate_R": 0,
+  "R_gaps(load_races の除外を含む)": 233
+ }
+}

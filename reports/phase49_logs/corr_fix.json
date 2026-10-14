@@ -1,0 +1,46 @@
+{
+ "commit": "1a8570b4835683712ba351c9ec73ee591fb1db0b",
+ "note": "dev.json の v2_corr_max_abs の訂正(同じ値に平均の順位)。判定・優先度には使わない記述の量",
+ "v2_corr_max_abs": {
+  "T1": {
+   "n": 126740,
+   "max_abs_spearman": 0.1069322653407211,
+   "feature": "prize_log"
+  },
+  "T2": {
+   "n": 126739,
+   "max_abs_spearman": 0.13060594704263953,
+   "feature": "prize_log"
+  },
+  "T3": {
+   "n": 124771,
+   "max_abs_spearman": 0.17466478338697336,
+   "feature": "days_since_log"
+  },
+  "T4": {
+   "n": 80488,
+   "max_abs_spearman": 0.13802009043487057,
+   "feature": "prize_log"
+  },
+  "T5": {
+   "n": 80502,
+   "max_abs_spearman": 0.18236870171633257,
+   "feature": "trainer_top3"
+  },
+  "T6": {
+   "n": 111190,
+   "max_abs_spearman": 0.24509725772637947,
+   "feature": "days_since_log"
+  },
+  "T7": {
+   "n": 111190,
+   "max_abs_spearman": 0.13538946411819344,
+   "feature": "days_since_log"
+  },
+  "T8": {
+   "n": 126449,
+   "max_abs_spearman": 0.059635549219913174,
+   "feature": "runs_365_log"
+  }
+ }
+}

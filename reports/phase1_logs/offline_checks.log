@@ -1,0 +1,36 @@
+WARNING keiba_ai.parser RaceData01 の形式を一部解析できませんでした(race_id=202605040211)
+INFO offline == 1) 確率の校正状態 (頭数=17, 一様なら1/N=0.059) ==
+INFO offline 予想オッズ逆数の合計(控除率込みの目安)=1.248
+INFO offline リアライズシリウス    model_p=0.069 market_p=0.229 odds=   3.5 p*odds=0.24 EV(p*odds-1)=-0.76 show_p=0.205
+INFO offline レイニング        model_p=0.068 market_p=0.062 odds=  12.9 p*odds=0.88 EV(p*odds-1)=-0.12 show_p=0.202
+INFO offline アドマイヤクワッズ    model_p=0.066 market_p=0.094 odds=   8.5 p*odds=0.56 EV(p*odds-1)=-0.44 show_p=0.198
+INFO offline サトノシャイニング    model_p=0.066 market_p=0.160 odds=   5.0 p*odds=0.33 EV(p*odds-1)=-0.67 show_p=0.197
+INFO offline ダノンエアズロック    model_p=0.064 market_p=0.042 odds=  19.0 p*odds=1.21 EV(p*odds-1)=+0.21 show_p=0.190
+INFO offline セイウンハーデス     model_p=0.063 market_p=0.060 odds=  13.3 p*odds=0.84 EV(p*odds-1)=-0.16 show_p=0.188
+INFO offline レガーロデルシエロ    model_p=0.063 market_p=0.024 odds=  33.8 p*odds=2.12 EV(p*odds-1)=+1.12 show_p=0.188
+INFO offline ホウオウビスケッツ    model_p=0.062 market_p=0.018 odds=  44.4 p*odds=2.76 EV(p*odds-1)=+1.76 show_p=0.186
+INFO offline ライヒスアドラー     model_p=0.062 market_p=0.163 odds=   4.9 p*odds=0.30 EV(p*odds-1)=-0.70 show_p=0.185
+INFO offline ランスオブカオス     model_p=0.060 market_p=0.022 odds=  35.7 p*odds=2.14 EV(p*odds-1)=+1.14 show_p=0.180
+INFO offline クルゼイロドスル     model_p=0.058 market_p=0.007 odds= 120.3 p*odds=6.92 EV(p*odds-1)=+5.92 show_p=0.173
+INFO offline エルトンバローズ     model_p=0.057 market_p=0.028 odds=  28.6 p*odds=1.62 EV(p*odds-1)=+0.62 show_p=0.171
+INFO offline シャンパンカラー     model_p=0.053 market_p=0.009 odds=  89.6 p*odds=4.73 EV(p*odds-1)=+3.73 show_p=0.160
+INFO offline ドラゴンブースト     model_p=0.053 market_p=0.043 odds=  18.7 p*odds=0.98 EV(p*odds-1)=-0.02 show_p=0.159
+INFO offline レディネス        model_p=0.052 market_p=0.034 odds=  23.6 p*odds=1.23 EV(p*odds-1)=+0.23 show_p=0.157
+INFO offline ロングラン        model_p=0.044 market_p=0.003 odds= 232.5 p*odds=10.15 EV(p*odds-1)=+9.15 show_p=0.133
+INFO offline ビーアストニッシド    model_p=0.042 market_p=0.001 odds= 999.9 p*odds=41.56 EV(p*odds-1)=+40.56 show_p=0.127
+INFO offline model_p 最大/最小 = 0.069 / 0.042
+INFO offline == 2a) Playwrightが未描画(静的)HTMLを返したケース ==
+INFO offline 戻り値={} (この経路ではWARNINGログが一切出ないことを確認)
+INFO offline == 2b) Playwright起動で例外が出たケース ==
+WARNING keiba_ai.odds_fetcher race_id=202605040211: オッズページの自動描画取得に失敗しました(Playwright未インストール・ネットワークエラー・ページ構造変化等の可能性)。--oddsで手動指定してください。
+Traceback (most recent call last):
+  File "C:\Users\kudou\競馬AI\src\keiba_ai\odds_fetcher.py", line 54, in fetch_win_odds
+    with sync_playwright() as p:
+         ^^^^^^^^^^^^^^^^^
+  File "C:\Users\kudou\AppData\Local\Temp\claude\C--Users-kudou---AI\1e4609de-8915-47d8-bfda-a1cabb90b5b1\scratchpad\offline_checks.py", line 81, in __enter__
+    def __enter__(self): raise RuntimeError("Executable doesn't exist (simulated)")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Executable doesn't exist (simulated)
+INFO offline 戻り値={}
+INFO offline == 2c) 取消馬の表示('取り消し')と999.9の扱い ==
+INFO offline 戻り値={'テスト馬B': 999.9} (取消馬は黙って除外、999.9はそのまま数値として採用)

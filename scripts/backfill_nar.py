@@ -187,6 +187,9 @@ class _FetchAdapter:
 
 def run_all(runner: Runner, start: str = FROM, end: str = TO) -> int:
     days = runner.nar_days(start, end)
+    if not days:  # phase51 12章 中5: 開催日が無ければ何もせず終わる
+        log.info("開催日なし(%s〜%s)", start, end)
+        return 0
     log.info("開催日 %d 日(%s〜%s)", len(days), days[0], days[-1])
     adapter = _FetchAdapter(runner)
     added = skipped = failed = cancelled = consecutive = no_result = no_result_streak = 0

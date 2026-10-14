@@ -25,6 +25,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import passing_fill as pf  # noqa: E402
 
 from keiba_ai import cli, storage  # noqa: E402
 from keiba_ai.cache import TwoStageCache  # noqa: E402
@@ -34,6 +37,7 @@ from keiba_ai.model_v2 import load_artifact  # noqa: E402
 from keiba_ai.tracking import BATCH_FLAG, record_prediction  # noqa: E402
 
 CONFIRM_FROM = "2026-10-03"
+PREFILL_AFTER = "2026-10-12"  # この日より後の実行だけ、予想の前に通過順位を表から埋め直す(phase60。T3 の試行の日の入力は変えない)
 LOCK = ROOT / "logs" / "weekend_batch.lock"
 NAR_PAUSE = ROOT / "logs" / "backfill_nar.pause"
 FREEZE = ROOT / "reports" / "model_freeze.json"
@@ -174,7 +178,7 @@ def main(argv: list[str]) -> int:
     log.info("実行の開始: %s", " ".join(dates))  # phase48 7.7 条件6: 実行の区切り(odds_capture の完全性の判定がログを読む)
     paused_by_me = False
     summary = {"recorded": 0, "skipped": 0, "pending": [], "failed": [], "no_prediction": [], "added_days": [],
-               "passing_missing": []}
+               "passing_missing": [], "passing_filled": []}
     try:
         check_freeze()
         if not NAR_PAUSE.exists():
@@ -195,19 +199,36 @@ def main(argv: list[str]) -> int:
                                    (d, BATCH_FLAG)).fetchone()[0]
             if n_races == 0 or n_batch < n_races:
                 summary["added_days"].append(d)
-        # 前の開催日で通過順位が空のまま残ったレースを取り直す(翌週以降の履歴に要る)
+        # 前の開催日で通過順位が空のまま残ったレース・表から埋めて照合待ちのレースを取り直す(翌週以降の履歴に要る)
+        prefill = dates[0] > PREFILL_AFTER  # T3 の試行(10/10〜12)の日の予想の入力は変えない(phase60、ユーザーの回答)
+        verify = pf.to_verify(dates[0])
         for rid, d in conn.execute("select race_id, date from races where date >= ? and date < ? order by date",
                                    (CONFIRM_FROM, dates[0])).fetchall():
-            if rid[4:6] in JRA_TRACK_CODES and passing_missing(conn, rid):
-                refetch_fresh(conn, cache, fetcher, rid, d)
-                if passing_missing(conn, rid):
-                    summary["passing_missing"].append(rid)
+            if rid[4:6] not in JRA_TRACK_CODES or not (passing_missing(conn, rid) or rid in verify):
+                continue
+            refetch_fresh(conn, cache, fetcher, rid, d)
+            try:
+                if rid in verify:
+                    pf.verify_race(conn, rid, verify[rid])
+                if prefill and passing_missing(conn, rid) and pf.fill_race(conn, cache, rid) == "filled":
+                    summary["passing_filled"].append(rid)  # 列がまだ空のページで取り直した → 表から埋め直す(phase60 レビュー S1・M3)
+            except Exception as exc:  # noqa: BLE001 - 補填の失敗で一括処理を止めない(phase60 レビュー S3)
+                pf.log.warning("%s の通過順位の照合・補填に失敗: %s", rid, exc)
+            if passing_missing(conn, rid):
+                summary["passing_missing"].append(rid)
         for iso in summary["added_days"] + dates:
             process_day(conn, cache, fetcher, iso, artifact, summary)
+        # 予想を記録した後に、当日までの全頭空のレースを表から埋める(当日の予想の入力は変えない、phase60)
+        try:
+            filled = pf.fill_dates(conn, cache, CONFIRM_FROM, dates[-1])
+            summary["passing_filled"] += [r for r in filled["filled"] if r not in summary["passing_filled"]]
+        except Exception as exc:  # noqa: BLE001 - 補填の失敗で一括処理を止めない(「完了」の行を必ず出す、phase60 レビュー S3)
+            pf.log.warning("通過順位の補填に失敗: %s", exc)
+        summary["passing_missing"] = [r for r in summary["passing_missing"] if passing_missing(conn, r)]
         for iso in dates:
             for (rid,) in conn.execute("select race_id from races where date=?", (iso,)).fetchall():
                 if rid[4:6] in JRA_TRACK_CODES and passing_missing(conn, rid) and rid not in summary["passing_missing"]:
-                    summary["passing_missing"].append(rid)  # 当日分は次回の実行で取り直す
+                    summary["passing_missing"].append(rid)  # 表からも作れなかった当日分は次回の実行で取り直す
     except Stop as stop:
         log.error("%s", stop)
         print(json.dumps(summary, ensure_ascii=False, indent=1))

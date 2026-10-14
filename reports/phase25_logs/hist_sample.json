@@ -1,0 +1,26 @@
+{
+ "days": [
+  "20200105",
+  "20210110",
+  "20220108",
+  "20230107"
+ ],
+ "stats": {
+  "added": 96,
+  "skipped": 0,
+  "failed": 0,
+  "consecutive": 0
+ },
+ "quality": {
+  "races": 96,
+  "jump_races": 3,
+  "entries": 1436,
+  "missing_odds": 4,
+  "missing_popularity": 4,
+  "missing_finish": 14,
+  "missing_passing": 6,
+  "missing_jockey_id": 0,
+  "races_without_payouts": 0,
+  "win_payout_mismatch": 0
+ }
+}

@@ -1,0 +1,198 @@
+{
+  "a1:general": {
+    "model_key": "a1:general",
+    "beta": 6.054683345369547,
+    "gate_passed": false,
+    "place_gate_passed": false,
+    "train_period": [
+      "2023-10-01",
+      "2025-11-01"
+    ],
+    "test_period": [
+      "2025-11-02",
+      "2026-09-27"
+    ],
+    "n_train_races": 3728,
+    "n_test_races": 1624,
+    "fitted_at": "2026-10-02T02:07:15+09:00",
+    "metrics": {
+      "test": {
+        "races": 1624,
+        "model_logloss": 2.320403078473175,
+        "market_logloss": 1.925396351130318,
+        "uniform_logloss": 2.6069048087549196,
+        "logloss_gap_vs_market": 0.39500672734285663,
+        "bands": {
+          "1-5": {
+            "predicted": 454.8149197615527,
+            "market_predicted": 897.001077115708,
+            "wins": 879,
+            "horses": 3250,
+            "ratio": 0.517423116907341,
+            "market_ratio": 1.0204790410872673
+          },
+          "5-20": {
+            "predicted": 577.0817212984334,
+            "market_predicted": 556.667289662534,
+            "wins": 571,
+            "horses": 6564,
+            "ratio": 1.0106510005226506,
+            "market_ratio": 0.9748989311077654
+          },
+          "20+": {
+            "predicted": 592.103358940014,
+            "market_predicted": 170.33163322175542,
+            "wins": 174,
+            "horses": 12796,
+            "ratio": 3.402892867471345,
+            "market_ratio": 0.9789174323089392
+          }
+        },
+        "place_cross_entropy_per_horse": 0.4563447150895537
+      },
+      "test_beta1": {
+        "races": 1624,
+        "model_logloss": 2.5237680757925482,
+        "market_logloss": 1.925396351130318,
+        "uniform_logloss": 2.6069048087549196,
+        "logloss_gap_vs_market": 0.59837172466223,
+        "bands": {
+          "1-5": {
+            "predicted": 283.41121206975913,
+            "market_predicted": 897.001077115708,
+            "wins": 879,
+            "horses": 3250,
+            "ratio": 0.32242458711007865,
+            "market_ratio": 1.0204790410872673
+          },
+          "5-20": {
+            "predicted": 503.1253533278292,
+            "market_predicted": 556.667289662534,
+            "wins": 571,
+            "horses": 6564,
+            "ratio": 0.8811302159856904,
+            "market_ratio": 0.9748989311077654
+          },
+          "20+": {
+            "predicted": 837.4634346024131,
+            "market_predicted": 170.33163322175542,
+            "wins": 174,
+            "horses": 12796,
+            "ratio": 4.813008244841455,
+            "market_ratio": 0.9789174323089392
+          }
+        },
+        "place_cross_entropy_per_horse": 0.49621131865252316
+      }
+    },
+    "gate_details": {
+      "logloss_gap_ok": false,
+      "band_1-5_ok": false,
+      "band_5-20_ok": true,
+      "band_20+_ok": false
+    },
+    "notes": [
+      "市場確率は確定単勝オッズ由来で検証専用(発走前の推論には使わない)。",
+      "確定オッズで評価しているため、発走前オッズで運用する場合より楽観的になりうる。",
+      "複勝の確定オッズがDBに無く市場比較ができないため、複勝EVのゲートは常に不合格。"
+    ]
+  },
+  "a1:middle": {
+    "model_key": "a1:middle",
+    "beta": 7.041821971691986,
+    "gate_passed": false,
+    "place_gate_passed": false,
+    "train_period": [
+      "2023-10-01",
+      "2025-11-01"
+    ],
+    "test_period": [
+      "2025-11-02",
+      "2026-09-27"
+    ],
+    "n_train_races": 3728,
+    "n_test_races": 1624,
+    "fitted_at": "2026-10-02T02:07:16+09:00",
+    "metrics": {
+      "test": {
+        "races": 1624,
+        "model_logloss": 2.323840896138864,
+        "market_logloss": 1.925396351130318,
+        "uniform_logloss": 2.6069048087549196,
+        "logloss_gap_vs_market": 0.3984445450085462,
+        "bands": {
+          "1-5": {
+            "predicted": 452.1935851819564,
+            "market_predicted": 897.001077115708,
+            "wins": 879,
+            "horses": 3250,
+            "ratio": 0.5144409387735568,
+            "market_ratio": 1.0204790410872673
+          },
+          "5-20": {
+            "predicted": 575.1669124270749,
+            "market_predicted": 556.667289662534,
+            "wins": 571,
+            "horses": 6564,
+            "ratio": 1.0072975699248246,
+            "market_ratio": 0.9748989311077654
+          },
+          "20+": {
+            "predicted": 596.6395023909707,
+            "market_predicted": 170.33163322175542,
+            "wins": 174,
+            "horses": 12796,
+            "ratio": 3.428962657419372,
+            "market_ratio": 0.9789174323089392
+          }
+        },
+        "place_cross_entropy_per_horse": 0.4566630113414292
+      },
+      "test_beta1": {
+        "races": 1624,
+        "model_logloss": 2.535371499384888,
+        "market_logloss": 1.925396351130318,
+        "uniform_logloss": 2.6069048087549196,
+        "logloss_gap_vs_market": 0.6099751482545699,
+        "bands": {
+          "1-5": {
+            "predicted": 278.6457179856632,
+            "market_predicted": 897.001077115708,
+            "wins": 879,
+            "horses": 3250,
+            "ratio": 0.3170030921338603,
+            "market_ratio": 1.0204790410872673
+          },
+          "5-20": {
+            "predicted": 499.7272660396669,
+            "market_predicted": 556.667289662534,
+            "wins": 571,
+            "horses": 6564,
+            "ratio": 0.8751790998943378,
+            "market_ratio": 0.9748989311077654
+          },
+          "20+": {
+            "predicted": 845.6270159746687,
+            "market_predicted": 170.33163322175542,
+            "wins": 174,
+            "horses": 12796,
+            "ratio": 4.859925379164762,
+            "market_ratio": 0.9789174323089392
+          }
+        },
+        "place_cross_entropy_per_horse": 0.498598514269379
+      }
+    },
+    "gate_details": {
+      "logloss_gap_ok": false,
+      "band_1-5_ok": false,
+      "band_5-20_ok": true,
+      "band_20+_ok": false
+    },
+    "notes": [
+      "市場確率は確定単勝オッズ由来で検証専用(発走前の推論には使わない)。",
+      "確定オッズで評価しているため、発走前オッズで運用する場合より楽観的になりうる。",
+      "複勝の確定オッズがDBに無く市場比較ができないため、複勝EVのゲートは常に不合格。"
+    ]
+  }
+}

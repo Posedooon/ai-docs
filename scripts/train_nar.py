@@ -87,11 +87,7 @@ def in_period(rows, p):
 def probs_of(model: ConditionalLogit, rows, tau: float = 1.0) -> list[np.ndarray]:
     out = []
     for r in rows:
-        p = model.win_probabilities(r.X)
-        if tau != 1.0:
-            p = np.power(np.clip(p, 1e-12, None), tau)
-            p = p / p.sum()
-        out.append(p)
+        out.append(nm.apply_tau(model.win_probabilities(r.X), tau))  # 予想(nar_predict)と同じ関数(phase51 12章 中6e)
     return out
 
 

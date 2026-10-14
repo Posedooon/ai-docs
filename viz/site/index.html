@@ -1,0 +1,32 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>競馬AI 予想</title><style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1d1d1f;--sub:#6b6b70;--line:#e3e3e0;--accent:#1f6feb;--buy:#b45309;--buybg:#fff4e5;
+--small:#6d28d9;--smallbg:#f1eafe;--hit:#16794a;--hitbg:#e6f4ec;--miss:#8a8a8f;--warn:#a61b1b}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1d1d20;--ink:#ececee;--sub:#a0a0a8;--line:#2e2e33;--accent:#6aa6ff;
+--buy:#f5b25a;--buybg:#3a2a12;--small:#c4a6ff;--smallbg:#2a1f3d;--hit:#5fd39a;--hitbg:#12301f;--miss:#7d7d85;--warn:#ff7b7b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Hiragino Sans","Yu Gothic UI",sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header b{font-size:17px}header a{color:var(--accent);text-decoration:none;font-size:14px}
+main{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:8px 0 4px}h2{font-size:16px;margin:24px 0 8px}.sub{color:var(--sub);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--sub);font-weight:600;font-size:12px}th.sort{cursor:pointer;text-decoration:underline dotted}td.num{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}a{color:var(--accent)}
+details{margin:4px 0;font-size:14px}summary{cursor:pointer;color:var(--accent)}details>div{padding-left:14px}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line);white-space:nowrap}
+.buy{background:var(--buybg);color:var(--buy);border-color:transparent;font-weight:700}.small{background:var(--smallbg);color:var(--small);border-color:transparent;font-weight:700}
+.skip{color:var(--sub)}.hit{background:var(--hitbg);color:var(--hit);border-color:transparent;font-weight:700}.miss{color:var(--miss)}
+.mark{font-weight:700;width:1.6em}.bar{height:6px;background:var(--accent);border-radius:3px;opacity:.75}
+.waku{display:inline-block;min-width:1.7em;text-align:center;border-radius:4px;border:1px solid #9994;font-weight:700;font-size:13px}
+.note{font-size:12px;color:var(--sub)}.warn{color:var(--warn)}.muted{opacity:.6}
+.nav{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin:4px 0 8px}
+main{padding-bottom:32px}.tag.warn{border-color:var(--warn)}
+</style></head><body>
+<header><b>競馬AI 予想</b><a href="index.html">中央</a><a href="nar_index.html">地方</a><a href="results.html">成績</a><a href="guide.html">予想の見方</a></header>
+<main><div class='card'><b>自動の更新の状態</b> <span class='note'>2026-10-14T22:00:27+09:00 時点</span><div class='scroll'><table><tr><th>処理</th><th>最後の成功</th><th>最後の結果</th></tr><tr><td>jra_bias</td><td>10-12 17:22</td><td>17:22 終了コード 0(ok)</td></tr><tr><td>jra_morning</td><td>10-12 07:41</td><td>07:41 終了コード 0(ok)</td></tr><tr><td>jra_pre</td><td>10-12 17:00</td><td>17:00 終了コード 0(ok)</td></tr><tr><td>jra_races</td><td>10-14 07:00</td><td>07:00 終了コード 0(ok)</td></tr><tr><td>nar_bias</td><td>10-14 22:00</td><td>22:00 終了コード 0(ok)</td></tr><tr><td>nar_pre</td><td>10-14 21:50</td><td>21:50 終了コード 0(ok)</td></tr><tr><td>nar_predict</td><td>10-14 08:35</td><td>08:35 終了コード 0(ok)</td></tr><tr><td>weekend_batch</td><td>10-12 17:50</td><td>17:50 終了コード 0(ok)</td></tr><tr><td>サイトの作り直し</td><td>10-14 21:50</td><td>21:50 終了コード 0(ok)</td></tr><tr><td>調教の取得</td><td>—</td><td>status.json: running</td></tr></table></div><div class='note'>今日の取得: 中央の予想 2 ページ、地方の偏り 101 ページ、地方の30分前 48 ページ</div></div><h1>開催日</h1><div class='card scroll'><table><tr><th>開催日</th><th>場</th><th>レース</th><th>A1の「買い」</th><th>結果の取り込み</th></tr><tr><td><a href='day_20261012.html'>2026-10-12</a></td><td>東京・京都</td><td class='num'>24</td><td class='num'>4</td><td class='num'>24/24</td></tr><tr><td><a href='day_20261011.html'>2026-10-11</a></td><td>東京・京都</td><td class='num'>24</td><td class='num'>5</td><td class='num'>24/24</td></tr><tr><td><a href='day_20261010.html'>2026-10-10</a></td><td>東京・京都</td><td class='num'>24</td><td class='num'>3</td><td class='num'>24/24</td></tr><tr><td><a href='day_20261004.html'>2026-10-04</a></td><td>東京・京都</td><td class='num'>24</td><td class='num'>2</td><td class='num'>24/24</td></tr><tr><td><a href='day_20261003.html'>2026-10-03</a></td><td>東京・京都</td><td class='num'>24</td><td class='num'>7</td><td class='num'>24/24</td></tr></table></div></main><script>
+document.querySelectorAll('table[data-sortable]').forEach(t=>{t.querySelectorAll('th[data-k]').forEach(th=>{th.classList.add('sort');
+th.addEventListener('click',()=>{const k=+th.dataset.k,rows=[...t.querySelectorAll('tr')].slice(1);const asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+const v=r=>{const c=r.children[k];const s=c?(c.dataset.v??c.textContent):'';const n=parseFloat(s);return isNaN(n)?s:n};
+rows.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*(asc?1:-1)});rows.forEach(r=>t.appendChild(r));});});});
+</script></body></html>
