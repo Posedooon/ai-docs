@@ -15,7 +15,7 @@
 
 | 指示 | 対応 |
 |---|---|
-| 2. 発売中オッズ | `scripts/capture_onsale_odds.py` を作成し、**10/3(土)11:00 に1回だけ実行する予約**を入れた。取得するのは、netkeiba の2レース分と、JRA のオッズトップ+リンク先最大2件。間隔は3秒。結果は `reports/onsale_capture_20261003.md` にまとめる。アプリが閉じていた場合は、次に起動したときに実行される |
+| 2. 発売中オッズ | `scripts/capture_onsale_odds.py` を作成し、**10/3(土)11:00 に1回だけ実行する予約**を入れた。取得するのは、netkeiba の2レース分と、JRA のオッズトップ+リンク先最大2件。間隔は3秒。結果は `reports/archive/onsale_capture_20261003.md` にまとめる。アプリが閉じていた場合は、次に起動したときに実行される |
 | 4. git の PATH | ユーザー環境変数の Path に `%LOCALAPPDATA%\Programs\MinGit\cmd` を追加した。新しく開いたターミナルから `git` で使える |
 
 ## 1. 新しいモデル v2 の内容
