@@ -94,4 +94,4 @@
 ## 6. 変更しないもの
 
 - 研究の決まり(research_policy.md の内容)、凍結、事前登録の仕組みそのものは変えない。変えるのは「どの文書を、誰が、どの長さで読むか」だけ。
-- 本案に合わせた `STATUS.md` と改訂版 `CLAUDE.md` の下書きを同じ PR に入れた(系統A-1〜3、B-1〜2・5〜6、C-1、D-2 に対応)。`.claude/settings.json` の deny(D-1)と文書の移動・分割(A-2・5、B-3、C-2〜4)は未実施。
+- 本案に合わせた `STATUS.md` と改訂版 `CLAUDE.md` の下書きを同じ PR に入れた(系統A-1〜3、B-1〜2・5〜6、C-1、D-2 に対応)。`.claude/settings.json` の Read deny(D-1)と `reviewer.md` の短縮(B-2)も同じ PR に入れた。文書の移動・分割(A-2・5、B-3、C-2〜4)は未実施。
