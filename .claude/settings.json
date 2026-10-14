@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./tests/fixtures/**)",
+      "Read(./config/model_simulation.json)",
+      "Read(./uv.lock)",
+      "Read(./.venv/**)",
+      "Read(./viz/predict_*.html)",
+      "Read(./viz/site*/**)"
+    ]
+  }
+}

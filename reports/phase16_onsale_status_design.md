@@ -2,7 +2,7 @@
 
 - 作成: 2026-10-03
 - ユーザー指示: 提案1(「middle」を発売中として扱う)を選択。
-- 根拠: `reports/onsale_capture_20261003.md`。10/3 11:34 の発売中に、2レースとも API status が "middle" だった。予想オッズの表示はなく、実際のオッズ(単勝15・17頭分)が入っていた。
+- 根拠: `reports/archive/onsale_capture_20261003.md`。10/3 11:34 の発売中に、2レースとも API status が "middle" だった。予想オッズの表示はなく、実際のオッズ(単勝15・17頭分)が入っていた。
 
 ## 1. 現状(解析)
 - `odds.map_api_status`: "result" → FINAL、"yoso" → FORECAST_ONLY、それ以外 → UNAVAILABLE(「unknown_status:middle」)。
