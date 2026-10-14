@@ -150,3 +150,21 @@ def test_cli_prints_bets(site_db, capsys):
     out = capsys.readouterr().out
     assert "単勝: 対象 2点 購入想定額 200円 払戻 300円" in out and "馬連: 対象 7点 購入想定額 700円 払戻 0円" in out
     assert "◎ 1番 馬h1" in out
+
+
+def test_top_summary_hides_roi_by_default(site_db, tmp_path):
+    """トップの要約は既定で回収率・的中率の数字を出さない(確認期間の途中、phase62 3章)。出す設定にすれば総合の値。"""
+    import build_site
+    from test_site_ui_spec_v1 import NOW
+
+    path, _ = site_db
+    out = tmp_path / "site"
+    build_site.build(path, out, tmp_path, now=NOW)
+    idx = (out / "index.html").read_text(encoding="utf-8")
+    assert "過去成績(中央)" in idx and "対象レース<strong>1</strong>" in idx and "42.0%" not in idx and "トップには出さない設定" in idx
+    pays = {("単勝", "1"): 300, ("複勝", "1"): 120, ("馬連", "1-2"): 900}
+    rows = [{"stats": {"batch": {"verdict": "買い", "types": ss.race_record(P8, _num, True, False, pays)}}},
+            {"stats": {"batch": {"verdict": "見送り", "types": ss.race_record(P8, _num, True, False, pays)}}}]
+    shown = build_site.top_summary(rows, show_roi=True)
+    # 買い・少額の1レースだけ: (300 + 120 + 900) ÷ (200 + 100 + 700) = 132.0%
+    assert "回収率<strong>132.0%</strong>" in shown and "的中率<strong>100.0%</strong>" in shown and "対象レース<strong>1</strong>" in shown

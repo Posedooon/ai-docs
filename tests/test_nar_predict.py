@@ -333,7 +333,8 @@ def test_site_with_nar_predictions(tmp_path, monkeypatch):
 
 
 def test_site_nar_error_does_not_break_central(tmp_path, monkeypatch):
-    monkeypatch.setattr(site_nar, "build_nar", lambda nar_db, out: (_ for _ in ()).throw(RuntimeError("boom")))
+    # phase62 で build_nar に today(キーワード)を足した。意図(地方の例外で中央を止めない)は同じ
+    monkeypatch.setattr(site_nar, "build_nar", lambda nar_db, out, **kw: (_ for _ in ()).throw(RuntimeError("boom")))
     out = tmp_path / "site"
     stats = build_site.build(_central_db(tmp_path), out, tmp_path, nar_db=None)
     assert (out / "index.html").exists() and "boom" in stats["nar"]["error"]

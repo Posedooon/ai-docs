@@ -595,7 +595,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
                                                  f"{e(nar_stats['error'])}</div>"), encoding="utf-8")
     nar_cards = nar_stats.pop("cards", [])
     (out / "index.html").write_text(index_page(by_date, fresh, status_html, nar_cards=nar_cards, nar_error=nar_stats.get("error"),
-                                               now=now), encoding="utf-8")
+                                               now=now, summary_html=top_summary(rows_all)), encoding="utf-8")
     (out / "results.html").write_text(results_page(conn, fresh, rows_all), encoding="utf-8")
     (out / "guide.html").write_text(guide_page(rules, fresh), encoding="utf-8")
     return {"races": len(rows_all), "pages": len(list(out.glob("*.html"))), "days": len(by_date), "nar": nar_stats}
@@ -1064,6 +1064,28 @@ def jockey_adj_section(adj, probs) -> str:
     final = adj.get("odds_note", "") and str(adj["odds_note"]).startswith("final_odds")
     tag = " <span class='tag skip' title='一括の予想のため、人気の区分にレース後の確定オッズを使用'>確定オッズ</span>" if final else ""
     return "<div style='margin-top:6px'><b>騎手補正(参考・買い目/判定には使っていない)</b>" + tag + "".join(lines) + note + "</div>"
+
+
+# トップの過去成績の要約に回収率・的中率の数字を出すか(phase62 3章)。一括の予想は確認期間(2026-10-03〜)にしか無く、
+# 全期間の回収率は確認期間の途中経過そのものになるため、ユーザーが決めるまで False(対象レース数と成績のページへのリンクだけ)
+TOP_SUMMARY_ROI = False
+
+
+def top_summary(rows_all: list, show_roi: bool | None = None) -> str:
+    """トップの過去成績の要約(UI 仕様 3.1 の1番目)。一括の予想・判定が買い・少額・全期間の総合(単勝・複勝・馬連)。"""
+    import site_stats
+
+    show_roi = TOP_SUMMARY_ROI if show_roi is None else show_roi
+    recs = [r["stats"]["batch"] for r in rows_all if "batch" in (r.get("stats") or {}) and r["stats"]["batch"]["verdict"] in ("買い", "少額")]
+    a = site_stats.aggregate(recs)[site_stats.TOTAL]
+    head = "<b>過去成績(中央)</b> <span class='note'>一括の予想(レース後に作成)・判定が買い・少額・全期間・仕様 5.4 の固定ルールの総合(単勝・複勝・馬連)。参考</span>"
+    if show_roi:
+        cells = (f"<div>回収率<strong>{pct(a['roi'])}</strong></div><div>的中率<strong>{pct(a['hit_rate'])}</strong></div>"
+                 f"<div>対象レース<strong>{a['races']}</strong></div>")
+    else:
+        cells = (f"<div>対象レース<strong>{a['races']}</strong></div><div class='note'>回収率・的中率は<a href='results.html'>成績のページ</a>で。"
+                 "確認期間の途中のため、トップには出さない設定</div>")
+    return f"<div class='card'>{head}<div class='summary' style='margin-top:6px'>{cells}</div><a href='results.html'>成績のページ →</a></div>"
 
 
 STATE_FILTER = ("結果待ち", "的中", "不的中", "返還", "取消", "結果未取得", "見送り", "結果あり", "中止", "日付不明")
