@@ -72,3 +72,4 @@
 | feature_graveyard.md | 不採用の特徴量・仮説(墓場) |
 | status_2026-10-07.md | 現状の課題と今後の方針(2026-10-07、ユーザーの決定つき) |
 | handoff_2026-10-07.md | ai-docs のセッションから手元のセッションへの引き継ぎ |
+| token_usage_review_2026-10-14.md | トークン消費が大きい原因の整理と改善案(STATUS.md・CLAUDE.md 改訂の根拠) |
