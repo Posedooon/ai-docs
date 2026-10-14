@@ -25,7 +25,7 @@
 |---|---|
 | 予想を出す・運用する | `使い方.md`、`OPERATIONS_LIVE.md` |
 | 予想の出力・買い目・見送りを変える | `docs/prompt_spec.md`、該当の `reports/phaseNN_*design.md` の決定の節 |
-| 研究(仮説の検証)を始める | `reports/research_policy.md` の 1〜2 章と 5 章、`hypothesis_registry.md`、`oos_ledger.md` |
+| 研究(仮説の検証)を始める | `reports/research_policy.md` の 0章(要約)と、必要な章だけ、`hypothesis_registry.md`、`oos_ledger.md` |
 | データ取得・スクレイピング | `docs/scraping_design.md`、オッズは phase48 の 1〜6 章、地方は phase14 |
 | 予想サイト | `scripts/build_site.py` の該当関数、phase20 |
 | 経緯を調べる | `reports/README.md` の該当行 → その設計書の末尾の章 |
