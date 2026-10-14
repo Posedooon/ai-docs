@@ -71,6 +71,7 @@ h2 .tag,.card .tag{vertical-align:1px}.links{display:flex;gap:12px;flex-wrap:wra
 .st-wait{color:var(--accent)}.st-warn{color:var(--warn);border-color:var(--warn)}
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px}
 .filters select,.filters label{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font:inherit;font-size:14px}
+.filters select{max-width:100%}
 .rc{display:grid;grid-template-columns:3.6em minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 4px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
 .rc:last-child{border-bottom:0}.rc .tm{color:var(--sub);font-size:13px;text-align:center;padding-top:2px}.rc .sd{text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 .rc b{color:var(--ink)}.empty{color:var(--sub);font-size:14px;margin:6px 4px}.marks{font-size:13px}
@@ -1304,7 +1305,7 @@ def _sub_table(groups: dict, label: str) -> str:
         trs.append(f"<tr><td>{e(g)}</td><td class='num'><b>{a['races']}</b></td><td class='num'>{a['stake']:,}円</td>"
                    f"<td class='num'>{a['payout']:,}円</td><td class='num'><b>{pct(a['roi'])}</b></td><td class='num'>{a['hits']}</td>"
                    f"<td class='num'>{pct(a['hit_rate'])}</td></tr>")
-    return (f"<table><tr><th>{e(label)}</th><th>対象レース</th><th>購入想定額</th><th>払戻額</th><th>回収率</th><th>的中レース</th><th>的中率</th></tr>"
+    return (f"<table style='min-width:560px'><tr><th>{e(label)}</th><th>対象レース</th><th>購入想定額</th><th>払戻額</th><th>回収率</th><th>的中レース</th><th>的中率</th></tr>"
             + ("".join(trs) or "<tr><td colspan='7' class='note'>なし</td></tr>") + "</table>")
 
 
