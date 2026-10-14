@@ -1,0 +1,37 @@
+﻿INSERT INTO _win SELECT race_id, 'h' FROM h.races WHERE race_id >= :y0 AND race_id < :y1 A
+    SEARCH h.races USING INDEX sqlite_autoindex_races_1 (race_id>? AND race_id<?)
+INSERT INTO _win SELECT race_id, 'm' FROM m.races WHERE race_id >= :y0 AND race_id < :y1 A
+    SEARCH m.races USING INDEX sqlite_autoindex_races_1 (race_id>? AND race_id<?)
+    LIST SUBQUERY 1
+    SEARCH h.races USING COVERING INDEX sqlite_autoindex_races_1 (race_id>? AND race_id<?)
+    CREATE BLOOM FILTER
+CREATE TABLE races AS SELECT race_id, date, track_code, track_name, race_number, race_name
+    SEARCH h.races USING INDEX sqlite_autoindex_races_1 (race_id=?)
+    USING INDEX sqlite_autoindex__win_1 FOR IN-OPERATOR
+    USE TEMP B-TREE FOR ORDER BY
+INSERT INTO races SELECT race_id, date, track_code, track_name, race_number, race_name, gr
+    SEARCH m.races USING INDEX sqlite_autoindex_races_1 (race_id=?)
+    LIST SUBQUERY 1
+    SCAN _win
+    CREATE BLOOM FILTER
+    USE TEMP B-TREE FOR ORDER BY
+CREATE TABLE entries AS SELECT race_id, horse_id, post_position, horse_number, horse_name,
+    SEARCH h.entries USING INDEX sqlite_autoindex_entries_1 (race_id=?)
+    USING INDEX sqlite_autoindex__win_1 FOR IN-OPERATOR
+    USE TEMP B-TREE FOR ORDER BY
+INSERT INTO entries SELECT race_id, horse_id, post_position, horse_number, horse_name, sex
+    SEARCH m.entries USING INDEX sqlite_autoindex_entries_1 (race_id=?)
+    LIST SUBQUERY 1
+    SCAN _win
+    CREATE BLOOM FILTER
+    USE TEMP B-TREE FOR ORDER BY
+CREATE TABLE payouts AS SELECT race_id, bet_type, combination, payout_yen, popularity_rank
+    SEARCH h.payouts USING INDEX sqlite_autoindex_payouts_1 (race_id=?)
+    USING INDEX sqlite_autoindex__win_1 FOR IN-OPERATOR
+    USE TEMP B-TREE FOR ORDER BY
+INSERT INTO payouts SELECT race_id, bet_type, combination, payout_yen, popularity_rank FRO
+    SEARCH m.payouts USING INDEX sqlite_autoindex_payouts_1 (race_id=?)
+    LIST SUBQUERY 1
+    SCAN _win
+    CREATE BLOOM FILTER
+    USE TEMP B-TREE FOR ORDER BY

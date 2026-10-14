@@ -1,0 +1,19 @@
+{
+ "_note": "2026-10-15 に rid_year_check.py を1回だけ実行した出力の書き写し(数え直していない)。races の race_id・date だけを読む。実行時の keiba.db の更新時刻は 2026-10-12 17:50、keiba_hist.db は 2026-10-04 13:16。",
+ "keiba_hist.db": {
+  "rows": 12960,
+  "year_mismatch": 0,
+  "date_null": 0,
+  "not_12_digits": 0,
+  "date_not_iso": 0,
+  "mismatch_year_pairs": []
+ },
+ "keiba.db": {
+  "rows": 10503,
+  "year_mismatch": 0,
+  "date_null": 0,
+  "not_12_digits": 0,
+  "date_not_iso": 0,
+  "mismatch_year_pairs": []
+ }
+}

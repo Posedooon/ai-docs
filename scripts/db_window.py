@@ -10,9 +10,18 @@
 限界: end が年の途中なら、end と同じ年の end より後の races の行(着順の列は無い)は条件の判定のために
 SQLite の内部でページとして読まれ得る(Python・メモリの表には渡らない)。end を年末にすればこれも無い。
 凍結の対象(model_freeze)と既存の materialize・union_connection は変えない。
+
+注意:
+  - 前提: race_id の先頭4桁 = date の年。違う行は黙って落ちる(materialize とは結果が違う)。2026-10-15 に両 DB で
+    食い違い 0 件(phase58 9章)。DB を取り込み直したら数え直す。
+  - start は model_v2.build_dataset の慣らし(最初の日から 180 日)と履歴の起点になる。既存の結果と比べるときは
+    start を DB の最初の日以前にする(両 DB の最初の日は 2020-01-05)。
+  - 読み込みの間(本物の DB で約 2 秒)は両 DB に読み取りのロックを持つ。取り込みの一括処理の時間帯は避ける
+    (materialize も同じ)。
 """
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import sqlite3
 import sys
@@ -28,8 +37,12 @@ class WindowError(RuntimeError):
 
 
 def _year_bounds(start: str, end: str) -> tuple[str, str]:
-    if not (len(start) == len(end) == 10 and start <= end):
-        raise WindowError(f"期間の指定が正しくない: {start} 〜 {end}")
+    try:
+        ok = all(len(s) == 10 and dt.date.fromisoformat(s).isoformat() == s for s in (start, end)) and start <= end
+    except (TypeError, ValueError):
+        ok = False
+    if not ok:
+        raise WindowError(f"期間の指定が正しくない(YYYY-MM-DD、start <= end): {start} 〜 {end}")
     return start[:4], str(int(end[:4]) + 1)
 
 
@@ -95,10 +108,10 @@ def check_window(conn: sqlite3.Connection, start: str, end: str, tables: dict[st
             raise WindowError(f"{t} に期間の中の races に無い行が {n} 行")
 
 
-def describe(conn: sqlite3.Connection, tables: dict[str, str] = TABLES) -> dict:
-    """写した行数・日付の範囲・race_id の集合のハッシュ(結果の列は読まない)。"""
+def describe(conn: sqlite3.Connection, start: str, end: str, tables: dict[str, str] = TABLES) -> dict:
+    """指定の期間・写した行数・日付の範囲・race_id の集合のハッシュ(結果の列は読まない)。"""
     ids = [r[0] for r in conn.execute("SELECT race_id FROM races ORDER BY race_id")]
     lo, hi = conn.execute("SELECT min(date), max(date) FROM races").fetchone()
-    return {"rows": {t: conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in tables},
+    return {"start": start, "end": end, "rows": {t: conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in tables},
             "min_date": lo, "max_date": hi,
             "race_id_sha256": hashlib.sha256("\n".join(ids).encode()).hexdigest()}

@@ -1,0 +1,71 @@
+﻿{
+ "db_before": {
+  "keiba_hist.db": {
+   "size": 1266417664,
+   "mtime": 1791087414.8933148
+  },
+  "keiba.db": {
+   "size": 1455370240,
+   "mtime": 1791795027.0276403
+  }
+ },
+ "load_sec": 0.7,
+ "sql_reads_of_attached": 8,
+ "sql_reads_unfiltered": 0,
+ "window": {
+  "start": "1900-01-01",
+  "end": "2024-12-31",
+  "rows": {
+   "races": 17278,
+   "entries": 238176,
+   "payouts": 206473
+  },
+  "min_date": "2020-01-05",
+  "max_date": "2024-12-28",
+  "race_id_sha256": "1819b226d580a7d35df434900979a3598574c8df0ee6800e681abe714df42d3a"
+ },
+ "build_dataset_sec": 11.3,
+ "per_year": {
+  "2021": {
+   "races": 3320,
+   "horses": 46055,
+   "no_history": 0.1031,
+   "nonfinite": 0,
+   "no_history_phase57_table": 0.103
+  },
+  "2022": {
+   "races": 3327,
+   "horses": 45599,
+   "no_history": 0.1035,
+   "nonfinite": 0,
+   "no_history_phase57_table": 0.104
+  },
+  "2023": {
+   "races": 3326,
+   "horses": 45998,
+   "no_history": 0.1045,
+   "nonfinite": 0,
+   "no_history_phase57_table": 0.105
+  },
+  "2024": {
+   "races": 3321,
+   "horses": 45515,
+   "no_history": 0.1082,
+   "nonfinite": 0,
+   "no_history_phase57_table": 0.108
+  }
+ },
+ "match_phase57_races_horses": true,
+ "first_row_date": "2020-07-04",
+ "last_row_date": "2024-12-28",
+ "db_after": {
+  "keiba_hist.db": {
+   "size": 1266417664,
+   "mtime": 1791087414.8933148
+  },
+  "keiba.db": {
+   "size": 1455370240,
+   "mtime": 1791795027.0276403
+  }
+ }
+}

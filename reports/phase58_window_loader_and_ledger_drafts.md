@@ -203,3 +203,40 @@ oos_ledger の決まり「追記だけ。書き直すときは訂正の行を足
 4. α: 中央・地方・Stage 3 で総量を共有するか(推奨は共有)。
 5. M003 の M: 厳密な KL・p の範囲 0.05〜0.8・f = 上下 10% ずつ、を `--counts` の段階で着順を使わずに計算して固定する案でよいか。
 6. 台帳: 方針 6.1 の列の新しい表を作るか、「種類」「α」の列を足すか。
+
+## 9. 承認と実施(2026-10-15。**この章が上の章より優先**)
+### 9.1 ユーザーの決定(2026-10-15「あなたのおすすめでいいよ」= 8.2 の推奨どおり)
+1. 1章の新しい読み込み(scripts/db_window.py)を実装する。実装の前に、本物の DB で race_id の年と date の年の食い違いを数える。
+2. oos_ledger に記入する。kind は「件数だけ(この期間は出力なし)」。
+3. H016 は、H006 の期間の日を D・P のどちらにも使わない(H006 の2回目の判定の後に改めて判断)。
+4. α の総量は中央・地方・Stage 3 で共有する。
+5. M003 の M は、厳密な KL・p 0.05〜0.8・f 上下 10% ずつで、`--counts` の段階に評価の行の着順を使わずに計算して固定する。
+6. 台帳は、方針 6.1 の列で新しい表「段階と継続の管理」を作る。「種類」「α」の列は足さない(種類は H023〜H025 の仮説の文の「(モデルの改善)」で示し、α は oos_ledger に書く)。
+
+### 9.2 実施したこと
+- **食い違いの件数**(reports/phase58_logs/rid_year_check.py・.json。races の race_id・date だけ): 両 DB とも、年の食い違い 0、date の欠け 0、12 桁の数字でない race_id 0(keiba_hist 12,960 行、keiba 10,503 行)。
+- **scripts/db_window.py**(新規): `load_window(start, end)`・`check_window`・`describe(conn, start, end)`・`attach`・`copy_statements`。既存の materialize・union_connection・凍結の対象は変えていない。
+- **tests/test_db_window.py**(新規、20 件通過): T1〜T6、本物の DB の実行計画(DB が無ければ飛ばす)、年の食い違いの行は落ちて materialize と違うこと、期間の文字列の検査、check_window、describe。
+- **本物の DB の実行計画**(window_plan_real.py・.txt): h・m の races・entries・payouts への読み込みはすべて SEARCH(年の範囲、または race_id=?)。SCAN は temp の _win だけ。
+- **T7**(t7_window_real.py・.json): `load_window("1900-01-01", "2024-12-31")` → build_dataset。年ごとのレース数・馬の数は phase57 2章と完全一致(2021 3,320/46,055、2022 3,327/45,599、2023 3,326/45,998、2024 3,321/45,515)。過去走なしの割合 0.1031・0.1035・0.1045・0.1082 は、phase57 の表(% の小数1桁、生の出力は残っていない)と矛盾しない。h・m を読む SQL 8 本すべてに条件あり。両 DB の更新時刻・サイズは前後で同じ。読み込み 0.7〜2.2 秒、build_dataset 約 11 秒。範囲の races の最初の日は 2020-01-05 なので、M003 の `load_window("2020-01-01", "2024-12-31")` は T7 と同じ行になる(どちらも DB の最初の日以前)。
+- **oos_ledger**(行を足しただけ): 2.1 に R1・R2(L1 の訂正を含む)・R4(H023 の汚染)・R6、2.2 に R1・R2・R6 と R4、2.3 に R1〜R3・R6 と最初のブロックの α の配分(共有、T6 0.025 + H016 の予約 0.025、条件)、3章に calibrate の元の使用と固定の定数の確認できない点、5章に地方の最初のブロックの α 0。
+- **hypothesis_registry**: 今の表に H015・H016・H018・H019・H022・H023・H024・H025 の行(5列のまま)、新しい表「段階と継続の管理」。H017・H020 は登録しない、H021 は保留。
+
+### 9.3 実装のレビュー(reviewer、2026-10-15)と対応
+重大 0。中4・軽微8 にすべて対応した。
+| # | 指摘 | 対応 |
+|---|---|---|
+| 中1 | 確認のスクリプトと結果が scratchpad にしか無い | reports/phase58_logs/ にスクリプト(m003_prep・inv_counts・plan_check・idx_check・pred_check・rid_year_check・window_plan_real・t7_window_real)と出力を置き、oos_ledger の looked_at をそのパスにした(記入の前に直したので訂正の行は不要) |
+| 中2 | 2.3 の期間が実際に触れた最後の日とずれている。R3 の「99」の中身 | 期間を「DB の最後の日まで」とし、R1・R2 は 10-11 を含んだか確認できない、R6 は 10-11・10-12 を含む可能性が高いと書いた。R3 は model_kind ごとに 99 行、rules_hash は model_freeze の betting_rules.json の sha256 と一致と書いた |
+| 中3 | 地方の H016 の除き方が「phase52 の登録の日より後」だけ。地方の当日の偏りは 10-11 から表示で見ている | 「地方は 2026-10-11 以降の日を D・P に使わない」とし、phase52 の登録の条件はそれに加える形にした(台帳の H016) |
+| 中4 | build_dataset の慣らし・履歴の起点が start で変わる | docstring に書いた。DB の最初の日は 2020-01-05 なので、M003 の start 2020-01-01 は T7 と同じ行になる(9.2) |
+| 軽微1 | 年の食い違いの行は黙って落ちる | docstring に前提と確認の日を書き、materialize と違う結果になるテストを足した |
+| 軽微2 | 期間の文字列の検査が甘い | `date.fromisoformat` で検査し、YYYY-MM-DD でなければ WindowError |
+| 軽微3 | describe が start・end を返さない | 引数で受け取って返す |
+| 軽微4 | テストの甘い所 | typeof を並べて比べる・PRAGMA table_info の一致・本物と同じ表の定義・重複の行の場合を追加(h が NULL で m に日付、h は end より後で m は end 以内、どの races にも無い entries)・本物の DB の実行計画のテスト・load の前後で合成の DB のハッシュが同じ |
+| 軽微5 | 一括処理と同時に動かすとロックで待たせることがある | docstring に書いた |
+| 軽微6〜8 | H025 の「使った未使用の期間」、「着順を使わずに」の書き方、注記の日付 | 台帳の文を直した |
+
+### 9.4 テスト
+- tests/test_db_window.py: 20 件通過。
+- 全体(最後の実行): 855 件のうち 854 件通過、1 件失敗(既存の tests/test_nar_predict.py::test_latest_rows_prefers_pre_race_ok)。この 1 件は今回の変更の前から失敗する(scripts・src・tests の既存のファイルは変えていない。単独でも失敗する)。1 回目の全体の実行では tests/test_nar_predict.py・tests/test_phase59_live.py の 4 件が AttributeError で失敗したが、その後の全体の実行 2 回と単独の実行では再現しなかった(原因は未確認)。
