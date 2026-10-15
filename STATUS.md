@@ -8,7 +8,7 @@
 
 - 最新(2026-10-15): phase64 M003(群の比較: G3 速さ・G2 近走 P-待機、期限 2027-03-31)、phase65(凍結のハッシュと改行。本体でブランチを切り替えない、OPERATIONS.md 6.1)、phase67(H016・H018 Stage 1 → P-不安定。出力は reports/h016_logs。地方の別作業も phase67 の番号を使用)。索引 `reports/README.md` は phase49 まで、以降は `git log --oneline`。
 - 研究のローダー: 期間を絞る `scripts/db_window.load_window`(materialize は使わない)。
-- 承認待ち: H003・H009b の Forward の事前登録(`reports/prereg_h003_h009b.md`、oos_ledger 記入済み、各半年・片側 0.05)。承認の後に各 `--set-period 開始日`。
+- H003・H009b の Forward: 承認 2026-10-15、期間 2026-10-17〜2027-04-16(固定済み)。判定は 2027-05-07 以降に各 `--forward` を 1 回。
 - 調教(H014-T6): 取得の試行は 11/20 まで。11/21 以降に `scripts/training/trial_report.py` を 1 回 → 版の条件と窓 → 事前登録(α 0.025、開始 2027-03-31 まで)。
 - 未解決: 10/03〜12 に通過順位が全頭空のレース 13(phase60 の補修漏れ)、`test_nar_predict.py::test_latest_rows_prefers_pre_race_ok` の失敗。
 - 予想の本命: A1(影で v2)。確認期間 2026-10-03〜、判定は 2026-11-28 ごろ。
@@ -41,4 +41,4 @@
 
 ## 5. 次にやる 1 件
 
-- H003・H009b の事前登録の承認を受けて期間を固定する(承認が無ければ待つ)。レビューは必須の範囲だけ、2KB 以内の要約で頼む。
+- H003・H009b の判定は 2027-05-07 以降(それまで Forward の値は見ない)。
