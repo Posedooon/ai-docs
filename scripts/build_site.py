@@ -185,7 +185,7 @@ rows.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*(asc?1:-1)});rows.
 NAV_ITEMS = (("home", "予想ホーム", "index.html"), ("detail", "レース詳細", "index.html#races"), ("results", "成績・検証", "results.html"),
              ("guide", "予想の見方", "guide.html"), ("trends", "トラックバイアス", "trends.html"))
 # スマホの画面下の固定ナビ(phase74 3章 7)。800px 以下では上のタブの代わりに出す
-BOTTOM_NAV = (("home", "ホーム", "index.html"), ("past", "過去予想", "index.html#days"), ("results", "成績", "results.html"),
+BOTTOM_NAV = (("home", "ホーム", "index.html"), ("past", "過去予想", "archive.html"), ("results", "成績", "results.html"),
               ("guide", "見方", "guide.html"), ("trends", "バイアス", "trends.html"))
 NAV_CENTRAL = None  # 互換のため残す(page の nav 引数)
 BUILT = {"label": ""}  # ヘッダーの右に出す生成の時刻(build で入れる。仕様 9章)
@@ -763,9 +763,11 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         (out / "nar_index.html").write_text(page("地方の予想", f"<h1>地方の予想</h1><div class='card warn'>地方のページを作れませんでした: "
                                                  f"{e(nar_stats['error'])}</div>"), encoding="utf-8")
     nar_cards = nar_stats.pop("cards", [])
+    nar_roi = nar_stats.pop("roi_records", [])
     (out / "index.html").write_text(index_page(by_date, fresh, status_html, nar_cards=nar_cards, nar_error=nar_stats.get("error"),
-                                               now=now, summary_html=top_summary(rows_all)), encoding="utf-8")
-    (out / "results.html").write_text(results_page(conn, fresh, rows_all), encoding="utf-8")
+                                               now=now, summary_html=top_summary(rows_all) + top_summary_nar(nar_roi)), encoding="utf-8")
+    (out / "results.html").write_text(results_page(conn, fresh, rows_all, nar_roi), encoding="utf-8")
+    (out / "archive.html").write_text(archive_page(by_date, nar_cards, fresh), encoding="utf-8")
     (out / "guide.html").write_text(guide_page(rules, fresh), encoding="utf-8")
     (out / "trends.html").write_text(trends_page(fresh, nar_db, {c["rid"][4:6]: c["track"] for c in nar_cards}), encoding="utf-8")
     return {"races": len(rows_all), "pages": len(list(out.glob("*.html"))), "days": len(by_date), "nar": nar_stats}
@@ -1397,6 +1399,69 @@ def top_summary(rows_all: list, show_roi: bool | None = None) -> str:
     return stat(label, f"{a['races']}<span style='font-size:14px'> レース</span>", "対象レース数。回収率・的中率は<a href='results.html'>成績・検証</a>で(確認期間の途中のため)")
 
 
+def archive_page(by_date: dict, nar_cards: list, fresh) -> str:
+    """過去予想(phase74 3章 6)。開催日の新しい順に、中央・地方の日別のページへ。日別のページで場・レースを選ぶ。"""
+    nar_by: dict[str, list] = {}
+    for c in nar_cards:
+        nar_by.setdefault(c["date"], []).append(c)
+    items = []
+    for d in sorted(set(by_date) | set(nar_by), reverse=True):
+        rs, cs = by_date.get(d, []), nar_by.get(d, [])
+        parts = []
+        if rs:
+            tr = "・".join(dict.fromkeys(r["track"] for r in sorted(rs, key=lambda x: x["tcode"])))
+            buy = sum(1 for r in rs if r["a1"] and r["a1"][0]["verdict"] in ("買い", "少額"))
+            done = sum(1 for r in rs if r["res"]["done"])
+            parts.append(f"<a href='day_{d.replace('-', '')}.html'><span class='tag'>JRA</span> {e(tr)} {len(rs)}R</a>"
+                         f"<span class='note'>買い・少額 {buy} · 結果 {done}/{len(rs)}</span>")
+        if cs:
+            tr = "・".join(dict.fromkeys(c["track"] for c in sorted(cs, key=lambda x: x["rid"])))
+            buy = sum(1 for c in cs if c.get("rec"))
+            parts.append(f"<a href='nar_day_{d.replace('-', '')}.html'><span class='tag nar'>地方</span> {e(tr)} {len(cs)}R</a>"
+                         f"<span class='note'>買い判定 {buy}</span>")
+        items.append(f"<div class='alert' style='display:block'><b>{e(d)}</b>"
+                     + "".join(f"<div class='grp' style='margin-top:6px'>{p}</div>" for p in parts) + "</div>")
+    body = (heading("ARCHIVE", "過去予想", "開催日を選ぶと、その日の中央・地方の一覧へ。そこから場・レースを選ぶ。")
+            + "<section class='panel'><div class='body' style='padding:4px 13px'>"
+            + ("".join(items) or "<p class='empty'>予想の記録なし</p>") + "</div></section>"
+            + "<p class='note' style='margin-top:12px'>レースの予想は発走前(なければ一括の予想)の記録のまま表示し、結果は確定後に別の欄に出す。"
+              "どの時点の予想かはレース詳細の「予想の履歴」に。中央の買い・少額は表示している予想の判定、地方は暫定の基準の判定。</p>")
+    return page("過去予想", body, fresh, active="past")
+
+
+def top_summary_nar(recs: list) -> str:
+    """地方の過去成績(参考、phase74 9.2)。地方の判定が買い・少額のレースの総合(単勝・複勝・馬連)。中央と合計しない。"""
+    import site_stats
+
+    a = site_stats.aggregate([x for x in recs if x["verdict"] in ("買い", "少額")])[site_stats.TOTAL]
+    if not a["races"]:
+        return stat("過去成績(地方・参考)", "—", "対象のレースはまだない(結果のそろった買い判定のレース)")
+    return stat("過去成績(地方・参考)", pct(a["roi"]), f"回収率 · 的中率 {pct(a['hit_rate'])} · 対象 {a['races']}レース(暫定の基準の判定・5.4 の固定ルール)")
+
+
+def nar_roi_section(recs: list) -> str:
+    """地方の回収率・的中率(参考、phase74 9.2。phase51 12章 中2 を変更)。中央と同じ規則で数え、中央とは別の欄にして合計しない。"""
+    import site_stats
+
+    if not recs:
+        return panel("地方の回収率・的中率(参考)", "データなし", "", "<div class='body'><p class='note'>地方の予想の記録がない</p></div>",
+                     " style='margin-top:15px'")
+    rec = [x for x in recs if x["verdict"] in ("買い", "少額")]
+    by_track: dict[str, list] = {}
+    for x in rec:
+        by_track.setdefault(x["track"], []).append(x)
+    days = sorted({x["date"] for x in recs})
+    note = ("<div class='body'><p class='note'><b>参考</b>。地方の判定は暫定の基準(地方S〜C、未承認モデル)。評価の方法を事前に決めていない集計で、"
+            "モデルの合否の判定には使わない。数え方は中央と同じ(印 ◎○▲△☆ から決まる買い目を1点100円、馬連は ◎ から ○▲△ の3点)。"
+            "結果は正式な取り込みと、全頭そろった当日の速報だけ。速報で着順の無い馬を含む券種は外す。"
+            f"期間 {e(days[0])} 〜 {e(days[-1])}。</p></div>")
+    return panel("地方の回収率・的中率(参考)", "地方の判定が買い・少額のレース。中央とは合計しない", "",
+                 note + f"<div class='tablewrap'>{_roi_rows(site_stats.aggregate(rec))}</div>"
+                 f"<div class='body'><h3>競馬場別(総合)</h3></div><div class='tablewrap'>{_sub_table(by_track, '競馬場')}</div>"
+                 f"<details class='more' style='margin:0 13px'><summary>全レース(見送りを含む)</summary>"
+                 f"<div class='tablewrap'>{_roi_rows(site_stats.aggregate(recs))}</div></details>", " style='margin-top:15px'")
+
+
 STATE_FILTER = ("結果待ち", "的中", "不的中", "返還", "取消", "結果未取得", "見送り", "結果あり", "中止", "日付不明")
 
 TOP_JS = """<script>
@@ -1751,7 +1816,7 @@ def roi_views(rows_all: list) -> dict:
 
 
 def roi_section(rows_all: list) -> str:
-    """回収率・的中率(UI 仕様 5.4 の固定ルール・参考)。中央だけ。地方は集計しない。モックの panel の形で出す。"""
+    """回収率・的中率(UI 仕様 5.4 の固定ルール・参考)。中央だけ(地方は nar_roi_section)。モックの panel の形で出す。"""
     import site_stats
 
     views, periods = roi_views(rows_all)
@@ -1779,12 +1844,12 @@ def roi_section(rows_all: list) -> str:
             "総合は単勝・複勝・馬連の3つとも数えられるレースだけで、払戻と購入想定額を足して割る。3連複・3連単は別。"
             "結果待ち・結果未取得・返還・取消などは外して件数を出す(不的中にしない)。<b>確認期間の事前登録の主指標ではない</b>。"
             "対象レースが少ないうちは回収率のぶれが大きい。<a href='guide.html'>定義</a></p>"
-            "<p class='note'>中央だけ。地方は集計しない(phase51 12章 中2: 評価の方法を事前に決める前に結果を集計しない)。</p></div>")
-    return panel("回収率・的中率(仕様 5.4 の固定ルール・参考)", "予想の種類・範囲・期間を選ぶと表が変わる", "",
+            "<p class='note'>中央だけ。地方は下の別の欄(参考、phase74 で phase51 12章 中2 を変更)。</p></div>")
+    return panel("中央の回収率・的中率(仕様 5.4 の固定ルール・参考)", "予想の種類・範囲・期間を選ぶと表が変わる", "",
                  note + sel + "".join(blocks), " style='margin-top:15px'") + ROI_JS
 
 
-def results_page(conn, fresh, rows_all: list | None = None) -> str:
+def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None = None) -> str:
     """成績・検証(モックの「成績・検証」に準拠。phase62 10章)。タイル(確認期間の主指標)→ 評価テーブルと回収率の説明 →
     5.4 の回収率・的中率 → 確認期間の途中経過の詳しい表(今までと同じ中身)。"""
     def ci(c, days):
@@ -1810,7 +1875,7 @@ def results_page(conn, fresh, rows_all: list | None = None) -> str:
                    "<div class='tablewrap'><table><tr><th>評価区分</th><th>対象数</th><th>本命馬の複勝率</th><th>1番人気の複勝率</th>"
                    f"<th>買い目Aの的中率</th></tr>{''.join(erows)}</table></div>")
     callout = ("<aside class='panel callout'><h3>回収率について</h3><p>回収率・的中率は、仕様 5.4 の固定ルール(印の買い目を1点100円)でだけ下に出す(参考)。"
-               "期待値は算出の根拠を確認できないため出さない。</p><p>地方は集計しない(phase51 12章 中2)。確認期間の判定は主指標(本命の複勝 − 1番人気の複勝)で行う。</p></aside>")
+               "期待値は算出の根拠を確認できないため出さない。</p><p>地方は下の別の欄で参考として出す(phase74。中央と合計しない)。確認期間の判定は主指標(本命の複勝 − 1番人気の複勝)で行う。</p></aside>")
     blocks = []
     for kind, label in KINDS:
         trs, verdicts = [], ""
@@ -1839,7 +1904,7 @@ def results_page(conn, fresh, rows_all: list | None = None) -> str:
     body = (heading("EVALUATION", "予想を、正しく振り返る。", "評価期間と対象数を明確にし、未確定の結果を混ぜない。",
                     f"<span class='mock'>確認期間 {min(weeks, CONFIRM_WEEKS)}/{CONFIRM_WEEKS}週目</span>")
             + f"<div class='stats'>{tiles}</div><div class='grid'>{etable}{callout}</div>"
-            + (roi_section(rows_all) if rows_all is not None else "") + detail)
+            + (roi_section(rows_all) if rows_all is not None else "") + (nar_roi_section(nar_roi) if nar_roi is not None else "") + detail)
     return page("成績・検証", body, fresh, active="results")
 
 
@@ -1882,7 +1947,8 @@ def guide_page(rules: dict, fresh) -> str:
          "払戻と購入想定額を足して割る(券種の回収率の平均ではない)。3連複・3連単は総合に入れない。<br>"
          "集計から外すもの(件数を出す): 指数を確認できない(3着内率の無い馬がいる)/ 組めない(頭数が足りない)/ 同順位(役割の境目で3着内率が同じ値)/ 結果待ち / 結果未取得 / "
          "払戻の行なし(発売なし・取り込みの欠け)/ 照合できない(買い目の馬が結果の表に無い)/ ◎取消 / 返還(一部返還を含む。返還の点だけを除く計算はまだ決めていない)。"
-         "予想は「一括の予想(レース後に作成)」と「表示した予想(発走前)」を選べる。範囲の既定は判定が買い・少額のレース。中央だけで、地方は集計しない。確認期間の事前登録の主指標ではない。"),
+         "予想は「一括の予想(レース後に作成)」と「表示した予想(発走前)」を選べる。範囲の既定は判定が買い・少額のレース。確認期間の事前登録の主指標ではない。"
+         "地方は同じ規則で別の欄に参考として出す(馬連は ◎ から ○▲△ の3点。中央と合計しない。モデルの合否には使わない)。"),
         ("予想の履歴と表示している予想", "発走前の予想の最初と最終(表示中)を並べる。予想の記録は追記だけで、後から上書きしない。"
                            "「発走前」= 発走前に作った予想。「自動」= 自動で作った発走前の予想(朝の版と発走30分前の版。オッズは netkeiba。成績の判定には使わない)。"
                            "「一括」= 結果の取り込み後に作った予想(レース前には見られなかった)。人気は中間オッズの時点の単勝オッズの順で、前日のオッズなら「前日」と表示する。"),

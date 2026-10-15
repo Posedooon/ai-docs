@@ -3,7 +3,7 @@
 - keiba_nar.db を読み取り専用で開く。nar_predictions が無い・行が無いときは「まだありません」のページだけ作る。
 - 表示するのはモデルが出した勝率・連対率(参考)・3着内率だけ。買い目・判定・期待値は出さない。
 - モデルは「保留(未承認)」なので、すべてのページに「暫定版」の注意を出す。性能の数値は config/nar_model.json の metrics.valid から読む。
-- 着順はレースごとに出すだけで集計しない(12章 中2)。
+- 着順はレースごとに出す。回収率・的中率は参考として中央と同じ規則で数える(phase74 で 12章 中2 を変更。stats_record)。
 - 正式な取り込み(entries)の前は、当日の結果ページ(nar_live_results)の着順・払戻を「速報」として出す(phase61。表示だけ、DB に書かない)。
 """
 
@@ -543,7 +543,7 @@ def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
     by_date: dict[str, list[dict]] = {}
     for r in rows:
         by_date.setdefault(r["race_date"], []).append(r)
-    cards = []
+    cards, roi = [], []
     for d, rs in by_date.items():
         rs_sorted = sorted(rs, key=lambda x: (x["track"], x["race_number"] or 0))
         for i, r in enumerate(rs_sorted):
@@ -551,9 +551,42 @@ def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
             next_r = rs_sorted[i + 1] if i + 1 < len(rs_sorted) and rs_sorted[i + 1]["track"] == r["track"] else None
             (out / f"nar_race_{r['race_id']}.html").write_text(race_page(r, conn, prev_r, next_r, today), encoding="utf-8")
             cards.append(card(r, conn, today))
+            rec = stats_record(r, conn, today)
+            if rec is not None:
+                roi.append(rec)
         (out / f"nar_day_{d.replace('-', '')}.html").write_text(day_page(d, rs, conn), encoding="utf-8")
     (out / "nar_index.html").write_text(index_page(by_date), encoding="utf-8")
     (out / "nar_guide.html").write_text(guide_page(), encoding="utf-8")
     if conn is not None:
         conn.close()
-    return {"races": len(rows), "days": len(by_date), "cards": cards}
+    return {"races": len(rows), "days": len(by_date), "cards": cards, "roi_records": roi}
+
+
+def stats_record(r: dict, conn, today: str | None = None) -> dict | None:
+    """地方の回収率・的中率(参考)の1レース分(phase74 9.2。phase51 12章 中2 を変更)。中央と同じ仕様 5.4 の固定ルール
+    (site_stats。印 = 表示している3着内率の順、馬連は地方の組み方)。結果は正式・全頭そろった速報だけ。
+    速報で着順の無い馬は取消か確かめられないので、その馬を含む券種は「照合できない」で外す。予想・判定は変えない。"""
+    if r["status"] not in ("ok", "ok_stale"):
+        return None
+    import site_stats
+
+    today = today or datetime.now(JST).date().isoformat()
+    probs = {str(h["horse_number"]): {"top3": h.get("top3"), "name": h.get("horse_name")}
+             for h in r["horses"] if not h.get("scratched") and h.get("horse_number")}
+    res = race_result(conn, r["race_id"], r["race_date"], today)
+    done = bool(res and not res["cancelled"] and res.get("full"))
+    pending = not done and (datetime.fromisoformat(r["race_date"]) + timedelta(days=1)).date().isoformat() >= today
+    fin = (res or {}).get("finish") or {}
+    scr = (res or {}).get("scratched")  # 正式: 取消・除外の馬番(着順なし・オッズなし)。速報: None(見分けない)
+
+    def lookup(k):
+        n = int(k)
+        if n not in fin or (fin[n] is None and scr is None):
+            return None
+        return {"num": n, "scratched": n in (scr or set())}  # 競走中止(着順なし・オッズあり)は取消に入れない(中央と同じ)
+    pays: dict = {}
+    for bt, combo, yen, _ninki in (res or {}).get("pays") or []:
+        pays[(bt, combo)] = pays.get((bt, combo), 0) + (yen or 0)  # 同着は足す
+    jd = judgement(r)
+    return {"date": r["race_date"], "track": r["track"], "verdict": jd["verdict"] if jd else None,
+            "types": site_stats.race_record(probs, lookup, done, pending, pays, region="nar")}

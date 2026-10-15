@@ -139,7 +139,7 @@ def test_results_page_and_race_page(site_db, tmp_path):
     # 単勝 ◎h1(1着 300円)+○h6 = 200円で 300円。複勝 ◎ = 100円で 120円。馬連 ◎○→☆ の 7点に 1-2 は無い(2番 h2 は印なし)= 0円
     assert "<td>単勝</td><td class='num'><b>1</b></td><td class='num'>2</td><td class='num'>200円</td><td class='num'>300円</td>" in view
     assert "<td class='num'>1,000円</td><td class='num'>420円</td><td class='num'><b>42.0%</b>" in view  # 総合 = 420 / 1000
-    assert "地方は集計しない" in res and "確認期間の途中経過" in res
+    assert "地方の回収率・的中率(参考)" in res and "確認期間の途中経過" in res  # 地方は別の欄で参考(phase74 で phase51 12章 中2 を変更)
     race = (out / f"race_{rid}.html").read_text(encoding="utf-8")
     assert "印の買い目の答え合わせ" in race and "一括の予想(レース後に作成" in race and "<tr><td>3連複</td><td colspan='3' class='l note'>集計から外す(払戻の行なし)</td>" in race
 

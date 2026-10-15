@@ -110,6 +110,50 @@ def test_bias_page_latest_record_per_track(tmp_path):
     assert "データなし" in _text(bs.trends_page("", None, None, tmp_path / "none.db"))
 
 
+def _nar_race(n=5):
+    hs = [{"horse_number": i, "horse_name": f"馬{i}", "top3": 0.9 - i * 0.1, "scratched": False} for i in range(1, n + 1)]
+    return {"status": "ok", "race_id": "202645101501", "race_date": "2026-10-15", "track": "川崎", "horses": hs}
+
+
+def test_nar_stats_record_matches_hand_calc(monkeypatch):
+    import site_stats
+    res = {"source": "official", "finish": {1: 1, 2: 3, 3: 2, 4: 4, 5: 5}, "cancelled": False, "full": True, "scratched": set(),
+           "pays": [("単勝", "1", 300, 1), ("複勝", "1", 110, 1), ("馬連", "1-3", 900, 2)]}
+    monkeypatch.setattr(site_nar, "race_result", lambda *a, **k: res)
+    monkeypatch.setattr(site_nar, "judgement", lambda r: {"verdict": "買い"})
+    rec = site_nar.stats_record(_nar_race(), None, "2026-10-16")
+    t = rec["types"]
+    # 単勝 ◎○(1・2)= 200円で 300円、複勝 ◎ = 100円で 110円、馬連 ◎-○▲△(1-2・1-3・1-4)= 300円で 900円
+    assert (t["単勝"]["stake"], t["単勝"]["payout"]) == (200, 300) and (t["複勝"]["stake"], t["複勝"]["payout"]) == (100, 110)
+    assert (t["馬連"]["points"], t["馬連"]["payout"]) == (3, 900) and rec["verdict"] == "買い"
+    a = site_stats.aggregate([rec])[site_stats.TOTAL]
+    assert (a["stake"], a["payout"], a["races"]) == (600, 1310, 1)
+    html = bs.nar_roi_section([rec])
+    assert "地方の回収率・的中率(参考)" in html and "218.3%" in html and "モデルの合否の判定には使わない" in html
+    assert "218.3%" in bs.top_summary_nar([rec]) and "—" in bs.top_summary_nar([])
+
+
+def test_nar_stats_record_live_unknown_finish_is_excluded(monkeypatch):
+    # 速報で着順の無い馬(取消か中止か見分けない)を含む券種は「照合できない」で外す。結果なしで翌日までは結果待ち
+    res = {"source": "live", "finish": {1: 1, 2: None, 3: 2, 4: 3, 5: 4}, "cancelled": False, "full": True, "scratched": None,
+           "pays": [("単勝", "1", 300, 1), ("複勝", "1", 110, 1), ("馬連", "1-3", 900, 2)]}
+    monkeypatch.setattr(site_nar, "race_result", lambda *a, **k: res)
+    monkeypatch.setattr(site_nar, "judgement", lambda r: None)
+    t = site_nar.stats_record(_nar_race(), None, "2026-10-16")["types"]
+    assert t["単勝"]["status"] == "照合できない" and t["複勝"]["status"] == "対象" and t["馬連"]["status"] == "照合できない"
+    monkeypatch.setattr(site_nar, "race_result", lambda *a, **k: None)
+    assert site_nar.stats_record(_nar_race(), None, "2026-10-16")["types"]["複勝"]["status"] == "結果待ち"
+    assert site_nar.stats_record(_nar_race(), None, "2026-10-18")["types"]["複勝"]["status"] == "結果未取得"
+
+
+def test_archive_page_links_both_regions():
+    row = {"track": "東京", "tcode": "05", "a1": None, "res": {"done": False}}
+    c = {"date": "2026-10-15", "track": "川崎", "rid": "202645101501", "rec": True}
+    t = bs.archive_page({"2026-10-12": [row]}, [c], "")
+    assert "day_20261012.html" in t and "nar_day_20261015.html" in t and t.index("2026-10-15") < t.index("2026-10-12")
+    assert "archive.html' class=active>過去予想" in t
+
+
 def test_nar_payout_no_duplicate_names():
     res = {"source": "live", "finish": {}, "cancelled": False, "note": "n",
            "pays": [("単勝", "3", 300, 1), ("馬連", "3-12", 2400, 8), ("ワイド", "2-3", 580, 6)]}
