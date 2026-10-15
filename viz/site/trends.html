@@ -1,0 +1,111 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>傾向分析</title><style>
+:root{color-scheme:dark;--bg:#0b1117;--panel:#141f29;--line:#2a3945;--txt:#edf3f6;--muted:#92a1ad;--lime:#c5f36b;--amber:#ffcc75;--red:#ff858a;--blue:#83c9ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 80% 0,#24372b,transparent 38%),var(--bg);color:var(--txt);font:14px/1.55 system-ui,-apple-system,"Noto Sans JP",sans-serif}
+.wrap{max-width:1280px;margin:auto;padding:0 24px 36px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;min-height:76px;border-bottom:1px solid #ffffff14}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.1em;color:var(--txt);text-decoration:none}
+.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--lime);color:#17210c;font-size:20px}
+.brand small{display:block;color:var(--muted);font-size:9px}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a,.filter{border:1px solid transparent;border-radius:9px;padding:8px 11px;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:800;cursor:pointer;text-decoration:none}
+.nav a.active,.filter.active{color:var(--lime);background:#c5f36b19;border-color:#c5f36b42}
+.mock{font-size:10px;font-weight:900;letter-spacing:.07em;color:#c2cdd4;border:1px solid #72808b66;border-radius:7px;padding:5px 8px;white-space:nowrap}
+.page{padding-top:27px}
+.eyebrow{color:var(--lime);font-size:10px;font-weight:900;letter-spacing:.16em}
+.heading{display:flex;justify-content:space-between;align-items:end;gap:14px;margin:7px 0 20px}
+.heading h1{font-size:clamp(25px,3vw,35px);line-height:1.2;letter-spacing:-.04em;margin:5px 0}
+.muted{color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:17px}
+.stat,.panel,.feature,.info{background:linear-gradient(145deg,#18242e,#111922);border:1px solid var(--line);border-radius:15px}
+.stat{padding:15px}
+.stat label,.stat small{display:block;color:var(--muted);font-size:11px}
+.stat strong{display:block;font-size:26px;color:var(--lime);margin:4px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.9fr);gap:15px;align-items:start}
+.panel{overflow:hidden}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 17px;border-bottom:1px solid #ffffff12}
+.ph h2{font-size:15px;margin:0}
+.ph p{font-size:11px;color:var(--muted);margin:3px 0 0}
+.filters{display:flex;gap:4px;flex-wrap:wrap;padding:9px 13px;border-bottom:1px solid #ffffff0c}
+.filter{padding:6px 10px;border-color:#ffffff12}
+.races{padding:0 12px}
+.race{display:grid;grid-template-columns:55px minmax(0,1fr) 78px 50px;gap:10px;align-items:center;padding:13px 4px;border-bottom:1px solid #ffffff0c;cursor:pointer;color:var(--txt);text-decoration:none}
+.race:last-child{border:0}
+.time{text-align:center;color:var(--muted);font-size:10px}
+.tag{display:inline-block;padding:3px 6px;border-radius:5px;background:#293642;color:#d8e1e6;font-size:10px;font-weight:900}
+.tag.nar{background:#293b2a;color:#d0f79b}
+.race b{font-size:12px}
+.race small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.signal{display:inline-block;padding:5px 7px;border-radius:6px;font-size:10px;font-weight:900;white-space:nowrap}
+.buy{background:#c5f36b19;color:var(--lime)}
+.watch{background:#ffcc7519;color:var(--amber)}
+.skip{background:#ffffff0b;color:#aab5bd}
+.pct{text-align:right;font-weight:900}
+.pct small{display:block;color:var(--muted);font-weight:500}
+.feature{padding:18px;background:radial-gradient(ellipse at 100% 0,#35472c,transparent 44%),linear-gradient(140deg,#18242a,#111920);border-color:#40543a}
+.feature h2{font-size:21px;line-height:1.3;margin:13px 0 4px}
+.horse{display:flex;align-items:center;gap:10px;padding:12px;margin:16px 0 10px;border-radius:12px;background:#09120b80;border:1px solid #c5f36b2b}
+.horse .num,.num.w{display:grid;place-items:center;width:38px;height:38px;border-radius:8px;background:#f0f0e9;color:#222;font-size:18px;font-weight:950}
+.horse b{display:block;font-size:12px}
+.horse small{display:block;font-size:10px;color:var(--muted)}
+.rate{margin-left:auto;text-align:right;color:var(--lime);font-weight:900;font-size:20px}
+.rate small{display:block}
+.btn{display:block;width:100%;margin-top:12px;padding:10px;border:0;border-radius:9px;background:var(--lime);color:#17210c;font-weight:900;cursor:pointer;text-align:center;text-decoration:none}
+.callout{padding:16px 18px;margin-top:14px}
+.callout h3{font-size:13px;margin:0}
+.callout p,.info p{font-size:11px;color:var(--muted);margin:9px 0 0}
+.tablewrap{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:570px}
+th,td{text-align:right;padding:12px 14px;border-bottom:1px solid #ffffff0c;font-size:12px;white-space:nowrap}
+th{font-size:10px;color:var(--muted)}
+th:first-child,td:first-child{text-align:left}
+.hi{color:var(--lime);font-weight:900}
+.hero{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:14px}
+.info{padding:18px}
+.info h2,.info h3{margin:5px 0 8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:800px){.wrap{padding:0 12px 24px}.top{padding:10px 0}.nav{order:3;width:100%;overflow:auto;flex-wrap:nowrap}.nav a{flex:0 0 auto}
+.heading{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:repeat(2,1fr)}.grid,.hero,.two{grid-template-columns:1fr}
+.race{grid-template-columns:46px minmax(0,1fr) 75px;gap:7px}.pct{display:none}.feature{padding:15px}}
+/* ここから下はモックに無い部品(仕様・これまでの決定で要るもの)。色・形はモックに合わせる */
+a{color:var(--blue)}.info a,.callout a{color:var(--blue)}
+.card{background:linear-gradient(145deg,#18242e,#111922);border:1px solid var(--line);border-radius:15px;padding:16px 18px;margin:0 0 14px}
+.card>b:first-child,.card summary{font-size:13px}
+.panel .body{padding:12px 17px}.panel+.panel,.panel+.card,.card+.panel,.two+.panel,.panel+.two{margin-top:14px}
+td.l,th.l{text-align:left;white-space:normal}table.wide td.l{white-space:nowrap}td.num{font-variant-numeric:tabular-nums}.panel .tablewrap table:not(.wide){min-width:0}
+.scroll{overflow-x:auto}.scroll table{min-width:0}.tablewrap table.wide{min-width:760px}
+th.sort{cursor:pointer}th.sort::after{content:" ↕";opacity:.4}
+.rnav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}.rnav .off{border:1px solid #ffffff0a;border-radius:9px;padding:5px 10px;font-size:12px;color:#5f6d78}
+.info .tablewrap,details.card .tablewrap,details.card .scroll{margin:0 -14px}summary{font-size:13px}
+.rnav a,.links a{text-decoration:none;border:1px solid #ffffff12;border-radius:9px;padding:5px 10px;font-weight:800;font-size:12px;color:var(--muted)}
+.stat a,.callout a,.info a,.ph a,.panel .body a{color:var(--blue);text-decoration:none;font-weight:700}.stat a:hover,.callout a:hover,.info a:hover,.ph a:hover,.panel .body a:hover{text-decoration:underline}
+details{margin:4px 0}summary{cursor:pointer;color:var(--blue);font-weight:700}
+.tag.hit{background:#c5f36b19;color:var(--lime)}.tag.miss{background:#ffffff0b;color:#aab5bd}.tag.small{background:#ffcc7519;color:var(--amber)}
+.tag.warn{background:#ff858a1a;color:var(--red)}.tag.blue{background:#83c9ff1b;color:var(--blue)}
+.mark{font-weight:900}.bar{height:4px;background:var(--lime);border-radius:3px;opacity:.7;margin-left:auto}
+.waku{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 4px;border-radius:5px;border:1px solid #ffffff88;font-weight:900;font-size:12px}
+.num.w{border:1px solid #ffffff88}
+.note{font-size:11px;color:var(--muted)}.warn{color:var(--red)}.dim{opacity:.6}.sub{color:var(--muted);font-size:12px}
+.links{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;margin:-8px 0 16px}
+.st{display:inline-block;padding:3px 6px;border-radius:5px;font-size:10px;font-weight:900;white-space:nowrap;background:#ffffff0b;color:#aab5bd}
+.st-hit{background:#c5f36b19;color:var(--lime)}.st-wait{background:#83c9ff1b;color:var(--blue)}.st-warn{background:#ff858a1a;color:var(--red)}.st-miss{background:#ffffff0b;color:#aab5bd}
+.filters select,.filters label{background:transparent;color:var(--muted);border:1px solid #ffffff12;border-radius:9px;padding:5px 8px;font:inherit;font-size:12px;font-weight:800;max-width:100%}
+.ph select{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:5px 8px;font:inherit;font-size:12px;max-width:100%}
+.empty{color:var(--muted);font-size:12px;margin:0;padding:13px 4px;border-bottom:1px solid #ffffff0c}
+.race .marks{display:block;margin-top:3px;font-size:10px}.race .marks .warn{color:var(--red)}.race .marks .blue{color:var(--blue)}
+.race-note{background:#ffcc7512;color:var(--amber);border-radius:6px;margin:8px 0;padding:6px 8px;font-size:10px;font-weight:700}
+@media(max-width:800px){.grid>aside.pick{order:-1}.ph{flex-wrap:wrap}.ph select{width:100%}}
+.picklist div{display:flex;gap:8px;align-items:center;font-size:12px;padding:4px 0}
+.card h2{font-size:15px}.card h3{font-size:13px}
+.card.scroll th,.card.scroll td{text-align:left;white-space:normal}.card.scroll td.num{text-align:right}
+[hidden]{display:none!important}
+</style></head><body><div class="wrap">
+<header class="top"><a class="brand" href="index.html"><span class="logo">K</span><span>KEIBA LAB<small>RACE ANALYSIS CONSOLE</small></span></a>
+<nav class="nav"><a href='index.html'>予想ホーム</a><a href='index.html#races'>レース詳細</a><a href='results.html'>成績・検証</a><a href='guide.html'>予想の見方</a><a href='trends.html' class=active>傾向分析</a></nav><span class='mock'>生成 10/15 18:00</span></header>
+<main class="page"><div class='heading'><div><div class='eyebrow'>OPTIONAL EXTENSION</div><h1>傾向分析</h1><div class='muted'>追加候補。まだ集計していない(指標・期間・条件を決めてから別の作業で作る)。</div></div><span class='mock'>未実装</span></div><div class='stats'><div class='stat'><label>騎手</label><strong>—</strong><small>期間・サンプル数を併記</small></div><div class='stat'><label>枠番</label><strong>—</strong><small>条件ごとに分けて表示</small></div><div class='stat'><label>脚質</label><strong>—</strong><small>競馬場・距離など</small></div><div class='stat'><label>血統・馬場</label><strong>—</strong><small>少数データを過大評価しない</small></div></div><section class='info'><h3>拡張時の考え方</h3><p>既存のデータを表示することと、新しい特徴量や指標を予想に採用することは分けて扱う。画面の都合でモデルや研究の判定を変えない(UI 仕様 7章)。</p></section></main></div><script>
+document.querySelectorAll('table[data-sortable]').forEach(t=>{t.querySelectorAll('th[data-k]').forEach(th=>{th.classList.add('sort');
+th.addEventListener('click',()=>{const k=+th.dataset.k,rows=[...t.querySelectorAll('tr')].slice(1);const asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+const v=r=>{const c=r.children[k];const s=c?(c.dataset.v??c.textContent):'';const n=parseFloat(s);return isNaN(n)?s:n};
+rows.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*(asc?1:-1)});rows.forEach(r=>t.appendChild(r));});});});
+</script></body></html>

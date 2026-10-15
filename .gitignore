@@ -20,3 +20,11 @@ keiba_extra.db
 # JRA-VAN の仕様書(JRA-VAN の文書。git・ai-docs に入れない)
 docs/jravan/
 *.db-journal
+
+# 自動生成の予想・結果のページはコミットしない(基本ページだけ追跡)
+viz/site/day_*.html
+viz/site/race_*.html
+viz/site/nar_day_*.html
+viz/site/nar_race_*.html
+viz/site/results.html
+viz/site_new/
