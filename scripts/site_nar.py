@@ -22,7 +22,7 @@ STATUS_LABEL = {"ok": "予想あり", "ok_stale": "予想あり(履歴が欠け�
 WARN = ("<div class='card warn'><b>暫定版(未承認モデル)</b>: 地方のモデルは合否の判定の前で「保留」です(phase28 14.5)。"
         "勝率・連対率・3着内率はモデルの推定で、<b>予測の低い馬の3着内率は高めに出る傾向</b>があります。"
         "◎は「3着内率が最大の馬」で、推奨ではありません(検証期間では、この馬の3着内率は1番人気より低かった)。"
-        "買い目・判定は出しません。<a href='nar_guide.html'>詳しく</a></div>")
+        "判定・買い目は地方の暫定の基準で出す(中央とは別。地方では確かめていない)。<a href='nar_guide.html'>詳しく</a></div>")
 
 
 def _bs():
@@ -85,8 +85,10 @@ def race_result(conn, rid: str, race_date: str, today: str | None = None) -> dic
         except sqlite3.OperationalError:
             pays = []
         frames = dict(conn.execute("SELECT horse_number, post_position FROM entries WHERE race_id=?", (rid,)).fetchall())
+        scr = {n for n, f, o in conn.execute("SELECT horse_number, finish_position, win_odds FROM entries WHERE race_id=?", (rid,))
+               if f is None and not o}  # 取消・除外 = 着順なし・単勝オッズなし(中央と同じ)
         return {"source": "official", "finish": off, "pays": [tuple(p) for p in pays], "cancelled": False, "note": "結果の取り込み済み",
-                "frames": frames}  # 正式な結果の馬番と同じ entries の行の枠(phase63)
+                "frames": frames, "full": True, "scratched": scr}  # 正式な結果の馬番と同じ entries の行の枠(phase63)
     try:
         row = conn.execute("SELECT status, fetched_at, html_zlib FROM nar_live_results WHERE race_id=?", (rid,)).fetchone()
     except sqlite3.OperationalError:
@@ -99,7 +101,8 @@ def race_result(conn, rid: str, race_date: str, today: str | None = None) -> dic
     stale = race_date < (today or datetime.now(JST).date().isoformat())
     tail = "。正式な取り込みがまだ無い(速報のまま)" if stale else "。正式な取り込みは翌日"
     if status == "cancelled":
-        return {"source": "live", "finish": {}, "pays": [], "cancelled": True, "note": f"中止({when} 取得の当日の結果ページ)"}
+        return {"source": "live", "finish": {}, "pays": [], "cancelled": True, "full": False, "scratched": None,
+                "note": f"中止({when} 取得の当日の結果ページ)"}
     try:
         from keiba_ai import nar
         from keiba_ai.payouts import parse_payouts
@@ -108,7 +111,7 @@ def race_result(conn, rid: str, race_date: str, today: str | None = None) -> dic
         res = nar.parse_nar_race_result(html, rid)
         pays = [(p["bet_type"], p["combination"], p["payout_yen"], p["popularity_rank"]) for p in parse_payouts(html, rid)]
     except Exception:  # noqa: BLE001 - 1 件の壊れたページで地方のページ全体を止めない(phase61 レビュー 中3)
-        return {"source": "live", "finish": {}, "pays": [], "cancelled": False,
+        return {"source": "live", "finish": {}, "pays": [], "cancelled": False, "full": False, "scratched": None,
                 "note": f"当日の結果ページを読めない({when} 取得)。確認できない"}
     ents = [e for e in res["entries"] if e.get("horse_number")]
     m = _HEADS.search(res["race"].get("conditions") or "")
@@ -117,7 +120,7 @@ def race_result(conn, rid: str, race_date: str, today: str | None = None) -> dic
     if not full:
         note += "。全頭の行がそろっていないページのため、載っていない馬の着順は確認できない"
     return {"source": "live", "finish": {int(e["horse_number"]): e.get("finish_position") for e in ents}, "pays": pays,
-            "cancelled": False, "note": note}
+            "cancelled": False, "note": note, "full": full, "scratched": None}  # 速報では取消と中止を見分けない(phase68)
 
 
 def _finish_text(res, num) -> str:
@@ -259,11 +262,12 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
     race = r["race"]
     res = race_result(conn, r["race_id"], r["race_date"]) if r["status"] in ("ok", "ok_stale") else None
     nav = bs.race_nav(_nav_item(prev_r), _nav_item(next_r), f"nar_day_{r['race_date'].replace('-', '')}.html", r["race_date"], prefix="nar_race_")
-    state = nar_state(r, res, today)
+    jd = judgement(r)
+    state = nar_state(r, res, today, jd)
     sub = " · ".join(x for x in (e(r["race_date"]), f"{e(race.get('post_time_text'))} 発走" if race.get("post_time_text") else "",
                                  f"{e(str(race.get('distance_m')))}m" if race.get("distance_m") else "", e(race.get("conditions") or "")) if x)
     head = (bs.heading("RACE DETAIL · 地方(暫定版)", f"{e(r['track'])} {r['race_number']}R　{e(race.get('race_name') or r['race_id'])}",
-                             sub, "<span class='signal skip'>判定なし</span>")
+                             sub, signal(jd))
             + f"<div class='links'>{bs.state_tag(state)}{bs.netkeiba_link(r['race_id'], res is not None and not res['cancelled'], nar=True)}{nav}</div>")
     if r["status"] not in ("ok", "ok_stale"):
         return page(f"{r['track']}{r['race_number']}R(地方)", head + WARN
@@ -289,8 +293,8 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
              f"{''.join(trs)}</table><p class='note'>※連対率は参考(校正を確かめていない)。並びは3着内率の順。◎ = 3着内率が最大の馬(推奨ではない)。"
              f"着順: {e(res['note']) if res else '結果の取り込みなし(中止のレースは取り込まれない)'}。</p></div>")
     bias = bias_section(load_bias(conn, r)) if conn is not None else ""
-    return page(f"{r['track']}{r['race_number']}R(地方)", head + WARN + _meta_card(r) + history_card(conn, r) + table
-                + payout_section(res, r["horses"]) + bias, active="detail")
+    return page(f"{r['track']}{r['race_number']}R(地方)", head + WARN + marks_card(r) + analysis_marks_card() + bets_section(jd, res, r)
+                + _meta_card(r) + history_card(conn, r) + table + payout_section(res, r["horses"]) + bias, active="detail")
 
 
 def day_page(d: str, rows: list[dict], conn) -> str:
@@ -303,17 +307,19 @@ def day_page(d: str, rows: list[dict], conn) -> str:
             race = r["race"]
             top = next((h for h in r["horses"] if h.get("top3_max")), None)
             res = race_result(conn, r["race_id"], r["race_date"]) if top else None
+            jd = judgement(r) if top else None
             label = STATUS_LABEL.get(r["status"], r["status"]) + ("・発走後に作成" if r.get("post_hoc") else "")
-            trs.append(f"<tr><td>{r['race_number']}R</td><td>{e(race.get('post_time_text') or '—')}</td>"
+            trs.append(f"<tr><td>{r['race_number']}R</td><td>{e(race.get('post_time_text') or '—')}</td><td>{signal(jd)}</td>"
                        f"<td><a href='nar_race_{r['race_id']}.html'>{e(race.get('race_name') or '(レース名なし)')}</a>"
                        f"<div class='note'>{e(str(race.get('distance_m') or ''))}m ・ {len([h for h in r['horses'] if not h['scratched']]) or '—'}頭</div></td>"
                        f"<td>{('◎' + e(str(top.get('horse_number'))) + ' ' + e(top.get('horse_name') or '')) if top else '—'}"
                        f"<div class='note'>3着内率 {pct(top['top3']) if top else '—'}</div></td>"
                        f"<td class='{'warn' if r['status'] not in ('ok',) or r.get('post_hoc') else ''}'>{e(label)}"
                        f"{'<div class=note>' + e(r.get('reason') or '') + '</div>' if r.get('reason') else ''}</td>"
-                       f"<td>{e(_finish_text(res, top.get('horse_number')) if top else '—')}</td></tr>")
-        body.append(f"<h2>{e(track)}</h2><div class='card scroll'><table style='min-width:560px'><tr><th>R</th><th>発走</th><th>レース</th>"
-                    f"<th>3着内率が最大の馬</th><th>状態</th><th>その馬の着順</th></tr>{''.join(trs)}</table></div>")
+                       f"<td>{e(_finish_text(res, top.get('horse_number')) if top else '—')}</td>"
+                       f"<td>{bs.state_tag(nar_state(r, res, None, jd)) if top else '—'}</td></tr>")
+        body.append(f"<h2>{e(track)}</h2><div class='card scroll'><table style='min-width:640px'><tr><th>R</th><th>発走</th><th>判定</th><th>レース</th>"
+                    f"<th>◎(3着内率が最大)</th><th>状態</th><th>◎の着順</th><th>結果</th></tr>{''.join(trs)}</table></div>")
     return page(f"{d} の地方の予想", "".join(body))
 
 
@@ -373,21 +379,113 @@ def _nav_item(r: dict | None) -> dict | None:
     return {"rid": r["race_id"], "r": r["race_number"]} if r else None
 
 
-def nar_state(r: dict, res: dict | None, today: str | None = None) -> dict:
-    """結果状態(UI 仕様 6.3、phase62 1.1)。地方は買い目を出さないので、的中・不的中は出さない。
-    正式な結果の取り込みは当日の夜〜翌日のため、開催日の翌日までは「結果待ち」。"""
+def judgement(r: dict) -> dict | None:
+    """判定・信頼度・買い目A(phase68)。発走前に記録した予想の行と基準の版だけから作る(結果は見ない)。発走後に作った行は出さない。"""
+    if r.get("post_hoc"):
+        return None
+    from keiba_ai import nar_display as nd
+    return nd.evaluate(r)
+
+
+def judged_bets(jd: dict | None, res: dict | None) -> list[dict]:
+    from keiba_ai import nar_display as nd
+    return [{**b, **nd.judge_bet(b, res)} for b in (jd or {}).get("bets", [])]
+
+
+def nar_state(r: dict, res: dict | None, today: str | None = None, jd: dict | None = None) -> dict:
+    """結果状態(UI 仕様 6.3、中央の jra_state と同じ順。phase68)。的中・不的中は買い目A で決める。
+    正式な結果の取り込みは当日の夜〜翌日のため、全頭そろった速報も無ければ開催日の翌日までは「結果待ち」。"""
     bs = _bs()
     today = today or datetime.now(JST).date().isoformat()
-    if res is None:
+    if res is None or (not res["cancelled"] and not res.get("full")):
         wait_until = (datetime.fromisoformat(r["race_date"]) + timedelta(days=1)).date().isoformat()
         if wait_until >= today:
             return bs._st("結果待ち", "… 結果待ち", "st-wait")
         return bs._st("結果未取得", "? 結果未取得", "st-warn")
     if res["cancelled"]:
         return bs._st("中止", "⊘ 中止", "st-warn")
+    live = "(速報)" if res["source"] == "live" else ""
     top = next((h for h in r["horses"] if h.get("top3_max")), None)
-    note = f"最大の馬 {_finish_text(res, top.get('horse_number'))}" if top else ""
-    return bs._st("結果あり", "■ 結果あり(速報)" if res["source"] == "live" else "■ 結果あり", "", note)
+    hon = f"◎ {_finish_text(res, top.get('horse_number'))}" if top else ""
+    if jd is None:
+        return bs._st("結果あり", "■ 結果あり" + live, "", hon)
+    if jd["verdict"] == "見送り":
+        return bs._st("見送り", "− 見送り" + live, "st-miss", hon)
+    bets = judged_bets(jd, res)
+    if not bets:
+        return bs._st("結果あり", "■ 結果あり" + live, "", hon + "・買い目A なし")
+    if any(b["hit"] for b in bets):
+        return bs._st("的中", "✓ 買い目A 的中" + live, "st-hit", hon)
+    scr = res.get("scratched") or set()
+    if top and top.get("horse_number") in scr:
+        return bs._st("取消", "⊘ ◎取消", "st-warn", "◎が取消・除外")
+    if all(b["refund"] for b in bets):
+        return bs._st("返還", "↺ 返還" + live, "st-miss", hon)
+    if any(b["unknown"] for b in bets):
+        return bs._st("結果未取得", "? 払戻を確認できない", "st-warn", hon)
+    return bs._st("不的中", "✗ 買い目A 不的中" + live, "st-miss", hon + ("・一部返還" if any(b["refund"] for b in bets) else ""))
+
+
+NAR_PARITY_NOTE = ("地方の判定・買い目は暫定版(未承認モデル)。検証期間では、3着内率が最大の馬(◎)の3着内率は1番人気より低かった"
+                   "(70.3% 対 76.4%)。判定の基準は地方の予想の分布から作った暫定のもの、券種の選び方は中央の値のまま(地方では確かめていない)")
+
+
+def signal(jd: dict | None) -> str:
+    bs = _bs()
+    if jd is None:
+        return "<span class='signal skip'>判定なし</span>"
+    v, g = jd["verdict"], jd.get("grade") or ""
+    cls = {"買い": "buy", "少額": "watch"}.get(v, "skip")
+    label = {"買い": "買い判定"}.get(v, v) + (f" 地方{g}" if g and v != "見送り" else "")
+    return f"<span class='signal {cls}' title='地方の暫定の基準'>{bs.e(label)}</span>"
+
+
+def marks_card(r: dict) -> str:
+    from keiba_ai import nar_display as nd
+    bs = _bs()
+    e, pct = bs.e, bs.pct
+    rows = "".join(f"<div><b class='mark'>{m}</b>{bs.waku(h.get('post_position'))} {e(str(h.get('horse_number')))} {e(h.get('horse_name') or '')}"
+                   f" <span class='note'>3着内率 {pct(h['top3'])}{'(同率)' if tie else ''}</span></div>" for m, h, tie in nd.marks(r["horses"]))
+    return (f"<div class='card'><b>印(3着内率の順)</b>{rows or '<div>—</div>'}"
+            "<div class='note'>中央と同じく3着内率の順。推奨ではない</div></div>")
+
+
+def analysis_marks_card() -> str:
+    return ("<div class='card'><b>分析マーク</b><div>危険な人気馬: 判定の基準なし(地方では未検証)</div>"
+            "<div>騎手補正: 判定の基準なし(地方では未検証)</div>"
+            "<div class='note'>中央の規則は中央のデータで確かめたもので、地方には当てていない(phase68)</div></div>")
+
+
+def bets_section(jd: dict | None, res: dict | None, r: dict) -> str:
+    bs = _bs()
+    e, pct = bs.e, bs.pct
+    if jd is None:
+        return "<h2>本線の買い目(買い目A)</h2><div class='card note'>判定なし(発走前の予想の記録なし・頭数不足など)</div>"
+    names = {h.get("horse_number"): (h.get("horse_name") or "", h.get("post_position")) for h in r["horses"]}
+    trs = []
+    for b in judged_bets(jd, res):
+        sep = " → " if b["type"] in ("馬単", "3連単") else " - "
+        label = sep.join(f"{bs.num_chip(n, names.get(n, ('', None))[1])} {e(names.get(n, ('?', None))[0])}" for n in b["nums"])
+        if b["hit"]:
+            tag = f"<span class='tag hit'>的中 {b['yen']:,}円</span>"
+        elif b["refund"]:
+            tag = "<span class='tag skip'>返還</span>"
+        elif b["unknown"]:
+            tag = "<span class='tag skip'>確認できない</span>"
+        elif b["hit"] is False:
+            tag = "<span class='tag miss'>外れ</span>"
+        else:
+            tag = "—"
+        trs.append(f"<tr><td>{e(b['type'])}</td><td class='l'>{label}</td><td>推定 {pct(b['p'])}</td><td>{tag}</td></tr>")
+    skip = jd["verdict"] == "見送り"
+    head = (f"判定 {signal(jd)} 自信スコア {pct(jd['score'])}"
+            + (f" / 見送りの理由: {e('・'.join(jd['reasons']))}" if jd["reasons"] else "")
+            + ("" if jd["has_rules"] else " / 判定の基準(config/nar_betting_rules.json)が無い"))
+    money = "" if skip else f" / 計 {len(trs)}点・購入想定額 {len(trs) * 100:,}円(1点100円)"
+    return (f"<h2>本線の買い目(買い目A)</h2><div class='card{' muted' if skip else ''}'><div>{head}{money}</div>"
+            f"<div class='note'>{e(jd['rule'] or '')}{'。見送りのため参考' if skip else ''}</div>"
+            f"<div class='scroll'><table><tr><th>券種</th><th class='l'>組み合わせ</th><th>推定的中率</th><th>結果</th></tr>{''.join(trs)}</table></div>"
+            f"<p class='note'>{e(NAR_PARITY_NOTE)}。馬単・馬連・3連複の推定的中率は勝率から Harville(地方モデルの λ)で作った値</p></div>")
 
 
 def first_row(conn, rid: str):
@@ -429,6 +527,7 @@ def card(r: dict, conn, today: str | None) -> dict:
     race = r["race"]
     top = next((h for h in r["horses"] if h.get("top3_max")), None) if r["status"] in ("ok", "ok_stale") else None
     res = race_result(conn, r["race_id"], r["race_date"]) if top else None
+    jd = judgement(r) if top else None
     label = STATUS_LABEL.get(r["status"], r["status"]) + ("・発走後に作成" if r.get("post_hoc") else "")
     pt = race.get("post_time_text") or ((r.get("post_time") or "")[11:16] or None)
     return {"date": r["race_date"], "track": r["track"], "r": r["race_number"], "rid": r["race_id"],
@@ -436,7 +535,8 @@ def card(r: dict, conn, today: str | None) -> dict:
             "course": f"{race.get('distance_m')}m" if race.get("distance_m") else "",
             "top_num": top.get("horse_number") if top else None, "top_name": top.get("horse_name") if top else None,
             "top3": top.get("top3") if top else None, "status_label": label,
-            "status_warn": r["status"] not in ("ok",) or bool(r.get("post_hoc")), "state": nar_state(r, res, today)}
+            "status_warn": r["status"] not in ("ok",) or bool(r.get("post_hoc")), "state": nar_state(r, res, today, jd),
+            "signal": signal(jd), "rec": bool(jd and jd["verdict"] in ("買い", "少額")), "bets": len(jd["bets"]) if jd else 0}
 
 
 def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:

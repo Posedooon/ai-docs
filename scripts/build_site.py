@@ -1338,16 +1338,16 @@ def race_row(r, hide: str) -> str:
 
 
 def nar_row(c: dict, hide: str) -> str:
-    """地方のレースの1行。判定・買い目は出さない(phase51)。「本命」とは書かない。"""
-    top = f"3着内率が最大: {e(str(c['top_num']))} {e(c['top_name'] or '')}" if c.get("top_num") else "予想なし"
+    """地方のレースの1行。判定・信頼度は地方の暫定の基準(phase68。「地方S」などと中央と区別する)。"""
+    top = f"注目 ◎{e(str(c['top_num']))} {e(c['top_name'] or '')}" if c.get("top_num") else "予想なし"
     status = f"<span class='{'warn' if c['status_warn'] else ''}'>{e(c['status_label'])}</span>"
     return (f"<a class='race' href='{e(c['href'])}' data-date='{e(c['date'])}' data-region='nar' data-track='{e(c['track'])}' "
-            f"data-r='{c['r']}' data-rec='0' data-state='{e(c['state']['key'])}'{hide}>"
+            f"data-r='{c['r']}' data-rec='{1 if c.get('rec') else 0}' data-state='{e(c['state']['key'])}'{hide}>"
             f"<div class='time'><span class='tag nar'>地方</span><small>{e(c['post_time'] or '—')}</small></div>"
             f"<div><b>{e(c['track'])} {c['r']}R　{e(c['name'] or '')}</b><small>{e(c['course'] or '')}{' · ' if c['course'] else ''}{top}</small>"
             f"<span class='marks'>{state_tag(c['state'])} {status}</span></div>"
-            f"<span class='signal skip'>判定なし</span><div class='pct'>{pct(c['top3']) if c.get('top3') is not None else '—'}"
-            "<small>最大の3着内率</small></div></a>")
+            f"{c.get('signal') or '<span class=\"signal skip\">判定なし</span>'}<div class='pct'>{pct(c['top3']) if c.get('top3') is not None else '—'}"
+            "<small>◎3着内率</small></div></a>")
 
 
 def feature_card(r, hide: str) -> str:
@@ -1444,9 +1444,9 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
         tiles.append(day_tiles(d, rows, ncs, hide))
         rows_html += [race_row(r, hide) for r in recs + [r for r in rows if not is_recommended(r)]]
         if ncs:
-            rows_html.append(f"<div class='race-note' data-date='{e(d)}'{hide}>地方は暫定版(未承認モデル)。3着内率が最大の馬は推奨ではない。"
-                             "買い目・判定・おすすめは出さない(<a href='nar_guide.html'>地方の見方</a>)</div>")
-            rows_html += [nar_row(c, hide) for c in ncs]
+            rows_html.append(f"<div class='race-note' data-date='{e(d)}'{hide}>地方(暫定版): 未承認モデル。判定・信頼度は地方の暫定の基準"
+                             "(「地方S」など。中央とは別)。検証期間では◎の3着内率は1番人気より低かった(<a href='nar_guide.html'>地方の見方</a>)</div>")
+            rows_html += [nar_row(c, hide) for c in [c for c in ncs if c.get("rec")] + [c for c in ncs if not c.get("rec")]]
         upcoming = [r for r in recs if not r.get("post_time") or r["post_time"][:16] > now.isoformat()[:16]] if d == today else recs
         default = upcoming[0]["rid"] if d == today and upcoming else None
         feats += [feature_card(r, "" if r["rid"] == default else " hidden") for r in recs]

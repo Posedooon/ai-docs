@@ -1,0 +1,128 @@
+"""地方の表示を中央にそろえる部品(reports/phase68_nar_display_parity_design.md v2)。表示のためで、検定ではない。
+
+- 判定・信頼度・買い目A は、中央の recommend.decide_skip・build_plan_a(凍結、呼ぶだけ)に、地方の確率と地方用の基準を渡して作る。
+- 印・自信スコア・複勝の軸は、表示と同じ勝率・連対率・3着内率(nar_predictions の horses_json)で決める(phase68 11章 重大1)。
+  馬単・馬連・3連複の組の確率だけは、勝率から compute_finish_probabilities(地方モデルの λ2・λ3)で作る。
+- 入力は発走前に記録した予想の行と、基準のファイルの版だけ(結果の後に作り直しても同じ買い目になる、重大3)。
+- nar.py・nar_model.py・nar_predict.py(地方の予想の CODE_FILES)は変えない。
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import replace
+from pathlib import Path
+
+from keiba_ai.payouts import combination_key
+from keiba_ai.probabilities import compute_finish_probabilities
+from keiba_ai.recommend import BettingRules, build_plan_a, decide_skip
+
+ROOT = Path(__file__).resolve().parents[2]
+RULES_PATH = ROOT / "config" / "nar_betting_rules.json"
+MODEL_PATH = ROOT / "config" / "nar_model.json"
+MARKS = ("◎", "○", "▲", "△", "☆")
+
+
+def load_rules(race_date: str, path: Path | None = None) -> tuple[BettingRules | None, str | None]:
+    """その開催日に使う基準の版(from ≤ 開催日の最後の版)と、ファイルの sha256 の先頭 12 文字。無ければ (None, None)。"""
+    path = path or RULES_PATH
+    try:
+        raw = path.read_bytes()
+        data = json.loads(raw)
+    except (OSError, ValueError):
+        return None, None
+    vers = [v for v in data.get("versions", []) if v["from"] <= race_date]
+    if not vers:
+        return None, None
+    v = max(vers, key=lambda x: x["from"])
+    rules = BettingRules(skip_cutoff=v["skip_cutoff"], grade_cutoffs=v["grade_cutoffs"], train_period=tuple(v.get("train_period") or ()) or None,
+                         fitted_at=v.get("fitted_at"), notes=v.get("notes", []), weights="nar", disabled_rules=[])
+    return rules, hashlib.sha256(raw).hexdigest()[:12]
+
+
+def model_lambdas(path: Path = MODEL_PATH) -> tuple[float, float]:
+    try:
+        cal = json.loads(path.read_text(encoding="utf-8"))["calibration"]
+        return float(cal["lam2"]), float(cal["lam3"])
+    except (OSError, ValueError, KeyError):
+        return 1.0, 1.0
+
+
+def finish_probs(horses: list[dict], lam2: float, lam3: float):
+    """表示と同じ win・top2・top3 を入れた FinishProbabilities(キー = 馬番の文字列)。取消・確率の無い馬は除く。頭数 3 未満は None。"""
+    act = [h for h in horses if not h.get("scratched") and h.get("win") is not None and h.get("horse_number")]
+    if len(act) < 3:
+        return None
+    win = {str(h["horse_number"]): float(h["win"]) for h in act}
+    s = sum(win.values())
+    win = {k: v / s for k, v in win.items()}
+    base = compute_finish_probabilities(win, lam2, lam3)  # pair・triple(組の確率)だけに使う
+    top2 = {str(h["horse_number"]): float(h["top2"]) for h in act}
+    top3 = {str(h["horse_number"]): float(h["top3"]) for h in act} if all(h.get("top3") is not None for h in act) else base.top3
+    return replace(base, top2=top2, top3=top3)
+
+
+def marks(horses: list[dict]) -> list[tuple[str, dict, bool]]:
+    """3着内率の順に ◎○▲△☆(同じ値は「同率」の印を付ける)。[(印, 馬, 同率か)]。"""
+    act = sorted((h for h in horses if not h.get("scratched") and h.get("top3") is not None),
+                 key=lambda h: (-h["top3"], -(h.get("win") or 0), h.get("horse_number") or 99))
+    out = []
+    for i, h in enumerate(act[:len(MARKS)]):
+        tie = any(j != i and x["top3"] == h["top3"] for j, x in enumerate(act))
+        out.append((MARKS[i], h, tie))
+    return out
+
+
+def no_history_share(row: dict) -> float | None:
+    try:
+        f = json.loads(row.get("features_json") or "")
+        i = f["names"].index("no_history")
+        xs = [x[i] for x in f["X"]]
+        return sum(xs) / len(xs) if xs else None
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def evaluate(row: dict) -> dict | None:
+    """発走前の予想の行 → 判定・信頼度・買い目A。予想が無い・頭数不足は None。"""
+    if row.get("status") not in ("ok", "ok_stale") or not row.get("horses"):
+        return None
+    lam2, lam3 = model_lambdas()
+    fp = finish_probs(row["horses"], lam2, lam3)
+    if fp is None:
+        return None
+    rules, rules_sha = load_rules(row["race_date"])
+    race = row.get("race") or {}
+    dec = decide_skip(fp, conditions=race.get("conditions"), race_name=race.get("race_name"), race_date_known=True,
+                      missing_id_rows=0, no_history_share=no_history_share(row), rules=rules)
+    plan = build_plan_a(fp, ())
+    bets = [{"type": b.bet_type, "nums": [int(x) for x in b.horses], "p": b.model_probability} for b in plan.bets] if plan else []
+    return {"verdict": dec.verdict, "grade": dec.grade, "score": dec.confidence_score, "reasons": dec.reasons,
+            "rule": plan.rule if plan else None, "hit_probability": plan.hit_probability if plan else None, "bets": bets,
+            "rules_sha": rules_sha, "has_rules": rules is not None}
+
+
+def judge_bet(bet: dict, res: dict | None) -> dict:
+    """1点の答え合わせ。res は site_nar.race_result(正式・全頭の速報だけを使う)。外れと決められないときは unknown。"""
+    out = {"hit": None, "yen": None, "refund": False, "unknown": False}
+    if res is None or res.get("cancelled") or not res.get("full"):
+        out["unknown"] = res is not None  # 結果なしは「結果待ち」(unknown ではない)
+        return out
+    fin, scr = res["finish"], res.get("scratched")
+    if any(n not in fin for n in bet["nums"]):
+        out["unknown"] = True  # 結果の表で照合できない
+        return out
+    if any(fin[n] is None for n in bet["nums"]):
+        if scr is not None and all((fin[n] is not None) or (n in scr) for n in bet["nums"]):
+            out["refund"] = True  # 取消・除外を含む点は返還
+        else:
+            out["unknown"] = True  # 着順なしが取消か中止か確かめられない
+        return out
+    kinds = {p[0] for p in res["pays"]}
+    if bet["type"] not in kinds:
+        out["unknown"] = True  # その券種の払戻の行が無い(発売なし・特払いを含む)→ 外れと決めない
+        return out
+    key = combination_key(bet["nums"], bet["type"])
+    yen = sum(p[2] for p in res["pays"] if p[0] == bet["type"] and p[1] == key)  # 同着は足す
+    out["hit"], out["yen"] = yen > 0, (yen or None)
+    return out

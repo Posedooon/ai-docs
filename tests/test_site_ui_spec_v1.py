@@ -295,13 +295,13 @@ def test_nar_top_cards_history_and_nav(tmp_path):
     build_site.build(path, out, tmp_path, nar_db=nar_path, now=NOW)
     idx = (out / "index.html").read_text(encoding="utf-8")
     nar_row = _row(idx, "nar_race_202644101101.html")
-    assert "3着内率が最大: 3 地方3" in nar_row and "本命" not in nar_row and "data-rec='0'" in nar_row and "… 結果待ち" in nar_row
-    assert "判定なし" in nar_row and "class='race-note'" in idx and "暫定版(未承認モデル)" in idx
+    assert "注目 ◎3 地方3" in nar_row and "本命" not in nar_row and "… 結果待ち" in nar_row  # phase68: 地方も判定・おすすめを出す(ユーザーの決定)。表記は「注目 ◎」(中央と同じ)
+    assert "地方の暫定の基準" in nar_row and "class='race-note'" in idx and "未承認モデル" in idx  # phase68: 地方も判定を出す(地方の暫定の基準)
     race = (out / "nar_race_202644101101.html").read_text(encoding="utf-8")
     assert "最初 10/11 08:00: 3着内率が最大 2 地方2" in race and "3着内率が最大の馬が変わった" in race
     assert "最初のレース" in race and "nar_race_202644101102.html'>2R →" in race
     assert "nar.netkeiba.com/race/shutuba.html?race_id=202644101101" in race
-    assert "的中" not in race and "外れ" not in race  # 地方は的中・外れを出さない(phase61)
+    assert "本線の買い目(買い目A)" in race and "判定の基準なし(地方では未検証)" in race  # phase68: 地方も買い目・的中/外れを出す(ユーザーの決定)。危険な人気馬は基準なし
 
 
 def test_nar_state_waits_until_next_day():
@@ -309,5 +309,5 @@ def test_nar_state_waits_until_next_day():
     assert site_nar.nar_state(r, None, today="2026-10-11")["key"] == "結果待ち"
     assert site_nar.nar_state(r, None, today="2026-10-12")["key"] == "結果未取得"
     assert site_nar.nar_state(r, {"cancelled": True, "source": "live"}, today="2026-10-12")["key"] == "中止"
-    live = site_nar.nar_state(r, {"cancelled": False, "source": "live", "finish": {}}, today="2026-10-12")
-    assert live["label"] == "■ 結果あり(速報)"
+    live = site_nar.nar_state(r, {"cancelled": False, "source": "live", "finish": {}, "full": True, "pays": []}, today="2026-10-12")
+    assert live["label"] == "■ 結果あり(速報)"  # phase68: 速報は全頭そろったときだけ結果として扱う(full)
