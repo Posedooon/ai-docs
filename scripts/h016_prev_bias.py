@@ -86,6 +86,15 @@ def first_and_last(passing: str | None) -> tuple[int, int] | None:
     return None
 
 
+def last_corner(passing: str | None) -> int | None:
+    """通過順位の最後の値(4 角)。無ければ None。"""
+    try:
+        vals = [int(v) for v in str(passing or "").split("-") if v.strip()]
+    except ValueError:
+        return None
+    return vals[-1] if vals else None
+
+
 def margin_z(finishes: list[int | None], margins: list[str | None]) -> list[float | None] | None:
     """着差(前の馬との差)を 1 着からの累積の馬身にして z 値の符号を反転(差が小さいほど大きい)。
     中止(着順なし)は None。換算できない着差が1つでもあればレース全体を None。"""
@@ -129,7 +138,7 @@ def prev_race_facts(conn) -> tuple[dict, dict]:
         for i, (hid, num, fin, mar, pas) in enumerate(es):
             fl = first_and_last(pas)
             facts[(rid, hid)] = {"c": float(c[i]), "m": None if mz is None else mz[i], "m_med": med, "fin": fin, "n": n,
-                                 "pos": fl, "date": d, "track": tc, "surface": s, "straight": di == "直"}
+                                 "pos": fl, "last": last_corner(pas), "date": d, "track": tc, "surface": s, "straight": di == "直"}
             runs[hid].append((d, rid))
     for h in runs:
         runs[h].sort()
@@ -202,10 +211,12 @@ def attach_features(races: list[dict], facts: dict, runs: dict, rs: dict, base: 
                 continue
             f = facts[(prid, h)]
             cols["gap"][j] = (_date.fromisoformat(r["date"]) - _date.fromisoformat(f["date"])).days
-            if f["fin"] is not None and f["n"] > 1 and f["pos"] is not None:
-                p4 = (f["pos"][1] - 1) / (f["n"] - 1)
+            if f["fin"] is not None and f["n"] > 1 and f["last"] is not None:
+                p4 = (f["last"] - 1) / (f["n"] - 1)       # B は 4 角(最後の通過)だけで作る
                 cols["B"][j] = p4 - (int(f["fin"]) - 1) / (f["n"] - 1)
                 miss["B"][j] = 0
+            if f["fin"] is not None and f["n"] > 1 and f["pos"] is not None:
+                p4 = (f["pos"][1] - 1) / (f["n"] - 1)
                 p1 = (f["pos"][0] - 1) / (f["n"] - 1)
                 if f["m"] is not None and f["m_med"] is not None:
                     cols["D18raw"][j] = float(p1 <= D18_FRONT and p4 - p1 >= D18_DROP and int(f["fin"]) != 1 and f["m"] >= f["m_med"])

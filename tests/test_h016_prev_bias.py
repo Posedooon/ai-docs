@@ -16,6 +16,7 @@ def test_first_and_last_corners():
     assert h.first_and_last("2-4-6") == (2, 6)     # 3 つ → 1 番目
     assert h.first_and_last("5-5") is None          # 2 つ以下は作らない
     assert h.first_and_last(None) is None and h.first_and_last("a-b") is None
+    assert h.last_corner("5-5") == 5 and h.last_corner("3-3-5-7") == 7 and h.last_corner(None) is None
 
 
 def test_margin_z_direction_and_failures():
