@@ -1,0 +1,25 @@
+{
+ "at": "2026-10-15T20:57:12+09:00",
+ "commit": "983fe36093ea43557ab9c905e43d3597369183aa",
+ "code_sha256": {
+  "m007_fig_correction.py": "3ee2fedd3cbcf1bde1ee141cfdcae6039b4edae2493c4233236fb4000d93cc79",
+  "m006_time_index.py": "55beafc718e899d1a4cbdaf753a3282974a5b9a238ed6fec81d508e161611c6e",
+  "m003_group_compare.py": "79e134f39b6af663c1d7c3f23feb24746622afc87dac96a0b526d4c6870b2bfc",
+  "db_window.py": "b1ec661d1e8ae625622c7a20db88c64aaf80244c4cb5306115a5e2d8ef15391a"
+ },
+ "reproduce": {
+  "base": {
+   "now": 403.9419566737753,
+   "h032": 403.9419566737753,
+   "diff_x1000": 0.0
+  },
+  "V1": {
+   "now": 403.7823297732766,
+   "h032": 403.7823297732766,
+   "diff_x1000": 0.0
+  }
+ },
+ "tolerance_per_horse": 1e-09,
+ "elapsed_sec": 61.9,
+ "passed": true
+}
