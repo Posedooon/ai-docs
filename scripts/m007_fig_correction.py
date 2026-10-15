@@ -6,6 +6,7 @@
 
 使い方:
   python scripts/m007_fig_correction.py --check   成績を見ない確かめ(base の行列・V1 の一致・横の記録)
+  python scripts/m007_fig_correction.py --repro   H032 の base・V1 の損失の再現(既に見た値だけ、1 頭あたり 1e-9 以内)
   python scripts/m007_fig_correction.py --e12     E1・E2(1回だけ)
   python scripts/m007_fig_correction.py --h033    斤量補正(1回だけ)
   python scripts/m007_fig_correction.py --h034    ペース補正(1回だけ)
@@ -183,10 +184,12 @@ def design(race: dict, spec, knots) -> np.ndarray:
     """spec = (True, "base" | "V1" | ("c" | "g", 値))。V1 系は fig の 4 列を置き換える。"""
     ver = spec[1]
     X = race["row"].X
-    if ver != "base":
-        kind, val = (None, 0.0) if ver == "V1" else ver
+    if ver == "V1":   # 補正なしの V1 は phase71 と同じ関数の値(H032 の再現を浮動小数まで一致させる、案 A)
         X = X.copy()
-        X[:, m6.FIG_COLS] = v1_features(race["trip"], kind, val)
+        X[:, m6.FIG_COLS] = race["v1_ref"]
+    elif ver != "base":
+        X = X.copy()
+        X[:, m6.FIG_COLS] = v1_features(race["trip"], *ver)
     return np.hstack([mg.market_cols(race["logq"], race["n"], race["dirt"], knots), X])
 
 
@@ -264,6 +267,28 @@ def win_ll(pw_list, races_ev, mask_r=None) -> float:
     return float(v[mask_r].mean() if mask_r is not None else v.mean())
 
 
+# ---- 再現の確かめ(H032 で既に見た値だけ。新しい量は計算しない) ------------------------------------
+def run_repro() -> dict:
+    t0 = time.monotonic()
+    races, _ = load()
+    ll = {}
+    for n in ("base", "V1"):
+        p3, ys = [], []
+        for ev_year in mg.YEARS:
+            train = [r for r in races if r["year"] != ev_year]
+            ev = [r for r in races if r["year"] == ev_year]
+            p3 += mg.fit_version(train, ev, (True, n), design)["p3"]
+            ys += [r["y"] for r in ev]
+        ll[n] = float(mg.binary_ll(np.concatenate(p3), np.concatenate(ys)).mean() * 1000)
+    h032 = json.loads((ROOT / "reports" / "m006_logs" / "run.json").read_text(encoding="utf-8"))["summary"]["ll_x1000"]
+    out = {"at": mg.now_iso(), "commit": mg.git_head(), "code_sha256": code_hashes(),
+           "reproduce": {n: {"now": ll[n], "h032": h032[n], "diff_x1000": ll[n] - h032[n]} for n in ll},
+           "tolerance_per_horse": 1e-9, "elapsed_sec": round(time.monotonic() - t0, 1)}
+    out["passed"] = all(abs(v["diff_x1000"]) <= 1e-6 for v in out["reproduce"].values())
+    (OUT_DIR / "repro.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
+
+
 # ---- E1・E2 ----------------------------------------------------------------------------------
 def run_e12() -> dict:
     guard("e12")
@@ -290,7 +315,7 @@ def run_e12() -> dict:
     d = ll["base"] - ll["V1"]
     dirt, turf = h["surf"] == "ダート", h["surf"] == "芝"
     base_fig = np.concatenate([r["row"].X[:, m6.FIG_COLS] for r in ev_all])
-    v1 = np.concatenate([v1_features(r["trip"]) for r in ev_all])
+    v1 = np.concatenate([r["v1_ref"] for r in ev_all])
     differ = np.any(np.abs(base_fig - v1) > 1e-12, axis=1)
     pn = np.concatenate([r["past_none"] for r in ev_all])
     race_dirt = np.array([r["surface"] == "ダート" for r in ev_all])
@@ -395,6 +420,9 @@ if __name__ == "__main__":
         print(json.dumps({k: o[k] for k in ("rows_ref", "rows_mine", "same_race_ids", "x_mismatch_rows", "v1_mismatch_rows",
                                             "wdev_missing_share", "pace_z_missing_share", "wdev_quantiles",
                                             "pace_z_quantiles", "passed")}, ensure_ascii=False, indent=1))
+    elif arg == ["--repro"]:
+        o = run_repro()
+        print(json.dumps({"reproduce": o["reproduce"], "passed": o["passed"]}, ensure_ascii=False, indent=1))
     elif arg == ["--e12"]:
         print(f"e12.json を書いた({run_e12()['elapsed_sec']} 秒)")
     elif arg in (["--h033"], ["--h034"]):
