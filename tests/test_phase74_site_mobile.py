@@ -40,6 +40,35 @@ def test_race_nav_three_cells_centered():
     assert "'off'>最初<" in edge and "'off'>最後<" in edge
 
 
+def _nar_card(**kw):
+    c = {"date": "2026-10-15", "track": "川崎", "r": 3, "rid": "x", "href": "nar_race_x.html", "post_time": "15:30", "name": "C4",
+         "course": "1000m", "heads": 11, "top_num": 12, "top_frame": 8, "top_name": "テスト", "top3": 0.70, "status_label": "予想あり",
+         "status_warn": False, "state": {"key": "結果待ち", "label": "… 結果待ち", "cls": "st-wait", "note": ""},
+         "signal": "<span class='signal buy'>買い判定 地方B</span>", "rec": True, "bets": 3}
+    c.update(kw)
+    return c
+
+
+def test_race_card_has_five_items_and_bets_count():
+    t = _text(bs.nar_row(_nar_card(), ""))
+    for want in ("川崎 3R", "15:30", "買い判定 地方B", "C4", "◎12 テスト", "1000m · 11頭", "買い目 3点"):
+        assert want in t, want
+    assert "買い目" not in _text(bs.nar_row(_nar_card(rec=False, signal="<span class='signal skip'>見送り</span>"), ""))
+    assert "予想なし" in _text(bs.nar_row(_nar_card(top_num=None, top_name=None), ""))
+
+
+def test_bottom_nav_and_viewport():
+    html = bs.page("t", "<p>x</p>", active="results")
+    assert "<nav class=\"bnav\"" in html and "viewport-fit=cover" in html
+    assert "class=active>成績</a>" in html and html.count("class=active>") == 2  # 上のタブと下のナビの両方
+    assert "class=active>ホーム</a>" in bs.page("t", "", active="detail")  # レース詳細はホームの扱い
+
+
+def test_nar_warning_folded():
+    w = site_nar.warn_fold()
+    assert w.startswith("<details") and "暫定版(未承認モデル)" in w and "<details open" not in w
+
+
 def test_nar_payout_no_duplicate_names():
     res = {"source": "live", "finish": {}, "cancelled": False, "note": "n",
            "pays": [("単勝", "3", 300, 1), ("馬連", "3-12", 2400, 8), ("ワイド", "2-3", 580, 6)]}

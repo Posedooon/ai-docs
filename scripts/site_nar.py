@@ -274,7 +274,7 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
             + f"<div class='links'>{bs.state_tag(state)}{bs.netkeiba_link(r['race_id'], res is not None and not res['cancelled'], nar=True)}</div>")
     head = nav + head  # 前後のレースはページの先頭の単独の行(phase74)
     if r["status"] not in ("ok", "ok_stale"):
-        return page(f"{r['track']}{r['race_number']}R(地方)", head + WARN
+        return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold()
                     + f"<div class='card warn'>{e(STATUS_LABEL.get(r['status'], r['status']))}: {e(r.get('reason') or '')}</div>" + _meta_card(r),
                     active="detail")
     order = sorted(r["horses"], key=lambda h: (h["top3"] is None, -(h["top3"] or 0)))
@@ -297,40 +297,34 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
              f"{''.join(trs)}</table><p class='note'>※連対率は参考(校正を確かめていない)。並びは3着内率の順。◎ = 3着内率が最大の馬(推奨ではない)。"
              f"着順: {e(res['note']) if res else '結果の取り込みなし(中止のレースは取り込まれない)'}。</p></div>")
     bias = bias_section(load_bias(conn, r)) if conn is not None else ""
-    return page(f"{r['track']}{r['race_number']}R(地方)", head + WARN + marks_card(r) + analysis_marks_card() + bets_section(jd, res, r)
+    return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold() + marks_card(r) + analysis_marks_card() + bets_section(jd, res, r)
                 + _meta_card(r) + history_card(conn, r) + table + payout_section(res, r["horses"]) + bias, active="detail")
 
 
 def day_page(d: str, rows: list[dict], conn) -> str:
     bs = _bs()
-    e, pct = bs.e, bs.pct
-    body = [bs.heading("RACE DAY · 地方(暫定版)", f"{e(d)} の地方の予想"), WARN]
+    e = bs.e
+    body = [bs.heading("RACE DAY · 地方(暫定版)", f"{e(d)} の地方の予想"), warn_fold()]
     for track in dict.fromkeys(r["track"] for r in sorted(rows, key=lambda x: x["race_id"])):
-        trs = []
+        cards = []
         for r in (x for x in rows if x["track"] == track):
-            race = r["race"]
-            top = next((h for h in r["horses"] if h.get("top3_max")), None)
-            res = race_result(conn, r["race_id"], r["race_date"]) if top else None
-            jd = judgement(r) if top else None
-            label = STATUS_LABEL.get(r["status"], r["status"]) + ("・発走後に作成" if r.get("post_hoc") else "")
-            trs.append(f"<tr><td>{r['race_number']}R</td><td>{e(race.get('post_time_text') or '—')}</td><td>{signal(jd)}</td>"
-                       f"<td><a href='nar_race_{r['race_id']}.html'>{e(race.get('race_name') or '(レース名なし)')}</a>"
-                       f"<div class='note'>{e(str(race.get('distance_m') or ''))}m ・ {len([h for h in r['horses'] if not h['scratched']]) or '—'}頭</div></td>"
-                       f"<td>{('◎' + e(str(top.get('horse_number'))) + ' ' + e(top.get('horse_name') or '')) if top else '—'}"
-                       f"<div class='note'>3着内率 {pct(top['top3']) if top else '—'}</div></td>"
-                       f"<td class='{'warn' if r['status'] not in ('ok',) or r.get('post_hoc') else ''}'>{e(label)}"
-                       f"{'<div class=note>' + e(r.get('reason') or '') + '</div>' if r.get('reason') else ''}</td>"
-                       f"<td>{e(_finish_text(res, top.get('horse_number')) if top else '—')}</td>"
-                       f"<td>{bs.state_tag(nar_state(r, res, None, jd)) if top else '—'}</td></tr>")
-        body.append(f"<h2>{e(track)}</h2><div class='card scroll'><table style='min-width:640px'><tr><th>R</th><th>発走</th><th>判定</th><th>レース</th>"
-                    f"<th>◎(3着内率が最大)</th><th>状態</th><th>◎の着順</th><th>結果</th></tr>{''.join(trs)}</table></div>")
+            c = card(r, conn, None)  # ◎の着順は状態のタグ(nar_state)に入っている
+            extra = [f"<span class='note'>{e(r['reason'])}</span>"] if r.get("reason") else []
+            cards.append(bs.nar_row({**c, "extra": extra}, ""))  # 表をやめてカード(phase74 3章 2)
+        body.append(f"<h2>{e(track)}</h2><div class='card' style='padding:0 12px'><div class='races' style='padding:0'>{''.join(cards)}</div></div>")
     return page(f"{d} の地方の予想", "".join(body))
+
+
+def warn_fold() -> str:
+    """暫定版(未承認モデル)の注意を折りたたみで(phase74 9.1 Q1。中身は WARN と同じ)。"""
+    inner = WARN.replace("<div class='card warn'>", "<div class='warn' style='margin-top:8px'>", 1)
+    return f"<details class='card'><summary>暫定版(未承認モデル)の注意</summary>{inner}</details>"
 
 
 def index_page(by_date: dict[str, list[dict]]) -> str:
     e = _bs().e
     if not by_date:
-        return page("地方の予想", f"{_bs().heading('RACE DAYS · 地方(暫定版)', '地方の予想')}{WARN}<div class='card'>地方の予想はまだありません"
+        return page("地方の予想", f"{_bs().heading('RACE DAYS · 地方(暫定版)', '地方の予想')}{warn_fold()}<div class='card'>地方の予想はまだありません"
                     "(<code>python scripts/nar_predict.py run</code> で作成)。</div>")
     trs = []
     for d in sorted(by_date, reverse=True):
@@ -340,7 +334,7 @@ def index_page(by_date: dict[str, list[dict]]) -> str:
         tracks = "・".join(dict.fromkeys(r["track"] for r in sorted(rs, key=lambda x: x["race_id"])))
         trs.append(f"<tr><td><a href='nar_day_{d.replace('-', '')}.html'>{e(d)}</a></td><td>{e(tracks)}</td>"
                    f"<td class='num'>{ok}</td><td class='num'>{ng}</td></tr>")
-    return page("地方の予想", f"{_bs().heading('RACE DAYS · 地方(暫定版)', '地方の開催日')}{WARN}<div class='card scroll'><table><tr><th>開催日</th><th>場</th>"
+    return page("地方の予想", f"{_bs().heading('RACE DAYS · 地方(暫定版)', '地方の開催日')}{warn_fold()}<div class='card scroll'><table><tr><th>開催日</th><th>場</th>"
                 f"<th>予想あり</th><th>失敗</th></tr>{''.join(trs)}</table></div>")
 
 
@@ -539,6 +533,8 @@ def card(r: dict, conn, today: str | None) -> dict:
             "href": f"nar_race_{r['race_id']}.html", "post_time": pt, "name": race.get("race_name"),
             "course": f"{race.get('distance_m')}m" if race.get("distance_m") else "",
             "top_num": top.get("horse_number") if top else None, "top_name": top.get("horse_name") if top else None,
+            "top_frame": top.get("post_position") if top else None,
+            "heads": len([h for h in r["horses"] if not h.get("scratched")]) or None,
             "top3": top.get("top3") if top else None, "status_label": label,
             "status_warn": r["status"] not in ("ok",) or bool(r.get("post_hoc")), "state": nar_state(r, res, today, jd),
             "signal": signal(jd), "rec": bool(jd and jd["verdict"] in ("買い", "少額")), "bets": len(jd["bets"]) if jd else 0}

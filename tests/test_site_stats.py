@@ -152,8 +152,8 @@ def test_cli_prints_bets(site_db, capsys):
     assert "◎ 1番 馬h1" in out
 
 
-def test_top_summary_hides_roi_by_default(site_db, tmp_path):
-    """トップの要約は既定で回収率・的中率の数字を出さない(確認期間の途中、phase62 3章)。出す設定にすれば総合の値。"""
+def test_top_summary_roi_switch(site_db, tmp_path):
+    """トップの要約は既定で回収率・的中率を出す(phase74 9.1 Q2。phase62 3章では出さなかった)。出さない設定なら件数だけ。"""
     import build_site
     from test_site_ui_spec_v1 import NOW
 
@@ -161,7 +161,9 @@ def test_top_summary_hides_roi_by_default(site_db, tmp_path):
     out = tmp_path / "site"
     build_site.build(path, out, tmp_path, now=NOW)
     idx = (out / "index.html").read_text(encoding="utf-8")
-    assert "過去成績(中央・参考)" in idx and "<strong>1<span style='font-size:14px'> レース</span></strong>" in idx and "42.0%" not in idx and "確認期間の途中のため" in idx
+    assert "過去成績(中央・参考)" in idx and "回収率 · 的中率" in idx and "対象 1レース" in idx
+    hidden = build_site.top_summary([], show_roi=False)
+    assert "<span style='font-size:14px'> レース</span>" in hidden and "確認期間の途中のため" in hidden
     pays = {("単勝", "1"): 300, ("複勝", "1"): 120, ("馬連", "1-2"): 900}
     rows = [{"stats": {"batch": {"verdict": "買い", "types": ss.race_record(P8, _num, True, False, pays)}}},
             {"stats": {"batch": {"verdict": "見送り", "types": ss.race_record(P8, _num, True, False, pays)}}}]

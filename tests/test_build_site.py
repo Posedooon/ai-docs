@@ -61,7 +61,8 @@ def test_build_pages_and_selection(db, tmp_path):
     assert "発走前か確認できない" in race  # same_day の注記(短くしても「確認できない」は残す)
     assert "<footer" not in race and "20歳" not in race and "保証ではありません" not in race  # 細かい注記は消した(phase34)
     day = (out / "day_20261003.html").read_text(encoding="utf-8")
-    assert "◎馬h1" in day and "◎馬h3" not in day  # 'after' の予想は表示しない
+    day_text = re.sub(r"<[^>]+>", "", day)  # ◎の後ろは馬番の箱(phase74 のカード)なのでタグを除いて確かめる
+    assert re.search(r"◎\d+ 馬h1", day_text) and not re.search(r"◎\d+ 馬h3", day_text)  # 'after' の予想は表示しない
     assert "◎1着" in day  # 表示している本命(h1)の結果
     assert "本命 0/1" in day  # 日別の的中は一括の予想(h2 = 4着)で数える(開催日ページに移した)
     idx = (out / "index.html").read_text(encoding="utf-8")
@@ -77,7 +78,7 @@ def test_final_odds_prediction_not_shown(db, tmp_path):
     out = tmp_path / "site"
     build_site.build(db, out, tmp_path)
     day = (out / "day_20261003.html").read_text(encoding="utf-8")
-    assert "◎馬h2" in day  # 確定オッズの予想は選ばず、一括の予想を表示
+    assert re.search(r"◎\d+ 馬h2", re.sub(r"<[^>]+>", "", day))  # 確定オッズの予想は選ばず、一括の予想を表示
 
 
 def test_db_is_not_modified(db, tmp_path):

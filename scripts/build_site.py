@@ -76,7 +76,7 @@ body{margin:0;background:radial-gradient(ellipse at 80% 0,#24372b,transparent 38
 .filters{display:flex;gap:4px;flex-wrap:wrap;padding:9px 13px;border-bottom:1px solid #ffffff0c}
 .filter{padding:6px 10px;border-color:#ffffff12}
 .races{padding:0 12px}
-.race{display:grid;grid-template-columns:55px minmax(0,1fr) 78px 50px;gap:10px;align-items:center;padding:13px 4px;border-bottom:1px solid #ffffff0c;cursor:pointer;color:var(--txt);text-decoration:none}
+.race{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"top sig" "name name" "pick pick" "meta meta";gap:3px 10px;align-items:center;padding:12px 4px;border-bottom:1px solid #ffffff0c;cursor:pointer;color:var(--txt);text-decoration:none}
 .race:last-child{border:0}
 .time{text-align:center;color:var(--muted);font-size:10px}
 .tag{display:inline-block;padding:3px 6px;border-radius:5px;background:#293642;color:#d8e1e6;font-size:10px;font-weight:900}
@@ -113,7 +113,7 @@ th:first-child,td:first-child{text-align:left}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
 @media(max-width:800px){.wrap{padding:0 12px 24px}.top{padding:10px 0}.nav{order:3;width:100%;overflow:auto;flex-wrap:nowrap}.nav a{flex:0 0 auto}
 .heading{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:repeat(2,1fr)}.grid,.hero,.two{grid-template-columns:1fr}
-.race{grid-template-columns:46px minmax(0,1fr) 75px;gap:7px}.pct{display:none}.feature{padding:15px}}
+.feature{padding:15px}}
 /* ここから下はモックに無い部品(仕様・これまでの決定で要るもの)。色・形はモックに合わせる */
 a{color:var(--blue)}.info a,.callout a{color:var(--blue)}
 .card{background:linear-gradient(145deg,#18242e,#111922);border:1px solid var(--line);border-radius:15px;padding:16px 18px;margin:0 0 14px}
@@ -144,11 +144,27 @@ details{margin:4px 0}summary{cursor:pointer;color:var(--blue);font-weight:700}
 .empty{color:var(--muted);font-size:12px;margin:0;padding:13px 4px;border-bottom:1px solid #ffffff0c}
 .race .marks{display:block;margin-top:3px;font-size:10px}.race .marks .warn{color:var(--red)}.race .marks .blue{color:var(--blue)}
 .race-note{background:#ffcc7512;color:var(--amber);border-radius:6px;margin:8px 0;padding:6px 8px;font-size:10px;font-weight:700}
-@media(max-width:800px){.grid>aside.pick{order:-1}.ph{flex-wrap:wrap}.ph select{width:100%}}
+@media(max-width:800px){.ph{flex-wrap:wrap}.ph select{width:100%}}
 .picklist div{display:flex;gap:8px;align-items:center;font-size:12px;padding:4px 0}
 .card h2{font-size:15px}.card h3{font-size:13px}
 .card.scroll th,.card.scroll td{text-align:left;white-space:normal}.card.scroll td.num{text-align:right}
 td:first-child:not(.l),td.num,.card.scroll td.num{white-space:nowrap}/* 券種・払戻・人気を縦に折り返さない(phase74) */
+/* phase74: 一覧のカード・切り替え・折りたたみ・下部ナビ */
+.rc-top{grid-area:top;display:flex;align-items:baseline;gap:8px;min-width:0}.rc-top .rno{font-weight:900;font-size:15px}.rc-top .rtime{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.race>.signal{grid-area:sig;justify-self:end;font-size:12px;padding:6px 10px}.rc-name{grid-area:name;font-size:13px;overflow-wrap:anywhere}
+.rc-pick{grid-area:pick;display:flex;align-items:center;gap:6px;font-size:13px;min-width:0}.rc-pick .note{margin-left:auto;white-space:nowrap}
+.rc-meta{grid-area:meta;color:var(--muted);font-size:11px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.seg{display:flex;gap:4px;padding:10px 13px 0}.seg .filter{flex:1;text-align:center;min-height:40px;font-size:13px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 13px;scrollbar-width:none}.chips .filter{flex:0 0 auto;min-height:36px}
+.sec{font-size:13px;margin:14px 4px 2px;color:var(--lime)}.sec.plain{color:var(--txt)}
+details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:44px;color:var(--muted);font-weight:800;list-style:none}details.more>summary::before{content:"▸ ";color:var(--muted)}details.more[open]>summary::before{content:"▾ "}
+.alert{display:flex;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid #ffffff0c;color:var(--txt);text-decoration:none;font-size:12px;flex-wrap:wrap}
+.bnav{display:none}
+@media(max-width:800px){.top .nav{display:none}.top{min-height:58px}.page{padding-top:14px}.heading{margin:4px 0 12px}.heading h1{font-size:22px}
+.stats{gap:8px}.stat{padding:10px 12px}.stat strong{font-size:20px;margin:2px 0}.stat small{font-size:10px}body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+.bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;color:var(--muted);font-size:11px;font-weight:800;text-decoration:none;text-align:center}
+.bnav a.active{color:var(--lime);background:#c5f36b14}}
 [hidden]{display:none!important}
 """
 
@@ -162,6 +178,9 @@ rows.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*(asc?1:-1)});rows.
 # ヘッダーのタブ(モックと同じ5つ)。レース詳細はレースごとのページなので、ほかのページからはトップのレース一覧へ
 NAV_ITEMS = (("home", "予想ホーム", "index.html"), ("detail", "レース詳細", "index.html#races"), ("results", "成績・検証", "results.html"),
              ("guide", "予想の見方", "guide.html"), ("trends", "傾向分析", "trends.html"))
+# スマホの画面下の固定ナビ(phase74 3章 7)。800px 以下では上のタブの代わりに出す
+BOTTOM_NAV = (("home", "ホーム", "index.html"), ("past", "過去予想", "index.html#days"), ("results", "成績", "results.html"),
+              ("guide", "見方", "guide.html"), ("trends", "傾向", "trends.html"))
 NAV_CENTRAL = None  # 互換のため残す(page の nav 引数)
 BUILT = {"label": ""}  # ヘッダーの右に出す生成の時刻(build で入れる。仕様 9章)
 # netkeiba のレースのページ(UI 仕様 4.4)。keiba_ai.cli・keiba_ai.nar の定数の写し(cli を読み込むと重いため。同じことをテストで確かめる)
@@ -178,11 +197,13 @@ def page(title: str, body: str, freshness: str = "", nav: str | None = None, act
     tabs = "".join(f"<a href='{href}'{' class=active' if key == active else ''}>{e(label)}</a>" for key, label, href in NAV_ITEMS)
     built = f"<span class='mock'>生成 {e(BUILT['label'])}</span>" if BUILT["label"] else ""
     sub = f"<div class='links' style='margin:10px 0 0'>{nav}</div>" if nav else ""  # 地方のページの地方用のリンク(phase51 12章 中8d)
-    return f"""<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    bactive = "home" if active == "detail" else active
+    bnav = "".join(f"<a href='{href}'{' class=active' if key == bactive else ''}>{e(label)}</a>" for key, label, href in BOTTOM_NAV)
+    return f"""<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>{e(title)}</title><style>{CSS}</style></head><body><div class="wrap">
 <header class="top"><a class="brand" href="index.html"><span class="logo">K</span><span>KEIBA LAB<small>RACE ANALYSIS CONSOLE</small></span></a>
 <nav class="nav">{tabs}</nav>{built}</header>{sub}
-<main class="page">{body}</main></div>{SORT_JS}</body></html>"""
+<main class="page">{body}</main></div><nav class="bnav" aria-label="ページ">{bnav}</nav>{SORT_JS}</body></html>"""
 
 
 def heading(eyebrow: str, title: str, sub: str = "", right: str = "") -> str:
@@ -837,20 +858,18 @@ def day_page(date: str, rows: list, rules, fresh) -> str:
     else:
         body.append("<p class='note'>この日は A1 の「買い」「少額」のレースはありません。</p>")
     for tcode in sorted({r["tcode"] for r in rows}):
-        trs = []
+        cards = []
         for r in (x for x in rows if x["tcode"] == tcode):
             m = r["meta"]
             a1p = r["a1"][0] if r["a1"] else None
             h = honmei(json.loads(a1p["probs_json"]))[1] if a1p else None
             v2h = honmei(json.loads(r["v2"][0]["probs_json"]))[1]["name"] if r["v2"] else None
             diff = "<span class='tag' title='A1 と v2 で本命が違う(どちらが正しいかは示さない)'>本命が違う</span>" if h and v2h and v2h != h["name"] else ""
-            trs.append(f"<tr><td>{r['r']}R</td><td><a href='race_{r['rid']}.html'>{e(m['name'] or '(レース名なし)')}</a>"
-                       f"<div class='note'>{e(m['course'] or '')} {e(str(m['head_count']) + '頭' if m['head_count'] else '')}</div></td>"
-                       f"<td>{'◎' + e(h['name']) if h else '—'}<div class='note'>3着内率 {pct(h['top3']) if h else '—'}</div></td>"
-                       f"<td>{verdict_tag(a1p)}<div class='note'>{e(short_reason(a1p, m, rules.get('A1')))}</div></td>"
-                       f"<td class='note'>{e(v2h or '—')} {diff}</td><td>{src_mark(r['a1'])}</td><td>{honmei_result(r)}</td></tr>")
-        body.append(f"<h2>{e(TRACKS.get(tcode, tcode))}</h2><div class='card scroll'><table><tr><th>R</th><th>レース</th><th>本命(A1)</th>"
-                    f"<th>判定</th><th>v2の本命</th><th>予想</th><th>結果</th></tr>{''.join(trs)}</table></div>")
+            extra = [honmei_result(r), f"<span class='note'>{e(short_reason(a1p, m, rules.get('A1')))}</span>" if a1p else "",
+                     f"<span class='note'>v2の本命 {e(v2h or '—')}</span>{diff}"]
+            cards.append(race_row(r, "", extra))  # 表をやめてカード(phase74 3章 2)
+        body.append(f"<h2>{e(TRACKS.get(tcode, tcode))}</h2><div class='card' style='padding:0 12px'><div class='races' style='padding:0'>"
+                    f"{''.join(cards)}</div></div>")
     # 日別の的中数(一括の予想で数える = 成績と同じ規則)
     h = f = n = 0
     for r in rows:
@@ -1250,8 +1269,8 @@ def jockey_adj_section(adj, probs) -> str:
 
 
 # トップの過去成績(タイルの4枚目)に回収率・的中率の数字を出すか(phase62 3章)。一括の予想は確認期間(2026-10-03〜)にしか無く、
-# 全期間の回収率は確認期間の途中経過そのものになるため、ユーザーが決めるまで False(対象レース数と成績のページへの案内だけ)
-TOP_SUMMARY_ROI = False
+# 全期間の回収率は確認期間の途中経過そのものになる。phase62 では False(件数だけ)、phase74 でユーザーが出すと決めた
+TOP_SUMMARY_ROI = True  # phase74 9.1 Q2(ユーザーの決定 2026-10-15)で出す
 
 
 def top_summary(rows_all: list, show_roi: bool | None = None) -> str:
@@ -1285,10 +1304,18 @@ if(d===today){s=c.filter(function(x){return !x.dataset.post||x.dataset.post>nowI
 c.concat(all('.feature[data-date]')).forEach(function(x){x.hidden=x!==s});
 var n=$('pick-none');n.hidden=!!s;n.querySelector('p').textContent=c.length?'今日のおすすめはすべて発走済み':'この日のおすすめ(発走前の予想で「買い」「少額」)はない';
 if(s){s.querySelector('.eyebrow').textContent=d===today?'NEXT PICK · 次に発走するおすすめ':'PICK · この日の最初のおすすめ'}}
-function apply(){var d=sel.value,tr=$('f-track').value,r=$('f-r').value,st=$('f-state').value,any=false;
-all('.race').forEach(function(c){var x=c.dataset;
-var ok=x.date===d&&(kind==='all'||kind===x.region||(kind==='rec'&&x.rec==='1'))&&(!tr||x.track===tr)&&(!r||x.r===r)&&(!st||x.state===st);
-c.hidden=!ok;any=any||ok});
+var trk='';
+function apply(){var d=sel.value;
+if(trk&&!all('.race').some(function(c){return c.dataset.date===d&&c.dataset.track===trk})){trk='';
+all('.chips .filter').forEach(function(x){x.classList.toggle('active',!x.dataset.track)})}
+var tr=trk,r=$('f-r').value,st=$('f-state').value,any=false;
+var fit=function(x){return x.date===d&&(kind==='all'||kind===x.region)&&(!tr||x.track===tr)&&(!r||x.r===r)&&(!st||x.state===st)};
+all('.race').forEach(function(c){var ok=fit(c.dataset);c.hidden=!ok;any=any||ok});
+all('.alert').forEach(function(a){a.hidden=!fit(a.dataset)});
+var shown=function(q){return all(q).filter(function(c){return !c.hidden}).length};
+$('rec-none').hidden=shown('#rec-list .race')>0;$('alert-none').hidden=shown('#alert-list .alert')>0;
+var mn=shown('#more .race');$('more-n').textContent=mn+'レース';$('more').hidden=mn===0;
+all('.chips .filter').forEach(function(b){b.hidden=!!b.dataset.track&&!all('.race').some(function(c){return c.dataset.date===d&&c.dataset.track===b.dataset.track})});
 var narShown=all('.race[data-region="nar"]').some(function(c){return !c.hidden});
 all('.race-note').forEach(function(n){n.hidden=!(n.dataset.date===d&&narShown)});
 var total=all('.race').some(function(c){return c.dataset.date===d}),msg=false;
@@ -1299,7 +1326,9 @@ var tiles=all('.stat[data-date="'+d+'"]');all('.stat[data-date]').forEach(functi
 pick(d)}
 all('.filter[data-filter]').forEach(function(b){b.addEventListener('click',function(){kind=b.dataset.filter;
 all('.filter[data-filter]').forEach(function(x){x.classList.toggle('active',x===b)});apply()})});
-['f-date','f-track','f-r','f-state'].forEach(function(id){$(id).addEventListener('change',apply)});
+all('.chips .filter').forEach(function(b){b.addEventListener('click',function(){trk=b.dataset.track;
+all('.chips .filter').forEach(function(x){x.classList.toggle('active',x===b)});apply()})});
+['f-date','f-r','f-state'].forEach(function(id){$(id).addEventListener('change',apply)});
 apply()})();
 </script>"""
 
@@ -1321,18 +1350,34 @@ def _adj(p) -> dict | None:
     return json.loads(p["jockey_adj_json"]) if p is not None and "jockey_adj_json" in p.keys() and p["jockey_adj_json"] else None
 
 
-def race_row(r, hide: str) -> str:
-    """中央のレースの1行(モックの .race: 時刻 / レース・注目 / 判定 / 割合)。割合はモックの「信頼度」の代わりに ◎の3着内率。"""
+def race_card(c: dict, hide: str) -> str:
+    """一覧のレースのカード(phase74 3章 2。表をやめて縦に積む)。1行目 場・R・発走と判定、2行目 レース名、3行目 ◎、
+    4行目 距離・頭数・買い目の点数・状態。c の値は呼ぶ側で作る(HTML の部品は呼ぶ側でエスケープ済み)。"""
+    region = "<span class='tag'>JRA</span>" if c["region"] == "jra" else "<span class='tag nar'>地方</span>"
+    pick = (f"<b class='mark'>◎</b>{num_chip(c['top_num'], c.get('top_frame'))} <span>{e(c['top_name'] or '')}</span>"
+            f"<span class='note'>3着内率 {pct(c['top3'])}</span>") if c.get("top_num") or c.get("top_name") else "<span class='note'>予想なし</span>"
+    meta = [e(x) for x in (c.get("course"), f"{c['heads']}頭" if c.get("heads") else None) if x]
+    if c.get("bets"):
+        meta.append(f"<span class='tag hit'>買い目 {c['bets']}点</span>")
+    meta += [x for x in c.get("marks", []) if x]
+    return (f"<a class='race' href='{e(c['href'])}' data-date='{e(c['date'])}' data-region='{c['region']}' data-track='{e(c['track'])}' "
+            f"data-r='{c['r']}' data-rec='{1 if c.get('rec') else 0}' data-state='{e(c['state_key'])}'{hide}>"
+            f"<div class='rc-top'><span class='rno'>{e(c['track'])} {c['r']}R</span><span class='rtime'>{e(c.get('post_time') or '—')}</span>{region}</div>"
+            f"{c['signal']}<b class='rc-name'>{e(c['name'] or '')}</b><div class='rc-pick'>{pick}</div>"
+            f"<div class='rc-meta'>{' · '.join(meta[:2])}{' ' if meta[2:] else ''}{' '.join(meta[2:])}</div></a>")
+
+
+def race_row(r, hide: str, extra: list | None = None) -> str:
+    """中央のレースのカード。注目は ◎(3着内率が最大)。危険な人気馬・騎手補正はタグで(参考)。"""
     a1 = r["a1"]
     p = a1[0] if a1 else None
     probs = json.loads(p["probs_json"]) if p else {}
     m, res = r["meta"], r["res"]
     order = ordered_probs(probs)
-    focus = ""
+    num = frame = name = top3 = None
     if order:
         k, v = order[0]
-        focus = f"注目 ◎{e(str(horse_num(m, res, k, v['name']) or '?'))} {e(v['name'])}"
-    course = " · ".join(x for x in (m["course"], f"{m['head_count']}頭" if m["head_count"] else None) if x)
+        (num, frame), name, top3 = num_frame(m, res, k, v["name"]), v["name"], v.get("top3")
     danger = r.get("danger") or {}
     adj = _adj(p)
     marks = [state_tag(r["state"]), src_mark(a1)]
@@ -1342,26 +1387,43 @@ def race_row(r, hide: str) -> str:
                      + "</span>")
     if adj and adj.get("applied"):
         marks.append("<span class='tag blue'>騎手補正(参考) " + "、".join(e(x["name"] or x["horse"]) for x in adj["applied"]) + "</span>")
+    rec = is_recommended(r)
+    return race_card({"href": f"race_{r['rid']}.html", "date": r["date"], "region": "jra", "track": r["track"], "r": r["r"], "rec": rec,
+                      "state_key": r["state"]["key"], "post_time": r["post_time"][11:16] if r.get("post_time") else None,
+                      "name": m["name"], "course": m["course"], "heads": m["head_count"], "signal": signal_tag(p),
+                      "top_num": num, "top_frame": frame, "top_name": name, "top3": top3,
+                      "bets": len(bet_lines(p, probs, m, res)) if p and p["verdict"] in ("買い", "少額") else 0,
+                      "marks": marks + (extra or [])}, hide)
+
+
+def alert_item(r, hide: str) -> str:
+    """ホームの「危険な人気馬・騎手補正」の欄の1行(phase74 3章 1)。中央の、該当の馬がいるレースだけ。無ければ空。"""
+    p = r["a1"][0] if r["a1"] else None
+    probs = json.loads(p["probs_json"]) if p else {}
+    m, res = r["meta"], r["res"]
+    danger = r.get("danger") or {}
+    adj = _adj(p)
+    tags = []
+    if danger:
+        tags += [f"<span class='tag warn'>⚠ 危険な人気馬</span>{num_chip(*num_frame(m, res, k, probs[k]['name']))} {e(probs[k]['name'])}"
+                 for k in danger if k in probs]
+    if adj and adj.get("applied"):
+        tags += [f"<span class='tag blue'>騎手補正</span>{e(x['name'] or x['horse'])}" for x in adj["applied"]]
+    if not tags:
+        return ""
     t = r["post_time"][11:16] if r.get("post_time") else "—"
-    top3 = pct(order[0][1].get("top3")) if order else "—"
-    return (f"<a class='race' href='race_{r['rid']}.html' data-date='{e(r['date'])}' data-region='jra' data-track='{e(r['track'])}' "
-            f"data-r='{r['r']}' data-rec='{1 if is_recommended(r) else 0}' data-state='{e(r['state']['key'])}'{hide}>"
-            f"<div class='time'><span class='tag'>JRA</span><small>{e(t)}</small></div>"
-            f"<div><b>{e(r['track'])} {r['r']}R　{e(m['name'] or '')}</b><small>{e(course)}{' · ' if course and focus else ''}{focus}</small><span class='marks'>{' '.join(x for x in marks if x)}</span></div>"
-            f"{signal_tag(p)}<div class='pct'>{top3}<small>◎3着内率</small></div></a>")
+    return (f"<a class='alert' href='race_{r['rid']}.html' data-date='{e(r['date'])}' data-region='jra' data-track='{e(r['track'])}' "
+            f"data-r='{r['r']}' data-state='{e(r['state']['key'])}'{hide}><b>{e(r['track'])} {r['r']}R</b>"
+            f"<span class='note'>{e(t)}</span>{' '.join(tags)}</a>")
 
 
 def nar_row(c: dict, hide: str) -> str:
-    """地方のレースの1行。判定・信頼度は地方の暫定の基準(phase68。「地方S」などと中央と区別する)。"""
-    top = f"注目 ◎{e(str(c['top_num']))} {e(c['top_name'] or '')}" if c.get("top_num") else "予想なし"
-    status = f"<span class='{'warn' if c['status_warn'] else ''}'>{e(c['status_label'])}</span>"
-    return (f"<a class='race' href='{e(c['href'])}' data-date='{e(c['date'])}' data-region='nar' data-track='{e(c['track'])}' "
-            f"data-r='{c['r']}' data-rec='{1 if c.get('rec') else 0}' data-state='{e(c['state']['key'])}'{hide}>"
-            f"<div class='time'><span class='tag nar'>地方</span><small>{e(c['post_time'] or '—')}</small></div>"
-            f"<div><b>{e(c['track'])} {c['r']}R　{e(c['name'] or '')}</b><small>{e(c['course'] or '')}{' · ' if c['course'] else ''}{top}</small>"
-            f"<span class='marks'>{state_tag(c['state'])} {status}</span></div>"
-            f"{c.get('signal') or '<span class=\"signal skip\">判定なし</span>'}<div class='pct'>{pct(c['top3']) if c.get('top3') is not None else '—'}"
-            "<small>◎3着内率</small></div></a>")
+    """地方のレースのカード。判定・信頼度は地方の暫定の基準(phase68。「地方S」などと中央と区別する)。"""
+    # 予想の状態は、普段どおり(予想あり)でないときだけ出す(phase74。発走後に作成・履歴の欠け・失敗など)
+    status = f"<span class='warn'>{e(c['status_label'])}</span>" if c["status_warn"] else ""
+    return race_card({**c, "region": "nar", "state_key": c["state"]["key"], "heads": c.get("heads"),
+                      "signal": c.get("signal") or "<span class='signal skip'>判定なし</span>",
+                      "bets": c.get("bets") if c.get("rec") else 0, "marks": [state_tag(c["state"]), status] + c.get("extra", [])}, hide)
 
 
 def feature_card(r, hide: str) -> str:
@@ -1418,9 +1480,10 @@ def day_tiles(d: str, rows: list, nar_cards: list, hide: str) -> str:
     done = sum(1 for r in rows if r["res"]["done"]) + sum(1 for c in nar_cards if c["state"]["key"] in ("結果あり", "中止"))
     wait = sum(1 for r in rows if r["state"]["key"] == "結果待ち") + sum(1 for c in nar_cards if c["state"]["key"] == "結果待ち")
     recs = sum(1 for r in rows if is_recommended(r))
+    nrecs = sum(1 for c in nar_cards if c.get("rec"))  # 地方は暫定の基準の判定(phase68)
     md = f"{d[5:7]}/{d[8:10]}" if d != "-" else "—"
     t = (stat("対象レース", str(len(rows) + len(nar_cards)) if d != "-" else "—", f"{md} · 中央 {len(rows)}・地方 {len(nar_cards)}")
-         + stat("買い判定", str(recs) if d != "-" else "—", "発走前の予想で「買い」「少額」")
+         + stat("買い判定", str(recs + nrecs) if d != "-" else "—", f"中央 {recs}・地方 {nrecs}(地方は暫定の基準)")
          + stat("結果確定", str(done) if d != "-" else "—", f"結果待ち {wait}"))
     return t.replace("<div class='stat'>", f"<div class='stat' data-date='{e(d)}'{hide}>")
 
@@ -1449,22 +1512,29 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
     today = now.date().isoformat()
     nar_cards = nar_cards or []
     dates = top_dates(by_date, nar_cards, today)
-    tiles, rows_html, feats, msgs = [], [], [], []
+    tiles, rec_html, other_html, alerts, notes, feats, msgs = [], [], [], [], [], [], []
     for d in dates:
         hide = "" if d == today else " hidden"
         rows = sorted(by_date.get(d, []), key=_sort_key)
         recs = [r for r in rows if is_recommended(r)]
         ncs = sorted((c for c in nar_cards if c["date"] == d), key=lambda c: (0 if c["post_time"] else 1, c["post_time"] or "", c["track"], c["r"]))
         tiles.append(day_tiles(d, rows, ncs, hide))
-        rows_html += [race_row(r, hide) for r in recs + [r for r in rows if not is_recommended(r)]]
+        # 中央と地方を発走時刻の順に混ぜ、買い判定のレースを先に・残り(見送りなど)は折りたたみの中へ(phase74 3章 1)
+        items = ([((r["post_time"] or "")[11:16] or "99:99", r["track"], r["r"], is_recommended(r), race_row(r, hide)) for r in rows]
+                 + [(c["post_time"] or "99:99", c["track"], c["r"], bool(c.get("rec")), nar_row(c, hide)) for c in ncs])
+        for t, _tr, _r, rec, h in sorted(items, key=lambda x: x[:3]):
+            (rec_html if rec else other_html).append(h)
+        alerts += [a for a in (alert_item(r, hide) for r in rows) if a]
         if ncs:
-            rows_html.append(f"<div class='race-note' data-date='{e(d)}'{hide}>地方(暫定版): 未承認モデル。判定・信頼度は地方の暫定の基準"
-                             "(「地方S」など。中央とは別)。検証期間では◎の3着内率は1番人気より低かった(<a href='nar_guide.html'>地方の見方</a>)</div>")
-            rows_html += [nar_row(c, hide) for c in [c for c in ncs if c.get("rec")] + [c for c in ncs if not c.get("rec")]]
+            notes.append(f"<details class='more race-note' data-date='{e(d)}'{hide}><summary>地方(暫定版・未承認モデル)について</summary>"
+                         "<p class='note' style='margin:0 4px 10px'>地方のモデルは合否の判定の前(保留)。判定・信頼度は地方の暫定の基準"
+                         "(「地方S」など。中央とは別)。検証期間では◎の3着内率は1番人気より低かった(<a href='nar_guide.html'>地方の見方</a>)</p></details>")
         upcoming = [r for r in recs if not r.get("post_time") or r["post_time"][:16] > now.isoformat()[:16]] if d == today else recs
         default = upcoming[0]["rid"] if d == today and upcoming else None
         feats += [feature_card(r, "" if r["rid"] == default else " hidden") for r in recs]
         for sec, msg in empty_messages(d, rows, ncs, today, nar_error).items():
+            if sec == "rec":
+                continue  # 買い判定の欄の「なし」は rec-none(絞り込みに合わせてページ内で出す)
             show = d == today and sec in ("all", "jra", "nar")
             msgs.append(f"<p class='empty' data-date='{e(d)}' data-sec='{sec}'{'' if show else ' hidden'}>{e(msg)}</p>")
     has_default = any(" hidden" not in f.split(">", 1)[0] for f in feats)
@@ -1472,16 +1542,25 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
     tracks = list(dict.fromkeys(sorted({r["track"] for d in dates for r in by_date.get(d, [])})
                                 + sorted({c["track"] for c in nar_cards if c["date"] in dates})))
     opts = "".join(f"<option value='{e(d)}'{' selected' if d == today else ''}>{e(d)}{'(今日)' if d == today else ''}</option>" for d in dates)
-    filters = ("<div class='filters'>" + "".join(f"<button class='filter{' active' if k == 'all' else ''}' data-filter='{k}'>{t}</button>"
-                                                 for k, t in (("all", "すべて"), ("jra", "JRA"), ("nar", "地方"), ("rec", "買い判定")))
-               + "<select id='f-track' aria-label='競馬場'><option value=''>すべての場</option>" + "".join(f"<option>{e(t)}</option>" for t in tracks)
-               + "</select><select id='f-r' aria-label='レース番号'><option value=''>すべてのR</option>"
+    filters = ("<div class='seg' role='group' aria-label='中央・地方'>"
+               + "".join(f"<button class='filter{' active' if k == 'all' else ''}' data-filter='{k}'>{t}</button>"
+                         for k, t in (("all", "すべて"), ("jra", "JRA"), ("nar", "地方")))
+               + "</div><div class='chips' role='group' aria-label='競馬場'><button class='filter active' data-track=''>すべての場</button>"
+               + "".join(f"<button class='filter' data-track='{e(t)}'>{e(t)}</button>" for t in tracks) + "</div>"
+               "<details class='more' style='margin:0 13px'><summary>そのほかの絞り込み(R・結果状態)</summary><div class='filters' style='border:0;padding:0 0 8px'>"
+               "<select id='f-r' aria-label='レース番号'><option value=''>すべてのR</option>"
                + "".join(f"<option value='{i}'>{i}R</option>" for i in range(1, 13)) + "</select>"
                "<select id='f-state' aria-label='結果状態'><option value=''>すべての結果状態</option>"
-               + "".join(f"<option>{s}</option>" for s in STATE_FILTER) + "</select></div>")
+               + "".join(f"<option>{s}</option>" for s in STATE_FILTER) + "</select></div></details>")
     races = (f"<div class='races'>{''.join(msgs)}<p class='empty' id='nofit' hidden>条件に合うレースなし</p>"
-             f"<p class='empty' id='nodata' hidden>この日の情報はまだない</p>{''.join(rows_html)}</div>")
-    listing = panel("レース一覧", "判定・注目馬・3着内率をひと目で比較。おすすめを先に、残りは発走時刻順",
+             f"<p class='empty' id='nodata' hidden>この日の情報はまだない</p>"
+             f"<h3 class='sec'>買い判定のレース</h3><div id='rec-list'>{''.join(rec_html)}"
+             "<p class='empty' id='rec-none' hidden>この条件の買い判定(発走前の予想で「買い」「少額」)のレースはない</p></div>"
+             f"<h3 class='sec plain'>危険な人気馬・騎手補正(中央・参考)</h3><div id='alert-list'>{''.join(alerts)}"
+             "<p class='empty' id='alert-none' hidden>該当なし</p></div>"
+             f"<details class='more' id='more'><summary>そのほかのレース(見送りなど) <span id='more-n'></span></summary>{''.join(other_html)}</details>"
+             f"{''.join(notes)}</div>")
+    listing = panel("レース一覧", "買い判定のレースを先に。見送りなどは下の折りたたみの中。どれも発走時刻の順",
                     f"<select id='f-date' aria-label='日付'>{opts}</select>", filters + races, " id='races'")
     none_msg = "この日のおすすめ(発走前の予想で「買い」「少額」)はない"
     pick_none = (f"<section class='feature' id='pick-none'{' hidden' if has_default else ''}><div class='eyebrow'>NEXT PICK</div>"
@@ -1498,7 +1577,7 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
                     f"<td>{buys}{f'(少額 {smalls})' if smalls else ''}</td><td>{done}/{len(rs)}</td></tr>")
     days = panel("開催日の一覧(中央)", f"上の一覧は直近 {TOP_DAYS} 開催日まで。それより前はここから。<a href='nar_index.html'>地方の開催日の一覧 →</a>", "",
                  "<div class='tablewrap'><table><tr><th>開催日</th><th class='l'>場</th><th>レース</th><th>A1の「買い」</th>"
-                 f"<th>結果の取り込み</th></tr>{''.join(rows)}</table></div>", " style='margin-top:15px'")
+                 f"<th>結果の取り込み</th></tr>{''.join(rows)}</table></div>", " id='days' style='margin-top:15px'")
     body = (f"<div id='top-meta' data-built='{today}' data-now='{now.isoformat()[:16]}' hidden></div>"
             + heading("RACE DASHBOARD", "今日の予想を、ひと目で。", "注目レースと判定を先に。詳しい根拠はレース詳細へ。")
             + f"<div id='stale' class='card warn' hidden>このサイトは {now.strftime('%m/%d %H:%M')} の生成。今日の情報はまだない(作り直すと出る)</div>"

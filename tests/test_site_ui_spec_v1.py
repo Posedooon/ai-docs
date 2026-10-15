@@ -1,6 +1,7 @@
 """サイトを UI 仕様 v1 に合わせる(reports/phase62)のテスト。データはテスト専用の合成値。ネットワークにはアクセスしない。"""
 
 import json
+import re
 import sqlite3
 import sys
 from datetime import datetime, timedelta, timezone
@@ -295,8 +296,10 @@ def test_nar_top_cards_history_and_nav(tmp_path):
     build_site.build(path, out, tmp_path, nar_db=nar_path, now=NOW)
     idx = (out / "index.html").read_text(encoding="utf-8")
     nar_row = _row(idx, "nar_race_202644101101.html")
-    assert "注目 ◎3 地方3" in nar_row and "本命" not in nar_row and "… 結果待ち" in nar_row  # phase68: 地方も判定・おすすめを出す(ユーザーの決定)。表記は「注目 ◎」(中央と同じ)
-    assert "地方の暫定の基準" in nar_row and "class='race-note'" in idx and "未承認モデル" in idx  # phase68: 地方も判定を出す(地方の暫定の基準)
+    # phase68: 地方も判定・おすすめを出す(ユーザーの決定)。表記は「◎ + 馬番の箱」(中央と同じ、phase74 のカード)
+    assert "◎3 地方3" in re.sub(r"<[^>]+>", "", nar_row) and "本命" not in nar_row and "… 結果待ち" in nar_row
+    # phase68: 地方も判定を出す(地方の暫定の基準)。注意はホームの下で折りたたみ(phase74 9.1 Q1)
+    assert "地方の暫定の基準" in nar_row and "<details class='more race-note'" in idx and "未承認モデル" in idx
     race = (out / "nar_race_202644101101.html").read_text(encoding="utf-8")
     assert "最初 10/11 08:00: 3着内率が最大 2 地方2" in race and "3着内率が最大の馬が変わった" in race
     assert "'off'>最初<" in race and "nar_race_202644101102.html'>2R →" in race
