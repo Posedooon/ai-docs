@@ -13,6 +13,8 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
+import numpy as np
+
 from keiba_ai.payouts import combination_key
 from keiba_ai.probabilities import compute_finish_probabilities
 from keiba_ai.recommend import BettingRules, build_plan_a, decide_skip
@@ -20,6 +22,8 @@ from keiba_ai.recommend import BettingRules, build_plan_a, decide_skip
 ROOT = Path(__file__).resolve().parents[2]
 RULES_PATH = ROOT / "config" / "nar_betting_rules.json"
 MODEL_PATH = ROOT / "config" / "nar_model.json"
+TOP3_DISPLAY_PATH = ROOT / "config" / "nar_top3_display.json"
+TOP3_CAP = 0.999
 MARKS = ("◎", "○", "▲", "△", "☆")
 
 
@@ -46,6 +50,42 @@ def model_lambdas(path: Path = MODEL_PATH) -> tuple[float, float]:
         return float(cal["lam2"]), float(cal["lam3"])
     except (OSError, ValueError, KeyError):
         return 1.0, 1.0
+
+
+def load_top3_display(race_date: str, path: Path | None = None) -> dict | None:
+    """その開催日に使う3着内率の表示の補正 g(phase73。from ≤ 開催日の最後の版の iso)。無ければ None(補正なし)。"""
+    path = path or TOP3_DISPLAY_PATH
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    vers = [v for v in data.get("versions", []) if v.get("from") and v["from"] <= race_date]
+    return max(vers, key=lambda x: x["from"])["iso"] if vers else None
+
+
+def apply_top3_display(win, top2, top3, iso: dict):
+    """phase73 2.1: 3着内率 = min(max(g(p3), 勝率), 0.999)、連対率 = max(勝率, min(連対率, 3着内率))。3 頭以下はそのまま。"""
+    win, top2, top3 = (np.asarray(x, dtype=float) for x in (win, top2, top3))
+    if len(win) <= 3:
+        return top2, top3
+    t3 = np.minimum(np.maximum(np.interp(top3, np.array(iso["x"]), np.array(iso["y"])), win), TOP3_CAP)
+    return np.maximum(win, np.minimum(top2, t3)), t3
+
+
+def display_horses(horses: list[dict], race_date: str, path: Path | None = None) -> list[dict]:
+    """記録済みの予想の馬(horses_json)に表示の補正をかけた写し。元の値は top2_raw・top3_raw に残す。記録(DB)は変えない。"""
+    iso = load_top3_display(race_date, path)
+    act = [i for i, h in enumerate(horses) if not h.get("scratched") and None not in (h.get("win"), h.get("top2"), h.get("top3"))]
+    if iso is None or len(act) <= 3:
+        return horses
+    t2, t3 = apply_top3_display([horses[i]["win"] for i in act], [horses[i]["top2"] for i in act], [horses[i]["top3"] for i in act], iso)
+    out = [dict(h) for h in horses]
+    for j, i in enumerate(act):
+        out[i].update(top2_raw=horses[i]["top2"], top3_raw=horses[i]["top3"], top2=float(t2[j]), top3=float(t3[j]), top3_display=True)
+        out[i]["top3_max"] = False
+    best = max(act, key=lambda i: (out[i]["top3"], out[i]["win"]))  # 同じ値は勝率の高い馬(nar_model.honmei_index と同じ決まり)
+    out[best]["top3_max"] = True
+    return out
 
 
 def finish_probs(horses: list[dict], lam2: float, lam3: float):
