@@ -166,13 +166,14 @@ def design(race: dict, spec: tuple[bool, tuple[str, ...]], knots: np.ndarray) ->
 
 
 # ---- 学習と予測 ----------------------------------------------------------------------------
-def fit(races: list[dict], spec, knots) -> m2.ConditionalLogit:
-    rows = [dataclasses.replace(r["row"], X=design(r, spec, knots)) for r in races]
+def fit(races: list[dict], spec, knots, design_fn=None) -> m2.ConditionalLogit:
+    design_fn = design_fn or design
+    rows = [dataclasses.replace(r["row"], X=design_fn(r, spec, knots)) for r in races]
     return m2.fit_conditional_logit(rows, L2, [f"c{i}" for i in range(rows[0].X.shape[1])], STAGE)
 
 
-def raw_win(model: m2.ConditionalLogit, race: dict, spec, knots) -> dict[str, float]:
-    return dict(zip(race["row"].keys, model.win_probabilities(design(race, spec, knots)).tolist()))
+def raw_win(model: m2.ConditionalLogit, race: dict, spec, knots, design_fn=None) -> dict[str, float]:
+    return dict(zip(race["row"].keys, model.win_probabilities((design_fn or design)(race, spec, knots)).tolist()))
 
 
 def _winner(r: dict) -> str:
@@ -185,21 +186,22 @@ def _top3(r: dict) -> list[str]:
     return sorted(row.keys, key=lambda k: row.finish[k])[:3]
 
 
-def fit_version(train: list[dict], evals: list[dict], spec) -> dict:
-    """学習の年の最後の年で τ・λ を当て、学習の年の全部で学び直して評価の行を予測する。"""
+def fit_version(train: list[dict], evals: list[dict], spec, design_fn=None) -> dict:
+    """学習の年の最後の年で τ・λ を当て、学習の年の全部で学び直して評価の行を予測する。
+    design_fn で特徴の行列の作り方を差し替えられる(H016 など。既定は design)。"""
     years = sorted({r["year"] for r in train})
     hold = [r for r in train if r["year"] == years[-1]]
     inner = [r for r in train if r["year"] != years[-1]]
     k_in = knots_of(inner)
-    m_in = fit(inner, spec, k_in)
-    raw_h = [(r, raw_win(m_in, r, spec, k_in)) for r in hold]
+    m_in = fit(inner, spec, k_in, design_fn)
+    raw_h = [(r, raw_win(m_in, r, spec, k_in, design_fn)) for r in hold]
     tau = fit_temperature([(p, _winner(r)) for r, p in raw_h])
     lam2, lam3 = fit_place_lambdas([(apply_temperature(p, tau), _top3(r)) for r, p in raw_h])
     k_all = knots_of(train)
-    model = fit(train, spec, k_all)
+    model = fit(train, spec, k_all, design_fn)
     p3, pw = [], []
     for r in evals:
-        fp = compute_finish_probabilities(apply_temperature(raw_win(model, r, spec, k_all), tau), lam2, lam3)
+        fp = compute_finish_probabilities(apply_temperature(raw_win(model, r, spec, k_all, design_fn), tau), lam2, lam3)
         p3.append(np.array([fp.top3[k] for k in r["row"].keys]))
         pw.append(np.array([fp.win[k] for k in r["row"].keys]))
     return {"p3": p3, "pw": pw, "calib": {"tau": tau, "lam2": lam2, "lam3": lam3},
