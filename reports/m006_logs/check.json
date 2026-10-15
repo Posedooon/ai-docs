@@ -1,0 +1,21 @@
+{
+ "at": "2026-10-15T19:42:20+09:00",
+ "commit": "00921eccc4a429ce9fe2d07fc036db1e4db083d2",
+ "code_sha256": {
+  "m006_time_index.py": "55beafc718e899d1a4cbdaf753a3282974a5b9a238ed6fec81d508e161611c6e",
+  "m003_group_compare.py": "79e134f39b6af663c1d7c3f23feb24746622afc87dac96a0b526d4c6870b2bfc",
+  "db_window.py": "b1ec661d1e8ae625622c7a20db88c64aaf80244c4cb5306115a5e2d8ef15391a"
+ },
+ "rows_ref": 14905,
+ "rows_mine": 14905,
+ "same_race_ids": true,
+ "x_mismatch_rows": 0,
+ "missing_share_2021_2024": {
+  "V1": 0.16508432195755784,
+  "V2": 0.18292050423930076,
+  "V3": 0.10533010858942932,
+  "base": 0.10539016307522643
+ },
+ "passed": true,
+ "freeze_mismatch": []
+}
