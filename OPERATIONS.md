@@ -410,6 +410,19 @@ uv run python -m keiba_ai.cli --db keiba.db predict 202605040211 --odds "リア�
 - バイアス検出レイヤー(requirements.md 4.2.1)はバックテストにまだ組み込まれて
   いません(統計ロジック自体はsrc/keiba_ai/bias.pyで実装・テスト済み)。
 
+### 6.1 ブランチの切り替えと凍結のハッシュ(2026-10-15 追加、phase65)
+
+- **本体の作業ツリー(`C:\Users\kudou\競馬AI`)では、ファイルの集合が違うブランチ(`docs-only`・`docs-main` など)へ切り替えない。**
+  GitHub に送るときは、別の worktree(`git worktree add <別のフォルダ> <ブランチ>`)か一時のクローンで行う。
+- 理由: git の設定が `core.autocrlf=true`(MinGit の system の設定)で、`.gitattributes` は無い。
+  切り替えで消えたファイルを git が作り直すと CRLF で書かれる。凍結の記録(`reports/model_freeze.json`)は
+  作業ツリーの生のバイトのハッシュで、LF と CRLF のファイルが混ざっているため、作り直されると中身が同じでもハッシュが変わる。
+  - main の区分の `src/keiba_ai/pace.py`・`probabilities.py`・`calibration.py` は LF。作り直されると `weekend_batch.py` の照合で一括の予想が中止される。
+  - H006 の判定の `scripts/track_bias_check.py`(ハッシュを事前登録)も LF。
+- 2026-10-14 00:27 の `docs-only` ⇔ `main` の切り替えで `config/course_master.json`・`pace_accuracy.json` が CRLF になった
+  (中身は同じ)。2026-10-15 に LF に戻し、凍結の記録のハッシュと一致することを確かめた(凍結の記録は変えていない)。
+- git の設定(`core.autocrlf` の変更・`.gitattributes` の追加)で直すことはしない(混在しているので、どちらにそろえても反対側のハッシュが崩れる)。
+
 ---
 
 ## 7. トラブルシューティング
