@@ -45,7 +45,7 @@ D18_FRONT = 1 / 3
 D18_DROP = 0.2
 H006_FWD_START = _date(2027, 6, 28)      # 文字どおりの読みで H016 の Forward を始められる最初の日(phase67 D 章 重大2)
 P37 = ROOT / "reports" / "phase37_logs" / "dev.json"
-OUT_DIR = ROOT / "reports" / "phase67_logs"
+OUT_DIR = ROOT / "reports" / "h016_logs"  # phase67_logs は別の作業(地方)が使っているので分ける
 CODE_FILES = (Path(__file__).resolve(), ROOT / "scripts" / "m003_group_compare.py", ROOT / "scripts" / "db_window.py",
               ROOT / "scripts" / "hist_recheck.py")
 
