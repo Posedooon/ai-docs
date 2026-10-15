@@ -1,12 +1,16 @@
 # STATUS(作業の入口。これだけ読めば始められる)
 
-- 更新: 2026-10-14(下書き)。フェーズが終わるたびに、この 1 ファイルだけを直す(目安 2KB 以内)。
+- 更新: 2026-10-15。フェーズが終わるたびに、この 1 ファイルだけを直す(目安 2KB 以内)。
 - このリポジトリ(ai-docs)は本体 `C:\Users\kudou\競馬AI` の文書の鏡。`main` は文書、`code` はコードの写し。修正は本体に入れてから同期する。
 - 以下の事実とファイル名は本体(`code` ブランチ、2026-10-14 時点)のもの。ai-docs の `main` は部分的な鏡で、索引は phase48 まで、`OPERATIONS_LIVE.md`・`config/`・`reports/model_freeze.json` などは無い。
 
 ## 1. いま
 
-- 最新フェーズ: phase61(地方の当日の結果の速報表示、2026-10-11)。索引 `reports/README.md` は phase49 まで。phase50〜61 は `git log --oneline` と各 `reports/phaseNN_*.md` の冒頭を見る。
+- 最新(2026-10-15): phase64 M003(群の比較: G3 速さ・G2 近走 P-待機、期限 2027-03-31)、phase65(凍結のハッシュと改行。本体でブランチを切り替えない、OPERATIONS.md 6.1)、phase67(H016・H018 Stage 1 → P-不安定。出力は reports/h016_logs。地方の別作業も phase67 の番号を使用)。索引 `reports/README.md` は phase49 まで、以降は `git log --oneline`。
+- 研究のローダー: 期間を絞る `scripts/db_window.load_window`(materialize は使わない)。
+- 承認待ち: H003・H009b の Forward の事前登録(`reports/prereg_h003_h009b.md`、oos_ledger 記入済み、各半年・片側 0.05)。承認の後に各 `--set-period 開始日`。
+- 調教(H014-T6): 取得の試行は 11/20 まで。11/21 以降に `scripts/training/trial_report.py` を 1 回 → 版の条件と窓 → 事前登録(α 0.025、開始 2027-03-31 まで)。
+- 未解決: 10/03〜12 に通過順位が全頭空のレース 13(phase60 の補修漏れ)、`test_nar_predict.py::test_latest_rows_prefers_pre_race_ok` の失敗。
 - 予想の本命: A1(影で v2)。確認期間 2026-10-03〜、判定は 2026-11-28 ごろ。
 - 自動運用: `scripts/live_launcher.py` 常駐(OPERATIONS_LIVE.md)。T3(オッズ記録)の評価日は 2026-10-10〜12 に固定。
 - 研究: research_policy v3(Stage 1〜3)。仮説の状態は `reports/hypothesis_registry.md`、期間の使用は `reports/oos_ledger.md`。
@@ -37,4 +41,4 @@
 
 ## 5. 次にやる 1 件
 
-- (フェーズの終わりにここを書き換える)
+- H003・H009b の事前登録の承認を受けて期間を固定する(承認が無ければ待つ)。レビューは必須の範囲だけ、2KB 以内の要約で頼む。
