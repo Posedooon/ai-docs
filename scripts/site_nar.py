@@ -47,13 +47,14 @@ def _load(nar_db: Path | None) -> tuple[list[dict], sqlite3.Connection | None]:
     if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='nar_predictions'").fetchone() is None:
         return [], conn
     import nar_predict
+    from keiba_ai import nar_display as nd
     days = [r[0] for r in conn.execute("SELECT DISTINCT race_date FROM nar_predictions ORDER BY race_date DESC")]
     out = []
     for d in days:
         for r in nar_predict.latest_rows(conn, d):
             row = dict(r)
             row["race"] = json.loads(row["race_json"]) if row.get("race_json") else {}
-            row["horses"] = json.loads(row["horses_json"]) if row.get("horses_json") else []
+            row["horses"] = nd.display_horses(json.loads(row["horses_json"]) if row.get("horses_json") else [], row["race_date"])  # phase73
             row["missing"] = json.loads(row["missing_json"]) if row.get("missing_json") else {}
             row["track"] = track_name(row["race_id"], row["race"])
             out.append(row)
@@ -159,9 +160,9 @@ def payout_section(res: dict | None, horses: list[dict]) -> str:
             label = "枠 " + "-".join(bs.num_chip(n, n) for n in nums)  # 枠の番号(馬番ではない)。枠の番号 = 枠なので計算ではない
             mark = ""
         else:
-            label = " - ".join(f"{bs.num_chip(n, frames.get(n))} {e(names.get(n) or '')}".strip() for n in nums)
+            label = bs.combo_html([(n, frames.get(n), names.get(n)) for n in nums])  # 馬名は1頭の券種だけ(phase74)
             mark = " <span class='tag'>◎</span>" if hon is not None and hon in nums else ""
-        trs.append(f"<tr><td>{e(bt)}</td><td>{label}{mark}</td><td class='num'>{yen:,}円</td>"
+        trs.append(f"<tr><td>{e(bt)}</td><td class='l'>{label}{mark}</td><td class='num'>{yen:,}円</td>"
                    f"<td class='num note'>{e(str(ninki) + '人気' if ninki else '—')}</td></tr>")
     return ("<h2>払戻</h2><div class='card scroll'><table><tr><th>券種</th><th>馬番</th><th>払戻(100円)</th><th>人気</th></tr>"
             + "".join(trs) + f"</table><p class='note'>{e(res['note'])}。◎ = 3着内率が最大の馬(推奨ではない)。</p></div>")
@@ -268,7 +269,8 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
                                  f"{e(str(race.get('distance_m')))}m" if race.get("distance_m") else "", e(race.get("conditions") or "")) if x)
     head = (bs.heading("RACE DETAIL · 地方(暫定版)", f"{e(r['track'])} {r['race_number']}R　{e(race.get('race_name') or r['race_id'])}",
                              sub, signal(jd))
-            + f"<div class='links'>{bs.state_tag(state)}{bs.netkeiba_link(r['race_id'], res is not None and not res['cancelled'], nar=True)}{nav}</div>")
+            + f"<div class='links'>{bs.state_tag(state)}{bs.netkeiba_link(r['race_id'], res is not None and not res['cancelled'], nar=True)}</div>")
+    head = nav + head  # 前後のレースはページの先頭の単独の行(phase74)
     if r["status"] not in ("ok", "ok_stale"):
         return page(f"{r['track']}{r['race_number']}R(地方)", head + WARN
                     + f"<div class='card warn'>{e(STATUS_LABEL.get(r['status'], r['status']))}: {e(r.get('reason') or '')}</div>" + _meta_card(r),
@@ -277,12 +279,12 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
     trs = []
     for h in order:
         if h["scratched"]:
-            trs.append(f"<tr class='muted'><td></td><td class='num'>{bs.waku(h.get('post_position'))} {e(str(h.get('horse_number') or ''))}</td>"
+            trs.append(f"<tr class='muted'><td></td><td class='num'>{bs.num_chip(h.get('horse_number'), h.get('post_position'))}</td>"
                        f"<td>{e(h.get('horse_name') or '')}<div class='note'>{e(h.get('jockey') or '')}</div></td>"
                        "<td colspan='3' class='note'>取消・除外(予想の対象外)</td><td>—</td></tr>")
             continue
         trs.append(f"<tr><td class='mark'>{'◎' if h.get('top3_max') else ''}</td>"
-                   f"<td class='num'>{bs.waku(h.get('post_position'))} {e(str(h.get('horse_number') or ''))}</td>"
+                   f"<td class='num'>{bs.num_chip(h.get('horse_number'), h.get('post_position'))}</td>"
                    f"<td>{e(h.get('horse_name') or '')}<div class='note'>{e(h.get('jockey') or '')} ・ {e(h.get('sex_age') or '')} "
                    f"{e(str(h.get('weight_carried') or ''))}</div></td>"
                    f"<td class='num'>{pct(h['win'])}</td><td class='num note'>{pct(h['top2'])}</td>"
@@ -444,7 +446,7 @@ def marks_card(r: dict) -> str:
     from keiba_ai import nar_display as nd
     bs = _bs()
     e, pct = bs.e, bs.pct
-    rows = "".join(f"<div><b class='mark'>{m}</b>{bs.waku(h.get('post_position'))} {e(str(h.get('horse_number')))} {e(h.get('horse_name') or '')}"
+    rows = "".join(f"<div><b class='mark'>{m}</b>{bs.num_chip(h.get('horse_number'), h.get('post_position'))} {e(h.get('horse_name') or '')}"
                    f" <span class='note'>3着内率 {pct(h['top3'])}{'(同率)' if tie else ''}</span></div>" for m, h, tie in nd.marks(r["horses"]))
     return (f"<div class='card'><b>印(3着内率の順)</b>{rows or '<div>—</div>'}"
             "<div class='note'>中央と同じく3着内率の順。推奨ではない</div></div>")
@@ -465,7 +467,7 @@ def bets_section(jd: dict | None, res: dict | None, r: dict) -> str:
     trs = []
     for b in judged_bets(jd, res):
         sep = " → " if b["type"] in ("馬単", "3連単") else " - "
-        label = sep.join(f"{bs.num_chip(n, names.get(n, ('', None))[1])} {e(names.get(n, ('?', None))[0])}" for n in b["nums"])
+        label = bs.combo_html([(n, names.get(n, ('?', None))[1], names.get(n, ('?', None))[0]) for n in b["nums"]], sep)
         if b["hit"]:
             tag = f"<span class='tag hit'>的中 {b['yen']:,}円</span>"
         elif b["refund"]:
@@ -500,6 +502,7 @@ def first_row(conn, rid: str):
 
 def history_card(conn, r: dict) -> str:
     """最初の予想と表示している予想(最終)。3着内率が最大の馬が変わったかを出す(推奨ではない)。"""
+    from keiba_ai import nar_display as nd
     bs = _bs()
     e = bs.e
     if r["status"] not in ("ok", "ok_stale"):
@@ -515,7 +518,7 @@ def history_card(conn, r: dict) -> str:
     elif first["prediction_id"] == r.get("prediction_id"):
         body = f"<div>{e(final)}</div><div class='note'>発走前の予想の記録は1件(最初と最終が同じ)</div>"
     else:
-        fh = json.loads(first["horses_json"]) if first["horses_json"] else []
+        fh = nd.display_horses(json.loads(first["horses_json"]) if first["horses_json"] else [], r["race_date"])
         changed = top(fh) != top(r["horses"])
         body = (f"<div>最初 {e(bs.hm_label(first['predicted_at']))}: 3着内率が最大 {e(top(fh))}</div><div>最終 {e(final)}</div>"
                 f"<div class='note'>{'3着内率が最大の馬が変わった' if changed else '3着内率が最大の馬は同じ'}</div>")

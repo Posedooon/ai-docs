@@ -37,7 +37,8 @@ def quantile(values: list[float], q: float) -> float:
     return o[min(len(o) - 1, max(0, int(q * len(o))))]
 
 
-def scores() -> list[float]:
+def scores(iso: dict | None = None) -> list[float]:
+    """iso があれば、表示と同じ3着内率の補正(phase73)をかけた値で自信スコアを出す。"""
     art = nm.load_artifact()
     lam2, lam3 = nd.model_lambdas()
     rows = nm.build_dataset(end=PERIOD[1], rows_from=PERIOD[0])
@@ -46,6 +47,8 @@ def scores() -> list[float]:
         if not (PERIOD[0] <= r.date <= PERIOD[1]):
             continue
         win, top2, top3 = npd.race_probs(art, r.X)
+        if iso is not None:
+            top2, top3 = nd.apply_top3_display(win, top2, top3, iso)
         horses = [{"horse_number": r.horse_numbers[k], "win": float(w), "top2": float(t2), "top3": float(t3), "scratched": False}
                   for k, w, t2, t3 in zip(r.keys, win, top2, top3)]
         fp = nd.finish_probs(horses, lam2, lam3)
@@ -55,17 +58,28 @@ def scores() -> list[float]:
     return out
 
 
-def main() -> int:
-    s = scores()
-    v = {"from": FROM, "skip_cutoff": quantile(s, SKIP_Q), "grade_cutoffs": [quantile(s, q) for q in GRADE_Q],
+def main(argv: list[str] | None = None) -> int:
+    """引数なし = phase68 の版(from 2026-10-11)。`--from YYYY-MM-DD` = その日から使う3着内率の補正(phase73)を当てた版。"""
+    argv = argv if argv is not None else sys.argv[1:]
+    start, iso = FROM, None
+    if argv[:1] == ["--from"]:
+        start = argv[1]
+        iso = nd.load_top3_display(start)
+        if iso is None:
+            raise SystemExit(f"{start} に使う3着内率の補正(config/nar_top3_display.json)が無い")
+    s = scores(iso)
+    notes = ["地方用の暫定の基準(phase68)。予想の分布だけから作った(結果は読んでいない)。",
+             "学習期間の予想は当てはめに使ったデータの上の予想で、自信が高めに出る可能性がある。本番の分布と 2 週間後に比べる。",
+             "券種の固定の閾値(T_EXACTA など)は中央の値のまま。地方では確かめていない。"]
+    if iso is not None:
+        notes.append(f"phase73: 3着内率・連対率に表示の補正(g、sha256 {iso['sha256'][:12]})をかけた値で作った。同じ分位。")
+    v = {"from": start, "skip_cutoff": quantile(s, SKIP_Q), "grade_cutoffs": [quantile(s, q) for q in GRADE_Q],
          "train_period": list(PERIOD), "races": len(s), "fitted_at": datetime.now(JST).isoformat(timespec="seconds"),
-         "model_sha256": hashlib.sha256(nm.MODEL_PATH.read_bytes()).hexdigest(),
-         "notes": ["地方用の暫定の基準(phase68)。予想の分布だけから作った(結果は読んでいない)。",
-                   "学習期間の予想は当てはめに使ったデータの上の予想で、自信が高めに出る可能性がある。本番の分布と 2 週間後に比べる。",
-                   "券種の固定の閾値(T_EXACTA など)は中央の値のまま。地方では確かめていない。"]}
+         "model_sha256": hashlib.sha256(nm.MODEL_PATH.read_bytes()).hexdigest(), "top3_display_sha256": iso["sha256"] if iso else None,
+         "notes": notes}
     path = nd.RULES_PATH
     data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"versions": []}
-    data["versions"] = [x for x in data["versions"] if x["from"] != FROM] + [v]
+    data["versions"] = [x for x in data["versions"] if x["from"] != start] + [v]
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({k: v[k] for k in ("races", "skip_cutoff", "grade_cutoffs")}, ensure_ascii=False))
     return 0
