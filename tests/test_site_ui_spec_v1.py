@@ -194,8 +194,8 @@ def test_race_page_order_waku_and_nav_edges(tmp_path):
     out = _build(path, tmp_path)
     first = (out / "race_202605040101.html").read_text(encoding="utf-8")
     last = (out / "race_202605040103.html").read_text(encoding="utf-8")
-    assert "最初のレース" in first and "race_202605040103.html'>3R →" in first  # R が飛んでも次の予想のあるレースへ
-    assert "最後のレース" in last and "← 1R" in last
+    assert "'off'>最初<" in first and "race_202605040103.html'>3R →" in first  # R が飛んでも次の予想のあるレースへ
+    assert "'off'>最後<" in last and "← 1R" in last
     # UI 仕様 4.1 の順: 本命・注目馬 → 分析マーク → 本線の買い目 → 予想の根拠 → 全頭(オッズ)→ 補足 → 予想の履歴
     order = [first.index(s) for s in ("本命・注目馬", "分析マーク", "本線の買い目", "予想の根拠", "全頭の予測一覧", "<h3>補足", "予想の履歴")]
     assert order == sorted(order)
@@ -299,7 +299,7 @@ def test_nar_top_cards_history_and_nav(tmp_path):
     assert "地方の暫定の基準" in nar_row and "class='race-note'" in idx and "未承認モデル" in idx  # phase68: 地方も判定を出す(地方の暫定の基準)
     race = (out / "nar_race_202644101101.html").read_text(encoding="utf-8")
     assert "最初 10/11 08:00: 3着内率が最大 2 地方2" in race and "3着内率が最大の馬が変わった" in race
-    assert "最初のレース" in race and "nar_race_202644101102.html'>2R →" in race
+    assert "'off'>最初<" in race and "nar_race_202644101102.html'>2R →" in race
     assert "nar.netkeiba.com/race/shutuba.html?race_id=202644101101" in race
     assert "本線の買い目(買い目A)" in race and "判定の基準なし(地方では未検証)" in race  # phase68: 地方も買い目・的中/外れを出す(ユーザーの決定)。危険な人気馬は基準なし
 

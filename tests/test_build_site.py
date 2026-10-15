@@ -130,7 +130,7 @@ def test_review_fixes_reason_skip_bet_odds_date_and_hits(tmp_path):
     assert "見送りの理由: 2歳戦" in race  # 全角の「２歳」でも判定できる
     assert "見送りのため参考" in race  # 見送りのレースの買い目は対象外と明記
     assert "10/03 16:40(前日)" in race  # 前日のオッズに日付と「前日」
-    assert "的中 300円(3.0倍)" in race and "1 馬h1 - 2 馬h2" in re.sub(r"<[^>]+>", "", race)  # 馬番は枠色の箱(phase63)なのでタグを除いて確かめる  # 買い目に馬番、答え合わせの印と払戻額
+    assert "的中 300円(3.0倍)" in race and "1 - 2" in re.sub(r"<[^>]+>", "", race) and "1 馬h1 - 2" not in re.sub(r"<[^>]+>", "", race)  # 馬番は枠色の箱(phase63)なのでタグを除いて確かめる  # 買い目に馬番、答え合わせの印と払戻額
     assert "100円あたり" not in race and "中間オッズ" not in race  # 決まり文句の注記は消した(phase34)
     assert "騎手1" in race  # 展開アニメーションがなくても entries から騎手を補う
 
@@ -166,8 +166,8 @@ def test_plan_b_section(tmp_path):
     build_site.build(path, out, tmp_path)
     race = (out / f"race_{rid}.html").read_text(encoding="utf-8")
     assert "買い目B(連系・参考)" in race and "<details>" in race
-    assert "的中 560円(5.6倍)" in race and "1 馬h1 - 2 馬h2" in re.sub(r"<[^>]+>", "", race)  # 馬番は枠色の箱(phase63)
-    assert "1 馬h1 → " in re.sub(r"<[^>]+>", "", race)  # 着順どおりの券種は矢印(馬番は枠色の箱なのでタグを除く、phase63)
+    assert "的中 560円(5.6倍)" in race and "1 - 2" in re.sub(r"<[^>]+>", "", race) and "1 馬h1 - 2" not in re.sub(r"<[^>]+>", "", race)  # 馬番は枠色の箱(phase63)
+    assert "1 → " in re.sub(r"<[^>]+>", "", race)  # 着順どおりの券種は矢印(馬番は枠色の箱なのでタグを除く、phase63)
     assert "払戻を確認できない" in race  # 3連単などの払戻が無い券種は外れと決めない
     day = (out / "day_20261004.html").read_text(encoding="utf-8")
     assert "買い目B" not in day  # 開催日ページには出さない

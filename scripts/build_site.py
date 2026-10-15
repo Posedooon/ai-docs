@@ -122,15 +122,18 @@ a{color:var(--blue)}.info a,.callout a{color:var(--blue)}
 td.l,th.l{text-align:left;white-space:normal}table.wide td.l{white-space:nowrap}td.num{font-variant-numeric:tabular-nums}.panel .tablewrap table:not(.wide){min-width:0}
 .scroll{overflow-x:auto}.scroll table{min-width:0}.tablewrap table.wide{min-width:760px}
 th.sort{cursor:pointer}th.sort::after{content:" ↕";opacity:.4}
-.rnav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}.rnav .off{border:1px solid #ffffff0a;border-radius:9px;padding:5px 10px;font-size:12px;color:#5f6d78}
+.rnav{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;max-width:560px;margin:0 auto 6px}
+.rnav>*{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;border:1px solid #ffffff1f;border-radius:10px;font-size:13px;font-weight:800;color:var(--txt);text-decoration:none;white-space:nowrap}
+.rnav .off{border-color:#ffffff0a;color:#5f6d78;font-weight:600}
 .info .tablewrap,details.card .tablewrap,details.card .scroll{margin:0 -14px}summary{font-size:13px}
-.rnav a,.links a{text-decoration:none;border:1px solid #ffffff12;border-radius:9px;padding:5px 10px;font-weight:800;font-size:12px;color:var(--muted)}
+.links a{text-decoration:none;border:1px solid #ffffff12;border-radius:9px;padding:5px 10px;font-weight:800;font-size:12px;color:var(--muted)}
 .stat a,.callout a,.info a,.ph a,.panel .body a{color:var(--blue);text-decoration:none;font-weight:700}.stat a:hover,.callout a:hover,.info a:hover,.ph a:hover,.panel .body a:hover{text-decoration:underline}
 details{margin:4px 0}summary{cursor:pointer;color:var(--blue);font-weight:700}
 .tag.hit{background:#c5f36b19;color:var(--lime)}.tag.miss{background:#ffffff0b;color:#aab5bd}.tag.small{background:#ffcc7519;color:var(--amber)}
 .tag.warn{background:#ff858a1a;color:var(--red)}.tag.blue{background:#83c9ff1b;color:var(--blue)}
 .mark{font-weight:900}.bar{height:4px;background:var(--lime);border-radius:3px;opacity:.7;margin-left:auto}
-.waku{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 4px;border-radius:5px;border:1px solid #ffffff88;font-weight:900;font-size:12px}
+.waku{display:inline-grid;place-items:center;width:26px;height:22px;border-radius:5px;border:1px solid #ffffff88;font-weight:900;font-size:12px;font-variant-numeric:tabular-nums;vertical-align:middle;flex:0 0 auto}
+.waku.nofr{background:#293642;color:var(--txt);border-color:#ffffff33}.combo{white-space:nowrap}
 .num.w{border:1px solid #ffffff88}
 .note{font-size:11px;color:var(--muted)}.warn{color:var(--red)}.dim{opacity:.6}.sub{color:var(--muted);font-size:12px}
 .links{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;margin:-8px 0 16px}
@@ -145,6 +148,7 @@ details{margin:4px 0}summary{cursor:pointer;color:var(--blue);font-weight:700}
 .picklist div{display:flex;gap:8px;align-items:center;font-size:12px;padding:4px 0}
 .card h2{font-size:15px}.card h3{font-size:13px}
 .card.scroll th,.card.scroll td{text-align:left;white-space:normal}.card.scroll td.num{text-align:right}
+td:first-child:not(.l),td.num,.card.scroll td.num{white-space:nowrap}/* 券種・払戻・人気を縦に折り返さない(phase74) */
 [hidden]{display:none!important}
 """
 
@@ -389,9 +393,18 @@ def num_chip(num, frame) -> str:
     if not num:
         return "?"
     if not frame:
-        return f"<b>{int(num)}</b>"
+        return f"<span class='waku nofr'>{int(num)}</span>"  # 枠が分からなくても同じ幅の箱(1桁・2桁で揃える、phase74)
     bg, fg = WAKU_COLORS.get(int(frame), ("#ccc", "#222"))
     return f"<span class='waku' style='background:{bg};color:{fg}' title='{int(frame)}枠'>{int(num)}</span>"
+
+
+def combo_html(items: list, sep: str = " - ") -> str:
+    """組み合わせの表示(phase74)。items = [(馬番, 枠, 馬名)]。1頭の券種は馬番の箱と馬名、
+    2頭以上は馬番の箱だけ(馬名の重複をなくす。馬名は出走馬の欄で見る)。"""
+    if len(items) == 1:
+        num, frame, name = items[0]
+        return f"{num_chip(num, frame)} {e(name or '')}".strip()
+    return f"<span class='combo'>{e(sep).join(num_chip(n, f) for n, f, _ in items)}</span>"
 
 
 # --- 表示の部品 ---------------------------------------------------------------------------------
@@ -488,7 +501,7 @@ def annotate_bet(bet_type: str, horses, prob, probs, meta, res) -> dict:
         name = probs.get(h, {}).get("name", h)
         num, frame = num_frame(meta, res, h, name)
         labels.append(f"{num or '?'} {name}")
-        chips.append(f"{num_chip(num, frame)} {e(name)}")  # 表示用(馬名はここでエスケープする、phase63 中3)
+        chips.append((num, frame, name))  # 表示用(馬名は combo_html でエスケープする、phase63 中3)
         v = finish_of(res, h, name)
         found.append(v["num"] if v and v.get("num") else None)
         refund = refund or bool(v and v.get("scratched"))
@@ -504,7 +517,7 @@ def annotate_bet(bet_type: str, horses, prob, probs, meta, res) -> dict:
         else:
             unknown = True  # その券種の払戻が保存されていない(組数の不一致・返還など)→ 外れと決めない
     sep = " → " if bet_type in ("馬単", "3連単") else " - "
-    return {"type": bet_type, "text": sep.join(labels), "html": e(sep).join(chips), "p": prob, "hit": hit, "yen": yen, "unknown": unknown,
+    return {"type": bet_type, "text": sep.join(labels), "html": combo_html(chips, sep), "p": prob, "hit": hit, "yen": yen, "unknown": unknown,
             "refund": bool(res["done"] and refund and all(found)), "unmatched": unmatched}
 
 
@@ -866,10 +879,12 @@ def netkeiba_link(rid: str, done: bool, nar: bool = False) -> str:
 
 
 def race_nav(prev_r, next_r, day_href: str, day_label: str, prefix: str = "race_") -> str:
-    """前後のレース(同じ日・同じ場で、予想のページがあるレースだけ)。端では「最初のレース」「最後のレース」。"""
-    left = f"<a href='{prefix}{prev_r['rid']}.html'>← {prev_r['r']}R</a>" if prev_r else "<span class='off'>最初のレース</span>"
-    right = f"<a href='{prefix}{next_r['rid']}.html'>{next_r['r']}R →</a>" if next_r else "<span class='off'>最後のレース</span>"
-    return f"<span class='rnav'>{left}<a href='{day_href}'>{e(day_label)} の一覧</a>{right}</span>"
+    """前後のレース(同じ日・同じ場で、予想のページがあるレースだけ)。端では「最初」「最後」。
+    ページの先頭に単独の行で置き、真ん中の「一覧」が画面の中央に来る(左右は同じ幅、phase74)。"""
+    left = f"<a href='{prefix}{prev_r['rid']}.html'>← {prev_r['r']}R</a>" if prev_r else "<span class='off'>最初</span>"
+    right = f"<a href='{prefix}{next_r['rid']}.html'>{next_r['r']}R →</a>" if next_r else "<span class='off'>最後</span>"
+    md = f"{day_label[5:7]}/{day_label[8:10]}" if len(day_label) >= 10 else day_label
+    return f"<nav class='rnav' aria-label='前後のレース'>{left}<a href='{day_href}'>{e(md)} 一覧</a>{right}</nav>"
 
 
 def hm_label(t: str | None) -> str:
@@ -924,12 +939,11 @@ def pick_card(row, p1: dict, adj_keys: set) -> str:
                 + (" <span class='tag blue'>騎手補正(参考)</span>" if k in adj_keys else ""))
     k, v = order[0]
     hm = m["horses"].get(v["name"], {})
-    num = horse_num(m, res, k, v["name"])
-    rest = "".join(f"<div><b class='mark'>{MARKS[i]}</b>{waku(m['horses'].get(x['name'], {}).get('frame'))} "
-                   f"<b>{e(str(horse_num(m, res, kk, x['name']) or '?'))}</b> {e(x['name'])} "
+    num, frame = num_frame(m, res, k, v["name"])
+    rest ="".join(f"<div><b class='mark'>{MARKS[i]}</b>{num_chip(*num_frame(m, res, kk, x['name']))} {e(x['name'])} "
                    f"<span class='note'>3着内率 {pct(x.get('top3'))}{'(同率)' if ties[i] else ''}</span>{tags(kk)}</div>"
                    for i, (kk, x) in enumerate(order[1:len(MARKS)], start=1))
-    return (f"<section class='info'>{eyebrow}<h2><b class='mark'>◎</b> {waku(hm.get('frame'))} {e(str(num or '?'))} {e(v['name'])}</h2>"
+    return (f"<section class='info'>{eyebrow}<h2><b class='mark'>◎</b> {num_chip(num, frame)} {e(v['name'])}</h2>"
             f"<p>{e(_who(hm))}{tags(k)}</p>"
             f"<div class='stats' style='margin-top:14px'>"
             + stat("推定勝率", pct(v.get("win")), "モデルの推定")
@@ -1071,13 +1085,13 @@ def review_info(row) -> str:
     pays = []
     for b, c, y in sorted((x for x in res["pays"] if x[0] in order_bt), key=lambda x: (order_bt[x[0]], x[1])):
         nums = [int(n) for n in c.split("-") if n.isdigit()]
-        names = "・".join(res["by_num"].get(n, {}).get("name", "?") for n in nums)
-        chips = "-".join(num_chip(n, res["by_num"].get(n, {}).get("frame")) for n in nums)  # 枠は同じ entries の行(phase63)
-        pays.append(f"<tr><td>{e(b)}</td><td>{chips}</td><td class='l'>{e(names)}</td><td>{y:,}円</td></tr>")
+        # 枠は同じ entries の行(phase63)。馬名は1頭の券種だけ(phase74)
+        chips = combo_html([(n, res["by_num"].get(n, {}).get("frame"), res["by_num"].get(n, {}).get("name", "?")) for n in nums])
+        pays.append(f"<tr><td>{e(b)}</td><td class='l'>{chips}</td><td>{y:,}円</td></tr>")
     fav = res["fav"]
     return ("<section class='info'><h3>結果・レース後レビュー</h3>"
             f"<p>結果状態: {state_tag(row['state'])}</p>"
-            f"<div class='tablewrap'><table style='min-width:0'><tr><th>券種</th><th>馬番</th><th class='l'>馬名</th><th>払戻</th></tr>"
+            f"<div class='tablewrap'><table style='min-width:0'><tr><th>券種</th><th class='l'>馬番</th><th>払戻</th></tr>"
             f"{''.join(pays)}</table></div>"
             + (f"<p>1番人気(確定): {fav['num']}番 {e(fav['name'])} {str(fav['finish']) + '着' if fav['finish'] else '着順なし'}</p>" if fav else "")
             + mark_bets_section(row) + "</section>")
@@ -1096,8 +1110,8 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
     sub = " · ".join(x for x in (e(m["course"] or ""), e(str(m["head_count"]) + "頭") if m["head_count"] else "", post,
                                  e(m["conditions"] or "")) if x)
     nav = race_nav(prev_r, next_r, f"day_{row['date'].replace('-', '')}.html", row["date"])
-    body = [heading("RACE DETAIL", f"{e(row['track'])} {row['r']}R　{e(m['name'] or row['rid'])}", sub, signal_tag(a1[0] if a1 else None)),
-            f"<div class='links'>{state_tag(row['state'])}{src_mark(a1)}{netkeiba_link(row['rid'], res['done'])}{nav}</div>"]
+    body = [nav, heading("RACE DETAIL", f"{e(row['track'])} {row['r']}R　{e(m['name'] or row['rid'])}", sub, signal_tag(a1[0] if a1 else None)),
+            f"<div class='links'>{state_tag(row['state'])}{src_mark(a1)}{netkeiba_link(row['rid'], res['done'])}</div>"]
     adj = json.loads(a1[0]["jockey_adj_json"]) if a1 and "jockey_adj_json" in a1[0].keys() and a1[0]["jockey_adj_json"] else None
     adj_keys = {x["horse"] for x in adj["applied"]} if adj else set()
     body.append(f"<div class='hero'>{pick_card(row, p1, adj_keys)}{reference_card(row, p1, adj)}</div>")

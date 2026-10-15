@@ -31,7 +31,7 @@ def test_frame_from_same_source_as_number():
 
 def test_num_chip():
     assert "title='3枠'" in bs.num_chip(6, 3) and ">6<" in bs.num_chip(6, 3)
-    assert bs.num_chip(2, None) == "<b>2</b>" and bs.num_chip(None, 1) == "?"
+    assert "nofr'>2<" in bs.num_chip(2, None) and bs.num_chip(None, 1) == "?"
 
 
 def test_bet_html_escapes_name_and_keeps_text():
