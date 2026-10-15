@@ -278,27 +278,25 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
                     + f"<div class='card warn'>{e(STATUS_LABEL.get(r['status'], r['status']))}: {e(r.get('reason') or '')}</div>" + _meta_card(r),
                     active="detail")
     order = sorted(r["horses"], key=lambda h: (h["top3"] is None, -(h["top3"] or 0)))
-    trs = []
+    rows = []  # 表をやめて2段の行(phase74 3章 3)
     for h in order:
+        who = " ・ ".join(x for x in (h.get("jockey"), h.get("sex_age"), str(h.get("weight_carried") or "")) if x)
         if h["scratched"]:
-            trs.append(f"<tr class='muted'><td></td><td class='num'>{bs.num_chip(h.get('horse_number'), h.get('post_position'))}</td>"
-                       f"<td>{e(h.get('horse_name') or '')}<div class='note'>{e(h.get('jockey') or '')}</div></td>"
-                       "<td colspan='3' class='note'>取消・除外(予想の対象外)</td><td>—</td></tr>")
+            rows.append(bs.hl_row("", h.get("horse_number"), h.get("post_position"), e(h.get("horse_name") or ""), h.get("jockey") or "",
+                                  "—", "取消・除外", ["予想の対象外"], "off"))
             continue
-        trs.append(f"<tr><td class='mark'>{'◎' if h.get('top3_max') else ''}</td>"
-                   f"<td class='num'>{bs.num_chip(h.get('horse_number'), h.get('post_position'))}</td>"
-                   f"<td>{e(h.get('horse_name') or '')}<div class='note'>{e(h.get('jockey') or '')} ・ {e(h.get('sex_age') or '')} "
-                   f"{e(str(h.get('weight_carried') or ''))}</div></td>"
-                   f"<td class='num'>{pct(h['win'])}</td><td class='num note'>{pct(h['top2'])}</td>"
-                   f"<td class='num'><b>{pct(h['top3'])}</b><div class='bar' style='width:{min(100, (h['top3'] or 0) * 100):.0f}%'></div></td>"
-                   f"<td>{e(_finish_text(res, h.get('horse_number')))}</td></tr>")
-    table = ("<h2>全馬の確率(モデルの推定)</h2><div class='card scroll'><table style='min-width:540px'><tr><th>◎</th><th>番</th><th>馬名</th>"
-             "<th>勝率</th><th>連対率※</th><th>3着内率</th><th>着順</th></tr>"
-             f"{''.join(trs)}</table><p class='note'>※連対率は参考(校正を確かめていない)。並びは3着内率の順。◎ = 3着内率が最大の馬(推奨ではない)。"
+        rows.append(bs.hl_row("◎" if h.get("top3_max") else "", h.get("horse_number"), h.get("post_position"),
+                              f"<b>{e(h.get('horse_name') or '')}</b>", who, pct(h["top3"]), "3着内率",
+                              [f"勝率 {pct(h['win'])}", f"連対※ {pct(h['top2'])}", f"<b>{e(_finish_text(res, h.get('horse_number')))}</b>"],
+                              "top" if h.get("top3_max") else ""))
+    table = ("<h2>全馬の確率(モデルの推定)</h2><div class='card' style='padding:4px 13px'>"
+             f"{''.join(rows)}<p class='note'>※連対率は参考(校正を確かめていない)。並びは3着内率の順。◎ = 3着内率が最大の馬(推奨ではない)。"
              f"着順: {e(res['note']) if res else '結果の取り込みなし(中止のレースは取り込まれない)'}。</p></div>")
-    bias = bias_section(load_bias(conn, r)) if conn is not None else ""
-    return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold() + marks_card(r) + analysis_marks_card() + bets_section(jd, res, r)
-                + _meta_card(r) + history_card(conn, r) + table + payout_section(res, r["horses"]) + bias, active="detail")
+    b = load_bias(conn, r) if conn is not None else None
+    pace = ("<h2>展開とバイアス(参考)</h2><div class='card'><div>想定ペース・予想の隊列: データなし(地方は展開予想を作っていない)</div>"
+            + ("" if b else "<div>当日の内外の偏り: データなし(記録が無い)</div>") + "</div>")
+    return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold() + marks_card(r) + bets_section(jd, res, r) + analysis_marks_card()
+                + pace + bias_section(b) + table + payout_section(res, r["horses"]) + _meta_card(r) + history_card(conn, r), active="detail")
 
 
 def day_page(d: str, rows: list[dict], conn) -> str:

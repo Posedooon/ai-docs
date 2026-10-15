@@ -1,6 +1,8 @@
 """phase74 予想サイトのスマホ向けの調整(段階1: 馬番の箱・前後ナビ・組み合わせの馬名)。合成のデータはテスト専用。"""
 
+import json
 import re
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -67,6 +69,45 @@ def test_bottom_nav_and_viewport():
 def test_nar_warning_folded():
     w = site_nar.warn_fold()
     assert w.startswith("<details") and "暫定版(未承認モデル)" in w and "<details open" not in w
+
+
+def _pace_row(horses):
+    data = json.dumps({"race": {"name": "x"}, "horses": horses}, ensure_ascii=False)
+    meta = {"replay_html": f"<script>const DATA = {data};\n</script>", "replay": "../predict_x.html", "data_top3": {}}
+    return {"meta": meta, "res": {}, "date": "2026-10-11"}
+
+
+def test_pace_bias_section_lists_groups_without_judgement():
+    hs = [{"num": i, "frame": i, "name": f"馬{i}", "corners": [i, i], "style": "逃げ" if i == 1 else "差し", "no_position": False}
+          for i in range(1, 7)]
+    hs.append({"num": 7, "frame": 7, "name": "馬7", "corners": [7, 7], "style": None, "no_position": True})
+    t = _text(bs.pace_bias_section(_pace_row(hs), {}, None))
+    assert "想定ペース: 確認できない" in t and "前12" in t and "後67" not in t  # 7頭を3等分、位置データなしは「不明」
+    assert "不明7" in t and "「逃げ」の予想 1頭" in t and "順位相関" in t
+    assert "当日の内外の偏り" in t and "展開利" not in t and "有利な馬" not in t  # 合わせた判定の言葉を出さない
+
+
+def test_pace_bias_section_no_data():
+    row = {"meta": {"replay_html": None, "replay": None, "data_top3": {}}, "res": {}, "date": "2026-10-11"}
+    t = _text(bs.pace_bias_section(row, {}, None))
+    assert "予想の隊列データなし" in t.replace(" ", "") and "データなし" in t and "<iframe" not in bs.pace_bias_section(row, {}, None)
+
+
+def test_bias_page_latest_record_per_track(tmp_path):
+    db = tmp_path / "extra.db"
+    c = sqlite3.connect(db)
+    c.execute("create table track_bias_live (date, track, surface, computed_at, favored, strong, n_prior, b_day, excluded)")
+    c.executemany("insert into track_bias_live values (?,?,?,?,?,?,?,?,?)",
+                  [("2026-10-12", "05", "ダート", "2026-10-12T15:00:00+09:00", "内", 0, 2, -0.01, None),
+                   ("2026-10-12", "05", "ダート", "2026-10-12T16:00:00+09:00", "外", 1, 5, 0.2, None),
+                   ("2026-10-12", "08", "芝", "2026-10-12T16:00:00+09:00", None, 0, 0, None, None)])
+    c.commit()
+    c.close()
+    rows = bs.bias_rows(db, None)
+    assert len(rows) == 2 and next(r for r in rows if r["name"] == "東京")["lean"] == "外"
+    t = _text(bs.trends_page("", None, None, db))
+    assert "東京 ダート外が来ている 強" in t and "前の 5 レースから" in t and "京都 芝確定したレースがまだ無かった" in t
+    assert "データなし" in _text(bs.trends_page("", None, None, tmp_path / "none.db"))
 
 
 def test_nar_payout_no_duplicate_names():

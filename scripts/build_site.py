@@ -159,6 +159,12 @@ td:first-child:not(.l),td.num,.card.scroll td.num{white-space:nowrap}/* 券種�
 .sec{font-size:13px;margin:14px 4px 2px;color:var(--lime)}.sec.plain{color:var(--txt)}
 details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:44px;color:var(--muted);font-weight:800;list-style:none}details.more>summary::before{content:"▸ ";color:var(--muted)}details.more[open]>summary::before{content:"▾ "}
 .alert{display:flex;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid #ffffff0c;color:var(--txt);text-decoration:none;font-size:12px;flex-wrap:wrap}
+.hl-row{display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto;grid-template-areas:"mark chip name val" ". . ext ext";gap:2px 8px;align-items:center;padding:10px 4px;border-bottom:1px solid #ffffff0c}
+.hl-row:last-child{border:0}.hl-row>.mark{grid-area:mark;text-align:center}.hl-chip{grid-area:chip}.hl-name{grid-area:name;min-width:0;overflow-wrap:anywhere}
+.hl-name small{display:block;color:var(--muted);font-size:11px;font-weight:500}.hl-val{grid-area:val;text-align:right;font-weight:900;white-space:nowrap}
+.hl-val small{display:block;color:var(--muted);font-size:10px;font-weight:500}.hl-ext{grid-area:ext;color:var(--muted);font-size:11px;display:flex;flex-wrap:wrap;gap:2px 10px}
+.hl-row.top .hl-val{color:var(--lime)}.hl-row.off{opacity:.55}.pb h4{font-size:12px;margin:12px 0 4px;color:var(--muted)}.pb .grp{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;margin:4px 0}
+.pb .grp b{min-width:2.5em}
 .bnav{display:none}
 @media(max-width:800px){.top .nav{display:none}.top{min-height:58px}.page{padding-top:14px}.heading{margin:4px 0 12px}.heading h1{font-size:22px}
 .stats{gap:8px}.stat{padding:10px 12px}.stat strong{font-size:20px;margin:2px 0}.stat small{font-size:10px}body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
@@ -177,10 +183,10 @@ rows.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*(asc?1:-1)});rows.
 
 # ヘッダーのタブ(モックと同じ5つ)。レース詳細はレースごとのページなので、ほかのページからはトップのレース一覧へ
 NAV_ITEMS = (("home", "予想ホーム", "index.html"), ("detail", "レース詳細", "index.html#races"), ("results", "成績・検証", "results.html"),
-             ("guide", "予想の見方", "guide.html"), ("trends", "傾向分析", "trends.html"))
+             ("guide", "予想の見方", "guide.html"), ("trends", "トラックバイアス", "trends.html"))
 # スマホの画面下の固定ナビ(phase74 3章 7)。800px 以下では上のタブの代わりに出す
 BOTTOM_NAV = (("home", "ホーム", "index.html"), ("past", "過去予想", "index.html#days"), ("results", "成績", "results.html"),
-              ("guide", "見方", "guide.html"), ("trends", "傾向", "trends.html"))
+              ("guide", "見方", "guide.html"), ("trends", "バイアス", "trends.html"))
 NAV_CENTRAL = None  # 互換のため残す(page の nav 引数)
 BUILT = {"label": ""}  # ヘッダーの右に出す生成の時刻(build で入れる。仕様 9章)
 # netkeiba のレースのページ(UI 仕様 4.4)。keiba_ai.cli・keiba_ai.nar の定数の写し(cli を読み込むと重いため。同じことをテストで確かめる)
@@ -417,6 +423,15 @@ def num_chip(num, frame) -> str:
         return f"<span class='waku nofr'>{int(num)}</span>"  # 枠が分からなくても同じ幅の箱(1桁・2桁で揃える、phase74)
     bg, fg = WAKU_COLORS.get(int(frame), ("#ccc", "#222"))
     return f"<span class='waku' style='background:{bg};color:{fg}' title='{int(frame)}枠'>{int(num)}</span>"
+
+
+def hl_row(mark: str, num, frame, name_html: str, sub: str, val: str, val_label: str, ext: list, cls: str = "") -> str:
+    """全馬の一覧の1行(phase74 3章 3。表をやめてスマホで2段)。1段目 印・馬番の箱・馬名・主な値、2段目 補足の値。
+    name_html・ext は呼ぶ側でエスケープ済みの HTML、sub・val_label は文字。"""
+    return (f"<div class='hl-row{' ' + cls if cls else ''}'><b class='mark'>{e(mark)}</b><span class='hl-chip'>{num_chip(num, frame)}</span>"
+            f"<div class='hl-name'>{name_html}{f'<small>{e(sub)}</small>' if sub else ''}</div>"
+            f"<div class='hl-val'>{val}<small>{e(val_label)}</small></div>"
+            f"<div class='hl-ext'>{''.join(f'<span>{x}</span>' for x in ext if x)}</div></div>")
 
 
 def combo_html(items: list, sep: str = " - ") -> str:
@@ -752,7 +767,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
                                                now=now, summary_html=top_summary(rows_all)), encoding="utf-8")
     (out / "results.html").write_text(results_page(conn, fresh, rows_all), encoding="utf-8")
     (out / "guide.html").write_text(guide_page(rules, fresh), encoding="utf-8")
-    (out / "trends.html").write_text(trends_page(fresh), encoding="utf-8")
+    (out / "trends.html").write_text(trends_page(fresh, nar_db, {c["rid"][4:6]: c["track"] for c in nar_cards}), encoding="utf-8")
     return {"races": len(rows_all), "pages": len(list(out.glob("*.html"))), "days": len(by_date), "nar": nar_stats}
 
 
@@ -1149,33 +1164,31 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         why.append(f"<p><b>判定(A1)</b> {verdict_tag(p)} {e(reason_text(p, m, rules.get('A1')))}</p>")
         if v2:
             why.append(f"<p>v2(比較用): {verdict_tag(v2[0])} {e(reason_text(v2[0], m, rules.get('v2')))}</p>")
-    why.append(bias_live_section(load_bias_live(row["rid"]), row["date"]))
-    stale = ""
-    if m["data_top3"] and p1:
-        k, h = honmei(p1)
-        d = m["data_top3"].get(h["name"])
-        if d is None or abs(d - h["top3"]) > 0.005:
-            stale = " <span class='tag warn'>別の時点の予想</span>"
-    if m["replay"] and m["replay_html"]:
-        why.append(f"<details><summary>展開予想{stale}</summary><div class='card' style='padding:0;overflow:hidden'>"
-                   f"<iframe title='展開予想' srcdoc=\"{html.escape(m['replay_html'], quote=True)}\" "
-                   "style='width:100%;height:900px;border:0;display:block' loading='lazy' "
-                   "onload=\"try{this.style.height=(this.contentDocument.documentElement.scrollHeight+8)+'px'}catch(err){}\"></iframe></div>"
-                   f"<p><a href='{e(m['replay'])}'>別のページで大きく開く</a></p></details>")
-    else:
-        why.append("<p>展開予想: なし</p>")
-    body.append(f"<div class='two'><section class='info'><h3>予想の根拠</h3>{''.join(why)}</section>{review_info(row)}</div>")
-    # 全頭の一覧(確率・オッズ・人気・着順)
+    if not why:
+        why.append("<p>A1 の予想なし</p>")
+    body.append(f"<section class='info' style='margin-top:14px'><h3>予想の根拠</h3>{''.join(why)}</section>")
+    body.append(pace_bias_section(row, p1 or p2, load_bias_live(row["rid"])))  # 展開とバイアス(phase74 4章 段階 A)
+    # 全頭の一覧(確率・オッズ・人気・着順)。スマホ向けの2段の行と、並べ替えできる表(折りたたみ)
     order = ordered_probs(p1 or p2)
     odds_rank = popularity(odds)  # 同じオッズは同じ順位(危険な人気馬の判定と合わせる)
     danger = row.get("danger") or {}
-    trs = []
+    trs, rows_hl = [], []
     for i, (k, v) in enumerate(order):
+        num, frame = num_frame(m, res, k, v["name"])
+        fin = finish_of(res, k, v["name"]) if res["done"] else None
+        q = name_v2.get(v["name"])
+        tags = ((" <span class='tag blue'>騎手補正</span>" if k in adj_keys else "")
+                + (f" <span class='tag warn' title='{e(DANGER_TITLE)}'>危険な人気馬</span>" if k in danger else ""))
+        ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"v2 {pct(q['top3'])}" if q else "",
+               e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else "",
+               ("<b>取消など</b>" if fin["finish"] is None else f"<b>{fin['finish']}着</b>") if fin else ""]
+        rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and p1 else "", num, frame, f"<b>{e(v['name'])}</b>{tags}",
+                              m["horses"].get(v["name"], {}).get("jockey") or "", pct(v.get("top3")), "推定3着内率", ext,
+                              "top" if i == 0 and p1 else ""))
+        # 並べ替えできる表(今までと同じ列。枠は表の列、馬番は数字)
         hm = m["horses"].get(v["name"], {})
         num = horse_num(m, res, k, v["name"])
-        fin = finish_of(res, k, v["name"]) if res["done"] else None
         fin_txt, fin_v = ("—", 99) if fin is None else (("取消など", 98) if fin["finish"] is None else (f"{fin['finish']}着", fin["finish"]))
-        q = name_v2.get(v["name"])
         pop = f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})" if v["name"] in odds else "—"
         frame = hm.get("frame")
         trs.append(f"<tr><td class='mark' data-v='{i}'>{MARKS[i] if i < len(MARKS) and p1 else ''}</td>"
@@ -1194,7 +1207,11 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
              "<th data-k='6'>推定3着内率</th><th data-k='7'>v2 3着内率</th>"
              f"<th data-k='8'>人気{'(' + e(odds_time(a1[0], row['date'])) + ')' if odds else ''}</th><th data-k='9'>着順</th></tr>"
              f"{''.join(trs)}</table></div>")
-    body.append(panel("全頭の予測一覧", "馬ごとの確率・評価・補正マークを比較。見出しを押すと並べ替え", "", table, " style='margin-top:14px'"))
+    hl = f"<div class='body' style='padding:4px 13px'>{''.join(rows_hl)}</div>"
+    body.append(panel("全頭の予測一覧", "推定3着内率の順。2段目は勝率・連対率・v2・人気・着順", "",
+                      hl + f"<details class='more' style='margin:0 13px'><summary>表で見る(見出しを押すと並べ替え)</summary>{table}</details>",
+                      " style='margin-top:14px'"))
+    body.append(f"<div style='margin-top:14px'>{review_info(row)}</div>")  # 結果(確定後。前は「確定後に表示」)
     body.append(f"<div class='two'>{info_note(row, odds)}{history_info(row)}</div>")
     title = f"{row['track']}{row['r']}R {m['name'] or ''}"
     return page(title, "".join(body), fresh, active="detail")
@@ -1237,6 +1254,100 @@ def bias_live_section(rec: dict | None, race_date: str) -> str:
             f"有利な側の馬番: {e('・'.join(fav))}</div>"
             f"<div class='note'>市場の見込みに対して最大で約 {d:.1f}pt。計算 {e(rec['computed_at'][11:16])}"
             f"{'・発走 ' + e(rec['post_time'][11:16]) if rec['post_time'] else ''}</div></div>")
+
+
+PACE_ACC_FILE = ROOT / "config" / "pace_accuracy.json"  # 隊列の予想の精度の実測(phase6・7。読むだけ)
+POS_GROUPS = ("前", "中", "後")
+SIDE_LABEL = {"有利": "有利な側(内外)", "不利": "不利な側(内外)"}  # phase39 の記録の「側」(馬番の位置の区分。判定ではない)
+
+
+def _pace_acc(path: Path = PACE_ACC_FILE) -> dict | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def replay_horses(m: dict) -> list[dict]:
+    """展開予想のページ(predict_*.html)の DATA の馬(脚質・予想の3角/4角の順位・位置データの有無)。無ければ空。"""
+    mm = _DATA.search(m.get("replay_html") or "")
+    if not mm:
+        return []
+    try:
+        return [h for h in json.loads(mm.group(1)).get("horses", []) if isinstance(h, dict)]
+    except (ValueError, TypeError):
+        return []
+
+
+def pos_group(rank: int, n: int) -> str:
+    """予想の3角の順位を頭数で3等分した前・中・後(表示の区分だけ。予想の値は変えない)。"""
+    k = max(1, round(n / 3))
+    return POS_GROUPS[0] if rank <= k else POS_GROUPS[2] if rank > n - k else POS_GROUPS[1]
+
+
+def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
+    """展開とバイアス(phase74 4章 段階 A)。既存の値を並べるだけ: 展開予想の隊列(予想の3角の順位・脚質)と
+    当日の内外の偏り(phase39 の記録)。合わせた有利・不利の判定はしない(未検証、9.2 Q3)。ペースは出さない(phase8 3.2)。"""
+    m = row["meta"]
+    acc = _pace_acc()
+    hs = [h for h in replay_horses(m) if h.get("num")]
+    known = [h for h in hs if h.get("corners") and not h.get("no_position")]
+    n = len(hs)
+    parts = [f"<p><b>想定ペース</b>: 確認できない(自動の予想は実際のペースとの相関 {acc['pace_corr']:.2f} で精度が足りないため出さない)</p>"
+             if acc else "<p><b>想定ペース</b>: 確認できない</p>"]
+    frames = {h["num"]: h.get("frame") for h in hs}
+    names = {h["num"]: h.get("name") or "" for h in hs}
+    if known:
+        rank = {h["num"]: h["corners"][0] for h in known}
+        grp = {num: pos_group(r, n) for num, r in rank.items()}
+        lines = []
+        for g in POS_GROUPS:
+            nums = sorted((x for x in grp if grp[x] == g), key=lambda x: rank[x])
+            lines.append(f"<div class='grp'><b>{g}</b>{''.join(num_chip(x, frames.get(x)) for x in nums) or '—'}</div>")
+        nopos = [h["num"] for h in hs if h not in known]
+        if nopos:
+            lines.append(f"<div class='grp'><b class='note'>不明</b>{''.join(num_chip(x, frames.get(x)) for x in nopos)}"
+                         "<span class='note'>過去の位置データなし</span></div>")
+        nige = sum(1 for h in known if h.get("style") == "逃げ")
+        parts.append("<h4>予想の隊列(3コーナー)</h4>" + "".join(lines)
+                     + f"<p class='note'>脚質が「逃げ」の予想 {nige}頭。前・中・後は予想の3角の順位を頭数で3等分した区分。</p>")
+        if acc:
+            parts.append(f"<p class='note'>隊列の予想の精度(実測): 3角の順位相関 {acc['rho3']:.2f}、4角 {acc['rho4']:.2f}、"
+                         f"先頭の的中 {acc['lead']:.0%}。順位相関は1が完全一致、0が無関係。</p>")
+    else:
+        parts.append("<h4>予想の隊列</h4><p>データなし(このレースの展開予想のページが無い、または位置のデータが無い)</p>")
+    # 当日の内外の偏り(phase39 の記録をそのまま。記録の対象の前のレースは「データなし」)
+    side = {}
+    if bias and not bias.get("excluded") and bias.get("b_day") is not None:
+        side = {h["number"]: h["side"] for h in json.loads(bias.get("horses_json") or "[]")}
+    bsec = bias_live_section(bias, row["date"])
+    parts.append(bsec or "<h4>当日の内外の偏り</h4><p>データなし(当日の偏りの記録が無い)</p>")
+    # 馬ごとに並べる(判定はしない)
+    if known or side:
+        rows = []
+        for num in sorted(set(frames) | set(side)):
+            h = next((x for x in hs if x["num"] == num), {})
+            pos = (f"{pos_group(h['corners'][0], n)}(3角 {h['corners'][0]}番手)" if h in known else "位置データなし") if h else "—"
+            rows.append(f"<div class='grp'>{num_chip(num, frames.get(num))}<span>{e(names.get(num, ''))}</span>"
+                        f"<span class='note'>予想位置 {e(pos)}{' · ' + e(h['style']) if h.get('style') else ''}"
+                        f"{' · 当日の偏りで' + e(SIDE_LABEL.get(side[num], side[num])) if num in side else ''}</span></div>")
+        parts.append("<details class='more'><summary>馬ごとに並べる</summary>" + "".join(rows)
+                     + "<p class='note'>位置の予想と内外の偏りを並べただけ。合わせた有利・不利は判定していない(未検証)。"
+                     "内が有利でも外の枠から内に入れるとは限らない。</p></details>")
+    stale = ""
+    if m["data_top3"] and probs:
+        _k, top = honmei(probs)
+        d = m["data_top3"].get(top["name"])
+        if d is None or abs(d - top["top3"]) > 0.005:
+            stale = " <span class='tag warn'>別の時点の予想</span>"
+    if m["replay"] and m["replay_html"]:
+        parts.append(f"<details class='more'><summary>展開予想のアニメーション(試作){stale}</summary><div class='card' style='padding:0;overflow:hidden'>"
+                     f"<iframe title='展開予想' srcdoc=\"{html.escape(m['replay_html'], quote=True)}\" "
+                     "style='width:100%;height:900px;border:0;display:block' loading='lazy' "
+                     "onload=\"try{this.style.height=(this.contentDocument.documentElement.scrollHeight+8)+'px'}catch(err){}\"></iframe></div>"
+                     f"<p><a href='{e(m['replay'])}'>別のページで大きく開く</a></p></details>")
+    return (f"<section class='info pb' style='margin-top:14px'><h3>展開とバイアス(参考)</h3>{''.join(parts)}"
+            "<p class='note'>A1 の確率・判定・買い目には使っていない。</p></section>")
 
 
 # 過去データ(2020-04〜2023-09)での事前に固定した確かめ直しの結果(phase25 D 中8、reports/phase25_logs/hist_recheck.json)
@@ -1784,15 +1895,73 @@ def guide_page(rules: dict, fresh) -> str:
     return page("予想の見方", body, fresh, active="guide")
 
 
-def trends_page(fresh) -> str:
-    """傾向分析(モックの「傾向分析」と同じく枠だけ)。集計は未実装(phase62 5章: 指標・期間・条件を決めて別の phase で)。"""
-    body = (heading("OPTIONAL EXTENSION", "傾向分析", "追加候補。まだ集計していない(指標・期間・条件を決めてから別の作業で作る)。",
-                    "<span class='mock'>未実装</span>")
-            + "<div class='stats'>" + stat("騎手", "—", "期間・サンプル数を併記") + stat("枠番", "—", "条件ごとに分けて表示")
-            + stat("脚質", "—", "競馬場・距離など") + stat("血統・馬場", "—", "少数データを過大評価しない") + "</div>"
-            + "<section class='info'><h3>拡張時の考え方</h3><p>既存のデータを表示することと、新しい特徴量や指標を予想に採用することは分けて扱う。"
-              "画面の都合でモデルや研究の判定を変えない(UI 仕様 7章)。</p></section>")
-    return page("傾向分析", body, fresh, active="trends")
+BIAS_DAYS = 7  # トラックバイアスのページに出す直近の開催日の数
+
+
+def bias_rows(extra_db: Path = EXTRA_DB, nar_db: Path | None = None, nar_names: dict | None = None) -> list[dict]:
+    """場・芝ダごとの当日の内外の偏りの、その日の最後の記録(中央 track_bias_live・地方 nar_bias_live。読むだけ)。
+    地方の「表示しない」段階(phase52 6章 中2 の hidden)の行は使わない。"""
+    out = []
+    for region, path, table, lean in (("jra", extra_db, "track_bias_live", "favored"), ("nar", nar_db, "nar_bias_live", "lean")):
+        if path is None or not Path(path).exists():
+            continue
+        try:
+            c = sqlite3.connect(f"file:{Path(path).as_posix()}?mode=ro", uri=True, timeout=30)
+            c.row_factory = sqlite3.Row
+            hidden = " AND stage != 'hidden'" if region == "nar" else ""
+            q = (f"SELECT t.date, t.track, t.surface, t.computed_at, t.{lean} AS lean, t.strong, t.n_prior, t.b_day, t.excluded FROM {table} t "
+                 f"JOIN (SELECT date, track, surface, MAX(computed_at) AS m FROM {table} WHERE 1=1{hidden} GROUP BY date, track, surface) x "
+                 f"ON t.date = x.date AND t.track = x.track AND t.surface = x.surface AND t.computed_at = x.m")
+            rows = [dict(r) for r in c.execute(q)]
+            c.close()
+        except sqlite3.OperationalError:
+            continue  # 表がまだ無い
+        for r in rows:
+            name = TRACKS.get(r["track"], r["track"]) if region == "jra" else (nar_names or {}).get(r["track"], f"場{r['track']}")
+            out.append({**r, "region": region, "name": name})
+    seen = {}
+    for r in out:  # 同じ場・芝ダ・時刻の重なり(同じ計算の複数の行)は1つに
+        seen[(r["date"], r["region"], r["name"], r["surface"])] = r
+    return sorted(seen.values(), key=lambda r: (r["date"], r["region"], r["name"], r["surface"]), reverse=True)
+
+
+def bias_line(r: dict) -> str:
+    """1つの場・芝ダの行。値は記録のまま(内・外、強、使ったレースの数、計算の時刻)。記録が無い状態はその旨を書く。"""
+    tag = "<span class='tag'>JRA</span>" if r["region"] == "jra" else "<span class='tag nar'>地方</span>"
+    head = f"{tag}<b>{e(r['name'])} {e(r['surface'] or '')}</b>"
+    when = f"<span class='note'>計算 {e((r['computed_at'] or '')[11:16])}</span>"
+    if r["excluded"]:
+        body = f"<span class='note'>対象外: {e(r['excluded'])}</span>"
+    elif r["b_day"] is None:
+        body = "<span class='note'>確定したレースがまだ無かった</span>"
+    else:
+        strong = " <span class='tag warn'>強</span>" if r["strong"] else ""
+        body = (f"<span><b>{e(r['lean'] or '—')}</b>{'が来ている' if r['region'] == 'jra' else '寄り'}{strong}</span>"
+                f"<span class='note'>前の {r['n_prior']} レースから・値 {r['b_day']:+.3f}</span>")
+    return f"<div class='alert'>{head}{body}{when}</div>"
+
+
+def trends_page(fresh, nar_db: Path | None = None, nar_names: dict | None = None, extra_db: Path = EXTRA_DB) -> str:
+    """トラックバイアス(phase74 9.1 Q4。前の「傾向分析」の枠の代わり)。当日の内外の偏りを場・芝ダごとに、記録のままで並べる。
+    前後(前残り・差し)の偏りは定義・検証が無いので出さない。コース図は塗る根拠が無いので描かない。"""
+    rows = bias_rows(extra_db, nar_db, nar_names)
+    dates = sorted({r["date"] for r in rows}, reverse=True)[:BIAS_DAYS]
+    blocks = []
+    for d in dates:
+        items = "".join(bias_line(r) for r in rows if r["date"] == d)
+        blocks.append(panel(e(d), "場・芝ダごとの、その日の最後の記録", "", f"<div class='body' style='padding:4px 13px'>{items}</div>",
+                            " style='margin-top:14px'"))
+    if not blocks:
+        blocks.append("<div class='card'>データなし(当日の偏りの記録がまだ無い)</div>")
+    expl = ("<section class='info'><h3>見方</h3>"
+            "<p>当日の内外の偏り = その日・その場・その芝ダで確定したレースで、3着内の馬が市場(オッズ)の見込みより内(外)の馬番に寄っていたか。"
+            "内・外は出走馬の馬番の順位で分けた区分(実際に通った進路ではない)。「強」は過去の分布の上位 25% の大きさ。</p>"
+            "<p>中央: 普段の差は過去(2021年〜前日)から作る(phase39)。後のレースに持ち越すかの前向きの判定は 2026-12-28 より後。"
+            "地方: 検証中で確認できていない(phase52)。どちらも予想の確率・判定・買い目には使っていない。</p>"
+            "<p>前残り・差しなど前後の偏りは定義も検証も無いので出さない。コース図の色分けは根拠が無いので描かない。</p></section>")
+    body = (heading("TRACK BIAS", "トラックバイアス", "当日の内外の偏り(参考・未確認)。レースごとの値はレース詳細の「展開とバイアス」に。") + "".join(blocks)
+            + expl.replace("<section class='info'>", "<section class='info' style='margin-top:14px'>", 1))
+    return page("トラックバイアス", body, fresh, active="trends")
 
 
 STATUS_FILE = ROOT / "logs" / "live_launcher_status.json"

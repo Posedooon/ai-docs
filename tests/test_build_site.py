@@ -242,7 +242,7 @@ def test_danger_popular_horse(tmp_path):
     assert "危険な人気馬(参考・買い目/判定には使っていない): 1番 h1(前走 芝→ダート)" in race
     for h in ("h2", "h3", "h4", "h5"):
         assert f"{h}(前走" not in race  # 新馬だけ・同じ日・取消・6番人気は対象外
-    assert race.count("危険な人気馬</span>") == 1  # 表のタグも h1 だけ
+    assert race.count("危険な人気馬</span>") == 2  # 全頭の行と並べ替えの表(phase74)のタグも h1 だけ
     assert "人気(10/04 09:30)" in race  # オッズの時刻は表の見出しに
 
 
