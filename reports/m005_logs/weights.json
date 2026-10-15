@@ -1,0 +1,52 @@
+{
+ "rule": "重視する特徴 ×2、A で 0 の特徴は 0.10、合計 1 にそろえる(phase70 2章)",
+ "A": {
+  "recent_form": 0.3,
+  "track_score": 0.15,
+  "jockey_score": 0.1,
+  "time_index": 0.2,
+  "track_bias": 0.1,
+  "course_aptitude": 0.15
+ },
+ "B": {
+  "recent_form": 0.39999999999999997,
+  "track_score": 0.09999999999999999,
+  "jockey_score": 0.06666666666666667,
+  "time_index": 0.26666666666666666,
+  "track_bias": 0.06666666666666667,
+  "course_aptitude": 0.09999999999999999
+ },
+ "C": {
+  "recent_form": 0.2142857142857143,
+  "track_score": 0.2142857142857143,
+  "jockey_score": 0.07142857142857144,
+  "time_index": 0.14285714285714288,
+  "track_bias": 0.07142857142857144,
+  "course_aptitude": 0.2142857142857143,
+  "pace_style": 0.07142857142857144
+ },
+ "D": {
+  "recent_form": 0.25,
+  "track_score": 0.125,
+  "jockey_score": 0.16666666666666669,
+  "time_index": 0.16666666666666669,
+  "track_bias": 0.08333333333333334,
+  "course_aptitude": 0.125,
+  "track_condition_aptitude": 0.08333333333333334
+ },
+ "emphasis": {
+  "B": [
+   "recent_form",
+   "time_index"
+  ],
+  "C": [
+   "pace_style",
+   "course_aptitude",
+   "track_score"
+  ],
+  "D": [
+   "jockey_score",
+   "track_condition_aptitude"
+  ]
+ }
+}
