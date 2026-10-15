@@ -11,7 +11,7 @@
 - 研究のローダー: 期間を絞る `scripts/db_window.load_window`(materialize は使わない)。
 - H003・H009b の Forward: 承認 2026-10-15、期間 2026-10-17〜2027-04-16(固定済み)。判定は 2027-05-07 以降に各 `--forward` を 1 回。
 - 調教(H014-T6): 取得の試行は 11/20 まで。11/21 以降に `scripts/training/trial_report.py` を 1 回 → 版の条件と窓 → 事前登録(α 0.025、開始 2027-03-31 まで)。
-- 未解決: 10/03〜12 に通過順位が全頭空のレース 13(phase60 の補修漏れ)、`test_nar_predict.py::test_latest_rows_prefers_pre_race_ok` の失敗。
+- 未解決: なし(2026-10-15 に通過順位の全頭空を 0 に、地方のテストの時刻の依存を修正。reports/confirm/data_notes.md)。
 - 予想の本命: A1(影で v2)。確認期間 2026-10-03〜、判定は 2026-11-28 ごろ。
 - 自動運用: `scripts/live_launcher.py` 常駐(OPERATIONS_LIVE.md)。T3(オッズ記録)の評価日は 2026-10-10〜12 に固定。
 - 研究: research_policy v3(Stage 1〜3)。仮説の状態は `reports/hypothesis_registry.md`、期間の使用は `reports/oos_ledger.md`。

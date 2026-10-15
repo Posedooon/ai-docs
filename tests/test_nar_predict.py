@@ -231,7 +231,8 @@ def test_save_row_idempotent_and_append_only(tmp_path):
         npd.save_row(conn, dict(row, race_date=None, features_sha256="z"))  # NOT NULL 違反は黙って飛ばさない
 
 
-def test_latest_rows_prefers_pre_race_ok(tmp_path):
+def test_latest_rows_prefers_pre_race_ok(tmp_path, monkeypatch):
+    monkeypatch.setattr(npd, "now_iso", lambda: NOW.isoformat(timespec="seconds"))  # 発走(10/11 20:10)の前に固定。実時刻だと発走後扱いになる
     conn = sqlite3.connect(":memory:")
     npd.ensure_schema(conn)
     row = _predict(tmp_path, _four())
