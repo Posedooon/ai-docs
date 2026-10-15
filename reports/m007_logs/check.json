@@ -1,0 +1,30 @@
+{
+ "at": "2026-10-15T20:40:41+09:00",
+ "commit": "e313f761279dd19941569ef94f810d568531a027",
+ "code_sha256": {
+  "m007_fig_correction.py": "36b3ad743e34969fe293cd8886afc4971c39f584a4576798734a4c66dc1ba55f",
+  "m006_time_index.py": "55beafc718e899d1a4cbdaf753a3282974a5b9a238ed6fec81d508e161611c6e",
+  "m003_group_compare.py": "79e134f39b6af663c1d7c3f23feb24746622afc87dac96a0b526d4c6870b2bfc",
+  "db_window.py": "b1ec661d1e8ae625622c7a20db88c64aaf80244c4cb5306115a5e2d8ef15391a"
+ },
+ "rows_ref": 14905,
+ "rows_mine": 14905,
+ "same_race_ids": true,
+ "x_mismatch_rows": 0,
+ "v1_mismatch_rows": 0,
+ "v1_runs_used_2021_2024": 394963,
+ "wdev_missing_share": 0.0,
+ "pace_z_missing_share": 0.10056638216744353,
+ "wdev_quantiles": [
+  -2.4375,
+  0.25,
+  1.8333333333333357
+ ],
+ "pace_z_quantiles": [
+  -1.7203506557571395,
+  -0.06350395971152166,
+  1.554937503173123
+ ],
+ "passed": true,
+ "freeze_mismatch": []
+}
