@@ -41,10 +41,10 @@ def test_h003_nar_missing_and_drop(tmp_path):
 
 def test_h003_forward_guards(tmp_path, monkeypatch):
     monkeypatch.setattr(h3, "OUT_DIR", tmp_path)
-    monkeypatch.setattr(h3, "FORWARD", None)
+    monkeypatch.setattr(h3, "PERIOD_FILE", tmp_path / "forward_period.json")
     with pytest.raises(RuntimeError, match="固定されていない"):
         h3.run_forward()
-    monkeypatch.setattr(h3, "FORWARD", ("2026-12-05", "2027-06-04"))
+    h3.set_period("2026-12-05")
     with pytest.raises(RuntimeError, match="確定日"):
         h3.run_forward(today=date(2027, 6, 20))
     (tmp_path / "forward.json").write_text("{}")
@@ -72,10 +72,10 @@ def test_h009b_model_hash_stable():
 
 def test_h009b_forward_guards(tmp_path, monkeypatch):
     monkeypatch.setattr(h9b, "OUT_DIR", tmp_path)
-    monkeypatch.setattr(h9b, "FORWARD", None)
+    monkeypatch.setattr(h9b, "PERIOD_FILE", tmp_path / "forward_period.json")
     with pytest.raises(RuntimeError, match="固定されていない"):
         h9b.run_forward()
-    monkeypatch.setattr(h9b, "FORWARD", ("2026-12-05", "2027-06-04"))
+    h3.set_period("2026-12-05", tmp_path / "forward_period.json")
     with pytest.raises(RuntimeError, match="確定日"):
         h9b.run_forward(today=date(2027, 6, 10))
     (tmp_path / "forward_started.json").write_text("{}")
@@ -84,3 +84,42 @@ def test_h009b_forward_guards(tmp_path, monkeypatch):
     (tmp_path / "fixed_models.json").write_text("{}")
     with pytest.raises(RuntimeError, match="1回だけ"):
         h9b.run_fix()
+
+
+def test_end_of_and_set_period(tmp_path):
+    assert h3.end_of("2026-12-05") == "2027-06-04"
+    assert h3.end_of("2026-08-31") == "2027-02-27"   # 2/31 は無いので月末 2/28 の前日
+    assert h3.end_of("2027-01-01") == "2027-06-30"
+    f = tmp_path / "p.json"
+    assert h3.set_period("2026-12-05", f) == {"start": "2026-12-05", "end": "2027-06-04"}
+    with pytest.raises(RuntimeError, match="1回だけ"):
+        h3.set_period("2026-12-12", f)
+    f.write_text('{"start": "2026-12-05", "end": "2027-07-01"}')
+    with pytest.raises(RuntimeError, match="規則"):
+        h3.forward_period(f)
+
+
+def test_h003_theta_zero_rows():
+    rows = [SimpleNamespace(flags={"H8": None}), SimpleNamespace(flags={"H8": False})]
+    t = h3.theta(rows, np.linspace(0.1, 0.9, 9))
+    assert t["n"] == 0 and h3.verdict(t, 274.5).startswith("判定しない")
+
+
+def test_h003_missing_day_boundary():
+    rows = [SimpleNamespace(race_id=f"r{i}", horse_id="h", date=d) for i, d in enumerate(["2026-11-02", "2026-11-03", "2026-11-05"])]
+    prev = {("r0", "h"): "2026-10-01", ("r1", "h"): "2026-11-02", ("r2", "h"): "2026-11-01"}
+    kept = h3.drop_rows_spanning_missing(rows, prev, ["2026-11-02"])
+    # 今回の日 = 欠けた日(r0)と前走の日 = 欠けた日(r1)は残す(厳密な不等号)。前走 11/01 < 11/02 < 11/05(r2)は除く
+    assert [r.race_id for r in kept] == ["r0", "r1"]
+
+
+def test_h009b_saved_model_predicts_same(tmp_path):
+    import json
+    rng = np.random.default_rng(0)
+    m = {"coef": rng.normal(size=4), "mean": rng.normal(size=4), "std": np.abs(rng.normal(size=4)) + 0.5}
+    saved = json.loads(json.dumps({k: np.asarray(v).tolist() for k, v in m.items()}))
+    back = {k: np.array(v) for k, v in saved.items()}
+    Xs = [rng.normal(size=(8, 4)), rng.normal(size=(12, 4))]
+    for a, b in zip(h9b.h9.top3_probs(m, Xs), h9b.h9.top3_probs(back, Xs)):
+        assert np.allclose(a, b, atol=1e-12)
+    assert h9b.model_hash(m) == h9b.model_hash(back)

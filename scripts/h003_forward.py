@@ -7,7 +7,8 @@
 
 使い方:
   python scripts/h003_forward.py --reproduce   phase37 の開発(−3.95pt)・2025(−2.7pt)を再現する(既に出力した値の確かめ)
-  python scripts/h003_forward.py --forward     期間の後に1回だけ(FORWARD を事前登録で固定してから)
+  python scripts/h003_forward.py --set-period YYYY-MM-DD   事前登録の完了の後の最初の開催日で期間のファイルを作る(1回だけ)
+  python scripts/h003_forward.py --forward     データの確定日(終了日 + 21 日)以降の最初の実行で1回だけ
 """
 from __future__ import annotations
 
@@ -32,10 +33,49 @@ P37 = ROOT / "reports" / "phase37_logs"
 OUT_DIR = ROOT / "reports" / "h003_logs"
 N_BOOT = 10_000
 SETTLE_DAYS = 21                     # データの確定日 = 期間の終わり + 21 日(phase60 の取り直し 14 日より後)
-FORWARD: tuple[str, str] | None = None  # 事前登録で固定する(開始日〜開始日から半年)
+PERIOD_FILE = OUT_DIR / "forward_period.json"   # 登録の後に --set-period で作る(sha256 を oos_ledger に記録)
 M_PT = 1.0
 MIN_SHARE = 0.5                      # 当てはまる馬が見込みの 50% 未満なら判定しない
-EXPECTED_HALF_YEAR = 549 / 2         # 2025 の当てはまる馬 549 頭の半年分(登録の前に数え直して固定)
+EXPECTED_HALF_YEAR = 549 / 2         # 2025 の当てはまる馬 549 頭の半年分(事前登録の文書の値)
+
+
+def end_of(start: str) -> str:
+    """終了日 = 開始日の 6 か月後の同じ日(その月に無ければ月末)の前日。"""
+    import calendar
+    s = date.fromisoformat(start)
+    y, m = s.year + (s.month + 5) // 12, (s.month + 5) % 12 + 1
+    d = min(s.day, calendar.monthrange(y, m)[1])
+    return (date(y, m, d) - timedelta(days=1)).isoformat()
+
+
+def forward_period(path: Path | None = None) -> tuple[str, str]:
+    path = path or PERIOD_FILE
+    if not path.exists():
+        raise RuntimeError("期間が固定されていない(事前登録の前。--set-period で作る)")
+    d = json.loads(path.read_text(encoding="utf-8"))
+    if d["end"] != end_of(d["start"]):
+        raise RuntimeError("終了日が規則(開始日の 6 か月後の前日)と合わない")
+    return d["start"], d["end"]
+
+
+def set_period(start: str, path: Path | None = None) -> dict:
+    """事前登録の完了の後の最初の開催日を start にして期間のファイルを作る(1回だけ)。"""
+    path = path or PERIOD_FILE
+    if path.exists():
+        raise RuntimeError("期間のファイルが既にあります(1回だけ)")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out = {"start": start, "end": end_of(start)}
+    path.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    return out
+
+
+CODE_FILES = ("h003_forward.py", "market_lore_check.py", "horse_aptitude.py", "db_window.py", "m003_group_compare.py")
+
+
+def code_hashes() -> dict:
+    """改行をそろえた中身の sha256(作業ツリーの CRLF/LF の違いで変わらない。phase65)。"""
+    import hashlib
+    return {n: hashlib.sha256((ROOT / "scripts" / n).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for n in CODE_FILES}
 
 
 def dev_fixed() -> dict:
@@ -57,6 +97,8 @@ def rows_for(end: str, period: tuple[str, str], nar: dict | None = None):
 
 
 def theta(rows, deciles, n_boot: int = N_BOOT) -> dict:
+    if not any(rw.flags.get("H8") for rw in rows) or not any(rw.flags.get("H8") is False for rw in rows):
+        return {"n": 0, "diff": None, "ci90": None, "ci95": None, "theta_prime": None, "ci90_prime": None}
     r = ha.matched_diff(rows, "H8", deciles, np.random.default_rng(0), n_boot)
     e = r["excess_top3"]
     return {"n": r.get("n"), "diff": e["diff"], "ci90": e["ci90"], "ci95": e["ci95"],
@@ -117,8 +159,7 @@ def run_reproduce() -> dict:
 
 
 def run_forward(today: date | None = None) -> dict:
-    if FORWARD is None:
-        raise RuntimeError("FORWARD が固定されていない(事前登録の前)")
+    FORWARD = forward_period()
     today = today or date.today()
     if today < date.fromisoformat(FORWARD[1]) + timedelta(days=SETTLE_DAYS):
         raise RuntimeError(f"データの確定日({FORWARD[1]} + {SETTLE_DAYS} 日)の前")
@@ -138,7 +179,7 @@ def run_forward(today: date | None = None) -> dict:
         prev[(rw.race_id, rw.horse_id)] = p[0] if p else None
     rows2 = drop_rows_spanning_missing(rows, prev, missing)
     t = theta(rows2, fx["deciles"])
-    out = {"commit": mg.git_head(), "period": FORWARD, "window": info, "nar_missing_days": missing,
+    out = {"commit": mg.git_head(), "code_sha256": code_hashes(), "period": FORWARD, "window": info, "nar_missing_days": missing,
            "rows_dropped_for_nar_gap": len(rows) - len(rows2), "theta": t, "M_pt": M_PT, "verdict": verdict(t, EXPECTED_HALF_YEAR)}
     mg._write("forward.json", out)
     return out
@@ -149,6 +190,9 @@ def main(argv: list[str]) -> int:
         out = run_reproduce()
         print(json.dumps({k: {kk: out[k][kk] for kk in ("phase37", "match")} | {"diff": out[k]["reproduced"]["diff"], "n": out[k]["reproduced"]["n"]}
                           for k in ("dev", "confirm_2025")}, ensure_ascii=False, indent=1))
+        return 0
+    if len(argv) == 3 and argv[1] == "--set-period":
+        print(json.dumps(set_period(argv[2]), ensure_ascii=False))
         return 0
     if argv[1:] == ["--forward"]:
         print(json.dumps(run_forward()["verdict"], ensure_ascii=False))

@@ -11,7 +11,8 @@
 使い方:
   python scripts/h009b_forward.py --reproduce   phase42 の頭数版(学習 2021〜2023 → 評価 2024、+0.126)を再現する
   python scripts/h009b_forward.py --fix         固定のモデル(Dev 2021〜2024)と M(Dev 2024)を計算して記録する(登録の前に1回)
-  python scripts/h009b_forward.py --forward     期間の後に1回だけ(FORWARD を事前登録で固定してから)
+  python scripts/h009b_forward.py --set-period YYYY-MM-DD   事前登録の完了の後の最初の開催日で期間のファイルを作る(1回だけ)
+  python scripts/h009b_forward.py --forward     データの確定日(終了日 + 21 日)以降の最初の実行で1回だけ
 """
 from __future__ import annotations
 
@@ -40,8 +41,15 @@ P42 = ROOT / "reports" / "phase42_logs" / "dev.json"
 P0_FREEZE = "2024-12-31"
 FIT = ("2021-01-01", "2024-12-31")
 SETTLE_DAYS = 21
-FORWARD: tuple[str, str] | None = None   # 事前登録で固定する(開始日〜開始日から半年)
-EXPECTED_HALF_YEAR_RACES = 2606 / 2      # Dev 2024 の 2,606R の半年分(登録の前に数え直して固定)
+PERIOD_FILE = OUT_DIR / "forward_period.json"   # 登録の後に --set-period で作る(sha256 を oos_ledger に記録)
+EXPECTED_HALF_YEAR_RACES = 2606 / 2      # Dev 2024 の 2,606R の半年分(事前登録の文書の値)
+CODE_FILES = ("h009b_forward.py", "h009_escape_pressure.py", "horse_aptitude.py", "db_window.py", "m003_group_compare.py")
+
+
+def code_hashes() -> dict:
+    """改行をそろえた中身の sha256(作業ツリーの CRLF/LF の違いで変わらない。phase65)。"""
+    import hashlib
+    return {n: hashlib.sha256((ROOT / "scripts" / n).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for n in CODE_FILES}
 MIN_SHARE = 0.5
 
 
@@ -162,8 +170,8 @@ def run_fix() -> dict:
 
 
 def run_forward(today: _date | None = None) -> dict:
-    if FORWARD is None:
-        raise RuntimeError("FORWARD が固定されていない(事前登録の前)")
+    import h003_forward as h3
+    FORWARD = h3.forward_period(PERIOD_FILE)
     today = today or _date.today()
     if today < _date.fromisoformat(FORWARD[1]) + timedelta(days=SETTLE_DAYS):
         raise RuntimeError(f"データの確定日({FORWARD[1]} + {SETTLE_DAYS} 日)の前")
@@ -180,21 +188,25 @@ def run_forward(today: _date | None = None) -> dict:
     ev = h9.period(races, FORWARD)
     s_d = fx["s_d"]
     dvs = {r.race_id: h9.derive(r, s_d, use_q=False) for r in ev}
-    g = gain(models, ev, dvs)
     M = fx["M"]["M"] * 1000
-    lo, hi = g["ci90"]
-    if len(ev) < MIN_SHARE * EXPECTED_HALF_YEAR_RACES:
+    g = gain(models, ev, dvs) if len(ev) >= MIN_SHARE * EXPECTED_HALF_YEAR_RACES else None
+    if g is None:
         v = "判定しない(件数が見込みの 50% 未満)"
     else:
+        lo, hi = g["ci90"]
         a1 = "0 より良いと区別できる" if lo > 0 else ("0 より悪いと区別できる" if hi < 0 else "0 と区別できない")
         a2 = "M 以上を確認" if lo > M else ("M 以上を排除" if hi < M else "M との関係は区別できない")
         v = f"軸1 {a1}・軸2 {a2}・{'採用の基準を満たす' if (lo > 0 and g['gain_x1000'] >= M) else '採用の基準を満たさない'}"
-    out = {"commit": mg.git_head(), "period": FORWARD, "gain": g, "M_x1000": M, "verdict": v}
+    out = {"commit": mg.git_head(), "code_sha256": code_hashes(), "period": FORWARD, "races": len(ev), "gain": g, "M_x1000": M, "verdict": v}
     mg._write("forward.json", out)
     return out
 
 
 def main(argv: list[str]) -> int:
+    if len(argv) == 3 and argv[1] == "--set-period":
+        import h003_forward as h3
+        print(json.dumps(h3.set_period(argv[2], PERIOD_FILE), ensure_ascii=False))
+        return 0
     cmds = {"--reproduce": run_reproduce, "--fix": run_fix, "--forward": run_forward}
     if len(argv) == 2 and argv[1] in cmds:
         out = cmds[argv[1]]()
