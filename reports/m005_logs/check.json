@@ -1,0 +1,52 @@
+{
+ "at": "2026-10-15T18:37:33+09:00",
+ "commit": "4fbb75f9b2bf3e01cc5f7c4a8742652a8b2d3019",
+ "weights_sha256_lf": "c2b33553c4ea9ba0edc99ed60f1d9c16dc131343563431b906e33005365297c2",
+ "load": {
+  "window": {
+   "start": "1900-01-01",
+   "end": "2024-12-31",
+   "rows": {
+    "races": 17278,
+    "entries": 238176,
+    "payouts": 206473
+   },
+   "min_date": "2020-01-05",
+   "max_date": "2024-12-28",
+   "race_id_sha256": "1819b226d580a7d35df434900979a3598574c8df0ee6800e681abe714df42d3a"
+  },
+  "excluded_races": {
+   "surface": 280,
+   "small": 0,
+   "odds": 0,
+   "winner": 0
+  },
+  "training_rows_all": 213982
+ },
+ "races_by_year": {
+  "2021": 3059,
+  "2022": 3063,
+  "2023": 3039,
+  "2024": 2999
+ },
+ "a_score_mismatch_races": 0,
+ "emphasis_share": {
+  "B": {
+   "A_share_mean": 0.26304204018134636,
+   "X_share_mean": 0.45446435423047216,
+   "ratio": 1.7277251724369058
+  },
+  "C": {
+   "A_share_mean": 0.21739743223256003,
+   "X_share_mean": 0.4037521007857266,
+   "ratio": 1.8572073121535972
+  },
+  "D": {
+   "A_share_mean": 0.0859688616245626,
+   "X_share_mean": 0.15603317408272316,
+   "ratio": 1.8149963967667815
+  }
+ },
+ "passed": true,
+ "freeze_mismatch": []
+}
