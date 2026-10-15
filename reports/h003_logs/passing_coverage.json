@@ -1,0 +1,29 @@
+{
+ "by_date": {
+  "2026-10-03": {
+   "runners": 337,
+   "passing_missing": 14,
+   "missing_rate": 0.04154302670623145
+  },
+  "2026-10-04": {
+   "runners": 347,
+   "passing_missing": 42,
+   "missing_rate": 0.12103746397694524
+  },
+  "2026-10-10": {
+   "runners": 301,
+   "passing_missing": 14,
+   "missing_rate": 0.046511627906976744
+  },
+  "2026-10-11": {
+   "runners": 335,
+   "passing_missing": 46,
+   "missing_rate": 0.1373134328358209
+  },
+  "2026-10-12": {
+   "runners": 307,
+   "passing_missing": 60,
+   "missing_rate": 0.19543973941368079
+  }
+ }
+}
