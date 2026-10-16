@@ -41,6 +41,14 @@ def test_classify(kw, cls):
     assert daily.classify(summ(**kw)) == cls
 
 
+def test_launch_window_minimized_no_activate():
+    si = daily._startupinfo()
+    if si is None:
+        pytest.skip("Windows だけ")
+    assert si.wShowWindow == daily.SW_SHOWMINNOACTIVE == 7  # 最小化・非アクティブ(フォーカスを奪わない)
+    assert si.dwFlags & daily.subprocess.STARTF_USESHOWWINDOW
+
+
 def test_next_fromtime_only_forward():
     assert daily.next_fromtime("20991005000000", "ok", "20991005103000") == "20991005103000"
     assert daily.next_fromtime("20991005000000", "no_data", "20991005103000") == "20991005000000"   # −1 は進めない

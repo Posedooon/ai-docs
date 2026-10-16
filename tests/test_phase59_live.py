@@ -347,6 +347,12 @@ def test_launcher_training_rules(tmp_path, monkeypatch):
     la2.st = ll.DayState("2026-10-17", tmp_path / "ll" / "s2.json", {})
     la2.ensure_training()
     assert "training" not in spawned2  # 既に動いている(部分一致)
+    assert not la2.st.get("training_checked")  # 動いていた確認は回数に数えない(後で落ちたら同じ日に起動し直す)
+    la2._cmd_cache = (la2.mono(), ["pythonw.exe C:\\x\\scripts\\live_launcher.py"])  # その後に落ちた
+    la2.ensure_training()
+    la2.training = None
+    la2.ensure_training()
+    assert spawned2.count("training") == 1  # 落ちた後に 1 回だけ起動し直す(1 日 1 回まで)
     la3, spawned3, _ = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 17, 7, 1, tzinfo=JST), cmdlines=None)
     la3.st = ll.DayState("2026-10-17", tmp_path / "ll" / "s3.json", {})
     la3.ensure_training()

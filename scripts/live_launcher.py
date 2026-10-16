@@ -410,7 +410,7 @@ class Launcher:
         if self.training is not None and self.training.poll() is None:
             return
         if st.get("training_checked"):
-            return  # 1 日 1 回だけ確かめる(14章 重大S4)
+            return  # 起動は 1 日 1 回まで(14章 重大S4)。stopped の日もここで終わる
         state, start = training_info()
         if state == "stopped":
             st.set("training_checked", True)
@@ -419,9 +419,9 @@ class Launcher:
         r = running(self.cmdlines(), "trial_launcher.py")
         if r is None:
             return  # 確かめられない。次の回に
-        st.set("training_checked", True)
         if r:
-            return  # 既に動いている(部分一致、14章 中M3)
+            return  # 既に動いている(部分一致、14章 中M3)。回数に数えず、後の回でも確かめる(2026-10-16: 0 時に動いていて後で落ちた日に起動し直せなかった)
+        st.set("training_checked", True)
         if not start:
             self.warn("調教の取得の trial_start がログに無いため起動しない")
             return

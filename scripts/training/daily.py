@@ -187,9 +187,22 @@ def run_once(spec: str, base: Path = BASE, launch=None, sleep=time.sleep, now=no
     return rec
 
 
+SW_SHOWMINNOACTIVE = 7
+
+
+def _startupinfo():
+    """新しい窓を最小化・非アクティブで開く(タスクバーには出る。使っている窓からフォーカスを奪わない。2026-10-16)。"""
+    if not hasattr(subprocess, "STARTUPINFO"):
+        return None
+    si = subprocess.STARTUPINFO()
+    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    si.wShowWindow = SW_SHOWMINNOACTIVE
+    return si
+
+
 def _launch_visible(cmd):
-    flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)     # 見える窓(ダイアログが出ても気づけるように)
-    return subprocess.Popen(cmd, creationflags=flags)
+    flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)     # 別の窓(ダイアログが出ても気づけるように。最小化で開く)
+    return subprocess.Popen(cmd, creationflags=flags, startupinfo=_startupinfo())
 
 
 # ---- 取り込み(設計 4.3・11.1)----
