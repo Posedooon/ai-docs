@@ -1,0 +1,30 @@
+{
+ "what": "phase76 B0: 馬 × 日の T6 の突き合わせ(調教の行だけ。成績は読まない)",
+ "range_days": [
+  "2025-10-17",
+  "2026-10-09"
+ ],
+ "judge_days": [
+  "2025-10-31",
+  "2026-10-10"
+ ],
+ "horses": 12973,
+ "records": {
+  "both": 638920,
+  "only_jv": 0,
+  "only_target": 0,
+  "f4_null_mismatch": 0
+ },
+ "horse_days": 1408366,
+ "t6_equal": 1408366,
+ "t6_equal_rate": 1.0,
+ "diff_jv_minus_target_clipped": {
+  "0": 1408366
+ },
+ "jv_files": {
+  "SLOP_20261010030104.txt": "3cc03f4b202d04052e1954a24505db3bf4414d993ca32c6d99367c60e7a5f88c",
+  "WOOD_20261010030104.txt": "a6891373d34fa59d78b660d054fca5c47f319ee6361db3597a03107d9d4eec3f"
+ },
+ "target_db": "keiba_training.db",
+ "at": "2026-10-16T20:25:38+09:00"
+}
