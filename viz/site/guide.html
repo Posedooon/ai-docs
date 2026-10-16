@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>予想の見方</title><style>
 :root{color-scheme:dark;--bg:#0b1117;--panel:#141f29;--line:#2a3945;--txt:#edf3f6;--muted:#92a1ad;--lime:#c5f36b;--amber:#ffcc75;--red:#ff858a;--blue:#83c9ff}
 *{box-sizing:border-box}
@@ -30,7 +30,7 @@ body{margin:0;background:radial-gradient(ellipse at 80% 0,#24372b,transparent 38
 .filters{display:flex;gap:4px;flex-wrap:wrap;padding:9px 13px;border-bottom:1px solid #ffffff0c}
 .filter{padding:6px 10px;border-color:#ffffff12}
 .races{padding:0 12px}
-.race{display:grid;grid-template-columns:55px minmax(0,1fr) 78px 50px;gap:10px;align-items:center;padding:13px 4px;border-bottom:1px solid #ffffff0c;cursor:pointer;color:var(--txt);text-decoration:none}
+.race{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"top sig" "name name" "pick pick" "meta meta";gap:3px 10px;align-items:center;padding:12px 4px;border-bottom:1px solid #ffffff0c;cursor:pointer;color:var(--txt);text-decoration:none}
 .race:last-child{border:0}
 .time{text-align:center;color:var(--muted);font-size:10px}
 .tag{display:inline-block;padding:3px 6px;border-radius:5px;background:#293642;color:#d8e1e6;font-size:10px;font-weight:900}
@@ -67,7 +67,7 @@ th:first-child,td:first-child{text-align:left}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
 @media(max-width:800px){.wrap{padding:0 12px 24px}.top{padding:10px 0}.nav{order:3;width:100%;overflow:auto;flex-wrap:nowrap}.nav a{flex:0 0 auto}
 .heading{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:repeat(2,1fr)}.grid,.hero,.two{grid-template-columns:1fr}
-.race{grid-template-columns:46px minmax(0,1fr) 75px;gap:7px}.pct{display:none}.feature{padding:15px}}
+.feature{padding:15px}}
 /* ここから下はモックに無い部品(仕様・これまでの決定で要るもの)。色・形はモックに合わせる */
 a{color:var(--blue)}.info a,.callout a{color:var(--blue)}
 .card{background:linear-gradient(145deg,#18242e,#111922);border:1px solid var(--line);border-radius:15px;padding:16px 18px;margin:0 0 14px}
@@ -76,15 +76,18 @@ a{color:var(--blue)}.info a,.callout a{color:var(--blue)}
 td.l,th.l{text-align:left;white-space:normal}table.wide td.l{white-space:nowrap}td.num{font-variant-numeric:tabular-nums}.panel .tablewrap table:not(.wide){min-width:0}
 .scroll{overflow-x:auto}.scroll table{min-width:0}.tablewrap table.wide{min-width:760px}
 th.sort{cursor:pointer}th.sort::after{content:" ↕";opacity:.4}
-.rnav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}.rnav .off{border:1px solid #ffffff0a;border-radius:9px;padding:5px 10px;font-size:12px;color:#5f6d78}
+.rnav{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;max-width:560px;margin:0 auto 6px}
+.rnav>*{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;border:1px solid #ffffff1f;border-radius:10px;font-size:13px;font-weight:800;color:var(--txt);text-decoration:none;white-space:nowrap}
+.rnav .off{border-color:#ffffff0a;color:#5f6d78;font-weight:600}
 .info .tablewrap,details.card .tablewrap,details.card .scroll{margin:0 -14px}summary{font-size:13px}
-.rnav a,.links a{text-decoration:none;border:1px solid #ffffff12;border-radius:9px;padding:5px 10px;font-weight:800;font-size:12px;color:var(--muted)}
+.links a{text-decoration:none;border:1px solid #ffffff12;border-radius:9px;padding:5px 10px;font-weight:800;font-size:12px;color:var(--muted)}
 .stat a,.callout a,.info a,.ph a,.panel .body a{color:var(--blue);text-decoration:none;font-weight:700}.stat a:hover,.callout a:hover,.info a:hover,.ph a:hover,.panel .body a:hover{text-decoration:underline}
 details{margin:4px 0}summary{cursor:pointer;color:var(--blue);font-weight:700}
 .tag.hit{background:#c5f36b19;color:var(--lime)}.tag.miss{background:#ffffff0b;color:#aab5bd}.tag.small{background:#ffcc7519;color:var(--amber)}
 .tag.warn{background:#ff858a1a;color:var(--red)}.tag.blue{background:#83c9ff1b;color:var(--blue)}
 .mark{font-weight:900}.bar{height:4px;background:var(--lime);border-radius:3px;opacity:.7;margin-left:auto}
-.waku{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 4px;border-radius:5px;border:1px solid #ffffff88;font-weight:900;font-size:12px}
+.waku{display:inline-grid;place-items:center;width:26px;height:22px;border-radius:5px;border:1px solid #ffffff88;font-weight:900;font-size:12px;font-variant-numeric:tabular-nums;vertical-align:middle;flex:0 0 auto}
+.waku.nofr{background:#293642;color:var(--txt);border-color:#ffffff33}.combo{white-space:nowrap}
 .num.w{border:1px solid #ffffff88}
 .note{font-size:11px;color:var(--muted)}.warn{color:var(--red)}.dim{opacity:.6}.sub{color:var(--muted);font-size:12px}
 .links{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;margin:-8px 0 16px}
@@ -95,15 +98,38 @@ details{margin:4px 0}summary{cursor:pointer;color:var(--blue);font-weight:700}
 .empty{color:var(--muted);font-size:12px;margin:0;padding:13px 4px;border-bottom:1px solid #ffffff0c}
 .race .marks{display:block;margin-top:3px;font-size:10px}.race .marks .warn{color:var(--red)}.race .marks .blue{color:var(--blue)}
 .race-note{background:#ffcc7512;color:var(--amber);border-radius:6px;margin:8px 0;padding:6px 8px;font-size:10px;font-weight:700}
-@media(max-width:800px){.grid>aside.pick{order:-1}.ph{flex-wrap:wrap}.ph select{width:100%}}
+@media(max-width:800px){.ph{flex-wrap:wrap}.ph select{width:100%}}
 .picklist div{display:flex;gap:8px;align-items:center;font-size:12px;padding:4px 0}
 .card h2{font-size:15px}.card h3{font-size:13px}
 .card.scroll th,.card.scroll td{text-align:left;white-space:normal}.card.scroll td.num{text-align:right}
+td:first-child:not(.l),td.num,.card.scroll td.num{white-space:nowrap}/* 券種・払戻・人気を縦に折り返さない(phase74) */
+/* phase74: 一覧のカード・切り替え・折りたたみ・下部ナビ */
+.rc-top{grid-area:top;display:flex;align-items:baseline;gap:8px;min-width:0}.rc-top .rno{font-weight:900;font-size:15px}.rc-top .rtime{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.race>.signal{grid-area:sig;justify-self:end;font-size:12px;padding:6px 10px}.rc-name{grid-area:name;font-size:13px;overflow-wrap:anywhere}
+.rc-pick{grid-area:pick;display:flex;align-items:center;gap:6px;font-size:13px;min-width:0}.rc-pick .note{margin-left:auto;white-space:nowrap}
+.rc-meta{grid-area:meta;color:var(--muted);font-size:11px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.seg{display:flex;gap:4px;padding:10px 13px 0}.seg .filter{flex:1;text-align:center;min-height:40px;font-size:13px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 13px;scrollbar-width:none}.chips .filter{flex:0 0 auto;min-height:36px}
+.sec{font-size:13px;margin:14px 4px 2px;color:var(--lime)}.sec.plain{color:var(--txt)}
+details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:44px;color:var(--muted);font-weight:800;list-style:none}details.more>summary::before{content:"▸ ";color:var(--muted)}details.more[open]>summary::before{content:"▾ "}
+.alert{display:flex;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid #ffffff0c;color:var(--txt);text-decoration:none;font-size:12px;flex-wrap:wrap}
+.hl-row{display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto;grid-template-areas:"mark chip name val" ". . ext ext";gap:2px 8px;align-items:center;padding:10px 4px;border-bottom:1px solid #ffffff0c}
+.hl-row:last-child{border:0}.hl-row>.mark{grid-area:mark;text-align:center}.hl-chip{grid-area:chip}.hl-name{grid-area:name;min-width:0;overflow-wrap:anywhere}
+.hl-name small{display:block;color:var(--muted);font-size:11px;font-weight:500}.hl-val{grid-area:val;text-align:right;font-weight:900;white-space:nowrap}
+.hl-val small{display:block;color:var(--muted);font-size:10px;font-weight:500}.hl-ext{grid-area:ext;color:var(--muted);font-size:11px;display:flex;flex-wrap:wrap;gap:2px 10px}
+.hl-row.top .hl-val{color:var(--lime)}.hl-row.off{opacity:.55}.pb h4{font-size:12px;margin:12px 0 4px;color:var(--muted)}.pb .grp{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;margin:4px 0}
+.pb .grp b{min-width:2.5em}
+.bnav{display:none}
+@media(max-width:800px){.top .nav{display:none}.top{min-height:58px}.page{padding-top:14px}.heading{margin:4px 0 12px}.heading h1{font-size:22px}
+.stats{gap:8px}.stat{padding:10px 12px}.stat strong{font-size:20px;margin:2px 0}.stat small{font-size:10px}body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+.bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;color:var(--muted);font-size:11px;font-weight:800;text-decoration:none;text-align:center}
+.bnav a.active{color:var(--lime);background:#c5f36b14}}
 [hidden]{display:none!important}
 </style></head><body><div class="wrap">
 <header class="top"><a class="brand" href="index.html"><span class="logo">K</span><span>KEIBA LAB<small>RACE ANALYSIS CONSOLE</small></span></a>
-<nav class="nav"><a href='index.html'>予想ホーム</a><a href='index.html#races'>レース詳細</a><a href='results.html'>成績・検証</a><a href='guide.html' class=active>予想の見方</a><a href='trends.html'>傾向分析</a></nav><span class='mock'>生成 10/15 18:00</span></header>
-<main class="page"><div class='heading'><div><div class='eyebrow'>HOW TO READ</div><h1>予想の見方</h1><div class='muted'>ラベルや補正マークの意味を必要な分だけ説明。</div></div></div><div class='two'><section class='info'><h3>判定(買い/少額/見送り)と信頼度</h3><p>1. 次のどれかなら「見送り」(信頼度D): 2歳戦・新馬戦、情報不足(開催日・馬番が不明、5頭未満)、自信スコアが基準未満。<br>2. 過去の成績がない馬が半分以上なら「少額」。<br>3. どれにも当たらなければ「買い」。自信スコアで信頼度 S〜C。<br>自信スコア = 本命が複勝に入る確率(8頭以上は3着内率、7頭以下は連対率)。<br>A1: 見送りの基準 44.4% / 信頼度の下限 S 62.9% A 54.4% B 47.8% C 40.6%<br>v2: 見送りの基準 50.7% / 信頼度の下限 S 74.2% A 63.9% B 55.0% C 46.2%<br>基準は過去のレースの自信スコアの分布から事前に決めた値。既存の判定条件・しきい値をそのまま使い、表示の作業で変えない。オッズ(人気とのズレ・期待値)は判定に使わない。見送りのレースの買い目は参考。</p></section><section class='info'><h3>騎手補正マーク</h3><p>既存の記録が示す補正を馬名の近くに「騎手補正(参考)」と出す。対象の騎手がいないレースと計算できなかったレースは記録で区別できないため、どちらも「該当なし(または計算できず)」。買い目・判定には使っていない。</p></section><section class='info'><h3>危険な人気馬</h3><p>芝⇔ダート替わりの1〜5番人気。オッズから見た期待より3着内に来にくい(3つの期間で再現、−1.6〜−2.4pt。1〜5番人気では −4.8pt、2021〜23 の1期間・参考の集計)。勝ちは人気並み〜やや上。モデルの確率は補正していない。前走は芝・ダートの平地のレース(新馬戦を除く、5頭以上)の直近の1走。人気は発走前のオッズ(一括の予想は確定オッズ、発走前でオッズが無い予想は判定しない)。参考情報で、既存の買い判定を自動で否定する用途にはしない(reports/phase32・34)。印の付く馬がいなければ「該当なし」、判定の条件に当たらなければ「判定できない(理由)」。</p></section><section class='info'><h3>結果・評価期間</h3><p>予想時点と結果確定後を分ける。成績は事前登録どおり一括の予想で数え、評価期間・対象数・指標の定義を明記する。結果状態(上から順に最初に当たったもの): 結果待ち / 結果未取得 / 見送り / 買い目A 的中 / ◎取消 / 返還 / 払戻を確認できない / 買い目A 不的中。取消・除外 = 着順も単勝オッズも無い馬(競走中止は含めない)。結果の無いレースを不的中にはしない。地方は「結果あり」「中止」だけ。</p></section><section class='info'><h3>3着内率と印</h3><p>3着内率: このレースを100回走ったら何回3着以内に入るか、というモデルの推定。勝率 ≦ 連対率 ≦ 3着内率で、全馬の合計はそれぞれ1・2・3。◎○▲△☆ は3着内率の順の1〜5位(人気順ではない)。隣の馬と同じ値なら「同率」と添える(並びは決め直さない)。本命の予想は A1、v2 は比較用(確認期間で採用を判定中)。</p></section><section class='info'><h3>枠と馬番</h3><p>枠は JRA の枠色と数字で出し、馬番とは別の列にする。馬番の箱の背景は枠色。枠が分からないときは「—」(馬番から計算しない)。</p></section><section class='info'><h3>おすすめと次に発走するおすすめ</h3><p>中央の発走前の予想(手・自動)で、A1 の判定が「買い」「少額」のレース。一括の予想(レース後に作成)と、発走時刻より後に作った予想は入れない。トップの右の欄は、今日なら次に発走するおすすめ、ほかの日は最初のおすすめ(新しく1頭を選ぶことはしない)。</p></section><section class='info'><h3>買い目A(本線)と買い目B(押さえ・穴目)</h3><p>買い目A は的中率を優先した少ない点数の組み合わせ。推定的中率はモデルの値で、保証ではありません。結果が出たら各点に「的中/外れ/返還」。点数と購入想定額(1点100円)を出す(見送りのレースは参考なので出さない)。期待値は算出の根拠を確認できないため出さない。買い目B は参考で、折りたたんである。</p></section><section class='info'><h3>回収率・的中率(仕様 5.4 の固定ルール・参考)</h3><p>印 ◎○▲△☆ から次の買い目を作り、1点100円で買ったとして数える(実際の購入とは関係ない)。単勝 ◎・○(2点)/ 複勝 ◎(1点)/ 馬連 ◎○ から ◎○▲△☆(7点)/ 3連複 ◎ から ○▲△☆ の2頭(6点)/ 3連単 ◎○ を軸に ▲ または △ との3頭の並べ替え(12点)。回収率 = 払戻額 ÷ 購入想定額、的中率 = 的中レース ÷ 対象レース(同じレースで複数の点が当たっても1)。総合 = 単勝・複勝・馬連の3つとも数えられるレースだけで、払戻と購入想定額を足して割る(券種の回収率の平均ではない)。3連複・3連単は総合に入れない。<br>集計から外すもの(件数を出す): 指数を確認できない(3着内率の無い馬がいる)/ 組めない(頭数が足りない)/ 同順位(役割の境目で3着内率が同じ値)/ 結果待ち / 結果未取得 / 払戻の行なし(発売なし・取り込みの欠け)/ 照合できない(買い目の馬が結果の表に無い)/ ◎取消 / 返還(一部返還を含む。返還の点だけを除く計算はまだ決めていない)。予想は「一括の予想(レース後に作成)」と「表示した予想(発走前)」を選べる。範囲の既定は判定が買い・少額のレース。中央だけで、地方は集計しない。確認期間の事前登録の主指標ではない。</p></section><section class='info'><h3>予想の履歴と表示している予想</h3><p>発走前の予想の最初と最終(表示中)を並べる。予想の記録は追記だけで、後から上書きしない。「発走前」= 発走前に作った予想。「自動」= 自動で作った発走前の予想(朝の版と発走30分前の版。オッズは netkeiba。成績の判定には使わない)。「一括」= 結果の取り込み後に作った予想(レース前には見られなかった)。人気は中間オッズの時点の単勝オッズの順で、前日のオッズなら「前日」と表示する。</p></section><section class='info'><h3>展開予想</h3><p>過去の位置取りから並べた隊列。3角の順位相関は約0.46、先頭の的中は約26%。ペースはほぼ予想できないため、自動では予想しない。</p></section><section class='info'><h3>netkeiba と地方</h3><p>レースのページから netkeiba のそのレースのページ(結果の前は出馬表、後は結果)を開ける。このサイトを作るときにはネットワークを使わない。地方は暫定版(未承認モデル)で、買い目・判定は出さない(<a href='nar_guide.html'>地方の見方</a>)。</p></section></div></main></div><script>
+<nav class="nav"><a href='index.html'>予想ホーム</a><a href='index.html#races'>レース詳細</a><a href='results.html'>成績・検証</a><a href='guide.html' class=active>予想の見方</a><a href='trends.html'>トラックバイアス</a></nav><span class='mock'>生成 10/16 17:30</span></header>
+<main class="page"><div class='heading'><div><div class='eyebrow'>HOW TO READ</div><h1>予想の見方</h1><div class='muted'>ラベルや補正マークの意味を必要な分だけ説明。</div></div></div><div class='two'><section class='info'><h3>判定(買い/少額/見送り)と信頼度</h3><p>1. 次のどれかなら「見送り」(信頼度D): 2歳戦・新馬戦、情報不足(開催日・馬番が不明、5頭未満)、自信スコアが基準未満。<br>2. 過去の成績がない馬が半分以上なら「少額」。<br>3. どれにも当たらなければ「買い」。自信スコアで信頼度 S〜C。<br>自信スコア = 本命が複勝に入る確率(8頭以上は3着内率、7頭以下は連対率)。<br>A1: 見送りの基準 44.4% / 信頼度の下限 S 62.9% A 54.4% B 47.8% C 40.6%<br>v2: 見送りの基準 50.7% / 信頼度の下限 S 74.2% A 63.9% B 55.0% C 46.2%<br>基準は過去のレースの自信スコアの分布から事前に決めた値。既存の判定条件・しきい値をそのまま使い、表示の作業で変えない。オッズ(人気とのズレ・期待値)は判定に使わない。見送りのレースの買い目は参考。</p></section><section class='info'><h3>騎手補正マーク</h3><p>既存の記録が示す補正を馬名の近くに「騎手補正(参考)」と出す。対象の騎手がいないレースと計算できなかったレースは記録で区別できないため、どちらも「該当なし(または計算できず)」。買い目・判定には使っていない。</p></section><section class='info'><h3>危険な人気馬</h3><p>芝⇔ダート替わりの1〜5番人気。オッズから見た期待より3着内に来にくい(3つの期間で再現、−1.6〜−2.4pt。1〜5番人気では −4.8pt、2021〜23 の1期間・参考の集計)。勝ちは人気並み〜やや上。モデルの確率は補正していない。前走は芝・ダートの平地のレース(新馬戦を除く、5頭以上)の直近の1走。人気は発走前のオッズ(一括の予想は確定オッズ、発走前でオッズが無い予想は判定しない)。参考情報で、既存の買い判定を自動で否定する用途にはしない(reports/phase32・34)。印の付く馬がいなければ「該当なし」、判定の条件に当たらなければ「判定できない(理由)」。</p></section><section class='info'><h3>結果・評価期間</h3><p>予想時点と結果確定後を分ける。成績は事前登録どおり一括の予想で数え、評価期間・対象数・指標の定義を明記する。結果状態(上から順に最初に当たったもの): 結果待ち / 結果未取得 / 見送り / 買い目A 的中 / ◎取消 / 返還 / 払戻を確認できない / 買い目A 不的中。取消・除外 = 着順も単勝オッズも無い馬(競走中止は含めない)。結果の無いレースを不的中にはしない。地方は「結果あり」「中止」だけ。</p></section><section class='info'><h3>3着内率と印</h3><p>3着内率: このレースを100回走ったら何回3着以内に入るか、というモデルの推定。勝率 ≦ 連対率 ≦ 3着内率で、全馬の合計はそれぞれ1・2・3。◎○▲△☆ は3着内率の順の1〜5位(人気順ではない)。隣の馬と同じ値なら「同率」と添える(並びは決め直さない)。本命の予想は A1、v2 は比較用(確認期間で採用を判定中)。</p></section><section class='info'><h3>枠と馬番</h3><p>枠は JRA の枠色と数字で出し、馬番とは別の列にする。馬番の箱の背景は枠色。枠が分からないときは「—」(馬番から計算しない)。</p></section><section class='info'><h3>おすすめと次に発走するおすすめ</h3><p>中央の発走前の予想(手・自動)で、A1 の判定が「買い」「少額」のレース。一括の予想(レース後に作成)と、発走時刻より後に作った予想は入れない。トップの右の欄は、今日なら次に発走するおすすめ、ほかの日は最初のおすすめ(新しく1頭を選ぶことはしない)。</p></section><section class='info'><h3>買い目A(本線)と買い目B(押さえ・穴目)</h3><p>買い目A は的中率を優先した少ない点数の組み合わせ。推定的中率はモデルの値で、保証ではありません。結果が出たら各点に「的中/外れ/返還」。点数と購入想定額(1点100円)を出す(見送りのレースは参考なので出さない)。期待値は算出の根拠を確認できないため出さない。買い目B は参考で、折りたたんである。</p></section><section class='info'><h3>回収率・的中率(仕様 5.4 の固定ルール・参考)</h3><p>印 ◎○▲△☆ から次の買い目を作り、1点100円で買ったとして数える(実際の購入とは関係ない)。単勝 ◎・○(2点)/ 複勝 ◎(1点)/ 馬連 ◎○ から ◎○▲△☆(7点)/ 3連複 ◎ から ○▲△☆ の2頭(6点)/ 3連単 ◎○ を軸に ▲ または △ との3頭の並べ替え(12点)。回収率 = 払戻額 ÷ 購入想定額、的中率 = 的中レース ÷ 対象レース(同じレースで複数の点が当たっても1)。総合 = 単勝・複勝・馬連の3つとも数えられるレースだけで、払戻と購入想定額を足して割る(券種の回収率の平均ではない)。3連複・3連単は総合に入れない。<br>集計から外すもの(件数を出す): 指数を確認できない(3着内率の無い馬がいる)/ 組めない(頭数が足りない)/ 同順位(役割の境目で3着内率が同じ値)/ 結果待ち / 結果未取得 / 払戻の行なし(発売なし・取り込みの欠け)/ 照合できない(買い目の馬が結果の表に無い)/ ◎取消 / 返還(一部返還を含む。返還の点だけを除く計算はまだ決めていない)。予想は「一括の予想(レース後に作成)」と「表示した予想(発走前)」を選べる。範囲の既定は判定が買い・少額のレース。確認期間の事前登録の主指標ではない。地方は同じ規則で別の欄に参考として出す(馬連は ◎ から ○▲△ の3点。中央と合計しない。モデルの合否には使わない)。</p></section><section class='info'><h3>予想の履歴と表示している予想</h3><p>発走前の予想の最初と最終(表示中)を並べる。予想の記録は追記だけで、後から上書きしない。「発走前」= 発走前に作った予想。「自動」= 自動で作った発走前の予想(朝の版と発走30分前の版。オッズは netkeiba。成績の判定には使わない)。「一括」= 結果の取り込み後に作った予想(レース前には見られなかった)。人気は中間オッズの時点の単勝オッズの順で、前日のオッズなら「前日」と表示する。</p></section><section class='info'><h3>展開予想</h3><p>過去の位置取りから並べた隊列。3角の順位相関は約0.46、先頭の的中は約26%。ペースはほぼ予想できないため、自動では予想しない。</p></section><section class='info'><h3>netkeiba と地方</h3><p>レースのページから netkeiba のそのレースのページ(結果の前は出馬表、後は結果)を開ける。このサイトを作るときにはネットワークを使わない。地方は暫定版(未承認モデル)で、買い目・判定は出さない(<a href='nar_guide.html'>地方の見方</a>)。</p></section></div></main></div><nav class="bnav" aria-label="ページ"><a href='index.html'>ホーム</a><a href='archive.html'>過去予想</a><a href='results.html'>成績</a><a href='guide.html' class=active>見方</a><a href='trends.html'>バイアス</a></nav><script>
 document.querySelectorAll('table[data-sortable]').forEach(t=>{t.querySelectorAll('th[data-k]').forEach(th=>{th.classList.add('sort');
 th.addEventListener('click',()=>{const k=+th.dataset.k,rows=[...t.querySelectorAll('tr')].slice(1);const asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
 const v=r=>{const c=r.children[k];const s=c?(c.dataset.v??c.textContent):'';const n=parseFloat(s);return isNaN(n)?s:n};
