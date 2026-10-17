@@ -161,6 +161,7 @@ def _fake_prediction(post="10:00", status=OddsStatus.INTERIM, finish=True, reaso
 
 def _run_one(tmp_path, monkeypatch, now, **kw):
     monkeypatch.setattr(jl, "record_shadow", lambda *a, **k: None)
+    monkeypatch.setattr(jl, "META_DIR", tmp_path / "meta")  # 出馬表の事実は一時フォルダに(phase74)
     recorded, seen = [], {}
 
     def predict(rid, fetcher, cache, conn, **kwargs):
@@ -466,6 +467,7 @@ def test_jra_live_never_calls_jra_official(tmp_path, monkeypatch):
     monkeypatch.setattr(of, "fetch_odds_snapshot", lambda rid, **k: called.append(rid) or SimpleNamespace(
         status=OddsStatus.INTERIM, source="netkeiba", reason=None, odds_as_of=None))
     monkeypatch.setattr(jl, "record_shadow", lambda *a, **k: None)
+    monkeypatch.setattr(jl, "META_DIR", tmp_path / "meta")  # 出馬表の事実は一時フォルダに(phase74)
 
     def predict(rid, fetcher, cache, conn, **kw):
         snap = kw["odds_fetcher"](rid)

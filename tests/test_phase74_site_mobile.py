@@ -154,6 +154,23 @@ def test_archive_page_links_both_regions():
     assert "archive.html' class=active>過去予想" in t
 
 
+def test_race_meta_falls_back_to_shutuba_facts(tmp_path):
+    """障害など展開のアニメーションを作れないレースでも、結果の取り込み前にレース名・馬番・枠・騎手を出す(2026-10-17 京都4R)。"""
+    import jra_live
+    result = {"race": {"race_name": "障害3歳以上未勝利", "surface": None, "distance_m": None, "conditions": "障害3歳以上未勝利",
+                       "date": "2026-10-17", "head_count": 8},
+              "entries": [{"horse_name": "オリンポスカズマ", "horse_number": 5, "post_position": 5, "jockey_name": "騎手A",
+                           "sex_age": "牡4", "weight_carried": 60.0}]}
+    jra_live.write_meta("202608040604", result, tmp_path)
+    conn = sqlite3.connect(":memory:")
+    conn.execute("create table races (race_id, race_name, surface, distance_m, head_count, conditions)")
+    conn.execute("create table entries (race_id, horse_name, horse_number, post_position, jockey_name, sex_age, weight_carried)")
+    m = bs.race_meta(conn, "202608040604", tmp_path, tmp_path)
+    assert m["name"] == "障害3歳以上未勝利" and m["course"] == "障害" and m["head_count"] == 8
+    assert m["horses"]["オリンポスカズマ"]["num"] == 5 and m["horses"]["オリンポスカズマ"]["frame"] == 5
+    assert bs.race_meta(conn, "202608040605", tmp_path, tmp_path)["name"] is None  # ファイルが無ければ今までどおり
+
+
 def test_nar_payout_no_duplicate_names():
     res = {"source": "live", "finish": {}, "cancelled": False, "note": "n",
            "pays": [("単勝", "3", 300, 1), ("馬連", "3-12", 2400, 8), ("ワイド", "2-3", 580, 6)]}

@@ -246,7 +246,7 @@ def waku(frame) -> str:
 # --- データの読み取り ---------------------------------------------------------------------------
 
 
-def race_meta(conn, rid: str, viz: Path) -> dict:
+def race_meta(conn, rid: str, viz: Path, meta_dir: Path | None = None) -> dict:
     """DATA(展開アニメーション)からはレース名・コース・条件・頭数・馬番・枠・騎手(と古さの確認用の3着内率)だけを読む。
     なければ races テーブル。馬番・枠・騎手は entries からも補う(事実データ)。"""
     meta = {"name": None, "course": None, "conditions": None, "head_count": None, "horses": {}, "replay": None,
@@ -266,6 +266,21 @@ def race_meta(conn, rid: str, viz: Path) -> dict:
                     meta["data_top3"][h.get("name")] = h.get("top3")
             except (ValueError, TypeError):
                 pass
+    # 展開のアニメーションを作れないレース(障害など)は、自動の予想が残した出馬表の事実(jra_live.write_meta)から(phase74)
+    mf = (meta_dir or JRA_LIVE_DIR / "meta") / f"{rid}.json"
+    if (meta["name"] is None or not meta["horses"]) and mf.exists():
+        try:
+            d = json.loads(mf.read_text(encoding="utf-8"))
+            r = d.get("race") or {}
+            course = f"{r.get('surface') or ''}{r['distance_m']}m" if r.get("distance_m") else None
+            meta.update(name=meta["name"] or r.get("race_name"),
+                        course=meta["course"] or (course and course + (f"({r['direction']})" if r.get("direction") else "")),
+                        conditions=meta["conditions"] or r.get("conditions"), head_count=meta["head_count"] or r.get("head_count"))
+            for h in d.get("horses") or []:
+                if h.get("name") and h["name"] not in meta["horses"]:
+                    meta["horses"][h["name"]] = {k: h.get(k) for k in ("num", "frame", "jockey", "sex_age", "weight")}
+        except (OSError, ValueError, TypeError, KeyError):
+            pass
     row = conn.execute("select race_name, surface, distance_m, head_count, conditions from races where race_id=?", (rid,)).fetchone()
     if row:
         if meta["name"] is None:

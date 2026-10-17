@@ -176,6 +176,7 @@ def predict_and_record(rid: str, day: str, version: str, conn, cache, fetcher, r
         raise Blocked(f"{rid}: {snap.reason}")
     if result["race"].get("date") not in (None, day):
         return {**rec, "result": "no_prediction", "why": f"出馬表の開催日 {result['race'].get('date')} が {day} と違う"}
+    write_meta(rid, result)
     if prediction.finish is None:
         return {**rec, "result": "no_prediction", "why": "予想を作れない(障害・頭数など)"}
     if pt is None:
@@ -215,6 +216,28 @@ def record_shadow(rid, race, prediction, primary_kind, conn, cache, fetcher, rec
     except Exception:  # noqa: BLE001 - 影の予想の失敗で本予想を妨げない
         log.warning("影の予想(%s)の記録に失敗しました", rid, exc_info=True)
     return None
+
+
+META_DIR = LOG_DIR / "meta"
+
+
+def write_meta(rid: str, result: dict, out_dir: Path | None = None) -> None:
+    """出馬表の事実(レース名・コース・馬番・枠・騎手など)を logs/jra_live/meta/<race_id>.json に残す(phase74)。
+    結果の取り込みの前のサイトは、これまで展開のアニメーションのページからだけ読んでいたので、それを作れない障害レースで
+    レース名・馬番が出なかった。予想の値は入れない。書けなくても予想の記録は止めない。"""
+    race = result.get("race") or {}
+    ents = result.get("entries") or []
+    data = {"race_id": rid,
+            "race": {**{k: race.get(k) for k in ("race_name", "surface", "distance_m", "direction", "conditions", "date")},
+                     "head_count": race.get("head_count") or len(ents) or None},
+            "horses": [{"name": e.get("horse_name"), "num": e.get("horse_number"), "frame": e.get("post_position"),
+                        "jockey": e.get("jockey_name"), "sex_age": e.get("sex_age"), "weight": e.get("weight_carried")} for e in ents]}
+    d = out_dir or META_DIR
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{rid}.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        log.warning("出馬表の事実を残せませんでした(%s)", rid, exc_info=True)
 
 
 def write_replay(rid: str, result, prediction) -> None:
