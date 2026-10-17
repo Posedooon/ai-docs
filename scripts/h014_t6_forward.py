@@ -17,7 +17,7 @@ import hashlib
 import json
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -39,7 +39,10 @@ TRUNC_FILE = OUT_DIR / "forward_truncated.json"
 STARTED_FILE = OUT_DIR / "forward_started.json"
 RESULT_FILE = OUT_DIR / "forward.json"
 CODE_FILES = (Path(__file__).resolve(), ROOT / "scripts" / "training" / "trial_report.py", ROOT / "scripts" / "training" / "jvdata.py",
-              ROOT / "scripts" / "h011_class_change.py", ROOT / "scripts" / "h009_escape_pressure.py")
+              ROOT / "scripts" / "h011_class_change.py", ROOT / "scripts" / "h009_escape_pressure.py",
+              ROOT / "scripts" / "h010_jockey_condition.py", ROOT / "scripts" / "horse_aptitude.py", ROOT / "scripts" / "db_window.py",
+              ROOT / "scripts" / "h014_t6_fit_ref.py")            # build_rows・比べる相手の学習が頼るファイルも含める(コードのレビュー 重大4)
+START_DEADLINE = "2027-03-31"   # α を最初の期間ブロックから配る前提(登録案 0 章)
 WINDOWS = {"D-14..D-1": (14, 1), "D-15..D-2": (15, 2)}
 CANDS = ("i", "ii", "iii")
 KINDS = (("HC", 0), ("HC", 1), ("WC", 0), ("WC", 1))
@@ -108,11 +111,16 @@ def by_day(vers: dict) -> dict:
 
 
 def table_at(vday: dict, cand: str, D: date, back: int) -> list:
-    """D の判定の時点の版の表(調教日 D−back〜D−1、区分 0 を除く最後の版)。"""
+    """D の判定の時点の版の表(調教日 D−back〜D−1、区分 0 を除く最後の版)。どの版の条件でも、その版が D の 00:00 より前に
+    手元にあったこと(取得の時刻 < D の 00:00、登録案 8.1 の 2)を加える(コードのレビュー 重大1: (ii) で遅れて届いた版を数えない)。
+    (ii) のデータ作成年月日が 8 桁の数字でない版は見えない扱い。"""
     out = []
+    cut = tr.midnight(D)
     for off in range(1, back + 1):
         for vs in vday.get((D - timedelta(days=off)).isoformat(), []):
-            v = tr.snapshot(vs, cand, D, FAR)
+            if cand == "ii":
+                vs = [x for x in vs if re.fullmatch(r"\d{8}", x.made or "")]
+            v = tr.snapshot(vs, cand, D, cut)
             if v is not None:
                 out.append(v)
     return out
@@ -191,6 +199,9 @@ def theta(dates: list[str], flags: list, e: np.ndarray, exp3: np.ndarray, dec_ed
         rng = np.random.default_rng(seed)
         bs = np.concatenate([h11.strat_diff(c @ arr, ns) for c in hp.boot_counts(nb, rng, n_boot)])
         bs = bs[~np.isnan(bs)]
+        if bs.size == 0:
+            out["ci95_pt"] = None
+            return out
         out.update({"ci95_pt": [float(np.quantile(bs, 0.025) * 100), float(np.quantile(bs, 0.975) * 100)],
                     "p_one_sided": float((bs <= 0).mean()), "se_pt": float(np.std(bs) * 100)})
     return out
@@ -198,7 +209,7 @@ def theta(dates: list[str], flags: list, e: np.ndarray, exp3: np.ndarray, dec_ed
 
 def verdict(t: dict, M_pt: float, alpha: float) -> dict:
     """採用 = 下端 L > 0 かつ 点推定 ≥ M(段 3-2)。2 軸の書き方(3.4)。境界はどちらも「区別できない」。"""
-    if t.get("theta_pt") is None or "ci95_pt" not in t:
+    if t.get("theta_pt") is None or not t.get("ci95_pt"):
         return {"result": "判定できない(群が空)"}
     L, U = t["ci95_pt"]
     axis1 = "0 より良いと区別できる" if L > 0 else "0 と区別できない"
@@ -223,60 +234,287 @@ def end_of(start: str) -> str:
     return (e - timedelta(days=1)).isoformat()
 
 
+def _marks(ledger: Path) -> dict:
+    return ledger_marks(Path(ledger).read_text(encoding="utf-8")) if Path(ledger).exists() else {}
+
+
 def set_period(start: str, start_ok: bool, path: Path = PERIOD_FILE, now: datetime | None = None) -> dict:
-    """start_ok: start の窓の 14 日分の版つきの調教がある(呼ぶ側で確かめる)。"""
+    """start_ok: start_condition を満たす(呼ぶ側で確かめる)。開始は START_DEADLINE まで(α の配分の前提)。
+    作った後に oos_ledger へ `h014_t6_start=<START>` を書く(read_period がそれと照合する。コードのレビュー 重大3)。"""
     if Path(path).exists():
         raise StopError("期間のファイルが既にある(1 回だけ)")
     if not start_ok:
         raise StopError("開始の条件(start の窓の 14 日分の版つきの調教)を満たさない")
+    if start > START_DEADLINE:
+        raise StopError(f"開始日が {START_DEADLINE} より後(最初の期間ブロックの α を使えない)")
     rec = {"start": start, "end": end_of(start), "at": (now or datetime.now(JST)).isoformat(timespec="seconds")}
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     Path(path).write_text(json.dumps(rec, ensure_ascii=False, indent=1), encoding="utf-8")
     return rec
 
 
-def read_period(path: Path = PERIOD_FILE) -> tuple[str, str]:
+def read_period(path: Path = PERIOD_FILE, ledger: Path = LEDGER) -> tuple[str, str]:
     if not Path(path).exists():
         raise StopError("期間のファイルが無い")
     rec = json.loads(Path(path).read_text(encoding="utf-8"))
     if rec["end"] != end_of(rec["start"]):
         raise StopError("期間のファイルの終了日が規則と違う")
+    if _marks(ledger).get("h014_t6_start") != rec["start"]:
+        raise StopError("期間のファイルの開始日が oos_ledger の印(h014_t6_start=)と違う")
     return rec["start"], rec["end"]
 
 
-def record_truncation(day: str, reason: str, period: tuple[str, str], path: Path = TRUNC_FILE, started: Path = STARTED_FILE,
-                      now: datetime | None = None) -> dict:
-    """成績を計算する前に、打ち切りの日(網羅の条件を最後に満たした開催日)と理由を記録する(1 回だけ、4.3)。"""
+def last_covered_day(vday: dict, fx: dict, race_days: list[str]) -> str | None:
+    """網羅の条件を最後に満たした開催日(race_days は期間の中で今日までの開催日)。成績は使わない。"""
+    rule = fx["no_training_rule"]["name"]
+    last = None
+    for d in sorted(race_days):
+        D = date.fromisoformat(d)
+        if null_reason(table_at(vday, fx["cand"], D, WINDOWS[fx["window"]][0] + LOOKBACK_DAYS), D, fx["window"], rule) is None:
+            last = d
+    return last
+
+
+def record_truncation(day: str, reason: str, period: tuple[str, str], computed_last: str | None, today: date,
+                      path: Path = TRUNC_FILE, started: Path = STARTED_FILE, now: datetime | None = None) -> dict:
+    """成績を計算する前に、打ち切りの日と理由を記録する(1 回だけ、4.3)。打ち切りの日は「網羅の条件を最後に満たした
+    開催日」(last_covered_day で機械的に求めた値)と一致すること、記録はその日 + 21 日より前に限る(コードのレビュー 重大2)。
+    記録の後に oos_ledger へ `h014_t6_truncated=<日>` を書く(guard_forward が照合する)。"""
     if Path(path).exists():
         raise StopError("打ち切りは既に記録されている(再開しない)")
     if Path(started).exists():
         raise StopError("判定が始まった後は打ち切りを記録しない")
     if not (period[0] <= day <= period[1]) or not reason.strip():
         raise StopError("打ち切りの日が期間の外か、理由が空")
+    if computed_last != day:
+        raise StopError(f"打ち切りの日が網羅の条件を最後に満たした開催日({computed_last})と違う")
+    if today >= date.fromisoformat(day) + timedelta(days=DATA_LAG_DAYS):
+        raise StopError("打ち切りの日 + 21 日を過ぎてからは記録しない")
     rec = {"truncated_at": day, "reason": reason, "at": (now or datetime.now(JST)).isoformat(timespec="seconds")}
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     Path(path).write_text(json.dumps(rec, ensure_ascii=False, indent=1), encoding="utf-8")
     return rec
 
 
-def effective_end(period: tuple[str, str], trunc: Path = TRUNC_FILE) -> tuple[str, bool]:
+def effective_end(period: tuple[str, str], trunc: Path = TRUNC_FILE, ledger: Path = LEDGER) -> tuple[str, bool]:
+    mark = _marks(ledger).get("h014_t6_truncated")
     if Path(trunc).exists():
-        return json.loads(Path(trunc).read_text(encoding="utf-8"))["truncated_at"], True
+        day = json.loads(Path(trunc).read_text(encoding="utf-8"))["truncated_at"]
+        if mark != day:
+            raise StopError("打ち切りのファイルと oos_ledger の印(h014_t6_truncated=)が合わない")
+        return day, True
+    if mark:
+        raise StopError("oos_ledger に打ち切りの印があるのに、打ち切りのファイルが無い")
     return period[1], False
 
 
 def guard_forward(period: tuple[str, str], today: date, ledger: Path = LEDGER, started: Path = STARTED_FILE,
                   result: Path = RESULT_FILE, trunc: Path = TRUNC_FILE) -> str:
-    """--forward の前の守り。戻り値は計算に使う最後の日。"""
+    """--forward の前の守り。戻り値は計算に使う最後の日。ファイルを消しても、台帳の完了の印があれば止まる。"""
     if Path(started).exists() or Path(result).exists():
         raise StopError("forward_started.json か forward.json が既にある(1 回だけ)")
-    last, _ = effective_end(period, trunc)
+    marks = _marks(ledger)
+    if "h014_t6_forward_done" in marks:
+        raise StopError("oos_ledger に判定の完了の印がある(1 回だけ)")
+    last, _ = effective_end(period, trunc, ledger)
     if today < date.fromisoformat(last) + timedelta(days=DATA_LAG_DAYS):
         raise StopError(f"データの確定の前({last} + {DATA_LAG_DAYS} 日の後に実行する)")
-    marks = ledger_marks(Path(ledger).read_text(encoding="utf-8")) if Path(ledger).exists() else {}
     if marks.get("h014_t6_forward_started") != period[1]:
         raise StopError("oos_ledger に開始の印(h014_t6_forward_started=<END>)が無い")
     return last
+
+# ---- Forward のレースの行(h010.build と同じ作り。騎手の部分を除く)-------------------------------------
+HIST_FROM = "1990-01-01"      # 過去走の履歴は DB の最初から(h010.build の materialize と同じ範囲)
+REF_MODEL = OUT_DIR / "ref_model.json"
+BUILDER_CHECK = OUT_DIR / "builder_check.json"
+
+
+def build_rows(conn, start: str, end: str) -> list:
+    """start〜end のレース(h010.build と同じ対象・同じ列: keys・finish・horse_numbers・X(v2 の 41)・a1・exp3・qwin・top3)。
+    conn は end までの全期間(過去走の履歴を含む)。h010.build と違い、年の上限の守りは持たない(Forward の判定の時だけ呼ぶ)。"""
+    import h010_jockey_condition as hj
+    import horse_aptitude as ha
+    from keiba_ai import model_v2 as m2
+    from keiba_ai.model import HorseRaceAdvisor
+    hr = ha.load_races(conn, end=end)
+    ha.market(hr, fit_period=hj.DEV, fixed=json.loads(hj.P37.read_text(encoding="utf-8"))["market"])
+    mk = {r.race_id: {x.horse_id: (x.exp3, x.q) for x in r.runners} for r in hr}
+    meta = {rid: (sf, dist, conds, name) for rid, sf, dist, conds, name in conn.execute(
+        "SELECT race_id, surface, distance_m, conditions, race_name FROM races")}
+    score = HorseRaceAdvisor().score
+    hist = m2.HorseHistoryV2()
+    out = []
+    for d, race_ids in m2._races_by_date(conn):
+        loaded = []
+        for rid in race_ids:
+            race = m2.storage.get_race(conn, rid) or {}
+            entries = m2.storage.get_entries_for_race(conn, rid)
+            keys = [e.get("horse_id") or str(e.get("horse_number")) for e in entries]
+            loaded.append((rid, race, entries, keys))
+            sf, dist, conds, name = meta[rid]
+            if d < start or d > end:
+                continue
+            if m2.is_jump_race(conds) or m2.is_debut_race(conds) or "新馬" in (name or "") or sf not in ("芝", "ダート"):
+                continue
+            runners, _ = m2.split_runners(entries)
+            rkeys = [k for k, e in zip(keys, entries) if e in runners]
+            m = mk.get(rid)
+            if m is None or set(m) != set(rkeys) or len(rkeys) < 5 or len(set(rkeys)) != len(rkeys) \
+                    or not all(e.get("horse_number") for e in runners):
+                continue
+            finish = [e.get("finish_position") or m2.DNF_POSITION for e in runners]
+            if finish.count(1) != 1:
+                continue
+            feats = hist.features_for_race(race, runners, rkeys)
+            r = hj.Race()
+            r.race_id, r.date, r.keys = rid, d, rkeys
+            r.finish = dict(zip(rkeys, finish))
+            r.horse_numbers = {k: e["horse_number"] for k, e in zip(rkeys, runners)}
+            r.X = np.array([[f[nm] for nm in hp.V2N] for f in feats], dtype=float)
+            r.a1 = np.array([score({n: f[n] for n in m2.A1_FEATURES}) for f in feats])
+            r.exp3 = np.array([m[k][0] for k in rkeys])
+            r.qwin = np.array([m[k][1] for k in rkeys])
+            r.top3 = np.array([1.0 if f <= 3 else 0.0 for f in finish])
+            r.surface, r.distance = sf, dist
+            out.append(r)
+        hist.update_day([(race, entries, keys) for _rid, race, entries, keys in loaded])
+    return out
+
+
+def compare_rows(mine: list, ref: list) -> dict:
+    """同じ期間の 2 つの行の列が完全に同じか(レースの並び・馬・各列)。値は書かず、件数と一致だけ。"""
+    a = {r.race_id: r for r in mine}
+    b = {r.race_id: r for r in ref}
+    res = {"races_mine": len(a), "races_ref": len(b), "only_mine": len(set(a) - set(b)), "only_ref": len(set(b) - set(a))}
+    bad = Counter()
+    for rid in set(a) & set(b):
+        x, y = a[rid], b[rid]
+        if x.keys != y.keys or x.date != y.date or x.horse_numbers != y.horse_numbers or x.finish != y.finish:
+            bad["keys_or_meta"] += 1
+            continue
+        for col in ("X", "a1", "exp3", "qwin", "top3"):
+            if not np.array_equal(np.asarray(getattr(x, col)), np.asarray(getattr(y, col))):
+                bad[col] += 1
+    res["mismatch"] = dict(bad)
+    res["ok"] = bool(res["races_mine"] > 0 and not res["only_mine"] and not res["only_ref"] and not bad)
+    return res
+
+
+def check_builder(d0: str = "2024-10-01", d1: str = "2024-12-31", out: Path = BUILDER_CHECK) -> dict:
+    """Dev の期間で build_rows が h010.build と同じ行を作るかの確かめ(Dev は使用済みの期間。件数と一致だけを書く)。"""
+    import db_window as dw
+    import h010_jockey_condition as hj
+    if Path(out).exists():
+        raise StopError("builder_check.json が既にある")
+    ref = [r for r in hj.build("2024-12-31")[0] if d0 <= r.date <= d1]
+    conn = dw.load_window(HIST_FROM, d1)
+    mine = build_rows(conn, d0, d1)
+    conn.close()
+    res = {"what": "build_rows と h010.build の行の一致(Dev 2024-10〜12)", "range": [d0, d1], **compare_rows(mine, ref),
+           "at": datetime.now(JST).isoformat(timespec="seconds")}
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    Path(out).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    return res
+
+
+# ---- 開始の条件(登録案 4.1・8.3)------------------------------------------------------------------
+def start_condition(vday: dict, fx: dict, start: str, race_days: list[str], registered: str) -> tuple[bool, str]:
+    """start が「登録の完了の日より後の最初の開催日で、その日の窓の 14 日分の版つきの調教がそろう日」か。
+    race_days: registered の翌日〜start の開催日(昇順)。そろわない開催日は飛ばす(その日より前のレースは使わない)。"""
+    if start <= registered:
+        return False, "開始日が登録の完了の日より前"
+    if start not in race_days:
+        return False, "開始日が開催日ではない"
+    rule = fx["no_training_rule"]["name"]
+    for d in race_days:
+        if d <= registered:
+            continue
+        D = date.fromisoformat(d)
+        ok = null_reason(table_at(vday, fx["cand"], D, WINDOWS[fx["window"]][0] + LOOKBACK_DAYS), D, fx["window"], rule) is None
+        if d == start:
+            return (True, "") if ok else (False, "開始日の窓の版つきの調教がそろわない")
+        if ok:
+            return False, f"それより前に条件を満たす開催日 {d} がある"
+    return False, "開始日に届かない"
+
+
+# ---- 判定の本体 -------------------------------------------------------------------------------
+def model_probs(model: dict, races: list, kind: str) -> np.ndarray:
+    m = {"coef": np.array(model["coef"]), "mean": np.array(model["mean"]), "std": np.array(model["std"])}
+    Xs = [np.hstack([hp.mkt_cols(r), r.X if kind == "v2" else r.a1[:, None]]) for r in races]
+    return np.concatenate(hp.top3_probs(m, Xs)) if races else np.zeros(0)
+
+
+def analyse(races: list, vday: dict, fx: dict, ref: dict, n_boot: int = N_BOOT) -> dict:
+    """行と版の表から主の θ・判定と補助の分析。成績(top3)は e と結果にだけ使い、T6・群には使わない。"""
+    rule = fx["no_training_rule"]["name"]
+    rows, nulls = [], Counter()
+    for r in races:
+        t6, why = race_t6(vday, fx["cand"], date.fromisoformat(r.date), fx["window"], r.keys, rule)
+        if why:
+            nulls[why.split(":")[0]] += 1
+        for i, k in enumerate(r.keys):
+            rows.append({"date": r.date, "t6": t6[i], "track": r.race_id[4:6]})
+    flags = group_flags([rw["t6"] for rw in rows], fx["a"], fx["b"])
+    dates = [rw["date"] for rw in rows]
+    y = np.concatenate([r.top3 for r in races]) if races else np.zeros(0)
+    exp3 = np.concatenate([r.exp3 for r in races]) if races else np.zeros(0)
+    e_main = y - model_probs(ref["main_v2"], races, "v2")
+    main = theta(dates, flags, e_main, exp3, fx["dec_edges"], n_boot)
+    out = {"main": main, "verdict": verdict(main, fx["M_pt"], fx["alpha"]), "null_races": dict(nulls), "races": len(races),
+           "n_pairs": main.get("n_up", 0) + main.get("n_low", 0)}
+
+    def sub(fl, e, nb=1000):
+        return theta(dates, fl, e, exp3, fx["dec_edges"], nb)
+    aux = {"1_market": sub(flags, y - exp3),
+           "10_A1(参考。判定・継続の判断に使わない)": sub(flags, y - model_probs(ref["aux_a1"], races, "a1"))}
+    aux["3_by_half"] = {h: sub([f if (dates[j][5:7] <= "06") == (h == "1-6月") else None for j, f in enumerate(flags)], e_main, 0)
+                        for h in ("1-6月", "7-12月")}
+    aux["4_T7=0 だけ"] = sub([f if rows[j]["t6"] not in (None, 0) else None for j, f in enumerate(flags)], e_main)
+    venue = lambda t: "北海道" if t in ("01", "02") else "小倉" if t == "10" else "その他"  # noqa: E731
+    aux["6_venue"] = {v: sub([f if venue(rows[j]["track"]) == v else None for j, f in enumerate(flags)], e_main, 0)
+                      for v in ("北海道", "小倉", "その他")}
+    out["aux"] = aux
+    out["aux_not_implemented"] = ["2 対数損失の差(副指標のモデルは a・b の後)", "5 未出現の馬を除いた版", "7 調教師のブロック", "8 馬のブロック",
+                                  "9 最終の版での差"]
+    return out
+
+
+def run_forward(today: date | None = None) -> dict:
+    import db_window as dw
+    fx = load_fixed()
+    period = read_period()
+    last = guard_forward(period, today or datetime.now(JST).date())
+    if sha256_file(REF_MODEL) != fx["ref_model_sha256"]:
+        raise StopError("比べる相手のモデルの sha256 が固定の値と違う")
+    import h010_jockey_condition as hj
+    if sha256_file(hj.P37) != fx["p37_sha256"]:
+        raise StopError("phase37 の物差しの sha256 が固定の値と違う")
+    import m003_group_compare as mg
+    bad = mg.freeze_mismatches()
+    if bad:
+        raise StopError(f"model_freeze と違うファイルがある(model_v2・A1 の出どころ): {bad}")
+    STARTED_FILE.write_text(json.dumps({"at": datetime.now(JST).isoformat(timespec="seconds"), "head": _git_head()}), encoding="utf-8")
+    conn = dw.load_window(HIST_FROM, last)
+    races = build_rows(conn, period[0], last)
+    conn.close()
+    tconn = tr.daily.connect()
+    s = date.fromisoformat(period[0]) - timedelta(days=WINDOWS[fx["window"]][0] + LOOKBACK_DAYS)
+    vday = by_day(tr.load_versions(tconn, s, date.fromisoformat(last)))
+    tconn.close()
+    res = analyse(races, vday, fx, json.loads(REF_MODEL.read_text(encoding="utf-8")))
+    _, truncated = effective_end(period)
+    if truncated and not truncation_ok(res["n_pairs"], fx["expected_pairs"], fx["min_frac"]):
+        res["verdict"] = {"result": "判定しない(打ち切りで上下の群の頭数が予定の見込みの 50% に届かない)"}
+    res.update({"period": list(period), "last_day": last, "truncated": truncated, "fixed_sha256": sha256_file(FIXED),
+                "code_sha256": code_sha(), "head": _git_head()})
+    RESULT_FILE.write_text(json.dumps(res, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+    return res
+
+
+def _git_head() -> str:
+    import subprocess
+    return subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
 
 # ---- 実行(登録の後。実データの読み込みはここだけ)-------------------------------------------------
@@ -286,14 +524,42 @@ def main(argv: list[str]) -> int:
     g.add_argument("--set-period", metavar="YYYY-MM-DD")
     g.add_argument("--truncate", nargs=2, metavar=("YYYY-MM-DD", "REASON"))
     g.add_argument("--forward", action="store_true")
+    g.add_argument("--check-builder", action="store_true", help="Dev 2024-10〜12 で build_rows と h010.build の一致を確かめる(登録の前)")
     a = ap.parse_args(argv)
-    load_fixed()                                   # どのコマンドでも、固定の値と台帳の印の照合を先に通す
+    if a.check_builder:
+        res = check_builder()
+        print(json.dumps(res, ensure_ascii=False, indent=1))
+        return 0 if res["ok"] else 1
+    fx = load_fixed()                              # ほかのコマンドは、固定の値と台帳の印の照合を先に通す
     if a.set_period:
-        raise StopError("開始の条件の確かめ(版つきの調教の 14 日分)と開催日の確認は、登録の後に実装を足してから行う")
-    if a.truncate:
-        print(json.dumps(record_truncation(a.truncate[0], a.truncate[1], read_period()), ensure_ascii=False))
+        marks = ledger_marks(LEDGER.read_text(encoding="utf-8"))
+        registered = marks.get("h014_t6_registered")
+        if not registered:
+            raise StopError("oos_ledger に登録の完了の印(h014_t6_registered=YYYY-MM-DD)が無い")
+        start = a.set_period
+        days = sorted(tr.race_days(tr.RACE_DB, date.fromisoformat(registered) + timedelta(days=1), date.fromisoformat(start)))
+        tconn = tr.daily.connect()
+        s = date.fromisoformat(start) - timedelta(days=WINDOWS[fx["window"]][0] + LOOKBACK_DAYS)
+        vday = by_day(tr.load_versions(tconn, s, date.fromisoformat(start) - timedelta(days=1)))
+        tconn.close()
+        ok, why = start_condition(vday, fx, start, days, registered)
+        if not ok:
+            raise StopError(f"開始の条件を満たさない: {why}")
+        print(json.dumps(set_period(start, True), ensure_ascii=False))
         return 0
-    raise StopError("--forward の本体(Forward のレースの行の作りと補助の分析)は、登録の前の確認(builder の照合)の後に足す")
+    if a.truncate:
+        period = read_period()
+        today = datetime.now(JST).date()
+        days = sorted(tr.race_days(tr.RACE_DB, date.fromisoformat(period[0]), min(today, date.fromisoformat(period[1]))))
+        tconn = tr.daily.connect()
+        s = date.fromisoformat(period[0]) - timedelta(days=WINDOWS[fx["window"]][0] + LOOKBACK_DAYS)
+        vday = by_day(tr.load_versions(tconn, s, today))
+        tconn.close()
+        print(json.dumps(record_truncation(a.truncate[0], a.truncate[1], period, last_covered_day(vday, fx, days), today), ensure_ascii=False))
+        return 0
+    res = run_forward()
+    print(json.dumps({"verdict": res["verdict"], "main": res["main"]}, ensure_ascii=False, indent=1, default=float))
+    return 0
 
 
 if __name__ == "__main__":

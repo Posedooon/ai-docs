@@ -164,36 +164,81 @@ def test_load_fixed_guards(tmp_path):
 
 
 def test_period_truncation_and_forward_guard(tmp_path):
-    per = tmp_path / "period.json"
+    per, led = tmp_path / "period.json", tmp_path / "ledger.md"
+    led.write_text("", encoding="utf-8")
     with pytest.raises(fw.StopError):
         fw.set_period("2026-12-05", False, per)
+    with pytest.raises(fw.StopError, match="2027-03-31"):
+        fw.set_period("2027-04-03", True, tmp_path / "late.json")                 # α の前提の期限の後
     rec = fw.set_period("2026-12-05", True, per)
-    assert rec["end"] == "2027-12-04" and fw.read_period(per) == ("2026-12-05", "2027-12-04")
+    assert rec["end"] == "2027-12-04"
+    with pytest.raises(fw.StopError, match="h014_t6_start"):
+        fw.read_period(per, led)                                                  # 台帳の開始の印が要る
+    led.write_text("h014_t6_start=2026-12-05\n", encoding="utf-8")
+    period = fw.read_period(per, led)
+    assert period == ("2026-12-05", "2027-12-04")
     with pytest.raises(fw.StopError):
         fw.set_period("2026-12-06", True, per)
-    period = fw.read_period(per)
-    led = tmp_path / "ledger.md"
-    led.write_text("", encoding="utf-8")
+    per.write_text(per.read_text(encoding="utf-8").replace("2026-12-05", "2026-12-12").replace("2027-12-04", "2027-12-11"), encoding="utf-8")
+    with pytest.raises(fw.StopError, match="h014_t6_start"):
+        fw.read_period(per, led)                                                  # ファイルだけ書き換えても通らない
     kw = dict(ledger=led, started=tmp_path / "s.json", result=tmp_path / "r.json", trunc=tmp_path / "t.json")
     with pytest.raises(fw.StopError, match="確定の前"):
         fw.guard_forward(period, date(2027, 12, 20), **kw)
     with pytest.raises(fw.StopError, match="開始の印"):
         fw.guard_forward(period, date(2027, 12, 26), **kw)
-    led.write_text("h014_t6_forward_started=2027-12-04\n", encoding="utf-8")
+    led.write_text("h014_t6_start=2026-12-05\nh014_t6_forward_started=2027-12-04\n", encoding="utf-8")
     assert fw.guard_forward(period, date(2027, 12, 26), **kw) == "2027-12-04"
     (tmp_path / "s.json").write_text("{}", encoding="utf-8")
     with pytest.raises(fw.StopError, match="1 回だけ"):
         fw.guard_forward(period, date(2027, 12, 26), **kw)
-    # 打ち切り: 成績の前に 1 回だけ、期間の中、理由あり。判定は打ち切りの日 + 21 日から
-    tk = dict(path=tmp_path / "t2.json", started=tmp_path / "none.json")
-    with pytest.raises(fw.StopError):
-        fw.record_truncation("2028-01-01", "契約の終了", period, **tk)
-    fw.record_truncation("2027-06-30", "契約の終了", period, **tk)
-    with pytest.raises(fw.StopError):
-        fw.record_truncation("2027-07-01", "契約の終了", period, **tk)
-    assert fw.effective_end(period, tmp_path / "t2.json") == ("2027-06-30", True)
-    assert fw.truncation_ok(10000, 20000, 0.5) and not fw.truncation_ok(9999, 20000, 0.5)
+    (tmp_path / "s.json").unlink()                                                # ファイルを消しても
+    led.write_text(led.read_text(encoding="utf-8") + "h014_t6_forward_done=2028-01-01\n", encoding="utf-8")
+    with pytest.raises(fw.StopError, match="完了の印"):
+        fw.guard_forward(period, date(2027, 12, 26), **kw)                        # 台帳の完了の印で止まる
 
+
+def test_truncation_rules(tmp_path):
+    period = ("2026-12-05", "2027-12-04")
+    tk = dict(path=tmp_path / "t.json", started=tmp_path / "none.json")
+    with pytest.raises(fw.StopError, match="最後に満たした"):
+        fw.record_truncation("2027-06-20", "取得の停止", period, "2027-06-27", date(2027, 7, 1), **tk)   # 日を選べない
+    with pytest.raises(fw.StopError, match="21 日"):
+        fw.record_truncation("2027-06-27", "取得の停止", period, "2027-06-27", date(2027, 7, 18), **tk)  # 遅すぎる
+    with pytest.raises(fw.StopError):
+        fw.record_truncation("2028-01-01", "取得の停止", period, "2028-01-01", date(2028, 1, 2), **tk)  # 期間の外
+    fw.record_truncation("2027-06-27", "取得の停止", period, "2027-06-27", date(2027, 7, 1), **tk)
+    with pytest.raises(fw.StopError, match="再開しない"):
+        fw.record_truncation("2027-06-27", "取得の停止", period, "2027-06-27", date(2027, 7, 1), **tk)
+    led = tmp_path / "ledger.md"
+    led.write_text("", encoding="utf-8")
+    with pytest.raises(fw.StopError, match="合わない"):
+        fw.effective_end(period, tmp_path / "t.json", led)                        # 台帳の印が要る
+    led.write_text("h014_t6_truncated=2027-06-27\n", encoding="utf-8")
+    assert fw.effective_end(period, tmp_path / "t.json", led) == ("2027-06-27", True)
+    with pytest.raises(fw.StopError, match="ファイルが無い"):
+        fw.effective_end(period, tmp_path / "none2.json", led)                    # 印だけでファイルが無い
+    assert fw.truncation_ok(10000, 20000, 0.5) and not fw.truncation_ok(9999, 20000, 0.5)
+    vd = vday_of(full_days(date(2027, 5, 1), date(2027, 6, 20)))
+    assert fw.last_covered_day(vd, _fx(), ["2027-06-13", "2027-06-20", "2027-06-27"]) == "2027-06-20"
+
+
+def test_ii_late_version_and_bad_made():
+    D = date(2026, 12, 6)
+    late = V("HC", 0, "2026-12-04", "H", made="20261204", fetched="2026-12-20T10:00:00+09:00")   # D の後に届いた(made は古い)
+    bad = V("HC", 0, "2026-12-03", "H", fetched="2026-12-04T10:00:00+09:00")
+    bad.made = ""                                                                                # データ作成年月日が空
+    ok = V("HC", 0, "2026-12-02", "H", made="20261202", fetched="2026-12-03T10:00:00+09:00")
+    tab = fw.table_at(vday_of([late, bad, ok]), "ii", D, 44)
+    assert fw.t6_of(tab, D, W) == {"H": 1}
+
+
+def test_d_minus_1_without_training_is_null_now():
+    """コードのレビュー 重大5(ユーザーの判断待ち): 窓 D−14〜D−1 では D−1 に調教の無い種類があると、後の日が表に無いので
+    いまの暫定の規則では必ず「未着」になる。意図した挙動かは 11/21 の集計の後に決める(今の挙動を固定しておく)。"""
+    D = date(2026, 12, 7)                                                         # D−1 = 12/06(日)に栗東のウッドだけ無い
+    base = [v for v in full_days(date(2026, 11, 1), date(2026, 12, 6)) if not (v.tdate == "2026-12-06" and v.kind == "WC" and v.center == 1)]
+    assert fw.null_reason(fw.table_at(vday_of(base), "i", D, 44), D, W) == "not_covered:WC1"
 
 def test_main_stops_without_fixed(tmp_path, monkeypatch):
     monkeypatch.setattr(fw, "FIXED", tmp_path / "none.json")
@@ -251,3 +296,69 @@ def test_b0_window_sum_and_compare():
     res = b0.compare(jv, tg, "2026-01-01", "2026-01-20")
     assert res["records"] == {"both": 3, "only_jv": 1, "only_target": 0, "f4_null_mismatch": 1}
     assert res["horse_days"] > 0 and 0 < res["t6_equal_rate"] < 1
+
+
+# ---- 開始の条件・行の一致・判定の本体(手で作ったデータ)----
+def _fx(**over):
+    return {"cand": "i", "window": W, "a": 3, "b": 1, "dec_edges": list(h11.DEC_EDGES), "M_pt": 1.0, "alpha": 0.025,
+            "no_training_rule": {"name": "later_day_arrived", "status": "fixed"}, **over}
+
+
+def test_start_condition():
+    vd = vday_of(full_days(date(2026, 11, 20), date(2026, 12, 12)))
+    fx = _fx()
+    # 12/05 は窓(11/21〜12/04)がそろう最初の開催日。12/06 にすると、それより前に条件を満たす 12/05 がある
+    assert fw.start_condition(vd, fx, "2026-12-05", ["2026-12-05", "2026-12-06"], "2026-12-01") == (True, "")
+    ok, why = fw.start_condition(vd, fx, "2026-12-06", ["2026-12-05", "2026-12-06"], "2026-12-01")
+    assert not ok and "前に条件を満たす" in why
+    assert not fw.start_condition(vd, fx, "2026-12-05", ["2026-12-05"], "2026-12-05")[0]          # 登録の日より後でない
+    assert not fw.start_condition(vd, fx, "2026-12-04", ["2026-12-05"], "2026-12-01")[0]          # 開催日でない
+    late = vday_of(full_days(date(2026, 11, 25), date(2026, 12, 12)))                              # 窓の前半が無い
+    ok, why = fw.start_condition(late, fx, "2026-12-05", ["2026-12-05"], "2026-12-01")
+    assert not ok and "そろわない" in why
+
+
+def _race(rid, d, keys, top3, seed=0):
+    rng = np.random.default_rng(seed)
+    import h010_jockey_condition as hj
+    r = hj.Race()
+    n = len(keys)
+    r.race_id, r.date, r.keys = rid, d, keys
+    r.finish = {k: i + 1 for i, k in enumerate(keys)}
+    r.horse_numbers = {k: i + 1 for i, k in enumerate(keys)}
+    r.X = rng.normal(size=(n, len(fw.hp.V2N)))
+    r.a1 = rng.normal(size=n)
+    r.exp3, r.qwin = rng.uniform(0.05, 0.6, n), rng.uniform(0.02, 0.3, n)
+    r.top3 = np.array(top3, float)
+    return r
+
+
+def test_compare_rows():
+    a = [_race("202606010101", "2026-06-01", ["h1", "h2", "h3", "h4", "h5"], [1, 1, 1, 0, 0])]
+    b = [_race("202606010101", "2026-06-01", ["h1", "h2", "h3", "h4", "h5"], [1, 1, 1, 0, 0])]
+    assert fw.compare_rows(a, b)["ok"]
+    b[0].X = b[0].X + 1e-12
+    res = fw.compare_rows(a, b)
+    assert not res["ok"] and res["mismatch"] == {"X": 1}
+    assert not fw.compare_rows(a, [])["ok"]
+
+
+def test_analyse_outcome_does_not_change_groups():
+    vs = []
+    for d in range(1, 31):
+        day = date(2026, 11, d)
+        for k, c in fw.KINDS:
+            vs.append(V(k, c, day.isoformat(), "Z", fetched=day.isoformat() + "T23:00:00+09:00"))
+        if d % 2 == 0:
+            vs.append(V("HC", 0, day.isoformat(), "h1", time="0700", fetched=day.isoformat() + "T23:00:00+09:00"))
+    vd = vday_of(vs)
+    races = [_race(f"2026120{i}0101", f"2026-12-0{i}", ["h1", "h2", "h3", "h4", "h5"], [1, 0, 1, 1, 0], seed=i) for i in range(1, 6)]
+    model = {"coef": [0.0] * (2 + len(fw.hp.V2N)), "mean": [0.0] * (2 + len(fw.hp.V2N)), "std": [1.0] * (2 + len(fw.hp.V2N))}
+    ref = {"main_v2": model, "aux_a1": {"coef": [0, 0, 0], "mean": [0, 0, 0], "std": [1, 1, 1]}}
+    r1 = fw.analyse(races, vd, _fx(), ref, n_boot=50)
+    for r in races:
+        r.top3 = 1.0 - r.top3                                       # 成績を変える
+    r2 = fw.analyse(races, vd, _fx(), ref, n_boot=50)
+    assert r1["main"]["n_up"] == r2["main"]["n_up"] > 0 and r1["main"]["n_low"] == r2["main"]["n_low"] > 0
+    assert r1["null_races"] == r2["null_races"] and r1["main"]["theta_pt"] != r2["main"]["theta_pt"]
+    assert "10_A1(参考。判定・継続の判断に使わない)" in r1["aux"] and "verdict" in r1
