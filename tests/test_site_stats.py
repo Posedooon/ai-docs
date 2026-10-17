@@ -141,7 +141,10 @@ def test_results_page_and_race_page(site_db, tmp_path):
     assert "<td class='num'>1,000円</td><td class='num'>420円</td><td class='num'><b>42.0%</b>" in view  # 総合 = 420 / 1000
     assert "地方の回収率・的中率(参考)" in res and "確認期間の途中経過" in res  # 地方は別の欄で参考(phase74 で phase51 12章 中2 を変更)
     race = (out / f"race_{rid}.html").read_text(encoding="utf-8")
-    assert "印の買い目の答え合わせ" in race and "一括の予想(レース後に作成" in race and "<tr><td>3連複</td><td colspan='3' class='l note'>集計から外す(払戻の行なし)</td>" in race
+    assert "印の買い目の答え合わせ" in race and "一括の予想(レース後に作成" in race
+    # 2026-10-18: 表をやめて券種ごとのカード。組は 1 点ずつ枠(.bk)で、的中の組は .bk.hit
+    assert "<div class='bc-h'><b>3連複</b><span class='note'>集計から外す(払戻の行なし)</span></div>" in race
+    assert "<span class='bk hit' title='的中 300円'>1 ✓</span>" in race                   # 単勝 ◎h1(1着 300円)
 
 
 def test_cli_prints_bets(site_db, capsys):

@@ -572,11 +572,16 @@ class Launcher:
         if self.seq is not None:
             name, key, proc, started, _st = self.seq
             rc = proc.poll()
+            long_msg = f"{name} が 10 分を超えて動いている({started:%H:%M} 開始。kill しない。他の処理は待つ)"
             if rc is None:
                 if now - started > LONG_RUN:
-                    self.warn(f"{name} が 10 分を超えて動いている({started:%H:%M} 開始。kill しない。他の処理は待つ)")
+                    self.warn(long_msg)
                 self.maybe_build()
                 return
+            if long_msg in self.warnings:      # 終わったら「動いている」の警告は消し、かかった時間をログにだけ残す(2026-10-18)
+                self.warnings.remove(long_msg)
+                self.say(f"{name} は {started:%H:%M} から {(now - started).total_seconds() / 60:.0f} 分かかって終わった")
+                self.need_build = True
             self.finish_seq(rc)
             self.write_status()
             self.maybe_build()

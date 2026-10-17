@@ -76,7 +76,7 @@ body{margin:0;background:radial-gradient(ellipse at 80% 0,#24372b,transparent 38
 .filters{display:flex;gap:4px;flex-wrap:wrap;padding:9px 13px;border-bottom:1px solid #ffffff0c}
 .filter{padding:6px 10px;border-color:#ffffff12}
 .races{padding:0 12px}
-.race{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"top sig" "name name" "pick pick" "meta meta";gap:3px 10px;align-items:center;padding:12px 4px;border-bottom:1px solid #ffffff0c;cursor:pointer;color:var(--txt);text-decoration:none}
+.race{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"top sig" "name name" "pick pick" "res res" "meta meta";gap:3px 10px;align-items:center;padding:12px 4px;border-bottom:1px solid #ffffff0c;cursor:pointer;color:var(--txt);text-decoration:none}
 .race:last-child{border:0}
 .time{text-align:center;color:var(--muted);font-size:10px}
 .tag{display:inline-block;padding:3px 6px;border-radius:5px;background:#293642;color:#d8e1e6;font-size:10px;font-weight:900}
@@ -165,6 +165,13 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .hl-val small{display:block;color:var(--muted);font-size:10px;font-weight:500}.hl-ext{grid-area:ext;color:var(--muted);font-size:11px;display:flex;flex-wrap:wrap;gap:2px 10px}
 .hl-row.top .hl-val{color:var(--lime)}.hl-row.off{opacity:.55}.pb h4{font-size:12px;margin:12px 0 4px;color:var(--muted)}.pb .grp{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;margin:4px 0}
 .pb .grp b{min-width:2.5em}
+/* 2026-10-18: 着順のバッジ(1 着 金・2 着 銀・3 着 銅・ほか 灰)、一覧のカードの結果の行、印の買い目のカード */
+.fin{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:12px;font-weight:900;font-size:12px;background:#3a4552;color:#d6dde5;font-variant-numeric:tabular-nums}
+.fin.f1{background:#e3b341;color:#1b1400}.fin.f2{background:#c9d1d9;color:#14181d}.fin.f3{background:#c98a4b;color:#1d1006}.fin.fx{background:#2a323c;color:#8b96a3}
+.hl-row.hasfin{grid-template-columns:28px 20px 28px minmax(0,1fr) auto;grid-template-areas:"fin mark chip name val" ". . . ext ext"}.hl-fin{grid-area:fin;text-align:center}
+.rc-res{grid-area:res;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px}.rc-res .lbl{color:var(--muted)}.rc-res .pl{display:inline-flex;align-items:center;gap:3px}
+.betcard{padding:10px 2px;border-bottom:1px solid #ffffff0c}.betcard:last-child{border:0}.bc-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}.bc-h b{font-size:14px}
+.bk{display:inline-block;white-space:nowrap;border:1px solid var(--line);border-radius:6px;padding:2px 7px;margin:2px 4px 2px 0;font-size:12px;font-variant-numeric:tabular-nums}.bk.hit{border-color:var(--lime);color:var(--lime);font-weight:800}
 .bnav{display:none}
 @media(max-width:800px){.top .nav{display:none}.top{min-height:58px}.page{padding-top:14px}.heading{margin:4px 0 12px}.heading h1{font-size:22px}
 .stats{gap:8px}.stat{padding:10px 12px}.stat strong{font-size:20px;margin:2px 0}.stat small{font-size:10px}body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
@@ -440,10 +447,20 @@ def num_chip(num, frame) -> str:
     return f"<span class='waku' style='background:{bg};color:{fg}' title='{int(frame)}枠'>{int(num)}</span>"
 
 
-def hl_row(mark: str, num, frame, name_html: str, sub: str, val: str, val_label: str, ext: list, cls: str = "") -> str:
+def fin_badge(finish) -> str:
+    """着順のバッジ(2026-10-18)。None は取消・除外・中止など。"""
+    if finish is None:
+        return "<span class='fin fx' title='取消・除外・中止など'>取</span>"
+    cls = f"fin f{finish}" if finish in (1, 2, 3) else "fin"
+    return f"<span class='{cls}' title='{finish}着'>{finish}</span>"
+
+
+def hl_row(mark: str, num, frame, name_html: str, sub: str, val: str, val_label: str, ext: list, cls: str = "", fin: str = "") -> str:
     """全馬の一覧の1行(phase74 3章 3。表をやめてスマホで2段)。1段目 印・馬番の箱・馬名・主な値、2段目 補足の値。
-    name_html・ext は呼ぶ側でエスケープ済みの HTML、sub・val_label は文字。"""
-    return (f"<div class='hl-row{' ' + cls if cls else ''}'><b class='mark'>{e(mark)}</b><span class='hl-chip'>{num_chip(num, frame)}</span>"
+    name_html・ext は呼ぶ側でエスケープ済みの HTML、sub・val_label は文字。fin(着順のバッジの HTML)を渡すと左端に出す(2026-10-18)。"""
+    cls = (cls + " hasfin").strip() if fin else cls
+    fin_html = f"<span class='hl-fin'>{fin}</span>" if fin else ""
+    return (f"<div class='hl-row{' ' + cls if cls else ''}'>{fin_html}<b class='mark'>{e(mark)}</b><span class='hl-chip'>{num_chip(num, frame)}</span>"
             f"<div class='hl-name'>{name_html}{f'<small>{e(sub)}</small>' if sub else ''}</div>"
             f"<div class='hl-val'>{val}<small>{e(val_label)}</small></div>"
             f"<div class='hl-ext'>{''.join(f'<span>{x}</span>' for x in ext if x)}</div></div>")
@@ -819,8 +836,8 @@ def _st(key: str, label: str, cls: str = "", note: str = "") -> dict:
     return {"key": key, "label": label, "cls": cls, "note": note}
 
 
-def state_tag(st: dict) -> str:
-    note = f" <span class='note'>{e(st['note'])}</span>" if st.get("note") else ""
+def state_tag(st: dict, with_note: bool = True) -> str:
+    note = f" <span class='note'>{e(st['note'])}</span>" if st.get("note") and with_note else ""
     return f"<span class='st {st['cls']}'>{e(st['label'])}</span>{note}"
 
 
@@ -894,11 +911,10 @@ def day_page(date: str, rows: list, rules, fresh) -> str:
         for r in (x for x in rows if x["tcode"] == tcode):
             m = r["meta"]
             a1p = r["a1"][0] if r["a1"] else None
-            h = honmei(json.loads(a1p["probs_json"]))[1] if a1p else None
             v2h = honmei(json.loads(r["v2"][0]["probs_json"]))[1]["name"] if r["v2"] else None
-            diff = "<span class='tag' title='A1 と v2 で本命が違う(どちらが正しいかは示さない)'>本命が違う</span>" if h and v2h and v2h != h["name"] else ""
-            extra = [honmei_result(r), f"<span class='note'>{e(short_reason(a1p, m, rules.get('A1')))}</span>" if a1p else "",
-                     f"<span class='note'>v2の本命 {e(v2h or '—')}</span>{diff}"]
+            # 2026-10-18: 「本命が違う」のタグと、カードの結果の行と重なる ◎の着順(honmei_result)は出さない
+            extra = [f"<span class='note'>{e(short_reason(a1p, m, rules.get('A1')))}</span>" if a1p else "",
+                     f"<span class='note'>v2の本命 {e(v2h or '—')}</span>"]
             cards.append(race_row(r, "", extra))  # 表をやめてカード(phase74 3章 2)
         body.append(f"<h2>{e(TRACKS.get(tcode, tcode))}</h2><div class='card' style='padding:0 12px'><div class='races' style='padding:0'>"
                     f"{''.join(cards)}</div></div>")
@@ -1108,19 +1124,25 @@ def mark_bets_section(row) -> str:
     src = "shown" if "shown" in stats else "batch" if "batch" in stats else None
     if src is None:
         return ""
-    trs = []
+    cards = []  # 券種ごとのカード(2026-10-18。表だと組が途中で折り返して崩れたため)。組は 1 点ずつ枠で囲み、途中で改行しない
     for bt in site_stats.TYPES:
         x = stats[src]["types"][bt]
         if x["status"] != site_stats.OK:
-            trs.append(f"<tr><td>{e(bt)}</td><td colspan='3' class='l note'>集計から外す({e(x['status'])})</td><td></td></tr>")
+            cards.append(f"<div class='betcard'><div class='bc-h'><b>{e(bt)}</b><span class='note'>集計から外す({e(x['status'])})</span></div></div>")
             continue
         sep = "→" if bt == "3連単" else "-"
-        pts = " ".join(sep.join(map(str, b["nums"])) + (f"(的中 {b['payout']:,}円)" if b["payout"] else "") for b in x["bets"])
-        trs.append(f"<tr><td>{e(bt)}</td><td>{x['points']}点・{x['stake']:,}円</td><td>{x['payout']:,}円</td>"
-                   f"<td>{'<span class=\"tag hit\">的中</span>' if x['hit'] else '<span class=\"tag miss\">外れ</span>'}</td>"
-                   f"<td class='l note'>{e(pts)}</td></tr>")
-    lines = ["<div class='tablewrap'><table style='min-width:0'><tr><th>券種</th><th>点数・購入想定額</th><th>払戻</th><th>結果</th>"
-             "<th class='l'>買い目</th></tr>" + "".join(trs) + "</table></div>"]
+        chips = []
+        for b in x["bets"]:
+            combo = e(sep.join(map(str, b["nums"])))
+            if b["payout"]:
+                chips.append(f"<span class='bk hit' title='的中 {b['payout']:,}円'>{combo} ✓</span>")
+            else:
+                chips.append(f"<span class='bk'>{combo}</span>")
+        chips = "".join(chips)
+        res_tag = "<span class='tag hit'>的中</span>" if x["hit"] else "<span class='tag miss'>外れ</span>"
+        cards.append(f"<div class='betcard'><div class='bc-h'><b>{e(bt)}</b><span class='note'>{x['points']}点・{x['stake']:,}円</span>"
+                     f"<span>払戻 {x['payout']:,}円</span>{res_tag}</div><div>{chips}</div></div>")
+    lines = ["".join(cards)]
     return (f"<details><summary>印の買い目の答え合わせ(仕様 5.4 の集計用の固定ルール・推奨ではない)</summary>"
             f"<p>{e(STATS_SOURCES[src])}の印 ◎○▲△☆ から作った買い目(1点100円)。成績のページの回収率はこれを足したもの</p>"
             f"{''.join(lines)}</details>")
@@ -1197,11 +1219,10 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         tags = ((" <span class='tag blue'>騎手補正</span>" if k in adj_keys else "")
                 + (f" <span class='tag warn' title='{e(DANGER_TITLE)}'>危険な人気馬</span>" if k in danger else ""))
         ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"v2 {pct(q['top3'])}" if q else "",
-               e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else "",
-               ("<b>取消など</b>" if fin["finish"] is None else f"<b>{fin['finish']}着</b>") if fin else ""]
+               e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
         rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and p1 else "", num, frame, f"<b>{e(v['name'])}</b>{tags}",
                               m["horses"].get(v["name"], {}).get("jockey") or "", pct(v.get("top3")), "推定3着内率", ext,
-                              "top" if i == 0 and p1 else ""))
+                              "top" if i == 0 and p1 else "", fin=fin_badge(fin["finish"]) if fin else ""))  # 着順は左端のバッジ(2026-10-18)
         # 並べ替えできる表(今までと同じ列。枠は表の列、馬番は数字)
         hm = m["horses"].get(v["name"], {})
         num = horse_num(m, res, k, v["name"])
@@ -1225,7 +1246,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
              f"<th data-k='8'>人気{'(' + e(odds_time(a1[0], row['date'])) + ')' if odds else ''}</th><th data-k='9'>着順</th></tr>"
              f"{''.join(trs)}</table></div>")
     hl = f"<div class='body' style='padding:4px 13px'>{''.join(rows_hl)}</div>"
-    body.append(panel("全頭の予測一覧", "推定3着内率の順。2段目は勝率・連対率・v2・人気・着順", "",
+    body.append(panel("全頭の予測一覧", "推定3着内率の順。左端の丸は着順(1着 金・2着 銀・3着 銅)。2段目は勝率・連対率・v2・人気", "",
                       hl + f"<details class='more' style='margin:0 13px'><summary>表で見る(見出しを押すと並べ替え)</summary>{table}</details>",
                       " style='margin-top:14px'"))
     body.append(f"<div style='margin-top:14px'>{review_info(row)}</div>")  # 結果(確定後。前は「確定後に表示」)
@@ -1551,10 +1572,12 @@ def race_card(c: dict, hide: str) -> str:
     if c.get("bets"):
         meta.append(f"<span class='tag hit'>買い目 {c['bets']}点</span>")
     meta += [x for x in c.get("marks", []) if x]
+    res_html = f"<div class='rc-res'>{c['result']}</div>" if c.get("result") else ""
     return (f"<a class='race' href='{e(c['href'])}' data-date='{e(c['date'])}' data-region='{c['region']}' data-track='{e(c['track'])}' "
             f"data-r='{c['r']}' data-rec='{1 if c.get('rec') else 0}' data-state='{e(c['state_key'])}'{hide}>"
             f"<div class='rc-top'><span class='rno'>{e(c['track'])} {c['r']}R</span><span class='rtime'>{e(c.get('post_time') or '—')}</span>{region}</div>"
             f"{c['signal']}<b class='rc-name'>{e(c['name'] or '')}</b><div class='rc-pick'>{pick}</div>"
+            f"{res_html}"
             f"<div class='rc-meta'>{' · '.join(meta[:2])}{' ' if meta[2:] else ''}{' '.join(meta[2:])}</div></a>")
 
 
@@ -1571,20 +1594,39 @@ def race_row(r, hide: str, extra: list | None = None) -> str:
         (num, frame), name, top3 = num_frame(m, res, k, v["name"]), v["name"], v.get("top3")
     danger = r.get("danger") or {}
     adj = _adj(p)
-    marks = [state_tag(r["state"]), src_mark(a1)]
+    marks = [state_tag(r["state"], with_note=False), src_mark(a1)]  # ◎の着順は結果の行に出す(2026-10-18)
     if danger:
         marks.append("<span class='tag warn'>⚠ 危険な人気馬(参考) "
                      + "、".join(e(str(horse_num(m, res, k, probs[k]["name"]) or "?")) + " " + e(probs[k]["name"]) for k in danger if k in probs)
                      + "</span>")
     if adj and adj.get("applied"):
-        marks.append("<span class='tag blue'>騎手補正(参考) " + "、".join(e(x["name"] or x["horse"]) for x in adj["applied"]) + "</span>")
+        marks.append("<span class='tag blue'>騎手補正(参考) "
+                     + "、".join(e(str(horse_num(m, res, x["horse"], x["name"] or "") or "?")) + " " + e(x["name"] or x["horse"])
+                                for x in adj["applied"]) + "</span>")
     rec = is_recommended(r)
     return race_card({"href": f"race_{r['rid']}.html", "date": r["date"], "region": "jra", "track": r["track"], "r": r["r"], "rec": rec,
                       "state_key": r["state"]["key"], "post_time": r["post_time"][11:16] if r.get("post_time") else None,
                       "name": m["name"], "course": m["course"], "heads": m["head_count"], "signal": signal_tag(p),
                       "top_num": num, "top_frame": frame, "top_name": name, "top3": top3,
                       "bets": len(bet_lines(p, probs, m, res)) if p and p["verdict"] in ("買い", "少額") else 0,
-                      "marks": marks + (extra or [])}, hide)
+                      "marks": marks + (extra or []), "result": result_line(r, k if order else None, name)}, hide)
+
+
+def result_line(r, hon_key, hon_name) -> str:
+    """一覧のカードの結果の行(2026-10-18): ◎の着順を 1 つと、1〜3 着の馬番。結果が無ければ空。"""
+    res = r["res"]
+    if not res["done"]:
+        return ""
+    parts = []
+    if hon_name:
+        v = finish_of(res, hon_key, hon_name)
+        if v is not None:
+            parts.append(f"<span class='pl'><span class='lbl'>◎</span>{fin_badge(v['finish'])}<span class='lbl'>着</span></span>"
+                         "<span class='lbl'>|</span>")
+    top = sorted((v for v in res["by_num"].values() if v.get("finish") in (1, 2, 3)), key=lambda v: (v["finish"], v.get("num") or 99))
+    for v in top:
+        parts.append(f"<span class='pl'>{fin_badge(v['finish'])}<span class='lbl'>着</span>{num_chip(v.get('num'), v.get('frame'))}</span>")
+    return f"<span class='lbl'>結果</span>{''.join(parts)}" if parts else ""
 
 
 def alert_item(r, hide: str) -> str:
@@ -1599,7 +1641,8 @@ def alert_item(r, hide: str) -> str:
         tags += [f"<span class='tag warn'>⚠ 危険な人気馬</span>{num_chip(*num_frame(m, res, k, probs[k]['name']))} {e(probs[k]['name'])}"
                  for k in danger if k in probs]
     if adj and adj.get("applied"):
-        tags += [f"<span class='tag blue'>騎手補正</span>{e(x['name'] or x['horse'])}" for x in adj["applied"]]
+        tags += [f"<span class='tag blue'>騎手補正</span>{num_chip(*num_frame(m, res, x['horse'], x['name'] or ''))} {e(x['name'] or x['horse'])}"
+                 for x in adj["applied"]]  # 馬番の箱を付ける(2026-10-18)
     if not tags:
         return ""
     t = r["post_time"][11:16] if r.get("post_time") else "—"

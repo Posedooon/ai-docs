@@ -503,3 +503,17 @@ def test_site_nar_pre_check_wording(tmp_path):
     for rec in ({"race_id": "r", "result": "inserted", "input_changed": False},):
         npre.write_journal("2026-10-11", rec, tmp_path)
     assert "予想の版が朝と違う" in site_nar.pre_check("r", "2026-10-11", tmp_path)
+
+def test_long_run_warning_cleared_after_finish(tmp_path, monkeypatch):
+    _training(tmp_path, "running")
+    now = datetime(2026, 10, 17, 7, 45, tzinfo=JST)
+    la, _spawned, clock = _launcher(tmp_path, monkeypatch, now)
+    la.st = ll.DayState("2026-10-17", tmp_path / "ll" / "sw.json", {})
+    proc = FakeProc("jra_morning", [], None, None)
+    la.seq = ("jra_morning", "jra_morning", proc, datetime(2026, 10, 17, 7, 30, tzinfo=JST), la.st)
+    la.tick()
+    assert any("jra_morning が 10 分を超えて" in w for w in la.warnings)          # 動いている間は出す
+    proc.rc = 0
+    clock["t"] = datetime(2026, 10, 17, 7, 50, tzinfo=JST)
+    la.tick()
+    assert not any("jra_morning が 10 分を超えて" in w for w in la.warnings)      # 終わったら消す(2026-10-18)
