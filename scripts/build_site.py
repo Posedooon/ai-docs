@@ -1792,14 +1792,18 @@ def _roi_rows(agg: dict) -> str:
     trs = []
     for bt in ("単勝", "複勝", "馬連", site_stats.TOTAL, "3連複", "3連単"):
         a = agg[bt]
-        ex = "、".join(f"{k} {a['excluded'][k]}" for k in site_stats.EXCLUDED if a["excluded"].get(k))
+        # 結果待ち(まだ走っていない・結果の取り込み前)は「外した」に並べず、表の下に件数だけ(phase74 追記)
+        ex = "、".join(f"{k} {a['excluded'][k]}" for k in site_stats.EXCLUDED if a["excluded"].get(k) and k != "結果待ち")
         name = "<b>総合(単勝・複勝・馬連)</b>" if bt == site_stats.TOTAL else e(bt)
         sep = " style='border-top:2px solid var(--line)'" if bt == "3連複" else ""
         trs.append(f"<tr{sep}><td>{name}</td><td class='num'><b>{a['races']}</b></td><td class='num'>{a['points']}</td>"
                    f"<td class='num'>{a['stake']:,}円</td><td class='num'>{a['payout']:,}円</td><td class='num'><b>{pct(a['roi'])}</b></td>"
                    f"<td class='num'>{a['hits']}</td><td class='num'>{pct(a['hit_rate'])}</td><td class='note'>{e(ex or '—')}</td></tr>")
+    wait = max((agg[bt]["excluded"].get("結果待ち", 0) for bt in agg), default=0)
     return ("<table style='min-width:760px'><tr><th>券種</th><th>対象レース</th><th>点数</th><th>購入想定額</th><th>払戻額</th><th>回収率</th>"
-            "<th>的中レース</th><th>的中率</th><th>集計から外したレース</th></tr>" + "".join(trs) + "</table>")
+            "<th>的中レース</th><th>的中率</th><th>集計から外したレース</th></tr>" + "".join(trs) + "</table>"
+            + (f"<p class='note' style='margin:6px 14px'>まだ結果の無いレース(今日のこれから走るレースなど){wait}件は含まない。"
+               "結果が出たら次のサイトの作り直しで入る。</p>" if wait else ""))
 
 
 def _sub_table(groups: dict, label: str) -> str:

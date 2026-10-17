@@ -146,6 +146,16 @@ def test_nar_stats_record_live_unknown_finish_is_excluded(monkeypatch):
     assert site_nar.stats_record(_nar_race(), None, "2026-10-18")["types"]["複勝"]["status"] == "結果未取得"
 
 
+def test_roi_table_pending_races_are_noted_not_excluded(monkeypatch):
+    # まだ結果の無いレースは「集計から外したレース」に並べず、表の下に件数だけ
+    import site_stats
+    monkeypatch.setattr(site_nar, "race_result", lambda *a, **k: None)
+    monkeypatch.setattr(site_nar, "judgement", lambda r: {"verdict": "買い"})
+    rec = site_nar.stats_record(_nar_race(), None, "2026-10-15")
+    html = bs._roi_rows(site_stats.aggregate([rec]))
+    assert "結果待ち 1" not in html and "まだ結果の無いレース(今日のこれから走るレースなど)1件は含まない" in html
+
+
 def test_archive_page_links_both_regions():
     row = {"track": "東京", "tcode": "05", "a1": None, "res": {"done": False}}
     c = {"date": "2026-10-15", "track": "川崎", "rid": "202645101501", "rec": True}
