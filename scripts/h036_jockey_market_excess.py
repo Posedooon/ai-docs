@@ -177,9 +177,16 @@ def _p37() -> dict:
     return json.loads(hj.P37.read_text(encoding="utf-8"))["market"]
 
 
-def build(conn, mode: str = "h036") -> dict:
+def jc_all_of(state, jid: str) -> float:
+    """hj.JCState.features の jc_all と同じ値(水準を使わない)。過去の騎乗が 0 の騎手は 0。"""
+    n, s = state.j_all.get(jid, (0, 0.0))
+    return s / (n + state.k["all"]) if n else 0.0
+
+
+def build(conn, mode: str = "h036", collect_a: bool = False) -> dict:
     """mode="h010": h010.build と同じ物差し・同じ行(再現テスト 2)。mode="h036": A・B1・B2 × 主・感度の騎手の列。
-    どちらも履歴は前の日まで(状態は日の終わりにだけ足す)。"""
+    どちらも履歴は前の日まで(状態は日の終わりにだけ足す)。
+    collect_a: その日の全レース・全出走馬について、A の jc_all(前の日まで)を残す(スクリーニングの評価の行に付けるため)。"""
     check_end(LOAD[1])
     market = _p37()
     hr = ha.load_races(conn, end=LOAD[1])
@@ -200,6 +207,7 @@ def build(conn, mode: str = "h036") -> dict:
     burn = defaultdict(list)
     rows = defaultdict(list)
     cell_rides = defaultdict(list)
+    jc_a = {v: {} for v in VARIANTS}
     info = Counter()
     k_info = None
     for di, (d, race_ids) in enumerate(m2._races_by_date(conn)):
@@ -214,6 +222,11 @@ def build(conn, mode: str = "h036") -> dict:
             entries = m2.storage.get_entries_for_race(conn, rid)
             keys = [e.get("horse_id") or str(e.get("horse_number")) for e in entries]
             loaded.append((rid, race, entries, keys))
+            if collect_a and mode == "h036":
+                for e, k in zip(entries, keys):
+                    j = str(jid_of.get((rid, e.get("horse_id"))) or "")
+                    for v in VARIANTS:
+                        jc_a[v][(rid, k)] = jc_all_of(st[(v, "A")][0], j) if j else 0.0
             tr, sf, dist, cond, conds, name = meta[rid]
             if m2.is_jump_race(conds) or m2.is_debut_race(conds) or "新馬" in (name or "") or sf not in ("芝", "ダート"):
                 continue
@@ -243,7 +256,7 @@ def build(conn, mode: str = "h036") -> dict:
             (jo if di % 2 else je).update_day(day[sm])
         for c in cal.values():
             c.end_day()
-    return {"rows": rows, "k": k_info or {}, "cell_rides": cell_rides, "info": dict(info), "qedges": qedges.tolist()}
+    return {"rows": rows, "k": k_info or {}, "cell_rides": cell_rides, "info": dict(info), "qedges": qedges.tolist(), "jc_a": jc_a}
 
 
 def _race_h010(d, di, rid, race, runners, rkeys, raw, win_once, m, jids, tr, sf, dist, cond, hist, st, day, burn, rows):
@@ -455,6 +468,211 @@ def m_values() -> dict:
     return out
 
 
+# ---- 予測価値スクリーニング(設計 5章。A の jc_all だけ、ユーザーの承認 2026-10-17) -----------------
+SCREEN_VARIANTS = ("main", "tie1", "tie2", "cal", "std")  # 規則 3 は tie1・tie2・cal、std は記述だけ
+FOLDS = {"E1_2023": ("2023", ("2021", "2022", "2024")), "E1_2024": ("2024", ("2021", "2022", "2023")),
+         "E2_2023": ("2023", ("2021", "2022"))}  # E2 の 2024 は E1_2024 と同じ学習・評価
+LADDER = ("P-有望", "P-待機", "P-不安定", "P-低", "P-終了")  # 段の順(D4、右ほど慎重)
+N_BOOT = 10_000
+
+
+def boot_mean(x: np.ndarray, blocks: np.ndarray, nb: int, n_boot: int = N_BOOT, seed: int = 0) -> dict:
+    """平均の開催日ブロックのブートストラップ(mg.boot_ratio と同じ引き方)。区間は分位点、標準誤差は標準偏差。"""
+    sn = np.bincount(blocks, weights=x, minlength=nb)
+    sd = np.bincount(blocks, weights=np.ones(len(x)), minlength=nb)
+    rng = np.random.default_rng(seed)
+    stats = np.empty(n_boot)
+    done = 0
+    while done < n_boot:
+        k = min(1000, n_boot - done)
+        c = rng.multinomial(nb, np.full(nb, 1.0 / nb), size=k).astype(float)
+        stats[done:done + k] = (c @ sn) / (c @ sd)
+        done += k
+    return {"est": float(sn.sum() / sd.sum()), "ci95": [float(np.quantile(stats, 0.025)), float(np.quantile(stats, 0.975))],
+            "se_boot": float(stats.std(ddof=1)), "n": int(len(x)), "days": int(nb)}
+
+
+def forward_power(delta: float, se_dev: float, n_dev: int, n_fwd: float) -> dict:
+    """設計 5.3: 割り引いた効果 = Δ/2、SE_fwd = SE_dev × √(n_dev / n_fwd)、片側 0.025。"""
+    from statistics import NormalDist
+    se = se_dev * math.sqrt(n_dev / n_fwd) if n_fwd > 0 else float("inf")
+    return {"effect": delta / 2, "se_fwd": se, "n_fwd": n_fwd, "power": NormalDist().cdf((delta / 2) / se - 1.96) if se > 0 else None}
+
+
+def priority_rule1(e1_years: dict, est: float, ci: list[float], M: float, power: float | None) -> tuple[str, str | None]:
+    """規則 1(phase67 D 重大4 の判定の順、最初に当たった物)。区間は Bonferroni(族 = 1 版なので 95% と同じ)。"""
+    s23, s24 = e1_years["2023"], e1_years["2024"]
+    if (s23 > 0) != (s24 > 0):
+        return "P-不安定", None
+    if est < M / 2:
+        return "P-低", None
+    if s23 > 0 and s24 > 0 and power is not None and power >= 0.5:
+        return "P-有望", None
+    if ci[0] <= M <= ci[1]:
+        return "P-待機", None
+    note = "区間の全体が M_S より上なのに検出力 < 50% で P-有望を逃した(設計 5.3 の注記)" if ci[0] > M else None
+    return "P-終了", note
+
+
+def move_right(level: str, to: str) -> str:
+    """level を to まで下げる(to の方が右なら)。上げない。"""
+    return to if LADDER.index(to) > LADDER.index(level) else level
+
+
+def apply_rules(rule1: str, e1_est: float, e2_years: dict, e2_pooled: float, M: float, sens: dict, gate_changed: bool,
+                full_ci: list[float]) -> dict:
+    """規則 2〜4 を順に 1 回だけ(設計 5.3)。sens = {名前: E1 のまとめた Δ}。"""
+    out = {"rule1": rule1}
+    lv = rule1
+    sign = e1_est > 0
+    if any((v > 0) != sign for v in e2_years.values()):
+        lv = move_right(lv, "P-不安定")
+        out["rule2"] = "E2 の年の符号が E1 と違う → P-不安定"
+    elif e2_pooled < M / 2:
+        lv = move_right(lv, "P-低")
+        out["rule2"] = "E2 のまとめ < M/2 → P-低"
+    else:
+        out["rule2"] = "当たらない"
+    hits = [k for k, v in sens.items() if (v > 0) != sign or (v >= M) != (e1_est >= M)]
+    if gate_changed or hits:
+        i = LADDER.index(lv)
+        lv = LADDER[min(i + 1, len(LADDER) - 1)]
+        out["rule3"] = f"1 段下げる(当たった感度: {hits}{'・足切りが変わった' if gate_changed else ''})"
+    else:
+        out["rule3"] = "当たらない"
+    if full_ci[1] < 0 and lv == "P-有望":
+        lv = "P-待機"
+        out["rule4"] = "全馬の Δ の区間の上限 < 0 → P-待機"
+    else:
+        out["rule4"] = "当たらない"
+    out["final"] = lv
+    return out
+
+
+def screen_races() -> tuple[list[dict], dict]:
+    """評価の行(mg.load_races: build_dataset の行、全馬に確定オッズ)に、人気(DB)・同着の印・A の jc_all(変種ごと)を付ける。"""
+    races, info = mg.load_races()
+    conn = dw.load_window(*LOAD)
+    popm, fin = {}, defaultdict(list)
+    for rid, hid, num, pop, f in conn.execute("SELECT race_id, horse_id, horse_number, popularity, finish_position FROM entries"):
+        popm[(rid, hid or str(num))] = pop
+        fin[rid].append(f)
+    b = build(conn, "h036", collect_a=True)
+    conn.close()
+    miss = Counter()
+    for r in races:
+        rid, keys = r["row"].race_id, r["row"].keys
+        p = [popm.get((rid, k)) for k in keys]
+        miss["pop"] += sum(1 for x in p if x is None)
+        r["pop"] = np.array([x if x is not None else 99 for x in p])
+        r["tie"] = has_tie(fin.get(rid, []))
+        r["jcA"] = {}
+        for v in SCREEN_VARIANTS:
+            vals = [b["jc_a"][v].get((rid, k)) for k in keys]
+            miss[f"jc_{v}"] += sum(1 for x in vals if x is None)
+            r["jcA"][v] = np.array([x if x is not None else 0.0 for x in vals]) * (r["pop"] >= 2)
+    info["missing"] = dict(miss)
+    info["build_info"] = b["info"]
+    return races, info
+
+
+def _design_base(race, spec, knots):
+    return np.hstack([mg.design(race, (True, tuple(mg.FEATS)), knots), pop_indicators(race["pop"])])
+
+
+def _design_ver(v):
+    def f(race, spec, knots):
+        return np.hstack([_design_base(race, spec, knots), race["jcA"][v][:, None]])
+    return f
+
+
+def delta_S(races_ev: list[dict], p0: list, p1: list, sel_fn) -> dict:
+    """Δ_S = 1000 × (LL_S(0) − LL_S(v))、S の馬で 1 つの平均、開催日ブロックのブートストラップ。"""
+    y = np.concatenate([r["y"] for r in races_ev])
+    s = np.concatenate([sel_fn(r) for r in races_ev])
+    d = (mg.binary_ll(np.concatenate(p0), y) - mg.binary_ll(np.concatenate(p1), y)) * 1000
+    dates = [r["date"] for r in races_ev for _ in range(r["n"])]
+    blocks, nb = mg.day_blocks([dt for dt, ok in zip(dates, s) if ok])
+    return boot_mean(d[s], blocks, nb)
+
+
+def run_screen() -> dict:
+    counts_p = OUT_DIR / "counts.json"
+    if not counts_p.exists():
+        raise StopError("counts.json が無い(--counts の後に行う)")
+    if (OUT_DIR / "screen.json").exists() or (OUT_DIR / "screen_started.json").exists():
+        raise StopError("screen は 1 回だけ(screen.json か screen_started.json がある)")
+    counts = json.loads(counts_p.read_text(encoding="utf-8"))
+    if not (counts["repro_1"]["ok"] and counts["repro_2"]["ok"]):
+        raise StopError("H010 の再現テストが一致していない")
+    if not counts["metrics"]["main|A"]["gate"].startswith("通過"):
+        raise StopError("A が足切りを通っていない")
+    M = counts["M"]["M_A"]["M"] * 1000  # ×1000/頭
+    bad = mg.freeze_mismatches()
+    if bad:
+        raise StopError(f"凍結のハッシュが合わない: {bad}")
+    head = mg.git_head()
+    _write("screen_started.json", {"started_at": mg.now_iso(), "commit": head})
+    out = {"started_at": mg.now_iso(), "commit": head, "M_A_x1000": M,
+           "code_sha256": {p.name: mg._sha(p) for p in (Path(__file__).resolve(), ROOT / "scripts" / "m003_group_compare.py")}}
+    races, info = screen_races()
+    out["load_info"] = info
+    by_year = {y: [r for r in races if r["year"] == y] for y in mg.YEARS}
+    sel_S = lambda r: r["pop"] >= 2  # noqa: E731
+    sel_all = lambda r: np.ones(r["n"], bool)  # noqa: E731
+    res = {}
+    for rowset in ("all", "no_tie"):
+        keep = (lambda r: True) if rowset == "all" else (lambda r: not r["tie"])  # noqa: E731
+        vs = [v for v in SCREEN_VARIANTS if (v == "tie2") == (rowset == "no_tie")]
+        for fname, (ev, tr) in FOLDS.items():
+            train = [r for y in tr for r in by_year[y] if keep(r)]
+            evals = [r for r in by_year[ev] if keep(r)]
+            base = mg.fit_version(train, evals, (True, ()), design_fn=_design_base)
+            for v in vs:
+                ver = mg.fit_version(train, evals, (True, ()), design_fn=_design_ver(v))
+                res[(v, fname)] = {"evals": evals, "p0": base["p3"], "p1": ver["p3"], "calib_base": base["calib"], "calib_ver": ver["calib"]}
+    summary = {}
+    for v in SCREEN_VARIANTS:
+        e1_ev = res[(v, "E1_2023")]["evals"] + res[(v, "E1_2024")]["evals"]
+        p0 = res[(v, "E1_2023")]["p0"] + res[(v, "E1_2024")]["p0"]
+        p1 = res[(v, "E1_2023")]["p1"] + res[(v, "E1_2024")]["p1"]
+        e2_ev = res[(v, "E2_2023")]["evals"] + res[(v, "E1_2024")]["evals"]
+        q0 = res[(v, "E2_2023")]["p0"] + res[(v, "E1_2024")]["p0"]
+        q1 = res[(v, "E2_2023")]["p1"] + res[(v, "E1_2024")]["p1"]
+        s = {"E1": delta_S(e1_ev, p0, p1, sel_S),
+             "E1_years": {y: delta_S(res[(v, f)]["evals"], res[(v, f)]["p0"], res[(v, f)]["p1"], sel_S)
+                          for y, f in (("2023", "E1_2023"), ("2024", "E1_2024"))},
+             "E2": delta_S(e2_ev, q0, q1, sel_S),
+             "E2_years": {y: delta_S(res[(v, f)]["evals"], res[(v, f)]["p0"], res[(v, f)]["p1"], sel_S)
+                          for y, f in (("2023", "E2_2023"), ("2024", "E1_2024"))},
+             "eval_races": {f: len(res[(v, f)]["evals"]) for f in FOLDS}}
+        if v == "main":
+            s["E1_full"] = delta_S(e1_ev, p0, p1, sel_all)
+            y = np.concatenate([r["y"] for r in e1_ev])
+            sm = np.concatenate([sel_S(r) for r in e1_ev])
+            s["movement_S"] = mg.movement(np.concatenate(p1)[sm], np.concatenate(p0)[sm], y[sm])
+            pops = np.concatenate([r["pop"] for r in e1_ev])
+            for name, lo, hi in (("2-3", 2, 3), ("4-6", 4, 6), ("7+", 7, 99)):
+                s[f"E1_pop_{name}"] = delta_S(e1_ev, p0, p1, lambda r, lo=lo, hi=hi: (r["pop"] >= lo) & (r["pop"] <= hi))["est"]
+            s["calib"] = {f: {"base": res[("main", f)]["calib_base"], "ver": res[("main", f)]["calib_ver"]} for f in FOLDS}
+        s.update(mg.axes(s["E1"]["ci95"], M))
+        summary[v] = s
+    main = summary["main"]
+    n_per_year = np.mean([sum(int((r["pop"] >= 2).sum()) for r in by_year[y]) for y in mg.YEARS])
+    pw = forward_power(main["E1"]["est"], main["E1"]["se_boot"], main["E1"]["n"], n_per_year * (1 - 0.0))
+    e1y = {y: main["E1_years"][y]["est"] for y in ("2023", "2024")}
+    r1, note = priority_rule1(e1y, main["E1"]["est"], main["E1"]["ci95"], M, pw["power"])
+    gate_changed = any(not counts["metrics"][f"{v}|A"]["gate"].startswith("通過") for v in ("tie1", "tie2", "cal"))
+    rules = apply_rules(r1, main["E1"]["est"], {y: main["E2_years"][y]["est"] for y in ("2023", "2024")}, main["E2"]["est"], M,
+                        {v: summary[v]["E1"]["est"] for v in ("tie1", "tie2", "cal")}, gate_changed, main["E1_full"]["ci95"])
+    out.update({"summary": summary, "forward_power": {**pw, "outside_share_assumed": 0.0}, "priority": rules, "priority_note": note,
+                "note": "優先度は案(ユーザーの確認で確定)。確定オッズで定義した特徴の、開発期間の探索での優先度。"})
+    out["freeze_mismatch_after"] = mg.freeze_mismatches()
+    out["finished_at"] = mg.now_iso()
+    _write("screen.json", out)
+    return out
+
+
 # ---- 実行 -----------------------------------------------------------------------------------
 def _write(name: str, obj) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -517,13 +735,18 @@ def run_counts() -> dict:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--counts", action="store_true")
+    ap.add_argument("--screen", action="store_true", help="A の jc_all の予測価値スクリーニング(1 回だけ)")
     a = ap.parse_args(argv)
-    if not a.counts:
-        ap.print_help()
-        return 2
-    out = run_counts()
-    print(json.dumps({k: out[k] for k in ("repro_1", "repro_2") if k in out}, ensure_ascii=False, default=str))
-    return 0
+    if a.counts:
+        out = run_counts()
+        print(json.dumps({k: out[k] for k in ("repro_1", "repro_2") if k in out}, ensure_ascii=False, default=str))
+        return 0
+    if a.screen:
+        out = run_screen()
+        print(json.dumps({"E1": out["summary"]["main"]["E1"], "priority": out["priority"]}, ensure_ascii=False, default=str))
+        return 0
+    ap.print_help()
+    return 2
 
 
 if __name__ == "__main__":
