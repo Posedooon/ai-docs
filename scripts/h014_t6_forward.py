@@ -524,7 +524,7 @@ def run_forward(today: date | None = None, load_races=None, load_vday=None, free
                 conn.close()
     if load_vday is None:
         def load_vday(s0, s1):
-            tconn = tr.daily.connect()
+            tconn = _training_ro()
             try:
                 return by_day(tr.load_versions(tconn, s0, s1))
             finally:
@@ -541,6 +541,12 @@ def run_forward(today: date | None = None, load_races=None, load_vday=None, free
                 "code_sha256": code_sha(CODE_FILES), "head": _git_head()})
     RESULT_FILE.write_text(json.dumps(res, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
     return res
+
+def _training_ro():
+    """調教の DB を読み取り専用で開く(daily.connect は書き込みのモードで表を作るので使わない)。"""
+    import sqlite3
+    return sqlite3.connect(f"file:{tr.daily.DB.as_posix()}?mode=ro", uri=True)
+
 
 def _git_head() -> str:
     import subprocess
@@ -568,7 +574,7 @@ def main(argv: list[str]) -> int:
             raise StopError("oos_ledger に登録の完了の印(h014_t6_registered=YYYY-MM-DD)が無い")
         start = a.set_period
         days = sorted(tr.race_days(tr.RACE_DB, date.fromisoformat(registered) + timedelta(days=1), date.fromisoformat(start)))
-        tconn = tr.daily.connect()
+        tconn = _training_ro()
         s = date.fromisoformat(start) - timedelta(days=WINDOWS[fx["window"]][0] + LOOKBACK_DAYS)
         vday = by_day(tr.load_versions(tconn, s, date.fromisoformat(start) - timedelta(days=1)))
         tconn.close()
@@ -581,7 +587,7 @@ def main(argv: list[str]) -> int:
         period = read_period()
         today = datetime.now(JST).date()
         days = sorted(tr.race_days(tr.RACE_DB, date.fromisoformat(period[0]), min(today, date.fromisoformat(period[1]))))
-        tconn = tr.daily.connect()
+        tconn = _training_ro()
         s = date.fromisoformat(period[0]) - timedelta(days=WINDOWS[fx["window"]][0] + LOOKBACK_DAYS)
         vday = by_day(tr.load_versions(tconn, s, today))
         tconn.close()
