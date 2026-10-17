@@ -166,9 +166,8 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .hl-row.top .hl-val{color:var(--lime)}.hl-row.off{opacity:.55}.pb h4{font-size:12px;margin:12px 0 4px;color:var(--muted)}.pb .grp{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;margin:4px 0}
 .pb .grp b{min-width:2.5em}
 /* 2026-10-18: 着順のバッジ(1 着 金・2 着 銀・3 着 銅・ほか 灰)、一覧のカードの結果の行、印の買い目のカード */
-.fin{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:12px;font-weight:900;font-size:12px;background:#3a4552;color:#d6dde5;font-variant-numeric:tabular-nums}
-.fin.f1{background:#e3b341;color:#1b1400}.fin.f2{background:#c9d1d9;color:#14181d}.fin.f3{background:#c98a4b;color:#1d1006}.fin.fx{background:#2a323c;color:#8b96a3}
-.hl-row.hasfin{grid-template-columns:28px 20px 28px minmax(0,1fr) auto;grid-template-areas:"fin mark chip name val" ". . . ext ext"}.hl-fin{grid-area:fin;text-align:center}
+.fin{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}.fin.top{color:var(--txt);font-weight:900}.fin.fx{color:var(--muted)}
+.hl-row.hasfin{grid-template-columns:34px 20px 28px minmax(0,1fr) auto;grid-template-areas:"fin mark chip name val" ". . . ext ext"}.hl-fin{grid-area:fin;text-align:center}
 .rc-res{grid-area:res;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px}.rc-res .lbl{color:var(--muted)}.rc-res .pl{display:inline-flex;align-items:center;gap:3px}
 .betcard{padding:10px 2px;border-bottom:1px solid #ffffff0c}.betcard:last-child{border:0}.bc-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}.bc-h b{font-size:14px}
 .bk{display:inline-block;white-space:nowrap;border:1px solid var(--line);border-radius:6px;padding:2px 7px;margin:2px 4px 2px 0;font-size:12px;font-variant-numeric:tabular-nums}.bk.hit{border-color:var(--lime);color:var(--lime);font-weight:800}
@@ -448,11 +447,11 @@ def num_chip(num, frame) -> str:
 
 
 def fin_badge(finish) -> str:
-    """着順のバッジ(2026-10-18)。None は取消・除外・中止など。"""
+    """着順の表示(2026-10-18)。色の箱にすると馬番の枠色の箱と紛れるので文字だけ。1〜3 着は太字。None は取消・除外・中止など。"""
     if finish is None:
-        return "<span class='fin fx' title='取消・除外・中止など'>取</span>"
-    cls = f"fin f{finish}" if finish in (1, 2, 3) else "fin"
-    return f"<span class='{cls}' title='{finish}着'>{finish}</span>"
+        return "<span class='fin fx' title='取消・除外・中止など'>取消</span>"
+    cls = "fin top" if finish in (1, 2, 3) else "fin"
+    return f"<span class='{cls}'>{finish}着</span>"
 
 
 def hl_row(mark: str, num, frame, name_html: str, sub: str, val: str, val_label: str, ext: list, cls: str = "", fin: str = "") -> str:
@@ -1246,7 +1245,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
              f"<th data-k='8'>人気{'(' + e(odds_time(a1[0], row['date'])) + ')' if odds else ''}</th><th data-k='9'>着順</th></tr>"
              f"{''.join(trs)}</table></div>")
     hl = f"<div class='body' style='padding:4px 13px'>{''.join(rows_hl)}</div>"
-    body.append(panel("全頭の予測一覧", "推定3着内率の順。左端の丸は着順(1着 金・2着 銀・3着 銅)。2段目は勝率・連対率・v2・人気", "",
+    body.append(panel("全頭の予測一覧", "推定3着内率の順。左端は着順。2段目は勝率・連対率・v2・人気", "",
                       hl + f"<details class='more' style='margin:0 13px'><summary>表で見る(見出しを押すと並べ替え)</summary>{table}</details>",
                       " style='margin-top:14px'"))
     body.append(f"<div style='margin-top:14px'>{review_info(row)}</div>")  # 結果(確定後。前は「確定後に表示」)
@@ -1621,11 +1620,10 @@ def result_line(r, hon_key, hon_name) -> str:
     if hon_name:
         v = finish_of(res, hon_key, hon_name)
         if v is not None:
-            parts.append(f"<span class='pl'><span class='lbl'>◎</span>{fin_badge(v['finish'])}<span class='lbl'>着</span></span>"
-                         "<span class='lbl'>|</span>")
+            parts.append(f"<span class='pl'><span class='lbl'>◎</span>{fin_badge(v['finish'])}</span><span class='lbl'>|</span>")
     top = sorted((v for v in res["by_num"].values() if v.get("finish") in (1, 2, 3)), key=lambda v: (v["finish"], v.get("num") or 99))
     for v in top:
-        parts.append(f"<span class='pl'>{fin_badge(v['finish'])}<span class='lbl'>着</span>{num_chip(v.get('num'), v.get('frame'))}</span>")
+        parts.append(f"<span class='pl'>{fin_badge(v['finish'])}{num_chip(v.get('num'), v.get('frame'))}</span>")
     return f"<span class='lbl'>結果</span>{''.join(parts)}" if parts else ""
 
 

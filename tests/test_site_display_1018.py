@@ -10,11 +10,11 @@ import build_site as bs  # noqa: E402
 
 
 def test_fin_badge():
-    assert "fin f1" in bs.fin_badge(1) and ">1<" in bs.fin_badge(1)
-    assert "fin f3" in bs.fin_badge(3)
-    assert "class='fin'" in bs.fin_badge(7) and ">7<" in bs.fin_badge(7)
-    assert "fin fx" in bs.fin_badge(None) and ">取<" in bs.fin_badge(None)
-
+    # 色の箱は馬番の枠色の箱と紛れるので文字だけ(2026-10-18 のユーザーの指摘)
+    assert bs.fin_badge(1) == "<span class='fin top'>1着</span>"
+    assert bs.fin_badge(3) == "<span class='fin top'>3着</span>"
+    assert bs.fin_badge(7) == "<span class='fin'>7着</span>"
+    assert ">取消<" in bs.fin_badge(None)
 
 def _res(done=True):
     rows = [("h1", "A", 5, 1, 3.3, 3), ("h2", "B", 11, 2, 3.1, 6), ("h3", "C", 4, 3, 17.3, 2), ("h4", "D", 10, 6, 4.1, 5)]
@@ -25,8 +25,8 @@ def _res(done=True):
 def test_result_line():
     html = bs.result_line({"res": _res()}, "h4", "D")                                  # ◎ は 6 着
     assert html.startswith("<span class='lbl'>結果</span>")
-    assert "<span class='lbl'>◎</span><span class='fin' title='6着'>6</span><span class='lbl'>着</span>" in html
-    i1, i2, i3 = html.index("title='1着'"), html.index("title='2着'"), html.index("title='3着'")
+    assert "<span class='lbl'>◎</span><span class='fin'>6着</span>" in html
+    i1, i2, i3 = html.index(">1着<"), html.index(">2着<"), html.index(">3着<")
     assert i1 < i2 < i3 and ">5</span>" in html and ">11</span>" in html                  # 1〜3 着の馬番
     assert bs.result_line({"res": _res(done=False)}, "h4", "D") == ""
 
