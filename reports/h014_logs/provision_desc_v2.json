@@ -1,0 +1,1123 @@
+{
+ "what": "調教データの提供の状況の記述(網羅の規則を決めるための観測。成績は読まない。判定・規則は変えない)",
+ "training_days": [
+  "2026-09-25",
+  "2026-10-16"
+ ],
+ "null_rate_race_days": [
+  "2026-10-10",
+  "2026-10-17"
+ ],
+ "keys_total": 44104,
+ "class_counts": {
+  "provided": 82,
+  "unknown_later_arrived": 6
+ },
+ "by_weekday_kind": {
+  "月": {
+   "栗東のウッド": {
+    "calendar_days": 3,
+    "provided_days": 2,
+    "unknown_later_arrived": 1,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 2,
+     "median": 117.0,
+     "min": 1,
+     "max": 233
+    },
+    "files_per_day": {
+     "1": 2
+    },
+    "file_letters": {
+     "WW": 2
+    },
+    "provided_hour": {
+     "n": 2,
+     "median": 10.4,
+     "min": 10.4,
+     "max": 10.4
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.01,
+     "min": 11.01,
+     "max": 11.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "栗東の坂路": {
+    "calendar_days": 3,
+    "provided_days": 1,
+    "unknown_later_arrived": 2,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 1,
+     "median": 931,
+     "min": 931,
+     "max": 931
+    },
+    "files_per_day": {
+     "1": 1
+    },
+    "file_letters": {
+     "WW": 1
+    },
+    "provided_hour": {
+     "n": 1,
+     "median": 10.4,
+     "min": 10.4,
+     "max": 10.4
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.0,
+     "min": 11.0,
+     "max": 11.0
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "美浦のウッド": {
+    "calendar_days": 3,
+    "provided_days": 1,
+    "unknown_later_arrived": 2,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 1,
+     "median": 255,
+     "min": 255,
+     "max": 255
+    },
+    "files_per_day": {
+     "1": 1
+    },
+    "file_letters": {
+     "EW": 1
+    },
+    "provided_hour": {
+     "n": 1,
+     "median": 10.98,
+     "min": 10.98,
+     "max": 10.98
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.01,
+     "min": 11.01,
+     "max": 11.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "美浦の坂路": {
+    "calendar_days": 3,
+    "provided_days": 2,
+    "unknown_later_arrived": 1,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 2,
+     "median": 375.5,
+     "min": 1,
+     "max": 750
+    },
+    "files_per_day": {
+     "1": 2
+    },
+    "file_letters": {
+     "EW": 2
+    },
+    "provided_hour": {
+     "n": 2,
+     "median": 10.98,
+     "min": 10.98,
+     "max": 10.98
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.0,
+     "min": 11.0,
+     "max": 11.0
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   }
+  },
+  "火": {
+   "栗東のウッド": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 325,
+     "min": 1,
+     "max": 337
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "WW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 10.4,
+     "min": 9.93,
+     "max": 13.88
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.0,
+     "min": 11.0,
+     "max": 11.0
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "栗東の坂路": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 1099,
+     "min": 6,
+     "max": 1114
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "WW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 10.4,
+     "min": 9.93,
+     "max": 13.88
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.0,
+     "min": 11.0,
+     "max": 11.0
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "美浦のウッド": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 132,
+     "min": 7,
+     "max": 163
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "EW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 11.48,
+     "min": 11.02,
+     "max": 13.88
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 14.01,
+     "min": 14.01,
+     "max": 14.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "美浦の坂路": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 1225,
+     "min": 67,
+     "max": 1229
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "EW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 11.48,
+     "min": 11.02,
+     "max": 13.88
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 14.01,
+     "min": 14.01,
+     "max": 14.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   }
+  },
+  "水": {
+   "栗東のウッド": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 417,
+     "min": 300,
+     "max": 461
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "WW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 10.42,
+     "min": 9.92,
+     "max": 10.43
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 32.01,
+     "min": 32.01,
+     "max": 32.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 0,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "栗東の坂路": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 968,
+     "min": 953,
+     "max": 1011
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "WW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 10.42,
+     "min": 9.92,
+     "max": 10.43
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 32.01,
+     "min": 32.01,
+     "max": 32.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 0,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "美浦のウッド": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 642,
+     "min": 246,
+     "max": 665
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "EW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 11.02,
+     "min": 11.0,
+     "max": 11.48
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 32.01,
+     "min": 32.01,
+     "max": 32.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 0,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "美浦の坂路": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 851,
+     "min": 846,
+     "max": 1014
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "EW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 11.02,
+     "min": 11.0,
+     "max": 11.48
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 32.01,
+     "min": 32.01,
+     "max": 32.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 0,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   }
+  },
+  "木": {
+   "栗東のウッド": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 250,
+     "min": 230,
+     "max": 377
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "WW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 10.42,
+     "min": 9.98,
+     "max": 10.42
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.01,
+     "min": 11.01,
+     "max": 11.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "栗東の坂路": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 462,
+     "min": 437,
+     "max": 709
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "WW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 10.42,
+     "min": 9.98,
+     "max": 10.42
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.01,
+     "min": 11.01,
+     "max": 11.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "美浦のウッド": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 286,
+     "min": 250,
+     "max": 547
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "EW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 11.05,
+     "min": 11.02,
+     "max": 11.48
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 14.0,
+     "min": 14.0,
+     "max": 14.0
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "美浦の坂路": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 352,
+     "min": 350,
+     "max": 564
+    },
+    "files_per_day": {
+     "1": 2,
+     "2": 1
+    },
+    "file_letters": {
+     "EW": 3,
+     "MW": 1
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 11.05,
+     "min": 11.02,
+     "max": 11.48
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 14.0,
+     "min": 14.0,
+     "max": 14.0
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 1,
+    "later_file_provided_hour": {
+     "n": 1,
+     "median": 18.75,
+     "min": 18.75,
+     "max": 18.75
+    }
+   }
+  },
+  "金": {
+   "栗東のウッド": {
+    "calendar_days": 4,
+    "provided_days": 4,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 4,
+     "median": 132.5,
+     "min": 120,
+     "max": 155
+    },
+    "files_per_day": {
+     "1": 4
+    },
+    "file_letters": {
+     "WW": 4
+    },
+    "provided_hour": {
+     "n": 4,
+     "median": 10.16,
+     "min": 9.92,
+     "max": 10.4
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.01,
+     "min": 11.01,
+     "max": 11.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "栗東の坂路": {
+    "calendar_days": 4,
+    "provided_days": 4,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 4,
+     "median": 631.0,
+     "min": 459,
+     "max": 838
+    },
+    "files_per_day": {
+     "1": 4
+    },
+    "file_letters": {
+     "WW": 4
+    },
+    "provided_hour": {
+     "n": 4,
+     "median": 10.16,
+     "min": 9.92,
+     "max": 10.4
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.01,
+     "min": 11.01,
+     "max": 11.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "美浦のウッド": {
+    "calendar_days": 4,
+    "provided_days": 4,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 4,
+     "median": 91.5,
+     "min": 72,
+     "max": 108
+    },
+    "files_per_day": {
+     "1": 4
+    },
+    "file_letters": {
+     "EW": 4
+    },
+    "provided_hour": {
+     "n": 4,
+     "median": 10.98,
+     "min": 10.48,
+     "max": 11.5
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 14.01,
+     "min": 14.01,
+     "max": 14.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "美浦の坂路": {
+    "calendar_days": 4,
+    "provided_days": 4,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 4,
+     "median": 638.0,
+     "min": 444,
+     "max": 868
+    },
+    "files_per_day": {
+     "1": 4
+    },
+    "file_letters": {
+     "EW": 4
+    },
+    "provided_hour": {
+     "n": 4,
+     "median": 10.98,
+     "min": 10.48,
+     "max": 11.5
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 14.01,
+     "min": 14.01,
+     "max": 14.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   }
+  },
+  "土": {
+   "栗東のウッド": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 265,
+     "min": 251,
+     "max": 311
+    },
+    "files_per_day": {
+     "1": 2,
+     "2": 1
+    },
+    "file_letters": {
+     "WW": 3,
+     "MW": 1
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 9.92,
+     "min": 9.92,
+     "max": 10.4
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.45,
+     "min": 11.45,
+     "max": 11.45
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 1,
+    "later_file_provided_hour": {
+     "n": 1,
+     "median": 17.47,
+     "min": 17.47,
+     "max": 17.47
+    }
+   },
+   "栗東の坂路": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 1048,
+     "min": 976,
+     "max": 1064
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "WW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 9.92,
+     "min": 9.92,
+     "max": 10.4
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.45,
+     "min": 11.45,
+     "max": 11.45
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "美浦のウッド": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 160,
+     "min": 150,
+     "max": 200
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "EW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 10.98,
+     "min": 10.48,
+     "max": 10.98
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.45,
+     "min": 11.45,
+     "max": 11.45
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "美浦の坂路": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 1046,
+     "min": 911,
+     "max": 1084
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "EW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 10.98,
+     "min": 10.48,
+     "max": 10.98
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.45,
+     "min": 11.45,
+     "max": 11.45
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   }
+  },
+  "日": {
+   "栗東のウッド": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 272,
+     "min": 265,
+     "max": 282
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "WW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 9.9,
+     "min": 9.9,
+     "max": 10.4
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.01,
+     "min": 11.01,
+     "max": 11.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "栗東の坂路": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 1156,
+     "min": 1050,
+     "max": 1166
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "WW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 9.9,
+     "min": 9.9,
+     "max": 10.4
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.01,
+     "min": 11.01,
+     "max": 11.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "美浦のウッド": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 362,
+     "min": 203,
+     "max": 380
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "EW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 10.98,
+     "min": 10.48,
+     "max": 10.98
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.01,
+     "min": 11.01,
+     "max": 11.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   },
+   "美浦の坂路": {
+    "calendar_days": 3,
+    "provided_days": 3,
+    "unknown_later_arrived": 0,
+    "unknown_nothing_later": 0,
+    "records_per_day": {
+     "n": 3,
+     "median": 1097,
+     "min": 1071,
+     "max": 1116
+    },
+    "files_per_day": {
+     "1": 3
+    },
+    "file_letters": {
+     "EW": 3
+    },
+    "provided_hour": {
+     "n": 3,
+     "median": 10.98,
+     "min": 10.48,
+     "max": 10.98
+    },
+    "first_fetch_delay_h": {
+     "n": 1,
+     "median": 11.01,
+     "min": 11.01,
+     "max": 11.01
+    },
+    "trial_days": 1,
+    "in_hand_by_next_midnight_trial": 1,
+    "days_with_later_added_keys": 0,
+    "later_file_provided_hour": {
+     "n": 0
+    }
+   }
+  }
+ },
+ "provision_order": {
+  "美浦の坂路": {
+   "days": 21,
+   "inversions": 0
+  },
+  "栗東の坂路": {
+   "days": 21,
+   "inversions": 0
+  },
+  "美浦のウッド": {
+   "days": 20,
+   "inversions": 0
+  },
+  "栗東のウッド": {
+   "days": 22,
+   "inversions": 0
+  }
+ },
+ "empty_file_signals": {
+  "fetches": 23,
+  "files_in_summary": 31,
+  "file_names_in_raw": 31
+ },
+ "null_rate_provisional_rule": {
+  "月": {
+   "days": 1,
+   "null_days": 0,
+   "null_rate": 0.0,
+   "reasons": {}
+  },
+  "火": {
+   "days": 1,
+   "null_days": 0,
+   "null_rate": 0.0,
+   "reasons": {}
+  },
+  "水": {
+   "days": 1,
+   "null_days": 0,
+   "null_rate": 0.0,
+   "reasons": {}
+  },
+  "木": {
+   "days": 1,
+   "null_days": 1,
+   "null_rate": 1.0,
+   "reasons": {
+    "not_covered:HC0": 1
+   }
+  },
+  "金": {
+   "days": 1,
+   "null_days": 0,
+   "null_rate": 0.0,
+   "reasons": {}
+  },
+  "土": {
+   "days": 2,
+   "null_days": 1,
+   "null_rate": 0.5,
+   "reasons": {
+    "not_covered:HC0": 1
+   }
+  },
+  "日": {
+   "days": 1,
+   "null_days": 0,
+   "null_rate": 0.0,
+   "reasons": {}
+  }
+ },
+ "note": "記録の無い日は、提供の完了を確かめる手段が無いので「確認不能」に分けた(後の日の記録の有無で 2 つ)。trial_start より前の行(phase49 照合の取り込み)は取得の時刻が照合の時刻なので、提供の遅れの値は試行の期間の行で読む。",
+ "at": "2026-10-17T11:49:17+09:00"
+}

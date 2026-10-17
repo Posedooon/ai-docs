@@ -40,9 +40,9 @@ def test_classify_and_summary_and_order():
     s = pd.summarize(days, cls)
     mon = s["月"]["美浦の坂路"]                                                  # 2026-10-12 は月曜
     assert mon["provided_days"] == 1 and mon["days_with_later_added_keys"] == 1 and mon["files_per_day"] == {2: 1}
-    assert mon["in_hand_by_next_midnight"] == 1
+    assert mon["in_hand_by_next_midnight_trial"] == 1 and mon["later_file_provided_hour"]["n"] == 1
     wed = s["水"]["美浦の坂路"]                                                  # 10-14 は翌日 08:00 に取得
-    assert wed["in_hand_by_next_midnight"] == 0
+    assert wed["in_hand_by_next_midnight_trial"] == 0 and wed["trial_days"] == 1
     assert pd.provision_order(days)["美浦の坂路"]["inversions"] == 1
 
 

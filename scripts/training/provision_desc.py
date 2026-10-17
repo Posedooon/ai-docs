@@ -119,11 +119,16 @@ def classify_days(days: dict, d0: date, d1: date) -> dict:
     return out
 
 
-def summarize(days: dict, cls: dict) -> dict:
-    """曜日 × 種類 × トレセンの表。"""
+TRIAL_START = date(2026, 10, 10)
+
+
+def summarize(days: dict, cls: dict, trial_start: date = TRIAL_START) -> dict:
+    """曜日 × 種類 × トレセンの表。取得の遅れ・翌日 0 時までの割合・後のファイルの時刻は、試行の期間の調教日(trial_start 以降)だけで出す
+    (それより前の行は phase49 照合の取り込みで、取得の時刻が照合の時刻のため)。"""
     cells: dict = defaultdict(lambda: {"calendar_days": 0, "provided_days": 0, "unknown_later_arrived": 0, "unknown_nothing_later": 0,
                                        "records": [], "files_per_day": Counter(), "file_letters": Counter(), "provided_hour": [],
-                                       "first_fetch_delay_h": [], "in_hand_by_next_midnight": 0, "days_with_later_added_keys": 0})
+                                       "first_fetch_delay_h": [], "in_hand_by_next_midnight": 0, "trial_days": 0,
+                                       "days_with_later_added_keys": 0, "later_file_hour": []})
     for (s, kind, ce), c in cls.items():
         d = date.fromisoformat(s)
         cell = cells[(WD[d.weekday()], KIND_NAMES[(kind, ce)])]
@@ -145,10 +150,17 @@ def summarize(days: dict, cls: dict) -> dict:
             cell["provided_hour"].append(min(ts).hour + min(ts).minute / 60)
         first = files[0][1]["fetched"]
         day0 = datetime.combine(d, datetime.min.time()).replace(tzinfo=JST)
-        cell["first_fetch_delay_h"].append((first - day0).total_seconds() / 3600)
-        cell["in_hand_by_next_midnight"] += int(first < day0 + timedelta(days=1))
         if len(files) > 1 and set().union(*(f["keys"] for _, f in files[1:])) - files[0][1]["keys"]:
             cell["days_with_later_added_keys"] += 1             # 後のファイルで新しい記録が足された(最初のファイルでは完了していなかった)
+            for n, _f in files[1:]:
+                p = parse_file(n)
+                if p:
+                    cell["later_file_hour"].append(p["provided"].hour + p["provided"].minute / 60)
+        if d >= trial_start:
+            cell["trial_days"] += 1
+            cell["first_fetch_delay_h"].append((first - day0).total_seconds() / 3600)
+            last = files[-1][1]["fetched"]
+            cell["in_hand_by_next_midnight"] += int(last < day0 + timedelta(days=1))   # その日の全部のファイルが翌日 0 時までに手元
 
     def q(x):
         return {"n": len(x), "median": round(statistics.median(x), 2), "min": round(min(x), 2), "max": round(max(x), 2)} if x else {"n": 0}
@@ -159,7 +171,8 @@ def summarize(days: dict, cls: dict) -> dict:
             "unknown_later_arrived": c["unknown_later_arrived"], "unknown_nothing_later": c["unknown_nothing_later"],
             "records_per_day": q(c["records"]), "files_per_day": dict(c["files_per_day"]), "file_letters": dict(c["file_letters"]),
             "provided_hour": q(c["provided_hour"]), "first_fetch_delay_h": q(c["first_fetch_delay_h"]),
-            "in_hand_by_next_midnight": c["in_hand_by_next_midnight"], "days_with_later_added_keys": c["days_with_later_added_keys"]}
+            "trial_days": c["trial_days"], "in_hand_by_next_midnight_trial": c["in_hand_by_next_midnight"],
+            "days_with_later_added_keys": c["days_with_later_added_keys"], "later_file_provided_hour": q(c["later_file_hour"])}
     return out
 
 
