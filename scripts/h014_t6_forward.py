@@ -41,7 +41,7 @@ RESULT_FILE = OUT_DIR / "forward.json"
 CODE_FILES = (Path(__file__).resolve(), ROOT / "scripts" / "training" / "trial_report.py", ROOT / "scripts" / "training" / "jvdata.py",
               ROOT / "scripts" / "h011_class_change.py", ROOT / "scripts" / "h009_escape_pressure.py",
               ROOT / "scripts" / "h010_jockey_condition.py", ROOT / "scripts" / "horse_aptitude.py", ROOT / "scripts" / "db_window.py",
-              ROOT / "scripts" / "h014_t6_fit_ref.py")            # build_rows・比べる相手の学習が頼るファイルも含める(コードのレビュー 重大4)
+              ROOT / "scripts" / "h014_t6_fit_ref.py", ROOT / "scripts" / "training" / "stop_diag.py")            # build_rows・比べる相手の学習が頼るファイルも含める(コードのレビュー 重大4)
 START_DEADLINE = "2027-03-31"   # α を最初の期間ブロックから配る前提(登録案 0 章)
 WINDOWS = {"D-14..D-1": (14, 1), "D-15..D-2": (15, 2)}
 CANDS = ("i", "ii", "iii")
@@ -447,11 +447,13 @@ def model_probs(model: dict, races: list, kind: str) -> np.ndarray:
     return np.concatenate(hp.top3_probs(m, Xs)) if races else np.zeros(0)
 
 
-def analyse(races: list, vday: dict, fx: dict, ref: dict, n_boot: int = N_BOOT) -> dict:
-    """行と版の表から主の θ・判定と補助の分析。成績(top3)は e と結果にだけ使い、T6・群には使わない。"""
+def analyse(races: list, vday: dict, fx: dict, ref: dict, n_boot: int = N_BOOT, stops=None) -> dict:
+    """行と版の表から主の θ・判定と補助の分析。成績(top3)は e と結果にだけ使い、T6・群には使わない。
+    stops = (停止の区間, 枠の状態)(stop_diag)を渡すと、NULL のレースごとに取得の停止の診断を数える。診断だけで、NULL を除いたり
+    判定の対象を変えたりしない(ユーザーの方針 2026-10-17)。"""
     rule = fx["no_training_rule"]["name"]
     rows, nulls = [], Counter()
-    by_wd = defaultdict(lambda: {"races": 0, "null_races": 0, "reasons": Counter()})
+    by_wd = defaultdict(lambda: {"races": 0, "null_races": 0, "reasons": Counter(), "diagnosis": Counter()})
     for r in races:
         t6, why = race_t6(vday, fx["cand"], date.fromisoformat(r.date), fx["window"], r.keys, rule)
         wd = by_wd["月火水木金土日"[date.fromisoformat(r.date).weekday()]]
@@ -460,6 +462,9 @@ def analyse(races: list, vday: dict, fx: dict, ref: dict, n_boot: int = N_BOOT) 
             nulls[why.split(":")[0]] += 1
             wd["null_races"] += 1
             wd["reasons"][why] += 1
+            if stops:
+                from training import stop_diag
+                wd["diagnosis"][stop_diag.diagnose_null(date.fromisoformat(r.date), why, *stops)] += 1
         for i, k in enumerate(r.keys):
             rows.append({"date": r.date, "t6": t6[i], "track": r.race_id[4:6]})
     flags = group_flags([rw["t6"] for rw in rows], fx["a"], fx["b"])
@@ -475,7 +480,8 @@ def analyse(races: list, vday: dict, fx: dict, ref: dict, n_boot: int = N_BOOT) 
            "coverage": {"null_rate": n_null / len(races) if races else None,
                         "by_weekday": {k: {"races": v["races"], "null_races": v["null_races"],
                                            "null_rate": v["null_races"] / v["races"] if v["races"] else None,
-                                           "reasons": dict(v["reasons"])} for k, v in sorted(by_wd.items())},
+                                           "reasons": dict(v["reasons"]), "diagnosis": dict(v["diagnosis"])}
+                                       for k, v in sorted(by_wd.items())},
                         "group_share": {"up": main.get("n_up", 0) / len(rows) if rows else None,
                                         "low": main.get("n_low", 0) / len(rows) if rows else None}}}
 
@@ -495,7 +501,7 @@ def analyse(races: list, vday: dict, fx: dict, ref: dict, n_boot: int = N_BOOT) 
     return out
 
 
-def run_forward(today: date | None = None, load_races=None, load_vday=None, freeze=None) -> dict:
+def run_forward(today: date | None = None, load_races=None, load_vday=None, freeze=None, load_log=None) -> dict:
     """判定の本体。パスは呼んだ時の値(FIXED・LEDGER・PERIOD_FILE・TRUNC_FILE・STARTED_FILE・RESULT_FILE・REF_MODEL)を使う。
     load_races(start, last) と load_vday(s, last) と freeze() は、通しのテストで手で作ったデータに差し替えるための口(既定は実データ)。"""
     fx = load_fixed(FIXED, LEDGER, CODE_FILES)
@@ -533,7 +539,14 @@ def run_forward(today: date | None = None, load_races=None, load_vday=None, free
     if any(not (period[0] <= r.date <= last) for r in races):
         raise StopError("行に期間の外のレースがある")
     vday = load_vday(date.fromisoformat(period[0]) - timedelta(days=WINDOWS[fx["window"]][0] + LOOKBACK_DAYS), date.fromisoformat(last))
-    res = analyse(races, vday, fx, json.loads(REF_MODEL.read_text(encoding="utf-8")))
+    from training import stop_diag
+    log = [json.loads(x) for x in (tr.daily.BASE / "fetch_log.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()] \
+        if load_log is None else load_log()
+    run_day = today or datetime.now(JST).date()
+    status = stop_diag.slot_status(log, date.fromisoformat(period[0]) - timedelta(days=1), date.fromisoformat(last),
+                                   datetime.combine(run_day, datetime.max.time(), tzinfo=JST))
+    res = analyse(races, vday, fx, json.loads(REF_MODEL.read_text(encoding="utf-8")), stops=(stop_diag.stop_intervals(status), status))
+    res["stop_intervals"] = stop_diag.summary(stop_diag.stop_intervals(status))
     _, truncated = effective_end(period, TRUNC_FILE, LEDGER)
     if truncated and not truncation_ok(res["n_pairs"], fx["expected_pairs"], fx["min_frac"]):
         res["verdict"] = {"result": "判定しない(打ち切りで上下の群の頭数が予定の見込みの 50% に届かない)"}

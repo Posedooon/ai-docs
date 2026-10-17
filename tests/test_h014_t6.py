@@ -438,14 +438,16 @@ def test_forward_end_to_end(tmp_path, monkeypatch):
     assert fw.start_condition(vd, fx, start, ["2026-12-05"], "2026-12-01") == (True, "")
     fw.set_period(start, True, fw.PERIOD_FILE)
     kw = dict(load_races=lambda s0, s1: [r for r in races if s0 <= r.date <= s1],
-              load_vday=lambda s0, s1: fw.by_day(tr.load_versions(con, s0, s1)), freeze=lambda: [])
+              load_vday=lambda s0, s1: fw.by_day(tr.load_versions(con, s0, s1)), freeze=lambda: [], load_log=lambda: [])
     with pytest.raises(fw.StopError, match="確定の前"):
         fw.run_forward(today=date(2027, 12, 10), **kw)
     assert not fw.STARTED_FILE.exists()                                      # 止まったときは開始の印を書かない
     res = fw.run_forward(today=date(2027, 12, 26), **kw)
     assert fw.RESULT_FILE.exists() and fw.STARTED_FILE.exists()
     assert res["races"] == len(races) and res["null_races"] == {"not_covered": 2}
-    assert res["coverage"]["by_weekday"]["月"] == {"races": 2, "null_races": 2, "null_rate": 1.0, "reasons": {"not_covered:WC1": 2}}
+    mon = res["coverage"]["by_weekday"]["月"]
+    assert (mon["races"], mon["null_races"], mon["reasons"]) == (2, 2, {"not_covered:WC1": 2})
+    assert mon["diagnosis"] == {"取得の停止と重なる(原因不明(記録なし))": 2}         # ログが空 = 枠の記録なし(原因は推測しない)
     assert res["main"]["n_up"] > 0 and res["main"]["n_low"] > 0 and "result" in res["verdict"]
     assert res["code_sha256"] == fw.code_sha() and res["fixed_sha256"] == fw.sha256_file(fixed)
     with pytest.raises(fw.StopError, match="1 回だけ"):

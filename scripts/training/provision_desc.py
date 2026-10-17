@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from training import daily, trial_report as tr  # noqa: E402
+from training import daily, stop_diag, trial_report as tr  # noqa: E402
 
 OUT = ROOT / "reports" / "h014_logs" / "provision_desc.json"
 JST = timezone(timedelta(hours=9))
@@ -176,10 +176,11 @@ def summarize(days: dict, cls: dict, trial_start: date = TRIAL_START) -> dict:
     return out
 
 
-def null_rates(vday: dict, D0: date, D1: date, window: str = "D-14..D-1", cand: str = "i") -> dict:
-    """暫定の網羅の規則(later_day_arrived)で、各暦日 D をレースの日とみなしたときの NULL の割合(曜日ごと・理由ごと)。成績は使わない。"""
+def null_rates(vday: dict, D0: date, D1: date, window: str = "D-14..D-1", cand: str = "i", stops=None) -> dict:
+    """暫定の網羅の規則(later_day_arrived)で、各暦日 D をレースの日とみなしたときの NULL の割合(曜日ごと・理由ごと)。成績は使わない。
+    stops = (停止の区間, 枠の状態) を渡すと、NULL の日ごとに取得の停止の診断(stop_diag.diagnose_null)を数える(診断だけ)。"""
     import h014_t6_forward as fw
-    res: dict = defaultdict(lambda: {"days": 0, "null": 0, "reasons": Counter()})
+    res: dict = defaultdict(lambda: {"days": 0, "null": 0, "reasons": Counter(), "diagnosis": Counter()})
     D = D0
     while D <= D1:
         why = fw.null_reason(fw.table_at(vday, cand, D, fw.WINDOWS[window][0] + fw.LOOKBACK_DAYS), D, window)
@@ -188,9 +189,12 @@ def null_rates(vday: dict, D0: date, D1: date, window: str = "D-14..D-1", cand: 
         if why:
             cell["null"] += 1
             cell["reasons"][why] += 1
+            if stops:
+                cell["diagnosis"][stop_diag.diagnose_null(D, why, *stops)] += 1
         D += timedelta(days=1)
     return {wd: {"days": v["days"], "null_days": v["null"], "null_rate": round(v["null"] / v["days"], 3) if v["days"] else None,
-                 "reasons": dict(v["reasons"])} for wd, v in sorted(res.items(), key=lambda kv: WD.index(kv[0]))}
+                 "reasons": dict(v["reasons"]), "diagnosis": dict(v["diagnosis"]),
+                 "small_sample": v["days"] < 5} for wd, v in sorted(res.items(), key=lambda kv: WD.index(kv[0]))}
 
 
 def main(argv: list[str]) -> int:
@@ -211,12 +215,17 @@ def main(argv: list[str]) -> int:
     import h014_t6_forward as fw
     vday = fw.by_day(vers)
     D0 = d0 + timedelta(days=15)
+    now = datetime.now(JST)
+    status = stop_diag.slot_status(log, TRIAL_START, today, now)
+    intervals = stop_diag.stop_intervals(status)
     res = {"what": "調教データの提供の状況の記述(網羅の規則を決めるための観測。成績は読まない。判定・規則は変えない)",
            "training_days": [d0.isoformat(), d1.isoformat()], "null_rate_race_days": [D0.isoformat(), today.isoformat()],
            "keys_total": sum(len(g["keys"]) for g in days.values()),
            "class_counts": dict(Counter(cls.values())), "by_weekday_kind": summarize(days, cls),
            "provision_order": provision_order(days), "empty_file_signals": empty_file_signals(log, daily.BASE),
-           "null_rate_provisional_rule": null_rates(vday, D0, today),
+           "null_rate_provisional_rule": null_rates(vday, D0, today, stops=(intervals, status)),
+           "slot_status_counts": {sp: dict(Counter(st for (t, s), st in status.items() if s == sp)) for sp in ("SLOP", "WOOD")},
+           "stop_intervals": stop_diag.summary(intervals),
            "note": "記録の無い日は、提供の完了を確かめる手段が無いので「確認不能」に分けた(後の日の記録の有無で 2 つ)。"
                    "trial_start より前の行(phase49 照合の取り込み)は取得の時刻が照合の時刻なので、提供の遅れの値は試行の期間の行で読む。",
            "at": datetime.now(JST).isoformat(timespec="seconds")}
