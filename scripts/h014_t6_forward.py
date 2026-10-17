@@ -93,6 +93,8 @@ def load_fixed(path: Path = FIXED, ledger: Path = LEDGER, files=CODE_FILES, requ
         raise StopError(f"固定の値に無い項目: {miss}")
     if fx["cand"] not in CANDS or fx["window"] not in WINDOWS or not (fx["a"] > fx["b"]):
         raise StopError("版の条件・窓・a > b のどれかが規定と違う")
+    if fx["alpha"] != 0.025 or fx["M_pt"] != 1.0 or fx["min_frac"] != 0.5 or list(fx["dec_edges"]) != list(h11.DEC_EDGES):
+        raise StopError("α・M・最低の件数の割合・DEC_EDGES が登録案の判断(段 3-2・3-3b・U3、3.5)と違う(区間は 95% に固定)")
     rule = fx["no_training_rule"]
     if rule.get("name") not in NO_TRAINING_RULES:
         raise StopError("調教の無い日の規則の名前が規定と違う")
@@ -449,10 +451,15 @@ def analyse(races: list, vday: dict, fx: dict, ref: dict, n_boot: int = N_BOOT) 
     """行と版の表から主の θ・判定と補助の分析。成績(top3)は e と結果にだけ使い、T6・群には使わない。"""
     rule = fx["no_training_rule"]["name"]
     rows, nulls = [], Counter()
+    by_wd = defaultdict(lambda: {"races": 0, "null_races": 0, "reasons": Counter()})
     for r in races:
         t6, why = race_t6(vday, fx["cand"], date.fromisoformat(r.date), fx["window"], r.keys, rule)
+        wd = by_wd["月火水木金土日"[date.fromisoformat(r.date).weekday()]]
+        wd["races"] += 1
         if why:
             nulls[why.split(":")[0]] += 1
+            wd["null_races"] += 1
+            wd["reasons"][why] += 1
         for i, k in enumerate(r.keys):
             rows.append({"date": r.date, "t6": t6[i], "track": r.race_id[4:6]})
     flags = group_flags([rw["t6"] for rw in rows], fx["a"], fx["b"])
@@ -461,8 +468,16 @@ def analyse(races: list, vday: dict, fx: dict, ref: dict, n_boot: int = N_BOOT) 
     exp3 = np.concatenate([r.exp3 for r in races]) if races else np.zeros(0)
     e_main = y - model_probs(ref["main_v2"], races, "v2")
     main = theta(dates, flags, e_main, exp3, fx["dec_edges"], n_boot)
+    n_null = sum(v["null_races"] for v in by_wd.values())
     out = {"main": main, "verdict": verdict(main, fx["M_pt"], fx["alpha"]), "null_races": dict(nulls), "races": len(races),
-           "n_pairs": main.get("n_up", 0) + main.get("n_low", 0)}
+           "n_pairs": main.get("n_up", 0) + main.get("n_low", 0),
+           # 判定の対象の偏りの確かめ(指摘 5): 曜日ごとのレース数・NULL のレース数・理由(種類・トレセン)。判定には使わない
+           "coverage": {"null_rate": n_null / len(races) if races else None,
+                        "by_weekday": {k: {"races": v["races"], "null_races": v["null_races"],
+                                           "null_rate": v["null_races"] / v["races"] if v["races"] else None,
+                                           "reasons": dict(v["reasons"])} for k, v in sorted(by_wd.items())},
+                        "group_share": {"up": main.get("n_up", 0) / len(rows) if rows else None,
+                                        "low": main.get("n_low", 0) / len(rows) if rows else None}}}
 
     def sub(fl, e, nb=1000):
         return theta(dates, fl, e, exp3, fx["dec_edges"], nb)
@@ -480,37 +495,52 @@ def analyse(races: list, vday: dict, fx: dict, ref: dict, n_boot: int = N_BOOT) 
     return out
 
 
-def run_forward(today: date | None = None) -> dict:
-    import db_window as dw
-    fx = load_fixed()
-    period = read_period()
-    last = guard_forward(period, today or datetime.now(JST).date())
+def run_forward(today: date | None = None, load_races=None, load_vday=None, freeze=None) -> dict:
+    """判定の本体。パスは呼んだ時の値(FIXED・LEDGER・PERIOD_FILE・TRUNC_FILE・STARTED_FILE・RESULT_FILE・REF_MODEL)を使う。
+    load_races(start, last) と load_vday(s, last) と freeze() は、通しのテストで手で作ったデータに差し替えるための口(既定は実データ)。"""
+    fx = load_fixed(FIXED, LEDGER, CODE_FILES)
+    period = read_period(PERIOD_FILE, LEDGER)
+    last = guard_forward(period, today or datetime.now(JST).date(), LEDGER, STARTED_FILE, RESULT_FILE, TRUNC_FILE)
     if sha256_file(REF_MODEL) != fx["ref_model_sha256"]:
         raise StopError("比べる相手のモデルの sha256 が固定の値と違う")
     import h010_jockey_condition as hj
     if sha256_file(hj.P37) != fx["p37_sha256"]:
         raise StopError("phase37 の物差しの sha256 が固定の値と違う")
-    import m003_group_compare as mg
-    bad = mg.freeze_mismatches()
+    if freeze is None:
+        import m003_group_compare as mg
+        freeze = mg.freeze_mismatches
+    bad = freeze()
     if bad:
         raise StopError(f"model_freeze と違うファイルがある(model_v2・A1 の出どころ): {bad}")
+    STARTED_FILE.parent.mkdir(parents=True, exist_ok=True)
     STARTED_FILE.write_text(json.dumps({"at": datetime.now(JST).isoformat(timespec="seconds"), "head": _git_head()}), encoding="utf-8")
-    conn = dw.load_window(HIST_FROM, last)
-    races = build_rows(conn, period[0], last)
-    conn.close()
-    tconn = tr.daily.connect()
-    s = date.fromisoformat(period[0]) - timedelta(days=WINDOWS[fx["window"]][0] + LOOKBACK_DAYS)
-    vday = by_day(tr.load_versions(tconn, s, date.fromisoformat(last)))
-    tconn.close()
+    if load_races is None:
+        def load_races(s0, s1):
+            import db_window as dw
+            conn = dw.load_window(HIST_FROM, s1)
+            try:
+                return build_rows(conn, s0, s1)
+            finally:
+                conn.close()
+    if load_vday is None:
+        def load_vday(s0, s1):
+            tconn = tr.daily.connect()
+            try:
+                return by_day(tr.load_versions(tconn, s0, s1))
+            finally:
+                tconn.close()
+    races = load_races(period[0], last)
+    if any(not (period[0] <= r.date <= last) for r in races):
+        raise StopError("行に期間の外のレースがある")
+    vday = load_vday(date.fromisoformat(period[0]) - timedelta(days=WINDOWS[fx["window"]][0] + LOOKBACK_DAYS), date.fromisoformat(last))
     res = analyse(races, vday, fx, json.loads(REF_MODEL.read_text(encoding="utf-8")))
-    _, truncated = effective_end(period)
+    _, truncated = effective_end(period, TRUNC_FILE, LEDGER)
     if truncated and not truncation_ok(res["n_pairs"], fx["expected_pairs"], fx["min_frac"]):
         res["verdict"] = {"result": "判定しない(打ち切りで上下の群の頭数が予定の見込みの 50% に届かない)"}
     res.update({"period": list(period), "last_day": last, "truncated": truncated, "fixed_sha256": sha256_file(FIXED),
-                "code_sha256": code_sha(), "head": _git_head()})
+                "code_sha256": code_sha(CODE_FILES), "head": _git_head()})
     RESULT_FILE.write_text(json.dumps(res, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
     return res
-
 
 def _git_head() -> str:
     import subprocess

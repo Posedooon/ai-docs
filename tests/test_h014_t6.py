@@ -362,3 +362,101 @@ def test_analyse_outcome_does_not_change_groups():
     assert r1["main"]["n_up"] == r2["main"]["n_up"] > 0 and r1["main"]["n_low"] == r2["main"]["n_low"] > 0
     assert r1["null_races"] == r2["null_races"] and r1["main"]["theta_pt"] != r2["main"]["theta_pt"]
     assert "10_A1(参考。判定・継続の判断に使わない)" in r1["aux"] and "verdict" in r1
+
+
+# ---- 通しのテスト: 判定の本体を、手で作った版の表(SQLite・実際の読み取り)と行で最初から最後まで通す ----
+def _hc_body(center, d, t, horse, f4):
+    return f"{center}{d.replace('-', '')}{t}{horse}{f4:04d}" + "0" * 20
+
+
+def _wc_body(center, d, t, horse, f4):
+    laps = ["0000000"] * 9
+    laps[6] = f"{f4:04d}000"                                            # f10 … f2 の 7 番目 = f4
+    return f"{center}{d.replace('-', '')}{t}{horse}000" + "".join(laps) + "000"
+
+
+def _versions_db(path, start, end, missing=()):
+    import sqlite3
+    from training import daily
+    con = sqlite3.connect(path)
+    con.executescript(daily.SCHEMA)
+    horses = [f"{i:010d}" for i in range(1, 9)]
+    d = start
+    n = 0
+    while d <= end:
+        ds = d.isoformat()
+        fetched = ds + "T23:00:00.000+09:00"
+        for kind, ce in fw.KINDS:
+            if (ds, kind, ce) in missing:
+                continue
+            body = (_hc_body if kind == "HC" else _wc_body)(ce, ds, "0600", "9999999999", 520)
+            con.execute("INSERT INTO training_versions VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                        (kind, ce, ds, "0600", "9999999999", "1", ds.replace("-", ""), body, f"{kind}X{ds.replace('-', '')}230000.jvd", fetched, "raw"))
+        for j, h in enumerate(horses):                                  # 馬ごとに本数を変える(h1 は毎日、h8 は 8 日に 1 回)
+            if (d.toordinal() % (j + 1)) == 0:
+                t = f"07{j:02d}"
+                f4 = 0 if j == 4 else 530                                # h5 は時計なし(f4 が NULL)
+                con.execute("INSERT INTO training_versions VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                            ("HC", 0, ds, t, h, "1", ds.replace("-", ""), _hc_body(0, ds, t, h, f4), f"HCX{ds.replace('-', '')}230000.jvd",
+                             fetched, "raw"))
+                n += 1
+        d += timedelta(days=1)
+    con.commit()
+    return con
+
+
+def test_forward_end_to_end(tmp_path, monkeypatch):
+    import h010_jockey_condition as hj
+    start, end = "2026-12-05", "2027-12-04"
+    con = _versions_db(tmp_path / "tv.db", date(2026, 10, 20), date(2027, 1, 10),
+                       missing={("2026-12-13", "WC", 1)})                # 12/14(月)のレースは D−1 に栗東のウッドが無い → NULL
+    horses = [f"{i:010d}" for i in range(1, 9)]
+    race_dates = ["2026-12-05", "2026-12-06", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-19", "2026-12-20"]
+    races = [_race(f"2026{k:02d}{i:06d}"[:12], d, horses, [1, 1, 1, 0, 0, 0, 0, 0], seed=i)
+             for i, d in enumerate(race_dates) for k in (5, 6)]
+    for i, r in enumerate(races):
+        r.race_id = f"2026{'05' if i % 2 else '10'}{i:06d}"
+    ncol = 2 + len(fw.hp.V2N)
+    ref = {"main_v2": {"coef": [0.0] * ncol, "mean": [0.0] * ncol, "std": [1.0] * ncol},
+           "aux_a1": {"coef": [0.0] * 3, "mean": [0.0] * 3, "std": [1.0] * 3}}
+    refp = tmp_path / "ref_model.json"
+    refp.write_text(json.dumps(ref), encoding="utf-8")
+    fx = {"cand": "i", "window": W, "a": 3, "b": 1, "dec_edges": list(h11.DEC_EDGES), "M_pt": 1.0, "alpha": 0.025, "min_frac": 0.5,
+          "expected_pairs": 100, "no_training_rule": {"name": "later_day_arrived", "status": "fixed"},
+          "ref_model_sha256": fw.sha256_file(refp), "ref_a1_model_sha256": "-", "sub_model_sha256": "-", "p37_sha256": fw.sha256_file(hj.P37)}
+    fixed = tmp_path / "fixed.json"
+    fixed.write_text(json.dumps(fx), encoding="utf-8")
+    led = tmp_path / "ledger.md"
+    led.write_text(f"h014_t6_fixed_sha256={fw.sha256_file(fixed)} h014_t6_code_sha256={fw.code_sha()}\n"
+                   f"h014_t6_registered=2026-12-01 h014_t6_start={start} h014_t6_forward_started={end}\n", encoding="utf-8")
+    out = tmp_path / "out"
+    for name, val in {"FIXED": fixed, "LEDGER": led, "PERIOD_FILE": out / "period.json", "TRUNC_FILE": out / "trunc.json",
+                      "STARTED_FILE": out / "started.json", "RESULT_FILE": out / "forward.json", "REF_MODEL": refp}.items():
+        monkeypatch.setattr(fw, name, val)
+    # 開始の条件: 実際の版の表で、12/05 が登録の後の最初の「窓がそろう開催日」
+    vd = fw.by_day(tr.load_versions(con, date(2026, 10, 20), date(2026, 12, 4)))
+    assert fw.start_condition(vd, fx, start, ["2026-12-05"], "2026-12-01") == (True, "")
+    fw.set_period(start, True, fw.PERIOD_FILE)
+    kw = dict(load_races=lambda s0, s1: [r for r in races if s0 <= r.date <= s1],
+              load_vday=lambda s0, s1: fw.by_day(tr.load_versions(con, s0, s1)), freeze=lambda: [])
+    with pytest.raises(fw.StopError, match="確定の前"):
+        fw.run_forward(today=date(2027, 12, 10), **kw)
+    assert not fw.STARTED_FILE.exists()                                      # 止まったときは開始の印を書かない
+    res = fw.run_forward(today=date(2027, 12, 26), **kw)
+    assert fw.RESULT_FILE.exists() and fw.STARTED_FILE.exists()
+    assert res["races"] == len(races) and res["null_races"] == {"not_covered": 2}
+    assert res["coverage"]["by_weekday"]["月"] == {"races": 2, "null_races": 2, "null_rate": 1.0, "reasons": {"not_covered:WC1": 2}}
+    assert res["main"]["n_up"] > 0 and res["main"]["n_low"] > 0 and "result" in res["verdict"]
+    assert res["code_sha256"] == fw.code_sha() and res["fixed_sha256"] == fw.sha256_file(fixed)
+    with pytest.raises(fw.StopError, match="1 回だけ"):
+        fw.run_forward(today=date(2027, 12, 26), **kw)                     # 2 回目は止まる
+    # 暫定の規則のままなら、開始の印を書く前に止まる
+    fx2 = dict(fx, no_training_rule={"name": "later_day_arrived", "status": "provisional"})
+    fixed.write_text(json.dumps(fx2), encoding="utf-8")
+    led.write_text(led.read_text(encoding="utf-8") + f"h014_t6_fixed_sha256={fw.sha256_file(fixed)}\n", encoding="utf-8")
+    fw.STARTED_FILE.unlink()
+    fw.RESULT_FILE.unlink()
+    with pytest.raises(fw.StopError, match="暫定"):
+        fw.run_forward(today=date(2027, 12, 26), **kw)
+    assert not fw.STARTED_FILE.exists()
+    con.close()
