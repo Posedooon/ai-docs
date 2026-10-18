@@ -282,6 +282,33 @@ def stale_locks(seq_running: bool, now: float | None = None) -> list[str]:
     return out
 
 
+def boot_time() -> float | None:
+    """OS の起動時刻(Windows のみ。取れなければ None)。"""
+    try:
+        import ctypes
+        f = ctypes.windll.kernel32.GetTickCount64
+        f.restype = ctypes.c_ulonglong
+        return time.time() - f() / 1000
+    except (AttributeError, OSError):
+        return None
+
+
+def clear_preboot_locks(boot: float | None = None) -> list[str]:
+    """OS の起動より前に作られた lock・pause を消す。作った処理は再起動で必ず終わっているため。"""
+    boot = boot if boot is not None else boot_time()
+    if boot is None:
+        return []
+    out = []
+    for p in CHILD_LOCKS:
+        try:
+            if p.exists() and p.stat().st_mtime < boot - 60:
+                p.unlink()
+                out.append(p.name)
+        except OSError:
+            pass
+    return out
+
+
 def training_info(d: Path | None = None) -> tuple[str | None, str | None]:
     """調教の取得の状態(status.json の state)と、最後の起動の trial_start(fetch_log.jsonl の launcher_start)。"""
     d = d or TRAINING_DIR
@@ -600,6 +627,8 @@ class Launcher:
 
     def loop(self) -> None:
         self.say(f"開始(pid {os.getpid()})")
+        for name in clear_preboot_locks():
+            self.say(f"再起動の前から残っていた {name} を消した")
         while not STOP.exists():
             try:
                 self.tick()
