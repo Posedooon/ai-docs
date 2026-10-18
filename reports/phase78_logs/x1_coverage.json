@@ -1,0 +1,76 @@
+{
+ "made_at": "2026-10-18T11:37:05",
+ "period": [
+  "2026-10-11",
+  "2026-10-17"
+ ],
+ "per_day": {
+  "2026-10-11": {
+   "flat_races": 23,
+   "journal": {},
+   "races_with_auto_nonfinal": 0,
+   "c": 0.0,
+   "both_a1_v2": 0,
+   "pre30_recorded": 0,
+   "auto_rows_outside_flat": 0,
+   "auto_rows_odds_json_missing": 0,
+   "minutes_odds_before_post": null,
+   "minutes_unknown": 0,
+   "meta_files": 0
+  },
+  "2026-10-12": {
+   "flat_races": 23,
+   "journal": {
+    "morning|recorded": 24,
+    "pre30|recorded": 24
+   },
+   "races_with_auto_nonfinal": 23,
+   "c": 1.0,
+   "both_a1_v2": 23,
+   "pre30_recorded": 23,
+   "auto_rows_outside_flat": 1,
+   "auto_rows_odds_json_missing": 0,
+   "minutes_odds_before_post": {
+    "n": 23,
+    "min": 63.0,
+    "q25": 64.0,
+    "median": 65.0,
+    "q75": 65.0,
+    "max": 65.0
+   },
+   "minutes_unknown": 0,
+   "meta_files": 0
+  },
+  "2026-10-17": {
+   "flat_races": 35,
+   "journal": {
+    "morning|recorded": 36,
+    "pre30|recorded": 36
+   },
+   "races_with_auto_nonfinal": 35,
+   "c": 1.0,
+   "both_a1_v2": 35,
+   "pre30_recorded": 35,
+   "auto_rows_outside_flat": 1,
+   "auto_rows_odds_json_missing": 0,
+   "minutes_odds_before_post": {
+    "n": 35,
+    "min": 62.0,
+    "q25": 63.0,
+    "median": 65.0,
+    "q75": 65.0,
+    "max": 66.0
+   },
+   "minutes_unknown": 0,
+   "meta_files": 25
+  }
+ },
+ "total": {
+  "flat_races": 81,
+  "races_with_auto_nonfinal": 58,
+  "c": 0.7160493827160493
+ },
+ "rule": "c ≥ 0.8 なら段 B の主は発走前のオッズのまま。未満ならユーザーに相談(自動では変えない)",
+ "rule_result": "c < 0.8(相談)",
+ "note": "件数だけ。予測の値・オッズの値・着順・払戻は読んでいない"
+}
