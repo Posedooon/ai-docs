@@ -231,7 +231,8 @@ def write_meta(rid: str, result: dict, out_dir: Path | None = None) -> None:
             "race": {**{k: race.get(k) for k in ("race_name", "surface", "distance_m", "direction", "conditions", "date")},
                      "head_count": race.get("head_count") or len(ents) or None},
             "horses": [{"name": e.get("horse_name"), "num": e.get("horse_number"), "frame": e.get("post_position"),
-                        "jockey": e.get("jockey_name"), "sex_age": e.get("sex_age"), "weight": e.get("weight_carried")} for e in ents]}
+                        "jockey": e.get("jockey_name"), "jockey_id": e.get("jockey_id"),  # 予測の時点の騎手(phase78 X2)
+                        "sex_age": e.get("sex_age"), "weight": e.get("weight_carried")} for e in ents]}
     d = out_dir or META_DIR
     try:
         d.mkdir(parents=True, exist_ok=True)

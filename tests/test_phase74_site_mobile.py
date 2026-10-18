@@ -170,8 +170,10 @@ def test_race_meta_falls_back_to_shutuba_facts(tmp_path):
     result = {"race": {"race_name": "障害3歳以上未勝利", "surface": None, "distance_m": None, "conditions": "障害3歳以上未勝利",
                        "date": "2026-10-17", "head_count": 8},
               "entries": [{"horse_name": "オリンポスカズマ", "horse_number": 5, "post_position": 5, "jockey_name": "騎手A",
-                           "sex_age": "牡4", "weight_carried": 60.0}]}
+                           "jockey_id": "01234", "sex_age": "牡4", "weight_carried": 60.0}]}
     jra_live.write_meta("202608040604", result, tmp_path)
+    saved = json.loads((tmp_path / "202608040604.json").read_text(encoding="utf-8"))
+    assert saved["horses"][0]["jockey_id"] == "01234"  # 予測の時点の jockey_id を残す(phase78 X2)
     conn = sqlite3.connect(":memory:")
     conn.execute("create table races (race_id, race_name, surface, distance_m, head_count, conditions)")
     conn.execute("create table entries (race_id, horse_name, horse_number, post_position, jockey_name, sex_age, weight_carried)")
