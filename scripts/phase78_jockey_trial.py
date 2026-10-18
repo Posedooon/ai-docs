@@ -9,7 +9,7 @@
 - 母集団は全腕で共通(M003 の評価の行)。指標は 3着内と勝ちの 2 値の対数損失(×1000/頭)を分けて出す。
 - 読み取りだけ・ネットワークなし。1 回だけ(出力があれば止まる)。src・config・scripts に未コミットの変更があれば止まる。
 
-使い方: python scripts/phase78_jockey_trial.py --stage-a
+使い方: python scripts/phase78_jockey_trial.py --stage-a(済み) / --stage-a-fix(修正版、1 回だけ)
 """
 from __future__ import annotations
 
@@ -119,12 +119,13 @@ def compose(t: np.ndarray, w: np.ndarray, d3: np.ndarray, ds: np.ndarray, dw: np
     t_raw = t + d3
     share_adj = ds != 0
     w_raw = np.where(share_adj, t_raw * (s + ds), w) + dw  # 3着内だけの候補は勝率を変えない(上限だけ合わせる)
-    # 最後に 1 回だけ範囲を合わせる
-    t_new = np.clip(t_raw, *T3_CLIP)
+    # 最後に 1 回だけ範囲を合わせる。補正が当たった馬だけ(補正の無い馬は土台のまま。2026-10-18 の修正版)
+    adj = (d3 != 0) | (ds != 0) | (dw != 0)
+    t_new = np.where(adj, np.clip(t_raw, *T3_CLIP), t)
     lo = np.where(share_adj, np.maximum(W_MIN, SHARE_CLIP[0] * t_new), W_MIN)
     hi = np.where(share_adj, SHARE_CLIP[1] * t_new, t_new)
-    w_new = np.clip(w_raw, lo, hi)
-    return {"t": t_new, "w": w_new, "clip_t": int((t_raw != t_new).sum()), "clip_w": int((w_raw != w_new).sum())}
+    w_new = np.where(adj, np.clip(w_raw, lo, hi), w)
+    return {"t": t_new, "w": w_new, "clip_t": int((adj & (t_raw != t_new)).sum()), "clip_w": int((adj & (w_raw != w_new)).sum())}
 
 
 def deltas(hit_mat: dict[str, np.ndarray], cands: list[str], scale: float, n: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -302,10 +303,14 @@ def build_eval() -> tuple[dict, dict]:
     return ev, {"load": info, "calib": calib, "missing": dict(missing)}
 
 
-def run_stage_a() -> dict:
-    started, result = OUT_DIR / "trial_a_started.json", OUT_DIR / "trial_a.json"
+def run_stage_a(fix: bool = False) -> dict:
+    """fix=True は修正版(勝率の切り詰めを補正した馬だけに。ユーザーの承認 2026-10-18、1 回だけ)。"""
+    tag = "trial_a_fix" if fix else "trial_a"
+    started, result = OUT_DIR / f"{tag}_started.json", OUT_DIR / f"{tag}.json"
     if started.exists() or result.exists():
-        raise StopError("段 A は 1 回だけ(trial_a_started.json か trial_a.json がある)")
+        raise StopError(f"{tag} は 1 回だけ({started.name} か {result.name} がある)")
+    if fix and not (OUT_DIR / "trial_a.json").exists():
+        raise StopError("修正版は最初の段 A(trial_a.json)の後だけ")
     if mg.git_dirty():
         raise StopError("src・config・scripts に未コミットの変更がある")
     bad = mg.freeze_mismatches()
@@ -318,7 +323,8 @@ def run_stage_a() -> dict:
     arms = arms_stage_a()
     out = {"started_at": json.loads(started.read_text(encoding="utf-8"))["started_at"], "commit": mg.git_head(),
            "plan": "reports/phase78_jockey_trial_plan.md(b7b6fa8)",
-           "note": "段 A は開発期間の挙動の確認。候補を見つけたデータと重なるので性能の証拠にしない(計画書 3.4)",
+           "note": "段 A は開発期間の挙動の確認。候補を見つけたデータと重なるので性能の証拠にしない(計画書 3.4)"
+                   + ("。修正版: 範囲の切り詰めを補正が当たった馬だけに掛ける(最初の版は全馬の勝率を 0.001 で切っていた)" if fix else ""),
            "n_horses": int(len(ev["y3"])), "n_races": int(len(np.unique(ev["race"]))), **info,
            "candidates": describe_candidates(ev), "arms": evaluate(ev, arms), "r2_debut_only": r2_debut_table(ev),
            "elapsed_sec": round(time.monotonic() - t0, 1), "freeze_mismatch_after": mg.freeze_mismatches(),
@@ -330,11 +336,12 @@ def run_stage_a() -> dict:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage-a", action="store_true")
+    ap.add_argument("--stage-a-fix", action="store_true", help="修正版を 1 回だけ(trial_a_fix.json)")
     a = ap.parse_args(argv)
-    if not a.stage_a:
+    if not (a.stage_a or a.stage_a_fix):
         ap.print_help()
         return 2
-    out = run_stage_a()
+    out = run_stage_a(fix=a.stage_a_fix)
     print(json.dumps({k: out[k] for k in ("n_races", "n_horses", "elapsed_sec")}, ensure_ascii=False))
     return 0
 

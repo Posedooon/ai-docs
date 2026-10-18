@@ -83,6 +83,17 @@ def test_compose_order_and_bounds():
     assert np.all(r["w"] <= r["t"] + 1e-15) and r["clip_t"] == 2 and r["clip_w"] >= 1
 
 
+def test_compose_leaves_unadjusted_horses_as_base():
+    # 修正版: 補正の無い馬は土台のまま(勝率 0.0005 でも 0.001 に切らない)
+    t, w = np.array([0.05, 0.30]), np.array([0.0005, 0.10])
+    r = tr.compose(t, w, np.array([0.0, 0.03]), np.zeros(2), np.zeros(2))
+    assert r["w"][0] == 0.0005 and r["t"][0] == 0.05 and r["clip_w"] == 0 and r["clip_t"] == 0
+    ev = _synthetic()
+    ev["w0"][0] = 0.0005
+    res = tr.evaluate(ev, {"M0": {"cands": [], "scale": 1.0, "use_A": False}}, n_boot=0)
+    assert res["M0"]["win"]["all"]["est"] == 0.0 and res["M0"]["clip_w"] == 0
+
+
 def test_compose_share_bounds_and_win_add():
     t, w = np.array([0.4, 0.4]), np.array([0.3, 0.1])
     r = tr.compose(t, w, np.zeros(2), np.array([0.9, 0.0]), np.array([0.0, 0.041]))
