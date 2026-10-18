@@ -15,7 +15,9 @@
 | 2026-10-18 | N9 予測の時点の騎手の保存の確認 | コード(tracking.py・jra_live.py)と logs/jra_live/meta のファイルの数・日時 | V1 計画書 5.7.2 | — | oos_ledger 2.3 |
 | 2026-10-18 | K5 検出力(960 行) | k1_counts.json だけ | reports/phase78_logs/k5_power.json | `python scripts/phase78_k5_power.py` | なし(新しい期間・成績を見ていない) |
 | 2026-10-18 | K5 の補足(α 0.0125・0.0083、保守の仮定) | k1_counts.json だけ | reports/phase78_logs/k5_supplement.json | `python scripts/phase78_k5_supplement.py` | なし |
-- テスト: tests/test_phase78_k1_counts.py 3 件・test_phase78_k5_power.py 7 件・test_phase78_k5_supplement.py 1 件(計 11 件、通過)。
+| 2026-10-18 | 仮組み込み実験の項目 10: M003 の土台の再現と、予想の記録の R1〜R3 の混入の確認 | m003_logs・keiba.db(読み取り専用) | scratchpad だけ(結果は仮組み込み実験の計画書 8.1) | 一時スクリプト(scratchpad の m003_repro.py・adj_check.py) | oos_ledger 2.4・2.3 |
+| 2026-10-18 | 段 A の実装(実行はしていない) | — | — | `python scripts/phase78_jockey_trial.py --stage-a`(1 回だけ) | 実行のときに 2.4 |
+- テスト: tests/test_phase78_jockey_trial.py 6 件。tests/test_phase78_k1_counts.py 3 件・test_phase78_k5_power.py 7 件・test_phase78_k5_supplement.py 1 件(計 11 件、通過)。
 - K6・K4 の選択肢の表(V1 計画書 5.9)は k5_power.json の既存の値の抜き出しで、再計算していない。
 
 ## 3. 実施していないこと
