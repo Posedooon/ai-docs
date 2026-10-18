@@ -88,5 +88,18 @@ def test_prev_style_index():
     assert idx.prev_style("h1", "2026-10-24") == "nige" and idx.prev_style("h1", "2026-10-01") is None
 
 
+def test_kawada_site_override_minus_over_1800(tmp_path):
+    row, probs = _row(tmp=tmp_path)
+    row["db_jockeys"] = {"h1": "01088", "h2": "01088", "h3": "01088"}  # 全頭 川田(結果の騎手で判定)
+    for dist, hit in ((1800, False), (1801, True), (2000, True)):
+        row["distance"] = dist
+        t = sj.trial_hits(row, None, tmp_path / "none")
+        assert ("H-c" in t["hits"].get("h3", [])) is hit
+    tag = sj.tag_html("H-c", html.escape)
+    assert "tag warn" in tag and "1801m以上 −" in tag and "-3.0pt" in tag
+    import phase78_jockey_trial as tr
+    assert tr.CANDIDATES["H-c"]["size"] == 0.030  # 段 B の定義は変えない
+
+
 def test_course_distance():
     assert bs.course_distance("芝1600m(右)") == 1600 and bs.course_distance(None) is None

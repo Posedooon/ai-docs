@@ -27,8 +27,18 @@ LABELS = {
     "C45": "横山武・前走差し −", "C27": "荻野極・新潟/中山 +", "C24": "高杉・平場 +", "C08": "石川・中山芝 +",
     "C07": "上里・斤量有利の穴馬 +", "C19": "ルメール・芝の1〜2番人気の勝ち −", "C22": "丹内・1番人気の勝ち切り −",
     "C43": "鮫島駿・抜けた馬以外の勝ち切り −", "C20": "川田・抜けた馬以外の勝ち切り −",
-    "H-a": "ルメール・芝2000m以上(試験)", "H-b": "三浦・ダート(試験)", "H-c": "川田・1600m以上(試験)",
+    "H-a": "ルメール・芝2000m以上(試験)", "H-b": "三浦・ダート(試験)", "H-c": "川田・1801m以上 −(試験)",
 }
+
+
+def _kawada_long(r) -> bool:
+    """サイトの表示だけの定義(ユーザーの指示 2026-10-18): 川田・芝ダを問わず 1801m 以上・障害と新馬は除く。"""
+    return r.surface in ("芝", "ダート") and not r.debut and (r.distance or 0) >= 1801
+
+
+# サイトの表示だけで実験の定義と変える候補(段 B の固定・評価は phase78_jockey_trial の定義のまま)
+SITE_OVERRIDES = {"H-c": {"size": -0.03, "cond": _kawada_long,
+                          "note": "サイトの表示だけの定義(ユーザーの意図: 1801m 以上はマイナス)。段 B の記録は元の定義(1600m 以上・+3pt)のまま"}}
 GROUP = {"core+": "中心", "core-": "中心", "ext": "拡張(弱い・不安定)", "v1": "外から与えた仮説(過去の効果は未確認)"}
 # 段 A(開発 2021〜2024、在標本。trial_a_fix.json)で予測が悪くなる向きだった候補(計画書 8.2・8.3)
 STAGE_A_WARN = {"R3": "開発期間でも予測が悪くなる向き", "C41": "開発期間でも予測が悪くなる向き",
@@ -125,7 +135,7 @@ def trial_hits(row, idx: PrevStyleIndex | None, meta_dir: Path) -> dict:
     name, conds = m.get("name") or "", m.get("conditions") or ""
     debut = "新馬" in name or "新馬" in conds
     dist = row.get("distance")
-    conds_map = tr.conditions()
+    conds_map = site_conditions()
     out, n_db = {}, 0
     for h in horses:
         if h.jockey_id is None or h.name not in pop:
@@ -141,11 +151,26 @@ def trial_hits(row, idx: PrevStyleIndex | None, meta_dir: Path) -> dict:
     return {"hits": out, "src": osrc, "reason": None, "db_jockey": n_db}
 
 
+def site_conditions() -> dict:
+    conds = dict(tr.conditions())
+    for cid, ov in SITE_OVERRIDES.items():
+        conds[cid] = (conds[cid][0], ov["cond"])
+    return conds
+
+
+def site_spec(cid: str) -> dict:
+    spec = dict(tr.CANDIDATES[cid])
+    if cid in SITE_OVERRIDES:
+        spec["size"] = SITE_OVERRIDES[cid]["size"]
+    return spec
+
+
 def tag_html(cid: str, esc) -> str:
-    spec = tr.CANDIDATES[cid]
+    spec = site_spec(cid)
     sign = "minus" if spec["size"] < 0 else "plus"
     size = f"{spec['size'] * 100:+.1f}pt({'3着内率' if spec['kind'] == 'top3' else ('勝率' if spec['kind'] == 'win' else '勝ちの割合')})"
-    title = f"{GROUP[spec['group']]}。仮の補正量 {size}。{STAGE_A_WARN.get(cid, '')}"
+    note = SITE_OVERRIDES.get(cid, {}).get("note", "")
+    title = f"{GROUP[spec['group']]}。仮の補正量 {size}。{STAGE_A_WARN.get(cid, '')}{note}"
     warn = " ⚠" if cid in STAGE_A_WARN else ""
     cls = "warn" if sign == "minus" else "blue"
     return f"<span class='tag {cls}' title='{esc(title)}'>{esc(LABELS[cid])}{warn}</span>"
