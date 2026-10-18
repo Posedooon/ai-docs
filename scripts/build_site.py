@@ -358,6 +358,12 @@ class X1Index:
         return prev
 
 
+def course_distance(course: str | None) -> int | None:
+    """「芝1600m」などから距離(m)。読めなければ None。"""
+    mm = re.search(r"(\d{3,4})m", course or "")
+    return int(mm.group(1)) if mm else None
+
+
 def popularity(odds: dict) -> dict:
     """同じオッズは同じ順位(phase32 と同じ)。"""
     return {k: 1 + sum(1 for o in odds.values() if o < v) for k, v in odds.items()}
@@ -750,6 +756,11 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
     hist_path = db_path.parent / "keiba_hist.db"
     idx_conns = [conn] + ([sqlite3.connect(f"file:{hist_path.as_posix()}?mode=ro", uri=True)] if hist_path.exists() else [])
     x1 = X1Index(idx_conns)
+    try:  # 騎手の傾向(探索・参考、phase78 8.8)。作れなくてもサイトは作る
+        import site_jockey_trial
+        pidx = site_jockey_trial.PrevStyleIndex(idx_conns)
+    except Exception:  # noqa: BLE001
+        site_jockey_trial, pidx = None, None
     hist = pre_race_history(conn, "a1:general")
     posts: dict[str, dict] = {}
     rows_all = []
@@ -757,13 +768,21 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         a1, v2 = shown["a1:general"].get(rid), shown["v2"].get(rid)
         base = a1 or v2
         meta = race_meta(conn, rid, viz)
-        rr = conn.execute("select surface, conditions, race_name from races where race_id=?", (rid,)).fetchone()
+        rr = conn.execute("select surface, conditions, race_name, distance_m from races where race_id=?", (rid,)).fetchone()
         surface = rr[0] if rr and rr[0] else next((s for s in ("芝", "ダート") if (meta["course"] or "").startswith(s)), None)
         eligible = "新馬" not in nfkc(meta["conditions"]) and "新馬" not in nfkc(meta["name"])
         row = {"rid": rid, "date": base[0]["race_date"] or "日付不明", "track": TRACKS.get(rid[4:6], rid[4:6]),
                "tcode": rid[4:6], "r": int(rid[10:12]), "meta": meta, "res": results(conn, rid), "a1": a1, "v2": v2,
-               "batch_a1": batch["a1:general"].get(rid), "surface": surface, "eligible": eligible}
+               "batch_a1": batch["a1:general"].get(rid), "surface": surface, "eligible": eligible,
+               "distance": (rr[3] if rr and rr[3] else course_distance(meta["course"]))}
         row["danger"], row["danger_src"], row["danger_reason"], row["danger_unknown"] = danger_check(row, x1)
+        row["trial"] = None
+        if site_jockey_trial is not None:
+            try:
+                row["db_jockeys"] = dict(conn.execute("select horse_id, jockey_id from entries where race_id=?", (rid,)).fetchall())
+                row["trial"] = site_jockey_trial.trial_hits(row, pidx, JRA_LIVE_DIR / "meta")
+            except Exception:  # noqa: BLE001 - 参考の表示
+                row["trial"] = None
         h = hist.get(rid, [])
         row["first"], row["final"] = (h[0], h[-1]) if h else (None, None)
         if row["date"] not in posts:
@@ -1040,9 +1059,30 @@ def reference_card(row, p1: dict, adj) -> str:
         jline = "<p>判定できない(人気を確認できない)</p>"
     else:
         jline = "<p><b>該当なし</b>(または計算できず)</p>"
+    tline = trial_section(row.get("trial"), p1)  # 騎手の傾向(探索・参考、phase78 8.8)
     return (f"<section class='info'><div class='eyebrow' style='color:var(--red)'>REFERENCE ONLY · 分析マーク</div>"
-            f"<h3>危険な人気馬</h3>{dline}<h3 style='margin-top:14px'>騎手補正</h3>{jline}"
+            f"<h3>危険な人気馬</h3>{dline}<h3 style='margin-top:14px'>騎手補正</h3>{jline}{tline}"
             "<p>参考情報。既存の買い／見送りの判定を置き換えない。</p></section>")
+
+
+def trial_section(trial, probs: dict) -> str:
+    if not trial:
+        return ""
+    try:
+        import site_jockey_trial
+        return site_jockey_trial.section_html(trial, probs, e)
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return ""
+
+
+def trial_tags(trial, key: str) -> str:
+    if not trial or not trial.get("hits") or key not in trial["hits"]:
+        return ""
+    try:
+        import site_jockey_trial
+        return " " + " ".join(site_jockey_trial.tag_html(c, e) for c in trial["hits"][key])
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def main_bets_panel(p, p1: dict, m: dict, res: dict) -> str:
@@ -1216,7 +1256,8 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         fin = finish_of(res, k, v["name"]) if res["done"] else None
         q = name_v2.get(v["name"])
         tags = ((" <span class='tag blue'>騎手補正</span>" if k in adj_keys else "")
-                + (f" <span class='tag warn' title='{e(DANGER_TITLE)}'>危険な人気馬</span>" if k in danger else ""))
+                + (f" <span class='tag warn' title='{e(DANGER_TITLE)}'>危険な人気馬</span>" if k in danger else "")
+                + trial_tags(row.get("trial"), k))
         ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"v2 {pct(q['top3'])}" if q else "",
                e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
         rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and p1 else "", num, frame, f"<b>{e(v['name'])}</b>{tags}",

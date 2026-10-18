@@ -1,0 +1,92 @@
+import html
+import json
+import sqlite3
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+import build_site as bs  # noqa: E402
+import site_jockey_trial as sj  # noqa: E402
+
+
+class FakeP(dict):
+    def keys(self):
+        return super().keys()
+
+
+def _row(src="auto", meta_jockeys=True, tmp=None):
+    probs = {"h1": {"name": "ミウラ馬", "win": 0.2, "top2": 0.3, "top3": 0.45},
+             "h2": {"name": "ヨコヤマ馬", "win": 0.1, "top2": 0.2, "top3": 0.3},
+             "h3": {"name": "ホカ馬", "win": 0.05, "top2": 0.1, "top3": 0.15}}
+    odds = {"ミウラ馬": 2.5, "ヨコヤマ馬": 6.0, "ホカ馬": 20.0}
+    p = FakeP(probs_json=json.dumps(probs), odds_json=json.dumps(odds), jockey_adj_json=None)
+    by_name = {n: {"name": n, "num": i + 1, "odds": o, "finish": None, "frame": i + 1} for i, (n, o) in enumerate(odds.items())}
+    row = {"rid": "202606050101", "date": "2026-10-24", "tcode": "06", "surface": "ダート", "distance": 1800,
+           "meta": {"name": "3歳以上1勝クラス", "conditions": "", "horses": {n: {"num": i + 1, "frame": i + 1, "weight": 57.0}
+                                                                      for i, n in enumerate(odds)}},
+           "res": {"by_name": by_name, "done": False}, "a1": (p, src), "db_jockeys": {"h1": "01122", "h2": "01170", "h3": "99999"}}
+    if tmp is not None and meta_jockeys:
+        (tmp / f"{row['rid']}.json").write_text(json.dumps({"race_id": row["rid"], "horses": [
+            {"name": "ミウラ馬", "num": 1, "jockey_id": "01122", "weight": 57.0},
+            {"name": "ヨコヤマ馬", "num": 2, "jockey_id": "01170", "weight": 57.0},
+            {"name": "ホカ馬", "num": 3, "jockey_id": "99999", "weight": 57.0}]}), encoding="utf-8")
+    return row, probs
+
+
+class FakeIdx:
+    def prev_style(self, hid, date):
+        return "sashi" if hid == "h2" else None
+
+
+def test_hits_from_meta_jockey_and_pre_odds(tmp_path):
+    row, probs = _row(tmp=tmp_path)
+    t = sj.trial_hits(row, FakeIdx(), tmp_path)
+    assert t["reason"] is None and t["src"] == "pre" and t["db_jockey"] == 0
+    assert set(t["hits"]["h1"]) == {"R1", "H-b"}          # 三浦・ダート・1番人気
+    assert t["hits"]["h2"] == ["C45"]                       # 横山武・前走差し・抜けていない
+    assert "h3" not in t["hits"]
+
+
+def test_falls_back_to_db_jockey_and_final_odds(tmp_path):
+    row, probs = _row(src="batch", meta_jockeys=False, tmp=tmp_path)
+    t = sj.trial_hits(row, None, tmp_path)
+    assert t["src"] == "final" and t["db_jockey"] == 3 and "R1" in t["hits"]["h1"]
+    s = sj.section_html(t, probs, html.escape)
+    assert "確定オッズ" in s and "結果の記録" in s and "使っていない" in s
+
+
+def test_reasons_and_section(tmp_path):
+    row, probs = _row(tmp=tmp_path)
+    row["surface"] = None
+    assert sj.trial_hits(row, None, tmp_path)["reason"] == "芝・ダートの平地のレースではない"
+    assert "判定できない" in sj.section_html({"hits": {}, "reason": "x"}, probs, html.escape)
+    assert "該当なし" in sj.section_html({"hits": {}, "reason": None, "src": "pre"}, probs, html.escape)
+    tag = sj.tag_html("R3", html.escape)
+    assert "⚠" in tag and "開発期間でも予測が悪くなる向き" in tag
+    assert "tag warn" in sj.tag_html("C17", html.escape) and "tag blue" in sj.tag_html("C06", html.escape)
+
+
+def test_build_site_reference_card_and_tags_do_not_change_probs(tmp_path):
+    row, probs = _row(tmp=tmp_path)
+    row["trial"] = sj.trial_hits(row, FakeIdx(), tmp_path)
+    row["danger"] = {}
+    card = bs.reference_card(row, probs, None)
+    assert "騎手の傾向(探索・参考)" in card and "三浦・ダートの人気馬" in card
+    assert bs.trial_tags(row["trial"], "h1").count("<span") == 2 and bs.trial_tags(row["trial"], "h3") == ""
+    assert json.loads(row["a1"][0]["probs_json"]) == probs  # 予想の確率は変えない
+
+
+def test_prev_style_index():
+    conn = sqlite3.connect(":memory:")
+    conn.execute("create table races (race_id, date)")
+    conn.execute("create table entries (race_id, horse_id, passing_order, win_odds)")
+    conn.executemany("insert into races values (?,?)", [("a", "2026-10-01"), ("b", "2026-10-24")])
+    conn.executemany("insert into entries values (?,?,?,?)", [("a", "h1", "1-1-1", 2.0)] + [("a", f"x{i}", "5-5", 9.0) for i in range(8)]
+                     + [("b", "h1", "9-9", 3.0)])
+    idx = sj.PrevStyleIndex([conn])
+    assert idx.prev_style("h1", "2026-10-24") == "nige" and idx.prev_style("h1", "2026-10-01") is None
+
+
+def test_course_distance():
+    assert bs.course_distance("芝1600m(右)") == 1600 and bs.course_distance(None) is None
