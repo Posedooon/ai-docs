@@ -8,6 +8,8 @@
   python scripts/market_lore_check.py --counts    件数・減量の kg の確認・見分けられる最小の差(結果は見ない。何度でも可)
   python scripts/market_lore_check.py --dev       開発期間の検定(reports/phase37_logs/dev.json があれば止まる)
   python scripts/market_lore_check.py --confirm   確認期間の検定(confirm.json があれば止まる。dev.json が必要)
+  python scripts/market_lore_check.py --h004      phase79: H9a を開発期間 2020〜2024・α 0.01 で(phase79_logs/dev.json があれば止まる)
+  python scripts/market_lore_check.py --h004-confirm  phase79: 2025 で1回だけ(開発期間で通ったときだけ DB を読む)
 """
 from __future__ import annotations
 
@@ -510,13 +512,95 @@ def run_confirm() -> dict:
     return out
 
 
-def _write(name: str, obj: dict) -> None:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    (OUT_DIR / name).write_text(json.dumps(obj, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+# ---- phase79: H004(H9a)の再検証 ---------------------------------------------------
+H004_DEV = ("2020-01-01", "2024-12-31")
+H004_ALPHA = 0.01  # phase37 の 5 仮説の群の中の H9a の分(0.05 / 5)
+H004_DIR = ROOT / "reports" / "phase79_logs"
+
+
+def h004_dev_verdict(n: int, p: float | None, direction_ok: bool) -> str:
+    if n < MIN_N:
+        return "C 件数不足"
+    if p < H004_ALPHA and direction_ok:
+        return "開発期間で通過(確認へ)"
+    if p < H004_ALPHA:
+        return "B(p は基準を満たすが感度分析で向き・区間がそろわない)"
+    return "B 超過なし(開発期間)"
+
+
+def h004_confirm_verdict(dev_est: float, ci90: list[float], ci95: list[float]) -> str:
+    """向きは開発期間の推定値の符号に固定(phase79 2章 4)。"""
+    ok = ci90[0] > 0 if dev_est > 0 else ci90[1] < 0
+    if ok:
+        return "A 確認できた(市場に対する再現性のある超過)"
+    if ci95[0] <= 0 <= ci95[1] and ci95[0] <= dev_est <= ci95[1]:
+        return "保留(区間が開発期間の推定値と 0 の両方を含む。2026-10〜2027-12 の前向きのデータで確かめる)"
+    return "D 開発期間では有効だが確認期間で再現せず"
+
+
+def run_h004() -> dict:
+    """開発期間 2020〜2024 の H9a の検定(1回だけ)。物差しは phase37 と同じく 2021〜2024 で推定。"""
+    if (H004_DIR / "dev.json").exists():
+        raise RuntimeError("phase79_logs/dev.json が既にあります(開発期間の検定は1回だけ)")
+    h, m = "H9a", METRIC["H9a"]
+    conn, races, mk = prepare(H004_DEV[1])
+    ents, runs, nar = load_entries(conn), all_runs(conn), nar_horses()
+    rows = build_rows(races, H004_DEV, ents, runs, nar)
+    n = sum(1 for rw in rows if rw.flags.get(h))
+    out = {"commit": git_head(), "period": H004_DEV, "alpha": H004_ALPHA, "market": mk, "n": n}
+    if n >= MIN_N:
+        deciles = np.quantile([rw.exp3 for rw in rows], np.linspace(0.1, 0.9, 9))
+        rng = lambda: np.random.default_rng(0)  # noqa: E731
+        res = ha.matched_diff(rows, h, deciles, rng(), N_BOOT)
+        fixed = json.loads((ROOT / "reports" / "phase31_logs" / "run.json").read_text(encoding="utf-8"))["market"]
+        _, races_f, _ = prepare(H004_DEV[1], fixed_market=fixed)
+        fm = ha.matched_diff(build_rows(races_f, H004_DEV, ents, runs, nar), h, deciles, rng(), N_BOOT_SENS)[m]
+        cap = ha.matched_diff(rows, h, deciles, rng(), N_BOOT_SENS, cap=3)[m]
+        blk = ha.matched_diff(rows, h, deciles, rng(), N_BOOT_SENS, cluster="horse")[m]
+        wo2020 = ha.matched_diff([rw for rw in rows if rw.flags.get("year") != "2020"], h, deciles, rng(), N_BOOT_SENS)
+        ok = _sens_ok(res[m], [fm, cap], [blk["ci95"]])
+        out.update({"deciles": deciles.tolist(), "result": res, "p_two_sided": res[m]["p_two_sided"],
+                    "sensitivity": {"fixed_market": fm, "cap3": cap, "horse_block": blk, "direction_ok": ok},
+                    "without_2020(参考、合否に使わない)": wo2020})
+        out["verdict"] = h004_dev_verdict(n, res[m]["p_two_sided"], ok)
+    else:
+        out["verdict"] = h004_dev_verdict(n, None, False)
+    _write("dev.json", out, H004_DIR)
+    return out
+
+
+def run_h004_confirm() -> dict:
+    """2025 で1回だけ。開発期間で通ったときだけ DB を読む。"""
+    if (H004_DIR / "confirm.json").exists():
+        raise RuntimeError("phase79_logs/confirm.json が既にあります(確認は1回だけ)")
+    dev = json.loads((H004_DIR / "dev.json").read_text(encoding="utf-8"))
+    out = {"commit": git_head(), "period": CONF, "dev_verdict": dev["verdict"]}
+    if not dev["verdict"].startswith("開発期間で通過"):
+        out["verdict"] = "確認しない(開発期間で通らなかった)"
+    else:
+        h, m = "H9a", METRIC["H9a"]
+        conn, races, _ = prepare(CONF[1], fixed_market=dev["market"])
+        ents, runs, nar = load_entries(conn), all_runs(conn), nar_horses()
+        rows = build_rows(races, CONF, ents, runs, nar)
+        r = ha.matched_diff(rows, h, np.array(dev["deciles"]), np.random.default_rng(0), N_BOOT)[m]
+        out["result"] = r
+        out["verdict"] = h004_confirm_verdict(dev["result"][m]["diff"], r["ci90"], r["ci95"])
+    _write("confirm.json", out, H004_DIR)
+    return out
+
+
+def _write(name: str, obj: dict, out_dir: Path | None = None) -> None:
+    d = out_dir or OUT_DIR
+    d.mkdir(parents=True, exist_ok=True)
+    (d / name).write_text(json.dumps(obj, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
 
 
 def main(argv: list[str]) -> None:
-    if "--counts" in argv:
+    if "--h004" in argv:
+        res = run_h004()
+    elif "--h004-confirm" in argv:
+        res = run_h004_confirm()
+    elif "--counts" in argv:
         res = run_counts()
     elif "--dev" in argv:
         res = run_dev()

@@ -102,6 +102,56 @@ def test_prepare_refuses_2026():
         ml.prepare("2026-01-31")
 
 
+def _stub_h004(monkeypatch, tmp_path, n=320):
+    calls = {"prepare": [], "rows": []}
+    monkeypatch.setattr(ml, "H004_DIR", tmp_path)
+    monkeypatch.setattr(ml, "prepare", lambda end, fixed_market=None: calls["prepare"].append(end) or (None, [], {"lam2": 1}))
+    for f in ("load_entries", "all_runs"):
+        monkeypatch.setattr(ml, f, lambda conn: None)
+    monkeypatch.setattr(ml, "nar_horses", lambda: None)
+    rows = [SimpleNamespace(flags={"H9a": i < n, "year": "2020" if i < 30 else "2022"}, exp3=0.2 + i / 10000) for i in range(1000)]
+    monkeypatch.setattr(ml, "build_rows", lambda races, per, *a: calls["rows"].append(per) or rows)
+    r = {"diff": -0.05, "p_two_sided": 0.004, "ci90": [-0.08, -0.02], "ci95": [-0.09, -0.01]}
+    monkeypatch.setattr(ml.ha, "matched_diff", lambda *a, **k: {"n": n, "excess_top3": r})
+    return calls
+
+
+def test_h004_dev_periods_and_once(monkeypatch, tmp_path):
+    calls = _stub_h004(monkeypatch, tmp_path)
+    out = ml.run_h004()
+    assert out["verdict"].startswith("開発期間で通過") and out["n"] == 320
+    assert set(calls["prepare"]) == {"2024-12-31"} and set(calls["rows"]) == {("2020-01-01", "2024-12-31")}
+    with pytest.raises(RuntimeError):
+        ml.run_h004()
+
+
+def test_h004_confirm_skips_db_when_dev_failed(monkeypatch, tmp_path):
+    calls = _stub_h004(monkeypatch, tmp_path, n=299)
+    assert ml.run_h004()["verdict"] == "C 件数不足"
+    calls["prepare"].clear()
+    assert ml.run_h004_confirm()["verdict"].startswith("確認しない") and calls["prepare"] == []
+    with pytest.raises(RuntimeError):
+        ml.run_h004_confirm()
+
+
+def test_h004_confirm_reads_only_2025(monkeypatch, tmp_path):
+    calls = _stub_h004(monkeypatch, tmp_path)
+    ml.run_h004()
+    calls["prepare"].clear()
+    calls["rows"].clear()
+    assert ml.run_h004_confirm()["verdict"].startswith("A")
+    assert calls["prepare"] == ["2025-12-31"] and calls["rows"] == [("2025-01-01", "2025-12-31")]
+
+
+def test_h004_verdicts():
+    assert ml.h004_dev_verdict(320, 0.02, True).startswith("B 超過なし")  # 0.05 は通るが 0.01 は通らない
+    assert ml.h004_dev_verdict(320, 0.005, False).startswith("B(")
+    # 向きは開発期間の符号に固定: 負の効果で上側の境界が 0 未満なら確認
+    assert ml.h004_confirm_verdict(-0.04, [-0.07, -0.01], [-0.08, 0.0]).startswith("A")
+    assert ml.h004_confirm_verdict(-0.04, [0.01, 0.07], [0.0, 0.08]).startswith("D")
+    assert ml.h004_confirm_verdict(-0.04, [-0.09, 0.02], [-0.1, 0.03]).startswith("保留")
+
+
 def test_bh_monotone():
     adj = ml.bh({"a": 0.01, "b": 0.04, "c": 0.03})
     assert adj["a"] <= adj["c"] <= adj["b"] and adj["a"] == pytest.approx(0.03)
