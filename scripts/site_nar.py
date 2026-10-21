@@ -519,6 +519,24 @@ def history_card(conn, r: dict) -> str:
     return f"<div class='card'><b>予想の履歴</b>{body}</div>"
 
 
+def result_html(res: dict | None, top_num, horses: list[dict]) -> str:
+    """一覧のカードの結果の行(Issue #18、中央の result_line と同じ形)。全頭そろった結果(正式・速報)があるときだけ。
+    速報には「(速報)」を付け、取消と中止を見分けない(phase68)。ページに載っていない馬の着順は「確認できない」。"""
+    if res is None or res["cancelled"] or not res.get("full"):
+        return ""
+    bs = _bs()
+    fin, live = res["finish"], res["source"] == "live"
+    hon = ""
+    if top_num is not None:
+        n = int(top_num)
+        scr = res.get("scratched")
+        txt = bs.hon_finish_text(fin.get(n), None if scr is None else n in scr, n in fin) + ("(速報)" if live else "")
+        hon = f"<span class='fin{' f3' if fin.get(n) in (1, 2, 3) else ''}'>{bs.e(txt)}</span>"
+    frames = res.get("frames") or {h.get("horse_number"): h.get("post_position") for h in horses}
+    top = sorted((f, n, frames.get(n)) for n, f in fin.items() if f in (1, 2, 3))
+    return bs.result_parts(hon, top)
+
+
 def card(r: dict, conn, today: str | None) -> dict:
     """トップの地方の一覧の1件(phase62 1章)。「本命」とは書かない。"""
     race = r["race"]
@@ -535,7 +553,8 @@ def card(r: dict, conn, today: str | None) -> dict:
             "heads": len([h for h in r["horses"] if not h.get("scratched")]) or None,
             "top3": top.get("top3") if top else None, "status_label": label,
             "status_warn": r["status"] not in ("ok",) or bool(r.get("post_hoc")), "state": nar_state(r, res, today, jd),
-            "signal": signal(jd), "rec": bool(jd and jd["verdict"] in ("買い", "少額")), "bets": len(jd["bets"]) if jd else 0}
+            "signal": signal(jd), "rec": bool(jd and jd["verdict"] in ("買い", "少額")), "bets": len(jd["bets"]) if jd else 0,
+            "result": result_html(res, top.get("horse_number"), r["horses"]) if top else ""}
 
 
 def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:

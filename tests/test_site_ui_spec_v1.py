@@ -246,10 +246,12 @@ def test_top_empty_states_by_schedule(tmp_path):
     idx = (_build(path, tmp_path) / "index.html").read_text(encoding="utf-8")
     assert "中央の予想なし(開催の有無は確認できない)" in idx
     assert "data-built='2026-10-11'" in idx and "id='stale'" in idx  # 見る側の今日が後なら古いと出す
-    assert "直近の振り返り" in idx
+    assert "直近の振り返り" not in idx  # 過去の振り返りは過去予想のページへ(Issue #17)
+    assert "直近の振り返り" in (tmp_path / "site" / "archive.html").read_text(encoding="utf-8")
 
 
-def test_top_lists_only_recent_days(tmp_path):
+def test_top_lists_only_today(tmp_path):
+    """ホームは今日だけ(Issue #17)。過去の日は過去予想のページから。"""
     path, conn = _db(tmp_path)
     for i in range(10):
         d = f"2026-10-{i + 1:02d}"
@@ -257,9 +259,12 @@ def test_top_lists_only_recent_days(tmp_path):
         record_prediction(conn, {"race_id": rid, "date": d}, _pred(rid, "h1"), "a1:general", True, flag="batch")
     conn.commit()
     conn.close()
-    idx = (_build(path, tmp_path) / "index.html").read_text(encoding="utf-8")
-    assert "href='race_202605040110.html'" in idx and "href='race_202605040104.html'" in idx and "href='race_202605040103.html'" not in idx
-    assert "day_20261003.html" in idx  # 古い日は開催日の表から
+    out = _build(path, tmp_path)
+    idx = (out / "index.html").read_text(encoding="utf-8")
+    assert "href='race_202605040110.html'" not in idx and "f-date" not in idx and "day_2026" not in idx
+    assert "href='archive.html'" in idx and "本日の予想なし" in idx
+    arc = (out / "archive.html").read_text(encoding="utf-8")
+    assert "day_20261010.html" in arc and "day_20261001.html" in arc
 
 
 # ---- 地方 ----------------------------------------------------------------------------------------

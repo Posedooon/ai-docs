@@ -51,12 +51,50 @@ def _nar_card(**kw):
     return c
 
 
-def test_race_card_has_five_items_and_bets_count():
+def test_race_card_has_five_items_without_bets_count():
+    """買い目の点数は一覧に出さない(Issue #18)。"""
     t = _text(bs.nar_row(_nar_card(), ""))
-    for want in ("川崎 3R", "15:30", "買い判定 地方B", "C4", "◎12 テスト", "1000m · 11頭", "買い目 3点"):
+    for want in ("川崎 3R", "15:30", "買い判定 地方B", "C4", "◎12 テスト", "1000m · 11頭"):
         assert want in t, want
-    assert "買い目" not in _text(bs.nar_row(_nar_card(rec=False, signal="<span class='signal skip'>見送り</span>"), ""))
+    assert "買い目" not in t
     assert "予想なし" in _text(bs.nar_row(_nar_card(top_num=None, top_name=None), ""))
+
+
+def test_upset_tag_boundaries():
+    """Issue #20: 表示と同じ小数1桁の % で、30.0% 以下は大荒れ・40.0% 以下は荒れ・それより上と不明はなし。"""
+    for p, want in ((0.25, "大荒れ"), (0.30, "大荒れ"), (0.3004, "大荒れ"), (0.3006, "荒れ"), (0.35, "荒れ"), (0.40, "荒れ"),
+                    (0.4004, "荒れ"), (0.4006, ""), (0.45, ""), (None, ""), (float("nan"), ""), ("x", "")):
+        assert _text(bs.upset_tag(p)) == want, p
+    assert "大荒れ" in _text(bs.nar_row(_nar_card(top3=0.28), "")) and "荒れ" not in _text(bs.nar_row(_nar_card(), ""))
+    assert "荒れ" not in _text(bs.nar_row(_nar_card(top_num=None, top_name=None, top3=None), ""))
+
+
+def test_hon_finish_text_does_not_guess():
+    """Issue #18: ◎の着順。結果の行に馬がいなければ確認できない、着順なしは取消・除外と中止などを分ける。"""
+    assert bs.hon_finish_text(3, False, True) == "3着"
+    assert bs.hon_finish_text(None, True, True) == "取消・除外"
+    assert bs.hon_finish_text(None, False, True) == "競走中止など"
+    assert bs.hon_finish_text(None, None, True) == "着順なし"
+    assert bs.hon_finish_text(None, None, False) == "着順を確認できない"
+
+
+def test_nar_result_line_official_and_live():
+    import site_nar
+
+    horses = [{"horse_number": n, "post_position": n} for n in range(1, 6)]
+    off = {"source": "official", "finish": {1: 2, 2: 1, 3: 3, 4: None, 5: 4}, "cancelled": False, "full": True,
+           "frames": {n: n for n in range(1, 6)}, "scratched": {4}}
+    t = _text(site_nar.result_html(off, 1, horses))
+    assert t.startswith("結果◎2着") and "1着2" in t and "3着3" in t
+    assert "取消・除外" in _text(site_nar.result_html(off, 4, horses))
+    live = {**off, "source": "live", "scratched": None}
+    assert "◎2着(速報)" in _text(site_nar.result_html(live, 1, horses))
+    assert "着順なし(速報)" in _text(site_nar.result_html(live, 4, horses))  # 速報では取消と中止を見分けない
+    assert site_nar.result_html({**live, "full": False}, 1, horses) == ""  # 全頭そろっていなければ出さない(結果待ちなど)
+    assert site_nar.result_html({**off, "cancelled": True}, 1, horses) == "" and site_nar.result_html(None, 1, horses) == ""
+    card = _text(bs.nar_row(_nar_card(result=site_nar.result_html(off, 12, horses),
+                                      state={"key": "結果あり", "label": "■ 結果あり", "cls": "", "note": "◎ 2着"}), ""))
+    assert "着順を確認できない" in card and "◎ 2着" not in card  # 状態のタグの注記を重ねない
 
 
 def test_bottom_nav_and_viewport():

@@ -66,7 +66,8 @@ def test_build_pages_and_selection(db, tmp_path):
     assert "◎1着" in day  # 表示している本命(h1)の結果
     assert "本命 0/1" in day  # 日別の的中は一括の予想(h2 = 4着)で数える(開催日ページに移した)
     idx = (out / "index.html").read_text(encoding="utf-8")
-    assert "0/1" in idx and "本命 0/1" not in idx  # トップは取り込み状況だけ(途中経過の要約は置かない)
+    assert "archive.html" in idx and "本命 0/1" not in idx  # トップは今日だけ。過去の日は過去予想へ(Issue #17)
+    assert "結果 0/1" in (out / "archive.html").read_text(encoding="utf-8")  # 取り込み状況は過去予想のページに
     assert 'name="robots" content="noindex,nofollow"' in idx and "http" not in idx.replace("http-equiv", "")
 
 

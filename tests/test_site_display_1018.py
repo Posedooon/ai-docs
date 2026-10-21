@@ -11,8 +11,8 @@ import build_site as bs  # noqa: E402
 
 def test_fin_badge():
     # 色の箱は馬番の枠色の箱と紛れるので文字だけ(2026-10-18 のユーザーの指摘)
-    assert bs.fin_badge(1) == "<span class='fin top'>1着</span>"
-    assert bs.fin_badge(3) == "<span class='fin top'>3着</span>"
+    assert bs.fin_badge(1) == "<span class='fin f3'>1着</span>"
+    assert bs.fin_badge(3) == "<span class='fin f3'>3着</span>"
     assert bs.fin_badge(7) == "<span class='fin'>7着</span>"
     assert ">取消<" in bs.fin_badge(None)
 
