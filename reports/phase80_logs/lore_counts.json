@@ -1,0 +1,390 @@
+{
+ "commit": "a9d01de5066d4660818f520da26c89256daf6190",
+ "at": "2026-10-22T12:51:33+09:00",
+ "jra_period": [
+  "2021-01-01",
+  "2024-12-31"
+ ],
+ "jra_track_condition_races": {
+  "良": 9755,
+  "稍重": 2307,
+  "重": 1217,
+  "不良": 543
+ },
+ "jra": {
+  "9_heavy_light": {
+   "by_year": {
+    "2021": {
+     "rides": 4024,
+     "races": 470,
+     "days": 40,
+     "horses": 2919
+    },
+    "2022": {
+     "rides": 3034,
+     "races": 348,
+     "days": 39,
+     "horses": 2370
+    },
+    "2023": {
+     "rides": 4666,
+     "races": 536,
+     "days": 45,
+     "horses": 3250
+    },
+    "2024": {
+     "rides": 2877,
+     "races": 337,
+     "days": 30,
+     "horses": 2331
+    }
+   },
+   "total": {
+    "rides": 14601,
+    "races": 1691,
+    "days": 154,
+    "horses": 8741
+   },
+   "detail": {
+    "heavy_light_芝": 4820,
+    "heavy_light_ダート": 9781,
+    "heavy_no_weight": 39
+   }
+  },
+  "9_ref_with_yayaomo": {
+   "by_year": {
+    "2021": {
+     "rides": 8914,
+     "races": 1030,
+     "days": 64,
+     "horses": 4966
+    },
+    "2022": {
+     "rides": 8586,
+     "races": 999,
+     "days": 73,
+     "horses": 4881
+    },
+    "2023": {
+     "rides": 9582,
+     "races": 1092,
+     "days": 62,
+     "horses": 5106
+    },
+    "2024": {
+     "rides": 6603,
+     "races": 779,
+     "days": 57,
+     "horses": 4237
+    }
+   },
+   "total": {
+    "rides": 33685,
+    "races": 3900,
+    "days": 256,
+    "horses": 13372
+   }
+  },
+  "12_heavy_sires": {
+   "by_year": {
+    "2021": {
+     "rides": 123,
+     "races": 106,
+     "days": 37,
+     "horses": 87
+    },
+    "2022": {
+     "rides": 128,
+     "races": 100,
+     "days": 35,
+     "horses": 91
+    },
+    "2023": {
+     "rides": 184,
+     "races": 152,
+     "days": 45,
+     "horses": 121
+    },
+    "2024": {
+     "rides": 112,
+     "races": 93,
+     "days": 27,
+     "horses": 81
+    }
+   },
+   "total": {
+    "rides": 547,
+    "races": 451,
+    "days": 144,
+    "horses": 268
+   },
+   "detail": {
+    "good_パイロ": 1180,
+    "good_コパノリッキー": 932,
+    "heavy_パイロ_ダート": 315,
+    "heavy_パイロ_芝": 13,
+    "heavy_コパノリッキー_ダート": 208,
+    "heavy_コパノリッキー_芝": 11
+   }
+  },
+  "12_ref_good_same_sires": {
+   "by_year": {
+    "2021": {
+     "rides": 373,
+     "races": 313,
+     "days": 84,
+     "horses": 153
+    },
+    "2022": {
+     "rides": 530,
+     "races": 437,
+     "days": 89,
+     "horses": 195
+    },
+    "2023": {
+     "rides": 566,
+     "races": 467,
+     "days": 93,
+     "horses": 195
+    },
+    "2024": {
+     "rides": 643,
+     "races": 518,
+     "days": 97,
+     "horses": 196
+    }
+   },
+   "total": {
+    "rides": 2112,
+    "races": 1735,
+    "days": 363,
+    "horses": 432
+   }
+  },
+  "13_nori_inner_nakayama": {
+   "by_year": {
+    "2021": {
+     "rides": 19,
+     "races": 19,
+     "days": 13,
+     "horses": 18
+    },
+    "2022": {
+     "rides": 3,
+     "races": 3,
+     "days": 3,
+     "horses": 3
+    },
+    "2023": {
+     "rides": 5,
+     "races": 5,
+     "days": 3,
+     "horses": 5
+    },
+    "2024": {
+     "rides": 5,
+     "races": 5,
+     "days": 4,
+     "horses": 4
+    }
+   },
+   "total": {
+    "rides": 32,
+    "races": 32,
+    "days": 23,
+    "horses": 30
+   },
+   "detail": {
+    "枠1〜2_人気6以下": 11,
+    "枠1〜2_人気1〜3": 14,
+    "枠1〜2_人気4〜5": 7
+   }
+  },
+  "13_ref_waku1to3": {
+   "by_year": {
+    "2021": {
+     "rides": 28,
+     "races": 28,
+     "days": 15,
+     "horses": 27
+    },
+    "2022": {
+     "rides": 6,
+     "races": 6,
+     "days": 6,
+     "horses": 6
+    },
+    "2023": {
+     "rides": 7,
+     "races": 7,
+     "days": 4,
+     "horses": 7
+    },
+    "2024": {
+     "rides": 8,
+     "races": 8,
+     "days": 7,
+     "horses": 7
+    }
+   },
+   "total": {
+    "rides": 49,
+    "races": 49,
+    "days": 32,
+    "horses": 45
+   }
+  }
+ },
+ "nar_span": [
+  "2023-10-01",
+  "2026-10-21"
+ ],
+ "nar_jockey_names": {
+  "山本聡": [
+   "山本聡哉",
+   "山本聡紀"
+  ],
+  "達城": [
+   "達城龍次"
+  ]
+ },
+ "nar": {
+  "11_yamamoto_morioka_mizusawa_pop1to3": {
+   "by_year": {
+    "2023": {
+     "rides": 136,
+     "races": 136,
+     "days": 30,
+     "horses": 81
+    },
+    "2024": {
+     "rides": 553,
+     "races": 553,
+     "days": 121,
+     "horses": 215
+    },
+    "2025": {
+     "rides": 539,
+     "races": 539,
+     "days": 122,
+     "horses": 227
+    },
+    "2026": {
+     "rides": 403,
+     "races": 403,
+     "days": 98,
+     "horses": 165
+    }
+   },
+   "total": {
+    "rides": 1631,
+    "races": 1631,
+    "days": 371,
+    "horses": 571
+   }
+  },
+  "11_ref_all_pop1to3_same_tracks": {
+   "by_year": {
+    "2023": {
+     "rides": 1404,
+     "races": 468,
+     "days": 40,
+     "horses": 609
+    },
+    "2024": {
+     "rides": 4491,
+     "races": 1497,
+     "days": 128,
+     "horses": 1248
+    },
+    "2025": {
+     "rides": 4572,
+     "races": 1524,
+     "days": 131,
+     "horses": 1236
+    },
+    "2026": {
+     "rides": 3495,
+     "races": 1165,
+     "days": 99,
+     "horses": 1131
+    }
+   },
+   "total": {
+    "rides": 13962,
+    "races": 4654,
+    "days": 398,
+    "horses": 2923
+   }
+  },
+  "14_tatsushiro_oi_1800plus": {
+   "by_year": {
+    "2023": {
+     "rides": 12,
+     "races": 12,
+     "days": 10,
+     "horses": 9
+    },
+    "2024": {
+     "rides": 33,
+     "races": 33,
+     "days": 32,
+     "horses": 20
+    },
+    "2025": {
+     "rides": 37,
+     "races": 37,
+     "days": 32,
+     "horses": 26
+    },
+    "2026": {
+     "rides": 52,
+     "races": 52,
+     "days": 44,
+     "horses": 22
+    }
+   },
+   "total": {
+    "rides": 134,
+    "races": 134,
+    "days": 118,
+    "horses": 63
+   }
+  },
+  "14_ref_2000plus": {
+   "by_year": {
+    "2023": {
+     "rides": 5,
+     "races": 5,
+     "days": 5,
+     "horses": 5
+    },
+    "2024": {
+     "rides": 13,
+     "races": 13,
+     "days": 13,
+     "horses": 9
+    },
+    "2025": {
+     "rides": 10,
+     "races": 10,
+     "days": 10,
+     "horses": 9
+    },
+    "2026": {
+     "rides": 26,
+     "races": 26,
+     "days": 25,
+     "horses": 15
+    }
+   },
+   "total": {
+    "rides": 54,
+    "races": 54,
+    "days": 53,
+    "horses": 35
+   }
+  }
+ },
+ "note": "着順・払戻は読んでいない。人気は確定の人気"
+}
