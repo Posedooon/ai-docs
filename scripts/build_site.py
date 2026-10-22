@@ -780,12 +780,13 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         a1, v2 = shown["a1:general"].get(rid), shown["v2"].get(rid)
         base = a1 or v2
         meta = race_meta(conn, rid, viz)
-        rr = conn.execute("select surface, conditions, race_name, distance_m from races where race_id=?", (rid,)).fetchone()
+        rr = conn.execute("select surface, conditions, race_name, distance_m, direction from races where race_id=?", (rid,)).fetchone()
         surface = rr[0] if rr and rr[0] else next((s for s in ("芝", "ダート") if (meta["course"] or "").startswith(s)), None)
         eligible = "新馬" not in nfkc(meta["conditions"]) and "新馬" not in nfkc(meta["name"])
         row = {"rid": rid, "date": base[0]["race_date"] or "日付不明", "track": TRACKS.get(rid[4:6], rid[4:6]),
                "tcode": rid[4:6], "r": int(rid[10:12]), "meta": meta, "res": results(conn, rid), "a1": a1, "v2": v2,
                "batch_a1": batch["a1:general"].get(rid), "surface": surface, "eligible": eligible,
+               "direction": course_direction(meta["course"]) or (rr[4] if rr and rr[4] in ("左", "右", "直") else None),
                "distance": (rr[3] if rr and rr[3] else course_distance(meta["course"]))}
         row["danger"], row["danger_src"], row["danger_reason"], row["danger_unknown"] = danger_check(row, x1)
         row["trial"] = None
@@ -1415,8 +1416,19 @@ def pos_group(rank: int, n: int) -> str:
     return POS_GROUPS[0] if rank <= k else POS_GROUPS[2] if rank > n - k else POS_GROUPS[1]
 
 
-LANE_FILL = {"有利": ("#5fae3a", "#4a9a2a"), "中": ("#9dcf6b", "#9dcf6b"), "不利": ("#c7dfa6", "#b9d394")}  # (普段, 強)
+LANE_FILL = {"有利": ("#5fae3a", "#4a9a2a"), "中": ("#9dcf6b", "#9dcf6b"), "不利": ("#c7dfa6", "#b9d394")}  # 芝 (普段, 強)
+LANE_FILL_DIRT = {"有利": ("#a8743f", "#93602e"), "中": ("#c9a273", "#c9a273"), "不利": ("#e3cba7", "#d9bd94")}  # ダート
+LANE_PLAIN = {"芝": "#a9d18a", "ダート": "#cfae84"}  # 記録が無い帯
+LANE_INK = {"芝": "#1f3a14", "ダート": "#3a240f"}
 LANE_ORDER = (("内", -0.5, -1 / 6), ("中", -1 / 6, 1 / 6), ("外", 1 / 6, 0.5))
+
+
+def course_direction(text: str | None) -> str | None:
+    """コースの表示(例「芝1600m(右 外)」)から回り。左・右・直のどれか、無ければ None。"""
+    for k in ("左", "右", "直"):
+        if text and f"({k}" in text:
+            return k
+    return None
 
 
 def lane_c(numbers: list[int]) -> dict[int, float]:
@@ -1427,13 +1439,18 @@ def lane_c(numbers: list[int]) -> dict[int, float]:
 
 
 def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses: list[dict], favored: str | None,
-                 strong: bool, lane_only: bool = False) -> str:
+                 strong: bool, lane_only: bool = False, surface: str | None = None, direction: str | None = None) -> str:
     """展開とバイアスの図(2026-10-22、ユーザーの依頼。netkeiba の展開図のように見て分かる形)。
-    横 = 予想の3角の位置(先頭が右)、縦 = 馬番の順で分けた内・中・外(実際の進路ではない)。帯の色 = 当日の偏りの有利・中・不利。
-    lane_only = True(地方など隊列の予想が無いとき)は、帯の中に馬番の順で横に並べるだけ(横の位置に意味はない)。
+    横 = 予想の3角の位置、縦 = 馬番の順で分けた内・中・外(実際の進路ではない)。帯の色 = 当日の偏りの有利・中・不利。
+    内ラチは上。進行方向は回りに合わせる(左回り = 右へ・先頭が右、右回り = 左へ・先頭が左。直線と不明は右へ)。
+    帯は芝が緑、ダートが茶(不明は緑)。lane_only = True(隊列の予想が無いとき)は、帯の中に馬番の順で横に並べるだけ。
     値は既存の記録を並べるだけで、新しい判定はしない。"""
     if not nums:
         return ""
+    dirt = surface == "ダート"
+    fills = LANE_FILL_DIRT if dirt else LANE_FILL
+    plain, ink = LANE_PLAIN["ダート" if dirt else "芝"], LANE_INK["ダート" if dirt else "芝"]
+    to_left = direction == "右" and not lane_only
     W, H, L, R, T = 360, 210, 46, 14, 22
     band_h = (H - T - 18) / 3
     cmap = {h["number"]: h for h in bias_horses}
@@ -1446,23 +1463,28 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
         lane_side[name] = max(set(sides), key=sides.count) if sides else None
     out = [f"<svg viewBox='0 0 {W} {H}' role='img' aria-label='展開とバイアスの図' style='width:100%;height:auto;display:block;"
            "border-radius:8px;background:#bfe3f2'>"]
+    turn = {"左": "左回り", "右": "右回り", "直": "直線"}.get(direction or "", "")
+    head = ("横の位置に意味はない" if lane_only else
+            (f"{turn} ← 進行方向(先頭が左)" if to_left else f"{turn + ' ' if turn else ''}進行方向 →(先頭が右)"))
     out.append(f"<rect x='0' y='0' width='{W}' height='{T}' fill='#d6eef8'/>"
                f"<line x1='0' y1='{T}' x2='{W}' y2='{T}' stroke='#fff' stroke-width='3' stroke-dasharray='2 6'/>"
-               f"<text x='{W - R}' y='{T - 7}' font-size='10' text-anchor='end' fill='#36505e'>進行方向 →(先頭が右)</text>"
+               f"<text x='{W - R}' y='{T - 7}' font-size='10' text-anchor='end' fill='#36505e'>{head}</text>"
                f"<text x='6' y='{T - 7}' font-size='10' fill='#36505e'>内ラチ</text>")
     for i, (name, _lo, _hi) in enumerate(LANE_ORDER):
         y0 = T + i * band_h
         side = lane_side.get(name)
-        fill = LANE_FILL.get(side or "中", LANE_FILL["中"])[1 if (strong and side == "有利") else 0] if side else "#a9d18a"
+        fill = fills.get(side or "中", fills["中"])[1 if (strong and side == "有利") else 0] if side else plain
         label = {"有利": "有利", "不利": "不利", "中": "普通"}.get(side or "", "—")
         out.append(f"<rect x='0' y='{y0:.1f}' width='{W}' height='{band_h:.1f}' fill='{fill}'/>"
                    f"<line x1='0' y1='{y0:.1f}' x2='{W}' y2='{y0:.1f}' stroke='#ffffff55'/>"
-                   f"<text x='8' y='{y0 + band_h / 2 - 3:.1f}' font-size='11' font-weight='700' fill='#1f3a14'>{name}</text>"
-                   f"<text x='8' y='{y0 + band_h / 2 + 11:.1f}' font-size='10' fill='#1f3a14'>{label}</text>")
+                   f"<text x='8' y='{y0 + band_h / 2 - 3:.1f}' font-size='11' font-weight='700' fill='{ink}'>{name}</text>"
+                   f"<text x='8' y='{y0 + band_h / 2 + 11:.1f}' font-size='10' fill='{ink}'>{label}</text>")
     out.append(f"<rect x='0' y='{T + 3 * band_h:.1f}' width='{W}' height='{H - T - 3 * band_h:.1f}' fill='#d6eef8'/>"
                f"<text x='6' y='{H - 5}' font-size='10' fill='#36505e'>外</text>")
     unknown = [] if lane_only else sorted(x for x in nums if x not in rank)
     x0, x1 = L + 14, W - R - 10
+    if to_left and unknown:
+        x1 -= 14  # 右端を予想の無い馬の列に空ける
     lane_x = {}
     if lane_only:
         for _name, lo, hi in LANE_ORDER:
@@ -1475,24 +1497,24 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
         if lane_only:
             cx = lane_x[x]
         elif x in rank:
-            cx = x1 - (rank[x] - 1) / max(n - 1, 1) * (x1 - x0)
+            t = (rank[x] - 1) / max(n - 1, 1)
+            cx = x0 + t * (x1 - x0) if to_left else x1 - t * (x1 - x0)
         else:
-            cx = L - 2
+            cx = W - 12 if to_left else L - 2
         bg, fg = WAKU_COLORS.get(int(frames.get(x) or 0), ("#ffffff", "#222"))
         dash = " stroke-dasharray='2 2'" if (x not in rank and not lane_only) else ""
         out.append(f"<g><circle cx='{cx:.1f}' cy='{cy:.1f}' r='9' fill='{bg}' stroke='#33333399'{dash}/>"
                    f"<text x='{cx:.1f}' y='{cy + 3.6:.1f}' font-size='10' font-weight='800' text-anchor='middle' fill='{fg}'>{int(x)}</text></g>")
     out.append("</svg>")
     fav_txt = f"当日の偏り: {e(favored)}が来ている{'(強)' if strong else ''}" if favored else "当日の偏り: 記録なし(帯は普通の色)"
-    unk = f"。点線の丸は位置の予想が無い馬(左端)" if unknown else ""
+    unk = f"。点線の丸は位置の予想が無い馬({'右端' if to_left else '左端'})" if unknown else ""
     xs = ("隊列の予想が無いので、横は帯の中に馬番の順で並べただけ(位置の予想ではない)" if lane_only
-          else "横は予想の3角の位置(先頭が右)")
+          else f"横は予想の3角の位置(先頭が{'左' if to_left else '右'}{'、' + turn if turn else ''})")
+    surf = f"帯は{'ダート' if dirt else '芝'}の色" if surface in ("芝", "ダート") else "帯は芝の色(芝・ダートの記録が無い)"
     svg = "".join(out)
-    if lane_only:
-        svg = svg.replace("進行方向 →(先頭が右)", "横の位置に意味はない")
     return (f"<div class='card' style='padding:8px'>{svg}"
             f"<p class='note' style='margin:6px 2px 0'>{fav_txt}。{xs}、縦は馬番の順で分けた内・中・外"
-            f"(実際に通る進路ではない){unk}。帯の色は記録の「有利・中・不利」をそのまま塗っただけで、合わせた有利・不利は判定していない。</p></div>")
+            f"(実際に通る進路ではない){unk}。{surf}。帯の濃さは記録の「有利・中・不利」をそのまま塗っただけで、合わせた有利・不利は判定していない。</p></div>")
 
 
 def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
@@ -1535,7 +1557,8 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
     nums = sorted(set(frames) | set(side)) or sorted({h["num"] for h in (m.get("horses") or {}).values() if h.get("num")})
     fr_all = {**{h["num"]: h.get("frame") for h in (m.get("horses") or {}).values() if h.get("num")}, **{k: v for k, v in frames.items() if v}}
     diagram = bias_diagram(nums, fr_all, {h["num"]: h["corners"][0] for h in known}, n or len(nums), bhs,
-                           bias.get("favored") if side else None, bool(bias.get("strong")) if side else False)
+                           bias.get("favored") if side else None, bool(bias.get("strong")) if side else False,
+                           surface=row.get("surface"), direction=row.get("direction"))
     if diagram:
         parts.insert(0, diagram)
     bsec = bias_live_section(bias, row["date"])

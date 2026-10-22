@@ -317,7 +317,33 @@ def formation_lines(r: dict, act: list[dict]) -> str:
                if acc else "") + "</p>")
 
 
-def bias_figure(r: dict, b: dict | None) -> str:
+_COURSE_MAJ: dict = {}
+
+
+def course_info(conn, r: dict, b: dict | None) -> tuple[str | None, str | None]:
+    """(芝・ダート, 回り)。レース自身の記録(races・当日の偏りの記録)→ 場と距離の過去の多数の順。
+    盛岡の 1000・1600m は芝とダートの両方があるので、記録が無い間は多数(ダート)になることがある。"""
+    surface = (b or {}).get("surface") if (b or {}).get("surface") in ("芝", "ダート") else None
+    direction = None
+    if conn is None:
+        return surface, direction
+    try:
+        row = conn.execute("SELECT surface, direction FROM races WHERE race_id=?", (r["race_id"],)).fetchone()
+        if row:
+            surface = surface or (row[0] if row[0] in ("芝", "ダート") else None)
+            direction = row[1] if row[1] in ("左", "右", "直") else None
+        if not _COURSE_MAJ:
+            for tc, dist, s, d, _n in conn.execute("SELECT track_code, distance_m, surface, direction, count(*) c FROM races"
+                                                   " WHERE surface IS NOT NULL GROUP BY 1, 2, 3, 4 ORDER BY c"):
+                _COURSE_MAJ[(str(tc), dist, "s")] = s  # 件数の昇順なので最後(多数)が残る
+                _COURSE_MAJ[(str(tc), dist, "d")] = d
+    except sqlite3.Error:
+        return surface, direction
+    key = (str(r["race"].get("track_code") or r["race_id"][4:6]), r["race"].get("distance_m"))
+    return surface or _COURSE_MAJ.get((*key, "s")), direction or _COURSE_MAJ.get((*key, "d"))
+
+
+def bias_figure(r: dict, b: dict | None, conn=None) -> str:
     """内・中・外の帯の図(2026-10-22、中央と同じ部品)。横は隊列の予想(phase85)の3角の順位。
     予想が無いときは帯の中に馬番の順に並べるだけ。偏りの帯の色は「表示する」段階(stage full)で、確定したレースがあるときだけ。"""
     bs = _bs()
@@ -331,8 +357,9 @@ def bias_figure(r: dict, b: dict | None) -> str:
     nums = [int(h["horse_number"]) for h in act]
     frames = {int(h["horse_number"]): h.get("post_position") for h in act}
     rank = (r.get("formation") or {}).get("rank3") or {}
+    surface, direction = course_info(conn, r, b)
     return bs.bias_diagram(nums, frames, rank, len(rank) or len(nums), [x for x in bhs if x.get("number") in nums], lean, strong,
-                           lane_only=not rank)
+                           lane_only=not rank, surface=surface, direction=direction)
 
 
 def lore_tag(a: dict, h: dict) -> str:
@@ -387,7 +414,7 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
     b = load_bias(conn, r) if conn is not None else None
     act = [h for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
     lines = formation_lines(r, act)
-    pace = ("<h2>展開とバイアス(参考)</h2>" + bias_figure(r, b)
+    pace = ("<h2>展開とバイアス(参考)</h2>" + bias_figure(r, b, conn)
             + "<div class='card'><p><b>想定ペース</b>: 確認できない(中央でも自動の予想が実際のペースとほぼ相関しないため出さない)</p>"
             + (lines or "<div>予想の隊列: データなし</div>")
             + ("" if b else "<div>当日の内外の偏り: データなし(記録が無い)</div>") + "</div>")

@@ -65,6 +65,30 @@ def test_formation_acc_threshold(tmp_path):
     assert site_nar.formation_acc(p) is not None
 
 
+def test_diagram_direction_and_surface_colors():
+    import build_site as bs
+    args = ([1, 2, 3], {1: 1, 2: 2, 3: 3}, {1: 1, 2: 2}, 2, [], None, False)
+    right = bs.bias_diagram(*args, surface="ダート", direction="右")
+    left = bs.bias_diagram(*args, surface="芝", direction="左")
+    assert "右回り ← 進行方向(先頭が左)" in right and "#cfae84" in right and "右端" in right
+    assert "左回り 進行方向 →(先頭が右)" in left and "#a9d18a" in left and "左端" in left
+    assert "#cfae84" not in left
+    assert bs.course_direction("芝1600m(右 外)") == "右" and bs.course_direction("ダ1200m") is None
+
+
+def test_course_info_falls_back_to_track_distance_majority():
+    import site_nar
+    site_nar._COURSE_MAJ.clear()
+    c = sqlite3.connect(":memory:")
+    c.execute("CREATE TABLE races (race_id, track_code, distance_m, surface, direction)")
+    c.executemany("INSERT INTO races VALUES (?,?,?,?,?)", [("a", "45", 1500, "ダート", "左"), ("b", "45", 1500, "ダート", "左"),
+                                                          ("c", "35", 1700, "芝", "左")])
+    r = {"race_id": "x", "race": {"track_code": "45", "distance_m": 1500}}
+    assert site_nar.course_info(c, r, None) == ("ダート", "左")
+    assert site_nar.course_info(c, {"race_id": "c", "race": {}}, None) == ("芝", "左")
+    site_nar._COURSE_MAJ.clear()
+
+
 def test_bias_figure_uses_rank_when_present():
     import site_nar
     r = {"horses": [{"horse_number": n, "post_position": n} for n in (1, 2, 3)]}
