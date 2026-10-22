@@ -1,0 +1,113 @@
+{
+ "period": [
+  "2026-10-01",
+  "2026-10-21"
+ ],
+ "min_horses": 5,
+ "results": {
+  "all": {
+   "B_fallback": {
+    "races": 859,
+    "rho3": 0.568,
+    "rho4": 0.524,
+    "lead": 0.421
+   }
+  },
+  "track_30": {
+   "B_fallback": {
+    "races": 108,
+    "rho3": 0.607,
+    "rho4": 0.581,
+    "lead": 0.491
+   }
+  },
+  "track_43": {
+   "B_fallback": {
+    "races": 23,
+    "rho3": 0.577,
+    "rho4": 0.599,
+    "lead": 0.391
+   }
+  },
+  "track_48": {
+   "B_fallback": {
+    "races": 80,
+    "rho3": 0.535,
+    "rho4": 0.501,
+    "lead": 0.4
+   }
+  },
+  "track_50": {
+   "B_fallback": {
+    "races": 108,
+    "rho3": 0.597,
+    "rho4": 0.568,
+    "lead": 0.491
+   }
+  },
+  "track_55": {
+   "B_fallback": {
+    "races": 66,
+    "rho3": 0.596,
+    "rho4": 0.524,
+    "lead": 0.303
+   }
+  },
+  "track_54": {
+   "B_fallback": {
+    "races": 67,
+    "rho3": 0.598,
+    "rho4": 0.512,
+    "lead": 0.507
+   }
+  },
+  "track_35": {
+   "B_fallback": {
+    "races": 106,
+    "rho3": 0.537,
+    "rho4": 0.478,
+    "lead": 0.274
+   }
+  },
+  "track_44": {
+   "B_fallback": {
+    "races": 64,
+    "rho3": 0.557,
+    "rho4": 0.539,
+    "lead": 0.5
+   }
+  },
+  "track_46": {
+   "B_fallback": {
+    "races": 84,
+    "rho3": 0.575,
+    "rho4": 0.533,
+    "lead": 0.405
+   }
+  },
+  "track_47": {
+   "B_fallback": {
+    "races": 57,
+    "rho3": 0.566,
+    "rho4": 0.527,
+    "lead": 0.421
+   }
+  },
+  "track_45": {
+   "B_fallback": {
+    "races": 60,
+    "rho3": 0.513,
+    "rho4": 0.466,
+    "lead": 0.5
+   }
+  },
+  "track_42": {
+   "B_fallback": {
+    "races": 36,
+    "rho3": 0.508,
+    "rho4": 0.431,
+    "lead": 0.333
+   }
+  }
+ }
+}

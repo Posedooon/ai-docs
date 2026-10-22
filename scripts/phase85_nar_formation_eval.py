@@ -69,6 +69,82 @@ def summarize(acc: dict) -> dict:
     return out
 
 
+def pearson(xs: list[float], ys: list[float]) -> float | None:
+    n = len(xs)
+    if n < 3:
+        return None
+    mx, my = sum(xs) / n, sum(ys) / n
+    sx = math.sqrt(sum((x - mx) ** 2 for x in xs))
+    sy = math.sqrt(sum((y - my) ** 2 for y in ys))
+    return None if sx < 1e-12 or sy < 1e-12 else sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / (sx * sy)
+
+
+def run_pace(nar_db: Path = nf.NAR_DB, jra_dbs=nf.JRA_DBS) -> dict:
+    """phase86 4 章 7: 予想ペース(中央の pressure_z)と実際のペース(race_pace_z)の相関。開発期間だけ。
+    状態のペースの基準は日ごとに予想の後で更新(中央の update_day と同じ順)。1200m 未満は実際のペースが欠損。"""
+    conn = nf._ro(nar_db)
+    days = nf.load_nar(conn, until=EVAL_TO)
+    conn.close()
+    ids = {x["horse_id"] for races in days.values() for _r, ents, _p in races for x in ents if x["horse_id"]}
+    eng = nf.Engine(days, nf.load_jra(ids, jra_dbs))
+    pred, act, by_track = [], [], defaultdict(lambda: ([], []))
+    for d in sorted(days):
+        upd = []
+        for race, ents, pos in days[d]:
+            st = [x for x in ents if x.get("win_odds") and x["horse_number"]]
+            if len(st) < MIN_HORSES:
+                upd.append((race, ents, pos, None, None))
+                continue
+            exp = eng.expect(race, st, d)
+            pz = eng.state.pressure_z(exp.pressure) if eng.state.pressure_stats[0] >= pace.MIN_STATS else None
+            raw, az = eng.state.race_pace_z(race, ents)
+            if d >= EVAL_FROM and pz is not None and az is not None:
+                pred.append(pz)
+                act.append(az)
+                by_track[race["track_code"]][0].append(pz)
+                by_track[race["track_code"]][1].append(az)
+            upd.append((race, ents, pos, raw, exp.pressure))
+        for race, ents, pos, raw, pr in upd:
+            eng.state.update(race, ents, pos, raw, pr)
+    res = {"period": [EVAL_FROM, EVAL_TO], "races": len(pred), "pace_corr": pearson(pred, act),
+           "by_track": {t: {"races": len(a), "pace_corr": pearson(p, a)} for t, (p, a) in sorted(by_track.items())}}
+    (OUT.parent / "pace_eval.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    return res
+
+
+def run_forward(nar_db: Path = nf.NAR_DB, jra_dbs=nf.JRA_DBS, start: str = "2026-10-01") -> dict:
+    """phase86 4 章 5: 前向きの期間(start 以降)の当たり具合(記述、α なし)。状態は前日までの全部の走で作る
+    (取り置きの 2026-07〜09 は状態の材料に入るが、その期間の当たり具合は測らない)。"""
+    conn = nf._ro(nar_db)
+    days = nf.load_nar(conn)
+    conn.close()
+    ids = {x["horse_id"] for races in days.values() for _r, ents, _p in races for x in ents if x["horse_id"]}
+    eng = nf.Engine(days, nf.load_jra(ids, jra_dbs))
+    acc: dict[str, dict] = defaultdict(lambda: defaultdict(lambda: {"rho3": [], "rho4": [], "lead": []}))
+    for d in sorted(days):
+        if d >= start:
+            for race, ents, pos in days[d]:
+                idx = [i for i, (p3, p4) in enumerate(pos) if p3 is not None and p4 is not None and ents[i]["horse_number"]]
+                if len(idx) < MIN_HORSES:
+                    continue
+                sub = [ents[i] for i in idx]
+                act3, act4 = [pos[i][0] for i in idx], [pos[i][1] for i in idx]
+                nums = [int(x["horse_number"]) for x in sub]
+                b = eng.expect(race, sub, d)
+                for key in ("all", f"track_{race['track_code']}"):
+                    slot = acc[key]["B_fallback"]
+                    r3, r4 = spearman(b.adj_pos3, act3), spearman(b.exp_pos4, act4)
+                    if r3 is not None:
+                        slot["rho3"].append(r3)
+                    if r4 is not None:
+                        slot["rho4"].append(r4)
+                    slot["lead"].append(lead_hit(b.adj_pos3, act3, nums))
+        eng.update_day(d)
+    res = {"period": [start, max(days) if days else None], "min_horses": MIN_HORSES, "results": summarize(acc)}
+    (OUT.parent / "formation_forward.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    return res
+
+
 def run(nar_db: Path = nf.NAR_DB, jra_dbs=nf.JRA_DBS) -> dict:
     conn = nf._ro(nar_db)
     days = nf.load_nar(conn, until=EVAL_TO)
@@ -104,7 +180,18 @@ def run(nar_db: Path = nf.NAR_DB, jra_dbs=nf.JRA_DBS) -> dict:
 
 
 def main() -> None:
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--pace", action="store_true", help="地方のペースの予想の相関(phase86 4 章 7)")
+    ap.add_argument("--forward", action="store_true", help="前向きの期間の当たり具合(phase86 4 章 5)")
+    a = ap.parse_args()
+    if a.pace:
+        r = run_pace()
+        print({k: r[k] for k in ("races", "pace_corr")})
+        return
+    if a.forward:
+        r = run_forward()
+        print(r["period"], r["results"]["all"])
+        return
     res = run()
     for meth, v in res["results"]["all"].items():
         print(meth, v)
