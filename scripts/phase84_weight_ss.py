@@ -1,7 +1,7 @@
-"""phase82 馬体重の閾値の版(H043、結果を見た後の探索)と、転入 × シルバーステート産駒(H044)。読み取りのみ・ネットワークなし。
+"""phase84 馬体重の閾値の版(H043、結果を見た後の探索)と、転入 × シルバーステート産駒(H044)。読み取りのみ・ネットワークなし。
 
-- reports/phase82_weight_silverstate_design.md。物差し・量は phase81 と同じ(phase81_lore_explore の部品を使う)。
-- 使い方: python scripts/phase82_weight_ss.py --run   → reports/phase82_logs/explore.json(あれば止まる、1 回だけ)
+- reports/phase84_weight_silverstate_design.md。物差し・量は phase83 と同じ(phase83_lore_explore の部品を使う)。
+- 使い方: python scripts/phase84_weight_ss.py --run   → reports/phase84_logs/explore.json(あれば止まる、1 回だけ)
 """
 from __future__ import annotations
 
@@ -20,9 +20,9 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import horse_aptitude as ha  # noqa: E402
-import phase81_lore_explore as le  # noqa: E402
+import phase83_lore_explore as le  # noqa: E402
 
-OUT = ROOT / "reports" / "phase82_logs" / "explore.json"
+OUT = ROOT / "reports" / "phase84_logs" / "explore.json"
 SS = "シルバーステート"
 FIRST_WINDOW = 180
 BORN_FROM = 2018  # シルバーステートの初年度産駒の生年。これ以降の馬は中央の走が全部 DB(2020〜)にある(レビュー 1)

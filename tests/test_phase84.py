@@ -1,9 +1,9 @@
-"""phase82 の判定のテスト(合成データ、DB・ネットワークなし)。"""
+"""phase84 の判定のテスト(合成データ、DB・ネットワークなし)。"""
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import phase82_weight_ss as p82  # noqa: E402
+import phase84_weight_ss as p82  # noqa: E402
 
 
 def test_weight_thresholds():

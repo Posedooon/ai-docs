@@ -1,8 +1,8 @@
-"""phase81 ユーザーの経験則 5 件の探索(reports/phase81_lore_explore_design.md)。読み取りのみ・ネットワークなし。
+"""phase83 ユーザーの経験則 5 件の探索(reports/phase83_lore_explore_design.md)。読み取りのみ・ネットワークなし。
 
 - 探索(α なし、正式な判定なし)。量は「当てはまる馬の超過 3着内率」と「対照との差」(ha.matched_diff)。
 - 中央: phase37 の物差し(開発 2021〜2024)。地方: phase52 の物差し(市場は 2023-10〜2025-06 で推定、期間 2023-10〜2026-06)。
-- 使い方: python scripts/phase81_lore_explore.py --run   → reports/phase81_logs/explore.json(あれば止まる、1 回だけ)
+- 使い方: python scripts/phase83_lore_explore.py --run   → reports/phase83_logs/explore.json(あれば止まる、1 回だけ)
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import horse_aptitude as ha  # noqa: E402
 
-OUT = ROOT / "reports" / "phase81_logs" / "explore.json"
+OUT = ROOT / "reports" / "phase83_logs" / "explore.json"
 JRA_DEV = ("2021-01-01", "2024-12-31")
 NAR_FIT = ("2023-10-01", "2025-06-30")
 NAR_PERIOD = ("2023-10-01", "2026-06-30")  # 2026-07〜09 は phase28 の判定の取り置き、10〜 は前向き

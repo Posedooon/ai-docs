@@ -59,7 +59,7 @@ def _load(nar_db: Path | None) -> tuple[list[dict], sqlite3.Connection | None]:
             row = dict(r)
             row["race"] = json.loads(row["race_json"]) if row.get("race_json") else {}
             row["horses"] = nd.display_horses(json.loads(row["horses_json"]) if row.get("horses_json") else [], row["race_date"])  # phase73
-            row["horses"] = lore_adj.apply(row["horses"], row["race_date"])  # 経験則の補正(phase82 7 章、2026-10-23 から)
+            row["horses"] = lore_adj.apply(row["horses"], row["race_date"])  # 経験則の補正(phase84 7 章、2026-10-23 から)
             row["missing"] = json.loads(row["missing_json"]) if row.get("missing_json") else {}
             row["track"] = track_name(row["race_id"], row["race"])
             out.append(row)
@@ -263,7 +263,7 @@ def bias_section(b: dict | None) -> str:
 
 
 def lore_tag(a: dict, h: dict) -> str:
-    """経験則の補正のタグ(phase82 7 章)。補正前の 3着内率を title に。"""
+    """経験則の補正のタグ(phase84 7 章)。補正前の 3着内率を title に。"""
     bs = _bs()
     pre = h.get("top3_pre_adj")
     title = (f"探索の結果に基づく補正(効果は未確認)。3着内率 {a['d_top3'] * 100:+.0f}pt"
