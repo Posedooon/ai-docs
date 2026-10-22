@@ -71,8 +71,8 @@ def test_diagram_direction_and_surface_colors():
     args = ([1, 2, 3], {1: 1, 2: 2, 3: 3}, {1: 1, 2: 2}, 2, [], None, False)
     right = bs.bias_diagram(*args, surface="ダート", direction="右")
     left = bs.bias_diagram(*args, surface="芝", direction="左")
-    assert "右回り 進行方向 →(先頭が右)" in right and "#cfae84" in right and "左端" in right
-    assert "左回り ← 進行方向(先頭が左)" in left and "#a9d18a" in left and "右端" in left
+    assert "右回り 進行方向 →(先頭が右)" in right and "#cfae84" in right
+    assert "左回り ← 進行方向(先頭が左)" in left and "#a9d18a" in left
     assert "#cfae84" not in left
     assert bs.course_direction("芝1600m(右 外)") == "右" and bs.course_direction("ダ1200m") is None
 
@@ -97,4 +97,4 @@ def test_bias_figure_uses_rank_when_present():
     r["formation"] = {"rank3": {3: 1, 1: 2}}
     svg = site_nar.bias_figure(r, None)
     assert "進行方向" in svg and "stroke-dasharray='2 2'" in svg  # 2 番は予想なし(点線)
-    assert "<b>前</b>" in site_nar.formation_lines(r, r["horses"])
+    assert "<b>前</b>" in svg and "<b>前</b>" not in site_nar.formation_lines(r, r["horses"])  # 前・中・後は図の下

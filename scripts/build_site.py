@@ -1439,7 +1439,8 @@ def lane_c(numbers: list[int]) -> dict[int, float]:
 
 
 def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses: list[dict], favored: str | None,
-                 strong: bool, lane_only: bool = False, surface: str | None = None, direction: str | None = None) -> str:
+                 strong: bool, lane_only: bool = False, surface: str | None = None, direction: str | None = None,
+                 footer: str = "") -> str:
     """展開とバイアスの図(2026-10-22、ユーザーの依頼。netkeiba の展開図のように見て分かる形)。
     横 = 予想の3角の位置、縦 = 馬番の順で分けた内・中・外(実際の進路ではない)。帯の色 = 当日の偏りの有利・中・不利。
     内ラチは上。進行方向は回りに合わせる(右回り = 右へ・先頭が右、左回り = 左へ・先頭が左。直線と不明は右へ。
@@ -1503,19 +1504,30 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
         else:
             cx = W - 12 if to_left else L - 2
         bg, fg = WAKU_COLORS.get(int(frames.get(x) or 0), ("#ffffff", "#222"))
+        # 予想で前 × 有利・不利な帯の輪(phase87 H053: 内外の偏りの持ち越しは前の馬ほど強い。記述だけで判定ではない)
+        sd = cmap.get(x, {}).get("side") if favored else None
+        if x in rank and not lane_only and sd in ("有利", "不利") and pos_group(rank[x], n) == POS_GROUPS[0]:
+            out.append(f"<circle cx='{cx:.1f}' cy='{cy:.1f}' r='13' fill='none' stroke-width='3' "
+                       + ("stroke='#ffd23f'/>" if sd == "有利" else "stroke='#e5484d' stroke-dasharray='3 2'/>"))
         dash = " stroke-dasharray='2 2'" if (x not in rank and not lane_only) else ""
         out.append(f"<g><circle cx='{cx:.1f}' cy='{cy:.1f}' r='9' fill='{bg}' stroke='#33333399'{dash}/>"
                    f"<text x='{cx:.1f}' y='{cy + 3.6:.1f}' font-size='10' font-weight='800' text-anchor='middle' fill='{fg}'>{int(x)}</text></g>")
     out.append("</svg>")
-    fav_txt = f"当日の偏り: {e(favored)}が来ている{'(強)' if strong else ''}" if favored else "当日の偏り: 記録なし(帯は普通の色)"
-    unk = f"。点線の丸は位置の予想が無い馬({'右端' if to_left else '左端'})" if unknown else ""
-    xs = ("隊列の予想が無いので、横は帯の中に馬番の順で並べただけ(位置の予想ではない)" if lane_only
-          else f"横は予想の3角の位置(先頭が{'左' if to_left else '右'}{'、' + turn if turn else ''})")
-    surf = f"帯は{'ダート' if dirt else '芝'}の色" if surface in ("芝", "ダート") else "帯は芝の色(芝・ダートの記録が無い)"
-    svg = "".join(out)
-    return (f"<div class='card' style='padding:8px'>{svg}"
-            f"<p class='note' style='margin:6px 2px 0'>{fav_txt}。{xs}、縦は馬番の順で分けた内・中・外"
-            f"(実際に通る進路ではない){unk}。{surf}。帯の濃さは記録の「有利・中・不利」をそのまま塗っただけで、合わせた有利・不利は判定していない。</p></div>")
+    # 図の下は予想の隊列(前・中・後の馬番)だけ(2026-10-22 ユーザーの指示で説明文をやめた)
+    return f"<div class='card' style='padding:8px'>{''.join(out)}{footer}</div>"
+
+
+def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int]) -> str:
+    """予想の隊列(3コーナー)の前・中・後の馬番の行。図の下に置く(中央・地方で共通)。"""
+    if not rank:
+        return ""
+    lines = []
+    for g in POS_GROUPS:
+        nums = sorted((x for x in rank if pos_group(rank[x], n) == g), key=lambda x: rank[x])
+        lines.append(f"<div class='grp'><b>{g}</b>{''.join(num_chip(x, frames.get(x)) for x in nums) or '—'}</div>")
+    if nopos:
+        lines.append(f"<div class='grp'><b class='note'>不明</b>{''.join(num_chip(x, frames.get(x)) for x in nopos)}</div>")
+    return "<div style='margin:8px 2px 0'>" + "".join(lines) + "</div>"
 
 
 def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
@@ -1530,20 +1542,12 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
              if acc else "<p><b>想定ペース</b>: 確認できない</p>"]
     frames = {h["num"]: h.get("frame") for h in hs}
     names = {h["num"]: h.get("name") or "" for h in hs}
+    groups = ""
     if known:
         rank = {h["num"]: h["corners"][0] for h in known}
-        grp = {num: pos_group(r, n) for num, r in rank.items()}
-        lines = []
-        for g in POS_GROUPS:
-            nums = sorted((x for x in grp if grp[x] == g), key=lambda x: rank[x])
-            lines.append(f"<div class='grp'><b>{g}</b>{''.join(num_chip(x, frames.get(x)) for x in nums) or '—'}</div>")
-        nopos = [h["num"] for h in hs if h not in known]
-        if nopos:
-            lines.append(f"<div class='grp'><b class='note'>不明</b>{''.join(num_chip(x, frames.get(x)) for x in nopos)}"
-                         "<span class='note'>過去の位置データなし</span></div>")
+        groups = formation_groups(rank, n, frames, [h["num"] for h in hs if h not in known])  # 図の下に置く
         nige = sum(1 for h in known if h.get("style") == "逃げ")
-        parts.append("<h4>予想の隊列(3コーナー)</h4>" + "".join(lines)
-                     + f"<p class='note'>脚質が「逃げ」の予想 {nige}頭。前・中・後は予想の3角の順位を頭数で3等分した区分。</p>")
+        parts.append(f"<p class='note'>脚質が「逃げ」の予想 {nige}頭。前・中・後は予想の3角の順位を頭数で3等分した区分。</p>")
         if acc:
             parts.append(f"<p class='note'>隊列の予想の精度(実測): 3角の順位相関 {acc['rho3']:.2f}、4角 {acc['rho4']:.2f}、"
                          f"先頭の的中 {acc['lead']:.0%}。順位相関は1が完全一致、0が無関係。</p>")
@@ -1559,7 +1563,7 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
     fr_all = {**{h["num"]: h.get("frame") for h in (m.get("horses") or {}).values() if h.get("num")}, **{k: v for k, v in frames.items() if v}}
     diagram = bias_diagram(nums, fr_all, {h["num"]: h["corners"][0] for h in known}, n or len(nums), bhs,
                            bias.get("favored") if side else None, bool(bias.get("strong")) if side else False,
-                           surface=row.get("surface"), direction=row.get("direction"))
+                           surface=row.get("surface"), direction=row.get("direction"), footer=groups)
     if diagram:
         parts.insert(0, diagram)
     bsec = bias_live_section(bias, row["date"])

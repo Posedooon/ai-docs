@@ -298,24 +298,13 @@ def attach_formation(rows: list[dict], conn) -> None:
 
 
 def formation_lines(r: dict, act: list[dict]) -> str:
-    """予想の隊列(3コーナー)の前・中・後。中央の展開とバイアスと同じ形。"""
+    """予想の隊列の注記(前・中・後の馬番は図の下、bias_figure)。"""
     bs = _bs()
     rank = (r.get("formation") or {}).get("rank3") or {}
     if not rank:
         return ""
-    frames = {int(h["horse_number"]): h.get("post_position") for h in act}
-    n = len(rank)
-    lines = []
-    for g in bs.POS_GROUPS:
-        nums = sorted((x for x in rank if bs.pos_group(rank[x], n) == g), key=lambda x: rank[x])
-        lines.append(f"<div class='grp'><b>{g}</b>{''.join(bs.num_chip(x, frames.get(x)) for x in nums) or '—'}</div>")
-    nopos = sorted(x for x in frames if x not in rank)
-    if nopos:
-        lines.append(f"<div class='grp'><b class='note'>不明</b>{''.join(bs.num_chip(x, frames.get(x)) for x in nopos)}"
-                     "<span class='note'>過去の位置データなし</span></div>")
     acc = formation_acc()
-    return ("<h4>予想の隊列(3コーナー)</h4>" + "".join(lines)
-            + "<p class='note'>前・中・後は予想の3角の順位を頭数で3等分した区分。作りは中央の展開予想と同じ"
+    return ("<p class='note'>前・中・後は予想の3角の順位を頭数で3等分した区分。作りは中央の展開予想と同じ"
               "(過去5走の位置・騎手の前付け・場と距離ごとの枠の傾き。地方の走が無い転入馬は中央の走)。確率・判定・買い目には入れていない。"
             + (f"精度(実測、{bs.e(acc['basis'])}): 3角の順位相関 {acc['rho3']:.2f}、4角 {acc['rho4']:.2f}、先頭の的中 {acc['lead']:.0%}。"
                if acc else "") + "</p>")
@@ -362,8 +351,9 @@ def bias_figure(r: dict, b: dict | None, conn=None) -> str:
     frames = {int(h["horse_number"]): h.get("post_position") for h in act}
     rank = (r.get("formation") or {}).get("rank3") or {}
     surface, direction = course_info(conn, r, b)
+    groups = bs.formation_groups(rank, len(rank), frames, sorted(x for x in frames if x not in rank))
     return bs.bias_diagram(nums, frames, rank, len(rank) or len(nums), [x for x in bhs if x.get("number") in nums], lean, strong,
-                           lane_only=not rank, surface=surface, direction=direction)
+                           lane_only=not rank, surface=surface, direction=direction, footer=groups)
 
 
 def lore_tag(a: dict, h: dict) -> str:

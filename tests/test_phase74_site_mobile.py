@@ -133,12 +133,13 @@ def test_bias_diagram_lanes_and_positions():
     svg = bs.bias_diagram([1, 2, 3, 4, 5], {1: 1, 2: 2, 3: 3, 4: 4, 5: 5}, {1: 3, 2: 1, 3: 2, 4: 4}, 5, bh, "内", True)
     t = _text(svg)
     assert "内有利" in t.replace(" ", "") and "中普通" in t.replace(" ", "") and "外不利" in t.replace(" ", "")
-    assert bs.LANE_FILL["有利"][1] in svg and "内が来ている(強)" in t  # 強なら有利の帯は濃い色
-    cx = {int(m.group(3)): float(m.group(1)) for m in re.finditer(r"<circle cx='([\d.]+)' cy='([\d.]+)'.*?>(\d+)</text>", svg)}
+    assert bs.LANE_FILL["有利"][1] in svg  # 強なら有利の帯は濃い色
+    cx = {int(m.group(3)): float(m.group(1)) for m in re.finditer(r"<circle cx='([\d.]+)' cy='([\d.]+)' r='9'.*?>(\d+)</text>", svg)}
     assert cx[2] > cx[3] > cx[1] > cx[4] and cx[5] < cx[4]  # 予想の3角の 1 番手が右、位置なし(5)は左端
-    assert "stroke-dasharray='2 2'" in svg and "点線の丸" in t
+    assert "stroke-dasharray='2 2'" in svg
+    assert svg.count("#ffd23f") == 1 and "#e5484d" not in svg  # 予想で前(2・3)のうち有利な帯の 2 だけ黄色の輪(phase87 H053)
     none = bs.bias_diagram([1, 2, 3], {}, {}, 3, [], None, False)
-    assert "記録なし" in _text(none) and bs.bias_diagram([], {}, {}, 0, [], None, False) == ""
+    assert bs.LANE_PLAIN["芝"] in none and "#ffd23f" not in none and bs.bias_diagram([], {}, {}, 0, [], None, False) == ""
     assert bs.lane_c([3, 1, 2]) == {1: -0.5, 2: 0.0, 3: 0.5}
 
 
@@ -153,12 +154,12 @@ def test_bias_diagram_lane_only_for_nar():
     b = {"stage": "full", "excluded": None, "b_day": 0.05, "horses_json": json.dumps(bh), "lean": "外", "strong": 0}
     svg = site_nar.bias_figure(r, b)
     t = _text(svg)
-    assert "外が来ている" in t and "横の位置に意味はない" in t and "馬番の順で並べただけ" in t
+    assert "横の位置に意味はない" in t and "#ffd23f" not in svg  # 隊列の予想が無いときは輪を付けない
     assert "stroke-dasharray='2 2'" not in svg and ">6<" not in svg  # 取消の馬は出さない
     cx = {int(m.group(2)): float(m.group(1)) for m in re.finditer(r"<circle cx='([\d.]+)'.*?>(\d+)</text>", svg)}
     assert cx[1] < cx[2] and cx[4] < cx[5]  # 同じ帯の中は馬番の順
     hidden = site_nar.bias_figure(r, {**b, "stage": "hidden"})
-    assert "記録なし" in _text(hidden)  # 表示しない段階の記録は帯の色に使わない
+    assert bs.LANE_FILL["有利"][0] not in hidden  # 表示しない段階の記録は帯の色に使わない
     assert site_nar.bias_figure({"horses": r["horses"][:2]}, b) == ""
 
 
