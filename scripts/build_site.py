@@ -763,6 +763,14 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         pidx = site_jockey_trial.PrevStyleIndex(idx_conns)
     except Exception:  # noqa: BLE001
         site_jockey_trial, pidx = None, None
+    try:  # 重賞の傾向(参考、phase81)。作れなくてもサイトは作る
+        import graded_master
+        import graded_trends
+        extra_path = db_path.parent / "keiba_extra.db"
+        extra = sqlite3.connect(f"file:{extra_path.as_posix()}?mode=ro", uri=True) if extra_path.exists() else None
+        gidx = graded_trends.Index(idx_conns, extra, graded_master.update(idx_conns, db_path.parent / "data" / "graded_races.json"))
+    except Exception:  # noqa: BLE001
+        gidx = None
     hist = pre_race_history(conn, "a1:general")
     posts: dict[str, dict] = {}
     rows_all = []
@@ -785,6 +793,12 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
                 row["trial"] = site_jockey_trial.trial_hits(row, pidx, JRA_LIVE_DIR / "meta")
             except Exception:  # noqa: BLE001 - 参考の表示
                 row["trial"] = None
+        row["graded"] = None
+        if gidx is not None and site_jockey_trial is not None:
+            try:
+                row["graded"] = graded_info(gidx, row, (rr[2] if rr else None) or meta["name"], site_jockey_trial)
+            except Exception:  # noqa: BLE001 - 参考の表示
+                row["graded"] = None
         h = hist.get(rid, [])
         row["first"], row["final"] = (h[0], h[-1]) if h else (None, None)
         if row["date"] not in posts:
@@ -1077,6 +1091,39 @@ def trial_section(trial, probs: dict) -> str:
         return ""
 
 
+def graded_info(gidx, row, name, sjt):
+    """重賞の傾向(参考、phase81)。重賞でなければ None。今回の馬(馬番・枠・予測の時点の騎手)の当たりを付ける。"""
+    if row["date"] == "日付不明":
+        return None
+    info = gidx.info(name, row["date"], row["tcode"], row["surface"], row["distance"])
+    base = row["a1"] or row["v2"]
+    if info is None or base is None or not base[0]["probs_json"]:
+        return info
+    hs = sjt.horses_of(row, json.loads(base[0]["probs_json"]), JRA_LIVE_DIR / "meta" / f"{row['rid']}.json")
+    info.hits = gidx.hits(info, [(h.key, h.waku, h.jockey_id) for h in hs], row["date"], row["surface"], row["distance"])
+    return info
+
+
+def graded_section(info, probs: dict) -> str:
+    if info is None:
+        return ""
+    try:
+        import graded_trends
+        return graded_trends.section_html(info, {k: v.get("name", k) for k, v in probs.items()}, e)
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return ""
+
+
+def graded_tags(info, key: str) -> str:
+    if info is None or key not in info.hits:
+        return ""
+    try:
+        import graded_trends
+        return " " + " ".join(graded_trends.tag_html(t, e) for t in info.hits[key])
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def trial_tags(trial, key: str) -> str:
     if not trial or not trial.get("hits") or key not in trial["hits"]:
         return ""
@@ -1248,6 +1295,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         why.append("<p>A1 の予想なし</p>")
     body.append(f"<section class='info' style='margin-top:14px'><h3>予想の根拠</h3>{''.join(why)}</section>")
     body.append(pace_bias_section(row, p1 or p2, load_bias_live(row["rid"])))  # 展開とバイアス(phase74 4章 段階 A)
+    body.append(graded_section(row.get("graded"), p1 or p2 or {}))  # 重賞の傾向(参考、phase81)
     # 全頭の一覧(確率・オッズ・人気・着順)。スマホ向けの2段の行と、並べ替えできる表(折りたたみ)
     order = ordered_probs(p1 or p2)
     odds_rank = popularity(odds)  # 同じオッズは同じ順位(危険な人気馬の判定と合わせる)
@@ -1259,7 +1307,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         q = name_v2.get(v["name"])
         tags = ((" <span class='tag blue'>騎手補正</span>" if k in adj_keys else "")
                 + (f" <span class='tag warn' title='{e(DANGER_TITLE)}'>危険な人気馬</span>" if k in danger else "")
-                + trial_tags(row.get("trial"), k))
+                + trial_tags(row.get("trial"), k) + graded_tags(row.get("graded"), k))
         ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"v2 {pct(q['top3'])}" if q else "",
                e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
         rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and p1 else "", num, frame, f"<b>{e(v['name'])}</b>{tags}",
