@@ -70,8 +70,8 @@ def test_diagram_direction_and_surface_colors():
     args = ([1, 2, 3], {1: 1, 2: 2, 3: 3}, {1: 1, 2: 2}, 2, [], None, False)
     right = bs.bias_diagram(*args, surface="ダート", direction="右")
     left = bs.bias_diagram(*args, surface="芝", direction="左")
-    assert "右回り ← 進行方向(先頭が左)" in right and "#cfae84" in right and "右端" in right
-    assert "左回り 進行方向 →(先頭が右)" in left and "#a9d18a" in left and "左端" in left
+    assert "右回り 進行方向 →(先頭が右)" in right and "#cfae84" in right and "左端" in right
+    assert "左回り ← 進行方向(先頭が左)" in left and "#a9d18a" in left and "右端" in left
     assert "#cfae84" not in left
     assert bs.course_direction("芝1600m(右 外)") == "右" and bs.course_direction("ダ1200m") is None
 

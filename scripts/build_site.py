@@ -1442,7 +1442,8 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
                  strong: bool, lane_only: bool = False, surface: str | None = None, direction: str | None = None) -> str:
     """展開とバイアスの図(2026-10-22、ユーザーの依頼。netkeiba の展開図のように見て分かる形)。
     横 = 予想の3角の位置、縦 = 馬番の順で分けた内・中・外(実際の進路ではない)。帯の色 = 当日の偏りの有利・中・不利。
-    内ラチは上。進行方向は回りに合わせる(左回り = 右へ・先頭が右、右回り = 左へ・先頭が左。直線と不明は右へ)。
+    内ラチは上。進行方向は回りに合わせる(右回り = 右へ・先頭が右、左回り = 左へ・先頭が左。直線と不明は右へ。
+    2026-10-22 ユーザーの指摘で向きを入れ替えた)。
     帯は芝が緑、ダートが茶(不明は緑)。lane_only = True(隊列の予想が無いとき)は、帯の中に馬番の順で横に並べるだけ。
     値は既存の記録を並べるだけで、新しい判定はしない。"""
     if not nums:
@@ -1450,7 +1451,7 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
     dirt = surface == "ダート"
     fills = LANE_FILL_DIRT if dirt else LANE_FILL
     plain, ink = LANE_PLAIN["ダート" if dirt else "芝"], LANE_INK["ダート" if dirt else "芝"]
-    to_left = direction == "右" and not lane_only
+    to_left = direction == "左" and not lane_only
     W, H, L, R, T = 360, 210, 46, 14, 22
     band_h = (H - T - 18) / 3
     cmap = {h["number"]: h for h in bias_horses}
