@@ -74,6 +74,10 @@ def test_judge_bet_cases():
     assert nd.judge_bet({"type": "複勝", "nums": [1]}, _res(fin, pays, set(), full=False, source="live"))["unknown"]  # 全頭そろわない速報
     w = nd.judge_bet({"type": "複勝", "nums": [1]}, None)
     assert w["hit"] is None and not w["unknown"]  # 結果なし = 結果待ち
+    live_dnf = {**_res(fin, pays, None, source="live"), "started_dnf": {4}}
+    d = nd.judge_bet({"type": "ワイド", "nums": [1, 4]}, live_dnf)  # 発走した馬の競走中止は外れ(2026-10-22 浦和8R)
+    assert d["hit"] is False and not d["unknown"] and not d["refund"]
+    assert nd.judge_bet({"type": "ワイド", "nums": [1, 4]}, {**_res(fin, pays, {4}), "started_dnf": set()})["refund"]
 
 
 def test_nar_state_order(monkeypatch):

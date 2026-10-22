@@ -148,13 +148,16 @@ def judge_bet(bet: dict, res: dict | None) -> dict:
     if res is None or res.get("cancelled") or not res.get("full"):
         out["unknown"] = res is not None  # 結果なしは「結果待ち」(unknown ではない)
         return out
-    fin, scr = res["finish"], res.get("scratched")
+    fin, scr, dnf = res["finish"], res.get("scratched"), res.get("started_dnf") or set()
     if any(n not in fin for n in bet["nums"]):
         out["unknown"] = True  # 結果の表で照合できない
         return out
-    if any(fin[n] is None for n in bet["nums"]):
-        if scr is not None and all((fin[n] is not None) or (n in scr) for n in bet["nums"]):
+    none = [n for n in bet["nums"] if fin[n] is None]
+    if none:
+        if scr is not None and any(n in scr for n in none) and all(n in scr or n in dnf for n in none):
             out["refund"] = True  # 取消・除外を含む点は返還
+        elif all(n in dnf for n in none):
+            out["hit"] = False  # 発走した馬の競走中止・失格(返還なし)を含む点は外れ(2026-10-22 浦和8R)
         else:
             out["unknown"] = True  # 着順なしが取消か中止か確かめられない
         return out

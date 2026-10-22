@@ -91,10 +91,11 @@ def race_result(conn, rid: str, race_date: str, today: str | None = None) -> dic
         except sqlite3.OperationalError:
             pays = []
         frames = dict(conn.execute("SELECT horse_number, post_position FROM entries WHERE race_id=?", (rid,)).fetchall())
-        scr = {n for n, f, o in conn.execute("SELECT horse_number, finish_position, win_odds FROM entries WHERE race_id=?", (rid,))
-               if f is None and not o}  # 取消・除外 = 着順なし・単勝オッズなし(中央と同じ)
+        rows = conn.execute("SELECT horse_number, finish_position, win_odds, passing_order FROM entries WHERE race_id=?", (rid,)).fetchall()
+        scr = {n for n, f, o, _p in rows if f is None and not o}  # 取消・除外 = 着順なし・単勝オッズなし(中央と同じ)
         return {"source": "official", "finish": off, "pays": [tuple(p) for p in pays], "cancelled": False, "note": "結果の取り込み済み",
-                "frames": frames, "full": True, "scratched": scr}  # 正式な結果の馬番と同じ entries の行の枠(phase63)
+                "frames": frames, "full": True, "scratched": scr,  # 正式な結果の馬番と同じ entries の行の枠(phase63)
+                "started_dnf": {n for n, f, o, p in rows if f is None and (o or p)}}
     try:
         row = conn.execute("SELECT status, fetched_at, html_zlib FROM nar_live_results WHERE race_id=?", (rid,)).fetchone()
     except sqlite3.OperationalError:
@@ -125,8 +126,10 @@ def race_result(conn, rid: str, race_date: str, today: str | None = None) -> dic
     note = f"速報({when} 取得の当日の結果ページ{tail})"
     if not full:
         note += "。全頭の行がそろっていないページのため、載っていない馬の着順は確認できない"
+    # 速報では取消は決めない(phase68)。着順なしでも単勝オッズか通過順位がある馬は発走している(競走中止・失格、返還なし)
+    dnf = {int(e["horse_number"]) for e in ents if e.get("finish_position") is None and (e.get("win_odds") or e.get("passing_order"))}
     return {"source": "live", "finish": {int(e["horse_number"]): e.get("finish_position") for e in ents}, "pays": pays,
-            "cancelled": False, "note": note, "full": full, "scratched": None}  # 速報では取消と中止を見分けない(phase68)
+            "cancelled": False, "note": note, "full": full, "scratched": None, "started_dnf": dnf}
 
 
 def _finish_text(res, num) -> str:
@@ -140,7 +143,8 @@ def _finish_text(res, num) -> str:
         if num not in fin:
             return "確認できない" if res["source"] == "live" else "—"
         f = fin[num]
-        return (f"{f}着" if f else "着順なし") + ("(速報)" if res["source"] == "live" else "")
+        txt = f"{f}着" if f else ("中止・失格" if num in (res.get("started_dnf") or set()) else "着順なし")
+        return txt + ("(速報)" if res["source"] == "live" else "")
     f = res.get(num)
     return f"{f}着" if f else "着順なし"
 
