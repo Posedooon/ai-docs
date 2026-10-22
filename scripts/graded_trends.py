@@ -15,13 +15,16 @@ from datetime import date as _date
 
 import graded_master as gm
 
-FIRST, LAST = "2020-01-01", "2025-12-31"  # 集計に入れる期間(両端を含む)
+FIRST, LAST = "2000-01-01", "2025-12-31"  # 集計に入れる期間(両端を含む)。2019 以前は keiba_graded.db(phase82)
+FIRST_EXISTING = "2020-01-01"  # 既存の DB(keiba_hist・keiba)の始まり
+RECENT = 6  # 「直近」の回数
 FACTORS = [("waku", "枠"), ("prev_class", "前走の格"), ("prev_race", "前走のレース"), ("prev_finish", "前走の着順"),
            ("surface_change", "芝ダ"), ("dist_change", "距離"), ("interval", "間隔"),
            ("sire", "父"), ("dam_sire", "母父"), ("jockey", "騎手")]
 NAME_FACTORS = ("sire", "dam_sire", "jockey")
-NOTE = ("同じレース名の過去の回(2020〜2025)の記述の集計。検定はしていない。回数が少ないので偶然の偏りを含む。"
-        "2026 年の回は入れていない。予想の確率・本命・買い目・見送りには使っていない")
+NOTE = ("同じレース名の過去の回(2000〜2025、同じ場・面・距離の回だけ)の記述の集計。検定はしていない。回数が少ないので偶然の偏りを含む。"
+        "古い回はコースの改修などで今と条件が違うことがある。2026 年の回は入れていない。馬の印は全期間の傾向。"
+        "予想の確率・本命・買い目・見送りには使っていない")
 
 
 @dataclass
@@ -59,8 +62,9 @@ class Info:
     runs: list = field(default_factory=list)  # 主の回の要約 [(年, 場, 面距離, 1番人気の着順, 3着内の最低人気, 頭数)]
     other: list = field(default_factory=list)  # 場・面・距離が違う回の要約
     n_unknown: int = 0  # 同じ名前で格付けを確認できない回
-    trends: list = field(default_factory=list)
-    hits: dict = field(default_factory=dict)  # horse_id -> [Trend]
+    trends: list = field(default_factory=list)  # 全期間
+    recent: list | None = None  # 直近 RECENT 回(回数が RECENT 以下なら None = 全期間と同じ)
+    hits: dict = field(default_factory=dict)  # horse_id -> [Trend](全期間の傾向)
 
 
 def _waku(frame) -> str | None:
@@ -84,11 +88,14 @@ def _interval(d1: str, d0: str) -> str:
 class Index:
     """races・entries(keiba_hist.db・keiba.db)と血統(keiba_extra.db)を読み取り専用で読み込む。"""
 
-    def __init__(self, conns, extra=None, grades: dict | None = None):
+    def __init__(self, conns, extra=None, grades: dict | None = None, graded=None):
+        """graded は keiba_graded.db(phase82、2000〜2019 の重賞と出走馬の成績・血統)。無くてもよい。"""
         self.races: dict[str, Race] = {}
         self.entries: dict[str, list] = defaultdict(list)
         self.by_horse: dict[str, list] = defaultdict(list)
         self.jname: dict[str, str] = {}
+        self.grades = dict(grades or {})
+        self.ext: dict[str, tuple] = {}  # 前走だけに使う過去の出走(phase82 の馬の成績): rid -> (名前, 格, 面, 距離)
         for conn in conns:
             for r in conn.execute("select race_id, date, race_name, surface, distance_m, conditions from races"):
                 self.races[r[0]] = Race(*r)
@@ -97,20 +104,44 @@ class Index:
                 self.entries[rid].append((hid, pp, jid, fin, pop))
                 if jid and jn:
                     self.jname[jid] = jn
+        runs: dict[str, dict] = defaultdict(dict)  # horse_id -> {rid: (date, fin)}
+        self.ped: dict[str, tuple] = {}
+        tables = {n for (n,) in graded.execute("select name from sqlite_master where type='table'")} if graded is not None else set()
+        if {"graded_races", "graded_entries", "horse_runs", "pedigree"} <= tables:  # 取得の前・途中でも動く
+            loaded = set()
+            for rid, d, name, grade, surface, dist in graded.execute(
+                    "select race_id, date, race_name, grade, surface, distance_m from graded_races where status='ok' and date < ?", (FIRST_EXISTING,)):
+                if rid not in self.races:  # 2019 以前だけ。2020 以降は既存の DB(重ねない)
+                    self.races[rid] = Race(rid, d, name, surface, dist, None)
+                    self.grades[rid] = grade
+                    loaded.add(rid)
+            for rid, hid, pp, jid, jn, fin, pop in graded.execute(
+                    "select race_id, horse_id, post_position, jockey_id, jockey_name, finish_position, popularity from graded_entries"):
+                if rid not in loaded:
+                    continue
+                self.entries[rid].append((hid, pp, jid, fin, pop))
+                if jid and jn and jid not in self.jname:
+                    self.jname[jid] = jn
+            for hid, d, rid, name, cls, surface, dist, fin in graded.execute(
+                    "select horse_id, date, race_id, race_name, cls, surface, distance_m, finish_position from horse_runs"):
+                if d and fin:
+                    runs[hid][rid] = (d, fin)
+                    if rid not in self.races:
+                        self.ext[rid] = (name, cls, surface, dist)
+            for hid, s, ds in graded.execute("select horse_id, sire_name, dam_sire_name from pedigree"):
+                self.ped[hid] = (s, ds)
         for rid, rows in self.entries.items():
             race = self.races.get(rid)
             if race is None or not race.date:
                 continue
             for hid, _pp, _j, fin, _pop in rows:
                 if hid and fin:  # 取消・除外・中止は前走にしない
-                    self.by_horse[hid].append((race.date, rid, fin))
-        for v in self.by_horse.values():
-            v.sort()
-        self.ped: dict[str, tuple] = {}
+                    runs[hid][rid] = (race.date, fin)
+        for hid, v in runs.items():
+            self.by_horse[hid] = sorted((d, rid, fin) for rid, (d, fin) in v.items())
         if extra is not None:
             for hid, s, ds in extra.execute("select horse_id, sire_name, dam_sire_name from pedigree"):
                 self.ped[hid] = (s, ds)
-        self.grades = grades or {}
         self.by_name: dict[str, list] = defaultdict(list)
         for r in self.races.values():
             if r.name:
@@ -135,15 +166,18 @@ class Index:
         prev = self.prev_of(hid, date) if hid else None
         if prev:
             d0, rid0, fin0 = prev
-            r0 = self.races[rid0]
-            cls = gm.class_of(self.grades.get(rid0), r0.conditions)
+            r0 = self.races.get(rid0)
+            if r0 is not None:
+                name0, cls, surf0, dist0 = r0.name, gm.class_of(self.grades.get(rid0), r0.conditions), r0.surface, r0.distance
+            else:
+                name0, cls, surf0, dist0 = self.ext[rid0]
             f["prev_class"] = cls
-            f["prev_race"] = r0.name if cls in ("G1", "G2", "G3", "L・OP") else None
+            f["prev_race"] = name0 if cls in ("G1", "G2", "G3", "L・OP") else None
             f["prev_finish"] = _finish_band(fin0)
-            if r0.surface in ("芝", "ダート") and surface:
-                f["surface_change"] = "芝ダ替わり" if r0.surface != surface else "前走と同じ面"
-            if r0.distance and distance:
-                dd = distance - r0.distance
+            if surf0 in ("芝", "ダート") and surface:
+                f["surface_change"] = "芝ダ替わり" if surf0 != surface else "前走と同じ面"
+            if dist0 and distance:
+                dd = distance - dist0
                 f["dist_change"] = "延長" if dd >= 200 else ("短縮" if dd <= -200 else "前走と同程度")
             f["interval"] = _interval(date, d0)
         s, ds = self.ped.get(hid, (None, None)) if hid else (None, None)
@@ -159,7 +193,7 @@ class Index:
         if grade is None:
             return None
         out = Info(grade)
-        main, top3_by = [], defaultdict(set)
+        main = []
         for r in sorted(self.by_name[name], key=lambda x: x.date or ""):
             if not r.date or r.date >= date or not (FIRST <= r.date <= LAST):
                 continue
@@ -178,7 +212,13 @@ class Index:
             (out.runs if same else out.other).append(summary)
             if same:
                 main.append((r, rows))
+        out.trends = self._trends(main)
+        out.recent = self._trends(main[-RECENT:]) if len(main) > RECENT else None
+        return out
+
+    def _trends(self, main: list) -> list:
         counts: dict = defaultdict(lambda: [0, 0])
+        top3_by = defaultdict(set)
         K = N = 0
         for r, rows in main:
             for hid, pp, jid, fin, _pop in rows:
@@ -191,6 +231,7 @@ class Index:
                     c[1] += 1
                     if fin <= 3:
                         top3_by[(fac, cat)].add(hid)
+        trends = []
         for (fac, cat), (k, n) in counts.items():
             t = Trend(fac, cat, "", k, n, K, N)
             if fac in NAME_FACTORS:
@@ -201,10 +242,10 @@ class Index:
             elif t.expected >= 3 and k <= 0.5 * t.expected:
                 t.kind = "少"
             if t.kind:
-                out.trends.append(t)
+                trends.append(t)
         order = [f for f, _ in FACTORS]
-        out.trends.sort(key=lambda t: (order.index(t.factor), t.kind, -t.k))
-        return out
+        trends.sort(key=lambda t: (order.index(t.factor), t.kind, -t.k))
+        return trends
 
     def hits(self, info: Info, horses: list, date: str, surface: str | None, distance: int | None) -> dict:
         """今回の馬(horse_id, 枠, jockey_id)のうち、表示する傾向に当たる物。"""
@@ -246,14 +287,20 @@ def section_html(info: Info | None, names: dict, esc) -> str:
              + (f"(ほかに条件の違う回 {len(info.other)} 回は数えていない)" if info.other else "")
              + (f"(格付けを確認できない回 {info.n_unknown} 回)" if info.n_unknown else "") + "</p>"]
     runs = " / ".join(f"{y}: 1番人気 {str(fav) + '着' if fav else '—'}・3着内の最低 {str(low) + '番人気' if low else '—'}"
-                      for y, _tr, _sd, fav, low, _n in info.runs)
-    parts.append(f"<p class='note'>{esc(runs)}</p>")
-    if not info.trends:
-        parts.append("<p><b>目立つ偏りなし</b>(表示の基準に当たる物がない)</p>")
-    else:
+                      for y, _tr, _sd, fav, low, _n in info.runs[-RECENT:])
+    parts.append(f"<p class='note'>直近: {esc(runs)}</p>")
+    blocks = [(f"全期間({len(info.runs)} 回)" if info.recent is not None else "", info.trends, True)]
+    if info.recent is not None:
+        blocks.append((f"直近 {RECENT} 回", info.recent, False))
+    for title, trends, with_names in blocks:
+        if title:
+            parts.append(f"<p style='margin-top:8px'><b>{esc(title)}</b></p>")
+        if not trends:
+            parts.append("<p>目立つ偏りなし(表示の基準に当たる物がない)</p>")
+            continue
         lines = []
-        for t in info.trends:
-            who = [names.get(h, h) for h, ts in info.hits.items() if t in ts]
+        for t in trends:
+            who = [names.get(h, h) for h, ts in info.hits.items() if t in ts] if with_names else []
             lines.append(f"<div>{tag_html(t, esc)} {esc(detail(t))}"
                          + (f" ・今回: {esc('、'.join(who))}" if who else "") + "</div>")
         parts.append("".join(lines))

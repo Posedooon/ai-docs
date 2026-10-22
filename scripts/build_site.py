@@ -768,7 +768,9 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         import graded_trends
         extra_path = db_path.parent / "keiba_extra.db"
         extra = sqlite3.connect(f"file:{extra_path.as_posix()}?mode=ro", uri=True) if extra_path.exists() else None
-        gidx = graded_trends.Index(idx_conns, extra, graded_master.update(idx_conns, db_path.parent / "data" / "graded_races.json"))
+        gpath = db_path.parent / "keiba_graded.db"  # 2000〜2019 の重賞(phase82)
+        gconn = sqlite3.connect(f"file:{gpath.as_posix()}?mode=ro", uri=True) if gpath.exists() else None
+        gidx = graded_trends.Index(idx_conns, extra, graded_master.update(idx_conns, db_path.parent / "data" / "graded_races.json"), gconn)
     except Exception:  # noqa: BLE001
         gidx = None
     hist = pre_race_history(conn, "a1:general")
