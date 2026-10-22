@@ -125,6 +125,23 @@ def test_pace_bias_section_lists_groups_without_judgement():
     assert "当日の内外の偏り" in t and "展開利" not in t and "有利な馬" not in t  # 合わせた判定の言葉を出さない
 
 
+def test_bias_diagram_lanes_and_positions():
+    """2026-10-22: 予想の隊列 × 内・中・外の帯の図。帯の色は記録の有利・中・不利、先頭が右、位置の予想が無い馬は点線で左端。"""
+    import re
+    bh = [{"number": n, "c": c, "side": s, "delta_pt": 0.1} for n, c, s in
+          ((1, -0.5, "有利"), (2, -0.25, "有利"), (3, 0.0, "中"), (4, 0.25, "不利"), (5, 0.5, "不利"))]
+    svg = bs.bias_diagram([1, 2, 3, 4, 5], {1: 1, 2: 2, 3: 3, 4: 4, 5: 5}, {1: 3, 2: 1, 3: 2, 4: 4}, 5, bh, "内", True)
+    t = _text(svg)
+    assert "内有利" in t.replace(" ", "") and "中普通" in t.replace(" ", "") and "外不利" in t.replace(" ", "")
+    assert bs.LANE_FILL["有利"][1] in svg and "内が来ている(強)" in t  # 強なら有利の帯は濃い色
+    cx = {int(m.group(3)): float(m.group(1)) for m in re.finditer(r"<circle cx='([\d.]+)' cy='([\d.]+)'.*?>(\d+)</text>", svg)}
+    assert cx[2] > cx[3] > cx[1] > cx[4] and cx[5] < cx[4]  # 予想の3角の 1 番手が右、位置なし(5)は左端
+    assert "stroke-dasharray='2 2'" in svg and "点線の丸" in t
+    none = bs.bias_diagram([1, 2, 3], {}, {}, 3, [], None, False)
+    assert "記録なし" in _text(none) and bs.bias_diagram([], {}, {}, 0, [], None, False) == ""
+    assert bs.lane_c([3, 1, 2]) == {1: -0.5, 2: 0.0, 3: 0.5}
+
+
 def test_pace_bias_section_no_data():
     row = {"meta": {"replay_html": None, "replay": None, "data_top3": {}}, "res": {}, "date": "2026-10-11"}
     t = _text(bs.pace_bias_section(row, {}, None))

@@ -1415,6 +1415,72 @@ def pos_group(rank: int, n: int) -> str:
     return POS_GROUPS[0] if rank <= k else POS_GROUPS[2] if rank > n - k else POS_GROUPS[1]
 
 
+LANE_FILL = {"有利": ("#5fae3a", "#4a9a2a"), "中": ("#9dcf6b", "#9dcf6b"), "不利": ("#c7dfa6", "#b9d394")}  # (普段, 強)
+LANE_ORDER = (("内", -0.5, -1 / 6), ("中", -1 / 6, 1 / 6), ("外", 1 / 6, 0.5))
+
+
+def lane_c(numbers: list[int]) -> dict[int, float]:
+    """馬番の順の位置 c(−0.5 = 最内 〜 +0.5 = 大外)。phase39 track_bias_live.sides と同じ作り(記録が無いときに使う)。"""
+    ns = sorted(numbers)
+    k = len(ns)
+    return {n: ((i / (k - 1)) - 0.5 if k > 1 else 0.0) for i, n in enumerate(ns)}
+
+
+def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses: list[dict], favored: str | None,
+                 strong: bool) -> str:
+    """展開とバイアスの図(2026-10-22、ユーザーの依頼。netkeiba の展開図のように見て分かる形)。
+    横 = 予想の3角の位置(先頭が右)、縦 = 馬番の順で分けた内・中・外(実際の進路ではない)。帯の色 = 当日の偏りの有利・中・不利。
+    値は既存の記録を並べるだけで、新しい判定はしない。"""
+    if not nums:
+        return ""
+    W, H, L, R, T = 360, 210, 46, 14, 22
+    band_h = (H - T - 18) / 3
+    cmap = {h["number"]: h for h in bias_horses}
+    c_of = {x: cmap[x]["c"] for x in nums if x in cmap} or {}
+    if len(c_of) < len(nums):
+        c_of = lane_c(nums)
+    lane_side = {}
+    for name, lo, hi in LANE_ORDER:
+        sides = [cmap[x]["side"] for x in nums if x in cmap and lo - 1e-9 <= c_of[x] <= hi + 1e-9]
+        lane_side[name] = max(set(sides), key=sides.count) if sides else None
+    out = [f"<svg viewBox='0 0 {W} {H}' role='img' aria-label='展開とバイアスの図' style='width:100%;height:auto;display:block;"
+           "border-radius:8px;background:#bfe3f2'>"]
+    out.append(f"<rect x='0' y='0' width='{W}' height='{T}' fill='#d6eef8'/>"
+               f"<line x1='0' y1='{T}' x2='{W}' y2='{T}' stroke='#fff' stroke-width='3' stroke-dasharray='2 6'/>"
+               f"<text x='{W - R}' y='{T - 7}' font-size='10' text-anchor='end' fill='#36505e'>進行方向 →(先頭が右)</text>"
+               f"<text x='6' y='{T - 7}' font-size='10' fill='#36505e'>内ラチ</text>")
+    for i, (name, _lo, _hi) in enumerate(LANE_ORDER):
+        y0 = T + i * band_h
+        side = lane_side.get(name)
+        fill = LANE_FILL.get(side or "中", LANE_FILL["中"])[1 if (strong and side == "有利") else 0] if side else "#a9d18a"
+        label = {"有利": "有利", "不利": "不利", "中": "普通"}.get(side or "", "—")
+        out.append(f"<rect x='0' y='{y0:.1f}' width='{W}' height='{band_h:.1f}' fill='{fill}'/>"
+                   f"<line x1='0' y1='{y0:.1f}' x2='{W}' y2='{y0:.1f}' stroke='#ffffff55'/>"
+                   f"<text x='8' y='{y0 + band_h / 2 - 3:.1f}' font-size='11' font-weight='700' fill='#1f3a14'>{name}</text>"
+                   f"<text x='8' y='{y0 + band_h / 2 + 11:.1f}' font-size='10' fill='#1f3a14'>{label}</text>")
+    out.append(f"<rect x='0' y='{T + 3 * band_h:.1f}' width='{W}' height='{H - T - 3 * band_h:.1f}' fill='#d6eef8'/>"
+               f"<text x='6' y='{H - 5}' font-size='10' fill='#36505e'>外</text>")
+    unknown = sorted(x for x in nums if x not in rank)
+    x0, x1 = L + 14, W - R - 10
+    for x in nums:
+        cy = T + (c_of[x] + 0.5) * 3 * band_h
+        cy = min(max(cy, T + 10), T + 3 * band_h - 10)
+        if x in rank:
+            cx = x1 - (rank[x] - 1) / max(n - 1, 1) * (x1 - x0)
+        else:
+            cx = L - 2
+        bg, fg = WAKU_COLORS.get(int(frames.get(x) or 0), ("#ffffff", "#222"))
+        dash = " stroke-dasharray='2 2'" if x not in rank else ""
+        out.append(f"<g><circle cx='{cx:.1f}' cy='{cy:.1f}' r='9' fill='{bg}' stroke='#33333399'{dash}/>"
+                   f"<text x='{cx:.1f}' y='{cy + 3.6:.1f}' font-size='10' font-weight='800' text-anchor='middle' fill='{fg}'>{int(x)}</text></g>")
+    out.append("</svg>")
+    fav_txt = f"当日の偏り: {e(favored)}が来ている{'(強)' if strong else ''}" if favored else "当日の偏り: 記録なし(帯は普通の色)"
+    unk = f"。点線の丸は位置の予想が無い馬(左端)" if unknown else ""
+    return (f"<div class='card' style='padding:8px'>{''.join(out)}"
+            f"<p class='note' style='margin:6px 2px 0'>{fav_txt}。横は予想の3角の位置(先頭が右)、縦は馬番の順で分けた内・中・外"
+            f"(実際に通る進路ではない){unk}。帯の色は記録の「有利・中・不利」をそのまま塗っただけで、合わせた有利・不利は判定していない。</p></div>")
+
+
 def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
     """展開とバイアス(phase74 4章 段階 A)。既存の値を並べるだけ: 展開予想の隊列(予想の3角の順位・脚質)と
     当日の内外の偏り(phase39 の記録)。合わせた有利・不利の判定はしない(未検証、9.2 Q3)。ペースは出さない(phase8 3.2)。"""
@@ -1447,9 +1513,17 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
     else:
         parts.append("<h4>予想の隊列</h4><p>データなし(このレースの展開予想のページが無い、または位置のデータが無い)</p>")
     # 当日の内外の偏り(phase39 の記録をそのまま。記録の対象の前のレースは「データなし」)
-    side = {}
+    side, bhs = {}, []
     if bias and not bias.get("excluded") and bias.get("b_day") is not None:
-        side = {h["number"]: h["side"] for h in json.loads(bias.get("horses_json") or "[]")}
+        bhs = json.loads(bias.get("horses_json") or "[]")
+        side = {h["number"]: h["side"] for h in bhs}
+    # 図(2026-10-22): 予想の隊列 × 内・中・外の帯(当日の偏りの色)。馬番は展開予想 → 偏りの記録 → 出馬表の順に集める
+    nums = sorted(set(frames) | set(side)) or sorted({h["num"] for h in (m.get("horses") or {}).values() if h.get("num")})
+    fr_all = {**{h["num"]: h.get("frame") for h in (m.get("horses") or {}).values() if h.get("num")}, **{k: v for k, v in frames.items() if v}}
+    diagram = bias_diagram(nums, fr_all, {h["num"]: h["corners"][0] for h in known}, n or len(nums), bhs,
+                           bias.get("favored") if side else None, bool(bias.get("strong")) if side else False)
+    if diagram:
+        parts.insert(0, diagram)
     bsec = bias_live_section(bias, row["date"])
     parts.append(bsec or "<h4>当日の内外の偏り</h4><p>データなし(当日の偏りの記録が無い)</p>")
     # 馬ごとに並べる(判定はしない)
@@ -2196,8 +2270,9 @@ def trends_page(fresh, nar_db: Path | None = None, nar_names: dict | None = None
             "内・外は出走馬の馬番の順位で分けた区分(実際に通った進路ではない)。「強」は過去の分布の上位 25% の大きさ。</p>"
             "<p>中央: 普段の差は過去(2021年〜前日)から作る(phase39)。後のレースに持ち越すかの前向きの判定は 2026-12-28 より後。"
             "地方: 検証中で確認できていない(phase52)。どちらも予想の確率・判定・買い目には使っていない。</p>"
-            "<p>前残り・差しなど前後の偏りは定義も検証も無いので出さない。コース図の色分けは根拠が無いので描かない。</p></section>")
-    body = (heading("TRACK BIAS", "トラックバイアス", "当日の内外の偏り(参考・未確認)。レースごとの値はレース詳細の「展開とバイアス」に。") + "".join(blocks)
+            "<p>前残り・差しなど前後の偏りは定義も検証も無いので出さない。レース詳細の「展開とバイアス」に、予想の隊列と内・中・外の帯の図を出す"
+            "(帯は馬番の順の区分で、実際の進路ではない)。</p></section>")
+    body = (heading("TRACK BIAS", "トラックバイアス", "当日の内外の偏り(参考・未確認)。レースごとの図はレース詳細の「展開とバイアス」に。") + "".join(blocks)
             + expl.replace("<section class='info'>", "<section class='info' style='margin-top:14px'>", 1))
     return page("トラックバイアス", body, fresh, active="trends")
 
