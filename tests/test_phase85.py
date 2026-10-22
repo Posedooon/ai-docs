@@ -34,6 +34,7 @@ def test_front_runner_ranked_first_and_no_same_day_leak():
     out = nf.predict_targets([t], c, jra_dbs=())
     assert out["x"]["rank3"][1] == 1  # 当日(r2)の逃げの h2 は使わない
     assert out["x"]["rank3"][2] == 3
+    assert isinstance(out["x"]["n_front"], int)
 
 
 def test_banei_excluded_and_no_history_unranked():
@@ -98,3 +99,6 @@ def test_bias_figure_uses_rank_when_present():
     svg = site_nar.bias_figure(r, None)
     assert "進行方向" in svg and "stroke-dasharray='2 2'" in svg  # 2 番は予想なし(点線)
     assert "<b>前</b>" in svg and "<b>前</b>" not in site_nar.formation_lines(r, r["horses"])  # 前・中・後は図の下
+    assert "逃げ候補" not in svg  # n_front が無ければ出さない
+    r["formation"]["n_front"] = 2
+    assert "逃げ候補" in site_nar.bias_figure(r, None) and "2頭" in site_nar.bias_figure(r, None)

@@ -161,6 +161,8 @@ def predict_targets(targets: list[dict], conn: sqlite3.Connection, jra_dbs=JRA_D
             exp = eng.expect(course_race(t["race_id"], t.get("track_code"), t.get("distance_m")), ents, d)
             nums = [x["horse_number"] for x in ents]
             out[t["race_id"]] = {"rank3": ranks(exp.adj_pos3, nums, exp.has_history),
-                                 "rank4": ranks(exp.exp_pos4, nums, exp.has_history)}
+                                 "rank4": ranks(exp.exp_pos4, nums, exp.has_history),
+                                 # 逃げ候補 = 予想の位置が pace.FRONT_THRESHOLD 以下(phase88 と同じ定義、表示だけ)
+                                 "n_front": sum(1 for a, h in zip(exp.adj_pos3, exp.has_history) if h and a <= pace.FRONT_THRESHOLD)}
         eng.update_day(d)
     return out

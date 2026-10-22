@@ -351,7 +351,8 @@ def bias_figure(r: dict, b: dict | None, conn=None) -> str:
     frames = {int(h["horse_number"]): h.get("post_position") for h in act}
     rank = (r.get("formation") or {}).get("rank3") or {}
     surface, direction = course_info(conn, r, b)
-    groups = bs.formation_groups(rank, len(rank), frames, sorted(x for x in frames if x not in rank))
+    groups = bs.formation_groups(rank, len(rank), frames, sorted(x for x in frames if x not in rank),
+                                 (r.get("formation") or {}).get("n_front"))
     return bs.bias_diagram(nums, frames, rank, len(rank) or len(nums), [x for x in bhs if x.get("number") in nums], lean, strong,
                            lane_only=not rank, surface=surface, direction=direction, footer=groups)
 

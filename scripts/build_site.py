@@ -1517,11 +1517,12 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
     return f"<div class='card' style='padding:8px'>{''.join(out)}{footer}</div>"
 
 
-def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int]) -> str:
-    """予想の隊列(3コーナー)の前・中・後の馬番の行。図の下に置く(中央・地方で共通)。"""
+def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front: int | None = None) -> str:
+    """予想の隊列(3コーナー)の前・中・後の馬番の行。図の下に置く(中央・地方で共通)。
+    n_front があれば先頭に「逃げ候補 n頭」(地方、phase88 の記述: 多いほど前の馬が来ない傾向。判定ではない)。"""
     if not rank:
         return ""
-    lines = []
+    lines = [f"<div class='grp'><b>逃げ候補</b><span>{n_front}頭</span></div>"] if n_front is not None else []
     for g in POS_GROUPS:
         nums = sorted((x for x in rank if pos_group(rank[x], n) == g), key=lambda x: rank[x])
         lines.append(f"<div class='grp'><b>{g}</b>{''.join(num_chip(x, frames.get(x)) for x in nums) or '—'}</div>")
