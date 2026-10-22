@@ -48,15 +48,15 @@ def course_race(race_id: str, track_code, distance_m) -> dict:
 def load_nar(conn: sqlite3.Connection, until: str | None = None) -> dict[str, list[tuple[dict, list[dict], list[tuple]]]]:
     """日付 -> [(race, entries, positions)]。until は含まない。"""
     sql = ("SELECT r.race_id, r.date, r.track_code, r.distance_m, e.horse_id, e.horse_number, e.jockey_id, e.jockey_name,"
-           " e.finish_position, e.passing_order FROM races r JOIN entries e USING(race_id)"
+           " e.finish_position, e.passing_order, e.win_odds, e.time, e.final_3f FROM races r JOIN entries e USING(race_id)"
            " WHERE r.date >= ? AND r.track_code != ?" + (" AND r.date < ?" if until else "") + " ORDER BY r.date, r.race_id")
     args = (FROM, BANEI, until) if until else (FROM, BANEI)
     by_race: dict[str, tuple[str, dict, list[dict]]] = {}
-    for rid, d, tc, dist, hid, num, jid, jname, fin, po in conn.execute(sql, args):
+    for rid, d, tc, dist, hid, num, jid, jname, fin, po, odds, t, f3 in conn.execute(sql, args):
         if rid not in by_race:
             by_race[rid] = (d, course_race(rid, tc, dist), [])
         by_race[rid][2].append({"horse_id": hid, "horse_number": num, "jockey_name": jid or jname,
-                                "finish_position": fin, "passing_order": po})
+                                "finish_position": fin, "passing_order": po, "win_odds": odds, "time": t, "final_3f": f3})
     days: dict[str, list] = defaultdict(list)
     for d, race, ents in by_race.values():
         n = sum(1 for x in ents if _has_pos(x["passing_order"]))
