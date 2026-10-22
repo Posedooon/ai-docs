@@ -142,6 +142,26 @@ def test_bias_diagram_lanes_and_positions():
     assert bs.lane_c([3, 1, 2]) == {1: -0.5, 2: 0.0, 3: 0.5}
 
 
+def test_bias_diagram_lane_only_for_nar():
+    """地方: 隊列の予想が無いので、帯の中に馬番の順で並べるだけ(点線の丸・進行方向の表示は出さない)。"""
+    import re
+
+    import site_nar
+    bh = [{"number": n, "c": c, "side": s, "delta_pt": 0.1} for n, c, s in
+          ((1, -0.5, "不利"), (2, -0.25, "不利"), (3, 0.0, "中"), (4, 0.25, "有利"), (5, 0.5, "有利"))]
+    r = {"horses": [{"horse_number": i, "post_position": i, "scratched": i == 6} for i in range(1, 7)]}
+    b = {"stage": "full", "excluded": None, "b_day": 0.05, "horses_json": json.dumps(bh), "lean": "外", "strong": 0}
+    svg = site_nar.bias_figure(r, b)
+    t = _text(svg)
+    assert "外が来ている" in t and "横の位置に意味はない" in t and "馬番の順で並べただけ" in t
+    assert "stroke-dasharray='2 2'" not in svg and ">6<" not in svg  # 取消の馬は出さない
+    cx = {int(m.group(2)): float(m.group(1)) for m in re.finditer(r"<circle cx='([\d.]+)'.*?>(\d+)</text>", svg)}
+    assert cx[1] < cx[2] and cx[4] < cx[5]  # 同じ帯の中は馬番の順
+    hidden = site_nar.bias_figure(r, {**b, "stage": "hidden"})
+    assert "記録なし" in _text(hidden)  # 表示しない段階の記録は帯の色に使わない
+    assert site_nar.bias_figure({"horses": r["horses"][:2]}, b) == ""
+
+
 def test_pace_bias_section_no_data():
     row = {"meta": {"replay_html": None, "replay": None, "data_top3": {}}, "res": {}, "date": "2026-10-11"}
     t = _text(bs.pace_bias_section(row, {}, None))

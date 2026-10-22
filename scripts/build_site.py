@@ -1427,9 +1427,10 @@ def lane_c(numbers: list[int]) -> dict[int, float]:
 
 
 def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses: list[dict], favored: str | None,
-                 strong: bool) -> str:
+                 strong: bool, lane_only: bool = False) -> str:
     """展開とバイアスの図(2026-10-22、ユーザーの依頼。netkeiba の展開図のように見て分かる形)。
     横 = 予想の3角の位置(先頭が右)、縦 = 馬番の順で分けた内・中・外(実際の進路ではない)。帯の色 = 当日の偏りの有利・中・不利。
+    lane_only = True(地方など隊列の予想が無いとき)は、帯の中に馬番の順で横に並べるだけ(横の位置に意味はない)。
     値は既存の記録を並べるだけで、新しい判定はしない。"""
     if not nums:
         return ""
@@ -1460,24 +1461,37 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
                    f"<text x='8' y='{y0 + band_h / 2 + 11:.1f}' font-size='10' fill='#1f3a14'>{label}</text>")
     out.append(f"<rect x='0' y='{T + 3 * band_h:.1f}' width='{W}' height='{H - T - 3 * band_h:.1f}' fill='#d6eef8'/>"
                f"<text x='6' y='{H - 5}' font-size='10' fill='#36505e'>外</text>")
-    unknown = sorted(x for x in nums if x not in rank)
+    unknown = [] if lane_only else sorted(x for x in nums if x not in rank)
     x0, x1 = L + 14, W - R - 10
+    lane_x = {}
+    if lane_only:
+        for _name, lo, hi in LANE_ORDER:
+            ln = sorted(x for x in nums if lo - 1e-9 <= c_of[x] <= hi + 1e-9 and x not in lane_x)
+            for i, x in enumerate(ln):
+                lane_x[x] = x0 + (i + 0.5) / max(len(ln), 1) * (x1 - x0)
     for x in nums:
         cy = T + (c_of[x] + 0.5) * 3 * band_h
         cy = min(max(cy, T + 10), T + 3 * band_h - 10)
-        if x in rank:
+        if lane_only:
+            cx = lane_x[x]
+        elif x in rank:
             cx = x1 - (rank[x] - 1) / max(n - 1, 1) * (x1 - x0)
         else:
             cx = L - 2
         bg, fg = WAKU_COLORS.get(int(frames.get(x) or 0), ("#ffffff", "#222"))
-        dash = " stroke-dasharray='2 2'" if x not in rank else ""
+        dash = " stroke-dasharray='2 2'" if (x not in rank and not lane_only) else ""
         out.append(f"<g><circle cx='{cx:.1f}' cy='{cy:.1f}' r='9' fill='{bg}' stroke='#33333399'{dash}/>"
                    f"<text x='{cx:.1f}' y='{cy + 3.6:.1f}' font-size='10' font-weight='800' text-anchor='middle' fill='{fg}'>{int(x)}</text></g>")
     out.append("</svg>")
     fav_txt = f"当日の偏り: {e(favored)}が来ている{'(強)' if strong else ''}" if favored else "当日の偏り: 記録なし(帯は普通の色)"
     unk = f"。点線の丸は位置の予想が無い馬(左端)" if unknown else ""
-    return (f"<div class='card' style='padding:8px'>{''.join(out)}"
-            f"<p class='note' style='margin:6px 2px 0'>{fav_txt}。横は予想の3角の位置(先頭が右)、縦は馬番の順で分けた内・中・外"
+    xs = ("隊列の予想が無いので、横は帯の中に馬番の順で並べただけ(位置の予想ではない)" if lane_only
+          else "横は予想の3角の位置(先頭が右)")
+    svg = "".join(out)
+    if lane_only:
+        svg = svg.replace("進行方向 →(先頭が右)", "横の位置に意味はない")
+    return (f"<div class='card' style='padding:8px'>{svg}"
+            f"<p class='note' style='margin:6px 2px 0'>{fav_txt}。{xs}、縦は馬番の順で分けた内・中・外"
             f"(実際に通る進路ではない){unk}。帯の色は記録の「有利・中・不利」をそのまま塗っただけで、合わせた有利・不利は判定していない。</p></div>")
 
 

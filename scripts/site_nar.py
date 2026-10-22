@@ -262,6 +262,22 @@ def bias_section(b: dict | None) -> str:
     return head + body
 
 
+def bias_figure(r: dict, b: dict | None) -> str:
+    """内・中・外の帯の図(2026-10-22、中央と同じ部品。隊列の予想が無いので帯の中に馬番の順に並べるだけ)。
+    偏りの帯の色は「表示する」段階(stage full)で、確定したレースがあるときだけ。それ以外は普通の色。"""
+    bs = _bs()
+    act = [h for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
+    if len(act) < 3:
+        return ""
+    bhs, lean, strong = [], None, False
+    if b and b.get("stage") == "full" and not b.get("excluded") and b.get("b_day") is not None and b.get("horses_json"):
+        bhs = json.loads(b["horses_json"])
+        lean, strong = b.get("lean"), bool(b.get("strong"))
+    nums = [int(h["horse_number"]) for h in act]
+    frames = {int(h["horse_number"]): h.get("post_position") for h in act}
+    return bs.bias_diagram(nums, frames, {}, len(nums), [x for x in bhs if x.get("number") in nums], lean, strong, lane_only=True)
+
+
 def lore_tag(a: dict, h: dict) -> str:
     """経験則の補正のタグ(phase84 7 章)。補正前の 3着内率を title に。"""
     bs = _bs()
@@ -312,7 +328,8 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
              f"{''.join(rows)}<p class='note'>※連対率は参考(校正を確かめていない)。並びは3着内率の順。◎ = 3着内率が最大の馬(推奨ではない)。"
              f"着順: {e(res['note']) if res else '結果の取り込みなし(中止のレースは取り込まれない)'}。</p></div>")
     b = load_bias(conn, r) if conn is not None else None
-    pace = ("<h2>展開とバイアス(参考)</h2><div class='card'><div>想定ペース・予想の隊列: データなし(地方は展開予想を作っていない)</div>"
+    pace = ("<h2>展開とバイアス(参考)</h2>" + bias_figure(r, b)
+            + "<div class='card'><div>想定ペース・予想の隊列: データなし(地方は展開予想を作っていない)</div>"
             + ("" if b else "<div>当日の内外の偏り: データなし(記録が無い)</div>") + "</div>")
     return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold() + marks_card(r) + bets_section(jd, res, r) + analysis_marks_card()
                 + pace + bias_section(b) + table + payout_section(res, r["horses"]) + _meta_card(r) + history_card(conn, r), active="detail")
