@@ -23,6 +23,7 @@ WARN = ("<div class='card warn'><b>暫定版(未承認モデル)</b>: 地方の�
         "勝率・連対率・3着内率はモデルの推定です。モデルのままでは予測の低い馬の3着内率が高めに出るため、"
         "<b>2026-10-16 以降の予想は、3着内率・連対率を学習期間の実績で補正して表示</b>しています(判定・買い目も補正後の値。"
         "記録した予想の値は変えていない)。それより前の日は補正なしです。"
+        "<b>2026-10-23 以降は、中央から転入したシルバーステート産駒の3着内率を −2pt</b>しています(探索の結果に基づく補正で効果は未確認。⚠ のタグ)。"
         "◎は「3着内率が最大の馬」で、推奨ではありません(検証期間では、この馬の3着内率は1番人気より低かった)。"
         "判定・買い目は地方の暫定の基準で出す(中央とは別。地方では確かめていない)。<a href='nar_guide.html'>詳しく</a></div>")
 
@@ -50,6 +51,7 @@ def _load(nar_db: Path | None) -> tuple[list[dict], sqlite3.Connection | None]:
         return [], conn
     import nar_predict
     from keiba_ai import nar_display as nd
+    from keiba_ai import nar_lore_adj as lore_adj
     days = [r[0] for r in conn.execute("SELECT DISTINCT race_date FROM nar_predictions ORDER BY race_date DESC")]
     out = []
     for d in days:
@@ -57,6 +59,7 @@ def _load(nar_db: Path | None) -> tuple[list[dict], sqlite3.Connection | None]:
             row = dict(r)
             row["race"] = json.loads(row["race_json"]) if row.get("race_json") else {}
             row["horses"] = nd.display_horses(json.loads(row["horses_json"]) if row.get("horses_json") else [], row["race_date"])  # phase73
+            row["horses"] = lore_adj.apply(row["horses"], row["race_date"])  # 経験則の補正(phase82 7 章、2026-10-23 から)
             row["missing"] = json.loads(row["missing_json"]) if row.get("missing_json") else {}
             row["track"] = track_name(row["race_id"], row["race"])
             out.append(row)
@@ -259,6 +262,21 @@ def bias_section(b: dict | None) -> str:
     return head + body
 
 
+def lore_tag(a: dict, h: dict) -> str:
+    """経験則の補正のタグ(phase82 7 章)。補正前の 3着内率を title に。"""
+    bs = _bs()
+    pre = h.get("top3_pre_adj")
+    title = (f"探索の結果に基づく補正(効果は未確認)。3着内率 {a['d_top3'] * 100:+.0f}pt"
+             + (f"、補正前 {bs.pct(pre)}" if pre is not None else ""))
+    return f"<span class='tag warn' title='{bs.e(title)}'>⚠ {bs.e(a['label'])}({a['d_top3'] * 100:+.0f}pt)</span>"
+
+
+def lore_extra(horses: list[dict]) -> list[str]:
+    """一覧のカードのタグ: 補正の当たった馬がいるレース。"""
+    n = sum(1 for h in horses if h.get("lore_adj"))
+    return [f"<span class='tag warn'>⚠ 転入・シルバーステート産駒の補正 {n}頭</span>"] if n else []
+
+
 def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = None, today: str | None = None) -> str:
     bs = _bs()
     e, pct = bs.e, bs.pct
@@ -287,7 +305,8 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
             continue
         rows.append(bs.hl_row("◎" if h.get("top3_max") else "", h.get("horse_number"), h.get("post_position"),
                               f"<b>{e(h.get('horse_name') or '')}</b>", who, pct(h["top3"]), "3着内率",
-                              [f"勝率 {pct(h['win'])}", f"連対※ {pct(h['top2'])}", f"<b>{e(_finish_text(res, h.get('horse_number')))}</b>"],
+                              [f"勝率 {pct(h['win'])}", f"連対※ {pct(h['top2'])}", f"<b>{e(_finish_text(res, h.get('horse_number')))}</b>"]
+                              + [lore_tag(a, h) for a in h.get("lore_adj") or []],
                               "top" if h.get("top3_max") else ""))
     table = ("<h2>全馬の確率(モデルの推定)</h2><div class='card' style='padding:4px 13px'>"
              f"{''.join(rows)}<p class='note'>※連対率は参考(校正を確かめていない)。並びは3着内率の順。◎ = 3着内率が最大の馬(推奨ではない)。"
@@ -497,6 +516,7 @@ def first_row(conn, rid: str):
 def history_card(conn, r: dict) -> str:
     """最初の予想と表示している予想(最終)。3着内率が最大の馬が変わったかを出す(推奨ではない)。"""
     from keiba_ai import nar_display as nd
+    from keiba_ai import nar_lore_adj as lore_adj
     bs = _bs()
     e = bs.e
     if r["status"] not in ("ok", "ok_stale"):
@@ -512,7 +532,7 @@ def history_card(conn, r: dict) -> str:
     elif first["prediction_id"] == r.get("prediction_id"):
         body = f"<div>{e(final)}</div><div class='note'>発走前の予想の記録は1件(最初と最終が同じ)</div>"
     else:
-        fh = nd.display_horses(json.loads(first["horses_json"]) if first["horses_json"] else [], r["race_date"])
+        fh = lore_adj.apply(nd.display_horses(json.loads(first["horses_json"]) if first["horses_json"] else [], r["race_date"]), r["race_date"])
         changed = top(fh) != top(r["horses"])
         body = (f"<div>最初 {e(bs.hm_label(first['predicted_at']))}: 3着内率が最大 {e(top(fh))}</div><div>最終 {e(final)}</div>"
                 f"<div class='note'>{'3着内率が最大の馬が変わった' if changed else '3着内率が最大の馬は同じ'}</div>")
@@ -554,7 +574,7 @@ def card(r: dict, conn, today: str | None) -> dict:
             "top3": top.get("top3") if top else None, "status_label": label,
             "status_warn": r["status"] not in ("ok",) or bool(r.get("post_hoc")), "state": nar_state(r, res, today, jd),
             "signal": signal(jd), "rec": bool(jd and jd["verdict"] in ("買い", "少額")), "bets": len(jd["bets"]) if jd else 0,
-            "result": result_html(res, top.get("horse_number"), r["horses"]) if top else ""}
+            "result": result_html(res, top.get("horse_number"), r["horses"]) if top else "", "extra": lore_extra(r["horses"])}
 
 
 def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
