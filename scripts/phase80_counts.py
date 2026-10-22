@@ -25,7 +25,11 @@ HEAVY = ("重", "不良")
 LIGHT_KG = 480
 SIRES = ("パイロ", "コパノリッキー")
 NORI = "横山典"
-NAKAYAMA = "中山"
+NAKAYAMA = "06"  # 競馬場は track_code で判定する(DB の track_name は空。2026-10-22 の 1 回目の件数で気づいた)
+NAR_TRACKS_11 = ("35", "36")  # 盛岡・水沢(conditions の「N回 盛岡 N日目」と対応を確かめた)
+NAR_OI = "44"  # 大井
+YAMAMOTO = "山本聡哉"  # 前方一致だと別の騎手(山本聡紀)も入るので完全一致
+TATSUSHIRO = "達城龍次"
 JST = timezone(timedelta(hours=9))
 
 
@@ -77,8 +81,8 @@ class Tally:
 
 # ---- 2 章: 中央 ---------------------------------------------------------------------------------
 def jra_rows(conn: sqlite3.Connection):
-    """(race_id, date, track_name, surface, conditions, track_condition, horse_id, post_position, jockey_name, body_weight, popularity)。"""
-    return conn.execute("SELECT r.race_id, r.date, r.track_name, r.surface, r.conditions, r.track_condition, e.horse_id, "
+    """(race_id, date, track_code, surface, conditions, track_condition, horse_id, post_position, jockey_name, body_weight, popularity)。"""
+    return conn.execute("SELECT r.race_id, r.date, r.track_code, r.surface, r.conditions, r.track_condition, e.horse_id, "
                         "e.post_position, e.jockey_name, e.body_weight, e.popularity FROM races r JOIN entries e USING(race_id)")
 
 
@@ -130,11 +134,11 @@ def lore_nar(rows, yama: set[str], tatsu: set[str]) -> dict:
     t11, base11, t14, t14b = Tally(), Tally(), Tally(), Tally()
     for rid, date, track, dist, jname, hid, pop in rows:
         y = date[:4]
-        if track in ("盛岡", "水沢") and pop and pop <= 3:
+        if track in NAR_TRACKS_11 and pop and pop <= 3:
             base11.add(y, rid, date, hid)
             if jname in yama:
                 t11.add(y, rid, date, hid)
-        if track == "大井" and jname in tatsu and dist:
+        if track == NAR_OI and jname in tatsu and dist:
             if dist >= 1800:
                 t14.add(y, rid, date, hid)
             if dist >= 2000:
@@ -154,11 +158,11 @@ def run_lore() -> dict:
     conn.close()
     nc = _ro(ROOT / "keiba_nar.db")
     jn = nar_jockey_names(nc, ("山本聡", "達城"))
-    rows = nc.execute("SELECT r.race_id, r.date, r.track_name, r.distance_m, e.jockey_name, e.horse_id, e.popularity "
+    rows = nc.execute("SELECT r.race_id, r.date, r.track_code, r.distance_m, e.jockey_name, e.horse_id, e.popularity "
                       "FROM races r JOIN entries e USING(race_id)").fetchall()
     span = nc.execute("SELECT min(date), max(date) FROM races").fetchone()
     nc.close()
-    nar = lore_nar(rows, set(jn["山本聡"]), set(jn["達城"]))
+    nar = lore_nar(rows, {YAMAMOTO} & set(jn["山本聡"]), {TATSUSHIRO} & set(jn["達城"]))
     out = {"commit": git_head(), "at": datetime.now(JST).isoformat(timespec="seconds"), "jra_period": DEV,
            "jra_track_condition_races": tc, "jra": jra, "nar_span": span, "nar_jockey_names": jn, "nar": nar,
            "note": "着順・払戻は読んでいない。人気は確定の人気"}
