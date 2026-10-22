@@ -47,14 +47,23 @@ def course_race(race_id: str, track_code, distance_m) -> dict:
 
 def load_nar(conn: sqlite3.Connection, until: str | None = None) -> dict[str, list[tuple[dict, list[dict], list[tuple]]]]:
     """日付 -> [(race, entries, positions)]。until は含まない。"""
+    return load_days(conn, FROM, until)
+
+
+def load_days(conn: sqlite3.Connection, start: str, until: str | None = None, jra: bool = False) -> dict[str, list]:
+    """load_nar の一般形。jra = True は中央の DB 用(phase87): 芝・ダートだけ、コースに芝ダを含める(中央の pace と同じ)、帯広の除外なし。"""
     sql = ("SELECT r.race_id, r.date, r.track_code, r.distance_m, e.horse_id, e.horse_number, e.jockey_id, e.jockey_name,"
-           " e.finish_position, e.passing_order, e.win_odds, e.time, e.final_3f FROM races r JOIN entries e USING(race_id)"
-           " WHERE r.date >= ? AND r.track_code != ?" + (" AND r.date < ?" if until else "") + " ORDER BY r.date, r.race_id")
-    args = (FROM, BANEI, until) if until else (FROM, BANEI)
+           " e.finish_position, e.passing_order, e.win_odds, e.time, e.final_3f, r.surface FROM races r JOIN entries e USING(race_id)"
+           " WHERE r.date >= ?" + (" AND r.surface IN ('芝', 'ダート')" if jra else " AND r.track_code != ?")
+           + (" AND r.date < ?" if until else "") + " ORDER BY r.date, r.race_id")
+    args = (start,) + (() if jra else (BANEI,)) + ((until,) if until else ())
     by_race: dict[str, tuple[str, dict, list[dict]]] = {}
-    for rid, d, tc, dist, hid, num, jid, jname, fin, po, odds, t, f3 in conn.execute(sql, args):
+    for rid, d, tc, dist, hid, num, jid, jname, fin, po, odds, t, f3, surf in conn.execute(sql, args):
         if rid not in by_race:
-            by_race[rid] = (d, course_race(rid, tc, dist), [])
+            race = course_race(rid, tc, dist)
+            if jra:
+                race["surface"] = surf
+            by_race[rid] = (d, race, [])
         by_race[rid][2].append({"horse_id": hid, "horse_number": num, "jockey_name": jid or jname,
                                 "finish_position": fin, "passing_order": po, "win_odds": odds, "time": t, "final_3f": f3})
     days: dict[str, list] = defaultdict(list)

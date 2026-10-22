@@ -14,11 +14,11 @@ from keiba_ai import nar_formation as nf  # noqa: E402
 def _db(races):
     """races = [(race_id, date, track, [(horse_id, 馬番, 騎手, 着順, 通過)])]"""
     c = sqlite3.connect(":memory:")
-    c.execute("CREATE TABLE races (race_id, date, track_code, distance_m)")
+    c.execute("CREATE TABLE races (race_id, date, track_code, distance_m, surface)")
     c.execute("CREATE TABLE entries (race_id, horse_id, horse_number, jockey_id, jockey_name, finish_position, passing_order, win_odds,"
               " time, final_3f)")
     for rid, d, tc, ents in races:
-        c.execute("INSERT INTO races VALUES (?,?,?,?)", (rid, d, tc, 1400))
+        c.execute("INSERT INTO races (race_id, date, track_code, distance_m) VALUES (?,?,?,?)", (rid, d, tc, 1400))
         for hid, num, jid, fin, po in ents:
             c.execute("INSERT INTO entries VALUES (?,?,?,?,?,?,?,?,?,?)", (rid, hid, num, jid, None, fin, po, 5.0, None, None))
     return c

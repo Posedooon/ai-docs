@@ -40,10 +40,10 @@ def test_load_nar_until_excludes_reserved_period():
     import sqlite3
     from keiba_ai import nar_formation as nf
     c = sqlite3.connect(":memory:")
-    c.execute("CREATE TABLE races (race_id, date, track_code, distance_m)")
+    c.execute("CREATE TABLE races (race_id, date, track_code, distance_m, surface)")
     c.execute("CREATE TABLE entries (race_id, horse_id, horse_number, jockey_id, jockey_name, finish_position, passing_order, win_odds,"
               " time, final_3f)")
     for rid, d in (("a", "2026-06-30"), ("b", "2026-07-01"), ("c", "2026-10-01")):
-        c.execute("INSERT INTO races VALUES (?,?,?,?)", (rid, d, "44", 1200))
+        c.execute("INSERT INTO races (race_id, date, track_code, distance_m) VALUES (?,?,?,?)", (rid, d, "44", 1200))
         c.execute("INSERT INTO entries VALUES (?,?,?,?,?,?,?,?,?,?)", (rid, "h", 1, "j", None, 1, "1-1", 2.0, None, None))
     assert max(nf.load_nar(c, until=p86.UNTIL)) == "2026-06-30"
