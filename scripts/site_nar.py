@@ -262,9 +262,64 @@ def bias_section(b: dict | None) -> str:
     return head + body
 
 
+FORMATION_ACC_FILE = Path(__file__).resolve().parents[1] / "config" / "nar_formation_accuracy.json"  # phase85 の実測(読むだけ)
+FORMATION_MIN_RHO = 0.30  # 表示の基準(phase85 1章 5)
+
+
+def formation_acc(path: Path = FORMATION_ACC_FILE) -> dict | None:
+    """隊列の予想の実測。基準(3角の順位相関 0.30 以上、かつ馬番の順より高い)に届かなければ None(表示しない)。"""
+    try:
+        a = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return a if (a.get("rho3") or 0) >= FORMATION_MIN_RHO and a["rho3"] > a.get("umaban_rho3", 1.0) else None
+
+
+def attach_formation(rows: list[dict], conn) -> None:
+    """隊列の予想(phase85)を r["formation"] に付ける。サイトを作るときに DB から計算(予想の記録は変えない)。"""
+    if conn is None or formation_acc() is None:
+        return
+    from keiba_ai import nar_formation as nf
+    targets = [{"race_id": r["race_id"], "date": r["race_date"], "track_code": r["race"].get("track_code") or r["race_id"][4:6],
+                "distance_m": r["race"].get("distance_m"),
+                "horses": [h for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]}
+               for r in rows if r["status"] in ("ok", "ok_stale")]
+    try:
+        form = nf.predict_targets(targets, conn)
+    except sqlite3.Error:
+        return
+    for r in rows:
+        if r["race_id"] in form:
+            r["formation"] = form[r["race_id"]]
+
+
+def formation_lines(r: dict, act: list[dict]) -> str:
+    """予想の隊列(3コーナー)の前・中・後。中央の展開とバイアスと同じ形。"""
+    bs = _bs()
+    rank = (r.get("formation") or {}).get("rank3") or {}
+    if not rank:
+        return ""
+    frames = {int(h["horse_number"]): h.get("post_position") for h in act}
+    n = len(rank)
+    lines = []
+    for g in bs.POS_GROUPS:
+        nums = sorted((x for x in rank if bs.pos_group(rank[x], n) == g), key=lambda x: rank[x])
+        lines.append(f"<div class='grp'><b>{g}</b>{''.join(bs.num_chip(x, frames.get(x)) for x in nums) or '—'}</div>")
+    nopos = sorted(x for x in frames if x not in rank)
+    if nopos:
+        lines.append(f"<div class='grp'><b class='note'>不明</b>{''.join(bs.num_chip(x, frames.get(x)) for x in nopos)}"
+                     "<span class='note'>過去の位置データなし</span></div>")
+    acc = formation_acc()
+    return ("<h4>予想の隊列(3コーナー)</h4>" + "".join(lines)
+            + "<p class='note'>前・中・後は予想の3角の順位を頭数で3等分した区分。作りは中央の展開予想と同じ"
+              "(過去5走の位置・騎手の前付け・場と距離ごとの枠の傾き。地方の走が無い転入馬は中央の走)。確率・判定・買い目には入れていない。"
+            + (f"精度(実測、{bs.e(acc['basis'])}): 3角の順位相関 {acc['rho3']:.2f}、4角 {acc['rho4']:.2f}、先頭の的中 {acc['lead']:.0%}。"
+               if acc else "") + "</p>")
+
+
 def bias_figure(r: dict, b: dict | None) -> str:
-    """内・中・外の帯の図(2026-10-22、中央と同じ部品。隊列の予想が無いので帯の中に馬番の順に並べるだけ)。
-    偏りの帯の色は「表示する」段階(stage full)で、確定したレースがあるときだけ。それ以外は普通の色。"""
+    """内・中・外の帯の図(2026-10-22、中央と同じ部品)。横は隊列の予想(phase85)の3角の順位。
+    予想が無いときは帯の中に馬番の順に並べるだけ。偏りの帯の色は「表示する」段階(stage full)で、確定したレースがあるときだけ。"""
     bs = _bs()
     act = [h for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
     if len(act) < 3:
@@ -275,7 +330,9 @@ def bias_figure(r: dict, b: dict | None) -> str:
         lean, strong = b.get("lean"), bool(b.get("strong"))
     nums = [int(h["horse_number"]) for h in act]
     frames = {int(h["horse_number"]): h.get("post_position") for h in act}
-    return bs.bias_diagram(nums, frames, {}, len(nums), [x for x in bhs if x.get("number") in nums], lean, strong, lane_only=True)
+    rank = (r.get("formation") or {}).get("rank3") or {}
+    return bs.bias_diagram(nums, frames, rank, len(rank) or len(nums), [x for x in bhs if x.get("number") in nums], lean, strong,
+                           lane_only=not rank)
 
 
 def lore_tag(a: dict, h: dict) -> str:
@@ -328,8 +385,11 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
              f"{''.join(rows)}<p class='note'>※連対率は参考(校正を確かめていない)。並びは3着内率の順。◎ = 3着内率が最大の馬(推奨ではない)。"
              f"着順: {e(res['note']) if res else '結果の取り込みなし(中止のレースは取り込まれない)'}。</p></div>")
     b = load_bias(conn, r) if conn is not None else None
+    act = [h for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
+    lines = formation_lines(r, act)
     pace = ("<h2>展開とバイアス(参考)</h2>" + bias_figure(r, b)
-            + "<div class='card'><div>想定ペース・予想の隊列: データなし(地方は展開予想を作っていない)</div>"
+            + "<div class='card'><p><b>想定ペース</b>: 確認できない(中央でも自動の予想が実際のペースとほぼ相関しないため出さない)</p>"
+            + (lines or "<div>予想の隊列: データなし</div>")
             + ("" if b else "<div>当日の内外の偏り: データなし(記録が無い)</div>") + "</div>")
     return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold() + marks_card(r) + bets_section(jd, res, r) + analysis_marks_card()
                 + pace + bias_section(b) + table + payout_section(res, r["horses"]) + _meta_card(r) + history_card(conn, r), active="detail")
@@ -596,6 +656,7 @@ def card(r: dict, conn, today: str | None) -> dict:
 
 def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
     rows, conn = _load(nar_db)
+    attach_formation(rows, conn)  # 隊列の予想(phase85、表示だけ)
     by_date: dict[str, list[dict]] = {}
     for r in rows:
         by_date.setdefault(r["race_date"], []).append(r)

@@ -1,0 +1,9 @@
+{
+ "basis": "地方の 2024-01〜2026-06 の 33,145 レース",
+ "source": "reports/phase85_logs/formation_eval.json(2026-10-22 測定)",
+ "method": "B_fallback",
+ "rho3": 0.571,
+ "rho4": 0.524,
+ "lead": 0.381,
+ "umaban_rho3": -0.070
+}

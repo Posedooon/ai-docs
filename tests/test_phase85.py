@@ -1,0 +1,75 @@
+"""phase85 地方の隊列予想(表示だけ)のテスト。"""
+
+import json
+import sqlite3
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from keiba_ai import nar_formation as nf  # noqa: E402
+
+
+def _db(races):
+    """races = [(race_id, date, track, [(horse_id, 馬番, 騎手, 着順, 通過)])]"""
+    c = sqlite3.connect(":memory:")
+    c.execute("CREATE TABLE races (race_id, date, track_code, distance_m)")
+    c.execute("CREATE TABLE entries (race_id, horse_id, horse_number, jockey_id, jockey_name, finish_position, passing_order)")
+    for rid, d, tc, ents in races:
+        c.execute("INSERT INTO races VALUES (?,?,?,?)", (rid, d, tc, 1400))
+        for hid, num, jid, fin, po in ents:
+            c.execute("INSERT INTO entries VALUES (?,?,?,?,?,?,?)", (rid, hid, num, jid, None, fin, po))
+    return c
+
+
+def test_front_runner_ranked_first_and_no_same_day_leak():
+    c = _db([
+        ("r1", "2024-01-05", "44", [("h1", 1, "j1", 1, "1-1"), ("h2", 2, "j2", 2, "3-3"), ("h3", 3, "j3", 3, "2-2")]),
+        ("r2", "2024-01-06", "44", [("h1", 1, "j1", 1, "3-3"), ("h2", 2, "j2", 2, "1-1"), ("h3", 3, "j3", 3, "2-2")]),
+    ])
+    t = {"race_id": "x", "date": "2024-01-06", "track_code": "44", "distance_m": 1400,
+         "horses": [{"horse_number": n, "horse_id": h, "jockey_id": j} for h, n, j in (("h1", 1, "j1"), ("h2", 2, "j2"), ("h3", 3, "j3"))]}
+    out = nf.predict_targets([t], c, jra_dbs=())
+    assert out["x"]["rank3"][1] == 1  # 当日(r2)の逃げの h2 は使わない
+    assert out["x"]["rank3"][2] == 3
+
+
+def test_banei_excluded_and_no_history_unranked():
+    c = _db([("r1", "2024-01-05", "65", [("h1", 1, "j1", 1, "1-1"), ("h2", 2, "j2", 2, "2-2")])])
+    assert nf.load_nar(c) == {}
+    t = {"race_id": "x", "date": "2024-01-06", "track_code": "44", "distance_m": 1400,
+         "horses": [{"horse_number": 1, "horse_id": "h1"}, {"horse_number": 2, "horse_id": "h9"}]}
+    assert nf.predict_targets([t], c, jra_dbs=())["x"]["rank3"] == {}
+
+
+def test_history_fallback_uses_jra_only_without_nar_runs():
+    days = {"2024-01-05": [(nf.course_race("r1", "44", 1400), [{"horse_id": "h1", "horse_number": 1, "jockey_name": "j",
+                                                                  "finish_position": 1, "passing_order": "1-1"}], [(0.0, 0.0)])]}
+    jra = {"h1": [nf.Run("2023-05-01", 1.0, 1.0, False)], "h2": [nf.Run("2023-05-01", 0.2, 0.2, False)]}
+    eng = nf.Engine(days, jra)
+    assert [r.nar for r in eng.history("h1", "2024-02-01")] == [True]
+    assert len(eng.history("h1", "2024-02-01", use_jra=True)) == 2
+    assert [r.pos3 for r in eng.history("h2", "2024-02-01")] == [0.2]
+    assert eng.history("h2", "2024-02-01", use_jra=False) == []
+
+
+def test_formation_acc_threshold(tmp_path):
+    import site_nar
+    p = tmp_path / "a.json"
+    p.write_text(json.dumps({"rho3": 0.29, "umaban_rho3": -0.1}), encoding="utf-8")
+    assert site_nar.formation_acc(p) is None
+    p.write_text(json.dumps({"rho3": 0.5, "umaban_rho3": 0.6}), encoding="utf-8")
+    assert site_nar.formation_acc(p) is None
+    p.write_text(json.dumps({"rho3": 0.5, "umaban_rho3": -0.1}), encoding="utf-8")
+    assert site_nar.formation_acc(p) is not None
+
+
+def test_bias_figure_uses_rank_when_present():
+    import site_nar
+    r = {"horses": [{"horse_number": n, "post_position": n} for n in (1, 2, 3)]}
+    assert "横の位置に意味はない" in site_nar.bias_figure(r, None)
+    r["formation"] = {"rank3": {3: 1, 1: 2}}
+    svg = site_nar.bias_figure(r, None)
+    assert "進行方向" in svg and "stroke-dasharray='2 2'" in svg  # 2 番は予想なし(点線)
+    assert "<b>前</b>" in site_nar.formation_lines(r, r["horses"])
