@@ -1,0 +1,357 @@
+{
+ "period": [
+  "2006-01-01",
+  "2019-12-31"
+ ],
+ "races": 1645,
+ "horses": 24979,
+ "bands": {
+  "7〜9番人気": {
+   "n": 4906,
+   "top3_rate": 0.1506,
+   "win_return": 0.806
+  },
+  "4〜6番人気": {
+   "n": 4915,
+   "top3_rate": 0.2627,
+   "win_return": 0.828
+  },
+  "1番人気": {
+   "n": 1639,
+   "top3_rate": 0.5894,
+   "win_return": 0.755
+  },
+  "10番人気以下": {
+   "n": 10240,
+   "top3_rate": 0.0563,
+   "win_return": 0.606
+  },
+  "2〜3番人気": {
+   "n": 3279,
+   "top3_rate": 0.4169,
+   "win_return": 0.845
+  }
+ },
+ "up_only": {
+  "n": 10001,
+  "top3": 2522,
+  "top3_rate": 0.2522,
+  "expected_by_band": 0.2458,
+  "diff_pt": 0.64,
+  "win_return": 0.762
+ },
+ "down_only": {
+  "n": 4012,
+  "top3": 497,
+  "top3_rate": 0.1239,
+  "expected_by_band": 0.1312,
+  "diff_pt": -0.73,
+  "win_return": 0.66
+ },
+ "both": {
+  "n": 4432,
+  "top3": 764,
+  "top3_rate": 0.1724,
+  "expected_by_band": 0.1792,
+  "diff_pt": -0.68,
+  "win_return": 0.664
+ },
+ "none": {
+  "n": 6534,
+  "top3": 1156,
+  "top3_rate": 0.1769,
+  "expected_by_band": 0.1776,
+  "diff_pt": -0.06,
+  "win_return": 0.77
+ },
+ "up2plus": {
+  "n": 4669,
+  "top3": 1373,
+  "top3_rate": 0.2941,
+  "expected_by_band": 0.2783,
+  "diff_pt": 1.57,
+  "win_return": 0.774
+ },
+ "by_factor": {
+  "waku": {
+   "up": {
+    "n": 1992,
+    "top3": 414,
+    "top3_rate": 0.2078,
+    "expected_by_band": 0.2013,
+    "diff_pt": 0.65,
+    "win_return": 0.779
+   },
+   "down": {
+    "n": 1440,
+    "top3": 274,
+    "top3_rate": 0.1903,
+    "expected_by_band": 0.193,
+    "diff_pt": -0.27,
+    "win_return": 0.604
+   }
+  },
+  "prev_class": {
+   "up": {
+    "n": 3425,
+    "top3": 896,
+    "top3_rate": 0.2616,
+    "expected_by_band": 0.257,
+    "diff_pt": 0.46,
+    "win_return": 0.741
+   },
+   "down": {
+    "n": 2093,
+    "top3": 310,
+    "top3_rate": 0.1481,
+    "expected_by_band": 0.1508,
+    "diff_pt": -0.27,
+    "win_return": 0.656
+   }
+  },
+  "prev_race": {
+   "up": {
+    "n": 3361,
+    "top3": 884,
+    "top3_rate": 0.263,
+    "expected_by_band": 0.2547,
+    "diff_pt": 0.84,
+    "win_return": 0.725
+   },
+   "down": {
+    "n": 694,
+    "top3": 105,
+    "top3_rate": 0.1513,
+    "expected_by_band": 0.1474,
+    "diff_pt": 0.39,
+    "win_return": 0.607
+   }
+  },
+  "prev_finish": {
+   "up": {
+    "n": 3751,
+    "top3": 1030,
+    "top3_rate": 0.2746,
+    "expected_by_band": 0.2669,
+    "diff_pt": 0.76,
+    "win_return": 0.727
+   },
+   "down": {
+    "n": 3387,
+    "top3": 381,
+    "top3_rate": 0.1125,
+    "expected_by_band": 0.1271,
+    "diff_pt": -1.46,
+    "win_return": 0.684
+   }
+  },
+  "surface_change": {
+   "up": {
+    "n": 11,
+    "top3": 0,
+    "top3_rate": 0.0,
+    "expected_by_band": 0.125,
+    "diff_pt": -12.5,
+    "win_return": 0.0
+   },
+   "down": {
+    "n": 329,
+    "top3": 14,
+    "top3_rate": 0.0426,
+    "expected_by_band": 0.0966,
+    "diff_pt": -5.41,
+    "win_return": 0.453
+   }
+  },
+  "dist_change": {
+   "up": {
+    "n": 2005,
+    "top3": 477,
+    "top3_rate": 0.2379,
+    "expected_by_band": 0.2391,
+    "diff_pt": -0.12,
+    "win_return": 0.686
+   },
+   "down": {
+    "n": 1281,
+    "top3": 195,
+    "top3_rate": 0.1522,
+    "expected_by_band": 0.1616,
+    "diff_pt": -0.94,
+    "win_return": 0.482
+   }
+  },
+  "interval": {
+   "up": {
+    "n": 2195,
+    "top3": 521,
+    "top3_rate": 0.2374,
+    "expected_by_band": 0.226,
+    "diff_pt": 1.14,
+    "win_return": 0.677
+   },
+   "down": {
+    "n": 1596,
+    "top3": 241,
+    "top3_rate": 0.151,
+    "expected_by_band": 0.1569,
+    "diff_pt": -0.59,
+    "win_return": 0.672
+   }
+  },
+  "sire": {
+   "up": {
+    "n": 2556,
+    "top3": 636,
+    "top3_rate": 0.2488,
+    "expected_by_band": 0.2346,
+    "diff_pt": 1.42,
+    "win_return": 0.818
+   },
+   "down": {
+    "n": 0,
+    "top3": 0,
+    "top3_rate": null,
+    "expected_by_band": null,
+    "diff_pt": null,
+    "win_return": null
+   }
+  },
+  "dam_sire": {
+   "up": {
+    "n": 1360,
+    "top3": 295,
+    "top3_rate": 0.2169,
+    "expected_by_band": 0.2196,
+    "diff_pt": -0.27,
+    "win_return": 0.741
+   },
+   "down": {
+    "n": 0,
+    "top3": 0,
+    "top3_rate": null,
+    "expected_by_band": null,
+    "diff_pt": null,
+    "win_return": null
+   }
+  },
+  "jockey": {
+   "up": {
+    "n": 3465,
+    "top3": 881,
+    "top3_rate": 0.2543,
+    "expected_by_band": 0.2529,
+    "diff_pt": 0.13,
+    "win_return": 0.676
+   },
+   "down": {
+    "n": 0,
+    "top3": 0,
+    "top3_rate": null,
+    "expected_by_band": null,
+    "diff_pt": null,
+    "win_return": null
+   }
+  }
+ },
+ "by_band_up": {
+  "1番人気": {
+   "n": 1046,
+   "top3": 628,
+   "top3_rate": 0.6004,
+   "expected_by_band": 0.5894,
+   "diff_pt": 1.1,
+   "win_return": 0.723
+  },
+  "2〜3番人気": {
+   "n": 1862,
+   "top3": 776,
+   "top3_rate": 0.4168,
+   "expected_by_band": 0.4169,
+   "diff_pt": -0.01,
+   "win_return": 0.821
+  },
+  "4〜6番人気": {
+   "n": 2320,
+   "top3": 615,
+   "top3_rate": 0.2651,
+   "expected_by_band": 0.2627,
+   "diff_pt": 0.24,
+   "win_return": 0.891
+  },
+  "7〜9番人気": {
+   "n": 1990,
+   "top3": 321,
+   "top3_rate": 0.1613,
+   "expected_by_band": 0.1506,
+   "diff_pt": 1.07,
+   "win_return": 0.88
+  },
+  "10番人気以下": {
+   "n": 2783,
+   "top3": 182,
+   "top3_rate": 0.0654,
+   "expected_by_band": 0.0563,
+   "diff_pt": 0.91,
+   "win_return": 0.545
+  }
+ },
+ "by_band_down": {
+  "1番人気": {
+   "n": 74,
+   "top3": 41,
+   "top3_rate": 0.5541,
+   "expected_by_band": 0.5894,
+   "diff_pt": -3.53,
+   "win_return": 0.708
+  },
+  "2〜3番人気": {
+   "n": 232,
+   "top3": 96,
+   "top3_rate": 0.4138,
+   "expected_by_band": 0.4169,
+   "diff_pt": -0.31,
+   "win_return": 1.093
+  },
+  "4〜6番人気": {
+   "n": 524,
+   "top3": 154,
+   "top3_rate": 0.2939,
+   "expected_by_band": 0.2627,
+   "diff_pt": 3.12,
+   "win_return": 1.027
+  },
+  "7〜9番人気": {
+   "n": 734,
+   "top3": 97,
+   "top3_rate": 0.1322,
+   "expected_by_band": 0.1506,
+   "diff_pt": -1.85,
+   "win_return": 0.654
+  },
+  "10番人気以下": {
+   "n": 2448,
+   "top3": 109,
+   "top3_rate": 0.0445,
+   "expected_by_band": 0.0563,
+   "diff_pt": -1.17,
+   "win_return": 0.54
+  }
+ },
+ "many_runs_up": {
+  "n": 5447,
+  "top3": 1412,
+  "top3_rate": 0.2592,
+  "expected_by_band": 0.2493,
+  "diff_pt": 0.99,
+  "win_return": 0.703
+ },
+ "many_runs_down": {
+  "n": 2224,
+  "top3": 264,
+  "top3_rate": 0.1187,
+  "expected_by_band": 0.1304,
+  "diff_pt": -1.17,
+  "win_return": 0.549
+ }
+}
