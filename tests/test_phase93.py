@@ -25,6 +25,13 @@ def test_apply_adjacent_keeps_win_and_raises_adjacent_pairs():
     assert adj.top3 == fp.top3 and adj.win == fp.win
 
 
+def test_plan_trial_window(tmp_path):
+    p = tmp_path / "t.json"
+    p.write_text(json.dumps({"versions": [{"from": "2026-10-24", "to": "2026-10-28", "disabled_rules": ["exacta"]}]}), encoding="utf-8")
+    assert nd.load_plan_trial("2026-10-23", p) == () and nd.load_plan_trial("2026-10-24", p) == ("exacta",)
+    assert nd.load_plan_trial("2026-10-28", p) == ("exacta",) and nd.load_plan_trial("2026-10-29", p) == ()
+
+
 def test_no_factor_is_identity(tmp_path):
     fp = _fp()
     assert nd.apply_adjacent(fp, None) is fp

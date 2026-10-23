@@ -89,6 +89,19 @@ def display_horses(horses: list[dict], race_date: str, path: Path | None = None)
 
 
 ADJACENT_PATH = ROOT / "config" / "nar_adjacent_adj.json"
+PLAN_TRIAL_PATH = ROOT / "config" / "nar_plan_trial.json"
+
+
+def load_plan_trial(race_date: str, path: Path | None = None) -> tuple[str, ...]:
+    """その開催日に止める買い目A の規則(phase94 のお試し。from ≤ 開催日 ≤ to の版)。無ければ空。"""
+    try:
+        data = json.loads((path or PLAN_TRIAL_PATH).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ()
+    for v in data.get("versions", []):
+        if v["from"] <= race_date <= v.get("to", "9999-12-31"):
+            return tuple(v.get("disabled_rules") or ())
+    return ()
 
 
 def load_adjacent_factor(race_date: str, path: Path | None = None) -> float | None:
@@ -164,7 +177,7 @@ def evaluate(row: dict) -> dict | None:
     race = row.get("race") or {}
     dec = decide_skip(fp, conditions=race.get("conditions"), race_name=race.get("race_name"), race_date_known=True,
                       missing_id_rows=0, no_history_share=no_history_share(row), rules=rules)
-    plan = build_plan_a(fp, ())
+    plan = build_plan_a(fp, load_plan_trial(row["race_date"]))  # お試しで止める規則(phase94、10/24〜10/28)
     bets = [{"type": b.bet_type, "nums": [int(x) for x in b.horses], "p": b.model_probability} for b in plan.bets] if plan else []
     return {"verdict": dec.verdict, "grade": dec.grade, "score": dec.confidence_score, "reasons": dec.reasons,
             "rule": plan.rule if plan else None, "rule_key": getattr(plan, "rule_key", None) if plan else None,
