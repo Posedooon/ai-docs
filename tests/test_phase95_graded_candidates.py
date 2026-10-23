@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import fetch_graded_history as fg  # noqa: E402
 import graded_candidates as gc  # noqa: E402
 import graded_trends as gt  # noqa: E402
-import phase90_evaluate as ev  # noqa: E402
+import phase95_evaluate as ev  # noqa: E402
 
 
 def _idx():
@@ -69,5 +69,5 @@ def test_evaluate_guard(tmp_path, monkeypatch):
     fixed = tmp_path / "fixed.json"
     fixed.write_text(json.dumps({"hashes": {}, "eval_from": "2999-01-01"}), encoding="utf-8")
     monkeypatch.setattr(gc, "FIXED", fixed)
-    monkeypatch.setattr(sys, "argv", ["phase90_evaluate.py"])
+    monkeypatch.setattr(sys, "argv", ["phase95_evaluate.py"])
     assert ev.main() == 1  # 評価の日より前は動かない

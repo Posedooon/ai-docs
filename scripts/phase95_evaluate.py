@@ -1,9 +1,9 @@
-"""phase90 重賞の候補の評価(2027-03-31 以降に 1 回だけ。計画書 1.3 の規則どおり)。
+"""phase95 重賞の候補の評価(2027-03-31 以降に 1 回だけ。計画書 1.3 の規則どおり)。
 
-- 固定(reports/phase90_logs/fixed.json)のハッシュが一致しないと止まる。評価の印(evaluated.json)があれば止まる。
+- 固定(reports/phase95_logs/fixed.json)のハッシュが一致しないと止まる。評価の印(evaluated.json)があれば止まる。
 - 母集団: 期間 start〜end の中央の平地重賞で、A1 の発走前・自動の予想があるレース。人気は予想の発走前のオッズ。
-- 出力: reports/phase90_logs/evaluated.json
-使い方: python scripts/phase90_evaluate.py [--dry-run]   (--dry-run は件数だけ数え、結果は見ない)
+- 出力: reports/phase95_logs/evaluated.json
+使い方: python scripts/phase95_evaluate.py [--dry-run]   (--dry-run は件数だけ数え、結果は見ない)
 """
 from __future__ import annotations
 

@@ -109,7 +109,7 @@ class Info:
     trends: list = field(default_factory=list)  # 全期間
     recent: list | None = None  # 直近 RECENT 回(回数が RECENT 以下なら None = 全期間と同じ)
     hits: dict = field(default_factory=dict)  # horse_id -> [Trend](全期間の傾向)
-    cands: dict = field(default_factory=dict)  # horse_id -> [重賞の候補の ID](phase90、サイトの印)
+    cands: dict = field(default_factory=dict)  # horse_id -> [重賞の候補の ID](phase95、サイトの印)
 
 
 def _waku(frame) -> str | None:
@@ -245,7 +245,7 @@ class Index:
                 self.by_name[r.name].append(r)
 
     def _load_existing_detail(self, conn) -> None:
-        """既存の DB(2020〜)の詳しい列を、取り直しの列と同じ形にそろえる(phase90)。
+        """既存の DB(2020〜)の詳しい列を、取り直しの列と同じ形にそろえる(phase95)。
         東西は調教師名の「美浦」の前置き / affiliation の栗東から。前走の着差は走破時計の勝ち馬との差(秒)。"""
         cols = {r[1] for r in conn.execute("pragma table_info(entries)")}
         need = {"sex_age", "weight_carried", "trainer_name", "affiliation", "body_weight", "body_weight_diff", "time", "passing_order"}
@@ -510,7 +510,7 @@ def section_html(info: Info | None, names: dict, esc) -> str:
         if hidden:
             lines.append(f"<p class='note'>ほかに今回の出走馬に当たらない父・母父・騎手の偏り {hidden} 件(表示していない)</p>")
         parts.append("".join(lines) or "<p>目立つ偏りなし(表示の基準に当たる物がない)</p>")
-    if info.cands:  # 重賞の候補(試験、phase90)
+    if info.cands:  # 重賞の候補(試験、phase95)
         import graded_candidates as gc
         parts.append("<p style='margin-top:8px'><b>重賞の候補(試験)</b></p>" + "".join(
             f"<div>{esc(names.get(h, h))} {' '.join(gc.tag_html(c, esc) for c in cs)}</div>" for h, cs in info.cands.items())

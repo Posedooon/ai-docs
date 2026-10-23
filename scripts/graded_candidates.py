@@ -1,9 +1,9 @@
-"""重賞の候補の仮組み込み(phase90、reports/phase90_graded_candidates_plan.md)。
+"""重賞の候補の仮組み込み(phase95、reports/phase95_graded_candidates_plan.md)。
 
 - 候補は 15 件(1.1 の表)。予想の確率・本命・買い目は変えない。仮の補正量 ±2pt は評価だけに使う。
-- 騎手・調教師の評価と人気の帯の率は 2000〜2025 の重賞から作り、`--fix` で reports/phase90_logs/fixed.json に固定する
+- 騎手・調教師の評価と人気の帯の率は 2000〜2025 の重賞から作り、`--fix` で reports/phase95_logs/fixed.json に固定する
   (2026-01〜09 の取り置き・2026-10 以降は使わない)。固定のファイルにはコード・設定・計画書・データの要約の sha256 を入れ、
-  評価(phase90_evaluate.py)は一致を確かめてから動く。
+  評価(phase95_evaluate.py)は一致を確かめてから動く。
 使い方: python scripts/graded_candidates.py --fix   (1 回だけ。既にあれば止まる)
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import graded_master as gm  # noqa: E402
 import graded_trends as gt  # noqa: E402
 
-LOGS = ROOT / "reports" / "phase90_logs"
+LOGS = ROOT / "reports" / "phase95_logs"
 FIXED = LOGS / "fixed.json"
 END = "2027-03-10"
 EVAL_FROM = "2027-03-31"
@@ -52,7 +52,7 @@ LABELS = {"GJ+": "重賞で好成績の騎手", "GT-": "重賞で不振の調教
           "Gfin-": "前走の着順が不利な傾向", "Gss-": "父の父が不利な傾向", "Gds-": "母父が不利な傾向", "Gsire+": "父が有利な傾向",
           "Gint+": "間隔が有利な傾向", "Gsex+": "性が有利な傾向", "Gup2": "有利な傾向が 2 つ以上"}
 HASHED = ["scripts/graded_trends.py", "scripts/graded_candidates.py", "scripts/graded_master.py", "config/graded_aliases.json",
-          "reports/phase90_graded_candidates_plan.md"]
+          "reports/phase95_graded_candidates_plan.md"]
 
 
 def sha256_file(p: Path) -> str:
@@ -163,7 +163,7 @@ def race_hits(idx: gt.Index, fixed: dict, info: gt.Info, rid: str | None, date_:
     return out
 
 
-CAND_NOTE = "重賞の候補(試験・phase90): 過去の重賞で見た傾向から選んだ探索の候補。効果は確認されていない。予想の確率・本命・買い目には使っていない"
+CAND_NOTE = "重賞の候補(試験・phase95): 過去の重賞で見た傾向から選んだ探索の候補。効果は確認されていない。予想の確率・本命・買い目には使っていない"
 
 
 def tag_html(cid: str, esc) -> str:
