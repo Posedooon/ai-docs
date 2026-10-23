@@ -69,7 +69,7 @@ def test_hits_and_section():
     info.hits = idx.hits(info, [("x1", 8, "j1"), ("x2", 2, "j2")], "2026-10-25", "芝", 3000)
     assert "x1" in info.hits and all(t.factor != "jockey" for t in info.hits.get("x2", []))
     s = gt.section_html(info, {"x1": "ソトノウマ"}, html.escape)
-    assert "重賞の傾向(参考・G1)" in s and "ソトノウマ" in s and "検定はしていない" in s and "2020〜2025 の 4 回" in s
+    assert "重賞の傾向(参考・G1)" in s and "ソトノウマ" in s and "検定はしていない" in s and "人気を考えると差は小さい" in s and "2020〜2025 の 4 回" in s
 
 
 def test_build_site_section_does_not_change_probs(tmp_path):
