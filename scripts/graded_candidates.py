@@ -56,7 +56,8 @@ HASHED = ["scripts/graded_trends.py", "scripts/graded_candidates.py", "scripts/g
 
 
 def sha256_file(p: Path) -> str:
-    return hashlib.sha256(p.read_bytes()).hexdigest()
+    """改行を LF にそろえてから(git の改行の変換で一致しなくならないように。phase65 と同じ考え方)。"""
+    return hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def ro(name: str) -> sqlite3.Connection:
