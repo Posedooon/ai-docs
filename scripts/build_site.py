@@ -1251,7 +1251,29 @@ def graded_info(gidx, row, name, sjt, gfixed=None):
         horses = [(h.key, h.waku, h.jockey_id, h.num, pop.get(h.name), gidx.trainer.get((row["rid"], h.num))) for h in hs]
         info.cands = graded_candidates.race_hits(gidx, gfixed, info, row["rid"], row["date"], row["surface"], row["distance"],
                                                  horses, site=True)
+        if row["a1"] is not None:  # 重賞特化予想(試験、phase96)。A1 の予想があるときだけ
+            info.special = _graded_special(gidx, info, row, base, hs)
     return info
+
+
+def _graded_special(gidx, info, row, base, hs):
+    """A1 の 3着内率に重賞の候補・前走逃げ勝ち・当日の偏り・予想の位置を足した参考の並び。失敗しても重賞の傾向の欄は残す。"""
+    try:
+        import graded_candidates
+        import graded_special as gs
+        probs = json.loads(base[0]["probs_json"])
+        pos = gs.front_set(replay_horses(row["meta"]))
+        bias = gs.bias_deltas(load_bias_live(row["rid"]))
+        signs = {c: v[0] for c, v in graded_candidates.CANDIDATES.items()}
+        a1_marks = {k: MARKS[i] for i, (k, _v) in enumerate(ordered_probs(probs)) if i < len(MARKS)}
+        sp = gs.special([{"key": h.key, "name": h.name, "num": h.num, "top3": probs.get(h.key, {}).get("top3"),
+                          "cands": info.cands.get(h.key, []), "front_win": gs.prev_front_win(gidx, h.key, row["date"]),
+                          "bias": bias.get(h.num), "pos": pos.get(h.num)} for h in hs], signs)
+        for x in sp:
+            x["a1_mark"] = a1_marks.get(x["key"], "")
+        return {"rows": sp, "a1_top": next(iter(a1_marks), None), "has_bias": bool(bias), "has_pos": bool(pos)}
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return None
 
 
 def graded_section(info, probs: dict) -> str:
@@ -1260,6 +1282,17 @@ def graded_section(info, probs: dict) -> str:
     try:
         import graded_trends
         return graded_trends.section_html(info, {k: v.get("name", k) for k, v in probs.items()}, e)
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return ""
+
+
+def graded_special_html(info) -> str:
+    sp = getattr(info, "special", None) if info is not None else None
+    if not sp:
+        return ""
+    try:
+        import graded_special
+        return graded_special.section_html(sp["rows"], sp["a1_top"], e, sp["has_bias"], sp["has_pos"])
     except Exception:  # noqa: BLE001 - 参考の表示
         return ""
 
@@ -1449,6 +1482,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
     body.append(f"<section class='info' style='margin-top:14px'><h3>予想の根拠</h3>{''.join(why)}</section>")
     body.append(pace_bias_section(row, p1 or p2, load_bias_live(row["rid"])))  # 展開とバイアス(phase74 4章 段階 A)
     body.append(graded_section(row.get("graded"), p1 or p2 or {}))  # 重賞の傾向(参考、phase81)
+    body.append(graded_special_html(row.get("graded")))  # 重賞特化予想(試験、phase96)
     # 全頭の一覧(確率・オッズ・人気・着順)。スマホ向けの2段の行と、並べ替えできる表(折りたたみ)
     order = ordered_probs(p1 or p2)
     odds_rank = popularity(odds)  # 同じオッズは同じ順位(危険な人気馬の判定と合わせる)
