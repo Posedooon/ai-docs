@@ -1500,16 +1500,21 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
             ln = sorted(x for x in nums if lo - 1e-9 <= c_of[x] <= hi + 1e-9 and x not in lane_x)
             for i, x in enumerate(ln):
                 lane_x[x] = x0 + (i + 0.5) / max(len(ln), 1) * (x1 - x0)
+    xy = {}
     for x in nums:
         cy = T + (c_of[x] + 0.5) * 3 * band_h
-        cy = min(max(cy, T + 10), T + 3 * band_h - 10)
-        if lane_only:
-            cx = lane_x[x]
-        elif x in rank:
-            t = (rank[x] - 1) / max(n - 1, 1)
-            cx = x0 + t * (x1 - x0) if to_left else x1 - t * (x1 - x0)
-        else:
-            cx = W - 12 if to_left else L - 2
+        xy[x] = (lane_x[x] if lane_only else
+                 ((x0 + (rank[x] - 1) / max(n - 1, 1) * (x1 - x0)) if to_left else (x1 - (rank[x] - 1) / max(n - 1, 1) * (x1 - x0)))
+                 if x in rank else (W - 12 if to_left else L - 2), min(max(cy, T + 10), T + 3 * band_h - 10))
+    # 隣の馬番(出走馬の順)で 2 頭とも予想で前の組を線でつなぐ(phase92・93: 隣の組は一緒に 3着内に来やすい。表示だけ)
+    if not lane_only:
+        srt = sorted(nums)
+        for a, b in zip(srt, srt[1:]):
+            if a in rank and b in rank and pos_group(rank[a], n) == pos_group(rank[b], n) == POS_GROUPS[0]:
+                out.append(f"<line x1='{xy[a][0]:.1f}' y1='{xy[a][1]:.1f}' x2='{xy[b][0]:.1f}' y2='{xy[b][1]:.1f}' "
+                           "stroke='#ffffff' stroke-width='3' stroke-linecap='round' opacity='0.9'/>")
+    for x in nums:
+        cx, cy = xy[x]
         bg, fg = WAKU_COLORS.get(int(frames.get(x) or 0), ("#ffffff", "#222"))
         # 予想で前 × 有利・不利な帯の輪(phase87 H053: 内外の偏りの持ち越しは前の馬ほど強い。記述だけで判定ではない)
         sd = cmap.get(x, {}).get("side") if favored else None

@@ -88,6 +88,34 @@ def display_horses(horses: list[dict], race_date: str, path: Path | None = None)
     return out
 
 
+ADJACENT_PATH = ROOT / "config" / "nar_adjacent_adj.json"
+
+
+def load_adjacent_factor(race_date: str, path: Path | None = None) -> float | None:
+    """その開催日に使う連番の補正の倍率(phase93。from ≤ 開催日の最後の版)。無ければ None(補正なし)。"""
+    try:
+        data = json.loads((path or ADJACENT_PATH).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    vers = [v for v in data.get("versions", []) if v["from"] <= race_date]
+    return float(max(vers, key=lambda x: x["from"])["factor"]) if vers else None
+
+
+def apply_adjacent(fp, factor: float | None):
+    """連番の補正(phase93、ユーザーの判断 2026-10-23): 3着までの並びの確率で、馬番の順で隣の組を含むものに組ごとに倍率を掛け、
+    1着の馬ごとに合計を元に戻す(勝率は変えない)。馬単・馬連(pair)は補正後の並びから作り直す。複勝の 3着内率は変えない。"""
+    if not factor or fp is None or fp.triple is None or len(fp.keys) < 3:
+        return fp
+    nums = [int(k) for k in fp.keys]
+    order = {n: i for i, n in enumerate(sorted(nums))}
+    pos = np.array([order[n] for n in nums])
+    a = np.where(np.abs(pos[:, None] - pos[None, :]) == 1, factor, 1.0)
+    t = fp.triple * a[:, :, None] * a[:, None, :] * a[None, :, :]
+    s0, s1 = fp.triple.sum(axis=(1, 2)), t.sum(axis=(1, 2))
+    t = t * (s0 / np.where(s1 > 0, s1, 1.0))[:, None, None]
+    return replace(fp, triple=t, pair=t.sum(axis=2))
+
+
 def finish_probs(horses: list[dict], lam2: float, lam3: float):
     """表示と同じ win・top2・top3 を入れた FinishProbabilities(キー = 馬番の文字列)。取消・確率の無い馬は除く。頭数 3 未満は None。"""
     act = [h for h in horses if not h.get("scratched") and h.get("win") is not None and h.get("horse_number")]
@@ -131,6 +159,7 @@ def evaluate(row: dict) -> dict | None:
     fp = finish_probs(row["horses"], lam2, lam3)
     if fp is None:
         return None
+    fp = apply_adjacent(fp, load_adjacent_factor(row["race_date"]))  # 連番の補正(phase93、2026-10-24 から)
     rules, rules_sha = load_rules(row["race_date"])
     race = row.get("race") or {}
     dec = decide_skip(fp, conditions=race.get("conditions"), race_name=race.get("race_name"), race_date_known=True,
