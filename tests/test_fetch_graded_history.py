@@ -43,6 +43,18 @@ def test_parse_fixtures():
             "distance_m": 1600, "finish_position": 13} in runs
 
 
+def test_parse_detail_fixtures():
+    cond, rows = fg.parse_race_detail(_rd("race_200005020611.html"))
+    assert cond == "良" and len(rows) == 18
+    w = next(x for x in rows if x["horse_number"] == 12)
+    assert (w["sex"], w["age"], w["weight_carried"], w["affiliation"], w["trainer_name"]) == ("牡", 4, 57.0, "美浦", "小島太")
+    assert (w["body_weight"], w["body_weight_diff"], w["passing"], w["last_3f"]) == (460, -6, "12-10", 35.0)
+    runs = fg.parse_horse_detail(_rd("horse_result_1997110118.html"))
+    jcd = next(x for x in runs if x["race_id"] == "200405050810")
+    assert (jcd["head_count"], jcd["popularity"], jcd["jockey_name"], jcd["passing"], jcd["last_3f"], jcd["body_weight"]) == \
+        (16, 10, "田中勝春", "11-13-15-11", 39.3, 476)
+
+
 def _graded_db():
     g = sqlite3.connect(":memory:")
     fg.init_db(g)

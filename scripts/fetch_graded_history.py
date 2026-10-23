@@ -18,6 +18,7 @@ import re
 import sqlite3
 import sys
 import time
+import zlib
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -50,6 +51,14 @@ CREATE TABLE IF NOT EXISTS graded_entries (race_id TEXT, horse_id TEXT, post_pos
 CREATE TABLE IF NOT EXISTS horse_runs (horse_id TEXT, date TEXT, race_id TEXT, race_name TEXT, cls TEXT, surface TEXT,
     distance_m INTEGER, finish_position INTEGER, PRIMARY KEY (horse_id, race_id));
 CREATE TABLE IF NOT EXISTS horses_done (horse_id TEXT PRIMARY KEY, n_runs INTEGER, status TEXT, fetched_at TEXT);
+CREATE TABLE IF NOT EXISTS raw_pages (url TEXT PRIMARY KEY, html BLOB, fetched_at TEXT);
+CREATE TABLE IF NOT EXISTS graded_races_ext (race_id TEXT PRIMARY KEY, track_condition TEXT);
+CREATE TABLE IF NOT EXISTS graded_entries_ext (race_id TEXT, horse_number INTEGER, sex TEXT, age INTEGER, weight_carried REAL,
+    trainer_id TEXT, trainer_name TEXT, affiliation TEXT, body_weight INTEGER, body_weight_diff INTEGER, passing TEXT,
+    last_3f REAL, margin TEXT, PRIMARY KEY (race_id, horse_number));
+CREATE TABLE IF NOT EXISTS horse_runs_ext (horse_id TEXT, race_id TEXT, head_count INTEGER, post_position INTEGER,
+    horse_number INTEGER, win_odds REAL, popularity INTEGER, jockey_id TEXT, jockey_name TEXT, weight_carried REAL,
+    track_condition TEXT, margin TEXT, passing TEXT, last_3f REAL, body_weight INTEGER, PRIMARY KEY (horse_id, race_id));
 """
 
 log = logging.getLogger("fetch_graded")
@@ -192,6 +201,74 @@ def parse_horse_runs(html: str) -> list[dict] | None:
     return out
 
 
+def _cells(table) -> tuple[list[str], list]:
+    head = [th.get_text(strip=True) for th in table.find("tr").find_all("th")]
+    return head, [tr.find_all("td") for tr in table.find_all("tr")[1:]]
+
+
+def _bw(s: str) -> tuple[int | None, int | None]:
+    m = re.match(r"(\d+)\(([+-]?\d+)\)", (s or "").strip())
+    return (int(m.group(1)), int(m.group(2))) if m else (None, None)
+
+
+def parse_race_detail(html: str) -> tuple[str | None, list[dict]] | None:
+    """結果のページの詳しい列(phase82 5.3): 馬場・性齢・斤量・調教師(東西)・馬体重・通過・上り・着差。"""
+    soup = BeautifulSoup(html, "lxml")
+    table = soup.find("table", class_=re.compile("race_table_01"))
+    intro = soup.select_one("div.data_intro")
+    if table is None:
+        return None
+    mc = re.search(r"(?:芝|ダート)\s*:\s*(良|稍重|重|不良)", intro.get_text(" ", strip=True) if intro else "")
+    head, rows = _cells(table)
+    col = {k: head.index(k) for k in ("馬番", "性齢", "斤量", "着差", "通過", "上り", "馬体重", "調教師") if k in head}
+    out = []
+    for td in rows:
+        if len(td) < len(head) - 2:
+            continue
+        get = lambda k: td[col[k]].get_text(" ", strip=True) if k in col else ""  # noqa: E731
+        sa = re.match(r"(牡|牝|セ)(\d+)", get("性齢"))
+        tr = get("調教師")
+        ta = td[col["調教師"]].find("a", href=re.compile(r"/trainer/")) if "調教師" in col else None
+        bw, bwd = _bw(get("馬体重"))
+        out.append({"horse_number": _int(get("馬番")), "sex": sa.group(1) if sa else None, "age": int(sa.group(2)) if sa else None,
+                    "weight_carried": _float(get("斤量")), "trainer_id": (re.search(r"/(\w{5})/?$", ta["href"]) or [None, None])[1] if ta else None,
+                    "trainer_name": re.sub(r"^\[.\]\s*", "", tr) or None,
+                    "affiliation": {"東": "美浦", "西": "栗東"}.get((re.match(r"\[(.)\]", tr) or [None, None])[1]),
+                    "body_weight": bw, "body_weight_diff": bwd, "passing": get("通過") or None, "last_3f": _float(get("上り")),
+                    "margin": get("着差") or None})
+    return (mc.group(1) if mc else None), out
+
+
+def parse_horse_detail(html: str) -> list[dict] | None:
+    """馬の成績の詳しい列: 頭数・枠・馬番・単勝・人気・騎手・斤量・馬場・着差・通過・上り・馬体重(中央だけ)。"""
+    soup = BeautifulSoup(html, "lxml")
+    table = soup.find("table", class_=re.compile("db_h_race_results"))
+    if table is None:
+        return None
+    head, rows = _cells(table)
+    col = {k: head.index(k) for k in ("レース名", "頭数", "枠番", "馬番", "オッズ", "人気", "騎手", "斤量", "馬場", "着差", "通過", "上り", "馬体重")
+           if k in head}
+    out = []
+    for td in rows:
+        if len(td) < len(head) - 2:
+            continue
+        ra = td[col["レース名"]].find("a", href=re.compile(r"/race/\d{12}/"))
+        if ra is None:
+            continue
+        rid = re.search(r"/race/(\d{12})/", ra["href"]).group(1)
+        if rid[4:6] not in JRA_TRACKS:
+            continue
+        get = lambda k: td[col[k]].get_text(" ", strip=True) if k in col else ""  # noqa: E731
+        ja = td[col["騎手"]].find("a", href=re.compile(r"/jockey/")) if "騎手" in col else None
+        jm = re.search(r"/(\d{5})/?$", ja["href"]) if ja else None
+        out.append({"race_id": rid, "head_count": _int(get("頭数")), "post_position": _int(get("枠番")), "horse_number": _int(get("馬番")),
+                    "win_odds": _float(get("オッズ")), "popularity": _int(get("人気")), "jockey_id": jm.group(1) if jm else None,
+                    "jockey_name": get("騎手") or None, "weight_carried": _float(get("斤量")), "track_condition": get("馬場") or None,
+                    "margin": get("着差") or None, "passing": get("通過") or None, "last_3f": _float(get("上り")),
+                    "body_weight": _bw(get("馬体重"))[0]})
+    return out
+
+
 class GradedRunner(bn.Runner):
     def wait_if_paused(self) -> None:
         announced = False
@@ -298,12 +375,70 @@ def step_pedigree(r: GradedRunner, conn) -> None:
             log.info("段 3 進捗 %d/%d", i, len(todo))
 
 
+def _save_raw(conn, url: str, html: str) -> None:
+    conn.execute("insert or replace into raw_pages values (?,?,?)", (url, zlib.compress(html.encode("utf-8"), 6), _now()))
+
+
+def step_race_detail(r: GradedRunner, conn) -> None:
+    todo = [x for (x,) in conn.execute(
+        "select race_id from graded_races where status='ok' and race_id not in (select race_id from graded_races_ext) order by race_id")]
+    log.info("段 4a: 結果のページの詳しい列 %d レース", len(todo))
+    bad = 0
+    for i, rid in enumerate(todo, 1):
+        r.wait_if_paused()
+        url = RACE_URL.format(rid=rid)
+        html = r.html(url)
+        parsed = parse_race_detail(html)
+        if parsed is None:
+            bad += 1
+            if bad >= 20:
+                raise bn.Stop(3, "結果の表が 20 回読めないため停止します(ページの形式の変化の疑い)")
+            continue
+        cond, rows = parsed
+        _save_raw(conn, url, html)
+        conn.execute("insert or replace into graded_races_ext values (?,?)", (rid, cond))
+        conn.executemany("insert or replace into graded_entries_ext values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                         [(rid, x["horse_number"], x["sex"], x["age"], x["weight_carried"], x["trainer_id"], x["trainer_name"],
+                           x["affiliation"], x["body_weight"], x["body_weight_diff"], x["passing"], x["last_3f"], x["margin"]) for x in rows])
+        conn.commit()
+        if i % 200 == 0:
+            log.info("段 4a 進捗 %d/%d", i, len(todo))
+
+
+def step_horse_detail(r: GradedRunner, conn) -> None:
+    done = {u for (u,) in conn.execute("select url from raw_pages where url like '%/horse/result/%'")}
+    todo = [h for (h,) in conn.execute("select horse_id from horses_done where status='ok' order by horse_id")
+            if HORSE_URL.format(hid=h) not in done]
+    log.info("段 4b: 馬の成績の詳しい列 %d 頭", len(todo))
+    bad = 0
+    for i, hid in enumerate(todo, 1):
+        r.wait_if_paused()
+        url = HORSE_URL.format(hid=hid)
+        html = r.html(url)
+        rows = parse_horse_detail(html)
+        if rows is None:
+            bad += 1
+            if bad >= 20:
+                raise bn.Stop(3, "成績の表が 20 頭読めないため停止します(ページの形式の変化の疑い)")
+            continue
+        bad = 0
+        _save_raw(conn, url, html)
+        conn.executemany("insert or replace into horse_runs_ext values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                         [(hid, x["race_id"], x["head_count"], x["post_position"], x["horse_number"], x["win_odds"], x["popularity"],
+                           x["jockey_id"], x["jockey_name"], x["weight_carried"], x["track_condition"], x["margin"], x["passing"],
+                           x["last_3f"], x["body_weight"]) for x in rows])
+        conn.commit()
+        if i % 500 == 0:
+            log.info("段 4b 進捗 %d/%d", i, len(todo))
+
+
 def status(conn) -> dict:
     q = lambda s: conn.execute(s).fetchone()[0]  # noqa: E731
     return {"days": q("select count(*) from days"), "days_total": len(candidate_dates()),
             "graded_listed": q("select count(*) from graded_races"), "graded_ok": q("select count(*) from graded_races where status='ok'"),
             "horses": q("select count(distinct horse_id) from graded_entries"), "horses_done": q("select count(*) from horses_done"),
-            "pedigree": q("select count(*) from pedigree")}
+            "pedigree": q("select count(*) from pedigree"), "race_detail": q("select count(*) from graded_races_ext"),
+            "horse_detail": q("select count(*) from raw_pages where url like '%/horse/result/%'")}
 
 
 def main() -> int:
@@ -332,8 +467,9 @@ def main() -> int:
         log.info("読み直しの対象 %d レース", n)
     runner = GradedRunner(conn, interval)
     log.info("開始: 間隔 %.1f 秒 / %s", interval, status(conn))
+    steps = (step_race_detail, step_horse_detail) if mode == "detail" else (step_days, step_races, step_horses, step_pedigree)
     try:
-        for step in (step_days, step_races, step_horses, step_pedigree):
+        for step in steps:
             step(runner, conn)
         log.info("完了: %s", status(conn))
         return 0
@@ -345,6 +481,6 @@ def main() -> int:
 if __name__ == "__main__":
     t0 = time.time()
     code = main()
-    if "run" in sys.argv[1:]:
+    if {"run", "detail", "refetch_missing"} & set(sys.argv[1:]):
         log.info("終了コード %d / 所要 %.1f 時間", code, (time.time() - t0) / 3600)
     raise SystemExit(code)
