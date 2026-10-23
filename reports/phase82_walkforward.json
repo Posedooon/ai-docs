@@ -33,44 +33,44 @@
   }
  },
  "up_only": {
-  "n": 7846,
-  "top3": 2523,
-  "top3_rate": 0.3216,
-  "expected_by_band": 0.316,
-  "diff_pt": 0.56,
-  "win_return": 0.804
+  "n": 6361,
+  "top3": 2088,
+  "top3_rate": 0.3283,
+  "expected_by_band": 0.3141,
+  "diff_pt": 1.42,
+  "win_return": 0.796
  },
  "down_only": {
-  "n": 4787,
-  "top3": 409,
-  "top3_rate": 0.0854,
-  "expected_by_band": 0.0891,
-  "diff_pt": -0.36,
-  "win_return": 0.63
+  "n": 3688,
+  "top3": 321,
+  "top3_rate": 0.087,
+  "expected_by_band": 0.0926,
+  "diff_pt": -0.56,
+  "win_return": 0.653
  },
  "both": {
-  "n": 10413,
-  "top3": 1665,
-  "top3_rate": 0.1599,
-  "expected_by_band": 0.1616,
-  "diff_pt": -0.17,
-  "win_return": 0.69
+  "n": 13761,
+  "top3": 2348,
+  "top3_rate": 0.1706,
+  "expected_by_band": 0.1736,
+  "diff_pt": -0.3,
+  "win_return": 0.715
  },
  "none": {
-  "n": 1933,
-  "top3": 342,
-  "top3_rate": 0.1769,
-  "expected_by_band": 0.1815,
-  "diff_pt": -0.46,
-  "win_return": 0.897
+  "n": 1169,
+  "top3": 182,
+  "top3_rate": 0.1557,
+  "expected_by_band": 0.1799,
+  "diff_pt": -2.42,
+  "win_return": 0.8
  },
  "up2plus": {
-  "n": 5473,
-  "top3": 1916,
-  "top3_rate": 0.3501,
-  "expected_by_band": 0.3415,
-  "diff_pt": 0.85,
-  "win_return": 0.877
+  "n": 4788,
+  "top3": 1683,
+  "top3_rate": 0.3515,
+  "expected_by_band": 0.3377,
+  "diff_pt": 1.38,
+  "win_return": 0.823
  },
  "by_factor": {
   "pop": {
@@ -378,107 +378,287 @@
     "diff_pt": 2.16,
     "win_return": 0.0
    }
+  },
+  "sex": {
+   "up": {
+    "n": 292,
+    "top3": 74,
+    "top3_rate": 0.2534,
+    "expected_by_band": 0.2273,
+    "diff_pt": 2.61,
+    "win_return": 1.289
+   },
+   "down": {
+    "n": 136,
+    "top3": 30,
+    "top3_rate": 0.2206,
+    "expected_by_band": 0.2103,
+    "diff_pt": 1.03,
+    "win_return": 1.676
+   }
+  },
+  "age": {
+   "up": {
+    "n": 2382,
+    "top3": 621,
+    "top3_rate": 0.2607,
+    "expected_by_band": 0.2541,
+    "diff_pt": 0.66,
+    "win_return": 0.803
+   },
+   "down": {
+    "n": 1867,
+    "top3": 250,
+    "top3_rate": 0.1339,
+    "expected_by_band": 0.1552,
+    "diff_pt": -2.13,
+    "win_return": 0.6
+   }
+  },
+  "weight": {
+   "up": {
+    "n": 961,
+    "top3": 260,
+    "top3_rate": 0.2706,
+    "expected_by_band": 0.2728,
+    "diff_pt": -0.23,
+    "win_return": 0.874
+   },
+   "down": {
+    "n": 458,
+    "top3": 61,
+    "top3_rate": 0.1332,
+    "expected_by_band": 0.1188,
+    "diff_pt": 1.44,
+    "win_return": 0.536
+   }
+  },
+  "affiliation": {
+   "up": {
+    "n": 953,
+    "top3": 209,
+    "top3_rate": 0.2193,
+    "expected_by_band": 0.2113,
+    "diff_pt": 0.8,
+    "win_return": 0.713
+   },
+   "down": {
+    "n": 562,
+    "top3": 83,
+    "top3_rate": 0.1477,
+    "expected_by_band": 0.1684,
+    "diff_pt": -2.08,
+    "win_return": 0.66
+   }
+  },
+  "body_weight": {
+   "up": {
+    "n": 664,
+    "top3": 142,
+    "top3_rate": 0.2139,
+    "expected_by_band": 0.2148,
+    "diff_pt": -0.09,
+    "win_return": 0.729
+   },
+   "down": {
+    "n": 478,
+    "top3": 73,
+    "top3_rate": 0.1527,
+    "expected_by_band": 0.1835,
+    "diff_pt": -3.07,
+    "win_return": 0.906
+   }
+  },
+  "bw_diff": {
+   "up": {
+    "n": 461,
+    "top3": 90,
+    "top3_rate": 0.1952,
+    "expected_by_band": 0.2005,
+    "diff_pt": -0.53,
+    "win_return": 0.71
+   },
+   "down": {
+    "n": 144,
+    "top3": 32,
+    "top3_rate": 0.2222,
+    "expected_by_band": 0.1931,
+    "diff_pt": 2.91,
+    "win_return": 0.847
+   }
+  },
+  "prev_style": {
+   "up": {
+    "n": 2530,
+    "top3": 530,
+    "top3_rate": 0.2095,
+    "expected_by_band": 0.2051,
+    "diff_pt": 0.44,
+    "win_return": 0.554
+   },
+   "down": {
+    "n": 1645,
+    "top3": 303,
+    "top3_rate": 0.1842,
+    "expected_by_band": 0.1872,
+    "diff_pt": -0.3,
+    "win_return": 0.673
+   }
+  },
+  "prev_margin": {
+   "up": {
+    "n": 577,
+    "top3": 112,
+    "top3_rate": 0.1941,
+    "expected_by_band": 0.2,
+    "diff_pt": -0.58,
+    "win_return": 0.881
+   },
+   "down": {
+    "n": 2679,
+    "top3": 293,
+    "top3_rate": 0.1094,
+    "expected_by_band": 0.13,
+    "diff_pt": -2.07,
+    "win_return": 0.765
+   }
+  },
+  "prev_pop_gap": {
+   "up": {
+    "n": 617,
+    "top3": 106,
+    "top3_rate": 0.1718,
+    "expected_by_band": 0.1806,
+    "diff_pt": -0.88,
+    "win_return": 0.477
+   },
+   "down": {
+    "n": 2210,
+    "top3": 335,
+    "top3_rate": 0.1516,
+    "expected_by_band": 0.1599,
+    "diff_pt": -0.83,
+    "win_return": 0.812
+   }
+  },
+  "jockey_change": {
+   "up": {
+    "n": 1355,
+    "top3": 340,
+    "top3_rate": 0.2509,
+    "expected_by_band": 0.2434,
+    "diff_pt": 0.75,
+    "win_return": 0.641
+   },
+   "down": {
+    "n": 780,
+    "top3": 124,
+    "top3_rate": 0.159,
+    "expected_by_band": 0.1577,
+    "diff_pt": 0.13,
+    "win_return": 0.657
+   }
   }
  },
  "by_band_up": {
   "1番人気": {
-   "n": 1168,
-   "top3": 697,
-   "top3_rate": 0.5967,
+   "n": 967,
+   "top3": 576,
+   "top3_rate": 0.5957,
    "expected_by_band": 0.5894,
-   "diff_pt": 0.74,
-   "win_return": 0.755
+   "diff_pt": 0.63,
+   "win_return": 0.742
   },
   "2〜3番人気": {
-   "n": 2123,
-   "top3": 889,
-   "top3_rate": 0.4187,
+   "n": 1699,
+   "top3": 723,
+   "top3_rate": 0.4255,
    "expected_by_band": 0.4169,
-   "diff_pt": 0.19,
-   "win_return": 0.822
+   "diff_pt": 0.86,
+   "win_return": 0.823
   },
   "4〜6番人気": {
-   "n": 2475,
-   "top3": 664,
-   "top3_rate": 0.2683,
+   "n": 1957,
+   "top3": 572,
+   "top3_rate": 0.2923,
    "expected_by_band": 0.2627,
-   "diff_pt": 0.56,
-   "win_return": 0.875
+   "diff_pt": 2.96,
+   "win_return": 0.958
   },
   "7〜9番人気": {
-   "n": 1468,
-   "top3": 224,
-   "top3_rate": 0.1526,
+   "n": 1143,
+   "top3": 174,
+   "top3_rate": 0.1522,
    "expected_by_band": 0.1506,
-   "diff_pt": 0.2,
-   "win_return": 0.709
+   "diff_pt": 0.16,
+   "win_return": 0.607
   },
   "10番人気以下": {
-   "n": 612,
-   "top3": 49,
-   "top3_rate": 0.0801,
+   "n": 595,
+   "top3": 43,
+   "top3_rate": 0.0723,
    "expected_by_band": 0.0562,
-   "diff_pt": 2.38,
-   "win_return": 0.773
+   "diff_pt": 1.6,
+   "win_return": 0.637
   }
  },
  "by_band_down": {
   "1番人気": {
-   "n": 13,
-   "top3": 6,
-   "top3_rate": 0.4615,
+   "n": 11,
+   "top3": 4,
+   "top3_rate": 0.3636,
    "expected_by_band": 0.5894,
-   "diff_pt": -12.78,
-   "win_return": 0.969
+   "diff_pt": -22.57,
+   "win_return": 0.691
   },
   "2〜3番人気": {
-   "n": 34,
-   "top3": 13,
-   "top3_rate": 0.3824,
+   "n": 29,
+   "top3": 12,
+   "top3_rate": 0.4138,
    "expected_by_band": 0.4169,
-   "diff_pt": -3.45,
-   "win_return": 1.041
+   "diff_pt": -0.31,
+   "win_return": 1.272
   },
   "4〜6番人気": {
-   "n": 287,
-   "top3": 82,
-   "top3_rate": 0.2857,
+   "n": 274,
+   "top3": 74,
+   "top3_rate": 0.2701,
    "expected_by_band": 0.2627,
-   "diff_pt": 2.3,
-   "win_return": 0.94
+   "diff_pt": 0.74,
+   "win_return": 0.819
   },
   "7〜9番人気": {
-   "n": 834,
-   "top3": 126,
-   "top3_rate": 0.1511,
+   "n": 650,
+   "top3": 95,
+   "top3_rate": 0.1462,
    "expected_by_band": 0.1506,
-   "diff_pt": 0.04,
-   "win_return": 0.705
+   "diff_pt": -0.45,
+   "win_return": 0.73
   },
   "10番人気以下": {
-   "n": 3619,
-   "top3": 182,
-   "top3_rate": 0.0503,
+   "n": 2724,
+   "top3": 136,
+   "top3_rate": 0.0499,
    "expected_by_band": 0.0563,
-   "diff_pt": -0.6,
-   "win_return": 0.583
+   "diff_pt": -0.63,
+   "win_return": 0.611
   }
  },
  "many_runs_up": {
-  "n": 3933,
-  "top3": 1352,
-  "top3_rate": 0.3438,
-  "expected_by_band": 0.3329,
-  "diff_pt": 1.09,
-  "win_return": 0.816
+  "n": 3030,
+  "top3": 1097,
+  "top3_rate": 0.362,
+  "expected_by_band": 0.338,
+  "diff_pt": 2.41,
+  "win_return": 0.828
  },
  "many_runs_down": {
-  "n": 2565,
-  "top3": 198,
-  "top3_rate": 0.0772,
-  "expected_by_band": 0.0857,
-  "diff_pt": -0.85,
-  "win_return": 0.564
+  "n": 1985,
+  "top3": 153,
+  "top3_rate": 0.0771,
+  "expected_by_band": 0.0882,
+  "diff_pt": -1.11,
+  "win_return": 0.526
  },
  "jockey_overall": {
   "good": {
@@ -501,6 +681,30 @@
    "expected_by_band": 0.184,
    "diff_pt": -0.48,
    "win_return": 0.716
+  },
+  "rule": "前の年までの重賞で 50 回以上・人気の帯との差が ±3.0pt 以上"
+ },
+ "trainer_overall": {
+  "good": {
+   "n": 5248,
+   "top3_rate": 0.2273,
+   "expected_by_band": 0.2229,
+   "diff_pt": 0.45,
+   "win_return": 0.716
+  },
+  "bad": {
+   "n": 2398,
+   "top3_rate": 0.1585,
+   "expected_by_band": 0.1739,
+   "diff_pt": -1.55,
+   "win_return": 0.686
+  },
+  "mid": {
+   "n": 18685,
+   "top3_rate": 0.1944,
+   "expected_by_band": 0.1948,
+   "diff_pt": -0.04,
+   "win_return": 0.741
   },
   "rule": "前の年までの重賞で 50 回以上・人気の帯との差が ±3.0pt 以上"
  }
