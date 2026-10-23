@@ -167,7 +167,8 @@ def evaluate(row: dict) -> dict | None:
     plan = build_plan_a(fp, ())
     bets = [{"type": b.bet_type, "nums": [int(x) for x in b.horses], "p": b.model_probability} for b in plan.bets] if plan else []
     return {"verdict": dec.verdict, "grade": dec.grade, "score": dec.confidence_score, "reasons": dec.reasons,
-            "rule": plan.rule if plan else None, "hit_probability": plan.hit_probability if plan else None, "bets": bets,
+            "rule": plan.rule if plan else None, "rule_key": getattr(plan, "rule_key", None) if plan else None,
+            "hit_probability": plan.hit_probability if plan else None, "bets": bets,
             "rules_sha": rules_sha, "has_rules": rules is not None}
 
 

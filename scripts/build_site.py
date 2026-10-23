@@ -886,9 +886,58 @@ def plan_records(row, today: str) -> dict:
         if not probs:
             continue
         bets = bet_lines(p, probs, row["meta"], res) if res["done"] else []
+        try:
+            plan = json.loads(p["plan_json"]) if p["plan_json"] else {}
+        except (ValueError, TypeError):
+            plan = {}
         out[src] = {"date": row["date"], "grade": grade_key(p["verdict"], p["grade"]), "verdict": p["verdict"],
-                    "status": plan_status(bets, res["done"], pending)}
+                    "status": plan_status(bets, res["done"], pending), "rule": plan.get("rule"), "hit_p": plan.get("hit_probability"),
+                    "points": len(plan.get("bets") or []), "yen": sum((b.get("yen") or 0) for b in bets if b.get("hit"))}
     return out
+
+
+RULE_LABEL = {"exacta": "馬単・馬連(着順が読みやすい)", "quinella": "馬連・ワイド(2頭が抜けている)", "place_wide": "複勝・ワイド(軸が安定)",
+              "trio": "3連複(軸1頭+相手)", "default": "ワイド(既定)"}
+
+
+def calib_table(recs: list[dict], key: str, order: list[str], label=lambda k: k) -> str:
+    """見込み(買い目A の的中確率の平均)と実際の的中率、回収率(参考)。判定できたレース(的中・不的中)だけ。"""
+    acc: dict = {}
+    for r in recs:
+        if r["status"] not in ("hit", "miss") or r.get("hit_p") is None:
+            continue
+        a = acc.setdefault(r.get(key) or "不明", [0, 0, 0.0, 0, 0])  # 件数・的中・見込みの和・点数・払戻
+        a[0] += 1
+        a[1] += r["status"] == "hit"
+        a[2] += r["hit_p"]
+        a[3] += r.get("points") or 0
+        a[4] += r.get("yen") or 0
+    trs = []
+    for k in [k for k in order if k in acc] + sorted(k for k in acc if k not in order):
+        n, h, sp, pts, yen = acc[k]
+        trs.append(f"<tr><td class='l'>{e(label(k))}</td><td class='num'>{n}</td><td class='num'>{pct(sp / n)}</td>"
+                   f"<td class='num'><b>{pct(h / n)}</b></td><td class='num'>{(h / n - sp / n) * 100:+.1f}pt</td>"
+                   f"<td class='num'>{pct(yen / (pts * 100)) if pts else '—'}</td></tr>")
+    if not trs:
+        return "<p class='note'>まだ結果の出たレースがありません。</p>"
+    return ("<div class='tablewrap'><table><tr><th></th><th>レース</th><th>見込み</th><th>実際</th><th>差</th><th>回収率(参考)</th></tr>"
+            + "".join(trs) + "</table></div>")
+
+
+def plan_calib_panel(rows_all: list, nar_plans: list) -> str:
+    """買い目A の見込みと実際(規則ごと・判定ごと)。2026-10-23 ユーザーの依頼(活かすアイデア 1・2)。"""
+    blocks = []
+    sets = (("中央・一括の予想(主)", [r["plan"]["batch"] for r in rows_all if "batch" in (r.get("plan") or {})]),
+            ("中央・表示した予想(発走前)", [r["plan"]["shown"] for r in rows_all if "shown" in (r.get("plan") or {})]),
+            ("地方・表示している判定(暫定版)", nar_plans))
+    for name, recs in sets:
+        blocks.append(f"<div class='body'><h3>{e(name)}</h3><p class='note'>規則ごと</p></div>"
+                      + calib_table(recs, "rule", list(RULE_LABEL), lambda k: RULE_LABEL.get(k, k))
+                      + "<div class='body'><p class='note'>判定ごと</p></div>"
+                      + calib_table(recs, "grade", list(GRADE_ORDER), lambda k: "見送り(D)" if k == "D" else k))
+    return panel("買い目Aの見込みと実際", "見込み = 予想のときの買い目A のどれかが当たる確率(モデルの値)の平均。実際 = 的中率。差が負なら見込みが楽観的。"
+                 "回収率(参考) = 払戻 ÷ 買い目A を 1 点 100 円で買ったときの額(確定の払戻)。件数が少ないうちは値がぶれる。規則・基準の変更には使わない", "",
+                 "".join(blocks), " style='margin-top:15px'")
 
 
 def grade_hit_table(recs: list[dict]) -> str:
@@ -2255,7 +2304,8 @@ def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None
     etable = panel("評価テーブル", "本命馬と比較対象の成績を比較(A1・一括の予想。判定別の1番人気は未集計)", "",
                    "<div class='tablewrap'><table><tr><th>評価区分</th><th>対象数</th><th>本命馬の複勝率</th><th>1番人気の複勝率</th>"
                    f"<th>買い目Aの的中率</th></tr>{''.join(erows)}</table></div>")
-    callout = ("<aside class='panel callout'><h3>回収率について</h3><p>回収率・的中率は、仕様 5.4 の固定ルール(印の買い目を1点100円)でだけ下に出す(参考)。"
+    callout = ("<aside class='panel callout'><h3>回収率について</h3><p>回収率・的中率は、仕様 5.4 の固定ルール(印の買い目を1点100円)と、"
+               "買い目A の規則・判定ごとの内訳(2026-10-23〜)でだけ下に出す(参考)。"
                "期待値は算出の根拠を確認できないため出さない。</p><p>地方は下の別の欄で参考として出す(phase74。中央と合計しない)。確認期間の判定は主指標(本命の複勝 − 1番人気の複勝)で行う。</p></aside>")
     blocks = []
     for kind, label in KINDS:
@@ -2286,6 +2336,7 @@ def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None
                     f"<span class='mock'>確認期間 {min(weeks, CONFIRM_WEEKS)}/{CONFIRM_WEEKS}週目</span>")
             + f"<div class='stats'>{tiles}</div><div class='grid'>{etable}{callout}</div>"
             + (grade_hit_panel(rows_all, [r["plan"] for r in (nar_roi or []) if r.get("plan")]) if rows_all is not None else "")
+            + (plan_calib_panel(rows_all, [r["plan"] for r in (nar_roi or []) if r.get("plan")]) if rows_all is not None else "")
             + (roi_section(rows_all) if rows_all is not None else "") + (nar_roi_section(nar_roi) if nar_roi is not None else "") + detail)
     return page("成績・検証", body, fresh, active="results")
 

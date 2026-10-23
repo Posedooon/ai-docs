@@ -24,6 +24,15 @@ def test_grade_key():
     assert bs.grade_key("買い", None) == "不明"
 
 
+def test_calib_table():
+    recs = [{"rule": "quinella", "status": "hit", "hit_p": 0.4, "points": 2, "yen": 900},
+            {"rule": "quinella", "status": "miss", "hit_p": 0.2, "points": 2, "yen": 0},
+            {"rule": "default", "status": "pending", "hit_p": 0.3, "points": 2, "yen": 0}]
+    t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", bs.calib_table(recs, "rule", list(bs.RULE_LABEL), lambda k: bs.RULE_LABEL.get(k, k))))
+    assert "馬連・ワイド" in t and "ワイド(既定)" not in t  # 結果待ちだけの規則は出さない
+    assert re.search(r"2 30\.0% 50\.0% \+20\.0pt 225\.0%", t)  # 見込み 30%・実際 50%・回収率 900/(4×100)
+
+
 def test_grade_hit_table_counts():
     recs = [{"grade": "S", "status": "hit"}, {"grade": "S", "status": "miss"}, {"grade": "S", "status": "refund"},
             {"grade": "D", "status": "hit"}, {"grade": "A", "status": "pending"}]

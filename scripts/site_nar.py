@@ -729,7 +729,10 @@ def stats_record(r: dict, conn, today: str | None = None) -> dict | None:
         pays[(bt, combo)] = pays.get((bt, combo), 0) + (yen or 0)  # 同着は足す
     jd = judgement(r)
     bs = _bs()
+    jb = judged_bets(jd, res) if (jd and done) else []
     plan = ({"date": r["race_date"], "grade": bs.grade_key(jd["verdict"], jd.get("grade")), "verdict": jd["verdict"],
-             "status": bs.plan_status(judged_bets(jd, res) if done else [], done, pending)} if jd else None)  # 判定ごとの的中率(2026-10-23)
+             "status": bs.plan_status(jb, done, pending), "rule": jd.get("rule_key"), "hit_p": jd.get("hit_probability"),
+             "points": len(jd.get("bets") or []), "yen": sum((b.get("yen") or 0) for b in jb if b.get("hit"))}
+            if jd else None)  # 判定ごとの的中率・見込みと実際(2026-10-23)
     return {"date": r["race_date"], "track": r["track"], "verdict": jd["verdict"] if jd else None, "plan": plan,
             "types": site_stats.race_record(probs, lookup, done, pending, pays, region="nar")}
