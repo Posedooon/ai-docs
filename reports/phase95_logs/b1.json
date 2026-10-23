@@ -1,0 +1,69 @@
+{
+ "period": [
+  "2000-01-01",
+  "2019-12-31"
+ ],
+ "races": 2440,
+ "horses": 36531,
+ "diffs_from_original": {
+  "共通": "母集団は平地の重賞だけ(元は全レース)。市場の見込みは単勝オッズの 20 区分ごとの率(元は phase31 の期待 3着内率と十分位の重み)。差は当てはまる馬の超過の平均 − 対照の超過の平均(元は層ごとの重みづけ)。区間は開催日のブートストラップ 2,000 回。",
+  "H003": "前走は中央の出走だけ(地方・海外は数えない、元と同じ)。地方の DB での出走の除外は行えない",
+  "H011": "格は G1/G2/G3/L・OP/条件(元はクラスの段)。今回は重賞なので A_down は G1→G2・G3 など",
+  "H038": "馬体重・馬場は結果のページの値"
+ },
+ "H003": {
+  "n_treated": 1489,
+  "n_control": 8325,
+  "quantity": "ex_top3",
+  "treated_excess_pt": -1.9,
+  "diff_pt": -3.09,
+  "ci95_pt": [
+   -5.08,
+   -1.12
+  ]
+ },
+ "H004": {
+  "n_treated": 41,
+  "n_control": 7422,
+  "quantity": "ex_top3",
+  "treated_excess_pt": -3.82,
+  "diff_pt": -4.1,
+  "ci95_pt": [
+   -13.11,
+   5.64
+  ]
+ },
+ "H005": {
+  "n_treated": 207,
+  "n_control": 7422,
+  "quantity": "ex_win",
+  "treated_excess_pt": 0.9,
+  "diff_pt": 1.22,
+  "ci95_pt": [
+   -1.74,
+   4.55
+  ]
+ },
+ "H011_A_down": {
+  "n_treated": 4105,
+  "n_control": 5791,
+  "quantity": "ex_top3",
+  "treated_excess_pt": -1.68,
+  "diff_pt": -1.42,
+  "ci95_pt": [
+   -2.8,
+   0.09
+  ]
+ },
+ "H038": {
+  "n_treated": 1255,
+  "n_control": 1268,
+  "quantity": "ex_top3",
+  "treated_excess_pt": 0.63,
+  "diff_pt": 1.69,
+  "ci95_pt": [
+   -1.18,
+   4.32
+  ]
+ }
+}
