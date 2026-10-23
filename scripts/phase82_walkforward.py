@@ -37,9 +37,9 @@ def collect(g: sqlite3.Connection) -> list[dict]:
         if info is None or not info.runs:
             continue
         ents = [e for e in idx.entries.get(rid, []) if e[3]]
-        hits = idx.hits(info, [(h, pp, j) for h, pp, j, _f, _p in ents], d, surface, dist)
+        hits = idx.hits(info, [(h, pp, j, num, pop) for h, pp, j, _f, pop, num in ents], d, surface, dist)
         odds = dict(g.execute("select horse_id, win_odds from graded_entries where race_id=?", (rid,)).fetchall())
-        for hid, _pp, _j, fin, pop in ents:
+        for hid, _pp, _j, fin, pop, _num in ents:
             ts = hits.get(hid, [])
             rows.append({"rid": rid, "n_runs": len(info.runs), "band": band(pop), "top3": fin <= 3, "win": fin == 1,
                          "odds": odds.get(hid) or 0.0, "up": [t.factor for t in ts if t.kind == "多"],
@@ -83,10 +83,53 @@ def summarize(rows: list[dict]) -> dict:
     return out
 
 
+def by_person(g: sqlite3.Connection, key_sql: str, min_rides: int = 50, cut_pt: float = 3.0) -> dict:
+    """重賞全体での「人気の帯より走る・走らない」人(騎手など)。各年 Y の評価は Y より前の年の重賞だけで決め、Y の成績を見る。
+    key_sql は graded_entries(e)と graded_entries_ext(x)から人を返す式。"""
+    rows = g.execute(f"""select substr(r.date,1,4), {key_sql}, e.popularity, e.finish_position, e.win_odds
+                         from graded_entries e join graded_races r using (race_id)
+                         left join graded_entries_ext x on x.race_id=e.race_id and x.horse_number=e.horse_number
+                         where r.status='ok' and e.finish_position is not null and r.date <= ?""", (TO,)).fetchall()
+    base = defaultdict(lambda: [0, 0])
+    for _y, _k, pop, fin, _o in rows:
+        b = band(pop)
+        if b:
+            base[b][0] += 1
+            base[b][1] += fin <= 3
+    rate = {b: v[1] / v[0] for b, v in base.items()}
+    years = sorted({y for y, *_ in rows})
+    out = {"good": [0, 0, 0.0, 0.0], "bad": [0, 0, 0.0, 0.0], "mid": [0, 0, 0.0, 0.0]}  # 頭数・3着内・見込み・単勝の払い戻し
+    for y in years:
+        if y < FROM[:4]:
+            continue
+        hist = defaultdict(lambda: [0, 0.0])
+        for yy, k, pop, fin, _o in rows:
+            if yy < y and k and band(pop):
+                hist[k][0] += 1
+                hist[k][1] += (fin <= 3) - rate[band(pop)]
+        for yy, k, pop, fin, odds in rows:
+            if yy != y or not k or not band(pop):
+                continue
+            n, res = hist.get(k, (0, 0.0))
+            grp = "mid" if n < min_rides else ("good" if res / n * 100 >= cut_pt else "bad" if res / n * 100 <= -cut_pt else "mid")
+            o = out[grp]
+            o[0] += 1
+            o[1] += fin <= 3
+            o[2] += rate[band(pop)]
+            o[3] += (odds or 0.0) if fin == 1 else 0.0
+    return {g_: {"n": n, "top3_rate": round(t / n, 4) if n else None, "expected_by_band": round(e / n, 4) if n else None,
+                 "diff_pt": round((t - e) / n * 100, 2) if n else None, "win_return": round(p / n, 3) if n else None}
+            for g_, (n, t, e, p) in out.items()} | {"rule": f"前の年までの重賞で {min_rides} 回以上・人気の帯との差が ±{cut_pt}pt 以上"}
+
+
 def main() -> int:
-    g = sqlite3.connect(f"file:{(ROOT / 'keiba_graded.db').as_posix()}?mode=ro", uri=True)
+    g = sqlite3.connect(f"file:{(ROOT / 'keiba_graded.db').as_posix()}?mode=ro", uri=True, timeout=120)
     rows = collect(g)
-    res = {"period": [FROM, TO], "races": len({r["rid"] for r in rows}), "horses": len(rows), **summarize(rows)}
+    res = {"period": [FROM, TO], "races": len({r["rid"] for r in rows}), "horses": len(rows), **summarize(rows),
+           "jockey_overall": by_person(g, "e.jockey_id")}
+    tables = {n for (n,) in g.execute("select name from sqlite_master where type='table'")}
+    if "graded_entries_ext" in tables and g.execute("select count(*) from graded_entries_ext").fetchone()[0] > 30000:
+        res["trainer_overall"] = by_person(g, "x.trainer_id")  # 取り直しの後だけ
     OUT.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(res, ensure_ascii=False, indent=1))
     return 0

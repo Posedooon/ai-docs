@@ -44,10 +44,20 @@ def _month_near(d1: str, d2: str) -> bool:
     """月の差が ±1 以内(12 月と 1 月は隣)。同じ名前でも時期が変わった回(府中牝馬S など)を分ける。"""
     a, b = int(d1[5:7]), int(d2[5:7])
     return min(abs(a - b), 12 - abs(a - b)) <= 1
-FACTORS = [("waku", "枠"), ("prev_class", "前走の格"), ("prev_race", "前走のレース"), ("prev_finish", "前走の着順"),
-           ("surface_change", "芝ダ"), ("dist_change", "距離"), ("interval", "間隔"),
-           ("sire", "父"), ("dam_sire", "母父"), ("jockey", "騎手")]
-NAME_FACTORS = ("sire", "dam_sire", "jockey")
+
+
+FACTORS = [("pop", "人気"), ("waku", "枠"), ("umaban", "馬番"), ("prev_class", "前走の格"), ("prev_race", "前走のレース"),
+           ("prev_finish", "前走の着順"), ("surface_change", "芝ダ"), ("dist_change", "距離"), ("interval", "間隔"),
+           ("layoff", "休み明け"), ("career", "キャリア"), ("repeat", "このレースの経験"), ("course", "同じコースの経験"),
+           ("sire", "父"), ("sire_line", "父の父"), ("dam_sire", "母父"), ("jockey", "騎手")]
+NAME_FACTORS = ("sire", "sire_line", "dam_sire", "jockey")
+LAYOFF_DAYS = 71  # 中10週以上を休み明けとする(間隔の区分と同じ)
+# サイトに出す項目(phase81 の 10 項目、父・母父・騎手は ↑ だけ)。phase82 5.3 で足した項目は事後の確認だけに使う(ユーザー 2026-10-23「表示は今のまま」)
+SITE_FACTORS = ("waku", "prev_class", "prev_race", "prev_finish", "surface_change", "dist_change", "interval", "sire", "dam_sire", "jockey")
+
+
+def site_visible(t) -> bool:
+    return t.factor in SITE_FACTORS and not (t.factor in NAME_FACTORS and t.kind == "少")
 NOTE = ("同じレース名の過去の回(2000〜2025、同じ場・面・距離で同じ時期の回だけ)の記述の集計。検定はしていない。回数が少ないので偶然の偏りを含む。"
         "古い回はコースの改修などで今と条件が違うことがある。2026 年の回は入れていない。馬の印は全期間と直近の傾向(同じ区分は全期間を優先)。"
         "予想の確率・本命・買い目・見送りには使っていない。"
@@ -89,6 +99,8 @@ class Info:
     runs: list = field(default_factory=list)  # 主の回の要約 [(年, 場, 面距離, 1番人気の着順, 3着内の最低人気, 頭数)]
     other: list = field(default_factory=list)  # 場・面・距離が違う回の要約
     n_unknown: int = 0  # 同じ名前で格付けを確認できない回
+    name: str | None = None  # 名前(対応表でそろえた物)
+    tcode: str | None = None
     trends: list = field(default_factory=list)  # 全期間
     recent: list | None = None  # 直近 RECENT 回(回数が RECENT 以下なら None = 全期間と同じ)
     hits: dict = field(default_factory=dict)  # horse_id -> [Trend](全期間の傾向)
@@ -107,9 +119,36 @@ def _finish_band(fin) -> str:
     return "1〜3着" if fin <= 3 else ("4〜9着" if fin <= 9 else "10着以下")
 
 
+def _days(d1: str, d0: str) -> int:
+    return (_date.fromisoformat(d1) - _date.fromisoformat(d0)).days
+
+
 def _interval(d1: str, d0: str) -> str:
-    days = (_date.fromisoformat(d1) - _date.fromisoformat(d0)).days
+    days = _days(d1, d0)
     return "中3週以内" if days <= 28 else ("中4〜9週" if days <= 70 else "中10週以上")
+
+
+def pop_band(pop) -> str | None:
+    if not pop:
+        return None
+    return "1番人気" if pop == 1 else "2〜3番人気" if pop <= 3 else "4〜6番人気" if pop <= 6 else "7〜9番人気" if pop <= 9 else "10番人気以下"
+
+
+def _career(k: int) -> str:
+    return "キャリア1〜5戦" if k <= 5 else "キャリア6〜10戦" if k <= 10 else "キャリア11〜20戦" if k <= 20 else "キャリア21戦以上"
+
+
+def _layoff(dates: list[str], date: str) -> str:
+    """休み明け(中10週以上)から何戦目か。dates は前の出走の日付(古い順)。"""
+    seq = dates + [date]
+    k = 1
+    for i in range(len(seq) - 1, 0, -1):
+        if _days(seq[i], seq[i - 1]) >= LAYOFF_DAYS:
+            break
+        k += 1
+    else:
+        return "休み明け3戦目以降" if k >= 3 else f"休み明け{'初戦' if k == 1 else '2戦目'}"
+    return "休み明け初戦" if k == 1 else "休み明け2戦目" if k == 2 else "休み明け3戦目以降"
 
 
 class Index:
@@ -126,9 +165,9 @@ class Index:
         for conn in conns:
             for rid, d, name, s, dist, cond in conn.execute("select race_id, date, race_name, surface, distance_m, conditions from races"):
                 self.races[rid] = Race(rid, d, canon(name), s, dist, cond)
-            for rid, hid, pp, jid, jn, fin, pop in conn.execute(
-                    "select race_id, horse_id, post_position, jockey_id, jockey_name, finish_position, popularity from entries"):
-                self.entries[rid].append((hid, pp, jid, fin, pop))
+            for rid, hid, pp, jid, jn, fin, pop, num in conn.execute(
+                    "select race_id, horse_id, post_position, jockey_id, jockey_name, finish_position, popularity, horse_number from entries"):
+                self.entries[rid].append((hid, pp, jid, fin, pop, num))
                 if jid and jn:
                     self.jname[jid] = jn
         runs: dict[str, dict] = defaultdict(dict)  # horse_id -> {rid: (date, fin)}
@@ -142,11 +181,11 @@ class Index:
                     self.races[rid] = Race(rid, d, canon(name), surface, dist, None)
                     self.grades[rid] = grade
                     loaded.add(rid)
-            for rid, hid, pp, jid, jn, fin, pop in graded.execute(
-                    "select race_id, horse_id, post_position, jockey_id, jockey_name, finish_position, popularity from graded_entries"):
+            for rid, hid, pp, jid, jn, fin, pop, num in graded.execute(
+                    "select race_id, horse_id, post_position, jockey_id, jockey_name, finish_position, popularity, horse_number from graded_entries"):
                 if rid not in loaded:
                     continue
-                self.entries[rid].append((hid, pp, jid, fin, pop))
+                self.entries[rid].append((hid, pp, jid, fin, pop, num))
                 if jid and jn and jid not in self.jname:
                     self.jname[jid] = jn
             for hid, d, rid, name, cls, surface, dist, fin in graded.execute(
@@ -155,20 +194,20 @@ class Index:
                     runs[hid][rid] = (d, fin)
                     if rid not in self.races:
                         self.ext[rid] = (canon(name), cls, surface, dist)
-            for hid, s, ds in graded.execute("select horse_id, sire_name, dam_sire_name from pedigree"):
-                self.ped[hid] = (s, ds)
+            for hid, s, ds, ss in graded.execute("select horse_id, sire_name, dam_sire_name, sire_sire_name from pedigree"):
+                self.ped[hid] = (s, ds, ss)
         for rid, rows in self.entries.items():
             race = self.races.get(rid)
             if race is None or not race.date:
                 continue
-            for hid, _pp, _j, fin, _pop in rows:
+            for hid, _pp, _j, fin, *_ in rows:
                 if hid and fin:  # 取消・除外・中止は前走にしない
                     runs[hid][rid] = (race.date, fin)
         for hid, v in runs.items():
             self.by_horse[hid] = sorted((d, rid, fin) for rid, (d, fin) in v.items())
         if extra is not None:
-            for hid, s, ds in extra.execute("select horse_id, sire_name, dam_sire_name from pedigree"):
-                self.ped[hid] = (s, ds)
+            for hid, s, ds, ss in extra.execute("select horse_id, sire_name, dam_sire_name, sire_sire_name from pedigree"):
+                self.ped[hid] = (s, ds, ss)
         self.by_name: dict[str, list] = defaultdict(list)
         for r in self.races.values():
             if r.name:
@@ -180,17 +219,38 @@ class Index:
                        if r.rid in self.grades and r.date and r.date <= date)
         return known[-1][1] if known and known[-1][1] in gm.GRADED else None
 
-    def prev_of(self, hid: str, date: str):
-        prev = None
-        for d, rid, fin in self.by_horse.get(hid, []):
-            if d >= date:
-                break
-            prev = (d, rid, fin)
-        return prev
+    def prior(self, hid: str, date: str) -> list:
+        """その日より厳密に前の中央の出走 [(日付, race_id, 着順)](古い順)。"""
+        return [x for x in self.by_horse.get(hid, []) if x[0] < date]
 
-    def factors(self, hid: str | None, date: str, surface: str | None, distance: int | None, frame, jockey_id) -> dict:
-        f = {"waku": _waku(frame)}
-        prev = self.prev_of(hid, date) if hid else None
+    def prev_of(self, hid: str, date: str):
+        p = self.prior(hid, date)
+        return p[-1] if p else None
+
+    def _course_of(self, rid: str) -> tuple:
+        r = self.races.get(rid)
+        if r is not None:
+            return r.name, r.surface, r.distance
+        name, _cls, s, d = self.ext.get(rid, (None, None, None, None))
+        return name, s, d
+
+    def factors(self, hid: str | None, date: str, surface: str | None, distance: int | None, frame, jockey_id,
+                *, name: str | None = None, tcode: str | None = None, num=None, n: int | None = None, pop=None) -> dict:
+        """馬の区分。name・tcode・num(馬番)・n(頭数)・pop(人気)は無ければその項目を作らない。"""
+        f = {"waku": _waku(frame), "pop": pop_band(pop)}
+        if num and n and n >= 8:
+            f["umaban"] = "馬番1〜2番" if num <= 2 else ("大外2頭" if num >= n - 1 else None)
+        prior = self.prior(hid, date) if hid else []
+        prev = prior[-1] if prior else None
+        if prior:
+            f["career"] = _career(len(prior))
+            f["layoff"] = _layoff([d for d, _r, _f in prior], date)
+            if name:
+                same = [fin for _d, rid, fin in prior if self._course_of(rid)[0] == name]
+                f["repeat"] = ("このレースで3着内あり" if any(x <= 3 for x in same) else "このレースに出走あり(3着内なし)") if same else "このレースは初めて"
+            if tcode and surface and distance:
+                cs = [fin for _d, rid, fin in prior if rid[4:6] == tcode and self._course_of(rid)[1:] == (surface, distance)]
+                f["course"] = ("同じコースで勝ちあり" if 1 in cs else "同じコースに出走あり(勝ちなし)") if cs else "同じコースは初めて"
         if prev:
             d0, rid0, fin0 = prev
             r0 = self.races.get(rid0)
@@ -207,8 +267,8 @@ class Index:
                 dd = distance - dist0
                 f["dist_change"] = "延長" if dd >= 200 else ("短縮" if dd <= -200 else "前走と同程度")
             f["interval"] = _interval(date, d0)
-        s, ds = self.ped.get(hid, (None, None)) if hid else (None, None)
-        f["sire"], f["dam_sire"] = s, ds
+        s, ds, ss = self.ped.get(hid, (None, None, None)) if hid else (None, None, None)
+        f["sire"], f["dam_sire"], f["sire_line"] = s, ds, ss
         f["jockey"] = self.jname.get(jockey_id) if jockey_id else None
         return {k: v for k, v in f.items() if v and v != "不明"}
 
@@ -220,7 +280,7 @@ class Index:
         grade = self.grade_for(name, date)
         if grade is None:
             return None
-        out = Info(grade)
+        out = Info(grade, name=name, tcode=tcode)
         main = []
         for r in sorted(self.by_name[name], key=lambda x: x.date or ""):
             if not r.date or r.date >= date or not (FIRST <= r.date <= LAST):
@@ -240,17 +300,17 @@ class Index:
             (out.runs if same else out.other).append(summary)
             if same:
                 main.append((r, rows))
-        out.trends = self._trends(main)
-        out.recent = self._trends(main[-RECENT:]) if len(main) > RECENT else None
+        out.trends = self._trends(main, name)
+        out.recent = self._trends(main[-RECENT:], name) if len(main) > RECENT else None
         return out
 
-    def _trends(self, main: list) -> list:
+    def _trends(self, main: list, name: str | None) -> list:
         counts: dict = defaultdict(lambda: [0, 0])
         top3_by = defaultdict(set)
         K = N = 0
         for r, rows in main:
-            for hid, pp, jid, fin, _pop in rows:
-                f = self.factors(hid, r.date, r.surface, r.distance, pp, jid)
+            for hid, pp, jid, fin, pop, num in rows:
+                f = self.factors(hid, r.date, r.surface, r.distance, pp, jid, name=name, tcode=r.tcode, num=num, n=len(rows), pop=pop)
                 N += 1
                 K += fin <= 3
                 for fac, cat in f.items():
@@ -265,7 +325,7 @@ class Index:
             if fac in NAME_FACTORS:
                 need = 2 if len(main) <= RECENT else 3  # 回が多いときは 3 頭以上(引退した種牡馬・騎手が並ぶのを抑える)
                 ok = k >= need and k >= 1.5 * t.expected and (fac == "jockey" or len(top3_by[(fac, cat)]) >= need)
-                t.kind = "多" if ok else ""
+                t.kind = "多" if ok else ("少" if t.expected >= 3 and k <= 0.5 * t.expected else "")  # 成績が悪い側も出す
             elif k >= 3 and k >= 1.5 * t.expected:
                 t.kind = "多"
             elif t.expected >= 3 and k <= 0.5 * t.expected:
@@ -277,10 +337,12 @@ class Index:
         return trends
 
     def hits(self, info: Info, horses: list, date: str, surface: str | None, distance: int | None) -> dict:
-        """今回の馬(horse_id, 枠, jockey_id)のうち、表示する傾向に当たる物。"""
+        """今回の馬 (horse_id, 枠, jockey_id[, 馬番, 人気]) のうち、表示する傾向に当たる物。"""
         out = {}
-        for hid, frame, jid in horses:
-            f = self.factors(hid, date, surface, distance, frame, jid)
+        for h in horses:
+            hid, frame, jid = h[:3]
+            num, pop = (h[3], h[4]) if len(h) >= 5 else (None, None)
+            f = self.factors(hid, date, surface, distance, frame, jid, name=info.name, tcode=info.tcode, num=num, n=len(horses), pop=pop)
             hit = [t for t in info.trends + (info.recent or []) if f.get(t.factor) == t.cat]
             hit = list({(t.factor, t.cat): t for t in reversed(hit)}.values())[::-1]  # 全期間を優先して 1 つに
             if hit:
@@ -290,7 +352,7 @@ class Index:
 
 def label(t: Trend) -> str:
     pre = {"prev_class": "前走", "prev_race": "前走 ", "prev_finish": "前走", "dist_change": "距離",
-           "sire": "父 ", "dam_sire": "母父 "}.get(t.factor, "")
+           "sire": "父 ", "dam_sire": "母父 ", "sire_line": "父の父 "}.get(t.factor, "")
     return f"{pre}{t.cat}{'↑' if t.kind == '多' else '↓'}"
 
 
@@ -319,9 +381,10 @@ def section_html(info: Info | None, names: dict, esc) -> str:
     runs = " / ".join(f"{y}: 1番人気 {str(fav) + '着' if fav else '—'}・3着内の最低 {str(low) + '番人気' if low else '—'}"
                       for y, _tr, _sd, fav, low, _n in info.runs[-RECENT:])
     parts.append(f"<p class='note'>直近: {esc(runs)}</p>")
-    blocks = [(f"全期間({len(info.runs)} 回)" if info.recent is not None else "", info.trends, True)]
+    shown = [t for t in info.trends if site_visible(t)]
+    blocks = [(f"全期間({len(info.runs)} 回)" if info.recent is not None else "", shown, True)]
     if info.recent is not None:
-        blocks.append((f"直近 {RECENT} 回", info.recent, True))
+        blocks.append((f"直近 {RECENT} 回", [t for t in info.recent if site_visible(t)], True))
     for title, trends, with_names in blocks:
         if title:
             parts.append(f"<p style='margin-top:8px'><b>{esc(title)}</b></p>")

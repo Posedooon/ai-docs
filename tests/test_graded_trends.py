@@ -33,7 +33,7 @@ def _db():
     """菊花賞を 2020・2021(場が違う)・2023・2024・2025・2026-10(Forward)・2026-05(取り置き)に置く。"""
     c = sqlite3.connect(":memory:")
     c.execute("create table races (race_id, date, race_name, surface, distance_m, conditions)")
-    c.execute("create table entries (race_id, horse_id, post_position, jockey_id, jockey_name, finish_position, popularity)")
+    c.execute("create table entries (race_id, horse_id, post_position, jockey_id, jockey_name, finish_position, popularity, horse_number)")
     grades = {}
     runs = [("2020", "08", "2020-10-25"), ("2021", "09", "2021-10-24"), ("2023", "08", "2023-10-22"), ("2024", "08", "2024-10-20"),
             ("2025", "08", "2025-10-26"), ("2026", "08", "2026-10-18"), ("2026", "08", "2026-05-01")]
@@ -43,7 +43,7 @@ def _db():
         grades[rid] = "G1"
         for n in range(1, 9):  # 外の枠(7・8)が 1〜2 着、もう 1 頭は内
             fin = {8: 1, 7: 2, 1: 3}.get(n, n + 2)
-            c.execute("insert into entries values (?,?,?,?,?,?,?)", (rid, f"h{i}{n}", n, "j1" if n == 8 else "j2", "ルメー" if n == 8 else "ホカ", fin, n))
+            c.execute("insert into entries values (?,?,?,?,?,?,?,?)", (rid, f"h{i}{n}", n, "j1" if n == 8 else "j2", "ルメー" if n == 8 else "ホカ", fin, n, n))
     return c, grades
 
 
@@ -79,7 +79,7 @@ def test_build_site_section_does_not_change_probs(tmp_path):
     info = idx.info("菊花賞", "2026-10-25", "08", "芝", 3000)
     probs = {"x1": {"name": "ソトノウマ", "win": 0.2, "top3": 0.4}}
     before = json.dumps(probs)
-    info.hits = {"x1": info.trends[:1]}
+    info.hits = {"x1": [t for t in info.trends if gt.site_visible(t)][:1]}
     assert "重賞の傾向" in bs.graded_section(info, probs) and "<span" in bs.graded_tags(info, "x1")
     assert bs.graded_section(None, probs) == "" and bs.graded_tags(info, "x9") == ""
     assert json.dumps(probs) == before

@@ -112,6 +112,27 @@ def test_aliases_and_month():
     assert june.runs == [] and len(june.other) == 1
 
 
+def test_new_factors():
+    g = _graded_db()
+    idx = gt.Index([], None, {}, g)
+    f = idx.factors("a2019", "2019-10-20", "芝", 3000, 8, "j9", name="菊花賞", tcode="08", num=15, n=16, pop=1)
+    assert f["pop"] == "1番人気" and f["umaban"] == "大外2頭" and f["career"] == "キャリア1〜5戦"
+    assert f["layoff"] == "休み明け2戦目" or f["layoff"] in ("休み明け初戦", "休み明け3戦目以降")
+    assert f["repeat"] == "このレースは初めて"  # 同じ日の本走・後の有馬記念は数えない
+    later = idx.factors("a2019", "2020-10-25", "芝", 3000, 8, "j9", name="菊花賞", tcode="08")
+    assert later["repeat"] == "このレースで3着内あり" and later["course"] == "同じコースで勝ちあり"
+    assert gt._layoff(["2019-01-01", "2019-06-01"], "2019-06-20") == "休み明け2戦目"
+    assert gt._layoff(["2019-05-01", "2019-06-01"], "2019-06-20") == "休み明け3戦目以降"
+    assert gt._layoff(["2019-01-01"], "2019-06-20") == "休み明け初戦"
+
+
+def test_site_shows_only_original_factors():
+    t_new = gt.Trend("career", "キャリア1〜5戦", "多", 5, 10, 20, 100)
+    t_sire_down = gt.Trend("sire", "X", "少", 0, 20, 20, 100)
+    t_waku = gt.Trend("waku", "1〜3枠", "多", 5, 10, 20, 100)
+    assert not gt.site_visible(t_new) and not gt.site_visible(t_sire_down) and gt.site_visible(t_waku)
+
+
 def test_index_tolerates_empty_graded_db():
     g = sqlite3.connect(":memory:")
     idx = gt.Index([], None, {}, g)

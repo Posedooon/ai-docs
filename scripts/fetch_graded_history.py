@@ -456,7 +456,7 @@ def main() -> int:
     if sys.stderr is not None:
         handlers.append(logging.StreamHandler())
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s", handlers=handlers)
-    conn = sqlite3.connect(DB)
+    conn = sqlite3.connect(DB, timeout=120)  # 集計の読み取りと重なっても待つ
     init_db(conn)
     if mode == "status":
         print(status(conn))

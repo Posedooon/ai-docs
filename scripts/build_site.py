@@ -1103,7 +1103,14 @@ def graded_info(gidx, row, name, sjt):
     if info is None or base is None or not base[0]["probs_json"]:
         return info
     hs = sjt.horses_of(row, json.loads(base[0]["probs_json"]), JRA_LIVE_DIR / "meta" / f"{row['rid']}.json")
-    info.hits = gidx.hits(info, [(h.key, h.waku, h.jockey_id) for h in hs], row["date"], row["surface"], row["distance"])
+    p, src = base
+    if src in ("pre", "auto") and p["odds_json"]:  # 人気は騎手の傾向のタグと同じ決まり(発走前は予想のオッズ、一括は確定オッズ)
+        odds = json.loads(p["odds_json"])
+    else:
+        odds = {v["name"]: v["odds"] for v in row["res"]["by_name"].values() if v.get("odds")}
+    pop = sjt._popularity(odds) if odds else {}
+    info.hits = gidx.hits(info, [(h.key, h.waku, h.jockey_id, h.num, pop.get(h.name)) for h in hs],
+                          row["date"], row["surface"], row["distance"])
     return info
 
 
@@ -1122,7 +1129,7 @@ def graded_tags(info, key: str) -> str:
         return ""
     try:
         import graded_trends
-        return " " + " ".join(graded_trends.tag_html(t, e) for t in info.hits[key])
+        return " " + " ".join(graded_trends.tag_html(t, e) for t in info.hits[key] if graded_trends.site_visible(t))
     except Exception:  # noqa: BLE001
         return ""
 
