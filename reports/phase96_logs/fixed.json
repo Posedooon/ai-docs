@@ -1,0 +1,18 @@
+{
+ "fixed_on": "2026-10-24",
+ "start": "2026-10-25",
+ "end": "2027-03-10",
+ "eval_from": "2027-03-31",
+ "amounts": {
+  "M1": 0.02,
+  "M2": -0.03,
+  "M4": -0.007,
+  "M5": 1.5,
+  "CAP": 0.08
+ },
+ "hashes": {
+  "scripts/graded_special.py": "b3a0278a517aa3bba60971e89a06e480cdd7cfb412d6bab81108cb4db0f21433",
+  "reports/phase96_graded_special_plan.md": "a21f37cb919f78301a8395de6b9e841d029a2beacfef03264215ee7e22da6104",
+  "reports/phase95_logs/fixed.json": "fd87c40077a4914d98ad0756600c755a1e5605c07109f2ab693a46d464b02f77"
+ }
+}
