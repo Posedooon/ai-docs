@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections import defaultdict
 from pathlib import Path
@@ -108,6 +109,7 @@ class Info:
     trends: list = field(default_factory=list)  # 全期間
     recent: list | None = None  # 直近 RECENT 回(回数が RECENT 以下なら None = 全期間と同じ)
     hits: dict = field(default_factory=dict)  # horse_id -> [Trend](全期間の傾向)
+    cands: dict = field(default_factory=dict)  # horse_id -> [重賞の候補の ID](phase90、サイトの印)
 
 
 def _waku(frame) -> str | None:
@@ -121,6 +123,14 @@ def _finish_band(fin) -> str:
     if not fin:
         return "不明"
     return "1〜3着" if fin <= 3 else ("4〜9着" if fin <= 9 else "10着以下")
+
+
+def _secs(t: str | None) -> float | None:
+    """走破時計 '1:33.5' / '58.2' / 93.5(数で保存されている物)→ 秒。"""
+    if isinstance(t, (int, float)):
+        return float(t)
+    m = re.match(r"^(?:(\d+):)?(\d+(?:\.\d+)?)$", (t or "").strip())
+    return (int(m.group(1) or 0) * 60 + float(m.group(2))) if m else None
 
 
 def _days(d1: str, d0: str) -> int:
@@ -166,6 +176,10 @@ class Index:
         self.jname: dict[str, str] = {}
         self.grades = dict(grades or {})
         self.ext: dict[str, tuple] = {}  # 前走だけに使う過去の出走(phase82 の馬の成績): rid -> (名前, 格, 面, 距離)
+        self.detail: dict[tuple, tuple] = {}  # (rid, 馬番) -> (性, 年齢, 斤量, 東西, 馬体重, 増減)
+        self.prun: dict[tuple, tuple] = {}  # (horse_id, rid) -> (騎手, 通過, 頭数, 人気, 着差(秒))
+        self.wc_by_rid: dict[str, list] = defaultdict(list)
+        self.trainer: dict[tuple, str] = {}  # (rid, 馬番) -> 調教師名(既存の DB は短い名前、取り直しの列は正式名)
         for conn in conns:
             for rid, d, name, s, dist, cond in conn.execute("select race_id, date, race_name, surface, distance_m, conditions from races"):
                 self.races[rid] = Race(rid, d, canon(name), s, dist, cond)
@@ -174,11 +188,9 @@ class Index:
                 self.entries[rid].append((hid, pp, jid, fin, pop, num))
                 if jid and jn:
                     self.jname[jid] = jn
+            self._load_existing_detail(conn)
         runs: dict[str, dict] = defaultdict(dict)  # horse_id -> {rid: (date, fin)}
         self.ped: dict[str, tuple] = {}
-        self.detail: dict[tuple, tuple] = {}  # (rid, 馬番) -> (性, 年齢, 斤量, 東西, 馬体重, 増減)
-        self.prun: dict[tuple, tuple] = {}  # (horse_id, rid) -> (騎手, 通過, 頭数, 人気, 着差)
-        self.wc_by_rid: dict[str, list] = defaultdict(list)
         tables = {n for (n,) in graded.execute("select name from sqlite_master where type='table'")} if graded is not None else set()
         if {"graded_races", "graded_entries", "horse_runs", "pedigree"} <= tables:  # 取得の前・途中でも動く
             loaded = set()
@@ -204,10 +216,12 @@ class Index:
             for hid, s, ds, ss in graded.execute("select horse_id, sire_name, dam_sire_name, sire_sire_name from pedigree"):
                 self.ped[hid] = (s, ds, ss)
             if {"graded_entries_ext", "horse_runs_ext"} <= tables:  # 取り直しの列(phase82 5.4)
-                for rid, num, sex, age, wc, aff, bw, bwd in graded.execute(
-                        "select race_id, horse_number, sex, age, weight_carried, affiliation, body_weight, body_weight_diff from graded_entries_ext"):
+                for rid, num, sex, age, wc, aff, bw, bwd, tn in graded.execute(
+                        "select race_id, horse_number, sex, age, weight_carried, affiliation, body_weight, body_weight_diff, trainer_name "
+                        "from graded_entries_ext"):
                     if rid in loaded:
                         self.detail[(rid, num)] = (sex, age, wc, aff, bw, bwd)
+                        self.trainer[(rid, num)] = tn
                         if wc:
                             self.wc_by_rid[rid].append(wc)
                 for hid, rid, jid, passing, hc, pop, margin in graded.execute(
@@ -229,6 +243,37 @@ class Index:
         for r in self.races.values():
             if r.name:
                 self.by_name[r.name].append(r)
+
+    def _load_existing_detail(self, conn) -> None:
+        """既存の DB(2020〜)の詳しい列を、取り直しの列と同じ形にそろえる(phase90)。
+        東西は調教師名の「美浦」の前置き / affiliation の栗東から。前走の着差は走破時計の勝ち馬との差(秒)。"""
+        cols = {r[1] for r in conn.execute("pragma table_info(entries)")}
+        need = {"sex_age", "weight_carried", "trainer_name", "affiliation", "body_weight", "body_weight_diff", "time", "passing_order"}
+        if not need <= cols:
+            return
+        rows = conn.execute("select race_id, horse_id, horse_number, jockey_id, sex_age, weight_carried, trainer_name, affiliation, "
+                            "body_weight, body_weight_diff, time, passing_order, popularity, finish_position from entries").fetchall()
+        secs: dict[str, dict] = defaultdict(dict)
+        for rid, hid, num, *_r, t, _p, _pop, fin in rows:
+            s = _secs(t)
+            if s is not None:
+                secs[rid][num] = (s, fin)
+        win = {rid: min((s for s, f in v.values() if f == 1), default=None) for rid, v in secs.items()}
+        hc = defaultdict(int)
+        for rid, *_ in rows:
+            hc[rid] += 1
+        for rid, hid, num, jid, sa, wc, tn, aff, bw, bwd, t, passing, pop, fin in rows:
+            m = re.match(r"(牡|牝|セ)(\d+)", sa or "")
+            tn = tn or ""
+            aff2 = "美浦" if tn.startswith("美浦") else ("栗東" if aff == "栗東" or tn.startswith("栗東") else None)
+            self.detail[(rid, num)] = (m.group(1) if m else None, int(m.group(2)) if m else None, wc, aff2, bw, bwd)
+            self.trainer[(rid, num)] = re.sub(r"^(美浦|栗東)", "", tn) or None
+            if wc:
+                self.wc_by_rid[rid].append(wc)
+            s, w = secs.get(rid, {}).get(num, (None, None))[0], win.get(rid)
+            margin = f"{s - w:.1f}" if s is not None and w is not None else None
+            if hid:
+                self.prun[(hid, rid)] = (jid, passing, hc[rid], pop, margin)
 
     def grade_for(self, name: str | None, date: str) -> str | None:
         """同じ名前の回の格付け(その日以前で最も新しい、格付けを確認できる回)。G1〜G3 でなければ None。"""
@@ -465,4 +510,9 @@ def section_html(info: Info | None, names: dict, esc) -> str:
         if hidden:
             lines.append(f"<p class='note'>ほかに今回の出走馬に当たらない父・母父・騎手の偏り {hidden} 件(表示していない)</p>")
         parts.append("".join(lines) or "<p>目立つ偏りなし(表示の基準に当たる物がない)</p>")
+    if info.cands:  # 重賞の候補(試験、phase90)
+        import graded_candidates as gc
+        parts.append("<p style='margin-top:8px'><b>重賞の候補(試験)</b></p>" + "".join(
+            f"<div>{esc(names.get(h, h))} {' '.join(gc.tag_html(c, esc) for c in cs)}</div>" for h, cs in info.cands.items())
+            + f"<p class='note'>{esc(gc.CAND_NOTE)}。2027-03 に前向きの記録をまとめて見る</p>")
     return head + "".join(parts) + foot

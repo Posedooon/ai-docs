@@ -775,6 +775,11 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         gidx = graded_trends.Index(idx_conns, extra, graded_master.update(idx_conns, db_path.parent / "data" / "graded_races.json"), gconn)
     except Exception:  # noqa: BLE001
         gidx = None
+    try:  # 重賞の候補(試験、phase90)。固定の前・読めないときは印を出さない
+        import graded_candidates
+        gfixed = graded_candidates.load_fixed(check=False) if graded_candidates.FIXED.exists() else None
+    except Exception:  # noqa: BLE001
+        gfixed = None
     hist = pre_race_history(conn, "a1:general")
     posts: dict[str, dict] = {}
     rows_all = []
@@ -801,7 +806,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["graded"] = None
         if gidx is not None and site_jockey_trial is not None:
             try:
-                row["graded"] = graded_info(gidx, row, (rr[2] if rr else None) or meta["name"], site_jockey_trial)
+                row["graded"] = graded_info(gidx, row, (rr[2] if rr else None) or meta["name"], site_jockey_trial, gfixed)
             except Exception:  # noqa: BLE001 - 参考の表示
                 row["graded"] = None
         h = hist.get(rid, [])
@@ -1223,8 +1228,9 @@ def trial_section(trial, probs: dict) -> str:
         return ""
 
 
-def graded_info(gidx, row, name, sjt):
-    """重賞の傾向(参考、phase81)。重賞でなければ None。今回の馬(馬番・枠・予測の時点の騎手)の当たりを付ける。"""
+def graded_info(gidx, row, name, sjt, gfixed=None):
+    """重賞の傾向(参考、phase81)。重賞でなければ None。今回の馬(馬番・枠・予測の時点の騎手)の当たりを付ける。
+    gfixed があれば重賞の候補(試験、phase90)の印も付ける(調教師は結果の取り込みの後だけ分かる)。"""
     if row["date"] == "日付不明":
         return None
     info = gidx.info(name, row["date"], row["tcode"], row["surface"], row["distance"])
@@ -1240,6 +1246,11 @@ def graded_info(gidx, row, name, sjt):
     pop = sjt._popularity(odds) if odds else {}
     info.hits = gidx.hits(info, [(h.key, h.waku, h.jockey_id, h.num, pop.get(h.name)) for h in hs],
                           row["date"], row["surface"], row["distance"])
+    if gfixed is not None:
+        import graded_candidates
+        horses = [(h.key, h.waku, h.jockey_id, h.num, pop.get(h.name), gidx.trainer.get((row["rid"], h.num))) for h in hs]
+        info.cands = graded_candidates.race_hits(gidx, gfixed, info, row["rid"], row["date"], row["surface"], row["distance"],
+                                                 horses, site=True)
     return info
 
 
@@ -1254,11 +1265,14 @@ def graded_section(info, probs: dict) -> str:
 
 
 def graded_tags(info, key: str) -> str:
-    if info is None or key not in info.hits:
+    if info is None or (key not in info.hits and key not in info.cands):
         return ""
     try:
+        import graded_candidates
         import graded_trends
-        return " " + " ".join(graded_trends.tag_html(t, e) for t in info.hits[key] if graded_trends.site_visible(t))
+        tags = [graded_trends.tag_html(t, e) for t in info.hits.get(key, []) if graded_trends.site_visible(t)]
+        tags += [graded_candidates.tag_html(c, e) for c in info.cands.get(key, [])]  # 重賞の候補(試験、phase90)
+        return " " + " ".join(tags) if tags else ""
     except Exception:  # noqa: BLE001
         return ""
 
