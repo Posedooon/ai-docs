@@ -141,7 +141,9 @@ def main() -> int:
     if dry:
         print(json.dumps({"counts": counts, "horses": len(rows)}, ensure_ascii=False))  # 当たり・着順は出さない
         return 0
-    res = {"evaluated_on": date.today().isoformat(), "counts": counts, "horses": len(rows), "candidates": evaluate(rows, fixed)}
+    digest = gc.build_fixed(idx)["data_sha256"]  # 固定の時点のデータの要約と一致するか(違えば記録して理由を調べる)
+    res = {"evaluated_on": date.today().isoformat(), "data_digest_match": digest == fixed["data_sha256"], "counts": counts,
+           "horses": len(rows), "candidates": evaluate(rows, fixed)}
     MARK.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(res, ensure_ascii=False, indent=1))
     return 0
