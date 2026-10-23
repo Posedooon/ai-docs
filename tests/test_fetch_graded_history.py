@@ -126,6 +126,27 @@ def test_new_factors():
     assert gt._layoff(["2019-01-01"], "2019-06-20") == "休み明け初戦"
 
 
+def test_detail_factors():
+    g = _graded_db()
+    # 2019 の本走の詳しい列(a2019 は馬番 15)と、前走(神戸新聞杯)の詳しい列
+    g.execute("insert into graded_entries_ext values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+              ("201908040611", 15, "牝", 3, 57.0, "t1", "調教師", "栗東", 486, 12, "1-1", 35.0, None))
+    g.execute("insert into graded_entries_ext values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+              ("201908040611", 1, "牡", 4, 54.0, "t2", "別", "美浦", 430, -2, "9-9", 34.0, None))
+    g.execute("insert into horse_runs_ext values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+              ("a2019", "201909040611", 16, 1, 2, 3.0, 8, "j1", "前の騎手", 56.0, "良", "0.0", "2-2-2", 34.0, 480))
+    idx = gt.Index([], None, {}, g)
+    info = idx.info("菊花賞", "2019-10-20", "08", "芝", 3000)
+    h = idx.hits(info, [("a2019", 8, "j9", 15, 1)], "2019-10-20", "芝", 3000, rid="201908040611")  # 当たりの有無ではなく区分を見る
+    f = idx.factors("a2019", "2019-10-20", "芝", 3000, 8, "j9", num=15, rid="201908040611", mean_wc=55.5)
+    assert (f["sex"], f["age"], f["weight"], f["affiliation"]) == ("牝馬", "3歳", "斤量が重い(平均+1.5kg以上)", "栗東")
+    assert (f["body_weight"], f["bw_diff"]) == ("馬体重480kg以上", "馬体重+10kg以上")
+    assert f["prev_style"] == "前走 先行" and f["jockey_change"] == "乗り替わり"
+    assert f["prev_pop_gap"] == "前走 人気より3着以上よい"  # 8 番人気で 3 着
+    assert "prev_margin" not in f  # 3 着内は着差の区分を作らない
+    assert isinstance(h, dict)
+
+
 def test_site_shows_only_original_factors():
     t_new = gt.Trend("career", "キャリア1〜5戦", "多", 5, 10, 20, 100)
     t_sire_down = gt.Trend("sire", "X", "少", 0, 20, 20, 100)

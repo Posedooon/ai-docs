@@ -37,7 +37,7 @@ def collect(g: sqlite3.Connection) -> list[dict]:
         if info is None or not info.runs:
             continue
         ents = [e for e in idx.entries.get(rid, []) if e[3]]
-        hits = idx.hits(info, [(h, pp, j, num, pop) for h, pp, j, _f, pop, num in ents], d, surface, dist)
+        hits = idx.hits(info, [(h, pp, j, num, pop) for h, pp, j, _f, pop, num in ents], d, surface, dist, rid=rid)
         odds = dict(g.execute("select horse_id, win_odds from graded_entries where race_id=?", (rid,)).fetchall())
         for hid, _pp, _j, fin, pop, _num in ents:
             ts = hits.get(hid, [])

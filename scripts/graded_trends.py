@@ -49,7 +49,11 @@ def _month_near(d1: str, d2: str) -> bool:
 FACTORS = [("pop", "人気"), ("waku", "枠"), ("umaban", "馬番"), ("prev_class", "前走の格"), ("prev_race", "前走のレース"),
            ("prev_finish", "前走の着順"), ("surface_change", "芝ダ"), ("dist_change", "距離"), ("interval", "間隔"),
            ("layoff", "休み明け"), ("career", "キャリア"), ("repeat", "このレースの経験"), ("course", "同じコースの経験"),
-           ("sire", "父"), ("sire_line", "父の父"), ("dam_sire", "母父"), ("jockey", "騎手")]
+           ("sire", "父"), ("sire_line", "父の父"), ("dam_sire", "母父"), ("jockey", "騎手"),
+           # 取り直しの列(phase82 5.4、2019 以前の重賞だけ。事後の確認用)
+           ("sex", "性"), ("age", "年齢"), ("weight", "斤量"), ("affiliation", "東西"), ("body_weight", "馬体重"),
+           ("bw_diff", "馬体重の増減"), ("prev_style", "前走の脚質"), ("prev_margin", "前走の着差"),
+           ("prev_pop_gap", "前走の人気と着順"), ("jockey_change", "乗り替わり")]
 NAME_FACTORS = ("sire", "sire_line", "dam_sire", "jockey")
 LAYOFF_DAYS = 71  # 中10週以上を休み明けとする(間隔の区分と同じ)
 # サイトに出す項目(phase81 の 10 項目、父・母父・騎手は ↑ だけ)。phase82 5.3 で足した項目は事後の確認だけに使う(ユーザー 2026-10-23「表示は今のまま」)
@@ -172,6 +176,9 @@ class Index:
                     self.jname[jid] = jn
         runs: dict[str, dict] = defaultdict(dict)  # horse_id -> {rid: (date, fin)}
         self.ped: dict[str, tuple] = {}
+        self.detail: dict[tuple, tuple] = {}  # (rid, 馬番) -> (性, 年齢, 斤量, 東西, 馬体重, 増減)
+        self.prun: dict[tuple, tuple] = {}  # (horse_id, rid) -> (騎手, 通過, 頭数, 人気, 着差)
+        self.wc_by_rid: dict[str, list] = defaultdict(list)
         tables = {n for (n,) in graded.execute("select name from sqlite_master where type='table'")} if graded is not None else set()
         if {"graded_races", "graded_entries", "horse_runs", "pedigree"} <= tables:  # 取得の前・途中でも動く
             loaded = set()
@@ -196,6 +203,16 @@ class Index:
                         self.ext[rid] = (canon(name), cls, surface, dist)
             for hid, s, ds, ss in graded.execute("select horse_id, sire_name, dam_sire_name, sire_sire_name from pedigree"):
                 self.ped[hid] = (s, ds, ss)
+            if {"graded_entries_ext", "horse_runs_ext"} <= tables:  # 取り直しの列(phase82 5.4)
+                for rid, num, sex, age, wc, aff, bw, bwd in graded.execute(
+                        "select race_id, horse_number, sex, age, weight_carried, affiliation, body_weight, body_weight_diff from graded_entries_ext"):
+                    if rid in loaded:
+                        self.detail[(rid, num)] = (sex, age, wc, aff, bw, bwd)
+                        if wc:
+                            self.wc_by_rid[rid].append(wc)
+                for hid, rid, jid, passing, hc, pop, margin in graded.execute(
+                        "select horse_id, race_id, jockey_id, passing, head_count, popularity, margin from horse_runs_ext"):
+                    self.prun[(hid, rid)] = (jid, passing, hc, pop, margin)
         for rid, rows in self.entries.items():
             race = self.races.get(rid)
             if race is None or not race.date:
@@ -235,7 +252,8 @@ class Index:
         return name, s, d
 
     def factors(self, hid: str | None, date: str, surface: str | None, distance: int | None, frame, jockey_id,
-                *, name: str | None = None, tcode: str | None = None, num=None, n: int | None = None, pop=None) -> dict:
+                *, name: str | None = None, tcode: str | None = None, num=None, n: int | None = None, pop=None,
+                rid: str | None = None, mean_wc: float | None = None) -> dict:
         """馬の区分。name・tcode・num(馬番)・n(頭数)・pop(人気)は無ければその項目を作らない。"""
         f = {"waku": _waku(frame), "pop": pop_band(pop)}
         if num and n and n >= 8:
@@ -270,7 +288,44 @@ class Index:
         s, ds, ss = self.ped.get(hid, (None, None, None)) if hid else (None, None, None)
         f["sire"], f["dam_sire"], f["sire_line"] = s, ds, ss
         f["jockey"] = self.jname.get(jockey_id) if jockey_id else None
+        if rid is not None:
+            f.update(self._detail_factors(hid, rid, num, prev, jockey_id, mean_wc))
         return {k: v for k, v in f.items() if v and v != "不明"}
+
+    def _detail_factors(self, hid, rid, num, prev, jockey_id, mean_wc) -> dict:
+        """取り直しの列からの区分。対象の出走の列(性齢・斤量・東西・馬体重)と前走の列(脚質・着差・人気・騎手)。"""
+        f = {}
+        d = self.detail.get((rid, num))
+        if d:
+            sex, age, wc, aff, bw, bwd = d
+            f["sex"] = "牝馬" if sex == "牝" else ("牡・セン" if sex else None)
+            f["age"] = None if not age else ("6歳以上" if age >= 6 else f"{age}歳")
+            if wc and mean_wc:
+                f["weight"] = "斤量が重い(平均+1.5kg以上)" if wc >= mean_wc + 1.5 else ("斤量が軽い(平均−1.5kg以下)" if wc <= mean_wc - 1.5 else None)
+            f["affiliation"] = aff
+            if bw:
+                f["body_weight"] = "馬体重480kg以上" if bw >= 480 else ("馬体重440kg未満" if bw < 440 else None)
+            if bwd is not None:
+                f["bw_diff"] = "馬体重+10kg以上" if bwd >= 10 else ("馬体重−10kg以下" if bwd <= -10 else None)
+        p = self.prun.get((hid, prev[1])) if prev else None
+        if p:
+            pj, passing, hc, ppop, margin = p
+            first = next((int(x) for x in (passing or "").split("-") if x.isdigit()), None)
+            if first and hc:
+                f["prev_style"] = ("前走 逃げ" if first == 1 else "前走 先行" if first / hc <= 0.33 else
+                                   "前走 中団" if first / hc <= 0.66 else "前走 後方")
+            fin0 = prev[2]
+            try:
+                m = float(margin) if margin else None
+            except ValueError:
+                m = None
+            if fin0 and fin0 > 3 and m is not None:
+                f["prev_margin"] = "前走 0.5秒差以内の負け" if m <= 0.5 else ("前走 1秒以上の負け" if m >= 1.0 else None)
+            if ppop and fin0:
+                f["prev_pop_gap"] = ("前走 人気より3着以上よい" if fin0 <= ppop - 3 else "前走 人気より3着以上悪い" if fin0 >= ppop + 3 else None)
+            if pj and jockey_id:
+                f["jockey_change"] = "乗り替わり" if pj != jockey_id else "前走と同じ騎手"
+        return f
 
     def info(self, name: str | None, date: str, tcode: str | None, surface: str | None, distance: int | None) -> Info | None:
         """tcode は場のコード(race_id の 5〜6 桁目)。"""
@@ -309,8 +364,11 @@ class Index:
         top3_by = defaultdict(set)
         K = N = 0
         for r, rows in main:
+            wcs = self.wc_by_rid.get(r.rid, [])
+            mean_wc = sum(wcs) / len(wcs) if wcs else None
             for hid, pp, jid, fin, pop, num in rows:
-                f = self.factors(hid, r.date, r.surface, r.distance, pp, jid, name=name, tcode=r.tcode, num=num, n=len(rows), pop=pop)
+                f = self.factors(hid, r.date, r.surface, r.distance, pp, jid, name=name, tcode=r.tcode, num=num, n=len(rows), pop=pop,
+                                 rid=r.rid, mean_wc=mean_wc)
                 N += 1
                 K += fin <= 3
                 for fac, cat in f.items():
@@ -336,13 +394,17 @@ class Index:
         trends.sort(key=lambda t: (order.index(t.factor), t.kind, -t.k))
         return trends
 
-    def hits(self, info: Info, horses: list, date: str, surface: str | None, distance: int | None) -> dict:
-        """今回の馬 (horse_id, 枠, jockey_id[, 馬番, 人気]) のうち、表示する傾向に当たる物。"""
+    def hits(self, info: Info, horses: list, date: str, surface: str | None, distance: int | None, rid: str | None = None) -> dict:
+        """今回の馬 (horse_id, 枠, jockey_id[, 馬番, 人気]) のうち、表示する傾向に当たる物。
+        rid は取り直しの列があるレース(事後の確認)のときだけ渡す。"""
         out = {}
+        wcs = self.wc_by_rid.get(rid, []) if rid else []
+        mean_wc = sum(wcs) / len(wcs) if wcs else None
         for h in horses:
             hid, frame, jid = h[:3]
             num, pop = (h[3], h[4]) if len(h) >= 5 else (None, None)
-            f = self.factors(hid, date, surface, distance, frame, jid, name=info.name, tcode=info.tcode, num=num, n=len(horses), pop=pop)
+            f = self.factors(hid, date, surface, distance, frame, jid, name=info.name, tcode=info.tcode, num=num, n=len(horses), pop=pop,
+                             rid=rid, mean_wc=mean_wc)
             hit = [t for t in info.trends + (info.recent or []) if f.get(t.factor) == t.cat]
             hit = list({(t.factor, t.cat): t for t in reversed(hit)}.values())[::-1]  # 全期間を優先して 1 つに
             if hit:
