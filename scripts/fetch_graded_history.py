@@ -126,7 +126,7 @@ def parse_race(html: str) -> tuple[dict, list[dict]] | None:
     name, grade = split_grade(re.sub(r"^第\d+回", "", title))
     text = intro.get_text(" ", strip=True)
     md = re.search(r"(\d{4})年(\d{2})月(\d{2})日", text)
-    mc = re.search(r"(芝|ダ|障)\D{0,4}?(\d{3,4})m", text)
+    mc = re.search(r"(芝|ダ|障)[^/]{0,8}?(\d{4}|\d{3})m", text)  # 「芝内2周3600m」も読む
     race = {"race_name": name, "grade": grade, "date": f"{md.group(1)}-{md.group(2)}-{md.group(3)}" if md else None,
             "surface": _surface(mc.group(1)) if mc else None, "distance_m": int(mc.group(2)) if mc else None}
     head = [th.get_text(strip=True) for th in table.find("tr").find_all("th")]
@@ -313,8 +313,8 @@ def main() -> int:
     for a in sys.argv[1:]:
         if a.startswith("--interval="):
             interval = float(a.split("=", 1)[1])
-    if interval < 3.0:
-        print("間隔は 3 秒以上にしてください")
+    if interval < bn.MIN_INTERVAL:  # 2 秒(ユーザー指示 2026-10-23。弾かれたら 3 秒に戻す)
+        print(f"間隔は {bn.MIN_INTERVAL} 秒以上にしてください")
         return 1
     (ROOT / "logs").mkdir(exist_ok=True)
     handlers: list[logging.Handler] = [logging.FileHandler(ROOT / "logs" / "fetch_graded.log", encoding="utf-8")]
@@ -326,6 +326,10 @@ def main() -> int:
     if mode == "status":
         print(status(conn))
         return 0
+    if mode == "refetch_missing":  # 距離が読めなかった回(ステイヤーズS など)を読み直す
+        n = conn.execute("update graded_races set status='listed' where status='ok' and (surface is null or distance_m is null)").rowcount
+        conn.commit()
+        log.info("読み直しの対象 %d レース", n)
     runner = GradedRunner(conn, interval)
     log.info("開始: 間隔 %.1f 秒 / %s", interval, status(conn))
     try:
@@ -341,5 +345,6 @@ def main() -> int:
 if __name__ == "__main__":
     t0 = time.time()
     code = main()
-    log.info("終了コード %d / 所要 %.1f 時間", code, (time.time() - t0) / 3600)
+    if "run" in sys.argv[1:]:
+        log.info("終了コード %d / 所要 %.1f 時間", code, (time.time() - t0) / 3600)
     raise SystemExit(code)

@@ -3,13 +3,16 @@
 - 対象: 格付けが G1〜G3 の平地のレース(格付けは graded_master の表。今週のレースは同じ名前の過去の回の格付けで判定)。
 - 過去の回: 同じレース名・格付けが G1〜G3・2020〜2025 だけ(2026-01〜09 は取り置き、2026-10 以降は進行中の
   Forward の期間なので入れない。レビュー 2026-10-22)・対象のレースの日付より前だけ。
-- 主の集計は今年と同じ場・面・距離の回。違う回は件数だけ別に出す。
+- 主の集計は今年と同じ場・面・距離で、月が ±1 以内の回。違う回は件数だけ別に出す。
+- レース名は config/graded_aliases.json で今の名前にそろえる(冠名・正式名・改称)。
 - 予想の確率・本命・買い目・見送りは変えない。
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections import defaultdict
+from pathlib import Path
 from dataclasses import dataclass, field
 from datetime import date as _date
 
@@ -18,12 +21,35 @@ import graded_master as gm
 FIRST, LAST = "2000-01-01", "2025-12-31"  # 集計に入れる期間(両端を含む)。2019 以前は keiba_graded.db(phase82)
 FIRST_EXISTING = "2020-01-01"  # 既存の DB(keiba_hist・keiba)の始まり
 RECENT = 6  # 「直近」の回数
+ALIASES = Path(__file__).resolve().parents[1] / "config" / "graded_aliases.json"
+
+
+def load_aliases(path: Path = ALIASES) -> dict[str, str]:
+    """昔の名前・表記ゆれ -> 今の名前(config/graded_aliases.json)。"""
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {v: k for k, vs in d.items() if not k.startswith("_") for v in vs}
+
+
+_CANON = load_aliases()
+
+
+def canon(name: str | None) -> str | None:
+    return _CANON.get(name, name) if name else name
+
+
+def _month_near(d1: str, d2: str) -> bool:
+    """月の差が ±1 以内(12 月と 1 月は隣)。同じ名前でも時期が変わった回(府中牝馬S など)を分ける。"""
+    a, b = int(d1[5:7]), int(d2[5:7])
+    return min(abs(a - b), 12 - abs(a - b)) <= 1
 FACTORS = [("waku", "枠"), ("prev_class", "前走の格"), ("prev_race", "前走のレース"), ("prev_finish", "前走の着順"),
            ("surface_change", "芝ダ"), ("dist_change", "距離"), ("interval", "間隔"),
            ("sire", "父"), ("dam_sire", "母父"), ("jockey", "騎手")]
 NAME_FACTORS = ("sire", "dam_sire", "jockey")
-NOTE = ("同じレース名の過去の回(2000〜2025、同じ場・面・距離の回だけ)の記述の集計。検定はしていない。回数が少ないので偶然の偏りを含む。"
-        "古い回はコースの改修などで今と条件が違うことがある。2026 年の回は入れていない。馬の印は全期間の傾向。"
+NOTE = ("同じレース名の過去の回(2000〜2025、同じ場・面・距離で同じ時期の回だけ)の記述の集計。検定はしていない。回数が少ないので偶然の偏りを含む。"
+        "古い回はコースの改修などで今と条件が違うことがある。2026 年の回は入れていない。馬の印は全期間と直近の傾向(同じ区分は全期間を優先)。"
         "予想の確率・本命・買い目・見送りには使っていない")
 
 
@@ -97,8 +123,8 @@ class Index:
         self.grades = dict(grades or {})
         self.ext: dict[str, tuple] = {}  # 前走だけに使う過去の出走(phase82 の馬の成績): rid -> (名前, 格, 面, 距離)
         for conn in conns:
-            for r in conn.execute("select race_id, date, race_name, surface, distance_m, conditions from races"):
-                self.races[r[0]] = Race(*r)
+            for rid, d, name, s, dist, cond in conn.execute("select race_id, date, race_name, surface, distance_m, conditions from races"):
+                self.races[rid] = Race(rid, d, canon(name), s, dist, cond)
             for rid, hid, pp, jid, jn, fin, pop in conn.execute(
                     "select race_id, horse_id, post_position, jockey_id, jockey_name, finish_position, popularity from entries"):
                 self.entries[rid].append((hid, pp, jid, fin, pop))
@@ -112,7 +138,7 @@ class Index:
             for rid, d, name, grade, surface, dist in graded.execute(
                     "select race_id, date, race_name, grade, surface, distance_m from graded_races where status='ok' and date < ?", (FIRST_EXISTING,)):
                 if rid not in self.races:  # 2019 以前だけ。2020 以降は既存の DB(重ねない)
-                    self.races[rid] = Race(rid, d, name, surface, dist, None)
+                    self.races[rid] = Race(rid, d, canon(name), surface, dist, None)
                     self.grades[rid] = grade
                     loaded.add(rid)
             for rid, hid, pp, jid, jn, fin, pop in graded.execute(
@@ -127,7 +153,7 @@ class Index:
                 if d and fin:
                     runs[hid][rid] = (d, fin)
                     if rid not in self.races:
-                        self.ext[rid] = (name, cls, surface, dist)
+                        self.ext[rid] = (canon(name), cls, surface, dist)
             for hid, s, ds in graded.execute("select horse_id, sire_name, dam_sire_name from pedigree"):
                 self.ped[hid] = (s, ds)
         for rid, rows in self.entries.items():
@@ -189,6 +215,7 @@ class Index:
         """tcode は場のコード(race_id の 5〜6 桁目)。"""
         if surface not in ("芝", "ダート"):
             return None
+        name = canon(name)
         grade = self.grade_for(name, date)
         if grade is None:
             return None
@@ -208,7 +235,7 @@ class Index:
             fav = next((x[3] for x in rows if x[4] == 1), None)
             low = max((x[4] or 0 for x in rows if x[3] <= 3), default=None)
             summary = (r.date[:4], r.tcode, f"{r.surface}{r.distance}m", fav, low, len(rows))
-            same = (r.tcode, r.surface, r.distance) == (tcode, surface, distance)
+            same = (r.tcode, r.surface, r.distance) == (tcode, surface, distance) and _month_near(r.date, date)
             (out.runs if same else out.other).append(summary)
             if same:
                 main.append((r, rows))
@@ -235,7 +262,8 @@ class Index:
         for (fac, cat), (k, n) in counts.items():
             t = Trend(fac, cat, "", k, n, K, N)
             if fac in NAME_FACTORS:
-                ok = k >= 2 and k >= 1.5 * t.expected and (fac == "jockey" or len(top3_by[(fac, cat)]) >= 2)
+                need = 2 if len(main) <= RECENT else 3  # 回が多いときは 3 頭以上(引退した種牡馬・騎手が並ぶのを抑える)
+                ok = k >= need and k >= 1.5 * t.expected and (fac == "jockey" or len(top3_by[(fac, cat)]) >= need)
                 t.kind = "多" if ok else ""
             elif k >= 3 and k >= 1.5 * t.expected:
                 t.kind = "多"
@@ -252,7 +280,8 @@ class Index:
         out = {}
         for hid, frame, jid in horses:
             f = self.factors(hid, date, surface, distance, frame, jid)
-            hit = [t for t in info.trends if f.get(t.factor) == t.cat]
+            hit = [t for t in info.trends + (info.recent or []) if f.get(t.factor) == t.cat]
+            hit = list({(t.factor, t.cat): t for t in reversed(hit)}.values())[::-1]  # 全期間を優先して 1 つに
             if hit:
                 out[hid] = hit
         return out
@@ -291,17 +320,23 @@ def section_html(info: Info | None, names: dict, esc) -> str:
     parts.append(f"<p class='note'>直近: {esc(runs)}</p>")
     blocks = [(f"全期間({len(info.runs)} 回)" if info.recent is not None else "", info.trends, True)]
     if info.recent is not None:
-        blocks.append((f"直近 {RECENT} 回", info.recent, False))
+        blocks.append((f"直近 {RECENT} 回", info.recent, True))
     for title, trends, with_names in blocks:
         if title:
             parts.append(f"<p style='margin-top:8px'><b>{esc(title)}</b></p>")
         if not trends:
             parts.append("<p>目立つ偏りなし(表示の基準に当たる物がない)</p>")
             continue
-        lines = []
+        lines, hidden = [], 0
         for t in trends:
-            who = [names.get(h, h) for h, ts in info.hits.items() if t in ts] if with_names else []
+            matched = [h for h, ts in info.hits.items() if any((x.factor, x.cat) == (t.factor, t.cat) for x in ts)]
+            if t.factor in NAME_FACTORS and not matched:  # 血統・騎手は今回の馬に当たる物だけ出す
+                hidden += 1
+                continue
+            who = [names.get(h, h) for h in matched] if with_names else []
             lines.append(f"<div>{tag_html(t, esc)} {esc(detail(t))}"
                          + (f" ・今回: {esc('、'.join(who))}" if who else "") + "</div>")
-        parts.append("".join(lines))
+        if hidden:
+            lines.append(f"<p class='note'>ほかに今回の出走馬に当たらない父・母父・騎手の偏り {hidden} 件(表示していない)</p>")
+        parts.append("".join(lines) or "<p>目立つ偏りなし(表示の基準に当たる物がない)</p>")
     return head + "".join(parts) + foot

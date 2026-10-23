@@ -86,6 +86,20 @@ def test_recent_block_when_many_runs():
     assert "全期間(10 回)" in s and "直近 6 回" in s
 
 
+def test_aliases_and_month():
+    assert gt.canon("優駿牝馬") == "オークス" and gt.canon("日刊スポ賞中山金杯") == "中山金杯" and gt.canon("菊花賞") == "菊花賞"
+    assert gt._month_near("2019-12-28", "2026-01-05") and not gt._month_near("2019-06-22", "2026-10-11")
+    g = sqlite3.connect(":memory:")
+    fg.init_db(g)
+    for rid, d, name in (("201805020811", "2018-05-20", "優駿牝馬"), ("201905040411", "2019-10-12", "府中牝馬S")):
+        g.execute("insert into graded_races values (?,?,?,?,?,?,?,?,?)", (rid, d, name, "G1", "芝", 2400 if name == "優駿牝馬" else 1800, 1, "ok", ""))
+        g.execute("insert into graded_entries values (?,?,?,?,?,?,?,?,?)", (rid, "h" + rid, 1, 1, "j", "x", 1, 1, 2.0))
+    idx = gt.Index([], None, {}, g)
+    assert [r[0] for r in idx.info("オークス", "2026-05-24", "05", "芝", 2400).runs] == ["2018"]
+    june = idx.info("府中牝馬S", "2026-06-21", "05", "芝", 1800)  # 時期が変わった回は主に数えない
+    assert june.runs == [] and len(june.other) == 1
+
+
 def test_index_tolerates_empty_graded_db():
     g = sqlite3.connect(":memory:")
     idx = gt.Index([], None, {}, g)
