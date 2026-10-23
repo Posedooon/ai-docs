@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 import shutil
 import sqlite3
@@ -744,7 +745,8 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         shown[kind] = {rid: pick_shown(pre.get(rid), auto.get(rid), bat.get(rid)) for rid in set(pre) | set(auto) | set(bat)}
     rids = sorted(set(shown["a1:general"]) | set(shown["v2"]), key=lambda r: (r[:4], r[6:10], r[4:6], r[10:]))
     if out.exists():
-        if out.resolve().name not in OUT_NAMES:  # 消すのは「site」「site_new」という名前のフォルダだけ
+        name = out.resolve().name
+        if name not in OUT_NAMES and not name.startswith("site_new_"):  # 消すのは「site」「site_new」「site_new_<pid>」という名前のフォルダだけ
             raise RuntimeError(f"出力先が想定外です: {out}")
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -810,6 +812,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["post_hoc"] = bool(a1 and a1[1] in ("pre", "auto") and _after(a1[0]["predicted_at"], row["post_time"]))
         row["state"] = jra_state(row, today)
         row["stats"] = stats_records(row, today)
+        row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
     by_date: dict[str, list] = {}
     for row in rows_all:
@@ -844,6 +847,83 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
 
 STATS_SOURCES = {"batch": "一括の予想(レース後に作成。発走前には見られなかった)",
                  "shown": "表示した予想(発走前・手動と自動の新しい方)"}
+
+
+GRADE_ORDER = ("S", "A", "B", "C", "D")  # D = 見送り
+
+
+def plan_status(bets: list[dict], done: bool, pending: bool) -> str:
+    """買い目A の 1 レースの結果(phase80 1.1 の定義): hit / miss / refund(全点返還)/ unknown(払戻・照合できない)/ pending / no_result / no_bets。"""
+    if not done:
+        return "pending" if pending else "no_result"
+    if not bets:
+        return "no_bets"
+    if any(b.get("hit") for b in bets):
+        return "hit"
+    if all(b.get("refund") for b in bets):
+        return "refund"
+    if any(b.get("unknown") or b.get("unmatched") for b in bets):
+        return "unknown"
+    return "miss"
+
+
+def grade_key(verdict: str | None, grade: str | None) -> str:
+    """表の行: 見送りは D、それ以外は信頼度(S〜C)。不明は「不明」。"""
+    if verdict == "見送り":
+        return "D"
+    return grade if grade in GRADE_ORDER else "不明"
+
+
+def plan_records(row, today: str) -> dict:
+    """判定ごとの買い目A の的中率(2026-10-23 ユーザーの依頼、phase80 1.1)の 1 レース分。一括と表示した予想(発走前)。"""
+    res = row["res"]
+    pending = row["date"] != "日付不明" and row["date"] >= today
+    out = {}
+    cands = {"batch": row["batch_a1"],
+             "shown": row["a1"][0] if row["a1"] and row["a1"][1] in ("pre", "auto") and not row.get("post_hoc") else None}
+    for src, p in cands.items():
+        probs = json.loads(p["probs_json"]) if p is not None and p["probs_json"] else {}
+        if not probs:
+            continue
+        bets = bet_lines(p, probs, row["meta"], res) if res["done"] else []
+        out[src] = {"date": row["date"], "grade": grade_key(p["verdict"], p["grade"]), "verdict": p["verdict"],
+                    "status": plan_status(bets, res["done"], pending)}
+    return out
+
+
+def grade_hit_table(recs: list[dict]) -> str:
+    """信頼度ごとの 的中 / 判定できたレース(的中 + 不的中)。返還・照合できない・結果待ちは外して数を添える。"""
+    acc = {g: {"hit": 0, "miss": 0, "other": 0} for g in GRADE_ORDER}
+    for r in recs:
+        a = acc.setdefault(r["grade"], {"hit": 0, "miss": 0, "other": 0})
+        if r["status"] in ("hit", "miss"):
+            a[r["status"]] += 1
+        elif r["status"] in ("refund", "unknown", "no_result", "no_bets"):
+            a["other"] += 1
+    trs = []
+    for g, a in acc.items():
+        n = a["hit"] + a["miss"]
+        if not n and not a["other"]:
+            continue
+        label = "見送り(D)" if g == "D" else g
+        trs.append(f"<tr><td class='l'>{e(label)}</td><td class='num'>{n}</td><td class='num'>{a['hit']}</td>"
+                   f"<td class='num'><b>{pct(a['hit'] / n) if n else '—'}</b></td><td class='num'>{a['other']}</td></tr>")
+    if not trs:
+        return "<p class='note'>まだ結果の出たレースがありません。</p>"
+    return ("<div class='tablewrap'><table><tr><th>判定</th><th>レース</th><th>的中</th><th>的中率</th><th>除外</th></tr>"
+            + "".join(trs) + "</table></div>")
+
+
+def grade_hit_panel(rows_all: list, nar_plans: list) -> str:
+    """成績ページの「判定ごとの買い目Aの的中率」(中央 = A1 の一括・表示した予想、地方 = 表示している判定)。"""
+    blocks = []
+    for src, name in (("batch", "中央・一括の予想(主)"), ("shown", "中央・表示した予想(発走前)")):
+        recs = [r["plan"][src] for r in rows_all if src in (r.get("plan") or {})]
+        blocks.append(f"<div class='body'><h3>{e(name)}</h3></div>{grade_hit_table(recs)}")
+    blocks.append(f"<div class='body'><h3>地方・表示している判定(暫定版)</h3></div>{grade_hit_table(nar_plans)}")
+    return panel("判定ごとの買い目Aの的中率", "当たり = 買い目A のどれか 1 点が的中。除外 = 全点返還・払戻を照合できない・結果の取り込みなし(分母に入れない)。"
+                 "見送り(D)は買わなかったレースの参考の買い目。件数が少ないうちは値がぶれる", "",
+                 "".join(blocks), " style='margin-top:15px'")
 
 
 def stats_records(row, today: str) -> dict:
@@ -2205,6 +2285,7 @@ def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None
     body = (heading("EVALUATION", "予想を、正しく振り返る。", "評価期間と対象数を明確にし、未確定の結果を混ぜない。",
                     f"<span class='mock'>確認期間 {min(weeks, CONFIRM_WEEKS)}/{CONFIRM_WEEKS}週目</span>")
             + f"<div class='stats'>{tiles}</div><div class='grid'>{etable}{callout}</div>"
+            + (grade_hit_panel(rows_all, [r["plan"] for r in (nar_roi or []) if r.get("plan")]) if rows_all is not None else "")
             + (roi_section(rows_all) if rows_all is not None else "") + (nar_roi_section(nar_roi) if nar_roi is not None else "") + detail)
     return page("成績・検証", body, fresh, active="results")
 
@@ -2358,7 +2439,7 @@ def status_section(path: Path = STATUS_FILE) -> str:
 
 def swap_in(new: Path, out: Path, tries: int = 3, sleep=time.sleep) -> bool:
     """site_new を site と入れ替える(書きかけのページを見せない、phase59 7章)。失敗したら前の版を残す。"""
-    old = out.parent / "site_old"
+    old = out.parent / f"site_old_{os.getpid()}"  # プロセスごとに分ける(同時の作り直しで消し合わない、2026-10-23)
     for i in range(tries):
         try:
             if old.exists():
@@ -2377,9 +2458,14 @@ def swap_in(new: Path, out: Path, tries: int = 3, sleep=time.sleep) -> bool:
 
 def main() -> int:
     viz = ROOT / "viz"
-    new = viz / "site_new"
-    stats = build(ROOT / "keiba.db", new, viz, nar_db=ROOT / "keiba_nar.db", status_html=status_section())
-    ok = swap_in(new, viz / "site")
+    # 自動起動の作り直しと手で走らせた作り直しが同時に動くと、同じ site_new を消し合って止まった(2026-10-22・23)。プロセスごとに分ける
+    new = viz / f"site_new_{os.getpid()}"
+    try:
+        stats = build(ROOT / "keiba.db", new, viz, nar_db=ROOT / "keiba_nar.db", status_html=status_section())
+        ok = swap_in(new, viz / "site")
+    finally:
+        if new.exists():
+            shutil.rmtree(new, ignore_errors=True)  # 失敗・入れ替えできなかったときの書きかけを残さない
     print(json.dumps({**stats, "swapped": ok}, ensure_ascii=False), "→", viz / "site" / "index.html")
     return 0 if ok else 1
 

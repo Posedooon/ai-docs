@@ -728,5 +728,8 @@ def stats_record(r: dict, conn, today: str | None = None) -> dict | None:
     for bt, combo, yen, _ninki in (res or {}).get("pays") or []:
         pays[(bt, combo)] = pays.get((bt, combo), 0) + (yen or 0)  # 同着は足す
     jd = judgement(r)
-    return {"date": r["race_date"], "track": r["track"], "verdict": jd["verdict"] if jd else None,
+    bs = _bs()
+    plan = ({"date": r["race_date"], "grade": bs.grade_key(jd["verdict"], jd.get("grade")), "verdict": jd["verdict"],
+             "status": bs.plan_status(judged_bets(jd, res) if done else [], done, pending)} if jd else None)  # 判定ごとの的中率(2026-10-23)
+    return {"date": r["race_date"], "track": r["track"], "verdict": jd["verdict"] if jd else None, "plan": plan,
             "types": site_stats.race_record(probs, lookup, done, pending, pays, region="nar")}
