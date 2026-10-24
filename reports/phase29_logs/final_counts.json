@@ -1,0 +1,177 @@
+{
+ "note": "phase103 9章 段1。件数・一致・ハッシュだけ(着順・払戻・成績は出さない)",
+ "created_at": "2026-10-24T22:42:11+09:00",
+ "git": {
+  "head": "5abbe6f200ef832eb54c870d0e39d871e9a735ae",
+  "dirty_code": []
+ },
+ "rows": {
+  "train": 14905,
+  "tune": 3330,
+  "final_v3": 2519,
+  "final_v2": 2519
+ },
+ "match": {
+  "common": 2519,
+  "keys_mismatch": 0,
+  "only_v3": 0,
+  "only_v2": 0,
+  "keys_mismatch_ids": [],
+  "only_v3_ids": [],
+  "only_v2_ids": [],
+  "only_v3_reason": {
+   "keiba.db に無い": 0,
+   "keiba.db にあるが v2 の行に無い": 0
+  }
+ },
+ "common": {
+  "races": 2519,
+  "horses": 34781,
+  "days": 82,
+  "first": "2026-01-04",
+  "last": "2026-09-27",
+  "wet_races": 695,
+  "track_condition_missing": 0,
+  "races_with_missing_win_odds": 0
+ },
+ "lore_flags_horses": {
+  "lore_C01": 62,
+  "lore_C02": 22,
+  "lore_C03": 52,
+  "lore_C04": 252,
+  "lore_C05": 238,
+  "lore_C06": 61,
+  "lore_C07": 164,
+  "lore_C08": 38,
+  "lore_C09": 359,
+  "lore_C10": 4,
+  "lore_C11": 70,
+  "lore_C12": 110,
+  "lore_C13": 180,
+  "lore_C14": 120,
+  "lore_C15": 232,
+  "lore_C16": 170,
+  "lore_C17": 230,
+  "lore_C18": 81,
+  "lore_C19": 203,
+  "lore_C20": 315,
+  "lore_C21": 108,
+  "lore_C22": 93,
+  "lore_C23a": 38,
+  "lore_C23b": 38,
+  "lore_C24": 301,
+  "lore_C25": 22,
+  "lore_C26": 115,
+  "lore_C27": 184,
+  "lore_C28": 12,
+  "lore_C32": 211,
+  "lore_C33": 54,
+  "lore_C34": 45,
+  "lore_C35": 66,
+  "lore_C36": 20,
+  "lore_C37": 55,
+  "lore_C38": 109,
+  "lore_C39": 129,
+  "lore_C40": 229,
+  "lore_C41": 313,
+  "lore_C42": 70,
+  "lore_C43": 483,
+  "lore_C44": 106,
+  "lore_C45": 168,
+  "lore_C46": 234,
+  "lore_C47": 82,
+  "lore_C48": 666,
+  "lore_C49": 81
+ },
+ "pedigree_coverage_horses": 1.0,
+ "fig_wet_missing_share": 0.40375492366521953,
+ "odds_history": {
+  "rows": 0,
+  "races": 0
+ },
+ "model_freeze_mismatch": [],
+ "code_sha256": {
+  "train_v3.py": "cf96af5263b64820091b1f89bceeec5ebce3dd6dcec53790b7e795ebb3456419",
+  "v3_final.py": "888ec019ce6444af911f4f009b23e7bbd267b3fa12b89ecd74532f1659a9df52",
+  "v3_features.py": "1baaf4f44bb1b931f9ce5c77a25a0f46b9d86a40e7aac136e434e0093a149753",
+  "jockey_lore.py": "5267fe234bccd5db17cb643e5c1b7466c487f8b63c5eaa18a37b6151d1ae652f",
+  "hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "train_v2.py": "38bf9c07fd880325285f7938f4c1b8d512a913f020233c4488f715ce1a86982c",
+  "model_v2.py": "e0a5979f9af8466deadf97219712bd3cb261b5d6656f58ea2a8bf5e25422362c",
+  "model.py": "1c14b5dcfaa4dc3e095c428dc125a7a9ec14897a5d5402685872fcb0b5201b2d",
+  "probabilities.py": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da",
+  "betting.py": "8859ec69ce75c7992f904d041f5f5f829b93005561ea836f006b07d33c9832eb"
+ },
+ "settings": {
+  "train": [
+   "2020-07-01",
+   "2024-12-31"
+  ],
+  "tune": [
+   "2025-01-01",
+   "2025-12-31"
+  ],
+  "final": [
+   "2026-01-01",
+   "2026-09-27"
+  ],
+  "stage": [
+   1.0,
+   0.5,
+   0.25
+  ],
+  "l2": {
+   "full": 0.001,
+   "no_lore": 0.0001
+  },
+  "n_tau_blocks": 4,
+  "n_boot": 10000,
+  "seed": 0,
+  "n_folds": 5,
+  "bands": [
+   [
+    0.0,
+    0.05,
+    "5%未満"
+   ],
+   [
+    0.05,
+    0.2,
+    "5〜20%"
+   ],
+   [
+    0.2,
+    1.01,
+    "20%以上"
+   ]
+  ],
+  "a1_beta": 6.054683345369547
+ },
+ "settings_sha256": "6f4e03a73f8b32e19e5e43498c815a178b150e93175f7d61066eeb2e0f157fb6",
+ "tune_v2_sha256": "1ea38f3f96cb01b13916de76cd13efb73fae39975bd686a7d58d75708b574b9c",
+ "v3_cache_sha256": "32d619d07878b5ba89f571d84f51bec7d0e0c180c240dab6352b83465490677e",
+ "v2_cache_sha256": "7ae3aae94487edd7e46802479573a9f487aba99fa18117bc221ca8deebc54677",
+ "model_v2_sha256": "606786322174f1e1cec5cace2e058048f53be39d9e1dd4f161ac9e4bc43b9c1b",
+ "db": {
+  "union_races": {
+   "sha256": "d66918db4853d959d39730ba2a4b4e0ea36a176ec14fd43c44067a087bda9eb2",
+   "rows": 23343
+  },
+  "union_entries": {
+   "sha256": "366d8cf13fc9609b19f0df51006f3d22af33b8b1031fb5bb71a640b7585bb7fa",
+   "rows": 322055
+  },
+  "keiba_races": {
+   "sha256": "fde43497442f84ccd9072d14ef734750fffee623f53fa63734111bee65f9b4b1",
+   "rows": 10383
+  },
+  "keiba_entries": {
+   "sha256": "52eadff97e023bb3892f74e1105fedf39b9dc0ac394cde11a996320d347c9569",
+   "rows": 142909
+  },
+  "pedigree": {
+   "sha256": "a0da80e203846896226410157cdf14a1fae71d644c64d2fdf80586bacfbea45b",
+   "rows": 39202
+  }
+ }
+}
