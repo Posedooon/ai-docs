@@ -33,11 +33,11 @@ def stop_file(day: str) -> Path:
 
 
 def add_event(conn: sqlite3.Connection, day: str, kind: str, detail: str | dict | None = None, host: str | None = None,
-              at: str | None = None) -> None:
+              at: str | None = None) -> int:
     if isinstance(detail, dict):
         detail = json.dumps(detail, ensure_ascii=False)
-    conn.execute("INSERT INTO odds_capture_events (date, at, kind, detail, host) VALUES (?,?,?,?,?)",
-                 (day, at or now_iso(), kind, detail, host))
+    return conn.execute("INSERT INTO odds_capture_events (date, at, kind, detail, host) VALUES (?,?,?,?,?)",
+                        (day, at or now_iso(), kind, detail, host)).lastrowid
 
 
 def events(conn, day: str, kind: str | None = None) -> list[tuple]:

@@ -7,6 +7,7 @@ import socket
 import time
 from datetime import datetime, timedelta
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 
 from . import OPERATION_NOTE, prevday, state
 from .gate import GatedFetcher, GatedSession, fetch_robots
@@ -19,6 +20,16 @@ WIN_LO = timedelta(minutes=10, seconds=30)   # 窓 [T − 10分30秒, T − 6分
 WIN_HI = timedelta(minutes=6)
 LINK_MAX = timedelta(hours=12)               # 紐付けの上限(暫定)
 FUTURE_TOL = 60.0                            # 未来の表示の時刻のしきい値(秒、暫定)
+JRA_LIVE_LOGS = Path(__file__).resolve().parents[2] / "logs" / "jra_live"
+
+
+def local_race_ids(day: str, d: Path | None = None) -> list[str]:
+    """その日の中央の race_id の一覧(起動スクリプトの jra_live races が当日に作る races_<日>.json)。無い・読めなければ空。"""
+    try:
+        ids = json.loads(((d or JRA_LIVE_LOGS) / f"races_{day}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return sorted({str(x) for x in ids})
 
 
 def reason_of(snap_reason: str | None, status_code: int | None) -> tuple[str, int]:
@@ -174,12 +185,30 @@ class Capture:
         out.sort(key=lambda x: (x["post"] or datetime.max.replace(tzinfo=JST), x["race_id"]))
         return out
 
-    def record_not_attempted(self, rid: str, reason: str, post: datetime | None) -> None:
+    def record_not_attempted(self, rid: str, reason: str, post: datetime | None, wt: str | None = None) -> None:
         self.conn.execute(
             "INSERT OR IGNORE INTO odds_capture_runs (race_id, date, scheduled_at, post_time_morning, capture_status, capture_reason,"
-            " primary_category, link_status, host, code_commit, operation_note, recorded_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            " primary_category, link_status, host, code_commit, worktree_summary, operation_note, recorded_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (rid, self.day, (post - LEAD).isoformat() if post else None, post.isoformat() if post else None, "not_attempted",
-             reason, 1, "not_evaluated", self.host, self.commit, OPERATION_NOTE, now_iso()))
+             reason, 1, "not_evaluated", self.host, self.commit, wt, OPERATION_NOTE, now_iso()))
+
+    def record_morning_skipped(self, morning_summary: dict | None) -> int:
+        """朝の予想が理由つきで 1 件も無い日(phase102): ローカルの一覧の全レースを no_prediction の欠けとして記録する。
+        外部には問い合わせない。一覧が無くても日の event は必ず書く。既存の行は変えない(1レース1回)。"""
+        has_pred = self.conn.execute("SELECT 1 FROM morning_predictions WHERE as_of=? LIMIT 1", (self.day,)).fetchone()
+        if has_pred or not (morning_summary or {}).get("reason") or state.events(self.conn, self.day, "morning_skipped"):
+            return 0
+        rids = local_race_ids(self.day)
+        done = {r[0] for r in self.conn.execute("SELECT race_id FROM odds_capture_runs WHERE date=?", (self.day,))}
+        todo = [r for r in rids if r not in done]
+        seq = state.add_event(self.conn, self.day, "morning_skipped",
+                              {"reason": morning_summary["reason"][:2000], "races": len(rids), "recorded": len(todo),
+                               "source": "logs/jra_live/races_<日>.json" if rids else None}, self.host)
+        wt = json.dumps({"morning_skipped_event": seq, "reason": morning_summary["reason"][:500]}, ensure_ascii=False)
+        for rid in todo:
+            self.record_not_attempted(rid, "no_prediction", None, wt)
+        return len(todo)
 
     # ---- 1レースの取得 ----
     def capture_one(self, item: dict) -> None:
@@ -232,14 +261,17 @@ class Capture:
     def run(self, before_plan=None) -> dict:
         restarted = bool(state.events(self.conn, self.day, "start"))
         reason = self.start()
+        ms = None
         if before_plan is not None:
             try:
-                before_plan()  # 朝の予想(前の開催日の一覧の記録の後。設計 7.7 の 5c)
+                ms = before_plan()  # 朝の予想(前の開催日の一覧の記録の後。設計 7.7 の 5c)
             except Exception as exc:  # noqa: BLE001 - 朝の予想の失敗で記録の流れを止めない(レビュー M8)
                 log.exception("朝の予想に失敗")
                 state.add_event(self.conn, self.day, "morning_failed", {"error": type(exc).__name__}, self.host)
+                ms = {"reason": f"morning_failed:{type(exc).__name__}"}
+        skipped = self.record_morning_skipped(ms)
         items = self.plan()
-        summary = {"planned": len(items), "captured": 0, "not_attempted": 0, "stopped": reason}
+        summary = {"planned": len(items), "captured": 0, "not_attempted": skipped, "stopped": reason}
         last_mono, last_wall = self.mono(), self.clock()
         for item in items:
             rid, post = item["race_id"], item["post"]

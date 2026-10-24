@@ -120,6 +120,7 @@ def main(argv: list[str]) -> int:
         def morning():
             ms = run_morning(conn, day, nk)
             log.info("朝の予想: %s", json.dumps(ms, ensure_ascii=False, default=str))
+            return ms
 
         if a.command == "run":
             from oddscap.capture import Capture

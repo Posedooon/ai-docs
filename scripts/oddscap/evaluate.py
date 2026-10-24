@@ -194,6 +194,10 @@ def report(conn, days: list[str], all_target_races: dict[str, int] | None = None
     rep["overall"] = {"n": total, "den": n_all, "rate": rate(total, n_all)}
     rep["unclassified"] = sum(1 for e in evals if "unclassified" in json.loads(e[2] or "[]"))
     rep["mixed_info"] = sum(1 for e in evals if e[3])
+    # 朝の予想が理由つきで出なかった日(phase102)。一覧が無く行を書けなかった日もここに出る
+    rep["morning_skipped"] = [{"date": d, **json.loads(det or "{}")} for d in days
+                              for (det,) in conn.execute("SELECT detail FROM odds_capture_events WHERE date=? AND kind IN "
+                                                         "('morning_skipped', 'backfill_start')", (d,))]
     # b1 の見送りは欠けに入れない。どの区分にも当たらないレースの中の件数と割合(設計 4章・5章)
     main = [e for e in evals if e[1] is None]
     dec = {k: sum(1 for e in main if e[4] == k) for k in ("buy", "skip_target_unavailable", "no_bet", "plan_unreadable", "plan_unmapped")}

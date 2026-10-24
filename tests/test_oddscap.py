@@ -689,6 +689,58 @@ def test_m3_tamper_detected_by_start(env, monkeypatch):
     assert not state.events(c, DAY, "start") and state.stop_file(DAY).exists()
 
 
+def test_phase102_morning_skipped_recorded_as_gaps(env, monkeypatch, tmp_path):
+    """朝の予想が理由つきで 0 件の日: ローカルの一覧の全レースを no_prediction の欠けにする。外部には送らない。"""
+    c = env.conn
+    jl = tmp_path / "jl"
+    jl.mkdir()
+    (jl / f"races_{DAY}.json").write_text(json.dumps(["R3", "R1", "R2"]), encoding="utf-8")
+    monkeypatch.setattr(capture, "JRA_LIVE_LOGS", jl)
+    cap = capture.Capture(c, DAY, "ua", sleep=env.clk.sleep, session=env.session())
+    n = len(env.calls)
+    assert cap.record_morning_skipped({"reason": None}) == 0  # 理由なし(普通の日)は何もしない
+    assert cap.record_morning_skipped({"reason": "worktree:{...}"}) == 3
+    assert len(env.calls) == n
+    rows = c.execute("SELECT race_id, capture_status, capture_reason, primary_category, worktree_summary FROM odds_capture_runs "
+                     "WHERE date=? ORDER BY race_id", (DAY,)).fetchall()
+    assert [r[:4] for r in rows] == [(f"R{i}", "not_attempted", "no_prediction", 1) for i in (1, 2, 3)]
+    assert json.loads(rows[0][4])["morning_skipped_event"] == state.events(c, DAY, "morning_skipped")[0][0]
+    assert cap.record_morning_skipped({"reason": "worktree:{...}"}) == 0  # 2 回目は書かない
+    assert cap.plan() == []  # 同じ日にやり直しても取り直さない(1レース1回)
+    c.executescript(evaluate.EVAL_SCHEMA)
+    assert evaluate.report(c, [DAY])["morning_skipped"][0]["recorded"] == 3
+
+
+def test_phase102_morning_skipped_without_list_still_logs_day(env, monkeypatch, tmp_path):
+    monkeypatch.setattr(capture, "JRA_LIVE_LOGS", tmp_path / "none")
+    cap = capture.Capture(env.conn, DAY, "ua", sleep=env.clk.sleep, session=env.session())
+    assert cap.record_morning_skipped({"reason": "freeze:x"}) == 0
+    ev = state.events(env.conn, DAY, "morning_skipped")
+    assert len(ev) == 1 and json.loads(ev[0][3])["races"] == 0  # 一覧が無くても日の記録は残る(report に出る)
+
+
+def test_phase102_backfill_guards_and_write(env, tmp_path):
+    import phase102_backfill_missing as bf
+    c = env.conn
+    jl = tmp_path / "jl"
+    jl.mkdir()
+    (jl / f"races_{DAY}.json").write_text(json.dumps(["R1", "R2"]), encoding="utf-8")
+    (jl / f"{DAY}.jsonl").write_text("\n".join(json.dumps({"race_id": r, "version": "morning", "result": "recorded"})
+                                               for r in ("R1",)), encoding="utf-8")
+    log = tmp_path / "odds_capture.log"
+    log.write_text(f'x 朝の予想: {{"day": "{DAY}", "races": 0, "reason": "worktree:a"}}\n', encoding="utf-8")
+    with pytest.raises(bf.Stop, match="一致しない"):
+        bf.check(c, DAY, jl, log)
+    (jl / f"{DAY}.jsonl").write_text("\n".join(json.dumps({"race_id": r, "version": "morning", "result": "recorded"})
+                                               for r in ("R1", "R2")), encoding="utf-8")
+    info = bf.check(c, DAY, jl, log)
+    assert info["races"] == 2 and info["reason"] == "worktree:a"
+    assert bf.backfill(c, DAY, info) == 2
+    assert json.loads(c.execute("SELECT worktree_summary FROM odds_capture_runs LIMIT 1").fetchone()[0])["backfill_event"]
+    with pytest.raises(bf.Stop, match="すでに"):
+        bf.check(c, DAY, jl, log)  # 2 回目は止める
+
+
 def test_m9_gap_from_done_to_next_sent(env):
     c = env.conn
     c.executescript(evaluate.EVAL_SCHEMA)
