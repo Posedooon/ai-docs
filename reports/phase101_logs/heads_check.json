@@ -1,0 +1,201 @@
+{
+ "commit": "e121b7768abdb72e2f1106b90f8758d58eba3f84",
+ "period": [
+  "2021-01-01",
+  "2024-12-31"
+ ],
+ "load": [
+  "2020-01-01",
+  "2024-12-31"
+ ],
+ "max_date": "2024-12-28",
+ "check": {
+  "by_year": {
+   "2021": {
+    "races": 3329,
+    "heads_differ": 121,
+    "band_changed": 22,
+    "head_count_ne_starters": 157,
+    "head_count_null": 0,
+    "no_odds_races": 0
+   },
+   "2022": {
+    "races": 3331,
+    "heads_differ": 119,
+    "band_changed": 29,
+    "head_count_ne_starters": 155,
+    "head_count_null": 0,
+    "no_odds_races": 0
+   },
+   "2023": {
+    "races": 3329,
+    "heads_differ": 134,
+    "band_changed": 29,
+    "head_count_ne_starters": 165,
+    "head_count_null": 0,
+    "no_odds_races": 0
+   },
+   "2024": {
+    "races": 3327,
+    "heads_differ": 166,
+    "band_changed": 38,
+    "head_count_ne_starters": 177,
+    "head_count_null": 0,
+    "no_odds_races": 0
+   }
+  },
+  "expected_side": {
+   "n": 145333,
+   "changed": 1258
+  },
+  "main": {
+   "n": 551,
+   "changed": 9,
+   "B": Infinity
+  },
+  "layers": {
+   "main": {
+    "n": 551,
+    "changed": 9,
+    "B": Infinity
+   },
+   "J1": {
+    "n": 365,
+    "changed": 6,
+    "B": Infinity
+   },
+   "J2": {
+    "n": 186,
+    "changed": 3,
+    "B": Infinity
+   },
+   "year_2021": {
+    "n": 156,
+    "changed": 2,
+    "B": Infinity
+   },
+   "year_2022": {
+    "n": 122,
+    "changed": 2,
+    "B": Infinity
+   },
+   "year_2023": {
+    "n": 123,
+    "changed": 2,
+    "B": Infinity
+   },
+   "year_2024": {
+    "n": 150,
+    "changed": 3,
+    "B": Infinity
+   },
+   "pop1-3": {
+    "n": 9,
+    "changed": 0,
+    "B": 0.016511118249520874
+   },
+   "pop4-6": {
+    "n": 44,
+    "changed": 1,
+    "B": Infinity
+   },
+   "pop7+": {
+    "n": 498,
+    "changed": 8,
+    "B": Infinity
+   },
+   "class_未勝利": {
+    "n": 1,
+    "changed": 0,
+    "B": 0.03924221921515562
+   },
+   "class_1勝": {
+    "n": 262,
+    "changed": 6,
+    "B": Infinity
+   },
+   "class_2勝": {
+    "n": 180,
+    "changed": 2,
+    "B": Infinity
+   },
+   "class_3勝": {
+    "n": 61,
+    "changed": 1,
+    "B": Infinity
+   },
+   "class_OP": {
+    "n": 47,
+    "changed": 0,
+    "B": 0.015599868120144023
+   },
+   "surface_芝": {
+    "n": 228,
+    "changed": 4,
+    "B": Infinity
+   },
+   "surface_ダート": {
+    "n": 323,
+    "changed": 5,
+    "B": Infinity
+   },
+   "njump1": {
+    "n": 170,
+    "changed": 2,
+    "B": Infinity
+   },
+   "njump2-4": {
+    "n": 245,
+    "changed": 6,
+    "B": Infinity
+   },
+   "njump5+": {
+    "n": 136,
+    "changed": 1,
+    "B": Infinity
+   },
+   "jump_winner": {
+    "n": 115,
+    "changed": 2,
+    "B": Infinity
+   },
+   "jump_nonwinner": {
+    "n": 436,
+    "changed": 7,
+    "B": Infinity
+   },
+   "gap<=56": {
+    "n": 193,
+    "changed": 2,
+    "B": Infinity
+   },
+   "gap>56": {
+    "n": 358,
+    "changed": 7,
+    "B": Infinity
+   }
+  },
+  "dnf_rate": {
+   "main": {
+    "dnf": 3,
+    "all": 554,
+    "rate": 0.005415162454873646
+   },
+   "expected_side": {
+    "dnf": 413,
+    "all": 145746,
+    "rate": 0.002833696979676972
+   }
+  },
+  "dnf_by_year": {
+   "2021": 123,
+   "2022": 130,
+   "2023": 136,
+   "2024": 174
+  },
+  "B_MAX": 0.001,
+  "decision": "C"
+ },
+ "note": "設計 8 章 段 1。件数だけ(3着内・勝ち・オッズの値は出さない)。B の単位は割合(0.001 = 0.1pt)",
+ "elapsed_sec": 4.1
+}
