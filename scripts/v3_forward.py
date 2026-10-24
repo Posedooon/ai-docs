@@ -96,11 +96,21 @@ def dirty(paths) -> list[str]:
     return [x for x in out.split("\n") if x.strip()]
 
 
+def warm_up() -> None:
+    """段1・段2 の計算の経路を一度通して、途中で読み込むモジュールも登録に入れる(期間の前なので対象は 0 件、成績は無い)。"""
+    _prepare()
+    load_v3()
+    m2.load_artifact()
+    digest_check()
+    vf.boot_ratio([0.0, 0.0], [1, 1], ["a", "b"], n_boot=10)
+
+
 def register(path: Path = REG_PATH, now=lambda: datetime.now(JST)) -> dict:
     if path.exists():
         raise SystemExit(f"{path.name} があるので止める(登録は 1 回)")
     if now().date() >= date.fromisoformat(SPEC["period"][0]):
         raise SystemExit("開始日の当日以降は登録しない(開始日を書き直してから)")
+    warm_up()
     st = current_state()
     d = dirty(list(st["modules"]) + list(FIXED_FILES))
     if d:
