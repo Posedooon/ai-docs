@@ -131,7 +131,8 @@ def load_rows(heads_def: str = "v1", with_dnf: bool = False) -> tuple[list[dict]
                   e.horse_id, e.finish_position, e.popularity, e.win_odds
            FROM entries e JOIN races r USING(race_id) WHERE e.horse_id IS NOT NULL ORDER BY r.date, r.race_id"""
     data = conn.execute(q).fetchall()
-    all_e = conn.execute("SELECT race_id, finish_position, win_odds FROM entries").fetchall()
+    meta_describe = db_window.describe(conn, *LOAD)
+    all_e =conn.execute("SELECT race_id, finish_position, win_odds FROM entries").fetchall()
     meta = {"max_date": max(d[1] for d in data),
             "jump_races": len({d[0] for d in data if is_jump(d[2])}),
             "jump_races_named": len({d[0] for d in data if is_jump(d[2]) and "障害" in ((d[3] or "") + (d[4] or ""))}),
@@ -140,6 +141,7 @@ def load_rows(heads_def: str = "v1", with_dnf: bool = False) -> tuple[list[dict]
     h2 = starters(all_e)
     heads = h2 if heads_def == "v2" else h1
     meta["heads_def"] = heads_def
+    meta["_describe"] = meta_describe
     meta["_h1"], meta["_h2"] = h1, h2
     meta["_race"] = {d[0]: (d[1], d[2], d[5]) for d in data}
     meta["_no_odds"] = {e[0] for e in all_e} - {e[0] for e in all_e if e[2] is not None}
@@ -242,11 +244,12 @@ def heads_check(rows: list[dict], meta: dict) -> dict:
         bs = [float("inf") if changed(r) else bounds.get(r["pk2"], float("inf")) for r in sel]
         return {"n": len(sel), "changed": sum(changed(r) for r in sel), "B": float(np.mean(bs)) if bs else None}
 
+    keep_pk = [r["pk"] for r in main]
     for r in main:  # 層の分け方(subsets)は pk を使うので、ここだけ v2 のキーで数える
         r["pk"] = r["pk2"]
     layers = {k: b_of(v) for k, v in subsets(fin).items() if k not in ("undeterminable", "ref_long_rest")}
-    for r in main:
-        r["pk"] = r["pk1"]
+    for r, k in zip(main, keep_pk):
+        r["pk"] = k
     dnf_rate = {}
     for nm, keep in (("main", ("J1", "J2")), ("expected_side", (None,))):
         d = sum(1 for r in rows if r["dnf"] and r["cls"] in keep)
@@ -261,14 +264,36 @@ def heads_check(rows: list[dict], meta: dict) -> dict:
             "B_MAX": B_MAX, "decision": decision}
 
 
+def _plain(x):
+    """JSON に書いて読み戻した形(保存済みの JSON と比べるため)。"""
+    return json.loads(json.dumps(x, ensure_ascii=False, default=float))
+
+
+def v2_guard(hc_now: dict, hc_saved: dict, rows_n: int, cnt: dict, v1: dict) -> None:
+    """段 2 の守り(2026-10-24 のユーザーのレビュー): 段 1 の判定が C、段 1 の件数を計算し直して保存と完全一致、
+    対象の行数と各層の件数・頭数が v1 の explore.json と完全一致。どれかが違えば止まる(何も書かない)。"""
+    if hc_saved.get("decision") != "C":
+        raise SystemExit("段 1 の判定が C のときだけ(設計 8 章)")
+    if _plain(hc_now) != hc_saved:
+        raise SystemExit("段 1 の件数が保存(heads_check.json)と違う(入力か定義が変わった)")
+    if rows_n != v1["rows"] or _plain(cnt) != v1["counts"]:
+        raise SystemExit("対象の行・層の件数が v1(explore.json)と違う")
+
+
 def run(counts_only: bool = False, version: str = "v1", check: bool = False) -> dict:
     out_path = OUT_HC if check else (OUT_V2 if version == "v2" else OUT)
     if not counts_only and out_path.exists():
         raise SystemExit(f"{out_path.name} がある(1 回だけ)")
     t0 = time.time()
-    rows, meta = load_rows("v2" if version == "v2" else "v1", with_dnf=check)
+    v2_run = version == "v2" and not counts_only
+    rows, meta = load_rows("v2" if version == "v2" else "v1", with_dnf=check or v2_run)
     if meta["max_date"] > LOAD[1]:
         raise SystemExit(f"期間の外を読んだ: {meta['max_date']}")
+    guard = None
+    if v2_run:
+        hc_now = heads_check(rows, meta)
+        rows = [r for r in rows if not r["dnf"]]
+        guard = (hc_now, meta["_describe"])
     if check:
         out = {"commit": ml.git_head(), "period": PERIOD, "load": LOAD, "max_date": meta["max_date"],
                "check": heads_check(rows, meta),
@@ -282,11 +307,17 @@ def run(counts_only: bool = False, version: str = "v1", check: bool = False) -> 
     cnt = {k: {"n": len(v), "horses": len({r["horse_id"] for r in v})} for k, v in subs.items()}
     if counts_only:
         return {"meta": meta, "rows": len(rows), "counts": cnt}
+    if guard:
+        v2_guard(guard[0], json.loads(OUT_HC.read_text(encoding="utf-8"))["check"], len(rows), cnt,
+                 json.loads(OUT.read_text(encoding="utf-8")))
     tab = expect_table(rows)
     rng = np.random.default_rng(SEED)
     res = {k: summarize(v, tab, rng) for k, v in subs.items() if k != "undeterminable"}
     out = {"commit": ml.git_head(), "period": PERIOD, "load": LOAD, "meta": meta, "rows": len(rows), "counts": cnt,
            "results": res, "map": {"H075": "main"}, "note": "探索(α なし)。単位は割合(0.01 = 1pt)。回収率は確定オッズの参考"}
+    if guard:
+        out["input"] = guard[1]
+        out["guard"] = "段 1 の件数が heads_check.json と一致・対象の行と層の件数が explore.json と一致(実行の前に確認)"
     out["elapsed_sec"] = round(time.time() - t0, 1)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(out, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
@@ -299,10 +330,11 @@ if __name__ == "__main__":
     elif "--heads-check" in sys.argv:
         print(json.dumps(run(check=True)["check"]["main"], ensure_ascii=False), "ok", OUT_HC)
     elif "--run-v2" in sys.argv:
-        if not OUT_HC.exists() or json.loads(OUT_HC.read_text(encoding="utf-8"))["check"]["decision"] != "C":
-            raise SystemExit("段 1 の判定が C のときだけ(設計 8 章)")
+        if not (OUT_HC.exists() and OUT.exists()):
+            raise SystemExit("heads_check.json と explore.json が要る(設計 8 章)")
         run(version="v2")
-        print("ok", OUT_V2)
+        import hashlib
+        print("ok", OUT_V2, "sha256", hashlib.sha256(OUT_V2.read_bytes()).hexdigest())
     elif "--run" in sys.argv:
         run()
         print("ok", OUT)

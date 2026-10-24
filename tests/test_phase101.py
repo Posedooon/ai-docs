@@ -61,6 +61,22 @@ def test_cell_bounds():
     assert p.cell_bounds([(a, a)])[a] == 0
 
 
+def test_v2_guard():
+    import pytest
+    hc = {"decision": "C", "main": {"n": 551, "B": float("inf")}}
+    v1 = {"rows": 10, "counts": {"main": {"n": 2, "horses": 1}}}
+    cnt = {"main": {"n": 2, "horses": 1}}
+    p.v2_guard(hc, p._plain(hc), 10, cnt, v1)  # 全部一致なら通る
+    with pytest.raises(SystemExit):
+        p.v2_guard(hc, {**p._plain(hc), "decision": "B"}, 10, cnt, v1)
+    with pytest.raises(SystemExit):
+        p.v2_guard({**hc, "main": {"n": 550, "B": 0.0}}, p._plain(hc), 10, cnt, v1)
+    with pytest.raises(SystemExit):
+        p.v2_guard(hc, p._plain(hc), 11, cnt, v1)
+    with pytest.raises(SystemExit):
+        p.v2_guard(hc, p._plain(hc), 10, {"main": {"n": 2, "horses": 2}}, v1)
+
+
 import sqlite3
 
 import site_jump_return as sj  # noqa: E402
