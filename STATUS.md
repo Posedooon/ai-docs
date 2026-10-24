@@ -17,7 +17,7 @@
 - `reports/model_freeze.json` の main 区分: コード model.py / model_v2.py / pace.py / features.py / probabilities.py / recommend.py / calibration.py / train_v2.py、config の betting_rules.json / betting_rules_v2.json / calibration.json / model_v2.json。ハッシュが変わると predict が止まる。
 - 同 display 区分: plan_b.py / jockey_adj.py、`scripts/track_bias_live.py` / `track_bias_check.py`、config の course_master / model_scenario / model_simulation / pace_accuracy / track_bias_live / track_bias_a1_ref。
 - `src/keiba_ai/cli.py` は T3(オッズ記録)の基準として変えない。
-- 期間 2026-01〜09 は取り置き(v3 の最終検証用)。過去走として読む以外に使わない。
+- 期間 2026-01〜09 は取り置き。v3 の参考の評価(1 回)で使用済み(2026-10-24)。過去走として読む以外に使わない。
 - 事前登録・台帳・oos_ledger の既存の行は書き換えない(追記のみ)。
 - 固定のハッシュに入るファイル: phase95・96(`graded_trends.py`・`graded_candidates.py`・`graded_special.py`・`config/graded_aliases.json`・両計画書)、phase78 段 B のコード、H003・H009b の Forward。
 
@@ -25,7 +25,8 @@
 
 - 10/29: 地方の判定の基準の見直し(馬単のお試しを続けるか、λ2・λ3。phase94)。phase80 の地方の値はこの後に確認してから出す。
 - 11/21 以降: 調教 `scripts/training/trial_report.py` を 1 回 → 事前登録の準備(phase76 10・11 章)。`provision_desc.py` を 1 回(承認済み、先に台帳に記入)。
-- 11/28 ごろ: A1 の判定。phase80 の中央の値はこの後。11 月末に phase89 の再点検。
+- 11/28 ごろ: A1 の判定(A1 だけ。v3 の切り替えは判断しない)。phase80 の中央の値はこの後。11 月末に phase89 の再点検。
+- v3: 2026 の参考の評価は済み(phase103 9.1、汚染あり)。次は v3 の固定・登録と影の予想(発走前のオッズで経験則の人気)→ 翌開催日から Forward、**2027-03-31 終了で 1 回判定**(L > 0 かつ点推定 ≥ 0.03、途中で見ない)。
 - 12/28 より後: `track_bias_check` の前向き判定を 1 回。
 - 2027-03-31 以降(各 1 回): phase78 段 B `--evaluate`、`phase95_evaluate.py`、`phase96_evaluate.py`。共通の見直し(P-待機・E-1・H037 H-b/H-c・K2b/K3/K4/K6、phase78 統合計画 9.2)。2027-03 に α の配分 → 04 から前向きの登録の候補(H044・H045・H056・phase91 の案。相談の材料に phase97 H069・H070「買いかぶりは前走で前の馬に集まる」と H003 との重なり。phase96 の評価では H003 と H056 の量の重なりを 1 つ抜いた版で見る)。
 - 2027-05-07 以降: H003・H009b の `--forward` を各 1 回。
