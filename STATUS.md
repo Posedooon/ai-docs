@@ -19,6 +19,7 @@
 - `src/keiba_ai/cli.py` は T3(オッズ記録)の基準として変えない。
 - 期間 2026-01〜09 は取り置き。v3 の参考の評価(1 回)で使用済み(2026-10-24)。過去走として読む以外に使わない。
 - 事前登録・台帳・oos_ledger の既存の行は書き換えない(追記のみ)。
+- v3 の Forward の登録の対象(`reports/v3_forward_registration.json` の modules と fixed_files。config/model_v3.json を含む)。変えると段1・段2 が止まる。
 - 固定のハッシュに入るファイル: phase95・96(`graded_trends.py`・`graded_candidates.py`・`graded_special.py`・`config/graded_aliases.json`・両計画書)、phase78 段 B のコード、H003・H009b の Forward。
 
 ## 3. 期日のある予定(それまで結果を見ない物を含む)
@@ -29,6 +30,7 @@
 - v3: 2026 の参考の評価は済み(phase103 9.1、汚染あり)。次は v3 の固定・登録と影の予想(発走前のオッズで経験則の人気)→ 翌開催日から Forward、**2027-03-31 終了で 1 回判定**(L > 0 かつ点推定 ≥ 0.03、途中で見ない)。
 - 12/28 より後: `track_bias_check` の前向き判定を 1 回。
 - 2027-03-31 以降(各 1 回): phase78 段 B `--evaluate`、`phase95_evaluate.py`、`phase96_evaluate.py`。共通の見直し(P-待機・E-1・H037 H-b/H-c・K2b/K3/K4/K6、phase78 統合計画 9.2)。2027-03 に α の配分 → 04 から前向きの登録の候補(H044・H045・H056・phase91 の案。相談の材料に phase97 H069・H070「買いかぶりは前走で前の馬に集まる」と H003 との重なり。phase96 の評価では H003 と H056 の量の重なりを 1 つ抜いた版で見る)。
+- 2027-04-01 以降: v3 の Forward(phase104、登録 `reports/v3_forward_registration.json`)。`v3_forward.py counts` → ユーザーの確認 → 台帳に段2 の開始の行 → `run` を 1 回。期間 2026-10-31〜2027-03-31 は途中で見ない。
 - 2027-05-07 以降: H003・H009b の `--forward` を各 1 回。
 - 2027-07-31 まで: H035 の保留の見直し((a)/(b)/(c)、prereg_h035・phase75_history)。
 - 凍結の解除のとき: 中央へ連番の補正(phase93)と phase94 4 章の点検(ユーザーの決定 2026-10-23)。前走が障害 × 芝 +2pt(phase101、2026-10-24。今はサイトの印だけ)。
