@@ -27,7 +27,7 @@
 - 11/21 以降: 調教 `scripts/training/trial_report.py` を 1 回 → 事前登録の準備(phase76 10・11 章)。`provision_desc.py` を 1 回(承認済み、先に台帳に記入)。
 - 11/28 ごろ: A1 の判定。phase80 の中央の値はこの後。11 月末に phase89 の再点検。
 - 12/28 より後: `track_bias_check` の前向き判定を 1 回。
-- 2027-03-31 以降(各 1 回): phase78 段 B `--evaluate`、`phase95_evaluate.py`、`phase96_evaluate.py`。共通の見直し(P-待機・E-1・H037 H-b/H-c・K2b/K3/K4/K6、phase78 統合計画 9.2)。2027-03 に α の配分 → 04 から前向きの登録の候補(H044・H045・H056・phase91 の案)。
+- 2027-03-31 以降(各 1 回): phase78 段 B `--evaluate`、`phase95_evaluate.py`、`phase96_evaluate.py`。共通の見直し(P-待機・E-1・H037 H-b/H-c・K2b/K3/K4/K6、phase78 統合計画 9.2)。2027-03 に α の配分 → 04 から前向きの登録の候補(H044・H045・H056・phase91 の案。相談の材料に phase97 H069・H070「買いかぶりは前走で前の馬に集まる」と H003 との重なり。phase96 の評価では H003 と H056 の量の重なりを 1 つ抜いた版で見る)。
 - 2027-05-07 以降: H003・H009b の `--forward` を各 1 回。
 - 2027-07-31 まで: H035 の保留の見直し((a)/(b)/(c)、prereg_h035・phase75_history)。
 - 凍結の解除のとき: 中央へ連番の補正(phase93)と phase94 4 章の点検(ユーザーの決定 2026-10-23)。
