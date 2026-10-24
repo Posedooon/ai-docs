@@ -1,0 +1,48 @@
+﻿import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+import phase101_jump_return as p  # noqa: E402
+
+
+def test_classify_last_two():
+    h = [("2021-01-01", True), ("2021-02-01", False), ("2021-03-01", False)]
+    assert p.classify(h, "2021-01-15") == "J1"
+    assert p.classify(h, "2021-02-15") == "J2"
+    assert p.classify(h, "2021-03-01") == "J2"  # 当日の走は入れない
+    assert p.classify(h, "2021-03-15") is None
+
+
+def test_classify_undeterminable():
+    assert p.classify([], "2021-01-01") == "U"
+    assert p.classify([("2020-05-01", False)], "2021-01-01") == "U"
+    assert p.classify([("2020-05-01", True)], "2021-01-01") == "J1"  # 前走が障害なら 1 走でも決まる
+
+
+def test_head_band_and_pop_key():
+    assert p.pop_key(1, 10, "1勝") == (1, "<=10", "1勝")
+    assert p.pop_key(20, 18, "OP") == (18, "15+", "OP")
+    assert p.head_band(14) == "11-14"
+
+
+def test_class_band_fullwidth():
+    assert p.class_band("大須特別", "４回 中京 ３歳以上２勝クラス") == "2勝"
+    assert p.class_band("2歳新馬", None) == "未勝利"
+    assert p.class_band("3歳以上1勝クラス", None) == "1勝"
+    assert p.class_band("天皇賞(秋)", "３歳以上 オープン") == "OP"
+
+
+def test_expect_table_uses_only_unclassified():
+    k = (1, "<=10", "1勝")
+    rows = [{"cls": None, "pk": k, "top3": 1, "win": 1},
+            {"cls": None, "pk": k, "top3": 0, "win": 0},
+            {"cls": "J1", "pk": k, "top3": 0, "win": 0},
+            {"cls": "U", "pk": k, "top3": 0, "win": 0}]
+    assert p.expect_table(rows)[k] == (0.5, 0.5, 2)
+
+
+def test_long_rest_excludes_jump_return():
+    h = [("2020-01-01", False), ("2021-01-01", False)]
+    assert p.long_rest(h, "2021-02-01")
+    assert not p.long_rest([("2020-12-01", True)], "2021-07-01")
