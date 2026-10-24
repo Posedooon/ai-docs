@@ -826,6 +826,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["post_hoc"] = bool(a1 and a1[1] in ("pre", "auto") and _after(a1[0]["predicted_at"], row["post_time"]))
         row["state"] = jra_state(row, today)
         row["stats"] = stats_records(row, today)
+        row["signals"] = central_signals(row, gidx)  # 印の重なり(試験、phase105)。表示と記録だけ
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
     by_date: dict[str, list] = {}
@@ -1319,6 +1320,32 @@ def trial_tags(trial, key: str) -> str:
         return ""
 
 
+def central_signals(row, gidx) -> dict | None:
+    """印の重なり(試験、phase105)。発走前の予想なら記録も 1 行。作れなくてもサイトは作る。"""
+    try:
+        import graded_special as gs
+        import site_signals
+        if row["date"] < site_signals.START:
+            return None
+        sig =site_signals.central(row, gidx, gs.front_set(replay_horses(row["meta"])), gs.bias_deltas(load_bias_live(row["rid"])))
+        if sig["src"] in ("pre", "auto") and not row.get("post_hoc"):
+            site_signals.record("jra", row["rid"], row["date"], row.get("post_time"), row["a1"][0]["predicted_at"],
+                                sig["info"], sig["by_key"])
+        return sig
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return None
+
+
+def signal_tags(sig, key: str) -> str:
+    if not sig:
+        return ""
+    try:
+        import site_signals
+        return site_signals.tag_html(sig["by_key"].get(key), e)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def jump_tags(jump, key: str) -> str:
     """障害帰り・芝(試験、phase101)。表示だけ。"""
     if not jump or key not in jump:
@@ -1503,7 +1530,8 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         q = name_v2.get(v["name"])
         tags = ((" <span class='tag blue'>騎手補正</span>" if k in adj_keys else "")
                 + (f" <span class='tag warn' title='{e(DANGER_TITLE)}'>危険な人気馬</span>" if k in danger else "")
-                + trial_tags(row.get("trial"), k) + graded_tags(row.get("graded"), k) + jump_tags(row.get("jump"), k))
+                + trial_tags(row.get("trial"), k) + graded_tags(row.get("graded"), k) + jump_tags(row.get("jump"), k)
+                + signal_tags(row.get("signals"), k))
         ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"v2 {pct(q['top3'])}" if q else "",
                e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
         rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and p1 else "", num, frame, f"<b>{e(v['name'])}</b>{tags}",

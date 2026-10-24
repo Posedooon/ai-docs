@@ -299,6 +299,35 @@ def attach_formation(rows: list[dict], conn) -> None:
             r["formation"] = form[r["race_id"]]
 
 
+def attach_signals(rows: list[dict], conn) -> None:
+    """印の重なり(phase105)を r["signals"] に付け、発走前に作った予想なら記録も 1 行。作れなくてもサイトは作る。"""
+    try:
+        import site_signals
+        targets = [r for r in rows if r["status"] in ("ok", "ok_stale") and r["race_date"] >= site_signals.START]
+        jra_runs = site_signals.load_jra_runs(targets)
+    except Exception:  # noqa: BLE001
+        return
+    for r in targets:
+        try:
+            r["signals"] = site_signals.nar(r, conn, jra_runs)
+            if not r.get("post_hoc"):
+                site_signals.record("nar", r["race_id"], r["race_date"], r.get("post_time"), r.get("predicted_at"),
+                                    r["signals"]["info"], r["signals"]["by_num"], extra={"pop_at": r["signals"]["pop_at"]})
+        except Exception:  # noqa: BLE001 - 参考の表示
+            r["signals"] = None
+
+
+def signal_tags(r: dict, num) -> str:
+    sig = r.get("signals")
+    if not sig or num is None:
+        return ""
+    try:
+        import site_signals
+        return site_signals.tag_html(sig["by_num"].get(int(num)), _bs().e)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def formation_lines(r: dict, act: list[dict]) -> str:
     """予想の隊列の注記(前・中・後の馬番は図の下、bias_figure)。"""
     bs = _bs()
@@ -403,7 +432,8 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
         rows.append(bs.hl_row("◎" if h.get("top3_max") else "", h.get("horse_number"), h.get("post_position"),
                               f"<b>{e(h.get('horse_name') or '')}</b>", who, pct(h["top3"]), "3着内率",
                               [f"勝率 {pct(h['win'])}", f"連対※ {pct(h['top2'])}", f"<b>{e(_finish_text(res, h.get('horse_number')))}</b>"]
-                              + [lore_tag(a, h) for a in h.get("lore_adj") or []],
+                              + [lore_tag(a, h) for a in h.get("lore_adj") or []]
+                              + ([t] if (t := signal_tags(r, h.get("horse_number"))) else []),
                               "top" if h.get("top3_max") else ""))
     table = ("<h2>全馬の確率(モデルの推定)</h2><div class='card' style='padding:4px 13px'>"
              f"{''.join(rows)}<p class='note'>※連対率は参考(校正を確かめていない)。並びは3着内率の順。◎ = 3着内率が最大の馬(推奨ではない)。"
@@ -681,6 +711,7 @@ def card(r: dict, conn, today: str | None) -> dict:
 def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
     rows, conn = _load(nar_db)
     attach_formation(rows, conn)  # 隊列の予想(phase85、表示だけ)
+    attach_signals(rows, conn)  # 印の重なり(試験、phase105、表示と記録だけ)
     by_date: dict[str, list[dict]] = {}
     for r in rows:
         by_date.setdefault(r["race_date"], []).append(r)

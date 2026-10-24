@@ -10,6 +10,7 @@
 - 地方の補正: 隣の馬番の組の並びの確率 ×1.10(phase93、`config/nar_adjacent_adj.json`)、転入 × シルバーステート −2pt(phase84、`config/nar_lore_adj.json`)。**お試し: 10/24〜10/28 は馬単の規則を止める**(`config/nar_plan_trial.json`、期間の外は自動で戻る)。
 - 調教の取得の試行: 11/20 まで。
 - 研究: research_policy v3。仮説は `reports/hypothesis_registry.md`、期間の使用は `reports/oos_ledger.md`、ローダーは `scripts/db_window.load_window`。
+- 印の重なり(phase105、2026-10-25〜): サイトの各馬に「印 +n −m」、発走前の値を `data/signals/YYYY-MM.jsonl` に記録(2027-03 に α の配分の材料)。成績はサイトに出さない。
 - 重賞: `keiba_graded.db`(2000〜、名前の対応 `config/graded_aliases.json`)。表示は `scripts/graded_display.py`。
 
 ## 2. 触ってはいけない物(凍結・取り置き・固定)
