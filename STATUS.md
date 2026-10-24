@@ -11,6 +11,7 @@
 - 調教の取得の試行: 11/20 まで。
 - 研究: research_policy v3。仮説は `reports/hypothesis_registry.md`、期間の使用は `reports/oos_ledger.md`、ローダーは `scripts/db_window.load_window`。
 - 印の重なり(phase105、2026-10-25〜): サイトの各馬に「印 +n −m」、発走前の値を `data/signals/YYYY-MM.jsonl` に記録(2027-03 に α の配分の材料)。成績はサイトに出さない。
+- phase100(地方の当日の偏り × 予想の位置): S1-6 で一区切り(2026-10-25、V2-a)。新しい項に上積みが見えず、正式な評価・記録は行わない。設計 3.6。
 - 重賞: `keiba_graded.db`(2000〜、名前の対応 `config/graded_aliases.json`)。表示は `scripts/graded_display.py`。
 
 ## 2. 触ってはいけない物(凍結・取り置き・固定)
