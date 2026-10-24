@@ -47,6 +47,20 @@ def test_long_rest_excludes_jump_return():
     assert p.long_rest(h, "2021-02-01")
     assert not p.long_rest([("2020-12-01", True)], "2021-07-01")
 
+def test_starters_counts_dnf_not_scratched():
+    e = [("r1", 1, 2.0), ("r1", None, 30.0), ("r1", None, None), ("r2", 1, None)]  # 中止・取消・オッズ欠け
+    assert p.starters(e) == {"r1": 2, "r2": 1}
+    assert p.finishers(e) == {"r1": 1, "r2": 1}
+
+
+def test_cell_bounds():
+    a, b = (1, "<=10", "OP"), (1, "11-14", "OP")
+    pairs = [(a, a), (a, a), (b, b), (a, b)]  # 1 行が a → b
+    bd = p.cell_bounds(pairs)
+    assert bd[a] == 1 / 2 and bd[b] == 1 / 2
+    assert p.cell_bounds([(a, a)])[a] == 0
+
+
 import sqlite3
 
 import site_jump_return as sj  # noqa: E402

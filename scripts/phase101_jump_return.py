@@ -2,6 +2,8 @@
 
 - 探索(α なし)。H075(中央): 直近 2 走のどちらかが障害で今回が平地の馬の 3着内 − 期待(人気順 × 頭数の帯)。
 - 使い方: python scripts/phase101_jump_return.py --counts / --run(1 回だけ、reports/phase101_logs/explore.json)
+- v2(設計 8 章): 頭数 = 出走頭数(着順あり または オッズあり)。--heads-check(件数だけ、heads_check.json)/
+  --run-v2(段 1 で再集計になったときだけ、explore_v2.json)
 """
 from __future__ import annotations
 
@@ -21,6 +23,9 @@ import db_window  # noqa: E402
 import market_lore_check as ml  # noqa: E402
 
 OUT = ROOT / "reports" / "phase101_logs" / "explore.json"
+OUT_V2 = ROOT / "reports" / "phase101_logs" / "explore_v2.json"
+OUT_HC = ROOT / "reports" / "phase101_logs" / "heads_check.json"
+B_MAX = 0.001  # 設計 8 章: 期待の変化の上限 B ≤ 0.1pt なら v1 を確定
 LOAD = ("2020-01-01", "2024-12-31")
 PERIOD = ("2021-01-01", "2024-12-31")
 N_BOOT = 10_000
@@ -56,6 +61,28 @@ def classify(hist: list[tuple[str, bool]], date: str) -> str | None:
     if len(l2) < 2:
         return "U"
     return "J2" if l2[1][1] else None
+
+
+def starters(entries) -> Counter:
+    """設計 8 章: 出走頭数 = (race_id, 着順, 単勝オッズ) のうち 着順あり または オッズあり の行の数。
+    取消・除外(両方なし)は数えない。horse_id は問わない。"""
+    return Counter(rid for rid, fin, odds in entries if fin is not None or odds is not None)
+
+
+def finishers(entries) -> Counter:
+    """v1 の頭数: horse_id のある行(呼び出し側で絞る)のうち着順のある行の数。"""
+    return Counter(rid for rid, fin, _odds in entries if fin is not None)
+
+
+def cell_bounds(pairs: list[tuple]) -> dict:
+    """(v1 のキー, v2 のキー) の列(期待の母集団)から、v2 のセルごとの |Δ率| の上限 (入る + 出る) / v2 の件数。"""
+    n2, mv = Counter(), Counter()
+    for k1, k2 in pairs:
+        n2[k2] += 1
+        if k1 != k2:
+            mv[k1] += 1
+            mv[k2] += 1
+    return {k: mv[k] / n for k, n in n2.items()}
 
 
 def class_band(race_name: str | None, conditions: str | None) -> str:
@@ -96,17 +123,26 @@ def expect_table(rows: list[dict]) -> dict:
 
 
 # ---- 作る ---------------------------------------------------------------------------------
-def load_rows() -> tuple[list[dict], dict]:
+def load_rows(heads_def: str = "v1", with_dnf: bool = False) -> tuple[list[dict], dict]:
+    """heads_def: 'v1' = 着順のある馬の数 / 'v2' = 出走頭数(設計 8 章)。行には両方の頭数とキー(pk1・pk2)を付ける。
+    with_dnf: 着順なし・オッズありの平地の走(中止・失格)も dnf=True の行として返す(段 1 の件数だけ。期待・主には入れない)。"""
     conn = db_window.load_window(*LOAD)
     q = """SELECT r.race_id, r.date, r.surface, r.race_name, r.conditions, r.head_count,
                   e.horse_id, e.finish_position, e.popularity, e.win_odds
            FROM entries e JOIN races r USING(race_id) WHERE e.horse_id IS NOT NULL ORDER BY r.date, r.race_id"""
     data = conn.execute(q).fetchall()
+    all_e = conn.execute("SELECT race_id, finish_position, win_odds FROM entries").fetchall()
     meta = {"max_date": max(d[1] for d in data),
             "jump_races": len({d[0] for d in data if is_jump(d[2])}),
             "jump_races_named": len({d[0] for d in data if is_jump(d[2]) and "障害" in ((d[3] or "") + (d[4] or ""))}),
             "named_but_flat": len({d[0] for d in data if not is_jump(d[2]) and "障害" in ((d[3] or "") + (d[4] or ""))})}
-    heads = Counter(d[0] for d in data if d[7] is not None)
+    h1 = finishers([(d[0], d[7], d[9]) for d in data])
+    h2 = starters(all_e)
+    heads = h2 if heads_def == "v2" else h1
+    meta["heads_def"] = heads_def
+    meta["_h1"], meta["_h2"] = h1, h2
+    meta["_race"] = {d[0]: (d[1], d[2], d[5]) for d in data}
+    meta["_no_odds"] = {e[0] for e in all_e} - {e[0] for e in all_e if e[2] is not None}
     hist: dict[str, list[tuple[str, bool]]] = defaultdict(list)
     jstats: dict[str, list[tuple[str, bool]]] = defaultdict(list)  # 障害の (日付, 勝ったか)
     for d in data:
@@ -115,13 +151,21 @@ def load_rows() -> tuple[list[dict], dict]:
             jstats[d[6]].append((d[1], d[7] == 1))
     rows = []
     for rid, date, surf, _nm, _cd, _hc, hid, fin, pop, odds in data:
-        if not (PERIOD[0] <= date <= PERIOD[1]) or is_jump(surf) or fin is None or pop is None:
+        if not (PERIOD[0] <= date <= PERIOD[1]) or is_jump(surf) or pop is None:
+            continue
+        dnf = fin is None
+        if dnf and not (with_dnf and odds is not None):
             continue
         h = hist[hid]
         cls = classify(h, date)
+        if dnf:
+            rows.append({"race_id": rid, "date": date, "year": date[:4], "horse_id": hid, "cls": cls, "dnf": True})
+            continue
         js = [j for j in jstats[hid] if j[0] < date]
-        rows.append({"race_id": rid, "date": date, "year": date[:4], "horse_id": hid, "surface": surf,
-                     "pop": int(pop), "pk": pop_key(pop, heads[rid], class_band(_nm, _cd)), "top3": int(1 <= fin <= 3), "win": int(fin == 1),
+        cb = class_band(_nm, _cd)
+        rows.append({"race_id": rid, "date": date, "year": date[:4], "horse_id": hid, "surface": surf, "dnf": False,
+                     "pk1": pop_key(pop, h1[rid], cb), "pk2": pop_key(pop, h2[rid], cb),
+                     "pop": int(pop), "pk": pop_key(pop, heads[rid], cb), "top3": int(1 <= fin <= 3), "win": int(fin == 1),
                      "odds": odds, "cls": cls, "long_rest": long_rest(h, date),
                      "n_jump": len(js), "jump_win": any(w for _d, w in js),
                      "gap_from_jump": _days(js[-1][0], date) if js else None})
@@ -149,7 +193,8 @@ def summarize(sel: list[dict], tab: dict, rng) -> dict | None:
     return {"n": len(sel), "horses": len(set(g)),
             "top3_actual": float(np.mean([r["top3"] for r in sel])), "top3_expected": float(np.mean([tab[r["pk"]][0] for r in sel])),
             "top3_diff": m3, "top3_ci": [l3, u3],
-            "win_actual": float(np.mean([r["win"] for r in sel])), "win_diff": mw, "win_ci": [lw, uw],
+            "win_actual": float(np.mean([r["win"] for r in sel])), "win_expected": float(np.mean([tab[r["pk"]][1] for r in sel])),
+            "win_diff": mw, "win_ci": [lw, uw],
             "tansho_return_ref": float(ret.mean())}
 
 
@@ -174,13 +219,65 @@ def subsets(rows: list[dict]) -> dict:
     return out
 
 
-def run(counts_only: bool = False) -> dict:
-    if not counts_only and OUT.exists():
-        raise SystemExit("explore.json がある(1 回だけ)")
+def heads_check(rows: list[dict], meta: dict) -> dict:
+    """設計 8 章 段 1: 件数だけ(3着内・勝ち・オッズの値は出さない)。"""
+    h1, h2, race, no_odds = meta["_h1"], meta["_h2"], meta["_race"], meta["_no_odds"]
+    flat = {rid: v for rid, v in race.items() if PERIOD[0] <= v[0] <= PERIOD[1] and not is_jump(v[1])}
+    by_year = defaultdict(lambda: Counter())
+    for rid, (date, _s, hc) in flat.items():
+        y = by_year[date[:4]]
+        y["races"] += 1
+        y["heads_differ"] += h1[rid] != h2[rid]
+        y["band_changed"] += head_band(h1[rid]) != head_band(h2[rid])
+        y["head_count_ne_starters"] += hc is not None and hc != h2[rid]
+        y["head_count_null"] += hc is None
+        y["no_odds_races"] += rid in no_odds
+    fin = [r for r in rows if not r["dnf"]]
+    exp_side = [r for r in fin if r["cls"] is None]
+    main = [r for r in fin if r["cls"] in ("J1", "J2")]
+    changed = lambda r: r["pk1"] != r["pk2"] or r["race_id"] in no_odds  # noqa: E731
+    bounds = cell_bounds([(r["pk1"], r["pk2"]) for r in exp_side])
+
+    def b_of(sel: list[dict]) -> dict:
+        bs = [float("inf") if changed(r) else bounds.get(r["pk2"], float("inf")) for r in sel]
+        return {"n": len(sel), "changed": sum(changed(r) for r in sel), "B": float(np.mean(bs)) if bs else None}
+
+    for r in main:  # 層の分け方(subsets)は pk を使うので、ここだけ v2 のキーで数える
+        r["pk"] = r["pk2"]
+    layers = {k: b_of(v) for k, v in subsets(fin).items() if k not in ("undeterminable", "ref_long_rest")}
+    for r in main:
+        r["pk"] = r["pk1"]
+    dnf_rate = {}
+    for nm, keep in (("main", ("J1", "J2")), ("expected_side", (None,))):
+        d = sum(1 for r in rows if r["dnf"] and r["cls"] in keep)
+        n = sum(1 for r in rows if r["cls"] in keep)
+        dnf_rate[nm] = {"dnf": d, "all": n, "rate": d / n if n else None}
+    dnf_year = Counter(r["year"] for r in rows if r["dnf"])
+    m = b_of(main)
+    decision = "B" if m["changed"] == 0 and m["B"] <= B_MAX else "C"
+    return {"by_year": {y: dict(c) for y, c in sorted(by_year.items())},
+            "expected_side": {"n": len(exp_side), "changed": sum(changed(r) for r in exp_side)},
+            "main": m, "layers": layers, "dnf_rate": dnf_rate, "dnf_by_year": dict(sorted(dnf_year.items())),
+            "B_MAX": B_MAX, "decision": decision}
+
+
+def run(counts_only: bool = False, version: str = "v1", check: bool = False) -> dict:
+    out_path = OUT_HC if check else (OUT_V2 if version == "v2" else OUT)
+    if not counts_only and out_path.exists():
+        raise SystemExit(f"{out_path.name} がある(1 回だけ)")
     t0 = time.time()
-    rows, meta = load_rows()
+    rows, meta = load_rows("v2" if version == "v2" else "v1", with_dnf=check)
     if meta["max_date"] > LOAD[1]:
-        raise SystemExit(f"期間の外を読んだ: {meta}")
+        raise SystemExit(f"期間の外を読んだ: {meta['max_date']}")
+    if check:
+        out = {"commit": ml.git_head(), "period": PERIOD, "load": LOAD, "max_date": meta["max_date"],
+               "check": heads_check(rows, meta),
+               "note": "設計 8 章 段 1。件数だけ(3着内・勝ち・オッズの値は出さない)。B の単位は割合(0.001 = 0.1pt)"}
+        out["elapsed_sec"] = round(time.time() - t0, 1)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(out, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+        return out
+    meta = {k: v for k, v in meta.items() if not k.startswith("_")}
     subs = subsets(rows)
     cnt = {k: {"n": len(v), "horses": len({r["horse_id"] for r in v})} for k, v in subs.items()}
     if counts_only:
@@ -191,14 +288,21 @@ def run(counts_only: bool = False) -> dict:
     out = {"commit": ml.git_head(), "period": PERIOD, "load": LOAD, "meta": meta, "rows": len(rows), "counts": cnt,
            "results": res, "map": {"H075": "main"}, "note": "探索(α なし)。単位は割合(0.01 = 1pt)。回収率は確定オッズの参考"}
     out["elapsed_sec"] = round(time.time() - t0, 1)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(out, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
     return out
 
 
 if __name__ == "__main__":
     if "--counts" in sys.argv:
         print(json.dumps(run(counts_only=True), ensure_ascii=False))
+    elif "--heads-check" in sys.argv:
+        print(json.dumps(run(check=True)["check"]["main"], ensure_ascii=False), "ok", OUT_HC)
+    elif "--run-v2" in sys.argv:
+        if not OUT_HC.exists() or json.loads(OUT_HC.read_text(encoding="utf-8"))["check"]["decision"] != "C":
+            raise SystemExit("段 1 の判定が C のときだけ(設計 8 章)")
+        run(version="v2")
+        print("ok", OUT_V2)
     elif "--run" in sys.argv:
         run()
         print("ok", OUT)
