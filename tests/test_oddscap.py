@@ -509,7 +509,19 @@ def test_module_baseline_matches():
 def test_classify_changes():
     from oddscap import modules
     out = modules.classify_changes(" M src/keiba_ai/model.py\n?? reports/x.md\n?? data/zz.bin\n", {"modules": {}})
-    assert out == {"dirty": ["src/keiba_ai/model.py"], "dirty_other": ["reports/x.md"], "unknown": ["data/zz.bin"]}
+    assert out == {"dirty": ["src/keiba_ai/model.py"], "dirty_other": ["reports/x.md", "data/zz.bin"], "unknown": []}
+
+
+def test_classify_changes_untracked_outside_predict_path_continues():
+    """10/18・10/24 に T3 を止めた未追跡のファイルは記録して続ける。名前を隠しうる .py だけ止める。"""
+    from oddscap import modules
+    porcelain = ("?? scripts/phase78_k5_power.py\n?? data/graded_races.json\n?? file\n M .gitignore\n M scripts/build_site.py\n"
+                 "?? scripts/json.py\n?? sqlite3.py\n?? scripts/oddscap/x.py\n?? config/new.json\n")
+    out = modules.classify_changes(porcelain, {"modules": {}})
+    assert out["dirty"] == ["scripts/oddscap/x.py", "config/new.json"]
+    assert out["unknown"] == ["scripts/json.py", "sqlite3.py"]
+    assert out["dirty_other"] == ["scripts/phase78_k5_power.py", "data/graded_races.json", "file", ".gitignore",
+                                  "scripts/build_site.py"]
 
 
 # ---- T1: 保存した JRA のページ(UTF-8 で保存。本物は cp932)の解析と D ----

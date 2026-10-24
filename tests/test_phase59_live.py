@@ -289,6 +289,36 @@ def test_morning_done_with_unparseable_or_absent_start(tmp_path, monkeypatch):
     assert ll.odds_capture_morning_done("2026-10-17", now + timedelta(minutes=15), st, db=tmp_path / "none.db") and st.get("warnings")
 
 
+def test_morning_done_when_t3_refused_with_reason(tmp_path, monkeypatch):
+    """2026-10-18・24: T3 が作業ツリーを理由に朝の予想を出さなかった日は、30 分待たずに本当の理由で警告して進む(phase102)。"""
+    monkeypatch.setattr(ll, "BATCH_LOCK", tmp_path / "weekend_batch.lock")
+    monkeypatch.setattr(ll, "LOGS", tmp_path)
+    (tmp_path / "odds_capture.log").write_text(
+        '2026-10-17 07:05:00,000 INFO odds_capture 朝の予想: {"day": "2026-10-16", "races": 0, "reason": "old"}\n'
+        '2026-10-17 07:00:24,646 INFO odds_capture 朝の予想: {"day": "2026-10-17", "races": 0, "ok": 0, "failed": 0, '
+        '"reason": "worktree:{\\"unknown\\": [\\"data/graded_races.json\\"]}"}\n', encoding="utf-8")
+    st = _st(tmp_path, odds_capture_started_at="2026-10-17T07:00:00+09:00")
+    assert ll.odds_capture_morning_done("2026-10-17", datetime(2026, 10, 17, 7, 30, tzinfo=JST), st, db=tmp_path / "none.db")
+    assert "data/graded_races.json" in st.get("warnings")[0] and "30分" not in st.get("warnings")[0]
+    st2 = _st(tmp_path, odds_capture_started_at="2026-10-18T07:00:00+09:00")  # その日の要約がまだ無い → 30 分までは待つ
+    assert not ll.odds_capture_morning_done("2026-10-18", datetime(2026, 10, 18, 7, 10, tzinfo=JST), st2, db=tmp_path / "none.db")
+
+
+def test_check_worktree_warns_at_night_only(tmp_path, monkeypatch):
+    la, _, clock = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 24, 12, 0, tzinfo=JST))
+    calls = []
+    la.worktree_check = lambda: calls.append(1) or ["scripts/json.py"]
+    la.st = _st(tmp_path)
+    la.check_worktree(clock["t"])
+    assert not calls  # 昼は見ない
+    la.check_worktree(datetime(2026, 10, 24, 18, 5, tzinfo=JST))
+    la.check_worktree(datetime(2026, 10, 24, 18, 40, tzinfo=JST))
+    assert len(calls) == 1 and any("scripts/json.py" in w for w in la.warnings)  # 1 時間に 1 回
+    la.worktree_check = lambda: []
+    la.check_worktree(datetime(2026, 10, 24, 19, 0, tzinfo=JST))
+    assert not any("T3" in w for w in la.warnings)  # 片づけたら警告を消す
+
+
 class FakeProc:
     def __init__(self, name, args, logfile, rc=0):
         self.name, self.args, self.rc, self.pid = name, args, rc, 99999
@@ -315,7 +345,7 @@ def _launcher(tmp_path, monkeypatch, now, cmdlines=(), rcs=None):
         return FakeProc(name, args, logfile, rcs.get(name, 0))
     clock = {"t": now}
     la = ll.Launcher(clock=lambda: clock["t"], spawn=spawn, cmdlines=lambda: None if cmdlines is None else list(cmdlines),
-                     build_site=False, port_check=lambda: False)
+                     build_site=False, port_check=lambda: False, worktree_check=lambda: [])
     return la, spawned, clock
 
 

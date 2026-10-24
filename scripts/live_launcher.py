@@ -184,6 +184,10 @@ def odds_capture_morning_done(day: str, now: datetime, st: DayState, db: Path | 
         n = 0
     if n:
         return True
+    summary = t3_morning_summary(day)
+    if summary is not None and summary.get("reason"):  # T3 が理由を付けて朝の予想を出さなかった。待たずに進む(phase102)
+        st.warn(f"{now:%H:%M} T3 が朝の予想を出さなかった(理由: {summary['reason'][:300]})。中央の朝の版を始めた")
+        return True
     try:
         t0 = datetime.fromisoformat(started)
     except ValueError:
@@ -192,6 +196,36 @@ def odds_capture_morning_done(day: str, now: datetime, st: DayState, db: Path | 
         st.warn(f"{now:%H:%M} T3 の朝の予想が30分で終わらないため、中央の朝の版を始めた")
         return True
     return False
+
+
+def t3_morning_summary(day: str, log: Path | None = None) -> dict | None:
+    """logs/odds_capture.log のその日の最後の「朝の予想: {...}」(T3 の要約)。無い・読めなければ None。"""
+    p = log or LOGS / "odds_capture.log"
+    try:
+        lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return None
+    for line in reversed(lines):
+        i = line.find("朝の予想: {")
+        if i < 0:
+            continue
+        try:
+            d = json.loads(line[i + len("朝の予想: "):])
+        except ValueError:
+            continue
+        if d.get("day") == day:
+            return d
+    return None
+
+
+def t3_worktree_block() -> list[str] | None:
+    """次の T3 の朝の予想を止める未コミットの変更(oddscap の判定の dirty・unknown)。確かめられなければ None。"""
+    try:
+        from oddscap import modules
+        ch = modules.classify_changes(modules.git_status(), modules.load_baseline())
+    except Exception:  # noqa: BLE001  (確かめられないことだけを伝える)
+        return None
+    return ch["dirty"] + ch["unknown"]
 
 
 # ---- 子のプロセス ------------------------------------------------------------------------------
@@ -339,8 +373,9 @@ def nar_ok_rows(day: str, db: Path | None = None) -> int:
 # ---- 本体 ----------------------------------------------------------------------------------------
 class Launcher:
     def __init__(self, clock=lambda: datetime.now(JST), spawn=Proc, cmdlines=python_cmdlines, build_site=True,
-                 port_check=port_in_use, mono=time.monotonic):
+                 port_check=port_in_use, mono=time.monotonic, worktree_check=t3_worktree_block):
         self.clock = clock
+        self.worktree_check = worktree_check
         self.spawn = spawn
         self._cmdlines = cmdlines
         self._cmd_cache: tuple[float, list[str] | None] | None = None
@@ -577,6 +612,21 @@ class Launcher:
         for w in stale_locks(self.seq is not None):
             self.warn(f"残っている lock: {w}(自動では消さない。確かめてから消す)")
 
+    def check_worktree(self, now: datetime) -> None:
+        """夜(18 時〜)と朝(〜6 時台)に 1 時間ごと、次の T3 の朝の予想を止める変更が無いかを確かめて警告する(phase102)。"""
+        if not ((18, 0) <= hm(now) or hm(now) < (7, 0)):
+            return
+        key = f"worktree_checked:{now:%H}"
+        if self.st.get(key):
+            return
+        self.st.set(key, True)
+        paths = self.worktree_check()
+        self.warnings = [w for w in self.warnings if not w.startswith(("次の T3 の朝の予想", "T3 の朝の予想を止める"))]
+        if paths is None:
+            self.warn("T3 の朝の予想を止める変更があるかを確かめられなかった(git status)")
+        elif paths:
+            self.warn(f"次の T3 の朝の予想が止まる未コミットの変更: {', '.join(paths[:10])}(コミットか片づけを)")
+
     def tick(self) -> None:
         now = self.clock()
         day = now.date().isoformat()
@@ -587,6 +637,7 @@ class Launcher:
             self.say(f"日付 {day} の予定を作る")
         self.ensure_server()
         self.check_locks(now)
+        self.check_worktree(now)
         if BLOCKED.exists():
             if not self.st.get("blocked_built"):
                 self.st.set("blocked_built", True)

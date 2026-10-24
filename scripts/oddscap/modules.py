@@ -75,12 +75,23 @@ def module_digest(baseline: dict) -> tuple[str, bool]:
 # ---- 未コミットの変更(設計 7.3) ----
 _AFFECT_PREFIX = ("src/", "config/", "scripts/oddscap/", "scripts/odds_capture.py", "scripts/weekend_batch.py",
                   "reports/model_freeze.json", "tests/fixtures/regression/")
-_OTHER_PREFIX = ("reports/", "docs/", "tests/", "viz/", ".claude/")
-_OTHER_SUFFIX = (".md",)
+_IMPORT_DIRS = (".", "scripts")  # 予測の処理の sys.path に入る場所(src/ は dirty で見る)
+
+
+def _may_shadow(path: str) -> bool:
+    """その場所の .py が、読み込みの名前(標準ライブラリ・入っているパッケージ・keiba_ai・oddscap)を隠しうるか。"""
+    p = Path(path)
+    if p.suffix != ".py" or p.parent.as_posix() not in _IMPORT_DIRS:
+        return False
+    from importlib.metadata import packages_distributions
+    names = set(getattr(sys, "stdlib_module_names", ())) | set(packages_distributions()) | {"keiba_ai", "oddscap"}
+    return p.stem in names
 
 
 def classify_changes(porcelain: str, baseline: dict | None) -> dict:
-    """git status --porcelain の全部の行を dirty / dirty_other / unknown に分ける。"""
+    """git status --porcelain の全部の行を dirty / dirty_other / unknown に分ける。
+    予測の経路(基準の一覧・_AFFECT_PREFIX)の外の変更はすべて dirty_other(記録して続ける。phase102、ユーザーの指示 2026-10-24)。
+    unknown は読み込みの名前を隠しうる .py だけ(開始しない)。"""
     base_files = {i["file"] for i in (baseline or {}).get("modules", {}).values()}
     out = {"dirty": [], "dirty_other": [], "unknown": []}
     for line in porcelain.splitlines():
@@ -91,10 +102,10 @@ def classify_changes(porcelain: str, baseline: dict | None) -> dict:
             path = path.split(" -> ", 1)[1]
         if path in base_files or path.startswith(_AFFECT_PREFIX):
             out["dirty"].append(path)
-        elif path.startswith(_OTHER_PREFIX) or path.endswith(_OTHER_SUFFIX):
-            out["dirty_other"].append(path)
-        else:
+        elif _may_shadow(path):
             out["unknown"].append(path)
+        else:
+            out["dirty_other"].append(path)
     return out
 
 

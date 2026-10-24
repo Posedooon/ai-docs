@@ -28,3 +28,4 @@ viz/site/nar_day_*.html
 viz/site/nar_race_*.html
 viz/site/results.html
 viz/site_new/
+data/graded_races.json
