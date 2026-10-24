@@ -11,6 +11,7 @@
 - 調教の取得の試行: 11/20 まで。
 - 研究: research_policy v3。仮説は `reports/hypothesis_registry.md`、期間の使用は `reports/oos_ledger.md`、ローダーは `scripts/db_window.load_window`。
 - 印の重なり(phase105、2026-10-25〜): サイトの各馬に「印 +n −m」、発走前の値を `data/signals/YYYY-MM.jsonl` に記録(2027-03 に α の配分の材料)。成績はサイトに出さない。
+- 平場の影の記録(phase107・H076、2026-10-31〜2027-03-31): H068 の合わせ方(M1 なし)を中央の重賞以外に当て、発走前の値を `data/shadow_special/` に記録。サイトに出さない。固定 `reports/phase107_logs/fixed.json`。
 - phase100(地方の当日の偏り × 予想の位置): S1-6 で一区切り(2026-10-25、V2-a)。新しい項に上積みが見えず、正式な評価・記録は行わない。設計 3.6。
 - 重賞: `keiba_graded.db`(2000〜、名前の対応 `config/graded_aliases.json`)。表示は `scripts/graded_display.py`。
 
@@ -29,9 +30,9 @@
 - 10/29: 地方の判定の基準の見直し(馬単のお試しを続けるか、λ2・λ3。phase94)。phase80 の地方の値はこの後に確認してから出す。
 - 11/21 以降: 調教 `scripts/training/trial_report.py` を 1 回 → 事前登録の準備(phase76 10・11 章)。`provision_desc.py` を 1 回(承認済み、先に台帳に記入)。
 - 11/28 ごろ: A1 の判定(A1 だけ。v3 の切り替えは判断しない)。phase80 の中央の値はこの後。11 月末に phase89 の再点検。
-- v3: 2026 の参考の評価は済み(phase103 9.1、汚染あり)。次は v3 の固定・登録と影の予想(発走前のオッズで経験則の人気)→ 翌開催日から Forward、**2027-03-31 終了で 1 回判定**(L > 0 かつ点推定 ≥ 0.03、途中で見ない)。
+- v3: Forward は 10/25 に登録済み(phase104、方式 F2 で影の予想は作らない)。2026-10-31〜2027-03-31、**終了後に 1 回判定**(L > 0 かつ点推定 ≥ 0.03、途中で見ない)。
 - 12/28 より後: `track_bias_check` の前向き判定を 1 回。
-- 2027-03-31 以降(各 1 回): phase78 段 B `--evaluate`、`phase95_evaluate.py`、`phase96_evaluate.py`。共通の見直し(P-待機・E-1・H037 H-b/H-c・K2b/K3/K4/K6、phase78 統合計画 9.2)。2027-03 に α の配分 → 04 から前向きの登録の候補(H044・H045・H056・phase91 の案。相談の材料に phase97 H069・H070「買いかぶりは前走で前の馬に集まる」と H003 との重なり。phase96 の評価では H003 と H056 の量の重なりを 1 つ抜いた版で見る)。
+- 2027-03-31 以降(各 1 回): phase78 段 B `--evaluate`、`phase95_evaluate.py`。(`phase96_evaluate.py`・`phase107_evaluate.py` は 2027-05-07 以降、H003・H009b の Forward の後。2026-10-25 の決定)共通の見直し(P-待機・E-1・H037 H-b/H-c・K2b/K3/K4/K6、phase78 統合計画 9.2)。2027-03 に α の配分 → 04 から前向きの登録の候補(H044・H045・H056・phase91 の案。相談の材料に phase97 H069・H070「買いかぶりは前走で前の馬に集まる」と H003 との重なり。phase96 の評価では H003 と H056 の量の重なりを 1 つ抜いた版で見る)。
 - 2027-04-01 以降: v3 の Forward(phase104、登録 `reports/v3_forward_registration.json`)。`v3_forward.py counts` → ユーザーの確認 → 台帳に段2 の開始の行 → `run` を 1 回。期間 2026-10-31〜2027-03-31 は途中で見ない。
 - 2027-05-07 以降: H003・H009b の `--forward` を各 1 回。
 - 2027-07-31 まで: H035 の保留の見直し((a)/(b)/(c)、prereg_h035・phase75_history)。

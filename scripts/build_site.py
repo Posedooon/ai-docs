@@ -811,10 +811,11 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
             row["jump"] = site_jump_return.hits(row, jidx) if site_jump_return is not None else set()
         except Exception:  # noqa: BLE001 - 参考の表示
             row["jump"] = set()
-        row["graded"] = None
+        row["graded"], row["graded_known"] = None, False  # graded_known = 重賞かどうかを確かめられた(phase107)
         if gidx is not None and site_jockey_trial is not None:
             try:
                 row["graded"] = graded_info(gidx, row, (rr[2] if rr else None) or meta["name"], site_jockey_trial, gfixed)
+                row["graded_known"] = True
             except Exception:  # noqa: BLE001 - 参考の表示
                 row["graded"] = None
         h = hist.get(rid, [])
@@ -1349,10 +1350,16 @@ def central_signals(row, gidx) -> dict | None:
         import site_signals
         if row["date"] < site_signals.START:
             return None
-        sig =site_signals.central(row, gidx, gs.front_set(replay_horses(row["meta"])), gs.bias_deltas(load_bias_live(row["rid"])))
+        bias_rec = load_bias_live(row["rid"])
+        sig =site_signals.central(row, gidx, gs.front_set(replay_horses(row["meta"])), gs.bias_deltas(bias_rec))
         if sig["src"] in ("pre", "auto") and not row.get("post_hoc"):
             site_signals.record("jra", row["rid"], row["date"], row.get("post_time"), row["a1"][0]["predicted_at"],
                                 sig["info"], sig["by_key"])
+            try:
+                import shadow_special  # H068 の合わせ方の平場の影の記録(phase107)。表示はしない
+                shadow_special.record_row(row, sig, gidx, bias_rec)
+            except Exception:  # noqa: BLE001 - 記録だけ
+                pass
         return sig
     except Exception:  # noqa: BLE001 - 参考の表示
         return None

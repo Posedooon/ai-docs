@@ -43,11 +43,21 @@
 3. 固定: `reports/phase107_logs/fixed.json` に shadow_special.py・phase107_evaluate.py・この文書の sha256 と期間。hypothesis_registry に H076、oos_ledger に記録の行を追記。
 4. 検証: 直近の開催日 1 日分でサイトを一時フォルダに作り、HTML の差が無いこと・記録の件数(発走時刻の無いレースを除く)・`model_freeze` の確認が通ることを確かめる。
 
+## 5.1 決定(2026-10-25、ユーザー: 1〜3 は推奨どおり、4 は b)と実装の細部
+- 量は phase96 と同じ・評価は 2027-05-07 以降で H003・H009b の forward.json の後・サイトに出さない。
+- 4(b): phase96 の評価も同じ条件に遅らせる。`scripts/phase96_evaluate.py` に守りを足した(このファイルは phase96 の固定のハッシュの外。graded_special.py・計画書・fixed.json は変えていない)。oos_ledger に追記。
+- 重賞かどうか: build_site の `graded_info` が例外なく動いたとき(`row["graded_known"]`)だけ判定し、重賞の索引が無いときは書かない。
+- M3 は `load_bias_live`(発走時刻より前に計算した最後の記録)。サイトを作る時点で DB にある物だけなので、作った時刻より後の記録は入らない。
+- 評価の前に oos_ledger に `phase107_evaluate_started` を含む開始の行を書く(スクリプトが確かめる)。
+- 実装: `scripts/shadow_special.py`、`scripts/phase107_evaluate.py`、build_site.py(central_signals から呼ぶ・graded_known)、`tests/test_shadow_special.py`。固定 `reports/phase107_logs/fixed.json`。
+- M3 の守りを 2 重に: 記録の時刻より後に計算した track_bias_live の記録は使わない(computed_at ≤ 記録の時刻)。
+- 検証(2026-10-25、一時フォルダ、記録の時刻を予想の時刻 + 1 分にして 10/12〜10/24 で試した): 842 ページで記録あり・なしの差は生成の時刻だけ。記録 124 レース・1,608 頭、前走逃げ勝ち 17 頭、量 −4.9〜+1.9pt。テスト 16 件(新)と既存のサイトのテスト 80 件は通過。
+
 ## 6. レビューの指摘と対応
 | 指摘 | 対応 |
 |---|---|
 | 重大1 評価に使う時点が未定・A1 の確率を同じ行に | 発走前の最後の 1 行。top3 と sp を同じ行に。正規化しない(3 章) |
-| 重大2 M3 に後の情報が入らないか | track_bias_live は作る時点で確定済みのレースだけ。prior_race_ids と作った時刻を写す。テストで後のレースの記録を使わないことを確かめる |
+| 重大2 M3 に後の情報が入らないか | track_bias_live は作る時点で確定済みのレースだけ。prior_race_ids と作った時刻を写す。記録の時刻より後に計算した記録は使わない(テストあり) |
 | 重大3 phase106 でバイアスのページをやめた | d12e7bd はページだけで記録は残す(コミットの文)。開始の前に 10/31 の記録の有無を確かめる。欠けたら M3=0(3.1) |
 | 重大4 phase96 は 3/31 に M2 込みで評価する | phase96 は変えない(固定)。ユーザーに伝えて判断を仰ぐ |
 | 重大5 細部の不足 | 3.1 に記入、fixed.json の対象 |

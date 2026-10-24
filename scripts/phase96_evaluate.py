@@ -1,4 +1,4 @@
-"""phase96 重賞特化予想(試験)の評価(2027-03-31 以降に 1 回だけ。計画書 3 章)。
+"""phase96 重賞特化予想(試験)の評価(2027-05-07 以降、H003・H009b の Forward の後に 1 回だけ。計画書 3 章、2026-10-25 に遅らせた)。
 
 - 固定(reports/phase96_logs/fixed.json)と phase95 の固定のハッシュが一致しないと止まる。評価の印があれば止まる。
 - 母集団: 期間 start〜end の中央の平地重賞で、A1 の発走前・自動の予想があるレース(phase95 と同じ)。
@@ -27,6 +27,8 @@ import phase95_evaluate as p95  # noqa: E402
 
 MARK = gs.LOGS / "evaluated.json"
 B, SEED = 2000, 0
+AFTER_H003 = "2027-05-07"
+NEEDS = [ROOT / "reports" / "h003_logs" / "forward.json", ROOT / "reports" / "h009b_logs" / "forward.json"]
 
 
 def load_fixed() -> dict:
@@ -115,6 +117,10 @@ def main() -> int:
             return 1
         if MARK.exists():
             print(f"評価は 1 回だけです(既に {MARK})")
+            return 1
+        # 2026-10-25 のユーザーの決定(phase107 設計 6 章 重大4 の b): M2 は H003 の量なので、H003・H009b の Forward の後に評価する
+        if date.today().isoformat() < AFTER_H003 or not all(p.exists() for p in NEEDS):
+            print(f"評価は {AFTER_H003} 以降、H003・H009b の forward.json ができた後です")
             return 1
     idx = gc.load_index()
     conn = gc.ro("keiba.db")

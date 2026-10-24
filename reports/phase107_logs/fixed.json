@@ -1,0 +1,40 @@
+{
+ "fixed_on": "2026-10-25",
+ "start": "2026-10-31",
+ "end": "2027-03-31",
+ "eval_from": "2027-05-07",
+ "needs": [
+  "reports/h003_logs/forward.json",
+  "reports/h009b_logs/forward.json"
+ ],
+ "bootstrap": 2000,
+ "seed": 0,
+ "block": "開催日",
+ "drops": [
+  "M2",
+  "M3",
+  "M4",
+  "M5"
+ ],
+ "amounts": {
+  "M1": 0.02,
+  "M2": -0.03,
+  "M4": -0.007,
+  "M5": 1.5,
+  "CAP": 0.08
+ },
+ "rules": {
+  "target": "中央の平地(芝・ダート)で重賞でない、A1 の発走前・自動の予想(pre / auto)",
+  "line": "レースごとに発走前の最後の 1 行(built_at < post_time)",
+  "horses": "着順の無い馬(取消・除外)は外す。新馬戦を含む。頭数の下限なし",
+  "m3_missing": "M3・M5 を 0、レースは外さない。has_bias で別も出す",
+  "sp": "A1 の top3 + adjust、馬ごとに 0.01〜0.99、レースの中で正規化しない"
+ },
+ "hashes": {
+  "scripts/shadow_special.py": "3540a3ae170ef840be491468f97d7ca306691efd7660244504dff20ccea9d29f",
+  "scripts/phase107_evaluate.py": "184a9bd98d7fa6178a67cb4bf1b2375b811f27bee51ef9b99dfeef1e7c6712f5",
+  "reports/phase107_shadow_special_design.md": "fb7e7b0736f1e367dfed4df9d392d037c6480e30bde79fd848e2028639e6a31f",
+  "scripts/graded_special.py": "b3a0278a517aa3bba60971e89a06e480cdd7cfb412d6bab81108cb4db0f21433",
+  "reports/phase96_logs/fixed.json": "ba5cc2fcdfe7a099239edb03165ca855cf76f1dc34c8e041ca78d46f68b72a3a"
+ }
+}
