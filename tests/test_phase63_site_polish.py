@@ -54,7 +54,8 @@ def test_status_section_collapses_without_warnings(tmp_path):
                  encoding="utf-8")
     assert "<details>" in bs.status_section(p) and "警告なし" in bs.status_section(p)
     p.write_text(json.dumps({"updated_at": "2026-10-15T08:00:00+09:00", "jobs": {}, "warnings": ["止まった"]}), encoding="utf-8")
-    assert "<details open>" in bs.status_section(p) and "警告 1 件" in bs.status_section(p)
+    s = bs.status_section(p)  # phase106 7: 閉じたまま、警告の件数と 1 件目の文を見出しの行に
+    assert "<details open>" not in s and "警告 1 件" in s and s.index("止まった") < s.index("</summary>")
 
 
 def test_site_server_no_cache_etag_and_no_traversal(tmp_path):

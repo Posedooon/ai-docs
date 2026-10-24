@@ -261,7 +261,9 @@ def test_top_lists_only_today(tmp_path):
     conn.close()
     out = _build(path, tmp_path)
     idx = (out / "index.html").read_text(encoding="utf-8")
-    assert "href='race_202605040110.html'" not in idx and "f-date" not in idx and "day_2026" not in idx
+    assert "href='race_202605040110.html'" not in idx and "f-date" not in idx
+    # phase106 2: 今日が空なら、前の開催日の 1 日だけへのリンク(一覧は出さない)
+    assert idx.count("day_2026") == 1 and "day_20261010.html" in idx
     assert "href='archive.html'" in idx and "本日の予想なし" in idx
     arc = (out / "archive.html").read_text(encoding="utf-8")
     assert "day_20261010.html" in arc and "day_20261001.html" in arc
@@ -309,7 +311,7 @@ def test_nar_top_cards_history_and_nav(tmp_path):
     assert "最初 10/11 08:00: 3着内率が最大 2 地方2" in race and "3着内率が最大の馬が変わった" in race
     assert "'off'>最初<" in race and "nar_race_202644101102.html'>2R →" in race
     assert "nar.netkeiba.com/race/shutuba.html?race_id=202644101101" in race
-    assert "本線の買い目(買い目A)" in race and "判定の基準なし(地方では未検証)" in race  # phase68: 地方も買い目・的中/外れを出す(ユーザーの決定)。危険な人気馬は基準なし
+    assert "本線の買い目(買い目A)" in race and "分析マーク(危険な人気馬・騎手補正)は地方では出さない" in race  # phase68: 地方も買い目・的中/外れを出す(ユーザーの決定)。危険な人気馬は基準なし
 
 
 def test_nar_state_waits_until_next_day():

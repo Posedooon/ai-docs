@@ -19,7 +19,7 @@ from pathlib import Path
 NAV_NAR = '<a href="nar_index.html">地方の開催日</a><a href="nar_guide.html">地方の見方</a>'
 _TRACK_FROM_COND = re.compile(r"^\s*\d+回\s+(\S+)\s+\d+日目")
 STATUS_LABEL = {"ok": "予想あり", "ok_stale": "予想あり(履歴が欠けている)", "failed": "失敗", "no_entries": "対象外"}
-WARN = ("<div class='card warn'><b>暫定版(未承認モデル)</b>: 地方のモデルは合否の判定の前で「保留」です(phase28 14.5)。"
+WARN = ("<div class='card warn'><b>暫定版(未承認モデル)</b>: 地方のモデルは合否の判定の前で「保留」です。"
         "勝率・連対率・3着内率はモデルの推定です。モデルのままでは予測の低い馬の3着内率が高めに出るため、"
         "<b>2026-10-16 以降の予想は、3着内率・連対率を学習期間の実績で補正して表示</b>しています(判定・買い目も補正後の値。"
         "記録した予想の値は変えていない)。それより前の日は補正なしです。"
@@ -35,8 +35,8 @@ def _bs():
     return build_site
 
 
-def page(title: str, body: str, active: str = "home") -> str:
-    """見た目はサイト全体と同じモック準拠の枠(phase62 10章)。"""
+def page(title: str, body: str, active: str = "nar") -> str:
+    """見た目はサイト全体と同じモック準拠の枠(phase62 10章)。ナビは「地方」を active(phase106 1)。"""
     return _bs().page(title, body, nav=NAV_NAR, active=active)
 
 
@@ -261,7 +261,8 @@ def bias_section(b: dict | None) -> str:
     if b.get("stage") == "full" and b.get("horses_json"):
         hs = json.loads(b["horses_json"])
         trs = "".join(f"<tr><td class='num'>{h['number']}</td><td>{e(h['side'])}</td><td class='num'>{h['delta_pt']:+.1f}pt</td></tr>" for h in hs)
-        body += ("<div class='scroll'><table><tr><th>番</th><th>側</th><th>市場の見込みに対する超過の変化</th></tr>" + trs + "</table></div>")
+        body += ("<details class='more'><summary>馬番ごとの値</summary><div class='scroll'><table><tr><th>番</th><th>側</th>"
+                 "<th>市場の見込みに対する超過の変化</th></tr>" + trs + "</table></div></details>")  # 図と重なるので折りたたむ(phase106 5)
     body += ("<p class='note'>中央では、前のレースの内外の偏りが後のレースでも続く傾向が開発期間・2025 年で見られた(前向きの判定は 2026-12 以降)。"
              "地方では検証中で、確認できていない。上の確率(勝率・3着内率)には入れていない。地方モデルは枠・馬番の位置の"
              "普段の傾向を特徴量に持つので、足し合わせると二重に数える恐れがある。</p></div>")
@@ -419,8 +420,7 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
     head = nav + head  # 前後のレースはページの先頭の単独の行(phase74)
     if r["status"] not in ("ok", "ok_stale"):
         return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold()
-                    + f"<div class='card warn'>{e(STATUS_LABEL.get(r['status'], r['status']))}: {e(r.get('reason') or '')}</div>" + _meta_card(r),
-                    active="detail")
+                    + f"<div class='card warn'>{e(STATUS_LABEL.get(r['status'], r['status']))}: {e(r.get('reason') or '')}</div>" + _meta_card(r))
     order = sorted(r["horses"], key=lambda h: (h["top3"] is None, -(h["top3"] or 0)))
     rows = []  # 表をやめて2段の行(phase74 3章 3)
     for h in order:
@@ -435,7 +435,7 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
                               + [lore_tag(a, h) for a in h.get("lore_adj") or []]
                               + ([t] if (t := signal_tags(r, h.get("horse_number"))) else []),
                               "top" if h.get("top3_max") else ""))
-    table = ("<h2>全馬の確率(モデルの推定)</h2><div class='card' style='padding:4px 13px'>"
+    table = ("<h2>全頭の予測一覧</h2><div class='card' style='padding:4px 13px'>"
              f"{''.join(rows)}<p class='note'>※連対率は参考(校正を確かめていない)。並びは3着内率の順。◎ = 3着内率が最大の馬(推奨ではない)。"
              f"着順: {e(res['note']) if res else '結果の取り込みなし(中止のレースは取り込まれない)'}。</p></div>")
     b = load_bias(conn, r) if conn is not None else None
@@ -445,8 +445,9 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
             + "<div class='card'><p><b>想定ペース</b>: 確認できない(中央でも自動の予想が実際のペースとほぼ相関しないため出さない)</p>"
             + (lines or "<div>予想の隊列: データなし</div>")
             + ("" if b else "<div>当日の内外の偏り: データなし(記録が無い)</div>") + "</div>")
-    return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold() + marks_card(r) + bets_section(jd, res, r) + analysis_marks_card()
-                + pace + bias_section(b) + table + payout_section(res, r["horses"]) + _meta_card(r) + history_card(conn, r), active="detail")
+    # 並びは中央にそろえる: 印 → 分析マーク → 買い目(phase106 5)
+    return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold() + marks_card(r) + analysis_marks_card() + bets_section(jd, res, r)
+                + pace + bias_section(b) + table + payout_section(res, r["horses"]) + _meta_card(r) + history_card(conn, r))
 
 
 def day_page(d: str, rows: list[dict], conn) -> str:
@@ -513,12 +514,12 @@ def guide_page(model_path: Path | None = None) -> str:
 <div class='card'><b>勝率</b>: 1着になる確率の推定(レース内の合計1)。<b>連対率</b>: 2着以内(参考。校正を確かめていない)。
 <b>3着内率</b>: 3着以内(合計3)。どれもモデルの推定で、保証ではありません。今回のレースのオッズ・人気は入力に使っていません。</div>
 <div class='card'><b>モデルの状態</b>: 保留(未承認)。合否の判定(2026-07〜09 の1回だけ)は実行していません。
-勝率と情報量は検証期間で基準を満たしましたが、予測の一番低い群の3着内率が実際より高く(過大)、どの直し方でも合わせられませんでした(phase28 11〜14章)。</div>
+勝率と情報量は検証期間で基準を満たしましたが、予測の一番低い群の3着内率が実際より高く(過大)、どの直し方でも合わせられませんでした。</div>
 <div class='card'><b>検証期間の結果</b>(独立した検証ではありません: この期間は開発で何度も使い、表示中のモデルはこの期間も学習に使って当てはめ直しています)
 <div class='scroll'>{perf}</div></div>
 <div class='card'><b>取得</b>: 出馬表は netkeiba の地方のページ(3秒間隔)。取消・除外の表示の読み取りは、実際の取消のページでは未確認です。
 「発走後に作成」の予想は、発走前の予想として扱わないでください。</div>"""
-    return page("地方の予想の見方", body, active="guide")
+    return page("地方の予想の見方", body)
 
 
 def _nav_item(r: dict | None) -> dict | None:
@@ -597,9 +598,9 @@ def marks_card(r: dict) -> str:
 
 
 def analysis_marks_card() -> str:
-    return ("<div class='card'><b>分析マーク</b><div>危険な人気馬: 判定の基準なし(地方では未検証)</div>"
-            "<div>騎手補正: 判定の基準なし(地方では未検証)</div>"
-            "<div class='note'>中央の規則は中央のデータで確かめたもので、地方には当てていない(phase68)</div></div>")
+    """分析マークは地方では出さない旨を 1 行で(phase106 5)。"""
+    return ("<p class='note' style='margin:-6px 4px 14px'>分析マーク(危険な人気馬・騎手補正)は地方では出さない"
+            "(中央のデータで確かめた規則のため)</p>")
 
 
 def bets_section(jd: dict | None, res: dict | None, r: dict) -> str:
