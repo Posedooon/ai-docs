@@ -1277,22 +1277,12 @@ def _graded_special(gidx, info, row, base, hs):
 
 
 def graded_section(info, probs: dict) -> str:
+    """重賞の傾向・重賞の候補・重賞特化予想の欄(見せ方は graded_display。2026-10-24 にスマホ向けに作り直し)。"""
     if info is None:
         return ""
     try:
-        import graded_trends
-        return graded_trends.section_html(info, {k: v.get("name", k) for k, v in probs.items()}, e)
-    except Exception:  # noqa: BLE001 - 参考の表示
-        return ""
-
-
-def graded_special_html(info) -> str:
-    sp = getattr(info, "special", None) if info is not None else None
-    if not sp:
-        return ""
-    try:
-        import graded_special
-        return graded_special.section_html(sp["rows"], sp["a1_top"], e, sp["has_bias"], sp["has_pos"])
+        import graded_display
+        return graded_display.section(info, {k: v.get("name", k) for k, v in probs.items()}, e, getattr(info, "special", None))
     except Exception:  # noqa: BLE001 - 参考の表示
         return ""
 
@@ -1301,10 +1291,10 @@ def graded_tags(info, key: str) -> str:
     if info is None or (key not in info.hits and key not in info.cands):
         return ""
     try:
-        import graded_candidates
+        import graded_display
         import graded_trends
-        tags = [graded_trends.tag_html(t, e) for t in info.hits.get(key, []) if graded_trends.site_visible(t)]
-        tags += [graded_candidates.tag_html(c, e) for c in info.cands.get(key, [])]  # 重賞の候補(試験、phase95)
+        tags = [graded_display.trend_tag(t, e) for t in info.hits.get(key, []) if graded_trends.site_visible(t)]
+        tags += [graded_display.cand_tag(c, e) for c in info.cands.get(key, [])]  # 重賞の候補(試験、phase95)
         return " " + " ".join(tags) if tags else ""
     except Exception:  # noqa: BLE001
         return ""
@@ -1481,8 +1471,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         why.append("<p>A1 の予想なし</p>")
     body.append(f"<section class='info' style='margin-top:14px'><h3>予想の根拠</h3>{''.join(why)}</section>")
     body.append(pace_bias_section(row, p1 or p2, load_bias_live(row["rid"])))  # 展開とバイアス(phase74 4章 段階 A)
-    body.append(graded_section(row.get("graded"), p1 or p2 or {}))  # 重賞の傾向(参考、phase81)
-    body.append(graded_special_html(row.get("graded")))  # 重賞特化予想(試験、phase96)
+    body.append(graded_section(row.get("graded"), p1 or p2 or {}))  # 重賞の傾向(参考、phase81)・重賞特化予想(試験、phase96)
     # 全頭の一覧(確率・オッズ・人気・着順)。スマホ向けの2段の行と、並べ替えできる表(折りたたみ)
     order = ordered_probs(p1 or p2)
     odds_rank = popularity(odds)  # 同じオッズは同じ順位(危険な人気馬の判定と合わせる)
