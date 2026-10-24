@@ -46,3 +46,31 @@ def test_long_rest_excludes_jump_return():
     h = [("2020-01-01", False), ("2021-01-01", False)]
     assert p.long_rest(h, "2021-02-01")
     assert not p.long_rest([("2020-12-01", True)], "2021-07-01")
+
+import sqlite3
+
+import site_jump_return as sj  # noqa: E402
+
+
+def _conn():
+    c = sqlite3.connect(":memory:")
+    c.execute("create table races(race_id, date, surface)")
+    c.execute("create table entries(race_id, horse_id)")
+    c.executemany("insert into races values(?,?,?)", [("r1", "2026-04-04", None), ("r2", "2026-09-20", "芝"), ("r3", "2026-05-01", "ダート")])
+    c.executemany("insert into entries values(?,?)", [("r1", "h1"), ("r2", "h1"), ("r3", "h2")])
+    return c
+
+
+def test_site_jump_index():
+    idx = sj.JumpIndex([_conn()])
+    assert idx.prev_is_jump("h1", "2026-09-20")
+    assert not idx.prev_is_jump("h1", "2026-04-04")  # 同じ日の走は前走にしない
+    assert not idx.prev_is_jump("h1", "2026-10-01")  # 前走は芝
+    assert not idx.prev_is_jump("h2", "2026-06-01")
+
+
+def test_site_jump_hits_turf_only():
+    idx = sj.JumpIndex([_conn()])
+    row = {"surface": "芝", "date": "2026-09-20", "a1": ({"probs_json": '{"h1": {}, "h2": {}}'}, "pre")}
+    assert sj.hits(row, idx) == {"h1"}
+    assert sj.hits({**row, "surface": "ダート"}, idx) == set()
