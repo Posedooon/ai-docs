@@ -279,6 +279,16 @@ def test_due_jobs_order_and_once(tmp_path, monkeypatch):
     assert [j[0] for j in ll.due_jobs(datetime(2026, 10, 13, 8, 31, tzinfo=JST), off)] == ["nar_predict"]  # 中央の開催なし
 
 
+def test_odds_digest_job(tmp_path):
+    st = _st(tmp_path, jra_races=36, weekend_batch_done=True)
+    assert "odds_digest" not in [j[0] for j in ll.due_jobs(datetime(2026, 10, 17, 20, 59, tzinfo=JST), st)]
+    assert [j[0] for j in ll.due_jobs(datetime(2026, 10, 17, 21, 5, tzinfo=JST), st)] == ["odds_digest"]
+    assert "odds_digest" not in [j[0] for j in ll.due_jobs(datetime(2026, 10, 17, 21, 5, tzinfo=JST), _st(tmp_path, jra_races=0))]
+    st.set("done:odds_digest:once", True)
+    assert ll.due_jobs(datetime(2026, 10, 17, 22, 0, tzinfo=JST), st) == []
+    assert (ll.action("odds_digest", 0), ll.action("odds_digest", 1), ll.action("odds_digest", 3)) == (ll.OK, ll.RETRY, ll.DAY_STOP)
+
+
 def test_morning_done_with_unparseable_or_absent_start(tmp_path, monkeypatch):
     monkeypatch.setattr(ll, "BATCH_LOCK", tmp_path / "weekend_batch.lock")
     now = datetime(2026, 10, 17, 7, 40, tzinfo=JST)

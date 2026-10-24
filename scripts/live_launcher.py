@@ -78,6 +78,8 @@ def action(job: str, rc: int) -> str:
         return {13: SKIP, 1: RETRY, 2: ALL_STOP, 14: DAY_STOP, 15: DAY_STOP, 16: DAY_STOP}.get(rc, RETRY)
     if job == "weekend_batch":
         return DAY_STOP  # 開始の前に lock が無いことを確かめているので、失敗は再試行しない(14章 中M5、15章)
+    if job == "odds_digest":
+        return RETRY if rc == 1 else DAY_STOP  # 1 = git の失敗。3 = 前の記録と違う(印は残した。止めて警告に出す)
     return DAY_STOP
 
 
@@ -165,6 +167,8 @@ def due_jobs(now: datetime, st: DayState) -> list[tuple[str, list[str], str]]:
         add("jra_bias", ["scripts/track_bias_fetch.py", "--date", day], every(now, (9, 52), (17, 30), minutes=(7, 22, 37, 52)))
     if jra and (17, 30) <= hm(now) < (23, 0) and not st.get("weekend_batch_done"):
         add("weekend_batch", ["scripts/weekend_batch.py", day], "once")  # T3 が動いていないことは tick で確かめる
+    if jra and (21, 0) <= hm(now) < (23, 50):
+        add("odds_digest", ["scripts/phase104_odds_digest.py", "--date", day], "once")  # phase104 5.1 の I
     return jobs
 
 
