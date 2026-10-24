@@ -16,9 +16,20 @@
 - `tests/test_oddscap.py`、`tests/test_phase59_live.py`: 10/18・10/24 の実際のパスを使ったテストを追加し、129 件成功した。
 - 実際の作業ツリーで `t3_worktree_block()` を実行し、コミットの前は自分の変更(modules.py)だけが dirty になることを確かめた。
 
-## 未解決
-- 10/18・10/24 の欠けた分の扱い(T−10 のオッズは後から取れない)は 4 章。
+## 4. 朝の予想が出なかった日の欠けの記録(ユーザーの選択 2026-10-24: 欠けとして記録)
+- 原因: `Capture.plan()` は morning_predictions からしか作らないので、朝の予想が 0 件の日は runs に 1 行も入らず、欠けの分母から日ごと消えていた。
+- 今後の分: `Capture.record_morning_skipped`。朝の予想が理由つきで 0 件の日は、日の event `morning_skipped`(理由・件数)を必ず書く。ローカルの `logs/jra_live/races_<日>.json` の全レースを、`not_attempted`・`no_prediction`・区分1 で記録する。外部には問い合わせない。`worktree_summary` に `{"morning_skipped_event": seq, "reason"}`。既存の行は変えず、同じ日にやり直しても取り直さない(1 レース 1 回)。`evaluate.report` に `morning_skipped` の日を出す。
+- 過去の分: `scripts/phase102_backfill_missing.py` を 10/18・10/24 で各 1 回実行し、各 36 行を記録した(2026-10-24)。
+  - 守り: その日の runs と morning_predictions が 0 件、一覧と中央の朝の版の件数の一致、入力の sha256、T3 の理由。
+  - 記録の流れ: event `backfill_start` → 行 → `backfill_end` を 1 つの取引で書く。後日の行は `worktree_summary` の `backfill_event` で機械的に分けられる。
+  - 値: オッズ・予想の値は入れていない。
+  - sha256: 10/18 は d50c1864…、10/24 は 81fe8bca…
+- 影響: 区分1 の欠けが 72R 増える(実際に欠けたので正しい側)。
 
-| 指摘 | 対応 |
+| 指摘(reviewer) | 対応 |
 |---|---|
-| (レビューは対象外: 凍結・台帳・DB の構造・外部アクセスに触らない) | — |
+| 1 止まっている日に外部へ問い合わせる | 外部に問い合わせず、ローカルの一覧を使う |
+| 2 早期 return の理由が残らない | event と worktree_summary に理由を残す |
+| 3 一覧が無いと日ごと消える | 件数 0 でも event を書き、report に出す |
+| 4 後日の行と「後から埋めない」 | 値は埋めない。ユーザーが欠けとしての記録を選んだ。event の seq で区別できる |
+| 5 当日のやり直し | 既存の行は飛ばす(1 レース 1 回)。テストに入れた |
