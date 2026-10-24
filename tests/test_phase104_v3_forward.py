@@ -1,0 +1,120 @@
+"""phase104 v3 の Forward(scripts/v3_forward.py)と経験則の人気の置き換え(jockey_lore.POP_OVERRIDE)。"""
+import json
+import sqlite3
+import sys
+from datetime import date, datetime
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import jockey_lore as jl  # noqa: E402
+import v3_forward as fw  # noqa: E402
+
+JST = fw.JST
+
+
+def _pred_db(path: Path) -> sqlite3.Connection:
+    c = sqlite3.connect(path)
+    c.execute("CREATE TABLE predictions (prediction_id INTEGER PRIMARY KEY, race_id TEXT, predicted_at TEXT, is_primary INTEGER, "
+              "pre_race_flag TEXT, odds_source TEXT, odds_status TEXT, odds_as_of TEXT, odds_json TEXT, probs_json TEXT)")
+    probs = json.dumps({"h1": {"name": "アー"}, "h2": {"name": "ベー"}, "h3": {"name": "シー"}}, ensure_ascii=False)
+
+    def odds(a, b, cc):
+        return json.dumps({"アー": a, "ベー": b, "シー": cc}, ensure_ascii=False)
+
+    c.executemany("INSERT INTO predictions VALUES (?,?,?,?,?,?,?,?,?,?)", [
+        (1, "R1", "2026-11-01T09:00", 1, "auto", "netkeiba", "interim", "2026-11-01T08:50", odds(2.0, 3.0, 9.0), probs),
+        (2, "R1", "2026-11-01T09:30", 1, "auto", "netkeiba", "interim", "2026-11-01T09:25", odds(4.0, 2.5, 9.0), probs),  # 採る
+        (3, "R1", "2026-11-01T09:31", 0, "auto", "netkeiba", "interim", "2026-11-01T09:29", odds(9.0, 9.0, 1.1), probs),  # 影
+        (4, "R1", "2026-11-01T18:00", 1, "batch", "netkeiba", "final", "2026-11-01T17:00", odds(1.5, 1.5, 1.5), probs),  # 事後
+        (5, "R2", "2026-11-01T09:00", 1, "auto", "netkeiba", "interim", "2026-11-01T08:55", json.dumps({"アー": 2.0}), probs),
+        (6, "R3", "2026-11-01T09:00", 1, "auto", "none", None, None, None, probs),
+    ])
+    c.commit()
+    return c
+
+
+def test_h1_rows_picks_latest_pre_race_primary(tmp_path):
+    got = fw.h1_rows(_pred_db(tmp_path / "k.db"), ["R1", "R2", "R3"])
+    assert got["R1"]["prediction_id"] == 2 and got["R1"]["odds"] == {"h1": 4.0, "h2": 2.5, "h3": 9.0}
+    assert got["R2"]["odds"] == {"h1": 2.0} and "R3" not in got
+
+
+def test_popularity_ties_by_horse_number():
+    assert fw.popularity({"a": 3.0, "b": 2.0, "c": 3.0}, {"a": 5, "b": 1, "c": 2}) == {"b": (1, 2.0), "c": (2, 3.0), "a": (3, 3.0)}
+
+
+def test_h1_override_reasons(tmp_path):
+    h1 = fw.h1_rows(_pred_db(tmp_path / "k.db"), ["R1", "R2", "R3"])
+    rows = [SimpleNamespace(race_id=r, keys=["h1", "h2", "h3"], horse_numbers={"h1": 1, "h2": 2, "h3": 3}) for r in ("R1", "R2", "R3")]
+    over, why = fw.h1_override(rows, h1)
+    assert over[("R1", "h2")] == (1, 2.5) and over[("R1", "h1")] == (2, 4.0)
+    assert why == {"R2": "h1_incomplete", "R3": "h1_no_row"}
+
+
+def _lore_db(path: Path) -> sqlite3.Connection:
+    c = sqlite3.connect(path)
+    c.execute("CREATE TABLE races (race_id TEXT, date TEXT, track_code TEXT, surface TEXT, distance_m INTEGER, race_name TEXT, conditions TEXT)")
+    c.execute("CREATE TABLE entries (race_id TEXT, horse_id TEXT, horse_number INTEGER, post_position INTEGER, jockey_id TEXT, "
+              "weight_carried REAL, finish_position INTEGER, passing_order TEXT, win_odds REAL, popularity INTEGER)")
+    c.execute("CREATE TABLE payouts (race_id TEXT, bet_type TEXT, combination TEXT, payout_yen INTEGER)")
+    c.execute("INSERT INTO races VALUES ('R1','2026-11-01','05','芝',1600,'','')")
+    c.executemany("INSERT INTO entries VALUES (?,?,?,?,?,?,?,?,?,?)", [
+        ("R1", "h1", 1, 1, "j1", 55, 1, "1-1", 2.0, 1), ("R1", "h2", 2, 2, "j2", 55, 2, "2-2", 5.0, 2),
+        ("R1", "h3", 3, 3, "j3", 55, 3, "3-3", 9.0, 3)])
+    c.commit()
+    return c
+
+
+def test_lore_pop_override(tmp_path, monkeypatch):
+    monkeypatch.setattr(jl, "END", "2026-12-31")
+    monkeypatch.setattr(jl, "WARMUP_END", "2000-01-01")
+    conn = _lore_db(tmp_path / "l.db")
+    base, _ = jl.load(conn)
+    assert {r.horse_id: (r.pop, r.odds) for r in base}["h1"] == (1, 2.0)  # 包まなければ確定の値
+    over, _ = jl.load(fw.OverrideConn(conn, {("R1", "h1"): (3, 8.0)}))
+    got = {r.horse_id: (r.pop, r.odds) for r in over}
+    assert got["h1"] == (3, 8.0) and got["h2"] == (2, 5.0)  # 置き換えた馬だけ変わる(jockey_lore の問い合わせの形に依存)
+
+
+def test_verify_detects_changes(tmp_path):
+    state = {"modules": {"scripts/a.py": "x"}, "fixed_files": {"config/model_v3.json": "m"}, "python": "3.12.1", "spec": fw.SPEC}
+    reg = tmp_path / "reg.json"
+    reg.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    assert fw.verify(reg, state) == []
+    assert fw.verify(reg, {**state, "modules": {"scripts/a.py": "y"}}) == ["変わったモジュール: ['scripts/a.py']"]
+    assert fw.verify(reg, {**state, "modules": {**state["modules"], "scripts/b.py": "z"}}) == ["登録に無いモジュール: ['scripts/b.py']"]
+    assert fw.verify(reg, {**state, "python": "3.13.0"}) == ["python"]
+    assert fw.verify(reg, {**state, "spec": {**fw.SPEC, "m": 0.02}}) == ["spec"]
+    assert fw.verify(tmp_path / "none.json", state) == ["登録のファイルが無い"]
+
+
+def test_register_refuses_on_or_after_start_and_twice(tmp_path):
+    with pytest.raises(SystemExit):
+        fw.register(tmp_path / "r.json", now=lambda: datetime(2026, 10, 31, 8, 0, tzinfo=JST))
+    (tmp_path / "r.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        fw.register(tmp_path / "r.json", now=lambda: datetime(2026, 10, 26, tzinfo=JST))
+
+
+def test_guards_refuse_before_end():
+    with pytest.raises(SystemExit, match="途中で見ない"):
+        fw._common_guards(today=date(2027, 3, 31))
+
+
+def test_judge():
+    ok = {"lo": 0.001, "point": 0.031}
+    assert fw.judge(ok, 0.10) == "採用の基準を満たす"
+    assert fw.judge({"lo": 0.001, "point": 0.029}, 0.10).startswith("採用の基準を満たさない")
+    assert fw.judge({"lo": -0.01, "point": 0.05}, 0.10).startswith("採用の基準を満たさない")
+    assert fw.judge(ok, 0.21).startswith("判定できない") and fw.judge(ok, None).startswith("判定できない")
+
+
+def test_project_modules_inside_root():
+    mods = fw.project_modules()
+    assert all(ROOT in p.parents and ".venv" not in p.parts for p in mods)
+    assert ROOT / "scripts" / "v3_forward.py" in mods
