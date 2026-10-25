@@ -62,16 +62,20 @@ def test_enrich_missing_rules():
 
 
 def test_main_distance_scaled():
-    assert p110.j_main(pv(margin=1.0, dist=1600), 9, "D1") is True and p110.j_main(pv(margin=0.99), 9, "D1") is False
-    assert p110.j_main(pv(margin=1.2, dist=2400), 9, "D1") is False   # 2400m の閾値は 1.5 秒
-    assert p110.j_main(pv(margin=1.2, dist=2400), 9, "D1", scaled=False) is True
-    assert p110.j_main(pv(margin=0.8, dist=1200), 9, "D1") is True    # 1200m の閾値は 0.75 秒
+    assert p110.j_main(pv(margin=2.0, dist=1600), 9, "D1") is True and p110.j_main(pv(margin=0.99), 9, "D1") is False
+    assert p110.j_main(pv(margin=1.0), 9, "D1") is None and p110.j_main(pv(margin=1.99), 9, "D1") is None  # 間は外す
+    assert p110.j_main(pv(margin=2.5, dist=2400), 9, "D1") is None    # 2400m: 大敗 ≥ 3.0・小差 < 1.5
+    assert p110.j_main(pv(margin=1.4, dist=2400), 9, "D1") is False
+    assert p110.j_main(pv(margin=2.5, dist=2400), 9, "D1", scaled=False) is True
+    assert p110.j_main(pv(margin=1.5, dist=1200), 9, "D1") is True    # 1200m: 大敗 ≥ 1.5
+    assert p110.j_main(pv(margin=2.0), 9, "D1", big=3.0) is None and p110.j_main(pv(margin=3.0), 9, "D1", big=3.0) is True
     assert p110.j_main(pv(fin="2-3"), 9, "D1") is None and p110.j_main(MISS, 9, "D1") is None
 
 
 def test_d2_and_pop():
     assert p110.j_main(pv(side="不利"), 9, "D2") is True and p110.j_main(pv(side="有利"), 9, "D2") is False
     assert p110.j_main(pv(side=None), 9, "D2") is None and p110.j_main(pv(margin=0.5), 9, "D2") is None
+    assert p110.j_main(pv(margin=1.5), 9, "D2") is None   # 間の馬は D2 にも入らない
     assert p110.j_main(pv(), 4, "D1", max_pop=3) is None and p110.j_main(pv(), 3, "D1", max_pop=3) is True
 
 

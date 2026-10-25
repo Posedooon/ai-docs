@@ -1,8 +1,9 @@
 """phase110 前走の大敗は割り引かれすぎるか(reports/phase110_big_loss_design.md)。読み取りのみ・ネットワークなし。
 
 - 探索(α なし、phase109 の C2 を見た後の逆向き)。前走・市場・期間は phase109 と同じ。
-- H080(中央)・H081(地方): D1 大敗(4着以下 かつ 着差 ≥ 1.0 秒)vs 小差の負け、
+- H080(中央)・H081(地方): D1 大敗(4着以下 かつ 着差 ≥ 2.0 秒)vs 小差の負け(< 1.0 秒)、どちらも 1600m あたりで割り戻す、
   D2 大敗 × 前走の日の前後の偏りが本人に不利 vs 有利(phase87 の resid、本人のレースを除く、符号だけ)。各地域 2 本(多重性 4)。
+  D2 は報告を保留(件数だけ、結果は計算しない)。
 - 使い方: python scripts/phase110_big_loss.py --counts / --run(1 回だけ、reports/phase110_logs/explore.json)
 """
 from __future__ import annotations
@@ -33,13 +34,14 @@ from keiba_ai import nar_formation as nf  # noqa: E402
 
 OUT = ROOT / "reports" / "phase110_logs" / "explore.json"
 P109_OUT = ROOT / "reports" / "phase109_logs" / "explore.json"
-BIG = 1.0  # 大敗の着差(秒、1600m あたり。前走の距離で割り戻す)
+BIG, SMALL = 2.0, 1.0  # 大敗 ≥ 2.0 秒・小差 < 1.0 秒(1600m あたり。前走の距離で割り戻す。間は外す。2026-10-25 のユーザーの決定)
 BASE_DIST = 1600
-SENS = (0.6, 1.5)
+SENS = (1.5, 3.0)  # 大敗の閾値の感度(対照は同じ)
 DIST_BANDS = ((None, 1400, "<=1400"), (1401, 2000, "1401-2000"), (2001, None, ">=2001"))
 MARGIN_BANDS = ((None, 0.5, "<0.5"), (0.5, 1.0, "0.5-1.0"), (1.0, 2.0, "1.0-2.0"), (2.0, None, ">=2.0"))
 MAX_POP = 3
 MAIN = ("D1", "D2")  # 各地域 2 本(多重性 4)
+REPORT = ("D1",)  # 今回 結果を計算する主(D2 は件数だけ)
 Z_BONF = 2.2414  # 両側 0.05/2 の正規の分位点(地域の中の Bonferroni、95% 区間から正規近似で作る)
 
 
@@ -105,8 +107,10 @@ def _ok(pv: dict | None, pop: int, max_pop: int | None) -> bool:
     return bool(pv) and not pv.get("missing") and (max_pop is None or pop <= max_pop)
 
 
-def is_big(pv: dict, big: float = BIG, scaled: bool = True) -> bool:
-    return pv["margin"] >= big * (pv["dist"] / BASE_DIST if scaled else 1.0)
+def loss_kind(pv: dict, big: float = BIG, scaled: bool = True) -> str | None:
+    """"big" = 大敗 / "small" = 小差の負け / None = 間(外す)。"""
+    f = pv["dist"] / BASE_DIST if scaled else 1.0
+    return "big" if pv["margin"] >= big * f else ("small" if pv["margin"] < SMALL * f else None)
 
 
 def dist_band(dist: int) -> str:
@@ -121,11 +125,11 @@ def j_main(pv: dict | None, pop: int, kind: str, max_pop: int | None = None, big
     """主の 2 本。True = 当てはまる / False = 対照 / None = 外す。"""
     if not _ok(pv, pop, max_pop) or pv["fin"] != "4+":
         return None
-    big_ = is_big(pv, big, scaled)
+    lk = loss_kind(pv, big, scaled)
     if kind == "D1":
-        return big_
+        return None if lk is None else lk == "big"
     if kind == "D2":
-        return None if not big_ or pv["side"] is None else pv["side"] == "不利"
+        return None if lk != "big" or pv["side"] is None else pv["side"] == "不利"
     raise ValueError(kind)
 
 
@@ -272,9 +276,10 @@ def _bonf(md: dict) -> dict:
 def market_part(reg: dict, jra: bool) -> dict:
     rows = reg["rows"]
     deciles = np.quantile([rw.exp3 for rw in rows], np.linspace(0.1, 0.9, 9))
-    skip = {"prev_missing", "big_side_missing", "p109_C2"}
-    out = {h: le.summarize(rows, h, deciles, by_pop=h in MAIN) for h in reg["fns"] if h not in skip and any(rw.flags.get(h) for rw in rows)}
-    for h in MAIN:
+    # D2 は報告を保留(H016 の決まりの範囲、2026-10-25 のユーザーの決定)。結果を計算しない(件数だけ)
+    skip = {"prev_missing", "big_side_missing", "p109_C2", "D2", "D2_p3"}
+    out = {h: le.summarize(rows, h, deciles, by_pop=h in REPORT) for h in reg["fns"] if h not in skip and any(rw.flags.get(h) for rw in rows)}
+    for h in REPORT:
         for v in (out.get(h), out.get(f"{h}_p3")):
             if v:
                 v["bonferroni"] = _bonf(v["matched"])
@@ -283,10 +288,10 @@ def market_part(reg: dict, jra: bool) -> dict:
     if jra:
         for s in ("芝", "ダート"):
             rs = [rw for rw in rows if rw.flags["surface"] == s]
-            sub[s] = {h: (ha.matched_diff(rs, h, deciles, rng(), le.N_SENS).get("excess_top3") or {}) for h in MAIN}
+            sub[s] = {h: (ha.matched_diff(rs, h, deciles, rng(), le.N_SENS).get("excess_top3") or {}) for h in REPORT}
     else:
         rs = [rw for rw in rows if rw.date > le.NAR_FIT[1]]  # 市場の推定期間の外(2025-07〜)
-        sub["after_fit"] = {h: (ha.matched_diff(rs, h, deciles, rng(), le.N_SENS).get("excess_top3") or {}) for h in MAIN}
+        sub["after_fit"] = {h: (ha.matched_diff(rs, h, deciles, rng(), le.N_SENS).get("excess_top3") or {}) for h in REPORT}
     out["subsets(記述)"] = sub
     return out
 
