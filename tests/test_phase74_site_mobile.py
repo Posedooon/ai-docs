@@ -101,7 +101,7 @@ def test_bottom_nav_and_viewport():
     html = bs.page("t", "<p>x</p>", active="results")
     assert "<nav class=\"bnav\"" in html and "viewport-fit=cover" in html
     assert "class=active>成績</a>" in html and html.count("class=active>") == 2  # 上のタブと下のナビの両方
-    assert "class=active>ホーム</a>" in bs.page("t", "", active="detail")  # レース詳細はホームの扱い
+    assert "class=active>中央</a>" in bs.page("t", "", active="detail")  # 中央のレース詳細は「中央」の扱い
 
 
 def test_nar_warning_folded():

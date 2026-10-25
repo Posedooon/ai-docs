@@ -192,10 +192,11 @@ rows.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*(asc?1:-1)});rows.
 </script>"""
 
 # ヘッダーのタブとスマホの画面下の固定ナビ(800px 以下では上のタブの代わり)は同じ 5 つ(phase106 1・11)。レース詳細はホームの扱い
-# 「中央」はホームを JRA に絞った表示(index.html#jra。ホームの JS がハッシュを読む)。見方は成績ページの下に移した(guide.html は案内だけ)
-NAV_ITEMS = (("home", "予想ホーム", "index.html"), ("jra", "中央", "index.html#jra"), ("nar", "地方", "nar_index.html"),
+# 「中央」「地方」はその日の場ごとの一覧(日別のページの写し jra_today.html・nar_today.html。build の最後に作る)。
+# 見方は成績ページの下に移した(guide.html は案内だけ)
+NAV_ITEMS = (("home", "予想ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
              ("past", "過去予想", "archive.html"), ("results", "成績", "results.html"))
-BOTTOM_NAV = (("home", "ホーム", "index.html"), ("jra", "中央", "index.html#jra"), ("nar", "地方", "nar_index.html"),
+BOTTOM_NAV = (("home", "ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
               ("past", "過去予想", "archive.html"), ("results", "成績", "results.html"))
 NAV_CENTRAL = None  # 互換のため残す(page の nav 引数)
 BUILT = {"label": ""}  # ヘッダーの右に出す生成の時刻(build で入れる。仕様 9章)
@@ -210,7 +211,7 @@ MARKS = ("◎", "○", "▲", "△", "☆")  # 3着内率の順の1〜5位(UI �
 def page(title: str, body: str, freshness: str = "", nav: str | None = None, active: str = "home") -> str:
     """モックの枠(ヘッダーのロゴ・タブ)。freshness は使わない(ページ下の注記・取得時刻はユーザー指示で削除、phase34。
     モックにあるページ下の注記も同じ理由で置かない)。nav を渡すとヘッダーの下に1行のリンクを出す(地方のページ)。"""
-    active = "home" if active == "detail" else active
+    active = "jra" if active == "detail" else active  # 中央のレース詳細は「中央」の扱い
     tabs = "".join(f"<a href='{href}'{' class=active' if key == active else ''}>{e(label)}</a>" for key, label, href in NAV_ITEMS)
     built = f"<span class='mock'>生成 {e(BUILT['label'])}</span>" if BUILT["label"] else ""
     sub = f"<div class='links' style='margin:10px 0 0'>{nav}</div>" if nav else ""  # 地方のページの地方用のリンク(phase51 12章 中8d)
@@ -858,6 +859,8 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
     (out / "archive.html").write_text(archive_page(by_date, nar_cards, fresh, top_summary(rows_all) + top_summary_nar(nar_roi)), encoding="utf-8")
     (out / "guide.html").write_text(guide_page(rules, fresh), encoding="utf-8")
     # トラックバイアスのページ(trends_page)は作らない(phase106 11、ユーザーの決定 2026-10-25)。レースごとの図はレース詳細に残す
+    write_today_pages(out, [d for d in by_date if d != "日付不明"], sorted({c["date"] for c in nar_cards}), today,
+                      nar_error=nar_stats.get("error"), fresh=fresh)
     return {"races": len(rows_all), "pages": len(list(out.glob("*.html"))), "days": len(by_date), "nar": nar_stats}
 
 
@@ -866,6 +869,27 @@ STATS_SOURCES = {"batch": "一括の予想(レース後に作成。発走前に�
 
 
 GRADE_ORDER = ("S", "A", "B", "C", "D")  # D = 見送り
+
+
+def today_day(dates, today: str) -> str | None:
+    """ナビの「中央」「地方」で開く日: 今日に予想があれば今日、無ければ次の開催日、それも無ければ最後の開催日。"""
+    ds = sorted(dates)
+    return today if today in ds else next((d for d in ds if d > today), ds[-1] if ds else None)
+
+
+def write_today_pages(out: Path, jra_dates, nar_dates, today: str, nar_error: str | None = None, fresh: str = "") -> None:
+    """jra_today.html・nar_today.html(その日の場ごとの一覧 = 日別のページの写し)。予想が1日も無ければ案内だけ。"""
+    for name, dates, prefix, label, active in (("jra_today.html", jra_dates, "day_", "中央", "jra"),
+                                               ("nar_today.html", nar_dates, "nar_day_", "地方", "nar")):
+        d = today_day(dates, today)
+        src = out / f"{prefix}{d.replace('-', '')}.html" if d else None
+        if name == "nar_today.html" and nar_error:
+            src = out / "nar_index.html"  # 地方のページを作れなかったときはエラーの出ている一覧
+        if src is not None and src.exists():
+            shutil.copyfile(src, out / name)
+        else:
+            body = heading("RACE DAY", f"{label}の予想", "") + f"<p class='note'>{label}の予想はまだない。<a href='archive.html'>過去予想 →</a></p>"
+            (out / name).write_text(page(f"{label}の予想", body, fresh, active=active), encoding="utf-8")
 
 
 def plan_status(bets: list[dict], done: bool, pending: bool) -> str:
@@ -1133,7 +1157,7 @@ def day_page(date: str, rows: list, rules, fresh) -> str:
         f += bool(fav) and str(fav["num"]) in r["res"]["place"]
     if n:
         body.append(f"<p class='note'>この日の複勝の的中(一括の予想、全{n}レース): 本命 {h}/{n}、1番人気 {f}/{n}</p>")
-    return page(f"{date} の予想", "".join(body), fresh, active="home")
+    return page(f"{date} の予想", "".join(body), fresh, active="jra")
 
 
 def netkeiba_link(rid: str, done: bool, nar: bool = False) -> str:
@@ -2010,11 +2034,6 @@ all('.filter[data-filter]').forEach(function(x){x.classList.toggle('active',x===
 all('.chips .filter').forEach(function(b){b.addEventListener('click',function(){trk=b.dataset.track;
 all('.chips .filter').forEach(function(x){x.classList.toggle('active',x===b)});apply()})});
 ['f-r','f-state'].forEach(function(id){$(id).addEventListener('change',apply)});
-function fromHash(){var h=location.hash==='#jra'?'jra':'all';kind=h;
-all('.filter[data-filter]').forEach(function(x){x.classList.toggle('active',x.dataset.filter===h)});
-all('.nav a,.bnav a').forEach(function(a){var u=a.getAttribute('href');
-if(u==='index.html'||u==='index.html#jra')a.classList.toggle('active',u===(h==='jra'?'index.html#jra':'index.html'))})}
-window.addEventListener('hashchange',function(){fromHash();apply()});fromHash();
 apply()})();
 </script>"""
 

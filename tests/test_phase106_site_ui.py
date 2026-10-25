@@ -13,7 +13,18 @@ def test_nav_same_five_on_pc_and_mobile():
     assert [k for k, _, _ in bs.NAV_ITEMS] == [k for k, _, _ in bs.BOTTOM_NAV] == ["home", "jra", "nar", "past", "results"]
     assert "index.html#races" not in html and "trends.html" not in html  # バイアスのページはやめた(phase106 11)
     assert html.count("class=active>") == 2 and "repeat(5,1fr)" in html
-    assert "<a href='index.html#jra'>中央</a>" in html and "guide.html" not in html
+    assert "<a href='jra_today.html'>中央</a>" in html and "nar_today.html' class=active>地方" in html and "guide.html" not in html
+
+
+def test_today_pages(tmp_path):
+    assert bs.today_day(["2026-10-24", "2026-10-25"], "2026-10-25") == "2026-10-25"
+    assert bs.today_day(["2026-10-24", "2026-10-31", "2026-11-01"], "2026-10-25") == "2026-10-31"  # 次の開催日
+    assert bs.today_day(["2026-10-18", "2026-10-24"], "2026-10-25") == "2026-10-24"  # 無ければ最後
+    assert bs.today_day([], "2026-10-25") is None
+    (tmp_path / "day_20261025.html").write_text("jra day", encoding="utf-8")
+    bs.write_today_pages(tmp_path, ["2026-10-25"], [], "2026-10-25")
+    assert (tmp_path / "jra_today.html").read_text(encoding="utf-8") == "jra day"
+    assert "地方の予想はまだない" in (tmp_path / "nar_today.html").read_text(encoding="utf-8")
 
 
 def test_guide_moved_to_results():
