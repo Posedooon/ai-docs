@@ -90,6 +90,17 @@ def test_solve_singular_returns_none():
     assert p111.solve(arr[0], p111.layout(4, 4), [0, 1, 2, 3]) is None
 
 
+def test_solve_drop_empty_deciles():
+    S, dec, y, K = _data()
+    m = dec >= 3  # 十分位 0〜2 に行が無い
+    arr = p111.block_sums(S[m], dec[m], y[m], K[m], np.zeros(int(m.sum()), int), 1, 4)
+    lay = p111.layout(3, 4)
+    assert p111.solve(arr[0], lay, [0, 1, 2]) is None
+    b = p111.solve(arr[0], lay, [0, 1, 2], drop_empty=True)
+    Z = np.hstack([S[m], np.eye(p111.ND)[dec[m]][:, 3:]])
+    assert np.allclose(b, np.linalg.lstsq(Z, y[m], rcond=None)[0][:3])
+
+
 def test_m3_weights_and_empty_decile():
     lay = p111.layout(1, 3)
     tot = np.zeros(lay["m"])

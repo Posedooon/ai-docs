@@ -137,10 +137,12 @@ def block_sums(S: np.ndarray, dec: np.ndarray, y: np.ndarray, K: np.ndarray, blk
     return arr
 
 
-def solve(tot: np.ndarray, lay: dict, keep: list[int]) -> np.ndarray | None:
-    """印の列 keep と十分位の全列で解いた、keep の係数。解けなければ None。"""
+def solve(tot: np.ndarray, lay: dict, keep: list[int], drop_empty: bool = False) -> np.ndarray | None:
+    """印の列 keep と十分位の全列で解いた、keep の係数。解けなければ None。
+    drop_empty = 行の無い十分位の列を除く(phase111 の補足の記述、1〜3 番人気だけの版)。"""
     q, p = lay["q"], lay["p"]
-    cols = list(keep) + list(range(p, q))
+    xtx = tot[lay["xtx"]].reshape(q, q)
+    cols = list(keep) + [j for j in range(p, q) if not drop_empty or xtx[j, j] > 0]
     A = tot[lay["xtx"]].reshape(q, q)[np.ix_(cols, cols)]
     b = tot[lay["xty"]][cols]
     if np.linalg.cond(A) > 1e12:
@@ -358,7 +360,7 @@ def check_repro(cj: dict, cn: dict) -> dict:
     return want
 
 
-def fit_point(a: dict, mask: np.ndarray, keep_names: tuple) -> dict:
+def fit_point(a: dict, mask: np.ndarray, keep_names: tuple, drop_empty: bool = False) -> dict:
     """部分の行で M1(keep_names の印だけ)の点推定。"""
     names = a["names"]
     if mask.sum() == 0:
@@ -366,7 +368,7 @@ def fit_point(a: dict, mask: np.ndarray, keep_names: tuple) -> dict:
     cols = [names.index(n) for n in keep_names]
     arr = block_sums(a["S"][mask][:, cols], a["dec"][mask], a["y"][mask], a["K"][mask], np.zeros(int(mask.sum()), int), 1, a["nk"])
     lay = layout(len(cols), a["nk"])
-    b = solve(arr[0], lay, list(range(len(cols))))
+    b = solve(arr[0], lay, list(range(len(cols))), drop_empty)
     return {"n": int(mask.sum()), **({n: float(v) for n, v in zip(keep_names, b)} if b is not None else {"singular": True})}
 
 
@@ -534,8 +536,36 @@ def run(counts_only: bool = False) -> dict:
     return out
 
 
+SUPP = ROOT / "reports" / "phase111_logs" / "supplement.json"
+
+
+def supplement() -> dict:
+    """補足(記述、2026-10-25 のユーザーの指示): 1〜3 番人気だけの M1 を、行の無い十分位の列を除いて当てる。
+    explore.json の describe では空の列を残したため解けなかった(実装の誤り)。1 回だけ。"""
+    if SUPP.exists():
+        raise SystemExit("supplement.json がある(1 回だけ)")
+    t0 = time.time()
+    jra, nar = load_jra(), load_nar()
+    loaded = {"jra_rows": max(rw.date for rw in jra["rows"]), "nar_rows": max(rw.date for rw in nar["rows"]),
+              "nar_jra_runs": nar["jra_runs_max_date"]}
+    check_dates(loaded, {"jra_rows": p87.JRA_PERIOD[1], "nar_rows": p86.PERIOD[1], "nar_jra_runs": p86.PERIOD[1]})
+    out = {"commit": ml.git_head(), "loaded": loaded, "results": {}}
+    for nm, reg in (("jra", jra), ("nar", nar)):
+        a = analysis(reg)
+        keep = tuple(n for n in a["names"] if n not in ("T", "FT", "PT", "FPT"))
+        m = a["pop"] <= MAX_POP
+        out["results"][nm] = {"M1_pop1to3_only": fit_point(a, m, keep, drop_empty=True),
+                              "deciles_used": [int(d) for d in range(ND) if ((a["dec"] == d) & m).any()]}
+    out["note"] = "記述だけ(区間なし)。1〜3 番人気だけなので T とその交互作用は入れない(F×P は 1〜3 番人気の中の F×P×T に当たる)"
+    out["elapsed_sec"] = round(time.time() - t0, 1)
+    SUPP.write_text(json.dumps(out, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+    return out
+
+
 if __name__ == "__main__":
-    if "--counts" in sys.argv:
+    if "--supplement" in sys.argv:
+        print(json.dumps(supplement(), ensure_ascii=False))
+    elif "--counts" in sys.argv:
         print(json.dumps(run(counts_only=True), ensure_ascii=False))
     elif "--run" in sys.argv:
         run()
