@@ -127,7 +127,8 @@ def fit_clogit(P: dict, use_offset: bool, w: np.ndarray | None = None, iters: in
         if np.max(np.abs(step)) < 1e-10:
             break
     cov = np.linalg.inv(Hm + 1e-9 * np.eye(K))
-    return {"b": b, "se": np.sqrt(np.diag(cov)), "cov": cov}
+    ok = bool(np.all(np.isfinite(b)) and np.max(np.abs(step)) < 1e-6)
+    return {"b": b, "se": np.sqrt(np.diag(cov)), "cov": cov, "converged": ok}
 
 
 def predict(P: dict, b: np.ndarray, use_offset: bool) -> np.ndarray:
@@ -341,6 +342,223 @@ def run_q2(races: list[dict], seed: int = 0) -> dict:
     return out
 
 
+# ---- Q2b(設計 8 章: 市場を使わない騎手の予測の寄与) -----------------------------------------
+K_JS = 200.0
+FIG_FEATS = tuple(m2.FIG_FEATURES)  # fig_last・fig_best3・fig_mean3・fig_missing
+
+
+class JSState:
+    """js = (W − E) / (N + K)。E = 各騎乗の 1/出走頭数 の和。日の終わりにだけ足す。"""
+
+    def __init__(self, k: float = K_JS):
+        self.k, self.s = k, {}
+
+    def value(self, j: str) -> float:
+        n, w, e = self.s.get(j, (0, 0.0, 0.0))
+        return (w - e) / (n + self.k) if n else 0.0
+
+    def update_day(self, rides: list[tuple[str, float, float]]) -> None:
+        for j, win, exp in rides:
+            n, w, e = self.s.get(j, (0, 0.0, 0.0))
+            self.s[j] = (n + 1, w + win, e + exp)
+
+
+def collect_q2b(conn) -> tuple[list[dict], dict]:
+    """Q1 と同じ対象のレースに、js(前の日まで)と FIG_FEATURES(前の日まで)を付ける。オッズは対象の選び方にだけ使う。"""
+    import horse_aptitude as ha
+
+    info = Counter()
+    hr = ha.load_races(conn, end=LAST_ALLOWED)
+    conds = {rid: c for rid, c in conn.execute("SELECT race_id, conditions FROM races")}
+    target = {r.race_id: r for r in hr if DEV[0] <= r.date <= DEV[1] and not m2.is_jump_race(conds.get(r.race_id))}
+    jid_of = {(rid, hid): j for rid, hid, j in conn.execute("SELECT race_id, horse_id, jockey_id FROM entries")}
+    hist, js, feat = m2.HorseHistoryV2(), JSState(), {}
+    for d, race_ids in m2._races_by_date(conn):
+        loaded, rides = [], []
+        for rid in race_ids:
+            race = m2.storage.get_race(conn, rid) or {}
+            entries = m2.storage.get_entries_for_race(conn, rid)
+            keys = [e.get("horse_id") or str(e.get("horse_number")) for e in entries]
+            loaded.append((race, entries, keys))
+            runners, _ = m2.split_runners(entries)
+            if rid in target:
+                rkeys = [e.get("horse_id") or str(e.get("horse_number")) for e in runners]
+                fs = hist.features_for_race(race, runners, rkeys)
+                feat[rid] = {k: ([f[x] for x in FIG_FEATS], js.value(str(jid_of.get((rid, e.get("horse_id"))) or "")))
+                             for k, f, e in zip(rkeys, fs, runners)}
+            if m2.is_jump_race(race.get("conditions")) or race.get("surface") not in ("芝", "ダート") or not runners:
+                continue
+            for e in runners:
+                j = str(jid_of.get((rid, e.get("horse_id"))) or "")
+                if j:
+                    rides.append((j, 1.0 if e.get("finish_position") == 1 else 0.0, 1.0 / len(runners)))
+        hist.update_day(loaded)
+        js.update_day(rides)
+    races = []
+    for rid, r in target.items():
+        wins = [x for x in r.runners if x.finish == 1]
+        b = band(r.distance)
+        if len(wins) != 1 or b is None:
+            info["skip_win_not_1" if len(wins) != 1 else "skip_no_dist"] += 1
+            continue
+        fm = feat.get(rid, {})
+        rows = []
+        for x in r.runners:
+            v = fm.get(x.horse_id)
+            info["key_missing"] += v is None
+            rows.append(v if v else ([0.0, 0.0, 0.0, 1.0], 0.0))
+        F = np.array([v[0] for v in rows])
+        rec = {"race_id": rid, "date": r.date, "year": r.date[:4], "surface": r.surface, "dist": r.distance, "band": b,
+               "n": len(r.runners), "y": np.array([1.0 if x.finish == 1 else 0.0 for x in r.runners]),
+               "logq": np.zeros(len(r.runners)), "js": np.array([v[1] for v in rows])}
+        for i, name in enumerate(FIG_FEATS):
+            rec[name] = F[:, i]
+        races.append(rec)
+    info["races"] = len(races)
+    return races, dict(info)
+
+
+def standardize_q2b(races: list[dict]) -> dict:
+    """z は開発 2021〜2024 の対象の全馬で 1 回だけ。fig は fig_missing = 0 の馬だけで、無い馬は 0。"""
+    js = np.concatenate([r["js"] for r in races])
+    s = {"js": (float(js.mean()), float(js.std()))}
+    for name in FIG_FEATS[:3]:
+        v = np.concatenate([r[name][r["fig_missing"] == 0] for r in races])
+        s[name] = (float(v.mean()), float(v.std()))
+    for r in races:
+        r["z_js"] = (r["js"] - s["js"][0]) / s["js"][1]
+        for name in FIG_FEATS[:3]:
+            r["z_" + name] = np.where(r["fig_missing"] == 0, (r[name] - s[name][0]) / s[name][1], 0.0)
+    return s
+
+
+Q2B_H = ("z_fig_last", "z_fig_best3", "z_fig_mean3", "fig_missing")
+Q2B_HJ = Q2B_H + ("z_js",)
+
+
+def q2b_cell(races: list[dict], sel) -> dict:
+    """拡大窓。返り値は馬ごとの (日, 年, レース, 頭数, Δ×1000)、Δ = LL_H − LL_HJ。"""
+    out, fits = [], {}
+    for Y in EVAL_YEARS:
+        tr = [r for r in races if sel(r) and r["year"] < Y]
+        ev = [r for r in races if sel(r) and r["year"] == Y]
+        if not tr or not ev:
+            continue
+        fh = fit_clogit(pad(tr, Q2B_H), use_offset=False)
+        fj = fit_clogit(pad(tr, Q2B_HJ), use_offset=False)
+        fits[Y] = {"beta_js": float(fj["b"][-1]), "se_js": float(fj["se"][-1]), "train_races": len(tr), "eval_races": len(ev),
+                   "converged": fh["converged"] and fj["converged"]}
+        p0 = predict(pad(ev, Q2B_H), fh["b"], use_offset=False)
+        PJ = pad(ev, Q2B_HJ)
+        p1 = predict(PJ, fj["b"], use_offset=False)
+        d = (binary_ll(p0, PJ["y"]) - binary_ll(p1, PJ["y"])) * 1000
+        for i, r in enumerate(ev):
+            for h in range(r["n"]):
+                out.append((r["date"], Y, r["race_id"], r["n"], float(d[i, h])))
+    return {"rows": out, "fits": fits}
+
+
+MIN_COMPONENT_RACES = 150  # 年・感度の片側の評価のレースがこれ未満なら判定に使わない(設計 8.6)
+Q1_RACES, Q1_RACE_SHA = 12091, "327cc1ab"  # Q1 の run.json と同じ対象(設計 8.6)
+
+
+def verdict_q2b(D: dict, years: dict, s1: float | None, s3: float | None, converged: bool = True) -> str:
+    """設計 8.4 の順番(上から最初に当たった物)。years・s1・s3 の None は件数不足で判定に使わない物。"""
+    if not converged:
+        return "判定できない(収束せず)"
+    lo, hi = D["ci95"]
+    if hi < 0:
+        return "逆の向き"
+    if lo <= 0:
+        return "差を確認できない"
+    if sum(1 for v in years.values() if v is not None and v < 0) >= 2 or (s1 is not None and s1 < 0) \
+            or (s3 is not None and s3 < 0):
+        return "長距離で大きい(不安定)"
+    return "長距離で大きい"
+
+
+def _races_in(rows: list[tuple]) -> int:
+    return len({x[2] for x in rows})
+
+
+def run_q2b_analysis(races: list[dict]) -> dict:
+    cells = {}
+    for sf in ("芝", "ダート", "計"):
+        for b in ("短", "中", "長"):
+            cells[f"{sf}|{b}"] = q2b_cell(races, lambda r, sf=sf, b=b: (sf == "計" or r["surface"] == sf) and r["band"] == b)
+    cells["芝|長2400"] = q2b_cell(races, lambda r: r["surface"] == "芝" and r["dist"] >= LONG_MIN_S1)
+    L, S = cells["芝|長"]["rows"], cells["芝|短"]["rows"]
+    two = lambda rows: [(x[0], x[4]) for x in rows]  # noqa: E731
+    assert min(x[0] for x in L + S) >= "2022-01-01" and max(x[0] for x in L + S) <= LAST_ALLOWED
+    D = boot_D(two(L), two(S))
+    years, use = {}, {}
+    for Y in EVAL_YEARS:
+        ly, sy = [x for x in L if x[1] == Y], [x for x in S if x[1] == Y]
+        use[f"year_{Y}"] = min(_races_in(ly), _races_in(sy))
+        years[Y] = mean_of(ly) - mean_of(sy) if use[f"year_{Y}"] >= MIN_COMPONENT_RACES else None
+    L24 = cells["芝|長2400"]["rows"]
+    s1 = boot_D(two(L24), two(S))
+    hs = lambda rows: [x for x in rows if 10 <= x[3] <= 16]  # noqa: E731
+    s3 = boot_D(two(hs(L)), two(hs(S)))
+    s4 = boot_D(per_race(L), per_race(S))
+    use["s1"] = min(_races_in(L24), _races_in(S))
+    use["s3"] = min(_races_in(hs(L)), _races_in(hs(S)))
+    conv = all(f["converged"] for k in ("芝|長", "芝|短", "芝|長2400") for f in cells[k]["fits"].values())
+    by_cell = {}
+    for k, v in cells.items():
+        rows = v["rows"]
+        if rows:
+            dd = defaultdict(list)
+            for x in rows:
+                dd[x[0]].append(x[4])
+            idx = {d: i for i, d in enumerate(sorted(dd))}
+            arr = np.array([x[4] for x in rows])
+            from h036_jockey_market_excess import boot_mean
+            by_cell[k] = {**boot_mean(arr, np.array([idx[x[0]] for x in rows]), len(idx)), "fits": v["fits"]}
+    desc = {}
+    for sf in ("ダート", "計"):
+        a, c = cells[f"{sf}|長"]["rows"], cells[f"{sf}|短"]["rows"]
+        desc[sf] = boot_D(two(a), two(c)) if a and c else None
+    return {"D2_main": D, "years": years, "s1_ge2400": s1, "s3_10to16": s3, "s4_per_race": s4,
+            "component_races": use, "converged": conv,
+            "verdict": verdict_q2b(D, years, s1["est"] if use["s1"] >= MIN_COMPONENT_RACES else None,
+                                   s3["est"] if use["s3"] >= MIN_COMPONENT_RACES else None, conv),
+            "delta_by_cell": by_cell, "desc_D2": desc}
+
+
+def run_q2b_once() -> dict:
+    import m003_group_compare as mg
+    if not (OUT_DIR / "run.json").exists():
+        raise StopError("Q1 の run.json が無い")
+    if (OUT_DIR / "run_q2b.json").exists() or (OUT_DIR / "run_q2b_started.json").exists():
+        raise StopError("Q2b は 1 回だけ(run_q2b.json か run_q2b_started.json がある)")
+    bad = mg.freeze_mismatches()
+    if bad:
+        raise StopError(f"凍結のハッシュが合わない: {bad}")
+    if any(w in f for f in FIG_FEATS for w in ("odds", "pop", "market")):
+        raise StopError("馬の力の特徴に市場の列がある")
+    head = mg.git_head()
+    (OUT_DIR / "run_q2b_started.json").write_text(json.dumps({"started_at": mg.now_iso(), "commit": head}), encoding="utf-8")
+    out = {"started_at": mg.now_iso(), "commit": head, "K_js": K_JS, "code_sha256": {Path(__file__).name: _sha(Path(__file__).resolve())}}
+    conn = dw.load_window(*LOAD)
+    races, info = collect_q2b(conn)
+    conn.close()
+    out["max_date_read"] = max(r["date"] for r in races)
+    if out["max_date_read"] > LAST_ALLOWED:
+        raise StopError("2025 以降を読んだ")
+    out["input_race_ids_sha256"] = hashlib.sha256("\n".join(sorted(r["race_id"] for r in races)).encode()).hexdigest()
+    if len(races) != Q1_RACES or not out["input_race_ids_sha256"].startswith(Q1_RACE_SHA):
+        raise StopError(f"Q1 と対象が違う: {len(races)} R、{out['input_race_ids_sha256'][:8]}")
+    out["load_info"] = info
+    out["standardize"] = standardize_q2b(races)
+    out["q2b"] = run_q2b_analysis(races)
+    out["freeze_mismatch_after"] = mg.freeze_mismatches()
+    out["finished_at"] = mg.now_iso()
+    out["note"] = "市場を使わない記述(設計 8 章)。市場の過小評価とは結論しない。採用は決めない。"
+    (OUT_DIR / "run_q2b.json").write_text(json.dumps(out, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+    return out
+
+
 # ---- 実行 -------------------------------------------------------------------------------------
 def _sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -383,8 +601,14 @@ def main(argv: list[str]) -> int:
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--counts", action="store_true")
     g.add_argument("--run", action="store_true")
+    g.add_argument("--run-q2b", action="store_true")
     a = ap.parse_args(argv)
     assert DEV[1] <= LAST_ALLOWED and LOAD[1] <= LAST_ALLOWED
+    if a.run_q2b:
+        q = run_q2b_once()["q2b"]
+        print("D2(芝 長−短)", q["D2_main"], "years", q["years"])
+        print("s1", q["s1_ge2400"]["est"], "s3", q["s3_10to16"]["est"], "s4", q["s4_per_race"]["est"], "verdict", q["verdict"])
+        return 0
     if a.run:
         out = run_once()
         q = out["q1"]

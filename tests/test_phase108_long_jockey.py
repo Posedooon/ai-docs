@@ -70,6 +70,25 @@ def test_priority_order():
     assert p.priority({"est": 0.1, "ci95": [-0.01, 0.2]}, yrs, 1, 1, 0.9) == "P-待機"
 
 
+def test_js_state_uses_only_past_and_shrinks():
+    s = p.JSState(k=200)
+    assert s.value("a") == 0.0
+    s.update_day([("a", 1.0, 0.1), ("a", 0.0, 0.1)])
+    assert abs(s.value("a") - (1.0 - 0.2) / (2 + 200)) < 1e-12
+    assert s.value("b") == 0.0
+
+
+def test_verdict_q2b_order():
+    yrs = {"2022": 1, "2023": 1, "2024": -1}
+    assert p.verdict_q2b({"ci95": [-0.3, -0.1]}, yrs, 1, 1) == "逆の向き"
+    assert p.verdict_q2b({"ci95": [-0.1, 0.3]}, yrs, 1, 1) == "差を確認できない"
+    assert p.verdict_q2b({"ci95": [0.1, 0.3]}, {"2022": -1, "2023": -1, "2024": 1}, 1, 1) == "長距離で大きい(不安定)"
+    assert p.verdict_q2b({"ci95": [0.1, 0.3]}, yrs, 1, -1) == "長距離で大きい(不安定)"
+    assert p.verdict_q2b({"ci95": [0.1, 0.3]}, yrs, 1, 1) == "長距離で大きい"
+    assert p.verdict_q2b({"ci95": [0.1, 0.3]}, {"2022": -1, "2023": None, "2024": 1}, None, 1) == "長距離で大きい"
+    assert p.verdict_q2b({"ci95": [0.1, 0.3]}, yrs, 1, 1, converged=False).startswith("判定できない")
+
+
 def test_power_uses_M():
     r = p.power_fwd(0.1)
     assert r["effect"] == p.M_X1000 and 0 < r["power"] < 0.5
