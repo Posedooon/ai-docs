@@ -178,7 +178,7 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .bnav{display:none}
 @media(max-width:800px){.top .nav{display:none}.top{min-height:58px}.page{padding-top:14px}.heading{margin:4px 0 12px}.heading h1{font-size:22px}
 .stats{gap:8px}.stat{padding:10px 12px}.stat strong{font-size:20px;margin:2px 0}.stat small{font-size:10px}body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
-.bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;color:var(--muted);font-size:11px;font-weight:800;text-decoration:none;text-align:center}
 .bnav a.active{color:var(--lime);background:#c5f36b14}}
 [hidden]{display:none!important}
@@ -191,10 +191,12 @@ const v=r=>{const c=r.children[k];const s=c?(c.dataset.v??c.textContent):'';cons
 rows.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*(asc?1:-1)});rows.forEach(r=>t.appendChild(r));});});});
 </script>"""
 
-# ヘッダーのタブとスマホの画面下の固定ナビ(800px 以下では上のタブの代わり)は同じ 5 つ(phase106 1・11)。レース詳細はホームの扱い
-NAV_ITEMS = (("home", "予想ホーム", "index.html"), ("past", "過去予想", "archive.html"), ("nar", "地方", "nar_index.html"),
-             ("results", "成績・検証", "results.html"), ("guide", "予想の見方", "guide.html"))
-BOTTOM_NAV = (("home", "ホーム", "index.html"), ("past", "過去予想", "archive.html"), ("nar", "地方", "nar_index.html"),
+# ヘッダーのタブとスマホの画面下の固定ナビ(800px 以下では上のタブの代わり)は同じ 6 つ(phase106 1・11)。レース詳細はホームの扱い
+# 「中央」はホームを JRA に絞った表示(index.html#jra。ホームの JS がハッシュを読む)
+NAV_ITEMS = (("home", "予想ホーム", "index.html"), ("past", "過去予想", "archive.html"), ("jra", "中央", "index.html#jra"),
+             ("nar", "地方", "nar_index.html"), ("results", "成績・検証", "results.html"), ("guide", "予想の見方", "guide.html"))
+BOTTOM_NAV = (("home", "ホーム", "index.html"), ("past", "過去予想", "archive.html"), ("jra", "中央", "index.html#jra"),
+              ("nar", "地方", "nar_index.html"),
               ("results", "成績", "results.html"), ("guide", "見方", "guide.html"))
 NAV_CENTRAL = None  # 互換のため残す(page の nav 引数)
 BUILT = {"label": ""}  # ヘッダーの右に出す生成の時刻(build で入れる。仕様 9章)
@@ -2009,6 +2011,11 @@ all('.filter[data-filter]').forEach(function(x){x.classList.toggle('active',x===
 all('.chips .filter').forEach(function(b){b.addEventListener('click',function(){trk=b.dataset.track;
 all('.chips .filter').forEach(function(x){x.classList.toggle('active',x===b)});apply()})});
 ['f-r','f-state'].forEach(function(id){$(id).addEventListener('change',apply)});
+function fromHash(){var h=location.hash==='#jra'?'jra':'all';kind=h;
+all('.filter[data-filter]').forEach(function(x){x.classList.toggle('active',x.dataset.filter===h)});
+all('.nav a,.bnav a').forEach(function(a){var u=a.getAttribute('href');
+if(u==='index.html'||u==='index.html#jra')a.classList.toggle('active',u===(h==='jra'?'index.html#jra':'index.html'))})}
+window.addEventListener('hashchange',function(){fromHash();apply()});fromHash();
 apply()})();
 </script>"""
 

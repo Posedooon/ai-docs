@@ -8,11 +8,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import build_site as bs  # noqa: E402
 
 
-def test_nav_same_five_on_pc_and_mobile():
+def test_nav_same_six_on_pc_and_mobile():
     html = bs.page("t", "", active="nar")
-    assert [k for k, _, _ in bs.NAV_ITEMS] == [k for k, _, _ in bs.BOTTOM_NAV] == ["home", "past", "nar", "results", "guide"]
+    assert [k for k, _, _ in bs.NAV_ITEMS] == [k for k, _, _ in bs.BOTTOM_NAV] == ["home", "past", "jra", "nar", "results", "guide"]
     assert "index.html#races" not in html and "trends.html" not in html  # バイアスのページはやめた(phase106 11)
-    assert html.count("class=active>") == 2 and "repeat(5,1fr)" in html
+    assert html.count("class=active>") == 2 and "repeat(6,1fr)" in html
+    assert "<a href='index.html#jra'>中央</a>" in html
 
 
 def test_prev_day_links():
