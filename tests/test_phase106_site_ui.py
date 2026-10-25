@@ -8,12 +8,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import build_site as bs  # noqa: E402
 
 
-def test_nav_same_six_on_pc_and_mobile():
+def test_nav_same_five_on_pc_and_mobile():
     html = bs.page("t", "", active="nar")
-    assert [k for k, _, _ in bs.NAV_ITEMS] == [k for k, _, _ in bs.BOTTOM_NAV] == ["home", "past", "jra", "nar", "results", "guide"]
+    assert [k for k, _, _ in bs.NAV_ITEMS] == [k for k, _, _ in bs.BOTTOM_NAV] == ["home", "jra", "nar", "past", "results"]
     assert "index.html#races" not in html and "trends.html" not in html  # バイアスのページはやめた(phase106 11)
-    assert html.count("class=active>") == 2 and "repeat(6,1fr)" in html
-    assert "<a href='index.html#jra'>中央</a>" in html
+    assert html.count("class=active>") == 2 and "repeat(5,1fr)" in html
+    assert "<a href='index.html#jra'>中央</a>" in html and "guide.html" not in html
+
+
+def test_guide_moved_to_results():
+    cards = bs.guide_cards_html({})
+    assert "判定(買い/少額/見送り)と信頼度" in cards and "<html" not in cards
+    old = bs.guide_page({}, "")
+    assert "results.html#guide" in old and "判定(買い/少額/見送り)" not in old
 
 
 def test_prev_day_links():
