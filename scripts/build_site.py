@@ -68,7 +68,7 @@ body{margin:0;background:radial-gradient(ellipse at 80% 0,#24372b,transparent 38
 .stat,.panel,.feature,.info{background:linear-gradient(145deg,#18242e,#111922);border:1px solid var(--line);border-radius:15px}
 .stat{padding:15px}
 .stat label,.stat small{display:block;color:var(--muted);font-size:11px}
-.stat strong{display:block;font-size:26px;color:var(--lime);margin:4px 0}
+.stat strong{display:block;font-size:26px;color:var(--lime);margin:4px 0}.stat strong.plain{color:var(--txt)}.stat strong.neg{color:var(--red)}
 .grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.9fr);gap:15px;align-items:start}
 .panel{overflow:hidden}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 17px;border-bottom:1px solid #ffffff12}
@@ -229,8 +229,10 @@ def heading(eyebrow: str, title: str, sub: str = "", right: str = "") -> str:
             + (f"<div class='muted'>{sub}</div>" if sub else "") + f"</div>{right}</div>")
 
 
-def stat(label: str, value: str, small: str = "") -> str:
-    return f"<div class='stat'><label>{label}</label><strong>{value}</strong><small>{small}</small></div>"
+def stat(label: str, value: str, small: str = "", tone: str = "") -> str:
+    """数字のタイル。tone: ""(黄緑・主の値)、"plain"(比較用の値は白)、"neg"(悪い向きの値は赤)。2026-10-26"""
+    cls = f" class='{tone}'" if tone else ""
+    return f"<div class='stat'><label>{label}</label><strong{cls}>{value}</strong><small>{small}</small></div>"
 
 
 def panel(title: str, sub: str = "", badge: str = "", body: str = "", attrs: str = "") -> str:
@@ -1692,10 +1694,12 @@ def pos_group(rank: int, n: int) -> str:
     return POS_GROUPS[0] if rank <= k else POS_GROUPS[2] if rank > n - k else POS_GROUPS[1]
 
 
-LANE_FILL = {"有利": ("#5fae3a", "#4a9a2a"), "中": ("#9dcf6b", "#9dcf6b"), "不利": ("#c7dfa6", "#b9d394")}  # 芝 (普段, 強)
-LANE_FILL_DIRT = {"有利": ("#a8743f", "#93602e"), "中": ("#c9a273", "#c9a273"), "不利": ("#e3cba7", "#d9bd94")}  # ダート
-LANE_PLAIN = {"芝": "#a9d18a", "ダート": "#cfae84"}  # 記録が無い帯
-LANE_INK = {"芝": "#1f3a14", "ダート": "#3a240f"}
+# 帯の色はサイトの暗い配色に合わせる(2026-10-26)。有利ほど色が濃く明るい、不利ほど暗い。芝は緑、ダートは茶のまま
+LANE_FILL = {"有利": ("#3f7f2c", "#4f9a36"), "中": ("#2c5223", "#2c5223"), "不利": ("#1c3018", "#192a15")}  # 芝 (普段, 強)
+LANE_FILL_DIRT = {"有利": ("#86592e", "#9c6834"), "中": ("#5c4126", "#5c4126"), "不利": ("#3a2a1b", "#332417")}  # ダート
+LANE_PLAIN = {"芝": "#25401f", "ダート": "#4a3622"}  # 記録が無い帯
+LANE_INK = {"芝": "#dfeccf", "ダート": "#f0e0cc"}
+LANE_RAIL, LANE_RAIL_INK = "#1b2a35", "#92a1ad"  # 内ラチ・外の帯と文字
 LANE_ORDER = (("内", -0.5, -1 / 6), ("中", -1 / 6, 1 / 6), ("外", 1 / 6, 0.5))
 
 
@@ -1739,26 +1743,28 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
     for name, lo, hi in LANE_ORDER:
         sides = [cmap[x]["side"] for x in nums if x in cmap and lo - 1e-9 <= c_of[x] <= hi + 1e-9]
         lane_side[name] = max(set(sides), key=sides.count) if sides else None
-    out = [f"<svg viewBox='0 0 {W} {H}' role='img' aria-label='展開とバイアスの図' style='width:100%;height:auto;display:block;"
-           "border-radius:8px;background:#bfe3f2'>"]
+    # 幅は 640px まで(PC 幅で図が画面を占めないように、2026-10-26)
+    out = [f"<svg viewBox='0 0 {W} {H}' role='img' aria-label='展開とバイアスの図' style='width:100%;max-width:640px;height:auto;display:block;"
+           f"margin:0 auto;border-radius:8px;background:{LANE_RAIL}'>"]
     turn = {"左": "左回り", "右": "右回り", "直": "直線"}.get(direction or "", "")
     head = ("横の位置に意味はない" if lane_only else
             (f"{turn} ← 進行方向(先頭が左)" if to_left else f"{turn + ' ' if turn else ''}進行方向 →(先頭が右)"))
-    out.append(f"<rect x='0' y='0' width='{W}' height='{T}' fill='#d6eef8'/>"
-               f"<line x1='0' y1='{T}' x2='{W}' y2='{T}' stroke='#fff' stroke-width='3' stroke-dasharray='2 6'/>"
-               f"<text x='{W - R}' y='{T - 7}' font-size='10' text-anchor='end' fill='#36505e'>{head}</text>"
-               f"<text x='6' y='{T - 7}' font-size='10' fill='#36505e'>内ラチ</text>")
+    out.append(f"<rect x='0' y='0' width='{W}' height='{T}' fill='{LANE_RAIL}'/>"
+               f"<line x1='0' y1='{T}' x2='{W}' y2='{T}' stroke='#ffffffaa' stroke-width='3' stroke-dasharray='2 6'/>"
+               f"<text x='{W - R}' y='{T - 7}' font-size='10' text-anchor='end' fill='{LANE_RAIL_INK}'>{head}</text>"
+               f"<text x='6' y='{T - 7}' font-size='10' fill='{LANE_RAIL_INK}'>内ラチ</text>")
     for i, (name, _lo, _hi) in enumerate(LANE_ORDER):
         y0 = T + i * band_h
         side = lane_side.get(name)
         fill = fills.get(side or "中", fills["中"])[1 if (strong and side == "有利") else 0] if side else plain
-        label = {"有利": "有利", "不利": "不利", "中": "普通"}.get(side or "", "—")
+        label = {"有利": "有利", "不利": "不利", "中": "普通"}.get(side or "", "")  # 記録が無い帯は名前だけ(「—」は出さない)
+        ny = y0 + band_h / 2 + (-3 if label else 4)
         out.append(f"<rect x='0' y='{y0:.1f}' width='{W}' height='{band_h:.1f}' fill='{fill}'/>"
-                   f"<line x1='0' y1='{y0:.1f}' x2='{W}' y2='{y0:.1f}' stroke='#ffffff55'/>"
-                   f"<text x='8' y='{y0 + band_h / 2 - 3:.1f}' font-size='11' font-weight='700' fill='{ink}'>{name}</text>"
-                   f"<text x='8' y='{y0 + band_h / 2 + 11:.1f}' font-size='10' fill='{ink}'>{label}</text>")
-    out.append(f"<rect x='0' y='{T + 3 * band_h:.1f}' width='{W}' height='{H - T - 3 * band_h:.1f}' fill='#d6eef8'/>"
-               f"<text x='6' y='{H - 5}' font-size='10' fill='#36505e'>外</text>")
+                   f"<line x1='0' y1='{y0:.1f}' x2='{W}' y2='{y0:.1f}' stroke='#ffffff22'/>"
+                   f"<text x='8' y='{ny:.1f}' font-size='11' font-weight='700' fill='{ink}'>{name}</text>"
+                   + (f"<text x='8' y='{y0 + band_h / 2 + 11:.1f}' font-size='10' fill='{ink}'>{label}</text>" if label else ""))
+    out.append(f"<rect x='0' y='{T + 3 * band_h:.1f}' width='{W}' height='{H - T - 3 * band_h:.1f}' fill='{LANE_RAIL}'/>"
+               f"<text x='6' y='{H - 5}' font-size='10' fill='{LANE_RAIL_INK}'>外</text>")
     unknown = [] if lane_only else sorted(x for x in nums if x not in rank)
     x0, x1 = L + 14, W - R - 10
     if to_left and unknown:
@@ -1791,7 +1797,7 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
             out.append(f"<circle cx='{cx:.1f}' cy='{cy:.1f}' r='13' fill='none' stroke-width='3' "
                        + ("stroke='#ffd23f'/>" if sd == "有利" else "stroke='#e5484d' stroke-dasharray='3 2'/>"))
         dash = " stroke-dasharray='2 2'" if (x not in rank and not lane_only) else ""
-        out.append(f"<g><circle cx='{cx:.1f}' cy='{cy:.1f}' r='9' fill='{bg}' stroke='#33333399'{dash}/>"
+        out.append(f"<g><circle cx='{cx:.1f}' cy='{cy:.1f}' r='9' fill='{bg}' stroke='#ffffff80'{dash}/>"
                    f"<text x='{cx:.1f}' y='{cy + 3.6:.1f}' font-size='10' font-weight='800' text-anchor='middle' fill='{fg}'>{int(x)}</text></g>")
     out.append("</svg>")
     # 図の下は予想の隊列(前・中・後の馬番)だけ(2026-10-22 ユーザーの指示で説明文をやめた)
@@ -1923,8 +1929,9 @@ def top_summary(rows_all: list, show_roi: bool | None = None) -> str:
     recs = [r["stats"]["batch"] for r in rows_all if "batch" in (r.get("stats") or {}) and r["stats"]["batch"]["verdict"] in ("買い", "少額")]
     a = site_stats.aggregate(recs)[site_stats.TOTAL]
     label = "過去成績(中央・参考)"
-    if show_roi:
-        return stat(label, pct(a["roi"]), f"回収率 · 的中率 {pct(a['hit_rate'])} · 対象 {a['races']}レース(一括の予想・印の買い目の固定ルール)")
+    if show_roi:  # 値は回収率なので見出しにも書く(2026-10-26)。100% 未満は白(黄緑は 100% 以上だけ)
+        return stat("回収率(中央・参考)", pct(a["roi"]), f"的中率 {pct(a['hit_rate'])} · 対象 {a['races']}レース(一括の予想・印の買い目の固定ルール)",
+                    "" if (a["roi"] or 0) >= 1 else "plain")
     return stat(label, f"{a['races']}<span style='font-size:14px'> レース</span>", "対象レース数。回収率・的中率は<a href='results.html'>成績</a>で(確認期間の途中のため)")
 
 
@@ -1942,7 +1949,7 @@ def archive_page(by_date: dict, nar_cards: list, fresh, summary_html: str = "") 
             tr = "・".join(dict.fromkeys(r["track"] for r in sorted(rs, key=lambda x: x["tcode"])))
             buy = sum(1 for r in rs if r["a1"] and r["a1"][0]["verdict"] in ("買い", "少額"))
             done = sum(1 for r in rs if r["res"]["done"])
-            parts.append(f"<a href='day_{d.replace('-', '')}.html'><span class='tag'>JRA</span> {e(tr)} {len(rs)}R</a>"
+            parts.append(f"<a href='day_{d.replace('-', '')}.html'><span class='tag'>中央</span> {e(tr)} {len(rs)}R</a>"
                          f"<span class='note'>買い・少額 {buy} · 結果 {done}/{len(rs)}</span>")
         if cs:
             tr = "・".join(dict.fromkeys(c["track"] for c in sorted(cs, key=lambda x: x["rid"])))
@@ -1966,8 +1973,9 @@ def top_summary_nar(recs: list) -> str:
 
     a = site_stats.aggregate([x for x in recs if x["verdict"] in ("買い", "少額")])[site_stats.TOTAL]
     if not a["races"]:
-        return stat("過去成績(地方・参考)", "—", "対象のレースはまだない(結果のそろった買い判定のレース)")
-    return stat("過去成績(地方・参考)", pct(a["roi"]), f"回収率 · 的中率 {pct(a['hit_rate'])} · 対象 {a['races']}レース(暫定の基準の判定・印の買い目の固定ルール)")
+        return stat("回収率(地方・参考)", "—", "対象のレースはまだない(結果のそろった買い判定のレース)", "plain")
+    return stat("回収率(地方・参考)", pct(a["roi"]), f"的中率 {pct(a['hit_rate'])} · 対象 {a['races']}レース(暫定の基準の判定・印の買い目の固定ルール)",
+                "" if (a["roi"] or 0) >= 1 else "plain")
 
 
 def nar_roi_section(recs: list) -> str:
@@ -2070,7 +2078,7 @@ def race_card(c: dict, hide: str) -> str:
     """一覧のレースのカード(phase74 3章 2。表をやめて縦に積む)。1行目 場・R・発走と判定、2行目 レース名、3行目 ◎と荒れのタグ、
     結果の行(確定後、◎の着順を先に)、4行目 距離・頭数・状態。買い目の点数は出さない(Issue #18)。
     c の値は呼ぶ側で作る(HTML の部品は呼ぶ側でエスケープ済み)。"""
-    region = "<span class='tag'>JRA</span>" if c["region"] == "jra" else "<span class='tag nar'>地方</span>"
+    region = "<span class='tag'>中央</span>" if c["region"] == "jra" else "<span class='tag nar'>地方</span>"
     pick = (f"<b class='mark'>◎</b>{num_chip(c['top_num'], c.get('top_frame'))} <span>{e(c['top_name'] or '')}</span>"
             f"<span class='note'>{upset_tag(c.get('top3'))} 3着内率 {pct(c['top3'])}</span>") if c.get("top_num") or c.get("top_name") else "<span class='note'>予想なし</span>"
     meta = [e(x) for x in (c.get("course"), f"{c['heads']}頭" if c.get("heads") else None) if x]
@@ -2285,7 +2293,7 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
                                 + sorted({c["track"] for c in nar_cards if c["date"] in dates})))
     filters = ("<div class='seg' role='group' aria-label='中央・地方'>"
                + "".join(f"<button class='filter{' active' if k == 'all' else ''}' data-filter='{k}'>{t}</button>"
-                         for k, t in (("all", "すべて"), ("jra", "JRA"), ("nar", "地方")))
+                         for k, t in (("all", "すべて"), ("jra", "中央"), ("nar", "地方")))
                + "</div><div class='chips' role='group' aria-label='競馬場'><button class='filter active' data-track=''>すべての場</button>"
                + "".join(f"<button class='filter' data-track='{e(t)}'>{e(t)}</button>" for t in tracks) + "</div>"
                "<details class='more' style='margin:0 13px'><summary>そのほかの絞り込み(R・結果状態)</summary><div class='filters' style='border:0;padding:0 0 8px'>"
@@ -2339,7 +2347,7 @@ def next_day_links(by_date: dict, nar_cards: list, today: str) -> str:
     nar = sorted({c["date"] for c in nar_cards if c["date"] > today})
     links = []
     if jra:
-        links.append(f"<a href='day_{jra[0].replace('-', '')}.html'><span class='tag'>JRA</span> {e(jra[0])} の予想 →</a>")
+        links.append(f"<a href='day_{jra[0].replace('-', '')}.html'><span class='tag'>中央</span> {e(jra[0])} の予想 →</a>")
     if nar:
         links.append(f"<a href='nar_day_{nar[0].replace('-', '')}.html'><span class='tag nar'>地方</span> {e(nar[0])} の予想 →</a>")
     if not links:
@@ -2456,9 +2464,10 @@ def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None
     c = main["paired_diff_ci95"]
     tiles = (stat("評価対象レース", str(main["races_evaluated"]), f"確定結果のみ・A1 の一括の予想・{CONFIRM_FROM}〜")
              + stat("本命馬の複勝率", pct(main["honmei_place_rate"]), "既存集計値(主指標)")
-             + stat("1番人気の複勝率", pct(main["favorite_place_rate"]), "比較指標")
+             + stat("1番人気の複勝率", pct(main["favorite_place_rate"]), "比較指標", "plain")
              + stat("信頼区間", "—" if c is None else f"<span style='font-size:18px'>{c[0] * 100:+.1f}〜<wbr>{c[1] * 100:+.1f}</span>"
-                    "<span style='font-size:12px'> pt</span>", "本命 − 1番人気の差の95%区間"))
+                    "<span style='font-size:12px'> pt</span>", "本命 − 1番人気の差の95%区間",
+                    "" if c is not None and c[0] > 0 else "neg" if c is not None and c[1] < 0 else "plain"))  # 区間が0より下なら赤、0をまたげば白
     erows = [f"<tr><td>全体</td><td>{main['races_evaluated']}</td><td>{pct(main['honmei_place_rate'])}</td>"
              f"<td>{pct(main['favorite_place_rate'])}</td><td>{pct(main['plan_hit_rate'])}</td></tr>"]
     for v in ("買い", "少額", "見送り"):
@@ -2609,7 +2618,7 @@ def bias_rows(extra_db: Path = EXTRA_DB, nar_db: Path | None = None, nar_names: 
 
 def bias_line(r: dict) -> str:
     """1つの場・芝ダの行。値は記録のまま(内・外、強、使ったレースの数、計算の時刻)。記録が無い状態はその旨を書く。"""
-    tag = "<span class='tag'>JRA</span>" if r["region"] == "jra" else "<span class='tag nar'>地方</span>"
+    tag = "<span class='tag'>中央</span>" if r["region"] == "jra" else "<span class='tag nar'>地方</span>"
     head = f"{tag}<b>{e(r['name'])} {e(r['surface'] or '')}</b>"
     when = f"<span class='note'>計算 {e((r['computed_at'] or '')[11:16])}</span>"
     if r["excluded"]:

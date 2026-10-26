@@ -164,8 +164,8 @@ def test_top_summary_roi_switch(site_db, tmp_path):
     out = tmp_path / "site"
     build_site.build(path, out, tmp_path, now=NOW)
     idx = (out / "archive.html").read_text(encoding="utf-8")  # 過去成績のタイルはホームから過去予想のページへ(Issue #17)
-    assert "過去成績(中央・参考)" in idx and "回収率 · 的中率" in idx and "対象 1レース" in idx
-    assert "過去成績(中央・参考)" not in (out / "index.html").read_text(encoding="utf-8")
+    assert "回収率(中央・参考)" in idx and "的中率" in idx and "対象 1レース" in idx  # 見出しを回収率に(2026-10-26)
+    assert "回収率(中央・参考)" not in (out / "index.html").read_text(encoding="utf-8")
     hidden = build_site.top_summary([], show_roi=False)
     assert "<span style='font-size:14px'> レース</span>" in hidden and "確認期間の途中のため" in hidden
     pays = {("単勝", "1"): 300, ("複勝", "1"): 120, ("馬連", "1-2"): 900}

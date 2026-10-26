@@ -157,10 +157,11 @@ def payout_section(res: dict | None, horses: list[dict]) -> str:
     e = bs.e
     if res is None:
         return ""
+    sec = " style='margin-top:14px'"
     if res["cancelled"]:
-        return f"<h2>払戻</h2><div class='card note'>{e(res['note'])}</div>"
+        return bs.panel("払戻", e(res["note"]), attrs=sec)
     if not res["pays"]:
-        return f"<h2>払戻</h2><div class='card note'>払戻は確認できない({e(res['note'])})</div>"
+        return bs.panel("払戻", f"払戻は確認できない({e(res['note'])})", attrs=sec)
     names = {h.get("horse_number"): h.get("horse_name") for h in horses}
     frames = res.get("frames") or {h.get("horse_number"): h.get("post_position") for h in horses}  # 枠は計算しない(phase63)
     hon = next((h.get("horse_number") for h in horses if h.get("top3_max")), None)
@@ -175,8 +176,8 @@ def payout_section(res: dict | None, horses: list[dict]) -> str:
             mark = " <span class='tag'>◎</span>" if hon is not None and hon in nums else ""
         trs.append(f"<tr><td>{e(bt)}</td><td class='l'>{label}{mark}</td><td class='num'>{yen:,}円</td>"
                    f"<td class='num note'>{e(str(ninki) + '人気' if ninki else '—')}</td></tr>")
-    return ("<h2>払戻</h2><div class='card scroll'><table><tr><th>券種</th><th>馬番</th><th>払戻(100円)</th><th>人気</th></tr>"
-            + "".join(trs) + f"</table><p class='note'>{e(res['note'])}。◎ = 3着内率が最大の馬(推奨ではない)。</p></div>")
+    return bs.panel("払戻", "", "", "<div class='tablewrap'><table><tr><th>券種</th><th class='l'>馬番</th><th>払戻(100円)</th><th>人気</th></tr>"
+                    + "".join(trs) + f"</table></div><div class='body'><p class='note'>{e(res['note'])}。◎ = 3着内率が最大の馬(推奨ではない)。</p></div>", sec)
 
 
 def _meta_card(r: dict) -> str:
@@ -199,8 +200,8 @@ def _meta_card(r: dict) -> str:
     pre = pre_check(r.get("race_id"), r.get("race_date"))
     if pre:
         items.append(pre)
-    return ("<div class='card note'>" + "<br>".join(items)
-            + "".join(f"<div class='warn'>{e(w)}</div>" for w in warn) + "</div>")
+    return ("<section class='info'><h3>補足</h3>" + "".join(f"<p>{x}</p>" for x in items)
+            + "".join(f"<p class='warn'>{e(w)}</p>" for w in warn) + "</section>")
 
 
 NAR_PRE_DIR = Path(__file__).resolve().parents[1] / "logs" / "nar_pre"
@@ -250,7 +251,8 @@ def bias_section(b: dict | None) -> str:
     bs = _bs()
     e = bs.e
     when = (b.get("computed_at") or "")[11:16]
-    head = f"<h2>当日の内外の偏り(参考・未検証)</h2><div class='card'><div class='note'>{e(when)} に計算。発走直前の情報。"
+    # 展開とバイアスの欄の中に置く(中央の bias_live_section と同じ並び、2026-10-26)
+    head = f"<div class='card' style='margin:10px 0 0'><h4>当日の内外の偏り(参考・未検証)</h4><div class='note'>{e(when)} に計算。発走直前の情報。"
     if b.get("excluded"):
         return head + f"</div><div>対象外: {e(b['excluded'])}</div></div>"
     if b.get("b_day") is None:
@@ -422,32 +424,49 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
         return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold()
                     + f"<div class='card warn'>{e(STATUS_LABEL.get(r['status'], r['status']))}: {e(r.get('reason') or '')}</div>" + _meta_card(r))
     order = sorted(r["horses"], key=lambda h: (h["top3"] is None, -(h["top3"] or 0)))
+    from keiba_ai import nar_display as nd
+    mark_of = {id(h): m for m, h, _tie in nd.marks(r["horses"])}  # ○▲△☆ も中央と同じく左に出す(2026-10-26)
+    show_fin = res is not None and not res["cancelled"] and bool(res.get("full"))  # 着順は左端のバッジ(中央と同じ)
+
+    def fin_of(h):
+        if not show_fin:
+            return ""
+        n = h.get("horse_number")
+        if n not in res["finish"]:
+            return "<span class='fin fx' title='確認できない'>—</span>"
+        return bs.fin_badge(res["finish"][n])
     rows = []  # 表をやめて2段の行(phase74 3章 3)
     for h in order:
-        who = " ・ ".join(x for x in (h.get("jockey"), h.get("sex_age"), str(h.get("weight_carried") or "")) if x)
+        who = " · ".join(x for x in (h.get("jockey"), h.get("sex_age"), str(h.get("weight_carried") or "")) if x)
         if h["scratched"]:
             rows.append(bs.hl_row("", h.get("horse_number"), h.get("post_position"), e(h.get("horse_name") or ""), h.get("jockey") or "",
-                                  "—", "取消・除外", ["予想の対象外"], "off"))
+                                  "—", "取消・除外", ["予想の対象外"], "off", fin=fin_of(h)))
             continue
-        rows.append(bs.hl_row("◎" if h.get("top3_max") else "", h.get("horse_number"), h.get("post_position"),
-                              f"<b>{e(h.get('horse_name') or '')}</b>", who, pct(h["top3"]), "3着内率",
-                              [f"勝率 {pct(h['win'])}", f"連対※ {pct(h['top2'])}", f"<b>{e(_finish_text(res, h.get('horse_number')))}</b>"]
+        rows.append(bs.hl_row(mark_of.get(id(h), ""), h.get("horse_number"), h.get("post_position"),
+                              f"<b>{e(h.get('horse_name') or '')}</b>", who, pct(h["top3"]), "推定3着内率",
+                              [f"勝率 {pct(h['win'])}", f"連対※ {pct(h['top2'])}"]
+                              + ([] if show_fin else [f"<b>{e(_finish_text(res, h.get('horse_number')))}</b>"])
                               + [lore_tag(a, h) for a in h.get("lore_adj") or []]
                               + ([t] if (t := signal_tags(r, h.get("horse_number"))) else []),
-                              "top" if h.get("top3_max") else ""))
-    table = ("<h2>全頭の予測一覧</h2><div class='card' style='padding:4px 13px'>"
-             f"{''.join(rows)}<p class='note'>※連対率は参考(校正を確かめていない)。並びは3着内率の順。◎ = 3着内率が最大の馬(推奨ではない)。"
-             f"着順: {e(res['note']) if res else '結果の取り込みなし(中止のレースは取り込まれない)'}。</p></div>")
+                              "top" if h.get("top3_max") else "", fin=fin_of(h)))
+    fin_note = e(res["note"]) if res else "結果の取り込みなし(中止のレースは取り込まれない)"
+    table = bs.panel("全頭の予測一覧", "推定3着内率の順。" + ("左端は着順。" if show_fin else "") + "2段目は勝率・連対率", "",
+                     f"<div class='body' style='padding:4px 13px'>{''.join(rows)}"
+                     f"<p class='note'>※連対率は参考(校正を確かめていない)。◎ = 3着内率が最大の馬(推奨ではない)。着順: {fin_note}。</p></div>",
+                     " style='margin-top:14px'")
     b = load_bias(conn, r) if conn is not None else None
     act = [h for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
     lines = formation_lines(r, act)
-    pace = ("<h2>展開とバイアス(参考)</h2>" + bias_figure(r, b, conn)
-            + "<div class='card'><p><b>想定ペース</b>: 確認できない(中央でも自動の予想が実際のペースとほぼ相関しないため出さない)</p>"
-            + (lines or "<div>予想の隊列: データなし</div>")
-            + ("" if b else "<div>当日の内外の偏り: データなし(記録が無い)</div>") + "</div>")
-    # 並びは中央にそろえる: 印 → 分析マーク → 買い目(phase106 5)
-    return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold() + marks_card(r) + analysis_marks_card() + bets_section(jd, res, r)
-                + pace + bias_section(b) + table + payout_section(res, r["horses"]) + _meta_card(r) + history_card(conn, r))
+    # 中央の pace_bias_section と同じ1つの欄(図 → 当日の偏り → 注記)
+    pace = ("<section class='info pb' style='margin-top:14px'><h3>展開とバイアス(参考)</h3>" + bias_figure(r, b, conn)
+            + (bias_section(b) if b else "<h4>当日の内外の偏り</h4><p>データなし(記録が無い)</p>")
+            + "<details class='more'><summary>ペースと隊列の予想の注記</summary>"
+            + "<p><b>想定ペース</b>: 確認できない(中央でも自動の予想が実際のペースとほぼ相関しないため出さない)</p>"
+            + (lines or "<p>予想の隊列: データなし</p>") + "</details></section>")
+    # 並びは中央にそろえる: 印 / 分析マーク → 買い目 → 展開 → 全頭 → 払戻 → 補足・履歴(phase106 5、2026-10-26)
+    return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold() + f"<div class='hero'>{marks_card(r)}{analysis_marks_card()}</div>"
+                + bets_section(jd, res, r) + pace + table + payout_section(res, r["horses"])
+                + f"<div class='two'>{_meta_card(r)}{history_card(conn, r)}</div>")
 
 
 def day_page(d: str, rows: list[dict], conn) -> str:
@@ -587,27 +606,46 @@ def signal(jd: dict | None) -> str:
     return f"<span class='signal {cls}' title='地方の暫定の基準'>{bs.e(label)}</span>"
 
 
+def _who(h: dict) -> str:
+    w = h.get("weight_carried")
+    try:
+        kg = f"{float(w):.1f}kg" if w not in (None, "") else None
+    except (TypeError, ValueError):
+        kg = str(w)
+    return " · ".join(x for x in (h.get("jockey"), h.get("sex_age"), kg) if x)
+
+
 def marks_card(r: dict) -> str:
+    """印(3着内率の順)。中央の MODEL PICK と同じ形: ◎を大きく、推定勝率・3着内率のタイル、下に○▲△☆(2026-10-26 見た目の統一)。"""
     from keiba_ai import nar_display as nd
     bs = _bs()
     e, pct = bs.e, bs.pct
-    rows = "".join(f"<div><b class='mark'>{m}</b>{bs.num_chip(h.get('horse_number'), h.get('post_position'))} {e(h.get('horse_name') or '')}"
-                   f" <span class='note'>3着内率 {pct(h['top3'])}{'(同率)' if tie else ''}</span></div>" for m, h, tie in nd.marks(r["horses"]))
-    return (f"<div class='card'><b>印(3着内率の順)</b>{rows or '<div>—</div>'}"
-            "<div class='note'>中央と同じく3着内率の順。推奨ではない</div></div>")
+    ms = nd.marks(r["horses"])
+    eyebrow = "<div class='eyebrow'>MODEL PICK · 本命・注目馬</div>"
+    if not ms:
+        return f"<section class='info'>{eyebrow}<p>—</p></section>"
+    _m, top, tie0 = ms[0]
+    rest = "".join(f"<div><b class='mark'>{m}</b>{bs.num_chip(h.get('horse_number'), h.get('post_position'))} {e(h.get('horse_name') or '')}"
+                   f" <span class='note'>3着内率 {pct(h['top3'])}{'(同率)' if tie else ''}</span></div>" for m, h, tie in ms[1:])
+    return (f"<section class='info'>{eyebrow}<h2><b class='mark'>◎</b> {bs.num_chip(top.get('horse_number'), top.get('post_position'))} "
+            f"{e(top.get('horse_name') or '')}</h2><p>{e(_who(top))}</p>"
+            "<div class='stats' style='margin-top:14px'>"
+            + bs.stat("推定勝率", pct(top.get("win")), "モデルの推定")
+            + bs.stat("推定3着内率", pct(top.get("top3")), "3着内率が最大" + ("(同率あり)" if tie0 else ""))
+            + f"</div><div class='picklist'>{rest}</div><p class='note'>中央と同じく3着内率の順。推奨ではない</p></section>")
 
 
 def analysis_marks_card() -> str:
-    """分析マークは地方では出さない旨を 1 行で(phase106 5)。"""
-    return ("<p class='note' style='margin:-6px 4px 14px'>分析マーク(危険な人気馬・騎手補正)は地方では出さない"
-            "(中央のデータで確かめた規則のため)</p>")
+    """分析マークは地方では出さない旨(phase106 5)。中央の REFERENCE ONLY のカードと同じ形。"""
+    return ("<section class='info'><div class='eyebrow' style='color:var(--red)'>REFERENCE ONLY · 分析マーク</div>"
+            "<p>分析マーク(危険な人気馬・騎手補正)は地方では出さない(中央のデータで確かめた規則のため)</p></section>")
 
 
 def bets_section(jd: dict | None, res: dict | None, r: dict) -> str:
     bs = _bs()
     e, pct = bs.e, bs.pct
     if jd is None:
-        return "<h2>本線の買い目(買い目A)</h2><div class='card note'>判定なし(発走前の予想の記録なし・頭数不足など)</div>"
+        return bs.panel("本線の買い目(買い目A)", "判定なし(発走前の予想の記録なし・頭数不足など)", attrs=" style='margin-top:14px'")
     names = {h.get("horse_number"): (h.get("horse_name") or "", h.get("post_position")) for h in r["horses"]}
     trs = []
     for b in judged_bets(jd, res):
@@ -625,14 +663,16 @@ def bets_section(jd: dict | None, res: dict | None, r: dict) -> str:
             tag = "—"
         trs.append(f"<tr><td>{e(b['type'])}</td><td class='l'>{label}</td><td>推定 {pct(b['p'])}</td><td>{tag}</td></tr>")
     skip = jd["verdict"] == "見送り"
-    head = (f"判定 {signal(jd)} 自信スコア {pct(jd['score'])}"
+    # 中央の main_bets_panel と同じ形(見出しの行に点数・金額と判定、2026-10-26 見た目の統一)
+    head = (f"自信スコア {pct(jd['score'])}"
             + (f" / 見送りの理由: {e('・'.join(jd['reasons']))}" if jd["reasons"] else "")
             + ("" if jd["has_rules"] else " / 判定の基準(config/nar_betting_rules.json)が無い"))
     money = "" if skip else f" / 計 {len(trs)}点・購入想定額 {len(trs) * 100:,}円(1点100円)"
-    return (f"<h2>本線の買い目(買い目A)</h2><div class='card{' muted' if skip else ''}'><div>{head}{money}</div>"
-            f"<div class='note'>{e(jd['rule'] or '')}{'。見送りのため参考' if skip else ''}</div>"
-            f"<div class='scroll'><table><tr><th>券種</th><th class='l'>組み合わせ</th><th>推定的中率</th><th>結果</th></tr>{''.join(trs)}</table></div>"
+    body = (f"<div class='tablewrap'><table><tr><th>券種</th><th class='l'>組み合わせ</th><th>推定的中率</th><th>結果</th></tr>{''.join(trs)}</table></div>"
+            f"<div class='body'><p class='note'>{e(jd['rule'] or '')}{'。見送りのため参考' if skip else ''}</p>"
             f"<p class='note'>{e(NAR_PARITY_NOTE)}。馬単・馬連・3連複の推定的中率は勝率から Harville(地方モデルの λ)で作った値</p></div>")
+    out = bs.panel("本線の買い目(買い目A)", head + money, signal(jd), body, " style='margin-top:14px'")
+    return f"<div class='dim'>{out}</div>" if skip else out
 
 
 def first_row(conn, rid: str):
@@ -668,7 +708,7 @@ def history_card(conn, r: dict) -> str:
         changed = top(fh) != top(r["horses"])
         body = (f"<div>最初 {e(bs.hm_label(first['predicted_at']))}: 3着内率が最大 {e(top(fh))}</div><div>最終 {e(final)}</div>"
                 f"<div class='note'>{'3着内率が最大の馬が変わった' if changed else '3着内率が最大の馬は同じ'}</div>")
-    return f"<div class='card'><b>予想の履歴</b>{body}</div>"
+    return f"<section class='info'><h3>予想の履歴</h3>{body}</section>"
 
 
 def result_html(res: dict | None, top_num, horses: list[dict]) -> str:
