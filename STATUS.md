@@ -23,7 +23,7 @@
 - `src/keiba_ai/cli.py` は T3(オッズ記録)の基準として変えない。
 - 期間 2026-01〜09 は取り置き。v3 の参考の評価(1 回)で使用済み(2026-10-24)。過去走として読む以外に使わない。
 - 事前登録・台帳・oos_ledger の既存の行は書き換えない(追記のみ)。
-- v3 の Forward の登録の対象(`reports/v3_forward_registration.json` の modules と fixed_files。config/model_v3.json を含む)。変えると段1・段2 が止まる。
+- v3 の Forward の登録の対象(`reports/v3_forward_registration.json` の modules と fixed_files。config/model_v3.json・uv.lock・Python 3.12.10 を含む。10/26 に段1 の守りを足して登録し直し、旧版は `_20261025.json`)。変えると段1・段2 が止まる。
 - 固定のハッシュに入るファイル: phase95・96(`graded_trends.py`・`graded_candidates.py`・`graded_special.py`・`config/graded_aliases.json`・両計画書)、phase78 段 B のコード、H003・H009b の Forward。
 
 ## 3. 期日のある予定(それまで結果を見ない物を含む)
