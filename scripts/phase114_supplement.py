@@ -64,7 +64,7 @@ def fn_table() -> dict:
         "L1_transfer_k3": lambda ti, lr, d, pp, s, j: j_rest_group(ti, lr, d, pp, True),
         "L1_nontransfer": lambda ti, lr, d, pp, s, j: j_rest_group(ti, lr, d, pp, False),
         "H088": lambda ti, lr, d, pp, s, j: p.j_main(ti, pp),  # 再現の確認(explore.json の件数と一致しなければ止まる)
-        "long_in_H088": j_long_share,
+        "long_in_H088": lambda ti, lr, d, pp, s, j: j_long_share(ti, lr, d, pp),
     }
 
 
