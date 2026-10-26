@@ -1339,6 +1339,12 @@ def graded_info(gidx, row, name, sjt, gfixed=None):
                                                  horses, site=True)
         if row["a1"] is not None:  # 重賞特化予想(試験、phase96)。A1 の予想があるときだけ
             info.special = _graded_special(gidx, info, row, base, hs)
+    try:  # 消し条件(参考、phase120)。表示だけ。失敗しても欄は出す
+        import graded_fade
+        info.fade = graded_fade.build(gidx, info.name, row["date"], info.grade, row["tcode"], row["surface"], row["distance"],
+                                      graded_fade.horses_from_row(row, hs))
+    except Exception:  # noqa: BLE001
+        info.fade = None
     return info
 
 

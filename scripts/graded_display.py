@@ -96,8 +96,16 @@ def section(info, names: dict, esc, special: dict | None = None) -> str:
                           + "".join(f"<div>{trend_tag(t, esc)} {esc(evidence(t))}</div>" for t in shown))
         if ev:
             parts.append(f"<details><summary>根拠の件数を見る</summary><div class='gd-ev'>{''.join(ev)}</div></details>")
+    fade = getattr(info, "fade", None)
+    if fade and fade.get("rules"):
+        try:
+            import graded_fade
+            parts.append(graded_fade.html(fade, esc))
+        except Exception:  # noqa: BLE001 - 参考の表示
+            pass
     parts.append("<details><summary>この欄について</summary>"
                  f"<p class='note'>{esc(gt.NOTE)}</p><p class='note'>★ = {esc(gc.CAND_NOTE)}</p>"
+                 + (f"<p class='note'>{esc(_fade_note())}</p>" if fade and fade.get("rules") else "")
                  + (f"<p class='note'>{esc(_special_note())}</p>" if special else "") + "</details>")
     parts.append("</section>")
     return "".join(parts)
@@ -106,3 +114,8 @@ def section(info, names: dict, esc, special: dict | None = None) -> str:
 def _special_note() -> str:
     import graded_special as gs
     return gs.NOTE
+
+
+def _fade_note() -> str:
+    import graded_fade
+    return graded_fade.NOTE
