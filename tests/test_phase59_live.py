@@ -329,6 +329,52 @@ def test_check_worktree_warns_at_night_only(tmp_path, monkeypatch):
     assert not any("T3" in w for w in la.warnings)  # 片づけたら警告を消す
 
 
+def _records(tmp_path, day="2026-10-24", jra=1, nar=1, shadow=0):
+    sig, sh = tmp_path / "signals", tmp_path / "shadow"
+    sig.mkdir(exist_ok=True)
+    sh.mkdir(exist_ok=True)
+    lines = [{"kind": "jra", "date": day}] * jra + [{"kind": "nar", "date": day}] * nar + [{"kind": "jra", "date": "2026-10-23"}]
+    (sig / f"{day[:7]}.jsonl").write_text("\n".join(json.dumps(x) for x in lines) + "\nbroken\n", encoding="utf-8")
+    (sh / f"{day[:7]}.jsonl").write_text("".join(json.dumps({"kind": "jra_shadow", "date": day}) + "\n" for _ in range(shadow)), encoding="utf-8")
+    fixed = tmp_path / "fixed.json"
+    fixed.write_text(json.dumps({"start": "2026-10-31", "end": "2027-03-31"}), encoding="utf-8")
+    return sig, sh, fixed
+
+
+def test_record_counts_and_missing(tmp_path):
+    sig, sh, fixed = _records(tmp_path, jra=2, nar=0, shadow=0)
+    assert ll.record_counts("2026-10-24", sig, sh) == {"jra": 2, "nar": 0, "jra_shadow": 0}  # 前日の行と壊れた行は数えない
+    assert ll.record_counts("2026-10-24", tmp_path / "none", tmp_path / "none2") == {"jra": 0, "nar": 0, "jra_shadow": 0}
+    per = ll.shadow_period(fixed)
+    assert per == ("2026-10-31", "2027-03-31") and ll.shadow_period(tmp_path / "no.json") is None
+    st = ll.DayState("2026-10-24", tmp_path / "s.json", {"jra_races": 24, "nar_predict_ok": True})
+    assert ll.missing_records(st, {"jra": 0, "nar": 0, "jra_shadow": 0}, per) == []  # 発走前の予想がまだ 1 回も終わっていない
+    st.set("done:jra_pre:10:05", True)
+    st.set("done:nar_pre:10:00", True)
+    assert ll.missing_records(st, {"jra": 0, "nar": 0, "jra_shadow": 0}, per) == ["中央の印(data/signals)", "地方の印(data/signals)"]
+    st2 = ll.DayState("2026-11-01", tmp_path / "s2.json", {"jra_races": 24, "done:jra_pre:10:05": True})
+    assert ll.missing_records(st2, {"jra": 3, "nar": 0, "jra_shadow": 0}, per) == ["平場の影(data/shadow_special)"]  # 期間の中だけ見る
+    assert ll.missing_records(st2, {"jra": 3, "nar": 0, "jra_shadow": 1}, per) == []
+
+
+def test_check_records_hourly_and_clears(tmp_path, monkeypatch):
+    sig, sh, fixed = _records(tmp_path, jra=0, nar=1)
+    monkeypatch.setattr(ll, "SIGNALS_DIR", sig)
+    monkeypatch.setattr(ll, "SHADOW_DIR", sh)
+    monkeypatch.setattr(ll, "SHADOW_FIXED", fixed)
+    la, _, clock = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 24, 10, 0, tzinfo=JST))
+    la.st = ll.DayState("2026-10-24", tmp_path / "s.json", {"jra_races": 24, "done:jra_pre:09:30": True})
+    la.check_records(clock["t"])
+    assert not la.warnings  # 12 時より前は見ない
+    la.check_records(datetime(2026, 10, 24, 12, 3, tzinfo=JST))
+    assert len(la.warnings) == 1 and "中央の印" in la.warnings[0] and "地方" not in la.warnings[0]
+    _records(tmp_path, jra=5, nar=1)  # 記録が入った
+    la.check_records(datetime(2026, 10, 24, 12, 40, tzinfo=JST))
+    assert len(la.warnings) == 1  # 1 時間に 1 回
+    la.check_records(datetime(2026, 10, 24, 13, 0, tzinfo=JST))
+    assert la.warnings == []  # 消える
+
+
 class FakeProc:
     def __init__(self, name, args, logfile, rc=0):
         self.name, self.args, self.rc, self.pid = name, args, rc, 99999

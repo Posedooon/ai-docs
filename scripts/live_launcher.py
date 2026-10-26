@@ -374,6 +374,52 @@ def nar_ok_rows(day: str, db: Path | None = None) -> int:
         return 0
 
 
+# ---- 影の記録の点検(phase105・107 の記録が黙って止まるのを防ぐ、2026-10-26)-------------------------
+SIGNALS_DIR = ROOT / "data" / "signals"
+SHADOW_DIR = ROOT / "data" / "shadow_special"
+SHADOW_FIXED = ROOT / "reports" / "phase107_logs" / "fixed.json"
+RECORD_CHECK_HOURS = (12, 21)  # この時間帯に 1 時間ごと(発走前の予想とサイトの作り直しが何度か済んだ後)
+RECORD_WARN = "影の記録が 0 件"
+
+
+def record_counts(day: str, signals_dir: Path, shadow_dir: Path) -> dict[str, int]:
+    """その日の影の記録の行数 {jra, nar, jra_shadow}(data/signals・data/shadow_special の YYYY-MM.jsonl)。無ければ 0。"""
+    out = {"jra": 0, "nar": 0, "jra_shadow": 0}
+    for d in (signals_dir, shadow_dir):
+        p = d / f"{day[:7]}.jsonl"
+        if not p.exists():
+            continue
+        for line in p.read_text(encoding="utf-8").splitlines():
+            try:
+                x = json.loads(line)
+            except ValueError:
+                continue
+            if x.get("date") == day and x.get("kind") in out:
+                out[x["kind"]] += 1
+    return out
+
+
+def shadow_period(path: Path) -> tuple[str, str] | None:
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))
+        return d["start"], d["end"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def missing_records(st: "DayState", counts: dict[str, int], period: tuple[str, str] | None) -> list[str]:
+    """0 件で警告する記録。発走前の予想(jra_pre / nar_pre)が 1 回でも終わった後だけ見る。"""
+    out = []
+    if st.get("jra_races") and any(k.startswith("done:jra_pre:") for k in st.data):
+        if counts["jra"] == 0:
+            out.append("中央の印(data/signals)")
+        if period and period[0] <= st.day <= period[1] and counts["jra_shadow"] == 0:
+            out.append("平場の影(data/shadow_special)")
+    if st.get("nar_predict_ok") and any(k.startswith("done:nar_pre:") for k in st.data) and counts["nar"] == 0:
+        out.append("地方の印(data/signals)")
+    return out
+
+
 # ---- 本体 ----------------------------------------------------------------------------------------
 class Launcher:
     def __init__(self, clock=lambda: datetime.now(JST), spawn=Proc, cmdlines=python_cmdlines, build_site=True,
@@ -631,6 +677,19 @@ class Launcher:
         elif paths:
             self.warn(f"次の T3 の朝の予想が止まる未コミットの変更: {', '.join(paths[:10])}(コミットか片づけを)")
 
+    def check_records(self, now: datetime) -> None:
+        """12〜21 時台に 1 時間ごと、その日の影の記録(印・平場の影)が 0 件なら警告する(固定の不一致や例外で黙って止まるため)。"""
+        if not (RECORD_CHECK_HOURS[0] <= now.hour <= RECORD_CHECK_HOURS[1]):
+            return
+        key = f"records_checked:{now:%H}"
+        if self.st.get(key):
+            return
+        self.st.set(key, True)
+        missing = missing_records(self.st, record_counts(self.st.day, SIGNALS_DIR, SHADOW_DIR), shadow_period(SHADOW_FIXED))
+        self.warnings = [w for w in self.warnings if not w.startswith(RECORD_WARN)]
+        if missing:
+            self.warn(f"{RECORD_WARN}: {'、'.join(missing)}(固定のハッシュの不一致か例外。logs/live_launcher/build_site.log を確かめる)")
+
     def tick(self) -> None:
         now = self.clock()
         day = now.date().isoformat()
@@ -642,6 +701,7 @@ class Launcher:
         self.ensure_server()
         self.check_locks(now)
         self.check_worktree(now)
+        self.check_records(now)
         if BLOCKED.exists():
             if not self.st.get("blocked_built"):
                 self.st.set("blocked_built", True)
