@@ -27,7 +27,7 @@ def test_band_of():
 def test_r_flags_uses_only_pre_race_inputs_and_none_counts_zero():
     pv111 = {"win": True, "first": 1, "gap": 100, "pos4": 0.1}
     pv110 = {"fin": "4+", "margin": 3.0, "dist": 1600, "pos": "前", "side": None}
-    ti = {"in_window": True, "k": 2, "j_pop": 8, "j_date": "2025-01-01", "j_class": None}
+    ti = {"in_window": True, "k": 2, "j_pop": 3, "j_date": "2025-01-01", "j_class": None}
     f = p.r_flags(True, 3, pv111, pv110, 120, ti, "シルバーステート", nar=True)
     assert f == {"R1": True, "R2": True, "R3": True, "R4": True, "R5": True, "R6": True, "R7": True}
     assert p.r_sum(f, p.R_NAMES_NAR) == 7
@@ -50,10 +50,13 @@ def test_r3_big_loss_scaled_by_distance():
 def test_r5_transfer_rules():
     first = {"in_window": True, "k": 1, "j_pop": 1}
     assert p.r_flags(None, 0, None, None, None, first, None, nar=True)["R5"] is True
-    k3_low = {"in_window": True, "k": 3, "j_pop": 6}
-    assert p.r_flags(None, 0, None, None, None, k3_low, None, nar=True)["R5"] is True
+    # 2026-10-26 訂正: H088 の向き(中央の人気 ≤ 5 が買いかぶり)にそろえた
     k3_hi = {"in_window": True, "k": 3, "j_pop": 5}
-    assert p.r_flags(None, 0, None, None, None, k3_hi, None, nar=True)["R5"] is False
+    assert p.r_flags(None, 0, None, None, None, k3_hi, None, nar=True)["R5"] is True
+    k3_low = {"in_window": True, "k": 3, "j_pop": 6}
+    assert p.r_flags(None, 0, None, None, None, k3_low, None, nar=True)["R5"] is False
+    k3_none = {"in_window": True, "k": 3, "j_pop": None}
+    assert p.r_flags(None, 0, None, None, None, k3_none, None, nar=True)["R5"] is False
     out = {"in_window": False, "k": 1, "j_pop": 1}
     assert p.r_flags(None, 0, None, None, None, out, None, nar=True)["R5"] is None
 

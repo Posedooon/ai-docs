@@ -17,7 +17,7 @@
 | R2 前走逃げ勝ち | `graded_special.prev_front_win` | site_signals.nar_prev_pos4 と同じ前走の読み方で通過順の最初と着順 |
 | R3 前走大敗 | 前走の着順・勝ち馬とのタイム差・距離(`graded_trends.Index` の前走の race_id から entries) | 同じ(地方 DB、転入馬の中央の走は判定しない) |
 | R4 休み明け ≥90 日 | 前走の日付 | 直前の走(地方・中央を合わせる、phase114 `last_run`) |
-| R5 転入 | — | phase114 `transfer_info`(中央の走は `nar_formation.load_jra`) |
+| R5 転入 | — | phase114 `transfer_info`(中央の走は `nar_formation.load_jra`)。2026-10-26 に向きを H088 にそろえた(k ≤ 3 で中央の人気 ≤ 5。phase116 9 章) |
 | R6 転入 × SS | — | `nar_lore_adj` の規則の判定 |
 | R7 逃げ候補多 | — | 隊列の予想の adj_pos3 ≤ 0.25 の頭数 ≥ 3 かつ R1 |
 - 人気: 中央は `site_signals.popularity(odds_json)`、地方は `site_signals.nar_popularity`(発走 60 分前〜の出馬表)。人気が取れなければ出さない。

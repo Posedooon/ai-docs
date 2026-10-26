@@ -97,7 +97,8 @@ def r_flags(front: bool | None, n_front: int, pv111: dict | None, pv110: dict | 
         elif not ti["in_window"]:
             out["R5"] = None
         else:
-            out["R5"] = ti["k"] == 1 or (ti["k"] <= 3 and ti["j_pop"] is not None and ti["j_pop"] >= p114.LO)
+            # 2026-10-26 訂正: H088 の当てはまる側は中央の人気 ≤ 5(設計 2.1 は ≥ 6 と逆に書き写していた。explore.json は旧定義)
+            out["R5"] = ti["k"] == 1 or (ti["k"] <= 3 and ti["j_pop"] is not None and ti["j_pop"] <= p114.HI)
         out["R6"] = None if ti is None else (sire == SS if sire else None)
         out["R7"] = None if front is None else (front and n_front >= p88.MANY)
     return out
