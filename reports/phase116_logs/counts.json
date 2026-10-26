@@ -1,0 +1,329 @@
+{
+ "commit": "4a62e667711547dcb3756e530bc5b257446b7173",
+ "code_sha256": "118083d5767cbbb4f640a62d72fc609d19a188439de994f7cf5c72365d59dee1",
+ "loaded": {
+  "nar": {
+   "races_max_date": "2026-06-30",
+   "days_max_date": "2026-06-30",
+   "jra_runs_max_date": "2026-06-28",
+   "jra_hist_max_date": "2026-06-28"
+  },
+  "jra": {
+   "races_max_date": "2024-12-28",
+   "days_max_date": "2024-12-28"
+  }
+ },
+ "hash": {
+  "nar_period": "4b1c0f9ac892385e4d36e70ee5b97788eb5793f4004e9d9c02ef8cf5d035ed1a",
+  "jra_runs": "60ceb0a91cc74938f085028945577d8a9a9976fe11dcfeab5bfee05fb9ca70f0",
+  "nar_model_json": "036961ee50e29c5c20dae7021732fcf742ed728c46d41bffa066dc5fd3d68802"
+ },
+ "model": {
+  "nar": {
+   "model_races": 33546,
+   "max_date": "2026-06-30"
+  },
+  "jra": {
+   "model_races": 12440,
+   "beta": 6.054683345369547
+  }
+ },
+ "main": {
+  "region": "nar",
+  "form": "b",
+  "r": 2,
+  "period": "main"
+ },
+ "counts": {
+  "nar": {
+   "main": {
+    "races": 6427,
+    "fav_R_dist": {
+     "0": 1322,
+     "1": 2555,
+     "2": 1818,
+     "3": 732
+    },
+    "fav_material_true": {
+     "R1": 4380,
+     "R2": 824,
+     "R3": 499,
+     "R4": 669,
+     "R5": 1029,
+     "R6": 39,
+     "R7": 1055
+    },
+    "fav_material_none": {
+     "R1": 107,
+     "R2": 462,
+     "R3": 4852,
+     "R4": 107,
+     "R5": 473,
+     "R6": 2115,
+     "R7": 107
+    },
+    "payout_missing_races": {
+     "単勝": 0,
+     "複勝": 0,
+     "ワイド": 0,
+     "3連複": 0
+    },
+    "payout_missing_share": {
+     "単勝": 0.0,
+     "複勝": 0.0,
+     "ワイド": 0.0,
+     "3連複": 0.0
+    },
+    "runners_without_model_prob": 94,
+    "e3_races_by_r": {
+     "r>=1": 5105,
+     "r>=2": 2550,
+     "r>=3": 732
+    }
+   },
+   "ref": {
+    "races": 26793,
+    "fav_R_dist": {
+     "0": 5747,
+     "1": 11284,
+     "2": 7389,
+     "3": 2373
+    },
+    "fav_material_true": {
+     "R1": 18066,
+     "R2": 2850,
+     "R3": 2292,
+     "R4": 2060,
+     "R5": 4351,
+     "R6": 176,
+     "R7": 3669
+    },
+    "fav_material_none": {
+     "R1": 503,
+     "R2": 2151,
+     "R3": 20024,
+     "R4": 499,
+     "R5": 6955,
+     "R6": 9249,
+     "R7": 503
+    },
+    "payout_missing_races": {
+     "単勝": 0,
+     "複勝": 0,
+     "ワイド": 0,
+     "3連複": 0
+    },
+    "payout_missing_share": {
+     "単勝": 0.0,
+     "複勝": 0.0,
+     "ワイド": 0.0,
+     "3連複": 0.0
+    },
+    "runners_without_model_prob": 182,
+    "e3_races_by_r": {
+     "r>=1": 21046,
+     "r>=2": 9762,
+     "r>=3": 2373
+    }
+   }
+  },
+  "jra": {
+   "all": {
+    "races": 12113,
+    "fav_R_dist": {
+     "0": 4483,
+     "1": 6379,
+     "2": 1137,
+     "3": 114
+    },
+    "fav_material_true": {
+     "R1": 6814,
+     "R2": 339,
+     "R3": 182,
+     "R4": 1660
+    },
+    "fav_material_none": {
+     "R1": 45,
+     "R2": 52,
+     "R3": 8936,
+     "R4": 52
+    },
+    "payout_missing_races": {
+     "単勝": 0,
+     "複勝": 0,
+     "ワイド": 0,
+     "3連複": 0
+    },
+    "payout_missing_share": {
+     "単勝": 0.0,
+     "複勝": 0.0,
+     "ワイド": 0.0,
+     "3連複": 0.0
+    },
+    "runners_without_model_prob": 14137,
+    "e3_races_by_r": {
+     "r>=1": 7630,
+     "r>=2": 1251,
+     "r>=3": 114
+    }
+   },
+   "2021": {
+    "races": 3032,
+    "fav_R_dist": {
+     "0": 1153,
+     "1": 1584,
+     "2": 273,
+     "3": 22
+    },
+    "fav_material_true": {
+     "R1": 1672,
+     "R2": 81,
+     "R3": 39,
+     "R4": 404
+    },
+    "fav_material_none": {
+     "R1": 10,
+     "R2": 12,
+     "R3": 2218,
+     "R4": 12
+    },
+    "payout_missing_races": {
+     "単勝": 0,
+     "複勝": 0,
+     "ワイド": 0,
+     "3連複": 0
+    },
+    "payout_missing_share": {
+     "単勝": 0.0,
+     "複勝": 0.0,
+     "ワイド": 0.0,
+     "3連複": 0.0
+    },
+    "runners_without_model_prob": 3290,
+    "e3_races_by_r": {
+     "r>=1": 1879,
+     "r>=2": 295,
+     "r>=3": 22
+    }
+   },
+   "2022": {
+    "races": 3029,
+    "fav_R_dist": {
+     "0": 1123,
+     "1": 1588,
+     "2": 297,
+     "3": 21
+    },
+    "fav_material_true": {
+     "R1": 1723,
+     "R2": 71,
+     "R3": 44,
+     "R4": 407
+    },
+    "fav_material_none": {
+     "R1": 10,
+     "R2": 11,
+     "R3": 2206,
+     "R4": 11
+    },
+    "payout_missing_races": {
+     "単勝": 0,
+     "複勝": 0,
+     "ワイド": 0,
+     "3連複": 0
+    },
+    "payout_missing_share": {
+     "単勝": 0.0,
+     "複勝": 0.0,
+     "ワイド": 0.0,
+     "3連複": 0.0
+    },
+    "runners_without_model_prob": 3340,
+    "e3_races_by_r": {
+     "r>=1": 1906,
+     "r>=2": 318,
+     "r>=3": 21
+    }
+   },
+   "2023": {
+    "races": 3027,
+    "fav_R_dist": {
+     "0": 1109,
+     "1": 1599,
+     "2": 283,
+     "3": 36
+    },
+    "fav_material_true": {
+     "R1": 1715,
+     "R2": 94,
+     "R3": 49,
+     "R4": 415
+    },
+    "fav_material_none": {
+     "R1": 12,
+     "R2": 15,
+     "R3": 2278,
+     "R4": 15
+    },
+    "payout_missing_races": {
+     "単勝": 0,
+     "複勝": 0,
+     "ワイド": 0,
+     "3連複": 0
+    },
+    "payout_missing_share": {
+     "単勝": 0.0,
+     "複勝": 0.0,
+     "ワイド": 0.0,
+     "3連複": 0.0
+    },
+    "runners_without_model_prob": 3488,
+    "e3_races_by_r": {
+     "r>=1": 1918,
+     "r>=2": 319,
+     "r>=3": 36
+    }
+   },
+   "2024": {
+    "races": 3025,
+    "fav_R_dist": {
+     "0": 1098,
+     "1": 1608,
+     "2": 284,
+     "3": 35
+    },
+    "fav_material_true": {
+     "R1": 1704,
+     "R2": 93,
+     "R3": 50,
+     "R4": 434
+    },
+    "fav_material_none": {
+     "R1": 13,
+     "R2": 14,
+     "R3": 2234,
+     "R4": 14
+    },
+    "payout_missing_races": {
+     "単勝": 0,
+     "複勝": 0,
+     "ワイド": 0,
+     "3連複": 0
+    },
+    "payout_missing_share": {
+     "単勝": 0.0,
+     "複勝": 0.0,
+     "ワイド": 0.0,
+     "3連複": 0.0
+    },
+    "runners_without_model_prob": 4019,
+    "e3_races_by_r": {
+     "r>=1": 1927,
+     "r>=2": 319,
+     "r>=3": 35
+    }
+   }
+  }
+ },
+ "seconds": 233.9
+}
