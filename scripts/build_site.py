@@ -178,7 +178,7 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .bnav{display:none}
 @media(max-width:800px){.top .nav{display:none}.top{min-height:58px}.page{padding-top:14px}.heading{margin:4px 0 12px}.heading h1{font-size:22px}
 .stats{gap:8px}.stat{padding:10px 12px}.stat strong{font-size:20px;margin:2px 0}.stat small{font-size:10px}body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
-.bnav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;color:var(--muted);font-size:11px;font-weight:800;text-decoration:none;text-align:center}
 .bnav a.active{color:var(--lime);background:#c5f36b14}}
 /* 2026-10-26: 見た目の統一(余白・判定の位置・右の列・絞り込みの行・文字の大きさ) */
@@ -236,15 +236,21 @@ HL_SORT = "<div class='sortbar' data-hlsort></div>"  # 全頭の一覧の並べ�
 # 「中央」「地方」はその日の場ごとの一覧(日別のページの写し jra_today.html・nar_today.html。build の最後に作る)。
 # 見方は成績ページの下に移した(guide.html は案内だけ)
 NAV_ITEMS = (("home", "予想ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
-             ("past", "過去予想", "archive.html"), ("results", "成績", "results.html"), ("bets", "自分の馬券", "mybets.html"))
+             ("soon", "直前", "soon.html"), ("past", "過去予想", "archive.html"), ("results", "成績", "results.html"),
+             ("bets", "自分の馬券", "mybets.html"))
 BOTTOM_NAV = (("home", "ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
-              ("past", "過去予想", "archive.html"), ("results", "成績", "results.html"), ("bets", "馬券", "mybets.html"))
+              ("soon", "直前", "soon.html"), ("past", "過去", "archive.html"), ("results", "成績", "results.html"), ("bets", "馬券", "mybets.html"))
 try:  # 自分の馬券(phase126)。読めなくてもサイトは作る
     import site_bets
     CSS += site_bets.CSS
     BET_JS = site_bets.BET_JS
 except Exception:  # noqa: BLE001
     site_bets, BET_JS = None, ""
+try:  # 直前の 1 画面(phase128)。読めなくてもサイトは作る
+    import site_soon
+    CSS += site_soon.CSS
+except Exception:  # noqa: BLE001
+    site_soon = None
 NAV_CENTRAL = None  # 互換のため残す(page の nav 引数)
 BUILT = {"label": ""}  # ヘッダーの右に出す生成の時刻(build で入れる。仕様 9章)
 # netkeiba のレースのページ(UI 仕様 4.4)。keiba_ai.cli・keiba_ai.nar の定数の写し(cli を読み込むと重いため。同じことをテストで確かめる)
@@ -916,6 +922,8 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
     (out / "results.html").write_text(results_page(conn, fresh, rows_all, nar_roi, rules), encoding="utf-8")
     (out / "archive.html").write_text(archive_page(by_date, nar_cards, fresh, top_summary(rows_all) + top_summary_nar(nar_roi)), encoding="utf-8")
     (out / "guide.html").write_text(guide_page(rules, fresh), encoding="utf-8")
+    if site_soon is not None:  # 直前の 1 画面(phase128)
+        (out / "soon.html").write_text(soon_page_html(by_date.get(today, []), nar_cards, now), encoding="utf-8")
     if site_bets is not None:  # 自分の馬券(phase126)
         try:
             (out / "mybets.html").write_text(site_bets.mybets_page(page, *site_bets.CACHE), encoding="utf-8")
@@ -2116,6 +2124,35 @@ def top_summary_nar(recs: list) -> str:
         return stat("回収率(地方・参考)", "—", "対象のレースはまだない(結果のそろった買い判定のレース)", "plain")
     return stat("回収率(地方・参考)", pct(a["roi"]), f"的中率 {pct(a['hit_rate'])} · 対象 {a['races']}レース(暫定の基準の判定・印の買い目の固定ルール)",
                 "" if (a["roi"] or 0) >= 1 else "plain")
+
+
+SOON_HELPERS = None
+
+
+def soon_helpers() -> dict:
+    global SOON_HELPERS
+    if SOON_HELPERS is None:
+        import site_signals
+        SOON_HELPERS = {"signal_tag": signal_tag, "num_frame": num_frame, "popularity": popularity, "ordered_probs": ordered_probs,
+                        "count": site_signals.count, "odds_time": odds_time, "num_chip": num_chip, "pct": pct}
+    return SOON_HELPERS
+
+
+def soon_page_html(jra_rows: list, nar_cards: list, now: datetime) -> str:
+    """直前の 1 画面(phase128)。1 レースの材料が作れなくてもそのレースを飛ばす。全体が作れなければ案内だけ。"""
+    today = now.date().isoformat()
+    try:
+        h = soon_helpers()
+        items = []
+        for row in jra_rows:
+            try:
+                items.append(site_soon.jra_item(row, load_bias_live(row["rid"]), replay_horses(row["meta"]), h))
+            except Exception:  # noqa: BLE001
+                continue
+        items += [c.get("soon") for c in nar_cards if c.get("date") == today and c.get("soon")]
+        return site_soon.soon_page(page, items, now, h)
+    except Exception as exc:  # noqa: BLE001
+        return page("直前", f"<div class='card warn'>作れませんでした: {e(f'{type(exc).__name__}: {exc}')}</div>", active="soon")
 
 
 def weekly_html(recs: list) -> str:

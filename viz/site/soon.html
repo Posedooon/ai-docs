@@ -1,0 +1,204 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>直前</title><style>
+:root{color-scheme:dark;--bg:#0b1117;--panel:#141f29;--line:#2a3945;--txt:#edf3f6;--muted:#a9b6c0;--lime:#c5f36b;--amber:#ffcc75;--red:#ff858a;--blue:#83c9ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 80% 0,#24372b,transparent 38%),var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,"Noto Sans JP",sans-serif}
+.wrap{max-width:1280px;margin:auto;padding:0 24px 36px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;min-height:76px;border-bottom:1px solid #ffffff14}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.1em;color:var(--txt);text-decoration:none}
+.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--lime);color:#17210c;font-size:20px}
+.brand small{display:block;color:var(--muted);font-size:10px}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a,.filter{border:1px solid transparent;border-radius:9px;padding:8px 11px;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:800;cursor:pointer;text-decoration:none}
+.nav a.active,.filter.active{color:var(--lime);background:#c5f36b19;border-color:#c5f36b42}
+.mock{font-size:10px;font-weight:900;letter-spacing:.07em;color:#c2cdd4;border:1px solid #72808b66;border-radius:7px;padding:5px 8px;white-space:nowrap}
+.page{padding-top:27px}
+.eyebrow{color:var(--lime);font-size:10px;font-weight:900;letter-spacing:.16em}
+.heading{display:flex;justify-content:space-between;align-items:end;gap:14px;margin:7px 0 20px}
+.heading h1{font-size:clamp(25px,3vw,35px);line-height:1.2;letter-spacing:-.04em;margin:5px 0}
+.muted{color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:17px}
+.stat,.panel,.feature,.info{background:linear-gradient(145deg,#18242e,#111922);border:1px solid var(--line);border-radius:15px}
+.stat{padding:15px}
+.stat label,.stat small{display:block;color:var(--muted);font-size:11px}
+.stat strong{display:block;font-size:26px;color:var(--lime);margin:4px 0}.stat strong.plain{color:var(--txt)}.stat strong.neg{color:var(--red)}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.9fr);gap:15px;align-items:start}
+.panel{overflow:hidden}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 17px;border-bottom:1px solid #ffffff12}
+.ph h2{font-size:15px;margin:0}
+.ph p{font-size:11px;color:var(--muted);margin:3px 0 0}
+.filters{display:flex;gap:4px;flex-wrap:wrap;padding:9px 13px;border-bottom:1px solid #ffffff0c}
+.filter{padding:6px 10px;border-color:#ffffff12}
+.races{padding:0 12px}
+.race{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"top sig" "name name" "pick pick" "res res" "meta meta";gap:3px 10px;align-items:center;padding:12px 4px;border-bottom:1px solid #ffffff0c;cursor:pointer;color:var(--txt);text-decoration:none}
+.race:last-child{border:0}
+.time{text-align:center;color:var(--muted);font-size:10px}
+.tag{display:inline-block;padding:3px 6px;border-radius:5px;background:#293642;color:#d8e1e6;font-size:10px;font-weight:900}
+.tag.nar{background:#293b2a;color:#d0f79b}
+.race b{font-size:12px}
+.race small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.signal{display:inline-block;padding:5px 7px;border-radius:6px;font-size:10px;font-weight:900;white-space:nowrap}
+.buy{background:#c5f36b19;color:var(--lime)}
+.watch{background:#ffcc7519;color:var(--amber)}
+.skip{background:#ffffff0b;color:#aab5bd}
+.pct{text-align:right;font-weight:900}
+.pct small{display:block;color:var(--muted);font-weight:500}
+.feature{padding:18px;background:radial-gradient(ellipse at 100% 0,#35472c,transparent 44%),linear-gradient(140deg,#18242a,#111920);border-color:#40543a}
+.feature h2{font-size:21px;line-height:1.3;margin:13px 0 4px}
+.horse{display:flex;align-items:center;gap:10px;padding:12px;margin:16px 0 10px;border-radius:12px;background:#09120b80;border:1px solid #c5f36b2b}
+.horse .num,.num.w{display:grid;place-items:center;width:38px;height:38px;border-radius:8px;background:#f0f0e9;color:#222;font-size:18px;font-weight:950}
+.horse b{display:block;font-size:12px}
+.horse small{display:block;font-size:10px;color:var(--muted)}
+.rate{margin-left:auto;text-align:right;color:var(--lime);font-weight:900;font-size:20px}
+.rate small{display:block}
+.btn{display:block;width:100%;margin-top:12px;padding:10px;border:0;border-radius:9px;background:var(--lime);color:#17210c;font-weight:900;cursor:pointer;text-align:center;text-decoration:none}
+.callout{padding:16px 18px;margin-top:14px}
+.callout h3{font-size:13px;margin:0}
+.callout p,.info p{font-size:11px;color:var(--muted);margin:9px 0 0}
+.tablewrap{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:570px}
+th,td{text-align:right;padding:12px 14px;border-bottom:1px solid #ffffff0c;font-size:12px;white-space:nowrap}
+th{font-size:10px;color:var(--muted)}
+th:first-child,td:first-child{text-align:left}
+.hi{color:var(--lime);font-weight:900}
+.hero{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:14px}
+.info{padding:18px}
+.info h2,.info h3{margin:5px 0 8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:800px){.wrap{padding:0 12px 24px}.top{padding:10px 0}.nav{order:3;width:100%;overflow:auto;flex-wrap:nowrap}.nav a{flex:0 0 auto}
+.heading{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:repeat(2,1fr)}.grid,.hero,.two{grid-template-columns:minmax(0,1fr)}
+.feature{padding:15px}}
+/* ここから下はモックに無い部品(仕様・これまでの決定で要るもの)。色・形はモックに合わせる */
+a{color:var(--blue)}.info a,.callout a{color:var(--blue)}
+.card{background:linear-gradient(145deg,#18242e,#111922);border:1px solid var(--line);border-radius:15px;padding:16px 18px;margin:0 0 14px}
+.card>b:first-child,.card summary{font-size:13px}
+.panel .body{padding:12px 17px}.panel+.panel,.panel+.card,.card+.panel,.two+.panel,.panel+.two{margin-top:14px}
+td.l,th.l{text-align:left;white-space:normal}table.wide td.l{white-space:nowrap}td.num{font-variant-numeric:tabular-nums}.panel .tablewrap table:not(.wide){min-width:0}
+.scroll{overflow-x:auto}.scroll table{min-width:0}.tablewrap table.wide{min-width:760px}
+th.sort{cursor:pointer}th.sort::after{content:" ↕";opacity:.4}
+.rnav{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;max-width:560px;margin:0 auto 6px}
+.rnav>*{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;border:1px solid #ffffff1f;border-radius:10px;font-size:13px;font-weight:800;color:var(--txt);text-decoration:none;white-space:nowrap}
+.rnav .off{border-color:#ffffff0a;color:#5f6d78;font-weight:600}
+.info .tablewrap,details.card .tablewrap,details.card .scroll{margin:0 -14px}summary{font-size:13px}
+.links a{text-decoration:none;border:1px solid #ffffff12;border-radius:9px;padding:5px 10px;font-weight:800;font-size:12px;color:var(--muted)}
+.stat a,.callout a,.info a,.ph a,.panel .body a{color:var(--blue);text-decoration:none;font-weight:700}.stat a:hover,.callout a:hover,.info a:hover,.ph a:hover,.panel .body a:hover{text-decoration:underline}
+details{margin:4px 0}summary{cursor:pointer;color:var(--blue);font-weight:700}
+.tag.hit{background:#c5f36b19;color:var(--lime)}.tag.miss{background:#ffffff0b;color:#aab5bd}.tag.small{background:#ffcc7519;color:var(--amber)}
+.tag.warn{background:#ff858a1a;color:var(--red)}.tag.blue{background:#83c9ff1b;color:var(--blue)}
+.mark{font-weight:900}.bar{height:4px;background:var(--lime);border-radius:3px;opacity:.7;margin-left:auto}
+.waku{display:inline-grid;place-items:center;width:26px;height:22px;border-radius:5px;border:1px solid #ffffff88;font-weight:900;font-size:12px;font-variant-numeric:tabular-nums;vertical-align:middle;flex:0 0 auto}
+.waku.nofr{background:#293642;color:var(--txt);border-color:#ffffff33}.combo{white-space:nowrap}
+.num.w{border:1px solid #ffffff88}
+.note{font-size:11px;color:var(--muted)}.warn{color:var(--red)}.dim{opacity:.6}.sub{color:var(--muted);font-size:12px}
+.links{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;margin:-8px 0 16px}
+.st{display:inline-block;padding:3px 6px;border-radius:5px;font-size:10px;font-weight:900;white-space:nowrap;background:#ffffff0b;color:#aab5bd}
+.st-hit{background:#c5f36b19;color:var(--lime)}.st-wait{background:#83c9ff1b;color:var(--blue)}.st-warn{background:#ff858a1a;color:var(--red)}.st-miss{background:#ffffff0b;color:#aab5bd}
+.filters select,.filters label{background:transparent;color:var(--muted);border:1px solid #ffffff12;border-radius:9px;padding:5px 8px;font:inherit;font-size:12px;font-weight:800;max-width:100%}
+.ph select{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:5px 8px;font:inherit;font-size:12px;max-width:100%}
+.empty{color:var(--muted);font-size:12px;margin:0;padding:13px 4px;border-bottom:1px solid #ffffff0c}
+.race .marks{display:block;margin-top:3px;font-size:10px}.race .marks .warn{color:var(--red)}.race .marks .blue{color:var(--blue)}
+.race-note{background:#ffcc7512;color:var(--amber);border-radius:6px;margin:8px 0;padding:6px 8px;font-size:10px;font-weight:700}
+@media(max-width:800px){.ph{flex-wrap:wrap}.ph select{width:100%}}
+.picklist div{display:flex;gap:8px;align-items:center;font-size:12px;padding:4px 0}
+.card h2{font-size:15px}.card h3{font-size:13px}
+.card.scroll th,.card.scroll td{text-align:left;white-space:normal}.card.scroll td.num{text-align:right}
+td:first-child:not(.l),td.num,.card.scroll td.num{white-space:nowrap}/* 券種・払戻・人気を縦に折り返さない(phase74) */
+/* phase74: 一覧のカード・切り替え・折りたたみ・下部ナビ */
+.rc-top{grid-area:top;display:flex;align-items:baseline;gap:8px;min-width:0}.rc-top .rno{font-weight:900;font-size:15px}.rc-top .rtime{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.race>.signal{grid-area:sig;justify-self:end;font-size:12px;padding:6px 10px}.rc-name{grid-area:name;font-size:13px;overflow-wrap:anywhere}
+.rc-pick{grid-area:pick;display:flex;align-items:center;gap:6px;font-size:13px;min-width:0}.rc-pick .note{margin-left:auto;white-space:nowrap}
+.rc-meta{grid-area:meta;color:var(--muted);font-size:11px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.seg{display:flex;gap:4px;padding:10px 13px 0}.seg .filter{flex:1;text-align:center;min-height:40px;font-size:13px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 13px;scrollbar-width:none}.chips .filter{flex:0 0 auto;min-height:36px}
+.sec{font-size:13px;margin:14px 4px 2px;color:var(--lime)}.sec.plain{color:var(--txt)}
+details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:44px;color:var(--muted);font-weight:800;list-style:none}details.more>summary::before{content:"▸ ";color:var(--muted)}details.more[open]>summary::before{content:"▾ "}
+.alert{display:flex;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid #ffffff0c;color:var(--txt);text-decoration:none;font-size:12px;flex-wrap:wrap}
+.hl-row{display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto;grid-template-areas:"mark chip name val" ". . ext ext";gap:2px 8px;align-items:center;padding:10px 4px;border-bottom:1px solid #ffffff0c}
+.hl-row:last-child{border:0}.hl-row>.mark{grid-area:mark;text-align:center}.hl-chip{grid-area:chip}.hl-name{grid-area:name;min-width:0;overflow-wrap:anywhere}
+.hl-name small{display:block;color:var(--muted);font-size:11px;font-weight:500}.hl-val{grid-area:val;text-align:right;font-weight:900;white-space:nowrap}
+.hl-val small{display:block;color:var(--muted);font-size:10px;font-weight:500}.hl-ext{grid-area:ext;color:var(--muted);font-size:11px;display:flex;flex-wrap:wrap;gap:2px 10px}
+.hl-row.top .hl-val{color:var(--lime)}.hl-row.off{opacity:.55}.pb h4{font-size:12px;margin:12px 0 4px;color:var(--muted)}.pb .grp{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;margin:4px 0}
+.pb .grp b{min-width:2.5em}
+/* 2026-10-18: 着順のバッジ(1 着 金・2 着 銀・3 着 銅・ほか 灰)、一覧のカードの結果の行、印の買い目のカード */
+.fin{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}.fin.f3{color:var(--txt);font-weight:900}.fin.fx{color:var(--muted)}
+.hl-row.hasfin{grid-template-columns:34px 20px 28px minmax(0,1fr) auto;grid-template-areas:"fin mark chip name val" ". . . ext ext"}.hl-fin{grid-area:fin;text-align:center}
+.rc-res{grid-area:res;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px}.rc-res .lbl{color:var(--muted)}.rc-res .pl{display:inline-flex;align-items:center;gap:3px}
+/* 2026-10-22(Issue #18・#20): ◎の着順を目立たせる。荒れ・大荒れのタグ(◎の3着内率の目安) */
+.rc-res .hon{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;background:#c5f36b12;border:1px solid #c5f36b33}.rc-res .hon .fin{font-size:14px}
+.tag.upset{background:#ffcc7519;color:var(--amber)}.tag.upset.big{background:#ff858a1a;color:var(--red)}
+.betcard{padding:10px 2px;border-bottom:1px solid #ffffff0c}.betcard:last-child{border:0}.bc-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}.bc-h b{font-size:14px}
+.bk{display:inline-block;white-space:nowrap;border:1px solid var(--line);border-radius:6px;padding:2px 7px;margin:2px 4px 2px 0;font-size:12px;font-variant-numeric:tabular-nums}.bk.hit{border-color:var(--lime);color:var(--lime);font-weight:800}
+.bnav{display:none}
+@media(max-width:800px){.top .nav{display:none}.top{min-height:58px}.page{padding-top:14px}.heading{margin:4px 0 12px}.heading h1{font-size:22px}
+.stats{gap:8px}.stat{padding:10px 12px}.stat strong{font-size:20px;margin:2px 0}.stat small{font-size:10px}body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+.bnav{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;color:var(--muted);font-size:11px;font-weight:800;text-decoration:none;text-align:center}
+.bnav a.active{color:var(--lime);background:#c5f36b14}}
+/* 2026-10-26: 見た目の統一(余白・判定の位置・右の列・絞り込みの行・文字の大きさ) */
+.mt{margin-top:14px}.eyebrow.ref{color:var(--red)}
+.mpick .stats{grid-template-columns:repeat(2,minmax(0,180px));margin:14px 0 6px}
+.ref-line{margin:12px 0 0;padding-top:10px;border-top:1px solid #ffffff12}.ref-line .eyebrow{margin-right:6px}
+.hero.solo{grid-template-columns:minmax(0,1fr)}
+.hero.solo .mpick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 32px;align-items:center}
+.signal.adj{background:#83c9ff1b;color:var(--blue)}.signal.danger{background:#ff858a1a;color:var(--red)}
+.fbar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:10px 13px;scrollbar-width:none}
+.fbar .seg,.fbar .chips{padding:0;overflow:visible;flex:0 0 auto}.fbar .seg .filter{flex:0 0 auto;min-width:60px;min-height:36px;font-size:12px}
+.fbar .sep{flex:0 0 1px;align-self:stretch;background:#ffffff1a;margin:4px 2px}
+.rlink,.panel .body a.rlink{color:var(--txt);font-weight:900;font-size:14px;text-decoration:none}.rlink:hover{text-decoration:underline}
+.betline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;padding:3px 0}
+@media(min-width:801px){.grid>aside.pick{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+@media(max-width:800px){.hero.solo .mpick{grid-template-columns:minmax(0,1fr)}
+.tag,.st,.signal,.race small,.race .marks,.hl-val small,.stat small,th,.race-note,.time{font-size:11px}}
+/* 2026-10-26 改善(モック viz/mock/improve_*): 小さい文字を 12px に、PC でも上のメニューを固定、左の線で結果、◎の着順は枠なし */
+.race small,.tag,.st,.signal,.note,.rc-meta,.ph p,.time,.hl-ext,.hl-name small,.hl-val small,.stat label,.stat small,.callout p,.info p,.race-note{font-size:12px}
+.rc-top .rno{font-size:16px}.rc-pick{font-size:14px}.race b{font-size:13px}.rc-res{font-size:13px}
+.top{position:sticky;top:0;z-index:30;background:#0b1117f0;backdrop-filter:blur(8px)}
+@media(min-width:801px){.grid>aside.pick{top:92px}}
+@media(max-width:800px){.grid>aside.pick{order:-1}.stats .stat strong{font-size:22px}}
+.race[data-rec="1"]{border-left:4px solid transparent;padding-left:10px}
+.race[data-rec="1"][data-state="的中"]{border-left-color:var(--lime)}.race[data-rec="1"][data-state="不的中"]{border-left-color:#4a5864}
+.race[data-rec="1"][data-state="結果待ち"]{border-left-color:var(--blue)}
+.rc-res .hon{background:none;border:0;padding:0}.rc-res .hon .fin{font-size:14px;color:var(--txt)}.rc-res .hon .fin.f3{color:var(--lime)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px 13px 10px;border-bottom:1px solid #ffffff0c;color:var(--muted);font-size:12px}
+.legend i{display:inline-block;width:4px;height:14px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.filter:disabled{opacity:.35;cursor:not-allowed}.filter .cnt{opacity:.7;margin-left:4px;font-weight:600}
+.cd{display:inline-block;padding:3px 10px;border-radius:999px;background:#83c9ff1b;color:var(--blue);font-weight:900;font-size:12px}
+.prog{height:8px;border-radius:4px;background:#ffffff14;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--lime)}
+.progline{display:flex;justify-content:flex-end;margin:0 0 12px}.progline .mock{min-width:150px}
+.sortbar{display:flex;gap:4px}.sortbar .filter{min-height:32px}
+.plain-line{margin-top:6px;color:var(--txt);font-size:12px}
+[hidden]{display:none!important}
+
+.bet-grid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.bet-h{min-width:44px;height:40px;border-radius:8px;border:1px solid #ffffff22;background:#1b2731;color:var(--txt);font:inherit;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0 6px}
+.bet-h.sel{outline:3px solid var(--lime);outline-offset:-3px}.bet-h.axis{outline:3px solid var(--blue);outline-offset:-3px}.bet-h.off{opacity:.35;pointer-events:none}
+.bet-h small{display:block;font-size:9px;font-weight:600;line-height:1}.bet-h .w{display:inline-grid;place-items:center;width:22px;height:18px;border-radius:4px;font-size:11px;border:1px solid #ffffff66}
+.bet-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0;font-size:12px}.bet-row select,.bet-row input,.bet-form textarea{font:inherit;font-size:13px;background:#0f161d;color:var(--txt);border:1px solid #ffffff22;border-radius:8px;padding:7px 9px}
+.bet-form textarea{width:100%;min-height:64px;box-sizing:border-box}.bet-tags label{margin-right:10px;font-size:12px;white-space:nowrap}.bet-sum{font-weight:900;color:var(--lime)}
+.bet-msg{font-size:12px;margin:6px 0}.bet-msg.err{color:var(--red)}.bet-list table{width:100%}.bet-list td,.bet-list th{font-size:12px;padding:5px 6px;vertical-align:top}
+.bet-list .void{border:1px solid #ffffff22;background:transparent;color:var(--muted);border-radius:6px;font:inherit;font-size:11px;padding:3px 7px;cursor:pointer}.bet-note{white-space:pre-wrap;color:var(--muted);font-size:11px}
+.bet-btn{display:inline-block;margin-top:8px;padding:10px 18px;border:0;border-radius:9px;background:var(--lime);color:#17210c;font:inherit;font-weight:900;cursor:pointer}.bet-btn[disabled]{opacity:.5}
+
+.soon{display:block;text-decoration:none;color:var(--txt);background:linear-gradient(145deg,#18242e,#111922);border:1px solid var(--line);border-radius:13px;padding:10px 12px;margin:0 0 10px}
+.soon-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px}.soon-t{font-size:16px;color:var(--lime)}.soon-left{font-size:11px;color:var(--muted)}
+.soon-b{display:grid;gap:3px;margin-top:6px;font-size:12px}.soon-b .lbl{display:inline-block;min-width:7em;color:var(--muted);font-size:11px}
+</style></head><body><div class="wrap">
+<header class="top"><a class="brand" href="index.html"><span class="logo">K</span><span>KEIBA LAB<small>RACE ANALYSIS CONSOLE</small></span></a>
+<nav class="nav"><a href='index.html'>予想ホーム</a><a href='jra_today.html'>中央</a><a href='nar_today.html'>地方</a><a href='soon.html' class=active>直前</a><a href='archive.html'>過去予想</a><a href='results.html'>成績</a><a href='mybets.html'>自分の馬券</a></nav><span class='mock'>生成 10/27 06:53</span></header>
+<main class="page"><div class='heading'><div><h1>直前</h1><div class='muted'>これから発走するレースを発走の順に。買い目の記録はレースのページで</div></div></div><p class='note'>参考。割安の候補・危ない人気馬・逃げ候補・当日の偏りは、どれも効果が未確認で、確率・判定・買い目には入っていない。市場の勝率は予想の時点の発売中オッズ(1 ÷ オッズを正規化)で、発走時のオッズとは違う。買い目の記録は各レースのページで。 作成 06:53。</p><p class='empty' id='soon-none'>90 分以内に発走するレースはない</p><script>
+(function(){var now=new Date();var y=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(now).replace(',','');
+document.querySelectorAll('.soon[data-post]').forEach(function(a){var p=a.dataset.post;if(!p)return;var d=new Date(p.replace(' ','T')+':00+09:00');var m=Math.round((d-now)/60000);
+var s=a.querySelector('.soon-left');if(m<0){a.hidden=true}else if(s){s.textContent='あと '+m+' 分'}});
+var n=document.querySelectorAll('.soon:not([hidden])').length;var el=document.getElementById('soon-none');if(el)el.hidden=n>0})();
+</script></main></div><nav class="bnav" aria-label="ページ"><a href='index.html'>ホーム</a><a href='jra_today.html'>中央</a><a href='nar_today.html'>地方</a><a href='soon.html' class=active>直前</a><a href='archive.html'>過去</a><a href='results.html'>成績</a><a href='mybets.html'>馬券</a></nav><script>
+document.querySelectorAll('table[data-sortable]').forEach(t=>{t.querySelectorAll('th[data-k]').forEach(th=>{th.classList.add('sort');
+th.addEventListener('click',()=>{const k=+th.dataset.k,rows=[...t.querySelectorAll('tr')].slice(1);const asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+const v=r=>{const c=r.children[k];const s=c?(c.dataset.v??c.textContent):'';const n=parseFloat(s);return isNaN(n)?s:n};
+rows.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*(asc?1:-1)});rows.forEach(r=>t.appendChild(r));});});});
+document.querySelectorAll('[data-hlsort]').forEach(sb=>{const body=sb.closest('.panel').querySelector('.body');if(!body)return;
+const rows=[...body.querySelectorAll(':scope>.hl-row')];rows.forEach((r,i)=>r.dataset.i=i);
+const keys=[['予想の順',r=>+r.dataset.i],['馬番',r=>parseInt(r.querySelector('.hl-chip').textContent)||99]];
+if(body.querySelector('.hl-fin'))keys.push(['着順',r=>parseInt((r.querySelector('.hl-fin')||{}).textContent)||99]);
+keys.forEach(([t,f],j)=>{const b=document.createElement('button');b.className='filter'+(j?'':' active');b.textContent=t;
+b.addEventListener('click',()=>{sb.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));const tail=body.querySelector(':scope>p');
+rows.slice().sort((x,y)=>f(x)-f(y)||x.dataset.i-y.dataset.i).forEach(r=>body.insertBefore(r,tail))});sb.append(b)})});
+</script></body></html>

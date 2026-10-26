@@ -131,7 +131,7 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .bnav{display:none}
 @media(max-width:800px){.top .nav{display:none}.top{min-height:58px}.page{padding-top:14px}.heading{margin:4px 0 12px}.heading h1{font-size:22px}
 .stats{gap:8px}.stat{padding:10px 12px}.stat strong{font-size:20px;margin:2px 0}.stat small{font-size:10px}body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
-.bnav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;color:var(--muted);font-size:11px;font-weight:800;text-decoration:none;text-align:center}
 .bnav a.active{color:var(--lime);background:#c5f36b14}}
 /* 2026-10-26: 見た目の統一(余白・判定の位置・右の列・絞り込みの行・文字の大きさ) */
@@ -177,9 +177,13 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .bet-msg{font-size:12px;margin:6px 0}.bet-msg.err{color:var(--red)}.bet-list table{width:100%}.bet-list td,.bet-list th{font-size:12px;padding:5px 6px;vertical-align:top}
 .bet-list .void{border:1px solid #ffffff22;background:transparent;color:var(--muted);border-radius:6px;font:inherit;font-size:11px;padding:3px 7px;cursor:pointer}.bet-note{white-space:pre-wrap;color:var(--muted);font-size:11px}
 .bet-btn{display:inline-block;margin-top:8px;padding:10px 18px;border:0;border-radius:9px;background:var(--lime);color:#17210c;font:inherit;font-weight:900;cursor:pointer}.bet-btn[disabled]{opacity:.5}
+
+.soon{display:block;text-decoration:none;color:var(--txt);background:linear-gradient(145deg,#18242e,#111922);border:1px solid var(--line);border-radius:13px;padding:10px 12px;margin:0 0 10px}
+.soon-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px}.soon-t{font-size:16px;color:var(--lime)}.soon-left{font-size:11px;color:var(--muted)}
+.soon-b{display:grid;gap:3px;margin-top:6px;font-size:12px}.soon-b .lbl{display:inline-block;min-width:7em;color:var(--muted);font-size:11px}
 </style></head><body><div class="wrap">
 <header class="top"><a class="brand" href="index.html"><span class="logo">K</span><span>KEIBA LAB<small>RACE ANALYSIS CONSOLE</small></span></a>
-<nav class="nav"><a href='index.html'>予想ホーム</a><a href='jra_today.html'>中央</a><a href='nar_today.html' class=active>地方</a><a href='archive.html'>過去予想</a><a href='results.html'>成績</a><a href='mybets.html'>自分の馬券</a></nav></header><div class='links' style='margin:10px 0 0'><a href="nar_index.html">地方の開催日</a><a href="nar_guide.html">地方の見方</a></div>
+<nav class="nav"><a href='index.html'>予想ホーム</a><a href='jra_today.html'>中央</a><a href='nar_today.html' class=active>地方</a><a href='soon.html'>直前</a><a href='archive.html'>過去予想</a><a href='results.html'>成績</a><a href='mybets.html'>自分の馬券</a></nav></header><div class='links' style='margin:10px 0 0'><a href="nar_index.html">地方の開催日</a><a href="nar_guide.html">地方の見方</a></div>
 <main class="page"><div class='heading'><div><div class=eyebrow>地方</div><h1>地方の予想の見方</h1></div></div><div class='card warn'><b>暫定版(未承認モデル)</b>: 地方のモデルは合否の判定の前で「保留」です。勝率・連対率・3着内率はモデルの推定です。モデルのままでは予測の低い馬の3着内率が高めに出るため、<b>2026-10-16 以降の予想は、3着内率・連対率を学習期間の実績で補正して表示</b>しています(判定・買い目も補正後の値。記録した予想の値は変えていない)。それより前の日は補正なしです。<b>2026-10-23 以降は、中央から転入したシルバーステート産駒の3着内率を −2pt</b>しています(探索の結果に基づく補正で効果は未確認。⚠ のタグ)。<b>2026-10-24 以降は、馬番が隣どうしの組の馬連・馬単・ワイド・3連複の確率を 1.1 倍</b>にして判定・買い目を作ります(勝率・3着内率は変えない。同じく効果は未確認)。<b>10/24〜10/28 はお試しで買い目の「馬単」の規則を止めています</b>(馬連・ワイドに移る。10/29 に続けるか決める)。◎は「3着内率が最大の馬」で、推奨ではありません(検証期間では、この馬の3着内率は1番人気より低かった)。判定・買い目は地方の暫定の基準で出す(中央とは別。地方では確かめていない)。<a href='nar_guide.html'>詳しく</a></div>
 <div class='card'><b>勝率</b>: 1着になる確率の推定(レース内の合計1)。<b>連対率</b>: 2着以内(参考。校正を確かめていない)。
 <b>3着内率</b>: 3着以内(合計3)。どれもモデルの推定で、保証ではありません。今回のレースのオッズ・人気は入力に使っていません。</div>
@@ -188,7 +192,7 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 <div class='card'><b>検証期間の結果</b>(独立した検証ではありません: この期間は開発で何度も使い、表示中のモデルはこの期間も学習に使って当てはめ直しています)
 <div class='scroll'><table><tr><th>項目</th><th>値(検証期間 2026-01-01 〜 2026-06-30、6462レース)</th></tr><tr><td>対数損失(小さいほど良い)</td><td>モデル 1.721 / 基準(過去の人気+前走の着順)1.982 / 市場(今回のオッズ)1.529</td></tr><tr><td>基準との差</td><td>+0.261(95%区間 +0.242〜+0.281)</td></tr><tr><td>勝率の校正(見込みと実際の比、低い群→高い群)</td><td>0.77、0.87、1.08、0.99、1.02、0.96、1.03、1.00(合格。基準: 見込み100以上の群がすべて0.85〜1.15)</td></tr><tr><td>3着内率の校正</td><td>0.78、0.97、1.10、1.02、1.01、0.97、0.99、1.01(不合格)</td></tr><tr><td>3着内率が最大の馬の3着内率</td><td>70.3%(1番人気 76.4%、差 -6.1pt、95%区間 -7.2〜-5.1pt)</td></tr></table></div></div>
 <div class='card'><b>取得</b>: 出馬表は netkeiba の地方のページ(3秒間隔)。取消・除外の表示の読み取りは、実際の取消のページでは未確認です。
-「発走後に作成」の予想は、発走前の予想として扱わないでください。</div></main></div><nav class="bnav" aria-label="ページ"><a href='index.html'>ホーム</a><a href='jra_today.html'>中央</a><a href='nar_today.html' class=active>地方</a><a href='archive.html'>過去予想</a><a href='results.html'>成績</a><a href='mybets.html'>馬券</a></nav><script>
+「発走後に作成」の予想は、発走前の予想として扱わないでください。</div></main></div><nav class="bnav" aria-label="ページ"><a href='index.html'>ホーム</a><a href='jra_today.html'>中央</a><a href='nar_today.html' class=active>地方</a><a href='soon.html'>直前</a><a href='archive.html'>過去</a><a href='results.html'>成績</a><a href='mybets.html'>馬券</a></nav><script>
 document.querySelectorAll('table[data-sortable]').forEach(t=>{t.querySelectorAll('th[data-k]').forEach(th=>{th.classList.add('sort');
 th.addEventListener('click',()=>{const k=+th.dataset.k,rows=[...t.querySelectorAll('tr')].slice(1);const asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
 const v=r=>{const c=r.children[k];const s=c?(c.dataset.v??c.textContent):'';const n=parseFloat(s);return isNaN(n)?s:n};

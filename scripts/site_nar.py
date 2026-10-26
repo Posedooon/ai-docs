@@ -811,6 +811,51 @@ def result_html(res: dict | None, top_num, horses: list[dict]) -> str:
     return bs.result_parts(hon, top)
 
 
+def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
+    """直前の 1 画面(phase128)の地方の材料。発走時刻か ◎ が無ければ None。作れなければ None(サイトは止めない)。"""
+    try:
+        bs = _bs()
+        pt = r.get("post_time") or ""
+        post = pt[:16].replace("T", " ") if len(pt) >= 16 else (f"{r['race_date']} {r['race'].get('post_time_text')}"
+                                                              if r["race"].get("post_time_text") else None)
+        if not post or not top or r.get("post_hoc"):
+            return None
+        import site_signals
+        info = (r.get("signals") or {}).get("info") or {}
+        pop_of = {int(k): v["pop"] for k, v in info.items() if (v or {}).get("pop") is not None}
+        dangers = []
+        for num, en in (r.get("fade") or {}).items():
+            if en and en.get("fade"):
+                nm = next((h.get("horse_name") for h in r["horses"] if h.get("horse_number") == int(num)), "")
+                dangers.append(f"消し候補 R={en['sum']}: {num} {bs.e(nm or '')}")
+        for num, sigs in ((r.get("signals") or {}).get("by_num") or {}).items():
+            if sigs and pop_of.get(int(num), 99) <= 3:
+                _plus, minus = site_signals.count(sigs)
+                if minus:
+                    nm = next((h.get("horse_name") for h in r["horses"] if h.get("horse_number") == int(num)), "")
+                    dangers.append(f"印 −{minus}: {num} {bs.e(nm or '')}({pop_of[int(num)]}番人気)")
+        for h in r["horses"]:
+            if h.get("lore_adj") and pop_of.get(h.get("horse_number"), 99) <= 3:
+                dangers.append(f"転入の補正: {h.get('horse_number')} {bs.e(h.get('horse_name') or '')}")
+        b = load_bias(conn, r) if conn is not None else None
+        if b is None or b.get("stage") == "hidden":
+            bias = "記録なし"
+        elif b.get("excluded"):
+            bias = "対象外"
+        elif b.get("b_day") is None:
+            bias = "同じ日・同じ場の確定がまだ無い"
+        else:
+            bias = f"{b.get('lean') or '—'}寄り" + ("(強)" if b.get("strong") else "") + f"・{b['n_prior']}R から"
+        n_front = (r.get("formation") or {}).get("n_front")
+        return {"kind": "nar", "rid": r["race_id"], "href": f"nar_race_{r['race_id']}.html", "post_time": post, "track": r["track"],
+                "r": r["race_number"], "name": r["race"].get("race_name") or "", "signal": signal(jd),
+                "top": {"num": top.get("horse_number"), "frame": top.get("post_position"), "name": top.get("horse_name"),
+                        "top3": top.get("top3"), "pop": pop_of.get(top.get("horse_number"))},
+                "values": [], "dangers": dangers, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None}
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def card(r: dict, conn, today: str | None) -> dict:
     """トップの地方の一覧の1件(phase62 1章)。「本命」とは書かない。"""
     race = r["race"]
@@ -828,7 +873,8 @@ def card(r: dict, conn, today: str | None) -> dict:
             "top3": top.get("top3") if top else None, "status_label": label,
             "status_warn": r["status"] not in ("ok",) or bool(r.get("post_hoc")), "state": nar_state(r, res, today, jd),
             "signal": signal(jd), "rec": bool(jd and jd["verdict"] in ("買い", "少額")), "bets": len(jd["bets"]) if jd else 0,
-            "result": result_html(res, top.get("horse_number"), r["horses"]) if top else "", "extra": lore_extra(r["horses"]) + fade_extra(r) + front_extra(r)}
+            "result": result_html(res, top.get("horse_number"), r["horses"]) if top else "", "extra": lore_extra(r["horses"]) + fade_extra(r) + front_extra(r),
+            "soon": soon_item(r, conn, jd, top)}  # 直前の 1 画面(phase128)
 
 
 def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
