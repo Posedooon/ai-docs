@@ -1,0 +1,92 @@
+{
+ "commit": "e3cf01cec7691d6e9a9ee17003d423a45753b323",
+ "code_sha256": "03bc89d68c99d3547ef7792982d6b3df93c177abe068379cec23a7599b4f5c4c",
+ "phase116_code_sha256": "d0223edc4b285cea27225cf10d396515b7d8a1d13297958a9b4f5db207567b44",
+ "loaded": {
+  "nar": {
+   "races_max_date": "2026-06-30",
+   "days_max_date": "2026-06-30",
+   "jra_runs_max_date": "2026-06-28",
+   "jra_hist_max_date": "2026-06-28"
+  },
+  "jra": {
+   "races_max_date": "2024-12-28",
+   "days_max_date": "2024-12-28"
+  }
+ },
+ "hash": {
+  "nar_period": "4b1c0f9ac892385e4d36e70ee5b97788eb5793f4004e9d9c02ef8cf5d035ed1a",
+  "jra_runs": "60ceb0a91cc74938f085028945577d8a9a9976fe11dcfeab5bfee05fb9ca70f0",
+  "nar_model_json": null
+ },
+ "period": {
+  "nar": [
+   "2024-01-01",
+   "2026-06-30"
+  ],
+  "jra": [
+   "2021-01-01",
+   "2024-12-31"
+  ]
+ },
+ "main": "D2_p3",
+ "counts": {
+  "nar": {
+   "runners": 341262,
+   "pop3": 99660,
+   "races": 33220,
+   "D2_p3": {
+    "false": 71301,
+    "true": 28359
+   },
+   "N_dist_p3": {
+    "N0": 30468,
+    "N1": 40833,
+    "N2": 22412,
+    "N3p": 5947
+   },
+   "material_true_p3": {
+    "R1": 57013,
+    "R2": 6863,
+    "R3": 14165,
+    "R4": 7124,
+    "R5": 6189,
+    "R6": 657,
+    "R7": 12057
+   },
+   "years": [
+    "2024",
+    "2025",
+    "2026"
+   ]
+  },
+  "jra": {
+   "runners": 167740,
+   "pop3": 36339,
+   "races": 12113,
+   "D2_p3": {
+    "false": 32305,
+    "true": 4034
+   },
+   "N_dist_p3": {
+    "N0": 14862,
+    "N1": 17443,
+    "N2": 3635,
+    "N3p": 399
+   },
+   "material_true_p3": {
+    "R1": 18475,
+    "R2": 927,
+    "R3": 1307,
+    "R4": 5201
+   },
+   "years": [
+    "2021",
+    "2022",
+    "2023",
+    "2024"
+   ]
+  }
+ },
+ "seconds": 39.1
+}
