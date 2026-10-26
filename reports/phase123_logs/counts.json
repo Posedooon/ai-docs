@@ -1,0 +1,694 @@
+{
+ "commit": "0d748095da26cabfc5ca5302def8d6216ab0a727",
+ "jra_period": [
+  "2021-01-01",
+  "2024-12-31"
+ ],
+ "nar_period": [
+  "2024-01-01",
+  "2026-06-30"
+ ],
+ "loaded": {
+  "jra_max_date": "2024-12-28",
+  "nar_max_date": "2026-06-30",
+  "jra_rows_max_date": "2024-12-28",
+  "nar_rows_max_date": "2026-06-30"
+ },
+ "counts": {
+  "jra": {
+   "k": {
+    "front": {
+     "k": 1000.0,
+     "tau2": -9.747313363749825e-05,
+     "sigma2": 0.19242292877215283,
+     "cells": 76,
+     "note": "本当のばらつきを確認できない(τ² ≤ 0)"
+    },
+    "all": {
+     "k": 1000.0,
+     "tau2": -4.7817420271462617e-05,
+     "sigma2": 0.13236534953864393,
+     "cells": 112,
+     "note": "本当のばらつきを確認できない(τ² ≤ 0)"
+    },
+    "prev": {
+     "k": 594.4182621915953,
+     "tau2": 0.0002805713829685777,
+     "sigma2": 0.16677675388487453,
+     "cells": 74,
+     "note": null
+    }
+   },
+   "reliability": {
+    "rows": 83960,
+    "r_front": 0.2650664451879298,
+    "r_front_both_ge50(感度)": 0.2740436946400718,
+    "rows_both_ge50": 69019,
+    "jockeys_both_halves_ge50": 90,
+    "enough_jockeys": true,
+    "pass": true
+   },
+   "jockeys_in_bands": 140,
+   "bands": {
+    "band": {
+     "下": {
+      "P": 4222,
+      "notP": 1819,
+      "jockeys": 50,
+      "n_quartiles": [
+       420.0,
+       644.0,
+       949.0
+      ]
+     },
+     "中": {
+      "P": 4438,
+      "notP": 1600,
+      "jockeys": 118,
+      "n_quartiles": [
+       230.0,
+       441.5,
+       775.0
+      ]
+     },
+     "上": {
+      "P": 4448,
+      "notP": 1591,
+      "jockeys": 84,
+      "n_quartiles": [
+       296.0,
+       475.0,
+       714.0
+      ]
+     },
+     "少": {
+      "P": 307,
+      "notP": 127,
+      "jockeys": 73,
+      "n_quartiles": [
+       5.0,
+       14.5,
+       22.0
+      ]
+     },
+     "None": {
+      "P": 0,
+      "notP": 0,
+      "jockeys": 0,
+      "n_quartiles": null
+     }
+    },
+    "band60": {
+     "下": {
+      "P": 4205,
+      "notP": 1813,
+      "jockeys": 48,
+      "n_quartiles": [
+       424.0,
+       646.0,
+       950.0
+      ]
+     },
+     "中": {
+      "P": 4212,
+      "notP": 1525,
+      "jockeys": 101,
+      "n_quartiles": [
+       255.0,
+       474.0,
+       789.0
+      ]
+     },
+     "上": {
+      "P": 4349,
+      "notP": 1560,
+      "jockeys": 77,
+      "n_quartiles": [
+       307.0,
+       484.0,
+       721.0
+      ]
+     },
+     "少": {
+      "P": 649,
+      "notP": 239,
+      "jockeys": 93,
+      "n_quartiles": [
+       15.0,
+       30.0,
+       43.0
+      ]
+     },
+     "None": {
+      "P": 0,
+      "notP": 0,
+      "jockeys": 0,
+      "n_quartiles": null
+     }
+    },
+    "band_all": {
+     "下": {
+      "P": 4373,
+      "notP": 1759,
+      "jockeys": 66,
+      "n_quartiles": [
+       331.0,
+       586.0,
+       931.0
+      ]
+     },
+     "中": {
+      "P": 4461,
+      "notP": 1670,
+      "jockeys": 130,
+      "n_quartiles": [
+       229.0,
+       420.0,
+       686.0
+      ]
+     },
+     "上": {
+      "P": 4470,
+      "notP": 1662,
+      "jockeys": 80,
+      "n_quartiles": [
+       335.0,
+       548.0,
+       813.25
+      ]
+     },
+     "少": {
+      "P": 111,
+      "notP": 46,
+      "jockeys": 54,
+      "n_quartiles": [
+       1.0,
+       3.0,
+       6.0
+      ]
+     },
+     "None": {
+      "P": 0,
+      "notP": 0,
+      "jockeys": 0,
+      "n_quartiles": null
+     }
+    },
+    "band_prev": {
+     "下": {
+      "P": 4252,
+      "notP": 1787,
+      "jockeys": 40,
+      "n_quartiles": [
+       437.0,
+       698.0,
+       995.5
+      ]
+     },
+     "中": {
+      "P": 4386,
+      "notP": 1648,
+      "jockeys": 123,
+      "n_quartiles": [
+       237.0,
+       423.0,
+       699.75
+      ]
+     },
+     "上": {
+      "P": 4459,
+      "notP": 1577,
+      "jockeys": 81,
+      "n_quartiles": [
+       286.75,
+       485.0,
+       722.0
+      ]
+     },
+     "少": {
+      "P": 318,
+      "notP": 125,
+      "jockeys": 72,
+      "n_quartiles": [
+       6.0,
+       15.0,
+       23.0
+      ]
+     },
+     "None": {
+      "P": 0,
+      "notP": 0,
+      "jockeys": 0,
+      "n_quartiles": null
+     }
+    },
+    "band_j": {
+     "下": {
+      "P": 6410,
+      "notP": 2673,
+      "jockeys": 47,
+      "n_quartiles": [
+       384.0,
+       623.0,
+       901.0
+      ]
+     },
+     "中": {
+      "P": 2457,
+      "notP": 804,
+      "jockeys": 46,
+      "n_quartiles": [
+       186.0,
+       381.0,
+       650.0
+      ]
+     },
+     "上": {
+      "P": 4241,
+      "notP": 1533,
+      "jockeys": 47,
+      "n_quartiles": [
+       279.0,
+       469.5,
+       727.0
+      ]
+     },
+     "少": {
+      "P": 253,
+      "notP": 110,
+      "jockeys": 44,
+      "n_quartiles": [
+       6.0,
+       16.0,
+       23.0
+      ]
+     },
+     "None": {
+      "P": 54,
+      "notP": 17,
+      "jockeys": 29,
+      "n_quartiles": [
+       2.0,
+       7.0,
+       15.5
+      ]
+     }
+    },
+    "band_strat": {
+     "下": {
+      "P": 4246,
+      "notP": 1797,
+      "jockeys": 69,
+      "n_quartiles": [
+       317.0,
+       533.0,
+       828.0
+      ]
+     },
+     "中": {
+      "P": 4422,
+      "notP": 1616,
+      "jockeys": 108,
+      "n_quartiles": [
+       280.0,
+       532.0,
+       824.0
+      ]
+     },
+     "上": {
+      "P": 4440,
+      "notP": 1597,
+      "jockeys": 82,
+      "n_quartiles": [
+       317.0,
+       519.0,
+       804.0
+      ]
+     },
+     "少": {
+      "P": 307,
+      "notP": 127,
+      "jockeys": 73,
+      "n_quartiles": [
+       5.0,
+       14.5,
+       22.0
+      ]
+     },
+     "None": {
+      "P": 0,
+      "notP": 0,
+      "jockeys": 0,
+      "n_quartiles": null
+     }
+    }
+   },
+   "jockey_key": {
+    "numeric": 210073,
+    "name_share": 0.0
+   },
+   "main_rows_without_j": 0
+  },
+  "nar": {
+   "k": {
+    "front": {
+     "k": 101.6445300383475,
+     "tau2": 0.0017715569292779125,
+     "sigma2": 0.18006907151263143,
+     "cells": 79,
+     "note": null
+    },
+    "all": {
+     "k": 309.9223001211179,
+     "tau2": 0.00047661484016214405,
+     "sigma2": 0.14771356753491066,
+     "cells": 214,
+     "note": null
+    },
+    "prev": {
+     "k": 1000.0,
+     "tau2": -0.0001463759609883035,
+     "sigma2": 0.1860684689003698,
+     "cells": 55,
+     "note": "本当のばらつきを確認できない(τ² ≤ 0)"
+    }
+   },
+   "reliability": {
+    "rows": 137802,
+    "r_front": 0.5279308511111345,
+    "r_front_both_ge50(感度)": 0.6073626220076163,
+    "rows_both_ge50": 74428,
+    "jockeys_both_halves_ge50": 154,
+    "enough_jockeys": true,
+    "pass": true
+   },
+   "jockeys_in_bands": 292,
+   "bands": {
+    "band": {
+     "下": {
+      "P": 12789,
+      "notP": 5673,
+      "jockeys": 92,
+      "n_quartiles": [
+       334.25,
+       559.0,
+       859.0
+      ]
+     },
+     "中": {
+      "P": 12326,
+      "notP": 6134,
+      "jockeys": 204,
+      "n_quartiles": [
+       166.0,
+       324.0,
+       569.0
+      ]
+     },
+     "上": {
+      "P": 12157,
+      "notP": 6304,
+      "jockeys": 206,
+      "n_quartiles": [
+       121.0,
+       218.0,
+       368.0
+      ]
+     },
+     "少": {
+      "P": 1189,
+      "notP": 603,
+      "jockeys": 255,
+      "n_quartiles": [
+       7.0,
+       15.0,
+       23.0
+      ]
+     },
+     "None": {
+      "P": 0,
+      "notP": 0,
+      "jockeys": 0,
+      "n_quartiles": null
+     }
+    },
+    "band60": {
+     "下": {
+      "P": 12636,
+      "notP": 5620,
+      "jockeys": 76,
+      "n_quartiles": [
+       341.0,
+       565.0,
+       862.0
+      ]
+     },
+     "中": {
+      "P": 11697,
+      "notP": 5827,
+      "jockeys": 168,
+      "n_quartiles": [
+       187.0,
+       346.0,
+       585.0
+      ]
+     },
+     "上": {
+      "P": 11323,
+      "notP": 5805,
+      "jockeys": 191,
+      "n_quartiles": [
+       139.0,
+       235.0,
+       383.0
+      ]
+     },
+     "少": {
+      "P": 2805,
+      "notP": 1462,
+      "jockeys": 331,
+      "n_quartiles": [
+       18.0,
+       34.0,
+       48.0
+      ]
+     },
+     "None": {
+      "P": 0,
+      "notP": 0,
+      "jockeys": 0,
+      "n_quartiles": null
+     }
+    },
+    "band_all": {
+     "下": {
+      "P": 12728,
+      "notP": 6145,
+      "jockeys": 204,
+      "n_quartiles": [
+       171.0,
+       364.0,
+       646.0
+      ]
+     },
+     "中": {
+      "P": 12714,
+      "notP": 6158,
+      "jockeys": 260,
+      "n_quartiles": [
+       167.0,
+       373.0,
+       685.0
+      ]
+     },
+     "上": {
+      "P": 12646,
+      "notP": 6226,
+      "jockeys": 189,
+      "n_quartiles": [
+       157.0,
+       289.0,
+       453.0
+      ]
+     },
+     "少": {
+      "P": 373,
+      "notP": 185,
+      "jockeys": 146,
+      "n_quartiles": [
+       2.0,
+       4.0,
+       7.0
+      ]
+     },
+     "None": {
+      "P": 0,
+      "notP": 0,
+      "jockeys": 0,
+      "n_quartiles": null
+     }
+    },
+    "band_prev": {
+     "下": {
+      "P": 12326,
+      "notP": 6092,
+      "jockeys": 160,
+      "n_quartiles": [
+       241.0,
+       449.0,
+       705.0
+      ]
+     },
+     "中": {
+      "P": 12315,
+      "notP": 6102,
+      "jockeys": 260,
+      "n_quartiles": [
+       134.0,
+       277.0,
+       550.0
+      ]
+     },
+     "上": {
+      "P": 12527,
+      "notP": 5891,
+      "jockeys": 181,
+      "n_quartiles": [
+       175.0,
+       313.0,
+       500.0
+      ]
+     },
+     "少": {
+      "P": 1293,
+      "notP": 629,
+      "jockeys": 262,
+      "n_quartiles": [
+       7.0,
+       16.0,
+       25.0
+      ]
+     },
+     "None": {
+      "P": 0,
+      "notP": 0,
+      "jockeys": 0,
+      "n_quartiles": null
+     }
+    },
+    "band_j": {
+     "下": {
+      "P": 19025,
+      "notP": 8707,
+      "jockeys": 98,
+      "n_quartiles": [
+       244.0,
+       450.0,
+       729.0
+      ]
+     },
+     "中": {
+      "P": 10484,
+      "notP": 5307,
+      "jockeys": 97,
+      "n_quartiles": [
+       150.0,
+       299.0,
+       528.0
+      ]
+     },
+     "上": {
+      "P": 7763,
+      "notP": 4097,
+      "jockeys": 97,
+      "n_quartiles": [
+       116.0,
+       212.0,
+       365.0
+      ]
+     },
+     "少": {
+      "P": 890,
+      "notP": 459,
+      "jockeys": 157,
+      "n_quartiles": [
+       11.0,
+       18.0,
+       25.0
+      ]
+     },
+     "None": {
+      "P": 299,
+      "notP": 144,
+      "jockeys": 98,
+      "n_quartiles": [
+       2.5,
+       6.0,
+       11.0
+      ]
+     }
+    },
+    "band_strat": {
+     "下": {
+      "P": 12687,
+      "notP": 5775,
+      "jockeys": 161,
+      "n_quartiles": [
+       181.0,
+       360.0,
+       672.0
+      ]
+     },
+     "中": {
+      "P": 12360,
+      "notP": 6102,
+      "jockeys": 212,
+      "n_quartiles": [
+       168.0,
+       337.0,
+       594.0
+      ]
+     },
+     "上": {
+      "P": 12225,
+      "notP": 6234,
+      "jockeys": 185,
+      "n_quartiles": [
+       171.0,
+       330.0,
+       559.0
+      ]
+     },
+     "少": {
+      "P": 1189,
+      "notP": 603,
+      "jockeys": 255,
+      "n_quartiles": [
+       7.0,
+       15.0,
+       23.0
+      ]
+     },
+     "None": {
+      "P": 0,
+      "notP": 0,
+      "jockeys": 0,
+      "n_quartiles": null
+     }
+    }
+   },
+   "jockey_key": {
+    "numeric": 282458,
+    "name": 95066,
+    "name_share": 0.2518144541803965
+   },
+   "main_rows_without_j": 0
+  }
+ },
+ "formation_matches_phase87": true,
+ "gate": {
+  "jra": true,
+  "nar": true
+ },
+ "elapsed_sec": 50.4
+}
