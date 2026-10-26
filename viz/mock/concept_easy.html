@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>競馬予想 かんたん表示(モック)</title>
+<style>
+:root{
+  --bg:#f6f4ef; --card:#ffffff; --ink:#1d2329; --sub:#4a5560; --line:#d9d4c9;
+  --brand:#1f6f43; --brand-weak:#e3f1e8; --hit:#1f8a4c; --miss:#8a939b; --warn:#b4541a; --warn-weak:#fbeee4;
+  --star:#d99a00; --fs:18px;
+}
+:root[data-size="L"]{--fs:21px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--fs)/1.6 "BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif}
+.mockbar{background:#333;color:#fff;font-size:14px;padding:8px 16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.mockbar button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid #888;background:#555;color:#fff;cursor:pointer}
+.mockbar button[aria-pressed=true]{background:#fff;color:#333}
+header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff}
+.hd{max-width:960px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:16px}
+.logo{font-weight:700;font-size:1.15em}
+nav{display:flex;gap:4px;margin-left:auto}
+nav a{color:#fff;text-decoration:none;padding:10px 14px;border-radius:8px;min-height:44px;display:flex;align-items:center}
+nav a.on{background:rgba(255,255,255,.2);font-weight:700}
+.size{margin-left:8px;font:inherit;font-size:.85em;padding:8px 12px;border-radius:8px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer;min-height:44px}
+main{max-width:960px;margin:auto;padding:16px}
+h1{font-size:1.5em;margin:.3em 0 .2em}
+.date{color:var(--sub)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+/* 今日のまとめ */
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.summary .n{font-size:2.2em;font-weight:700;line-height:1.1}
+.summary .hit .n{color:var(--hit)} .summary .miss .n{color:var(--miss)}
+.summary small{display:block;color:var(--sub)}
+.hero{border:3px solid var(--brand);background:var(--brand-weak)}
+.hero .lbl{font-weight:700;color:var(--brand)}
+.hero .big{font-size:1.6em;font-weight:700;margin:.2em 0}
+.hero .cd{display:inline-block;background:var(--brand);color:#fff;border-radius:999px;padding:2px 14px;font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:10px;background:var(--brand);color:#fff;text-decoration:none;font-weight:700;border:0;font:inherit;cursor:pointer}
+.btn.sub{background:#fff;color:var(--brand);border:2px solid var(--brand)}
+/* 絞り込み */
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:inherit;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--brand);background:var(--brand-weak);font-weight:700}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+/* 凡例 */
+.legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--sub);font-size:.9em}
+.stars{color:var(--star);letter-spacing:2px;font-size:1.05em}
+.stars .off{color:#d6d0c2}
+/* レースカード */
+h2{font-size:1.25em;margin:28px 0 6px}
+.race{display:grid;grid-template-columns:8px 1fr;gap:0;padding:0;overflow:hidden;text-decoration:none;color:inherit}
+.race .bar{background:var(--miss)} .race.hit .bar{background:var(--hit)} .race.wait .bar{background:var(--brand)}
+.race .body{padding:14px 16px}
+.race .top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.race .rn{font-size:1.3em;font-weight:700}
+.race .time{color:var(--sub)}
+.race .grade{margin-left:auto}
+.race .pick{margin:6px 0;font-size:1.1em}
+.num{display:inline-flex;align-items:center;justify-content:center;min-width:1.9em;height:1.9em;border-radius:6px;border:2px solid var(--ink);font-weight:700;margin-right:4px}
+.result{display:flex;gap:14px;flex-wrap:wrap;align-items:center;color:var(--sub)}
+.badge{font-weight:700;border-radius:8px;padding:2px 10px}
+.badge.hit{background:var(--hit);color:#fff} .badge.miss{background:#e6e8ea;color:#4a5560}
+.note{color:var(--warn);background:var(--warn-weak);border-radius:8px;padding:2px 10px;font-size:.9em;display:inline-block;margin-top:6px}
+.done-list .race{opacity:.92}
+details{margin:10px 0}
+summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700;color:var(--brand)}
+.info{display:inline-flex;width:1.4em;height:1.4em;border-radius:50%;border:2px solid currentColor;align-items:center;justify-content:center;font-size:.75em;font-weight:700;cursor:help;vertical-align:middle}
+/* 詳細 */
+.buy table,.tbl{width:100%;border-collapse:collapse}
+.buy td,.buy th,.tbl td,.tbl th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+.buy th,.tbl th{color:var(--sub);font-weight:400;font-size:.9em}
+.horse{display:grid;grid-template-columns:3.2em 2.4em 1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.horse .mk{font-size:1.4em;text-align:center}
+.horse .p{font-weight:700;font-size:1.1em;text-align:right}
+.horse .p small{display:block;font-weight:400;color:var(--sub);font-size:.75em}
+.horse .fin{color:var(--sub);font-size:.85em}
+.bar2{height:10px;background:#eee;border-radius:5px;overflow:hidden;margin-top:4px}
+.bar2 i{display:block;height:100%;background:var(--brand)}
+.sort{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.back{display:inline-flex;min-height:44px;align-items:center;color:var(--brand);font-weight:700;text-decoration:none}
+.muted{color:var(--sub)}
+.view{display:none}.view.on{display:block}
+@media (max-width:640px){
+  nav{display:none}
+  .tabbar{display:flex}
+  main{padding:12px 16px 90px}
+  .summary .n{font-size:1.8em}
+  .horse{grid-template-columns:2.6em 2.2em 1fr auto}
+}
+.tabbar{display:none;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:5}
+.tabbar a{flex:1;text-align:center;padding:14px 0;color:var(--ink);text-decoration:none;font-weight:700;min-height:56px}
+.tabbar a.on{color:var(--brand);border-top:4px solid var(--brand)}
+</style>
+</head>
+<body>
+<div class="mockbar">
+  <b>モック(見た目の確認用・リンクは動かない)</b>
+  <span>見る時刻:</span>
+  <button data-now="13:50" aria-pressed="true">13:50(開催中)</button>
+  <button data-now="22:24" aria-pressed="false">22:24(全部終了)</button>
+  <span>ページ:</span>
+  <button data-view="top" aria-pressed="true">トップ</button>
+  <button data-view="detail" aria-pressed="false">盛岡5R の詳細</button>
+</div>
+
+<header><div class="hd">
+  <span class="logo">🏇 競馬予想</span>
+  <nav><a class="on" href="#">今日</a><a href="#">過去の予想</a><a href="#">成績</a><a href="#">用語の説明</a></nav>
+  <button class="size" id="sizeBtn">文字 大</button>
+</div></header>
+
+<main>
+<!-- ===== トップ ===== -->
+<section class="view on" id="v-top">
+  <h1>今日の予想</h1>
+  <div class="date">2026年10月26日(月)・地方 3場(盛岡・大井・佐賀)・中央の開催なし</div>
+
+  <div id="hero"></div>
+
+  <div class="card">
+    <div class="summary" id="summary"></div>
+  </div>
+
+  <div class="card">
+    <div class="filters" id="venueChips"></div>
+    <div class="legend" style="margin-top:12px">
+      <span><span class="stars">★★★★</span> 自信の強さ(S=★4 〜 C=★1)<span class="info" title="判定 S・A・B・C を星にしたもの。意味の文章は要確認">?</span></span>
+      <span>◎ = いちばん来そうな馬</span>
+      <span><span class="badge hit">当たり</span> <span class="badge miss">はずれ</span> = 買い目A の結果</span>
+    </div>
+  </div>
+
+  <h2 id="hUpcoming">これからのレース</h2>
+  <div id="upcoming"></div>
+
+  <details id="doneWrap" open>
+    <summary id="doneSum">終わったレース</summary>
+    <div class="done-list" id="done"></div>
+  </details>
+
+  <details>
+    <summary>買わないレース(見送り) 10レース</summary>
+    <p class="muted">(モックでは中身を省略)</p>
+  </details>
+
+  <details>
+    <summary>注意書き(地方の予想について)</summary>
+    <p class="muted">地方の予想は暫定版(まだ確かめ中のモデル)。1番人気より当たりにくい時期もあった。推奨ではなく、参考として見てください。詳しくは「用語の説明」へ。</p>
+  </details>
+
+  <p class="muted" style="font-size:.85em">更新 10/26 22:24 ・ 中央のデータは今日は取れませんでした(自動の取得が止まったため)</p>
+</section>
+
+<!-- ===== 詳細 ===== -->
+<section class="view" id="v-detail">
+  <a class="back" href="#" data-goto="top">← 今日の一覧へ</a>
+  <h1>盛岡 5R C2五組</h1>
+  <div class="date">14:05 発走 ・ 1400m ・ 10頭</div>
+
+  <div class="card hero">
+    <div class="lbl">買うならこれ <span class="stars">★★<span class="off">★★</span></span>(判定 B)</div>
+    <table class="buy">
+      <tr><th>馬券</th><th>組み合わせ</th><th>当たる見込み</th><th>金額</th><th class="r-col">結果</th></tr>
+      <tr><td><b>馬連</b></td><td><span class="num">1</span>-<span class="num">3</span></td><td>約 22%</td><td>100円</td><td class="r-col"><span class="badge miss">はずれ</span></td></tr>
+      <tr><td><b>ワイド</b></td><td><span class="num">1</span>-<span class="num">3</span></td><td>約 43%</td><td>100円</td><td class="r-col"><span class="badge miss">はずれ</span></td></tr>
+    </table>
+    <p class="muted" style="margin:.6em 0 0">合計 200円。◎1番と○3番の2頭が抜けていると見た。</p>
+  </div>
+
+  <div class="card r-col">
+    <b>結果</b>:1着 <span class="num">1</span> 2着 <span class="num">8</span> 3着 <span class="num">10</span>
+    <span class="muted">(◎ は 1着、○ は 5着)</span>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">全部の馬</h2>
+    <div class="sort">
+      <button class="chip" data-sort="p" aria-pressed="true">予想の順</button>
+      <button class="chip" data-sort="no" aria-pressed="false">馬番の順</button>
+      <button class="chip r-col" data-sort="fin" aria-pressed="false">着順</button>
+    </div>
+    <p class="muted" style="margin:0 0 6px;font-size:.85em">右の % = 3着までに入る見込み</p>
+    <div id="horses"></div>
+  </div>
+
+  <details class="card">
+    <summary>払戻(配当)</summary>
+    <table class="tbl">
+      <tr><th>馬券</th><th>馬番</th><th>払戻(100円あたり)</th></tr>
+      <tr><td>単勝</td><td>1</td><td>300円</td></tr>
+      <tr><td>複勝</td><td>1 / 10 / 8</td><td>150円 / 340円 / 710円</td></tr>
+      <tr><td>馬連</td><td>1-8</td><td>7,610円</td></tr>
+      <tr><td>ワイド</td><td>1-10 / 1-8 / 8-10</td><td>1,180円 / 1,600円 / 4,610円</td></tr>
+      <tr><td>馬単</td><td>1→8</td><td>10,190円</td></tr>
+      <tr><td>3連複</td><td>1-8-10</td><td>32,260円</td></tr>
+      <tr><td>3連単</td><td>1→8→10</td><td>124,860円</td></tr>
+    </table>
+  </details>
+  <details class="card">
+    <summary>くわしい分析(展開・内外の偏り・モデルの情報)</summary>
+    <p class="muted">今の詳細ページの「展開とバイアス」「補足」「予想の履歴」はここに畳んで入れる。</p>
+  </details>
+</section>
+</main>
+
+<nav class="tabbar"><a class="on" href="#">今日</a><a href="#">過去</a><a href="#">成績</a><a href="#">説明</a></nav>
+
+<script>
+// 10/26 のサイトに出ていた値(買い判定 26 レース)をそのまま写した
+// [場, R, 時刻, レース名, 判定, ◎馬番, ◎馬名, 3着内率, ◎着順, [1着,2着,3着], 的中, 注記]
+const R=[
+["盛岡",2,"12:20","C2","C",12,"フクノアンタレス",61.5,4,[4,2,10],0,"1番人気に消し候補"],
+["盛岡",3,"12:55","C2七組","S",3,"ギリーカラム",83.4,2,[6,3,7],1,"補正あり"],
+["盛岡",4,"13:30","C2六組","C",10,"トーセンアミューズ",61.5,8,[1,4,7],0,"補正あり"],
+["盛岡",5,"14:05","C2五組","B",1,"エナジーイッセイ",65.9,1,[1,8,10],0,"1番人気に消し候補"],
+["大井",1,"14:30","東京メトロポリタンウィーク賞(3歳)","C",1,"ゴールドレジーナ",61.5,8,[4,7,5],0,""],
+["盛岡",6,"14:40","C1","C",10,"レアグリフォン",63.6,6,[3,1,12],0,""],
+["大井",2,"15:02","江東区はすごく今。で賞(3歳)","C",7,"スカイアリュール",63.6,6,[3,6,8],0,""],
+["盛岡",7,"15:10","C1","S",12,"キタノアヤカ",80.1,1,[12,5,9],1,"補正あり"],
+["佐賀",3,"15:25","C2ー16組","S",1,"サウンドディアナ",90.6,1,[1,7,4],1,""],
+["盛岡",8,"15:45","C1","A",8,"グットフォーチュン",76.5,6,[1,9,12],0,""],
+["佐賀",4,"15:55","C2ー15組","A",1,"ラヴィングチャンプ",76.5,1,[1,8,6],0,""],
+["盛岡",9,"16:20","C1四組","S",5,"フォルナカリア",95.2,1,[5,4,8],1,"1番人気に消し候補"],
+["佐賀",5,"16:30","C2ー14組","S",3,"ダノンプレリュード",90.6,1,[3,6,5],1,""],
+["盛岡",10,"16:55","カペラ賞(C1)","S",10,"サトノトリニティ",80.1,4,[6,3,9],0,"1番人気に消し候補"],
+["佐賀",6,"17:05","C2ー13組","S",10,"ヴァンロゼ",83.4,1,[10,6,9],1,"1番人気に消し候補"],
+["大井",6,"17:12","港区政80周年記念芝大門賞(C215)","A",7,"ポリループ",75.0,2,[8,7,1],1,"補正あり"],
+["盛岡",11,"17:30","紅葉特別(A)","B",8,"ソラーロ",65.9,2,[9,8,7],1,""],
+["佐賀",7,"17:35","C2ー12組","S",1,"ペルシアーノ",80.1,2,[10,1,7],1,"1番人気に消し候補"],
+["大井",7,"17:45","品川かえで賞(C215)","A",8,"スマイルロコ",76.5,9,[10,5,3],0,"1番人気に消し候補"],
+["佐賀",8,"18:10","C1ー6組","A",2,"フクノスナノバラ",76.5,2,[6,2,9],0,"1番人気に消し候補"],
+["大井",8,"18:20","ベルモント賞(C212)","B",10,"マイネルホウセン",65.9,2,[4,10,11],1,""],
+["佐賀",9,"18:45","SAGAリベンジャーズジョッキーズ(B)","S",1,"モズライフセーバー",81.4,1,[1,7,2],1,"補正あり"],
+["佐賀",11,"20:00","長崎街道佐賀宿特選(C1)","S",2,"ラブミーナッソー",83.4,3,[4,10,2],1,""],
+["大井",11,"20:10","トルマリン賞競走(B2B3)","B",4,"ユメゴテン",65.9,2,[9,2,4],1,"1番人気に消し候補",true],
+["佐賀",12,"20:40","SAGAリベFEVER14(C2)","S",3,"ブロンザイト",83.4,1,[3,7,13],0,"補正あり"],
+["大井",12,"20:50","つる座特別競走(C1)","A",14,"トワイライト",75.0,1,[14,6,10],1,"1番人気に消し候補"],
+];
+const H=[ // 盛岡5R [印,馬番,馬名,騎手,3着内率,勝率,着順]
+["◎",1,"エナジーイッセイ","高松亮",65.9,30.8,1],["○",3,"ワンダーバリエンス","大坪慎",65.9,30.6,5],
+["▲",9,"コンバットスネル","岩本怜",41.4,11.4,9],["☆",2,"カガバベル","高橋悠里",30.5,7.0,10],
+["△",6,"テーオーロバート","阿部英俊",30.5,7.2,4],["",7,"サーティファイド","塚本涼人",21.7,4.4,6],
+["",8,"エールヴァーゲ","佐々木志",14.2,2.8,2],["",10,"エスカルチャ","斉藤友香",14.2,2.8,3],
+["",4,"ヤマニンバルトロ","山本聡紀",12.8,2.4,7],["",5,"フィルモアテソーロ","関本玲花",3.1,0.6,8]];
+const G={S:4,A:3,B:2,C:1};
+let now="13:50", venue="すべて", view="top", sortKey="p";
+const stars=g=>`<span class="stars">${"★".repeat(G[g])}<span class="off">${"★".repeat(4-G[g])}</span></span>`;
+const min=t=>{const[h,m]=t.split(":");return h*60+ +m};
+function card(r,done){
+  const [v,n,t,name,g,no,hn,p,fin,top3,hit,note,dh]=r;
+  const cls=done?(hit?"hit":"miss"):"wait";
+  const res=done?`<div class="result"><span class="badge ${hit?"hit":"miss"}">${hit?"当たり":"はずれ"}</span>
+    <span>◎は <b>${fin}着</b></span><span>1着 ${top3[0]}番 ・ 2着 ${top3[1]}番 ・ ${dh?"2着(同着)":"3着"} ${top3[2]}番</span></div>`
+    :`<div class="result"><span>発走まで <b>${min(t)-min(now)}分</b></span></div>`;
+  return `<a href="#" class="card race ${cls}" data-goto="${v==="盛岡"&&n===5?"detail":""}"><div class="bar"></div><div class="body">
+   <div class="top"><span class="rn">${v} ${n}R</span><span class="time">${t} 発走</span><span class="grade">${stars(g)}</span></div>
+   <div class="muted">${name}</div>
+   <div class="pick">◎ <span class="num">${no}</span><b>${hn}</b> <span class="muted">3着までの見込み ${p}%</span></div>
+   ${res}${note?`<span class="note">⚠ ${note}</span>`:""}</div></a>`;
+}
+function render(){
+  const list=R.filter(r=>venue==="すべて"||r[0]===venue);
+  const done=list.filter(r=>min(r[2])+20<=min(now)), up=list.filter(r=>min(r[2])+20>min(now));
+  const all=R.filter(r=>min(r[2])+20<=min(now));
+  const hits=all.filter(r=>r[10]).length;
+  document.getElementById("summary").innerHTML=
+   `<div><div class="n">${R.length}</div><small>買う予定のレース</small></div>
+    <div class="hit"><div class="n">${hits}</div><small>当たり</small></div>
+    <div class="miss"><div class="n">${all.length-hits}</div><small>はずれ</small></div>`;
+  const nx=R.find(r=>min(r[2])>min(now));
+  document.getElementById("hero").innerHTML= nx
+   ? `<div class="card hero"><div class="lbl">次の買い判定のレース</div>
+       <div class="big">${nx[0]} ${nx[1]}R</div>
+       <div class="pick" style="font-size:1.2em">◎ <span class="num">${nx[5]}</span><b>${nx[6]}</b></div>
+       <span class="cd">あと ${min(nx[2])-min(now)}分(${nx[2]} 発走)</span> ${stars(nx[4])}
+       <div style="margin-top:12px"><a class="btn" href="#" data-goto="detail">買い目を見る</a></div></div>`
+   : `<div class="card hero"><div class="lbl">今日のレースは全部終わりました</div>
+       <div class="big">買い判定 ${R.length}レース中 ${hits}レースが当たり</div>
+       <a class="btn sub" href="#">これまでの成績を見る</a></div>`;
+  document.getElementById("hUpcoming").style.display=up.length?"":"none";
+  document.getElementById("upcoming").innerHTML=up.map(r=>card(r,false)).join("");
+  document.getElementById("done").innerHTML=done.slice().reverse().map(r=>card(r,true)).join("");
+  document.getElementById("doneSum").textContent=`終わったレース ${done.length}(新しい順)`;
+  document.getElementById("doneWrap").open = up.length===0;
+  const vs=["すべて","盛岡","大井","佐賀"];
+  document.getElementById("venueChips").innerHTML=vs.map(v=>`<button class="chip" data-venue="${v}" aria-pressed="${v===venue}">${v} ${v==="すべて"?R.length:R.filter(r=>r[0]===v).length}</button>`).join("")+`<button class="chip" disabled>中央 0</button>`;
+  // 詳細
+  const fin5=min("14:05")+20<=min(now);
+  document.querySelectorAll(".r-col").forEach(e=>e.style.display=fin5?"":"none");
+  const hs=H.slice().sort((a,b)=>sortKey==="no"?a[1]-b[1]:sortKey==="fin"?a[6]-b[6]:0);
+  document.getElementById("horses").innerHTML=hs.map(h=>`<div class="horse"><span class="mk">${h[0]}</span><span class="num">${h[1]}</span>
+     <div><b>${h[2]}</b> <span class="muted" style="font-size:.85em">${h[3]}</span>${fin5?` <span class="fin">${h[6]}着</span>`:""}
+     <div class="bar2"><i style="width:${h[4]}%"></i></div></div>
+     <div class="p">${h[4]}%<small>勝つ ${h[5].toFixed(1)}%</small></div></div>`).join("");
+  document.getElementById("v-top").classList.toggle("on",view==="top");
+  document.getElementById("v-detail").classList.toggle("on",view==="detail");
+  document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===view));
+  document.querySelectorAll("[data-now]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.now===now));
+  document.querySelectorAll("[data-sort]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sort===sortKey));
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-now],[data-view],[data-venue],[data-goto],[data-sort]"); if(!b) return;
+  e.preventDefault();
+  if(b.dataset.now) now=b.dataset.now;
+  if(b.dataset.view) view=b.dataset.view;
+  if(b.dataset.venue) venue=b.dataset.venue;
+  if(b.dataset.sort) sortKey=b.dataset.sort;
+  if(b.dataset.goto){view=b.dataset.goto; scrollTo(0,0);}
+  render();
+});
+document.getElementById("sizeBtn").onclick=()=>{
+  const r=document.documentElement; const L=r.dataset.size==="L"; r.dataset.size=L?"":"L";
+  document.getElementById("sizeBtn").textContent=L?"文字 大":"文字 標準";
+};
+render();
+</script>
+</body>
+</html>

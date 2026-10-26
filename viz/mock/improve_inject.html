@@ -1,0 +1,145 @@
+<style>
+/* ===== 改善案のモック(今のサイトの HTML に後から差し込む) ===== */
+.mockbar{position:relative;z-index:40;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 16px;background:#3a2f12;color:#ffe2a8;font-size:12px}
+.mockbar b{color:#ffcc75}.mockbar a{color:#ffe2a8}
+.mockbar button{font:inherit;font-weight:800;padding:4px 10px;border-radius:7px;border:1px solid #ffcc7566;background:transparent;color:#ffe2a8;cursor:pointer}
+.mockbar button[aria-pressed=true]{background:#ffcc75;color:#2a2108}
+.chg{outline:2px dashed #ffcc75aa;outline-offset:3px;position:relative}
+.chg::before{content:attr(data-chg);position:absolute;top:-11px;left:8px;z-index:5;background:#ffcc75;color:#2a2108;font-size:10px;font-weight:900;line-height:1.5;padding:0 6px;border-radius:4px;white-space:nowrap;pointer-events:none}
+body.nochg .chg{outline:none}body.nochg .chg::before{display:none}
+/* ① 文字を少し大きく・薄い文字を少し明るく */
+:root{--muted:#a9b6c0}
+body{font-size:15px}
+.race small,.tag,.st,.signal,.note,.rc-meta,.ph p,.time,.hl-ext,.hl-name small,.hl-val small,.stat label,.stat small,.callout p,.info p,.race-note{font-size:12px}
+.rc-top .rno{font-size:16px}.rc-pick{font-size:14px}.race b{font-size:13px}.rc-res{font-size:13px}
+/* ② PC でもメニューを上に固定 */
+.top{position:sticky;top:0;z-index:30;background:#0b1117f0;backdrop-filter:blur(8px)}
+@media(min-width:801px){.grid>aside.pick{top:92px}}
+@media(max-width:800px){.grid>aside.pick{order:-1}.stats .stat strong{font-size:22px}}
+/* ⑥ 左の線で的中・不的中・これから */
+.race{border-left:4px solid transparent;padding-left:10px}
+.race.s-hit{border-left-color:var(--lime)}.race.s-miss{border-left-color:#4a5864}.race.s-wait{border-left-color:var(--blue)}
+/* ⑦ ◎の着順はボタンに見えない形に */
+.rc-res .hon{background:none;border:0;padding:0}.rc-res .hon .fin{font-size:14px;color:var(--txt)}.rc-res .hon.in3 .fin{color:var(--lime)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px 13px 10px;border-bottom:1px solid #ffffff0c;color:var(--muted);font-size:12px}
+.legend i{display:inline-block;width:4px;height:14px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.legend details{margin:0}.legend summary{font-size:12px}
+.filter:disabled{opacity:.35;cursor:not-allowed}.filter .cnt{opacity:.7;margin-left:4px;font-weight:600}
+.cd{display:inline-block;margin-top:10px;padding:3px 10px;border-radius:999px;background:#83c9ff1b;color:var(--blue);font-weight:900}
+.prog{height:8px;border-radius:4px;background:#ffffff14;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--lime)}
+.sortbar{display:flex;gap:4px}.sortbar .filter{min-height:32px}
+.plain-line{margin-top:6px;color:var(--txt);font-size:12px}
+</style>
+<script>
+(function(){
+const PAGE=document.body.dataset.mockPage;
+const MOCK={"index.html":"improve_home.html","nar_race_202635102605.html":"improve_race.html","results.html":"improve_results.html"};
+// リンク: モック同士はモックへ、それ以外は動いているサイトへ
+document.querySelectorAll('a[href]').forEach(a=>{const h=a.getAttribute('href');if(/^(https?:|#|mailto:)/.test(h))return;a.href=MOCK[h]||('http://localhost:8765/'+h);});
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const chg=(el,l)=>{if(el){el.classList.add('chg');el.dataset.chg=l}};
+const min=t=>{const[h,m]=t.split(':');return h*60+ +m};
+const bar=document.createElement('div');bar.className='mockbar';
+bar.innerHTML='<b>改善案のモック</b><span>ページ: <a href="improve_home.html">ホーム</a> · <a href="improve_race.html">盛岡5R</a> · <a href="improve_results.html">成績</a></span>'
+ +(PAGE==='home'?'<span>見る時刻: <button data-now="13:50">13:50 開催中</button> <button data-now="22:24">22:24 全部終了</button></span>':'')
+ +'<span>変更点の印: <button id="mk-chg" aria-pressed="true">表示</button></span><span style="opacity:.8">データは 10/26 22:24 のサイトのもの</span>';
+document.body.prepend(bar);
+$('#mk-chg').onclick=e=>{const on=document.body.classList.toggle('nochg');e.target.setAttribute('aria-pressed',!on);e.target.textContent=on?'隠す中':'表示'};
+chg($('.top'),'② PC でもメニューを固定');
+
+if(PAGE==='home') home();
+if(PAGE==='race') race();
+if(PAGE==='results') results();
+
+function home(){
+  const rec=$('#rec-list'), recH=rec.previousElementSibling;
+  const buys=$$('a.race',rec);
+  // 元の状態を覚えておく(時刻を切り替えても戻せるように)
+  buys.forEach(a=>{a._res=$('.rc-res',a);a._st=$('.rc-meta .st',a);a._t=min($('.rtime',a).textContent)});
+  // ⑧ 同着
+  buys.forEach(a=>{const ls=$$('.pl:not(.hon) .fin',a);const seen={};ls.forEach(f=>{const k=f.textContent;if(seen[k]){seen[k].textContent=k+'(同着)';f.textContent=k+'(同着)';chg(a._res,'⑧ 同着を明記')}seen[k]=f});
+    const hon=$('.hon',a);if(hon&&/^[123]着/.test($('.fin',hon).textContent))hon.classList.add('in3')});
+  // 置き場所を作る
+  const upH=document.createElement('h3');upH.className='sec';
+  const up=document.createElement('div');
+  const done=document.createElement('details');done.className='more';done.innerHTML='<summary></summary>';
+  recH.after(upH);upH.after(up);rec.after(done);recH.remove();
+  chg(upH,'⑤ これからのレースを上に');chg($('summary',done),'⑤ 終わったレースは畳む');
+  // ③ 今日の集計
+  const st=document.createElement('div');st.className='stats';$('.heading').after(st);chg(st,'③ 今日の集計');
+  // ④ 判定と色の凡例
+  const lg=document.createElement('div');lg.className='legend';
+  lg.innerHTML='<span>左の線: <i style="background:var(--lime)"></i>的中 <i style="background:#4a5864"></i>不的中 <i style="background:var(--blue)"></i>これから</span><span>馬番の色 = 枠の色</span>'
+   +'<details><summary>判定 S・A・B・C とは</summary><div class="note" style="max-width:420px">(ここに判定の基準を一言ずつ。文言は判定の定義から入れる。モックでは空欄)</div></details>';
+  $('.fbar').after(lg);chg(lg,'④ 凡例と判定の説明');
+  // ⑨ 絞り込みに件数
+  const all=$$('#races a.race');
+  $$('.fbar .filter').forEach(b=>{const t=b.textContent.trim();let n;
+    if(t==='すべて'||t==='すべての場')n=all.length;else if(t==='中央')n=all.filter(a=>a.dataset.region==='jra').length;else if(t==='地方')n=all.filter(a=>a.dataset.region==='nar').length;else n=all.filter(a=>a.dataset.track===t).length;
+    b.insertAdjacentHTML('beforeend','<span class="cnt">'+n+'</span>');if(n===0)b.disabled=true});
+  chg($('.fbar'),'⑨ 件数・0件は押せない');
+  // ⑪ 自動更新の警告を言葉で
+  const sm=$('aside .callout summary');
+  if(sm){sm.innerHTML='<b class="warn">⚠ 中央のレースの取得が今日は止まっている</b><div class="note">06:50 に 3 回失敗(jra_races)。地方の処理は正常 · 10/26 22:00 時点 · 詳しく</div>';chg(sm.parentElement.parentElement,'⑪ 警告を言葉で')}
+  const pick=$('#pick-none');chg(pick,'⑩ 時刻で変わる NEXT PICK');
+  function render(now){
+    const N=min(now);let hit=0,miss=0,wait=0;up.innerHTML='';
+    buys.forEach(a=>{a.classList.remove('s-hit','s-miss','s-wait');$('.cd2',a)?.remove();
+      const fin=a._t+15<=N;
+      if(a._res)a._res.hidden=!fin;if(a._st)a._st.hidden=!fin;
+      if(fin){const h=a.dataset.state==='的中';h?hit++:miss++;a.classList.add(h?'s-hit':'s-miss');done.append(a)}
+      else{wait++;a.classList.add('s-wait');up.append(a);
+        $('.rc-meta',a).insertAdjacentHTML('afterbegin','<span class="st st-wait cd2">'+(a._t>N?'発走まで '+(a._t-N)+'分':'発走済み・結果待ち')+'</span>')}});
+    upH.textContent='これからの買い判定 '+wait+'レース';upH.hidden=!wait;
+    $('summary',done).textContent='終わった買い判定 '+(hit+miss)+'レース(的中 '+hit+' · 不的中 '+miss+')';
+    // 終わった方は新しい順
+    $$('a.race',done).sort((x,y)=>y._t-x._t).forEach(a=>done.append(a));
+    done.open=!wait;done.hidden=!(hit+miss);
+    const skip=$$('#more a.race').length;
+    st.innerHTML=`<div class="stat"><label>今日の買い判定</label><strong class="plain">${buys.length}</strong><small>見送り ${skip}レース</small></div>
+      <div class="stat"><label>的中(買い目A・速報)</label><strong>${hit}</strong><small>${hit+miss?'的中率 '+(100*hit/(hit+miss)).toFixed(0)+'%':'まだ結果なし'}</small></div>
+      <div class="stat"><label>不的中</label><strong class="plain">${miss}</strong><small>&nbsp;</small></div>
+      <div class="stat"><label>これから</label><strong class="plain" style="color:var(--blue)">${wait}</strong><small>${wait?'次は '+buys.find(a=>a._t>N)?.querySelector('.rtime').textContent+' 発走':'全部終了'}</small></div>`;
+    const nx=buys.filter(a=>a._t>N).sort((x,y)=>x._t-y._t)[0];
+    if(nx){const w=$('.rc-pick .waku',nx).cloneNode(true);w.className='num w';
+      pick.innerHTML=`<div class="eyebrow">NEXT PICK · 次の買い判定(地方・暫定)</div>
+        <h2>${$('.rno',nx).textContent} <span class="muted" style="font-size:15px">${$('.rtime',nx).textContent} 発走 · ${$('.rc-name',nx).textContent}</span></h2>
+        <span class="signal buy">${$('.signal',nx).textContent}</span> <span class="cd">あと ${nx._t-N}分</span>
+        <div class="horse"><span class="slot"></span><div><b>◎ ${$('.rc-pick span:not(.waku):not(.note)',nx).textContent}</b><small>本命(3着内率が最大)</small></div><div class="rate">${$('.rc-pick .note',nx).textContent.replace('3着内率','').trim()}<small class="note">3着内率</small></div></div>
+        <a class="btn" href="${nx.href}">買い目とレース詳細へ</a>
+        <p class="note">※今は「買い」「少額」(中央)だけが対象。地方の買い判定まで広げるかは要判断</p>`;
+      $('.slot',pick).replaceWith(w);}
+    else pick.innerHTML=`<div class="eyebrow">TODAY · 今日の結果</div><h2>今日の買い判定は全部終わった</h2>
+        <p class="muted">${buys.length}レース中 的中 ${hit} · 不的中 ${miss}(買い目A・速報)</p><a class="btn" href="improve_results.html">成績のページへ</a>`;
+    $$('[data-now]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.now===now));
+  }
+  $$('[data-now]').forEach(b=>b.onclick=()=>render(b.dataset.now));
+  render('13:50');
+}
+
+function race(){
+  const links=$$('.links').find(l=>$('.signal',l));
+  const buy=$$('section.panel').find(s=>/買い目/.test($('h2',s)?.textContent||''));
+  if(buy){links.after(buy);chg(buy,'⑫ 買い目を見出しのすぐ下に');
+    const ns=$$('.body p.note',buy).filter(p=>p.textContent.length>80);
+    if(ns.length){const d=document.createElement('details');d.innerHTML='<summary>暫定版の注記</summary>';ns[0].before(d);ns.forEach(p=>d.append(p))}}
+  const warn=$('details.card');const two=$('.two');if(warn&&two){two.before(warn);chg(warn,'⑬ 注意書きは下へ')}
+  const list=$$('section.panel').find(s=>/全頭/.test($('h2',s)?.textContent||''));
+  if(list){const body=$('.body',list),rows=$$('.hl-row',body);rows.forEach((r,i)=>r._i=i);
+    const sb=document.createElement('div');sb.className='sortbar';
+    const keys={'予想の順':r=>r._i,'馬番':r=>+$('.waku',r).textContent,'着順':r=>parseInt($('.hl-fin',r)?.textContent)||99};
+    Object.keys(keys).forEach((k,j)=>{const b=document.createElement('button');b.className='filter'+(j?'':' active');b.textContent=k;
+      b.onclick=()=>{$$('.filter',sb).forEach(x=>x.classList.toggle('active',x===b));const nt=$('p.note',body);rows.slice().sort((x,y)=>keys[k](x)-keys[k](y)).forEach(r=>body.insertBefore(r,nt))};sb.append(b)});
+    $('.ph',list).append(sb);chg(sb,'⑭ 並べ替え')}
+}
+
+function results(){
+  const ci=$$('.stat').find(s=>/信頼区間/.test(s.textContent));
+  if(ci){const m=$('strong',ci).textContent.match(/(-?[\d.]+)\s*〜\s*(-?[\d.]+)/);
+    if(m){const a=Math.abs(+m[2]),b=Math.abs(+m[1]);const p=document.createElement('div');p.className='plain-line';
+      p.textContent=(+m[2]<0?`本命の複勝率は1番人気より ${a}〜${b}pt 低い(95%)`:(+m[1]>0?`本命の方が ${+m[1]}〜${+m[2]}pt 高い`:'今のデータからは差を確認できない'));ci.append(p);chg(ci,'⑮ 区間を言葉で')}}
+  const tag=$('.heading .mock');
+  if(tag){const m=tag.textContent.match(/(\d+)\/(\d+)/);if(m){tag.innerHTML=tag.textContent+'<div class="prog" style="width:140px"><i style="width:'+(100*m[1]/m[2])+'%"></i></div>';chg(tag,'⑯ 進み具合')}}
+}
+})();
+</script>
