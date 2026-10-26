@@ -7,7 +7,7 @@ body{margin:0;background:radial-gradient(ellipse at 80% 0,#24372b,transparent 38
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;min-height:76px;border-bottom:1px solid #ffffff14}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.1em;color:var(--txt);text-decoration:none}
 .logo{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--lime);color:#17210c;font-size:20px}
-.brand small{display:block;color:var(--muted);font-size:9px}
+.brand small{display:block;color:var(--muted);font-size:10px}
 .nav{display:flex;gap:4px;flex-wrap:wrap}
 .nav a,.filter{border:1px solid transparent;border-radius:9px;padding:8px 11px;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:800;cursor:pointer;text-decoration:none}
 .nav a.active,.filter.active{color:var(--lime);background:#c5f36b19;border-color:#c5f36b42}
@@ -21,7 +21,7 @@ body{margin:0;background:radial-gradient(ellipse at 80% 0,#24372b,transparent 38
 .stat,.panel,.feature,.info{background:linear-gradient(145deg,#18242e,#111922);border:1px solid var(--line);border-radius:15px}
 .stat{padding:15px}
 .stat label,.stat small{display:block;color:var(--muted);font-size:11px}
-.stat strong{display:block;font-size:26px;color:var(--lime);margin:4px 0}
+.stat strong{display:block;font-size:26px;color:var(--lime);margin:4px 0}.stat strong.plain{color:var(--txt)}.stat strong.neg{color:var(--red)}
 .grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.9fr);gap:15px;align-items:start}
 .panel{overflow:hidden}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 17px;border-bottom:1px solid #ffffff12}
@@ -134,10 +134,25 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;color:var(--muted);font-size:11px;font-weight:800;text-decoration:none;text-align:center}
 .bnav a.active{color:var(--lime);background:#c5f36b14}}
+/* 2026-10-26: 見た目の統一(余白・判定の位置・右の列・絞り込みの行・文字の大きさ) */
+.mt{margin-top:14px}.eyebrow.ref{color:var(--red)}
+.mpick .stats{grid-template-columns:repeat(2,minmax(0,180px));margin:14px 0 6px}
+.ref-line{margin:12px 0 0;padding-top:10px;border-top:1px solid #ffffff12}.ref-line .eyebrow{margin-right:6px}
+.hero.solo{grid-template-columns:minmax(0,1fr)}
+.hero.solo .mpick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 32px;align-items:center}
+.signal.adj{background:#83c9ff1b;color:var(--blue)}.signal.danger{background:#ff858a1a;color:var(--red)}
+.fbar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:10px 13px;scrollbar-width:none}
+.fbar .seg,.fbar .chips{padding:0;overflow:visible;flex:0 0 auto}.fbar .seg .filter{flex:0 0 auto;min-width:60px;min-height:36px;font-size:12px}
+.fbar .sep{flex:0 0 1px;align-self:stretch;background:#ffffff1a;margin:4px 2px}
+.rlink,.panel .body a.rlink{color:var(--txt);font-weight:900;font-size:14px;text-decoration:none}.rlink:hover{text-decoration:underline}
+.betline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;padding:3px 0}
+@media(min-width:801px){.grid>aside.pick{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+@media(max-width:800px){.hero.solo .mpick{grid-template-columns:minmax(0,1fr)}
+.tag,.st,.signal,.race small,.race .marks,.hl-val small,.stat small,th,.race-note,.time{font-size:11px}}
 [hidden]{display:none!important}
 </style></head><body><div class="wrap">
 <header class="top"><a class="brand" href="index.html"><span class="logo">K</span><span>KEIBA LAB<small>RACE ANALYSIS CONSOLE</small></span></a>
-<nav class="nav"><a href='index.html'>予想ホーム</a><a href='jra_today.html'>中央</a><a href='nar_today.html'>地方</a><a href='archive.html'>過去予想</a><a href='results.html' class=active>成績</a></nav><span class='mock'>生成 10/26 17:50</span></header>
+<nav class="nav"><a href='index.html'>予想ホーム</a><a href='jra_today.html'>中央</a><a href='nar_today.html'>地方</a><a href='archive.html'>過去予想</a><a href='results.html' class=active>成績</a></nav><span class='mock'>生成 10/26 22:24</span></header>
 <main class="page"><div class='heading'><div><div class='eyebrow'>HOW TO READ</div><h1>予想の見方</h1><div class='muted'>見方は成績ページの下に移しました。</div></div></div><p><a href='results.html#guide'>成績ページの「見方」へ →</a></p></main></div><nav class="bnav" aria-label="ページ"><a href='index.html'>ホーム</a><a href='jra_today.html'>中央</a><a href='nar_today.html'>地方</a><a href='archive.html'>過去予想</a><a href='results.html' class=active>成績</a></nav><script>
 document.querySelectorAll('table[data-sortable]').forEach(t=>{t.querySelectorAll('th[data-k]').forEach(th=>{th.classList.add('sort');
 th.addEventListener('click',()=>{const k=+th.dataset.k,rows=[...t.querySelectorAll('tr')].slice(1);const asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
