@@ -124,10 +124,12 @@ def code_sha(root: Path = ROOT) -> str:
 
 def git_state() -> tuple[str | None, int | None]:
     try:
-        head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=30).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True, timeout=30).stdout.strip()
+        # git status は日本語名のパス(使い方.md 等)を UTF-8 で出す。Windows の既定(cp932)で読むと落ちるので明示する(2026-10-26)
+        kw = {"cwd": ROOT, "capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace", "timeout": 30}
+        head = (subprocess.run(["git", "rev-parse", "--short", "HEAD"], **kw).stdout or "").strip()
+        dirty = (subprocess.run(["git", "status", "--porcelain"], **kw).stdout or "").strip()
         return head or None, int(bool(dirty))
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError, ValueError):
         return None, None
 
 

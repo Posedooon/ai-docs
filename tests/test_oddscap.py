@@ -524,6 +524,23 @@ def test_classify_changes_untracked_outside_predict_path_continues():
                                   "scripts/build_site.py"]
 
 
+def test_git_status_reads_utf8_paths(monkeypatch):
+    """日本語名のファイル(使い方.md)が変更中でも、cp932 ではなく UTF-8 で読んで落ちない(2026-10-26)。"""
+    import subprocess as sp
+    from oddscap import modules
+    seen = {}
+
+    def fake_run(args, **kw):
+        seen.update(kw)
+        assert kw.get("encoding") == "utf-8" and kw.get("errors") == "replace"
+        return sp.CompletedProcess(args, 0, stdout=" M 使い方.md\n", stderr="")
+
+    monkeypatch.setattr(modules.subprocess, "run", fake_run)
+    assert modules.git_status() == " M 使い方.md\n"
+    out = modules.classify_changes(modules.git_status(), {"modules": {}})
+    assert out == {"dirty": [], "dirty_other": ["使い方.md"], "unknown": []}
+
+
 # ---- T1: 保存した JRA のページ(UTF-8 で保存。本物は cp932)の解析と D ----
 FX = ROOT / "tests" / "fixtures" / "odds_candidates" / "20261003_1134"
 RID, RDAY = "202605040111", "2026-10-03"

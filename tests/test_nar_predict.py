@@ -351,3 +351,15 @@ def test_history_end_and_partial_today(tmp_path):
     conn.execute("UPDATE races SET date='2026-10-11' WHERE race_id='202544010302'")
     gaps = npd.history_gaps(_FakeRunner(conn), conn, "2026-10-12", npd.datetime(2026, 10, 11, 20, 0, tzinfo=npd.JST))
     assert gaps == ["2026-10-11(今日のレースが終わっていない)"]  # 途中までの取り込みを「そろった」と数えない
+
+def test_git_state_reads_utf8_paths(monkeypatch):
+    """日本語名のファイル(使い方.md)が変更中でも git status を UTF-8 で読んで落ちない(2026-10-26)。"""
+    import subprocess as sp
+
+    def fake_run(args, **kw):
+        assert kw.get("encoding") == "utf-8" and kw.get("errors") == "replace"
+        out = "abc1234\n" if "rev-parse" in args else " M 使い方.md\n"
+        return sp.CompletedProcess(args, 0, stdout=out, stderr="")
+
+    monkeypatch.setattr(npd.subprocess, "run", fake_run)
+    assert npd.git_state() == ("abc1234", 1)

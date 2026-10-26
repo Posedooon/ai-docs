@@ -115,8 +115,10 @@ def git_status() -> str:
     git = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "MinGit" / "cmd" / "git.exe"
     for exe in (str(git), "git"):
         try:
+            # git は core.quotepath=false だとパスを UTF-8 のまま出す。Windows の既定(cp932)で読むと日本語名(使い方.md 等)で
+            # UnicodeDecodeError になり、朝の予想が止まる(2026-10-26 に確認)。
             r = subprocess.run([exe, "status", "--porcelain", "--untracked-files=all"], capture_output=True, text=True,
-                               cwd=str(ROOT), timeout=30)
+                               encoding="utf-8", errors="replace", cwd=str(ROOT), timeout=30)
             if r.returncode == 0:
                 return r.stdout
         except (OSError, subprocess.SubprocessError):
