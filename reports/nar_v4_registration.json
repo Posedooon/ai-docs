@@ -1,0 +1,64 @@
+{
+ "note": "phase122 地方 v4 の Forward の登録。この後に変えない(変えるなら設計の変更としてユーザーの承認と台帳の行)",
+ "registered_at": "2026-10-26T23:53:33+09:00",
+ "head": "57e0a74f7d7df80ac9175c5834bb2b6cd2671b86",
+ "modules": {
+  "scripts/nar_v4_forward.py": "172139f5215891b0f2814678cb74e020848860d00278dcc44f301bca9bfa2634",
+  "scripts/train_nar_market.py": "a29d12c94fb8c4b7b6ffbc5d3b8cd8d136397e87d947401dbfec1db4ca7b3bdd",
+  "scripts/m003_group_compare.py": "79e134f39b6af663c1d7c3f23feb24746622afc87dac96a0b526d4c6870b2bfc",
+  "src/keiba_ai/nar_v4.py": "f5ad9dfe6f24abedc0ba154a397dbc92e5aceabc2678de336e9f8cda3238287c",
+  "src/keiba_ai/nar_shutuba_extra.py": "08296279948129f3454efa39a975ba77beec899e6c4b1262fb625f1010505fff",
+  "src/keiba_ai/nar.py": "55712dc6539723c448ee4bbfbae5aaab462f32ee1b66c9a595664aebd0c49977",
+  "src/keiba_ai/model_v2.py": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834"
+ },
+ "fixed_files": {
+  "config/nar_v4_model.json": "45c73dd0842aadb42cc8e88fb6c607076667629d6d33a3542e56884241f3e5b3",
+  "uv.lock": "b4820a03182b4d57ee242c4076074a5ccf4d244a985aae60ea1603107ba4ef48"
+ },
+ "python": "3.12.10",
+ "model": {
+  "groups": [
+   "G4",
+   "G7"
+  ],
+  "l2": 0.001,
+  "knots": [
+   0.003295529700575561,
+   0.01318806772023463,
+   0.03868561583497536,
+   0.11120444000908059,
+   0.41311993042681433
+  ],
+  "fit_period": [
+   "2024-01-01",
+   "2026-06-30"
+  ]
+ },
+ "spec": {
+  "m": 0.003,
+  "alpha_one_sided": 0.025,
+  "planned_races": 7500,
+  "look_months": [
+   2,
+   4,
+   6
+  ],
+  "exclude_cap": 0.2,
+  "futility_cp": 0.2,
+  "n_boot": 10000,
+  "seed": 0,
+  "window_minutes": [
+   35,
+   15
+  ],
+  "decision": "採用 = z ≥ Lan–DeMets(OBF 型)の境界 かつ 点推定 ≥ m。見切り(拘束しない)= 点推定 ≤ 0 または条件付き検出力 < futility_cp",
+  "outside_alpha": "モデルの採用の判断(α の外、v3 の Forward と同じ類)。結果は仮説の確認として数えず、v4 を影に採用してよいかの判断だけに使う。合格しても nar_v1 の置き換えには別の登録と承認が要る(ユーザーの決定 2026-10-26)",
+  "start": "2026-10-28",
+  "end": "2027-04-27",
+  "looks": {
+   "1": "2026-12-28",
+   "2": "2027-02-28",
+   "3": "2027-04-28"
+  }
+ }
+}
