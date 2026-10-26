@@ -362,6 +362,7 @@ def test_check_records_hourly_and_clears(tmp_path, monkeypatch):
     monkeypatch.setattr(ll, "SIGNALS_DIR", sig)
     monkeypatch.setattr(ll, "SHADOW_DIR", sh)
     monkeypatch.setattr(ll, "SHADOW_FIXED", fixed)
+    monkeypatch.setattr(ll, "NAR_DB", tmp_path / "no_nar.db")  # 地方 DB の欠けた日の警告はこのテストでは見ない
     la, _, clock = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 24, 10, 0, tzinfo=JST))
     la.st = ll.DayState("2026-10-24", tmp_path / "s.json", {"jra_races": 24, "done:jra_pre:09:30": True})
     la.check_records(clock["t"])
@@ -373,6 +374,36 @@ def test_check_records_hourly_and_clears(tmp_path, monkeypatch):
     assert len(la.warnings) == 1  # 1 時間に 1 回
     la.check_records(datetime(2026, 10, 24, 13, 0, tzinfo=JST))
     assert la.warnings == []  # 消える
+
+
+def _nar_db(path, days):
+    import sqlite3
+    c = sqlite3.connect(path)
+    c.execute("CREATE TABLE races (race_id TEXT, date TEXT)")
+    c.executemany("INSERT INTO races VALUES (?, ?)", [(f"r{d}", d) for d in days])
+    c.commit()
+    c.close()
+
+
+def test_nar_gap_days_and_warning(tmp_path, monkeypatch):
+    db = tmp_path / "nar.db"
+    _nar_db(db, ["2026-10-17", "2026-10-18", "2026-10-19", "2026-10-21", "2026-10-22", "2026-10-23"])  # 10-20 が無い
+    assert ll.nar_gap_days(db, "2026-10-24") == ["2026-10-20"]
+    assert ll.nar_gap_days(db, "2026-10-24", back=3) == []
+    assert ll.nar_gap_days(tmp_path / "none.db", "2026-10-24") == []  # DB が無ければ警告しない
+    sig, sh, fixed = _records(tmp_path, jra=1, nar=1)
+    monkeypatch.setattr(ll, "SIGNALS_DIR", sig)
+    monkeypatch.setattr(ll, "SHADOW_DIR", sh)
+    monkeypatch.setattr(ll, "SHADOW_FIXED", fixed)
+    monkeypatch.setattr(ll, "NAR_DB", db)
+    la, _, _clock = _launcher(tmp_path, monkeypatch, datetime(2026, 10, 24, 12, 0, tzinfo=JST))
+    la.st = ll.DayState("2026-10-24", tmp_path / "s.json", {"jra_races": 24, "done:jra_pre:09:30": True})
+    la.check_records(datetime(2026, 10, 24, 12, 1, tzinfo=JST))
+    assert len(la.warnings) == 1 and la.warnings[0].startswith(ll.NAR_GAP_WARN) and "2026-10-20" in la.warnings[0]
+    _nar_db(tmp_path / "nar2.db", [f"2026-10-{d}" for d in range(17, 24)])  # 7 日とも揃った DB
+    monkeypatch.setattr(ll, "NAR_DB", tmp_path / "nar2.db")
+    la.check_records(datetime(2026, 10, 24, 13, 0, tzinfo=JST))
+    assert all(not w.startswith(ll.NAR_GAP_WARN) for w in la.warnings)  # 次の時間に消える
 
 
 class FakeProc:

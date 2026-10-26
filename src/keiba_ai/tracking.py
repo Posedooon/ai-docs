@@ -146,7 +146,7 @@ def evaluate_predictions(conn: sqlite3.Connection, model_kind: str, since: str |
 
     preds = select_predictions(conn, model_kind, since, source)
     stats = {"races": 0, "pending": 0, "honmei_scratched": 0, "honmei_place_hits": 0, "fav_place_hits": 0,
-             "plan_hits": 0, "plan_points": 0, "plan_payout": 0.0, "by_verdict": {}}
+             "plan_hits": 0, "plan_points": 0, "plan_payout": 0.0, "plan_pred_sum": 0.0, "plan_pred_n": 0, "by_verdict": {}}
     paired: list[tuple[str, int]] = []
     for p in preds:
         entries = conn.execute(
@@ -190,6 +190,9 @@ def evaluate_predictions(conn: sqlite3.Connection, model_kind: str, since: str |
             stats["plan_hits"] += int(plan_hit)
             stats["plan_points"] += len(plan["bets"])
             stats["plan_payout"] += payout_units
+            if plan.get("hit_probability") is not None:  # 採用条件⑤(実績÷予測)の予測の側(phase115 A)
+                stats["plan_pred_sum"] += float(plan["hit_probability"])
+                stats["plan_pred_n"] += 1
         v = stats["by_verdict"].setdefault(p["verdict"] or "不明", {"races": 0, "plan_hits": 0, "honmei_place_hits": 0})
         v["races"] += 1
         v["plan_hits"] += int(plan_hit)
@@ -221,6 +224,8 @@ def evaluate_predictions(conn: sqlite3.Connection, model_kind: str, since: str |
         "paired_diff_ci95_day_block(参考)": block_ci,
         "plan_hit_rate": stats["plan_hits"] / n if n else None,
         "plan_roi(参考)": stats["plan_payout"] / stats["plan_points"] if stats["plan_points"] else None,
+        "plan_mean_hit_probability": stats["plan_pred_sum"] / stats["plan_pred_n"] if stats["plan_pred_n"] else None,
+        "plan_races_with_hit_probability": stats["plan_pred_n"],
         "by_verdict": stats["by_verdict"],
     }
 

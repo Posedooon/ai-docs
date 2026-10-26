@@ -21,7 +21,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -399,6 +399,28 @@ def record_counts(day: str, signals_dir: Path, shadow_dir: Path) -> dict[str, in
     return out
 
 
+NAR_GAP_WARN = "地方 DB にレースの無い日"
+NAR_GAP_BACK = 7  # 前日までの何日を見るか
+
+
+def nar_gap_days(db: Path, day: str, back: int = NAR_GAP_BACK) -> list[str]:
+    """前日までの back 日のうち keiba_nar.db にレースが 1 つも無い日(H003 の「欠けた日」の規則に当たる。成績は読まない)。
+    DB が無い・読めないときは空(警告は出さない。取り込みの失敗は別の警告が出る)。"""
+    d1 = date.fromisoformat(day)
+    days = [(d1 - timedelta(days=i)).isoformat() for i in range(back, 0, -1)]
+    if not db.exists():
+        return []
+    try:
+        c = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True, timeout=10)
+        try:
+            have = {d for (d,) in c.execute("SELECT DISTINCT date FROM races WHERE date BETWEEN ? AND ?", (days[0], days[-1]))}
+        finally:
+            c.close()
+    except sqlite3.Error:
+        return []
+    return [d for d in days if d not in have]
+
+
 def shadow_period(path: Path) -> tuple[str, str] | None:
     try:
         d = json.loads(path.read_text(encoding="utf-8"))
@@ -686,9 +708,12 @@ class Launcher:
             return
         self.st.set(key, True)
         missing = missing_records(self.st, record_counts(self.st.day, SIGNALS_DIR, SHADOW_DIR), shadow_period(SHADOW_FIXED))
-        self.warnings = [w for w in self.warnings if not w.startswith(RECORD_WARN)]
+        self.warnings = [w for w in self.warnings if not w.startswith((RECORD_WARN, NAR_GAP_WARN))]
         if missing:
             self.warn(f"{RECORD_WARN}: {'、'.join(missing)}(固定のハッシュの不一致か例外。logs/live_launcher/build_site.log を確かめる)")
+        gaps = nar_gap_days(NAR_DB, self.st.day)
+        if gaps:
+            self.warn(f"{NAR_GAP_WARN}: {'、'.join(gaps)}(H003 の前向きで『欠けた日』として行が減る。取り込みの欠けなら補う。phase115 H)")
 
     def tick(self) -> None:
         now = self.clock()

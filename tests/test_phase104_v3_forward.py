@@ -171,6 +171,65 @@ def test_judge():
     assert fw.judge(ok, 0.21).startswith("判定できない") and fw.judge(ok, None).startswith("判定できない")
 
 
+def test_union_pairs_and_ped_coverage():
+    a = SimpleNamespace(race_id="R1", keys=["h1", "h2"])
+    b = SimpleNamespace(race_id="R2", keys=["h3"])
+    c = SimpleNamespace(race_id="R3", keys=["h4"])
+    rows_u = [SimpleNamespace(race_id="R1", keys=["h2", "h1"]), SimpleNamespace(race_id="R2", keys=["h9"])]
+    got, n = fw.union_pairs([(a, None), (b, None), (c, None)], rows_u)
+    assert set(got) == {"R1"} and n == {"paired": 1, "keys_mismatch": 1, "missing": 1}
+    cov = fw.ped_coverage([(a, None), (b, None)], {"h1": ("s", "d"), "h3": ("s", None)})
+    assert cov == {"horses": 3, "with_pedigree": 2, "share": 2 / 3}
+
+
+def test_digest_block_requires_flag_and_ledger_row():
+    ok = {"digest": {"mismatch_days": [], "changed_marks": []}}
+    assert fw.digest_block(ok, False, "") == []
+    bad = {"digest": {"mismatch_days": ["2026-11-01"], "changed_marks": ["2026-11-08"]}}
+    with pytest.raises(SystemExit, match="不一致"):
+        fw.digest_block(bad, False, fw.ACCEPT_MARK)
+    with pytest.raises(SystemExit, match="受け入れの行"):
+        fw.digest_block(bad, True, "別の行だけ")
+    assert fw.digest_block(bad, True, f"| x | {fw.ACCEPT_MARK}: 2026-11-01 の理由 |") == ["2026-11-01", "2026-11-08"]
+
+
+def test_run_refuses_without_accept_when_digest_mismatch(tmp_path, monkeypatch):
+    monkeypatch.setattr(fw, "RESULT_PATH", tmp_path / "r.json")
+    monkeypatch.setattr(fw, "STARTED_PATH", tmp_path / "s.json")
+    monkeypatch.setattr(fw, "COUNTS_PATH", tmp_path / "c.json")
+    (tmp_path / "c.json").write_text(json.dumps({"usable": 1, "exclude_share": 0.0, "db": {}, "digest": {"mismatch_days": ["2026-11-01"]}}),
+                                     encoding="utf-8")
+    import train_v3 as t3
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text(fw.LEDGER_MARK, encoding="utf-8")
+    monkeypatch.setattr(t3, "LEDGER", ledger)
+    monkeypatch.setattr(fw, "_common_guards", lambda: None)
+    with pytest.raises(SystemExit, match="不一致"):
+        fw.run()
+    assert not (tmp_path / "s.json").exists()  # 開始の印を書く前に止まる
+
+
+def test_market_theta_small_and_fingerprint_once(tmp_path, monkeypatch):
+    import numpy as np
+    lq = np.log(np.array([0.5, 0.5]))
+    assert "note" in fw.market_theta([(lq, lq, 0)] * 3, [(lq, lq, 0)] * 3, ["d1", "d2", "d3"])  # 折の数より少ない
+    r = fw.market_theta([(lq, lq, 0)] * 6, [(lq, lq, 0)] * 6, ["d1", "d2", "d3", "d4", "d5", "d6"])
+    assert r["races"] == 6 and abs(r["θ 勝ち(mix_v2 − mix_v3)"]["point"]) < 1e-9
+    import train_v3 as t3
+    monkeypatch.setattr(t3, "db_fingerprint", lambda: {"x": {"sha256": "a", "rows": 1}})
+    monkeypatch.setattr(fw, "head", lambda: "h")
+    p = tmp_path / "pre.json"
+    assert fw.fingerprint(p)["db"] == {"x": {"sha256": "a", "rows": 1}}
+    with pytest.raises(SystemExit, match="1 回だけ"):
+        fw.fingerprint(p)
+
+
+def test_spec_fixes_phase115_items():
+    for k in ("power", "wording_not_adopted", "adoption_meaning", "ped_coverage", "digest_accept"):
+        assert fw.SPEC[k]
+    assert fw.SPEC["m"] == 0.03 and fw.SPEC["period"] == ["2026-10-31", "2027-03-31"] and fw.SPEC["exclude_cap"] == 0.20
+
+
 def test_project_modules_inside_root():
     mods = fw.project_modules()
     assert all(ROOT in p.parents and ".venv" not in p.parts for p in mods)

@@ -1,6 +1,6 @@
 # STATUS(作業の入口。これだけ読めば始められる)
 
-- 更新: 2026-10-26。**3KB 前後に保つ**。終わった phase の要約は書き足さず、`reports/status_archive.md`(2026-10-24 までの旧 STATUS の全文)と各 `reports/phaseNN_*` に置く。
+- 更新: 2026-10-26(phase115 横断の点検の対応を反映)。**3KB 前後に保つ**。終わった phase の要約は書き足さず、`reports/status_archive.md`(2026-10-24 までの旧 STATUS の全文)と各 `reports/phaseNN_*` に置く。
 - 本体 `C:\Users\kudou\競馬AI`(`code` ブランチ)。ai-docs は文書の鏡(`main` は文書、`code` はコードの写し)。修正は本体に入れてから同期する。
 - 読まないファイルは CLAUDE.md の「トークンの節約」。phase の索引は `reports/README.md`(phase49 まで)、以降は `git log --oneline`。
 
@@ -10,7 +10,7 @@
 - 地方の補正: 隣の馬番の組の並びの確率 ×1.10(phase93、`config/nar_adjacent_adj.json`)、転入 × シルバーステート −2pt(phase84、`config/nar_lore_adj.json`)。**お試し: 10/24〜10/28 は馬単の規則を止める**(`config/nar_plan_trial.json`、期間の外は自動で戻る)。
 - 調教の取得の試行: 11/20 まで。
 - 研究: research_policy v3。仮説は `reports/hypothesis_registry.md`、期間の使用は `reports/oos_ledger.md`、ローダーは `scripts/db_window.load_window`。
-- 印の重なり(phase105、2026-10-25〜): サイトの各馬に「印 +n −m」、発走前の値を `data/signals/YYYY-MM.jsonl` に記録(2027-03 に α の配分の材料)。成績はサイトに出さない。
+- 印の重なり(phase105、2026-10-25〜): サイトの各馬に「印 +n −m」、発走前の値を `data/signals/YYYY-MM.jsonl` に記録。2027-03 に見るのは H003 の系統(前走逃げ勝ち・予想で前・H069/H045/H070)**以外**だけ、系統は 2027-05-07 以降(phase105 8 章)。成績はサイトに出さない。
 - 平場の影の記録(phase107・H076、2026-10-31〜2027-03-31): H068 の合わせ方(M1 なし)を中央の重賞以外に当て、発走前の値を `data/shadow_special/` に記録。サイトに出さない。固定 `reports/phase107_logs/fixed.json`。
 - `data/signals/`・`data/shadow_special/` は DB と同じく手元だけ(.gitignore、2026-10-26)。**消さない**。
 - phase100(地方の当日の偏り × 予想の位置): S1-6 で一区切り(2026-10-25、V2-a)。新しい項に上積みが見えず、正式な評価・記録は行わない。設計 3.6。
@@ -23,18 +23,18 @@
 - `src/keiba_ai/cli.py` は T3(オッズ記録)の基準として変えない。
 - 期間 2026-01〜09 は取り置き。v3 の参考の評価(1 回)で使用済み(2026-10-24)。過去走として読む以外に使わない。
 - 事前登録・台帳・oos_ledger の既存の行は書き換えない(追記のみ)。
-- v3 の Forward の登録の対象(`reports/v3_forward_registration.json` の modules と fixed_files。config/model_v3.json・uv.lock・Python 3.12.10 を含む。10/26 に段1 の守りを足して登録し直し、旧版は `_20261025.json`)。変えると段1・段2 が止まる。
+- v3 の Forward の登録の対象(`reports/v3_forward_registration.json` の modules と fixed_files。config/model_v3.json・uv.lock・Python 3.12.10 を含む。10/26 に 2 回登録し直し: 段1 の守り(旧 `_20261025.json`)、phase115 の副・血統・指紋の守り(旧 `_20261026.json`))。変えると段1・段2 が止まる。
 - 固定のハッシュに入るファイル: phase95・96(`graded_trends.py`・`graded_candidates.py`・`graded_special.py`・`config/graded_aliases.json`・両計画書)、phase78 段 B のコード、H003・H009b の Forward。
 
 ## 3. 期日のある予定(それまで結果を見ない物を含む)
 
 - 10/29: 地方の判定の基準の見直し(馬単のお試しを続けるか、λ2・λ3。phase94)。phase80 の地方の値はこの後に確認してから出す。
 - 11/21 以降: 調教 `scripts/training/trial_report.py` を 1 回 → 事前登録の準備(phase76 10・11 章)。`provision_desc.py` を 1 回(承認済み、先に台帳に記入)。
-- 11/28 ごろ: A1 の判定(A1 だけ。v3 の切り替えは判断しない)。phase80 の中央の値はこの後。11 月末に phase89 の再点検。
+- 11/28 以降: A1 の判定を 1 回(`scripts/confirm_report.py --judge`。合格 / 判定できない / 逆向き、300R 未満は判定不能。v2 の⑤も同時。preregistration 修正 2。v3 の切り替えは判断しない)。phase80 の中央の値はこの後。11 月末に phase89 の再点検。
 - v3: Forward は 10/25 に登録済み(phase104、方式 F2 で影の予想は作らない)。2026-10-31〜2027-03-31、**終了後に 1 回判定**(L > 0 かつ点推定 ≥ 0.03、途中で見ない)。
 - 12/28 より後: `track_bias_check` の前向き判定を 1 回。
 - 2027-03-31 以降(各 1 回): phase78 段 B `--evaluate`、`phase95_evaluate.py`。(`phase96_evaluate.py`・`phase107_evaluate.py` は 2027-05-07 以降、H003・H009b の Forward の後。2026-10-25 の決定)共通の見直し(P-待機・E-1・H037 H-b/H-c・K2b/K3/K4/K6、phase78 統合計画 9.2)。2027-03 に α の配分 → 04 から前向きの登録の候補(H044・H045・H056・phase91 の案。相談の材料に phase97 H069・H070「買いかぶりは前走で前の馬に集まる」と H003 との重なり。phase96 の評価では H003 と H056 の量の重なりを 1 つ抜いた版で見る)。
-- 2027-04-01 以降: v3 の Forward(phase104、登録 `reports/v3_forward_registration.json`)。`v3_forward.py counts` → ユーザーの確認 → 台帳に段2 の開始の行 → `run` を 1 回。期間 2026-10-31〜2027-03-31 は途中で見ない。
+- 2027-04-01 以降: v3 の Forward(phase104、登録 `reports/v3_forward_registration.json`)。`v3_forward.py fingerprint` → `backfill_pedigree.py run`(確認)→ `counts`(段1)→ ユーザーの確認 → 台帳に段2 の開始の行 → `run` を 1 回(指紋の不一致があれば台帳の受け入れの行と `--accept-digest`)。期間 2026-10-31〜2027-03-31 は途中で見ない。採用 = v3 を影に昇格(本命の切替は Stage 3 の別登録)。
 - 2027-05-07 以降: H003・H009b の `--forward` を各 1 回。
 - 2027-07-31 まで: H035 の保留の見直し((a)/(b)/(c)、prereg_h035・phase75_history)。
 - 凍結の解除のとき: 中央へ連番の補正(phase93)と phase94 4 章の点検(ユーザーの決定 2026-10-23)。前走が障害 × 芝 +2pt(phase101、2026-10-24。今はサイトの印だけ)。
