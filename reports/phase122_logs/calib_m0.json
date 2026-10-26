@@ -1,0 +1,69 @@
+{
+ "made_at": "2026-10-26T23:51:58+09:00",
+ "head": "bf30f362c612d8fec56029387fb0b1784d34ebff",
+ "period": [
+  "2026-10-16",
+  "2026-10-25"
+ ],
+ "races": 369,
+ "excluded": {
+  "odds_missing": 4,
+  "no_snapshot_in_window": 15
+ },
+ "model_sha256": "45c73dd0842aadb42cc8e88fb6c607076667629d6d33a3542e56884241f3e5b3",
+ "calibration_win_m0": {
+  "groups": [
+   {
+    "expected": 6.343662119809073,
+    "actual": 2.0,
+    "ratio": 0.3152753034804121,
+    "eligible": false
+   },
+   {
+    "expected": 11.077002471960594,
+    "actual": 10.0,
+    "ratio": 0.9027713070673381,
+    "eligible": false
+   },
+   {
+    "expected": 16.062342731971178,
+    "actual": 8.0,
+    "ratio": 0.4980593512101106,
+    "eligible": false
+   },
+   {
+    "expected": 22.33382697510926,
+    "actual": 18.0,
+    "ratio": 0.8059523349966287,
+    "eligible": false
+   },
+   {
+    "expected": 30.83794769317246,
+    "actual": 25.0,
+    "ratio": 0.8106894871455734,
+    "eligible": false
+   },
+   {
+    "expected": 45.215503307777084,
+    "actual": 41.0,
+    "ratio": 0.9067686302398846,
+    "eligible": false
+   },
+   {
+    "expected": 72.2155329127238,
+    "actual": 82.0,
+    "ratio": 1.135489785820749,
+    "eligible": false
+   },
+   {
+    "expected": 164.91418178747654,
+    "actual": 183.0,
+    "ratio": 1.1096680589655443,
+    "eligible": true
+   }
+  ],
+  "eligible": 1,
+  "pass": false
+ },
+ "note": "比べる相手 M0 の発走前オッズでの健全さの確かめ。v4 の値は作っていない。Forward の期間には含めない"
+}
