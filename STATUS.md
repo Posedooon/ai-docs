@@ -9,6 +9,7 @@
 - 地方の補正: 隣の馬番の組 ×1.10(phase93)、転入 × シルバーステート −2pt(phase84)。**お試し: 10/24〜10/28 は馬単の規則を止める**(`config/nar_plan_trial.json`、期間の外は自動で戻る)。
 - 前向きの記録(途中で見ない): 調教の取得の試行(〜11/20)、印の重なり phase105(`data/signals/`)、平場の影 phase107(`data/shadow_special/`)、H028・H029、重賞 H066・H068・H076、H003・H009b、v3 Forward、track_bias。`data/signals/`・`data/shadow_special/` は手元だけ(.gitignore)で**消さない**。
 - サイトの表示だけ(記録・成績なし): 印 +n −m(phase105)、消し候補 R=n(phase117)、重賞の 0-0-0-N(phase120)。重賞は `keiba_graded.db`。
+- 進行中: **phase122 地方 v4**(市場 + ずれの補正、H096。開発済み → 次は `nar_v4_forward.py` を作って登録 → 6 か月の Forward、α の外の採用の判断。設計 `reports/phase122_nar_v4_design.md`、運用のコード・本命は変えない)。
 - 研究: research_policy v3。台帳 `reports/hypothesis_registry.md`、期間 `reports/oos_ledger.md`、ローダー `scripts/db_window.load_window`。
 
 ## 2. 触ってはいけない物(凍結・取り置き・固定)
