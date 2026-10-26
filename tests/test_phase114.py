@@ -48,6 +48,18 @@ def test_last_run_and_rest_and_jockey():
     assert p.j_jockey(("2024-04-01", None, "jra"), "C", 1) is None
 
 
+def test_supplement_gap_split():
+    import phase114_supplement as s
+    ti = {"j_date": "2024-03-01", "j_pop": 3, "j_class": "1勝", "k": 1, "in_window": True}
+    lr_short, lr_long = ("2024-04-01", None, "jra"), ("2024-01-01", None, "jra")
+    assert s.j_h088_gap(ti, lr_short, "2024-05-01", 1, False) is True
+    assert s.j_h088_gap(ti, lr_short, "2024-05-01", 1, True) is None
+    assert s.j_h088_gap(ti, lr_long, "2024-05-01", 1, True) is True   # 121 日
+    assert s.j_rest_group(None, lr_long, "2024-05-01", 1, False) is True
+    assert s.j_rest_group(None, lr_long, "2024-05-01", 1, True) is None
+    assert s.j_rest_group(ti, lr_long, "2024-05-01", 1, True) is True
+
+
 def test_j_first():
     ti = {"j_date": "2024-03-01", "j_pop": 3, "j_class": "1勝", "k": 1, "in_window": True}
     assert p.j_first(ti, "2024-05-01", 1) is True
