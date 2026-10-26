@@ -1890,15 +1890,26 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
     return f"<div class='card' style='padding:8px'>{''.join(out)}{footer}</div>"
 
 
-def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front: int | None = None) -> str:
+def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front: int | None = None,
+                     front_warn: str | None = None, popular: set[int] | None = None) -> str:
     """予想の隊列(3コーナー)の前・中・後の馬番の行。図の下に置く(中央・地方で共通)。
-    n_front があれば先頭に「逃げ候補 n頭」(地方、phase88 の記述: 多いほど前の馬が来ない傾向。判定ではない)。"""
+    n_front があれば先頭に「逃げ候補 n頭」(地方、phase88 の記述: 多いほど前の馬が来ない傾向。判定ではない)。
+    front_warn(注の文)があれば逃げ候補の数を注意の色にし、「前」の行の popular の馬番に「人気」のタグ(phase125、表示だけ)。"""
     if not rank:
         return ""
-    lines = [f"<div class='grp'><b>逃げ候補</b><span>{n_front}頭</span></div>"] if n_front is not None else []
+    lines = []
+    if n_front is not None:
+        if front_warn:
+            lines.append(f"<div class='grp'><b>逃げ候補</b><span class='tag warn' title='{e(front_warn)}'>{n_front}頭</span>"
+                         "<span class='note'>前に行く人気馬は来にくい傾向(探索)</span></div>")
+        else:
+            lines.append(f"<div class='grp'><b>逃げ候補</b><span>{n_front}頭</span></div>")
+    pop_tag = f"<span class='tag warn' title='{e(front_warn or '')}'>人気</span>"
     for g in POS_GROUPS:
         nums = sorted((x for x in rank if pos_group(rank[x], n) == g), key=lambda x: rank[x])
-        lines.append(f"<div class='grp'><b>{g}</b>{''.join(num_chip(x, frames.get(x)) for x in nums) or '—'}</div>")
+        chips = "".join(num_chip(x, frames.get(x)) + (pop_tag if front_warn and g == "前" and x in (popular or ()) else "")
+                        for x in nums)
+        lines.append(f"<div class='grp'><b>{g}</b>{chips or '—'}</div>")
     if nopos:
         lines.append(f"<div class='grp'><b class='note'>不明</b>{''.join(num_chip(x, frames.get(x)) for x in nopos)}</div>")
     return "<div style='margin:8px 2px 0'>" + "".join(lines) + "</div>"

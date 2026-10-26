@@ -102,3 +102,21 @@ def test_bias_figure_uses_rank_when_present():
     assert "逃げ候補" not in svg  # n_front が無ければ出さない
     r["formation"]["n_front"] = 2
     assert "逃げ候補" in site_nar.bias_figure(r, None) and "2頭" in site_nar.bias_figure(r, None)
+    assert "来にくい" not in site_nar.bias_figure(r, None) and site_nar.front_extra(r) == []  # 2 頭は今のまま
+
+
+def test_front_battle_display_phase125():
+    import site_nar
+    r = {"horses": [{"horse_number": n, "post_position": n} for n in range(1, 7)],
+         "formation": {"rank3": {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6}, "n_front": 3},
+         "signals": {"info": {1: {"pop": 1}, 2: {"pop": 5}, 5: {"pop": 2}, 6: {"pop": None}}}}
+    assert site_nar.front_many(r) == 3 and site_nar.popular_nums(r) == {1, 5}
+    svg = site_nar.bias_figure(r, None)
+    assert "来にくい傾向(探索)" in svg and "tag warn" in svg
+    front_row = svg.split("<b>前</b>")[1].split("</div>")[0]
+    assert front_row.count(">人気<") == 1  # 前の 1〜3 番人気は 1 番だけ(5 番は後ろ、2 番は 5 番人気)
+    assert "人気" not in svg.split("<b>後</b>")[1].split("</div>")[0]
+    tag = site_nar.front_extra(r)
+    assert len(tag) == 1 and "逃げ候補 3頭" in tag[0] and "荒れるとは言えない" in tag[0]
+    r["signals"] = None  # 人気が取れなければ「人気」のタグは出さない
+    assert ">人気<" not in site_nar.bias_figure(r, None)

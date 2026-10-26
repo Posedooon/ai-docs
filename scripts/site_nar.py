@@ -362,6 +362,30 @@ def signal_tags(r: dict, num) -> str:
         return ""
 
 
+FRONT_MANY = 3  # phase88 の「争いあり」と同じ(phase125、結果の後に変えない)
+FRONT_NOTE = ("逃げ候補が 3 頭以上(phase88・124 の探索): 地方の過去のレースでは、予想で前の 1〜3 番人気は市場の見込みより "
+              "3着内が約 1.7pt 少なかった。中・後ろの人気馬に差はなく、レース全体が荒れるとは言えない。"
+              "効果は未確認で、予想・判定・買い目には使っていない")
+
+
+def front_many(r: dict) -> int | None:
+    """逃げ候補が FRONT_MANY 頭以上ならその頭数、そうでなければ None(phase125、表示だけ)。"""
+    n = (r.get("formation") or {}).get("n_front")
+    return int(n) if n is not None and n >= FRONT_MANY else None
+
+
+def popular_nums(r: dict) -> set[int]:
+    """1〜3 番人気の馬番(印の重なり phase105 の発走前の人気)。取れなければ空。"""
+    info = (r.get("signals") or {}).get("info") or {}
+    return {int(k) for k, v in info.items() if (v or {}).get("pop") is not None and v["pop"] <= 3}
+
+
+def front_extra(r: dict) -> list[str]:
+    """一覧のカードのタグ: 逃げ候補が 3 頭以上のレース(phase125)。"""
+    n = front_many(r)
+    return [f"<span class='tag warn' title='{_bs().e(FRONT_NOTE)}'>逃げ候補 {n}頭</span>"] if n else []
+
+
 def formation_lines(r: dict, act: list[dict]) -> str:
     """予想の隊列の注記(前・中・後の馬番は図の下、bias_figure)。"""
     bs = _bs()
@@ -416,8 +440,10 @@ def bias_figure(r: dict, b: dict | None, conn=None) -> str:
     frames = {int(h["horse_number"]): h.get("post_position") for h in act}
     rank = (r.get("formation") or {}).get("rank3") or {}
     surface, direction = course_info(conn, r, b)
+    many = front_many(r)
     groups = bs.formation_groups(rank, len(rank), frames, sorted(x for x in frames if x not in rank),
-                                 (r.get("formation") or {}).get("n_front"))
+                                 (r.get("formation") or {}).get("n_front"),
+                                 front_warn=FRONT_NOTE if many else None, popular=popular_nums(r) if many else None)
     return bs.bias_diagram(nums, frames, rank, len(rank) or len(nums), [x for x in bhs if x.get("number") in nums], lean, strong,
                            lane_only=not rank, surface=surface, direction=direction, footer=groups)
 
@@ -782,7 +808,7 @@ def card(r: dict, conn, today: str | None) -> dict:
             "top3": top.get("top3") if top else None, "status_label": label,
             "status_warn": r["status"] not in ("ok",) or bool(r.get("post_hoc")), "state": nar_state(r, res, today, jd),
             "signal": signal(jd), "rec": bool(jd and jd["verdict"] in ("買い", "少額")), "bets": len(jd["bets"]) if jd else 0,
-            "result": result_html(res, top.get("horse_number"), r["horses"]) if top else "", "extra": lore_extra(r["horses"]) + fade_extra(r)}
+            "result": result_html(res, top.get("horse_number"), r["horses"]) if top else "", "extra": lore_extra(r["horses"]) + fade_extra(r) + front_extra(r)}
 
 
 def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
