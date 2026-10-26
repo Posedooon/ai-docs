@@ -1,0 +1,1360 @@
+{
+ "meta": {
+  "head": "79091863ac0a189322126d897163af16586e8d31",
+  "years": [
+   2010,
+   2024
+  ],
+  "min_runs": 8,
+  "variants": {
+   "main": [
+    25,
+    10
+   ],
+   "n40": [
+    40,
+    10
+   ],
+   "top5": [
+    25,
+    5
+   ]
+  },
+  "max_date_read": "2024-12-28"
+ },
+ "counts": {
+  "races": 1459,
+  "skipped_few_runs": 434,
+  "races_with_rules": {
+   "main": 814,
+   "n40": 131,
+   "top5": 814
+  },
+  "all_out_races": {
+   "main": 526,
+   "n40": 96,
+   "top5": 530
+  },
+  "races_with_flag": {
+   "main": 731,
+   "n40": 117,
+   "top5": 728
+  }
+ },
+ "rules_per_race": {
+  "main": {
+   "mean": 1.84,
+   "zero": 645
+  },
+  "n40": {
+   "mean": 0.16,
+   "zero": 1328
+  },
+  "top5": {
+   "mean": 1.5,
+   "zero": 645
+  }
+ },
+ "overall": {
+  "main": {
+   "flagged": {
+    "n": 2547,
+    "top3": 241,
+    "win": 64,
+    "rate": 9.46,
+    "expected_from_band": 11.73,
+    "diff_pt": -2.26,
+    "diff_ci": [
+     -3.23,
+     -1.3
+    ],
+    "win_return": 65.6,
+    "n_races": 731
+   },
+   "not_flagged": {
+    "n": 19426,
+    "top3": 4141,
+    "win": 1398,
+    "rate": 21.32,
+    "expected_from_band": 21.06,
+    "diff_pt": 0.25,
+    "diff_ci": [
+     0.11,
+     0.4
+    ],
+    "win_return": 72.5,
+    "n_races": 1459
+   },
+   "flagged_pop1_3": {
+    "n": 138,
+    "top3": 61,
+    "win": 23,
+    "rate": 44.2,
+    "expected_from_band": 45.38,
+    "diff_pt": -1.18,
+    "diff_ci": [
+     -8.91,
+     6.31
+    ],
+    "win_return": 102.2,
+    "n_races": 117
+   },
+   "flagged_pop4_9": {
+    "n": 734,
+    "top3": 116,
+    "win": 27,
+    "rate": 15.8,
+    "expected_from_band": 19.04,
+    "diff_pt": -3.23,
+    "diff_ci": [
+     -5.85,
+     -0.64
+    ],
+    "win_return": 74.4,
+    "n_races": 474
+   },
+   "flagged_multi": {
+    "n": 1001,
+    "top3": 70,
+    "win": 14,
+    "rate": 6.99,
+    "expected_from_band": 10.46,
+    "diff_pt": -3.47,
+    "diff_ci": [
+     -4.78,
+     -2.12
+    ],
+    "win_return": 47.9,
+    "n_races": 384
+   }
+  },
+  "n40": {
+   "flagged": {
+    "n": 370,
+    "top3": 25,
+    "win": 7,
+    "rate": 6.76,
+    "expected_from_band": 11.02,
+    "diff_pt": -4.26,
+    "diff_ci": [
+     -6.68,
+     -1.41
+    ],
+    "win_return": 35.3,
+    "n_races": 117
+   },
+   "not_flagged": {
+    "n": 21603,
+    "top3": 4357,
+    "win": 1455,
+    "rate": 20.17,
+    "expected_from_band": 20.13,
+    "diff_pt": 0.03,
+    "diff_ci": [
+     -0.04,
+     0.11
+    ],
+    "win_return": 72.3,
+    "n_races": 1459
+   },
+   "flagged_pop1_3": {
+    "n": 21,
+    "top3": 6,
+    "win": 4,
+    "rate": 28.57,
+    "expected_from_band": 44.28,
+    "diff_pt": -15.71,
+    "diff_ci": [
+     -32.15,
+     0.29
+    ],
+    "win_return": 102.9,
+    "n_races": 19
+   },
+   "flagged_pop4_9": {
+    "n": 88,
+    "top3": 12,
+    "win": 1,
+    "rate": 13.64,
+    "expected_from_band": 18.82,
+    "diff_pt": -5.18,
+    "diff_ci": [
+     -11.99,
+     2.3
+    ],
+    "win_return": 44.0,
+    "n_races": 65
+   },
+   "flagged_multi": {
+    "n": 109,
+    "top3": 4,
+    "win": 1,
+    "rate": 3.67,
+    "expected_from_band": 9.29,
+    "diff_pt": -5.62,
+    "diff_ci": [
+     -8.12,
+     -2.95
+    ],
+    "win_return": 6.1,
+    "n_races": 41
+   }
+  },
+  "top5": {
+   "flagged": {
+    "n": 2400,
+    "top3": 226,
+    "win": 57,
+    "rate": 9.42,
+    "expected_from_band": 11.61,
+    "diff_pt": -2.19,
+    "diff_ci": [
+     -3.16,
+     -1.13
+    ],
+    "win_return": 66.0,
+    "n_races": 728
+   },
+   "not_flagged": {
+    "n": 19573,
+    "top3": 4156,
+    "win": 1405,
+    "rate": 21.23,
+    "expected_from_band": 21.01,
+    "diff_pt": 0.23,
+    "diff_ci": [
+     0.08,
+     0.37
+    ],
+    "win_return": 72.4,
+    "n_races": 1459
+   },
+   "flagged_pop1_3": {
+    "n": 126,
+    "top3": 54,
+    "win": 18,
+    "rate": 42.86,
+    "expected_from_band": 45.45,
+    "diff_pt": -2.59,
+    "diff_ci": [
+     -10.8,
+     5.54
+    ],
+    "win_return": 87.0,
+    "n_races": 110
+   },
+   "flagged_pop4_9": {
+    "n": 683,
+    "top3": 111,
+    "win": 26,
+    "rate": 16.25,
+    "expected_from_band": 19.01,
+    "diff_pt": -2.76,
+    "diff_ci": [
+     -5.35,
+     -0.01
+    ],
+    "win_return": 77.0,
+    "n_races": 458
+   },
+   "flagged_multi": {
+    "n": 863,
+    "top3": 59,
+    "win": 13,
+    "rate": 6.84,
+    "expected_from_band": 10.39,
+    "diff_pt": -3.56,
+    "diff_ci": [
+     -4.99,
+     -2.15
+    ],
+    "win_return": 51.5,
+    "n_races": 372
+   }
+  }
+ },
+ "by_year": {
+  "main": {
+   "2010": {
+    "flagged": {
+     "n": 102,
+     "top3": 12,
+     "win": 4,
+     "rate": 11.76,
+     "expected_from_band": 11.43,
+     "diff_pt": 0.34,
+     "diff_ci": [
+      -4.87,
+      6.41
+     ],
+     "win_return": 43.3,
+     "n_races": 27
+    },
+    "not_flagged": {
+     "n": 1369,
+     "top3": 273,
+     "win": 92,
+     "rate": 19.94,
+     "expected_from_band": 20.23,
+     "diff_pt": -0.29,
+     "diff_ci": [
+      -0.78,
+      0.19
+     ],
+     "win_return": 73.7,
+     "n_races": 95
+    },
+    "flagged_pop1_3": {
+     "n": 5,
+     "top3": 4,
+     "win": 1,
+     "rate": 80.0,
+     "expected_from_band": 41.78,
+     "diff_pt": 38.22,
+     "diff_ci": [
+      -1.78,
+      58.22
+     ],
+     "win_return": 118.0,
+     "n_races": 5
+    },
+    "flagged_pop4_9": {
+     "n": 28,
+     "top3": 5,
+     "win": 3,
+     "rate": 17.86,
+     "expected_from_band": 19.27,
+     "diff_pt": -1.41,
+     "diff_ci": [
+      -13.73,
+      12.48
+     ],
+     "win_return": 136.8,
+     "n_races": 17
+    },
+    "flagged_multi": {
+     "n": 21,
+     "top3": 2,
+     "win": 0,
+     "rate": 9.52,
+     "expected_from_band": 9.11,
+     "diff_pt": 0.41,
+     "diff_ci": [
+      -7.74,
+      9.29
+     ],
+     "win_return": 0.0,
+     "n_races": 6
+    }
+   },
+   "2011": {
+    "flagged": {
+     "n": 96,
+     "top3": 6,
+     "win": 3,
+     "rate": 6.25,
+     "expected_from_band": 12.23,
+     "diff_pt": -5.98,
+     "diff_ci": [
+      -9.66,
+      -2.12
+     ],
+     "win_return": 51.0,
+     "n_races": 23
+    },
+    "not_flagged": {
+     "n": 1135,
+     "top3": 240,
+     "win": 79,
+     "rate": 21.15,
+     "expected_from_band": 20.77,
+     "diff_pt": 0.38,
+     "diff_ci": [
+      -0.03,
+      0.85
+     ],
+     "win_return": 52.8,
+     "n_races": 82
+    },
+    "flagged_pop1_3": {
+     "n": 9,
+     "top3": 3,
+     "win": 2,
+     "rate": 33.33,
+     "expected_from_band": 41.43,
+     "diff_pt": -8.1,
+     "diff_ci": [
+      -32.34,
+      25.23
+     ],
+     "win_return": 131.1,
+     "n_races": 7
+    },
+    "flagged_pop4_9": {
+     "n": 24,
+     "top3": 3,
+     "win": 1,
+     "rate": 12.5,
+     "expected_from_band": 17.74,
+     "diff_pt": -5.24,
+     "diff_ci": [
+      -16.42,
+      11.43
+     ],
+     "win_return": 155.0,
+     "n_races": 13
+    },
+    "flagged_multi": {
+     "n": 29,
+     "top3": 1,
+     "win": 1,
+     "rate": 3.45,
+     "expected_from_band": 11.35,
+     "diff_pt": -7.9,
+     "diff_ci": [
+      -13.37,
+      -2.12
+     ],
+     "win_return": 128.3,
+     "n_races": 11
+    }
+   },
+   "2012": {
+    "flagged": {
+     "n": 134,
+     "top3": 10,
+     "win": 4,
+     "rate": 7.46,
+     "expected_from_band": 10.77,
+     "diff_pt": -3.3,
+     "diff_ci": [
+      -6.94,
+      0.35
+     ],
+     "win_return": 64.3,
+     "n_races": 35
+    },
+    "not_flagged": {
+     "n": 1290,
+     "top3": 266,
+     "win": 88,
+     "rate": 20.62,
+     "expected_from_band": 20.56,
+     "diff_pt": 0.06,
+     "diff_ci": [
+      -0.37,
+      0.46
+     ],
+     "win_return": 99.3,
+     "n_races": 92
+    },
+    "flagged_pop1_3": {
+     "n": 4,
+     "top3": 2,
+     "win": 1,
+     "rate": 50.0,
+     "expected_from_band": 46.17,
+     "diff_pt": 3.83,
+     "diff_ci": [
+      -41.67,
+      49.33
+     ],
+     "win_return": 80.0,
+     "n_races": 4
+    },
+    "flagged_pop4_9": {
+     "n": 39,
+     "top3": 6,
+     "win": 2,
+     "rate": 15.38,
+     "expected_from_band": 18.73,
+     "diff_pt": -3.35,
+     "diff_ci": [
+      -13.67,
+      7.21
+     ],
+     "win_return": 131.0,
+     "n_races": 19
+    },
+    "flagged_multi": {
+     "n": 55,
+     "top3": 4,
+     "win": 2,
+     "rate": 7.27,
+     "expected_from_band": 10.46,
+     "diff_pt": -3.19,
+     "diff_ci": [
+      -9.39,
+      4.8
+     ],
+     "win_return": 36.0,
+     "n_races": 18
+    }
+   },
+   "2013": {
+    "flagged": {
+     "n": 131,
+     "top3": 12,
+     "win": 3,
+     "rate": 9.16,
+     "expected_from_band": 12.03,
+     "diff_pt": -2.87,
+     "diff_ci": [
+      -6.29,
+      0.87
+     ],
+     "win_return": 69.1,
+     "n_races": 33
+    },
+    "not_flagged": {
+     "n": 1204,
+     "top3": 251,
+     "win": 84,
+     "rate": 20.85,
+     "expected_from_band": 20.58,
+     "diff_pt": 0.27,
+     "diff_ci": [
+      -0.27,
+      0.82
+     ],
+     "win_return": 67.7,
+     "n_races": 87
+    },
+    "flagged_pop1_3": {
+     "n": 7,
+     "top3": 3,
+     "win": 1,
+     "rate": 42.86,
+     "expected_from_band": 41.7,
+     "diff_pt": 1.16,
+     "diff_ci": [
+      -27.41,
+      29.73
+     ],
+     "win_return": 67.1,
+     "n_races": 7
+    },
+    "flagged_pop4_9": {
+     "n": 38,
+     "top3": 5,
+     "win": 1,
+     "rate": 13.16,
+     "expected_from_band": 20.55,
+     "diff_pt": -7.39,
+     "diff_ci": [
+      -16.82,
+      3.92
+     ],
+     "win_return": 53.9,
+     "n_races": 25
+    },
+    "flagged_multi": {
+     "n": 56,
+     "top3": 5,
+     "win": 1,
+     "rate": 8.93,
+     "expected_from_band": 10.08,
+     "diff_pt": -1.16,
+     "diff_ci": [
+      -7.41,
+      6.59
+     ],
+     "win_return": 36.6,
+     "n_races": 21
+    }
+   },
+   "2014": {
+    "flagged": {
+     "n": 159,
+     "top3": 13,
+     "win": 4,
+     "rate": 8.18,
+     "expected_from_band": 12.31,
+     "diff_pt": -4.13,
+     "diff_ci": [
+      -7.52,
+      -0.63
+     ],
+     "win_return": 191.1,
+     "n_races": 40
+    },
+    "not_flagged": {
+     "n": 1237,
+     "top3": 260,
+     "win": 87,
+     "rate": 21.02,
+     "expected_from_band": 20.72,
+     "diff_pt": 0.3,
+     "diff_ci": [
+      -0.22,
+      0.85
+     ],
+     "win_return": 78.4,
+     "n_races": 91
+    },
+    "flagged_pop1_3": {
+     "n": 11,
+     "top3": 4,
+     "win": 2,
+     "rate": 36.36,
+     "expected_from_band": 48.1,
+     "diff_pt": -11.73,
+     "diff_ci": [
+      -36.99,
+      14.74
+     ],
+     "win_return": 123.6,
+     "n_races": 8
+    },
+    "flagged_pop4_9": {
+     "n": 46,
+     "top3": 6,
+     "win": 1,
+     "rate": 13.04,
+     "expected_from_band": 18.24,
+     "diff_pt": -5.2,
+     "diff_ci": [
+      -13.48,
+      5.13
+     ],
+     "win_return": 39.3,
+     "n_races": 28
+    },
+    "flagged_multi": {
+     "n": 68,
+     "top3": 4,
+     "win": 1,
+     "rate": 5.88,
+     "expected_from_band": 11.53,
+     "diff_pt": -5.64,
+     "diff_ci": [
+      -9.81,
+      -0.97
+     ],
+     "win_return": 14.9,
+     "n_races": 23
+    }
+   },
+   "2015": {
+    "flagged": {
+     "n": 204,
+     "top3": 21,
+     "win": 3,
+     "rate": 10.29,
+     "expected_from_band": 13.47,
+     "diff_pt": -3.18,
+     "diff_ci": [
+      -6.31,
+      0.32
+     ],
+     "win_return": 21.4,
+     "n_races": 46
+    },
+    "not_flagged": {
+     "n": 1393,
+     "top3": 288,
+     "win": 100,
+     "rate": 20.67,
+     "expected_from_band": 20.49,
+     "diff_pt": 0.19,
+     "diff_ci": [
+      -0.38,
+      0.74
+     ],
+     "win_return": 64.9,
+     "n_races": 103
+    },
+    "flagged_pop1_3": {
+     "n": 17,
+     "top3": 7,
+     "win": 1,
+     "rate": 41.18,
+     "expected_from_band": 44.69,
+     "diff_pt": -3.51,
+     "diff_ci": [
+      -20.98,
+      14.14
+     ],
+     "win_return": 38.8,
+     "n_races": 14
+    },
+    "flagged_pop4_9": {
+     "n": 66,
+     "top3": 9,
+     "win": 2,
+     "rate": 13.64,
+     "expected_from_band": 19.46,
+     "diff_pt": -5.82,
+     "diff_ci": [
+      -12.53,
+      1.51
+     ],
+     "win_return": 56.1,
+     "n_races": 36
+    },
+    "flagged_multi": {
+     "n": 86,
+     "top3": 6,
+     "win": 2,
+     "rate": 6.98,
+     "expected_from_band": 12.23,
+     "diff_pt": -5.25,
+     "diff_ci": [
+      -9.45,
+      -0.27
+     ],
+     "win_return": 35.1,
+     "n_races": 27
+    }
+   },
+   "2016": {
+    "flagged": {
+     "n": 203,
+     "top3": 16,
+     "win": 4,
+     "rate": 7.88,
+     "expected_from_band": 11.53,
+     "diff_pt": -3.65,
+     "diff_ci": [
+      -6.34,
+      -0.77
+     ],
+     "win_return": 44.9,
+     "n_races": 52
+    },
+    "not_flagged": {
+     "n": 1323,
+     "top3": 294,
+     "win": 99,
+     "rate": 22.22,
+     "expected_from_band": 21.5,
+     "diff_pt": 0.73,
+     "diff_ci": [
+      0.2,
+      1.28
+     ],
+     "win_return": 61.7,
+     "n_races": 103
+    },
+    "flagged_pop1_3": {
+     "n": 9,
+     "top3": 2,
+     "win": 1,
+     "rate": 22.22,
+     "expected_from_band": 47.29,
+     "diff_pt": -25.06,
+     "diff_ci": [
+      -45.3,
+      -2.04
+     ],
+     "win_return": 70.0,
+     "n_races": 7
+    },
+    "flagged_pop4_9": {
+     "n": 60,
+     "top3": 10,
+     "win": 2,
+     "rate": 16.67,
+     "expected_from_band": 19.04,
+     "diff_pt": -2.37,
+     "diff_ci": [
+      -10.83,
+      6.88
+     ],
+     "win_return": 52.8,
+     "n_races": 34
+    },
+    "flagged_multi": {
+     "n": 95,
+     "top3": 6,
+     "win": 0,
+     "rate": 6.32,
+     "expected_from_band": 9.64,
+     "diff_pt": -3.32,
+     "diff_ci": [
+      -6.93,
+      1.1
+     ],
+     "win_return": 0.0,
+     "n_races": 29
+    }
+   },
+   "2017": {
+    "flagged": {
+     "n": 196,
+     "top3": 23,
+     "win": 5,
+     "rate": 11.73,
+     "expected_from_band": 13.12,
+     "diff_pt": -1.39,
+     "diff_ci": [
+      -4.41,
+      1.88
+     ],
+     "win_return": 52.3,
+     "n_races": 52
+    },
+    "not_flagged": {
+     "n": 1342,
+     "top3": 289,
+     "win": 99,
+     "rate": 21.54,
+     "expected_from_band": 21.19,
+     "diff_pt": 0.34,
+     "diff_ci": [
+      -0.21,
+      0.88
+     ],
+     "win_return": 68.9,
+     "n_races": 104
+    },
+    "flagged_pop1_3": {
+     "n": 12,
+     "top3": 4,
+     "win": 1,
+     "rate": 33.33,
+     "expected_from_band": 46.2,
+     "diff_pt": -12.87,
+     "diff_ci": [
+      -33.55,
+      7.98
+     ],
+     "win_return": 52.5,
+     "n_races": 9
+    },
+    "flagged_pop4_9": {
+     "n": 69,
+     "top3": 13,
+     "win": 3,
+     "rate": 18.84,
+     "expected_from_band": 19.71,
+     "diff_pt": -0.87,
+     "diff_ci": [
+      -8.46,
+      7.35
+     ],
+     "win_return": 108.7,
+     "n_races": 42
+    },
+    "flagged_multi": {
+     "n": 80,
+     "top3": 8,
+     "win": 2,
+     "rate": 10.0,
+     "expected_from_band": 11.29,
+     "diff_pt": -1.29,
+     "diff_ci": [
+      -5.88,
+      4.63
+     ],
+     "win_return": 65.8,
+     "n_races": 29
+    }
+   },
+   "2018": {
+    "flagged": {
+     "n": 180,
+     "top3": 18,
+     "win": 2,
+     "rate": 10.0,
+     "expected_from_band": 12.36,
+     "diff_pt": -2.36,
+     "diff_ci": [
+      -5.73,
+      1.4
+     ],
+     "win_return": 63.3,
+     "n_races": 56
+    },
+    "not_flagged": {
+     "n": 1338,
+     "top3": 294,
+     "win": 102,
+     "rate": 21.97,
+     "expected_from_band": 21.47,
+     "diff_pt": 0.5,
+     "diff_ci": [
+      -0.03,
+      1.02
+     ],
+     "win_return": 56.0,
+     "n_races": 104
+    },
+    "flagged_pop1_3": {
+     "n": 9,
+     "top3": 5,
+     "win": 0,
+     "rate": 55.56,
+     "expected_from_band": 47.62,
+     "diff_pt": 7.94,
+     "diff_ci": [
+      -18.85,
+      32.33
+     ],
+     "win_return": 0.0,
+     "n_races": 8
+    },
+    "flagged_pop4_9": {
+     "n": 58,
+     "top3": 11,
+     "win": 1,
+     "rate": 18.97,
+     "expected_from_band": 19.9,
+     "diff_pt": -0.93,
+     "diff_ci": [
+      -10.42,
+      9.93
+     ],
+     "win_return": 22.6,
+     "n_races": 34
+    },
+    "flagged_multi": {
+     "n": 78,
+     "top3": 6,
+     "win": 0,
+     "rate": 7.69,
+     "expected_from_band": 11.28,
+     "diff_pt": -3.59,
+     "diff_ci": [
+      -8.5,
+      1.85
+     ],
+     "win_return": 0.0,
+     "n_races": 30
+    }
+   },
+   "2019": {
+    "flagged": {
+     "n": 185,
+     "top3": 18,
+     "win": 4,
+     "rate": 9.73,
+     "expected_from_band": 11.98,
+     "diff_pt": -2.25,
+     "diff_ci": [
+      -6.09,
+      1.76
+     ],
+     "win_return": 28.1,
+     "n_races": 64
+    },
+    "not_flagged": {
+     "n": 1352,
+     "top3": 300,
+     "win": 103,
+     "rate": 22.19,
+     "expected_from_band": 21.65,
+     "diff_pt": 0.53,
+     "diff_ci": [
+      -0.09,
+      1.13
+     ],
+     "win_return": 79.2,
+     "n_races": 106
+    },
+    "flagged_pop1_3": {
+     "n": 13,
+     "top3": 5,
+     "win": 3,
+     "rate": 38.46,
+     "expected_from_band": 44.35,
+     "diff_pt": -5.89,
+     "diff_ci": [
+      -28.97,
+      16.83
+     ],
+     "win_return": 155.4,
+     "n_races": 11
+    },
+    "flagged_pop4_9": {
+     "n": 53,
+     "top3": 8,
+     "win": 1,
+     "rate": 15.09,
+     "expected_from_band": 18.23,
+     "diff_pt": -3.13,
+     "diff_ci": [
+      -13.0,
+      8.39
+     ],
+     "win_return": 60.0,
+     "n_races": 38
+    },
+    "flagged_multi": {
+     "n": 72,
+     "top3": 5,
+     "win": 0,
+     "rate": 6.94,
+     "expected_from_band": 11.41,
+     "diff_pt": -4.46,
+     "diff_ci": [
+      -9.73,
+      0.92
+     ],
+     "win_return": 0.0,
+     "n_races": 31
+    }
+   },
+   "2020": {
+    "flagged": {
+     "n": 186,
+     "top3": 19,
+     "win": 6,
+     "rate": 10.22,
+     "expected_from_band": 10.69,
+     "diff_pt": -0.47,
+     "diff_ci": [
+      -4.88,
+      4.55
+     ],
+     "win_return": 34.7,
+     "n_races": 59
+    },
+    "not_flagged": {
+     "n": 1281,
+     "top3": 278,
+     "win": 93,
+     "rate": 21.7,
+     "expected_from_band": 21.64,
+     "diff_pt": 0.07,
+     "diff_ci": [
+      -0.67,
+      0.76
+     ],
+     "win_return": 112.3,
+     "n_races": 99
+    },
+    "flagged_pop1_3": {
+     "n": 5,
+     "top3": 3,
+     "win": 3,
+     "rate": 60.0,
+     "expected_from_band": 45.57,
+     "diff_pt": 14.43,
+     "diff_ci": [
+      -25.57,
+      54.43
+     ],
+     "win_return": 392.0,
+     "n_races": 5
+    },
+    "flagged_pop4_9": {
+     "n": 55,
+     "top3": 10,
+     "win": 3,
+     "rate": 18.18,
+     "expected_from_band": 19.05,
+     "diff_pt": -0.87,
+     "diff_ci": [
+      -13.08,
+      13.51
+     ],
+     "win_return": 81.8,
+     "n_races": 36
+    },
+    "flagged_multi": {
+     "n": 72,
+     "top3": 7,
+     "win": 1,
+     "rate": 9.72,
+     "expected_from_band": 8.4,
+     "diff_pt": 1.32,
+     "diff_ci": [
+      -4.77,
+      8.51
+     ],
+     "win_return": 3.1,
+     "n_races": 35
+    }
+   },
+   "2021": {
+    "flagged": {
+     "n": 172,
+     "top3": 11,
+     "win": 2,
+     "rate": 6.4,
+     "expected_from_band": 10.53,
+     "diff_pt": -4.14,
+     "diff_ci": [
+      -7.06,
+      -0.55
+     ],
+     "win_return": 24.1,
+     "n_races": 54
+    },
+    "not_flagged": {
+     "n": 1095,
+     "top3": 238,
+     "win": 82,
+     "rate": 21.74,
+     "expected_from_band": 21.23,
+     "diff_pt": 0.5,
+     "diff_ci": [
+      -0.1,
+      1.07
+     ],
+     "win_return": 64.5,
+     "n_races": 83
+    },
+    "flagged_pop1_3": {
+     "n": 5,
+     "top3": 2,
+     "win": 1,
+     "rate": 40.0,
+     "expected_from_band": 45.67,
+     "diff_pt": -5.67,
+     "diff_ci": [
+      -48.05,
+      57.89
+     ],
+     "win_return": 160.0,
+     "n_races": 4
+    },
+    "flagged_pop4_9": {
+     "n": 48,
+     "top3": 4,
+     "win": 0,
+     "rate": 8.33,
+     "expected_from_band": 18.86,
+     "diff_pt": -10.52,
+     "diff_ci": [
+      -17.5,
+      -1.39
+     ],
+     "win_return": 0.0,
+     "n_races": 36
+    },
+    "flagged_multi": {
+     "n": 65,
+     "top3": 1,
+     "win": 0,
+     "rate": 1.54,
+     "expected_from_band": 9.87,
+     "diff_pt": -8.33,
+     "diff_ci": [
+      -9.76,
+      -7.04
+     ],
+     "win_return": 0.0,
+     "n_races": 29
+    }
+   },
+   "2022": {
+    "flagged": {
+     "n": 163,
+     "top3": 13,
+     "win": 3,
+     "rate": 7.98,
+     "expected_from_band": 10.81,
+     "diff_pt": -2.83,
+     "diff_ci": [
+      -6.06,
+      0.78
+     ],
+     "win_return": 42.9,
+     "n_races": 52
+    },
+    "not_flagged": {
+     "n": 1237,
+     "top3": 264,
+     "win": 89,
+     "rate": 21.34,
+     "expected_from_band": 21.07,
+     "diff_pt": 0.27,
+     "diff_ci": [
+      -0.27,
+      0.84
+     ],
+     "win_return": 94.8,
+     "n_races": 92
+    },
+    "flagged_pop1_3": {
+     "n": 7,
+     "top3": 4,
+     "win": 0,
+     "rate": 57.14,
+     "expected_from_band": 47.2,
+     "diff_pt": 9.94,
+     "diff_ci": [
+      -16.14,
+      36.03
+     ],
+     "win_return": 0.0,
+     "n_races": 6
+    },
+    "flagged_pop4_9": {
+     "n": 43,
+     "top3": 6,
+     "win": 1,
+     "rate": 13.95,
+     "expected_from_band": 18.28,
+     "diff_pt": -4.33,
+     "diff_ci": [
+      -12.87,
+      5.52
+     ],
+     "win_return": 30.7,
+     "n_races": 35
+    },
+    "flagged_multi": {
+     "n": 64,
+     "top3": 4,
+     "win": 1,
+     "rate": 6.25,
+     "expected_from_band": 10.51,
+     "diff_pt": -4.26,
+     "diff_ci": [
+      -7.18,
+      -1.18
+     ],
+     "win_return": 54.4,
+     "n_races": 25
+    }
+   },
+   "2023": {
+    "flagged": {
+     "n": 237,
+     "top3": 29,
+     "win": 9,
+     "rate": 12.24,
+     "expected_from_band": 12.15,
+     "diff_pt": 0.09,
+     "diff_ci": [
+      -3.79,
+      4.36
+     ],
+     "win_return": 68.1,
+     "n_races": 73
+    },
+    "not_flagged": {
+     "n": 1494,
+     "top3": 314,
+     "win": 105,
+     "rate": 21.02,
+     "expected_from_band": 21.05,
+     "diff_pt": -0.03,
+     "diff_ci": [
+      -0.73,
+      0.59
+     ],
+     "win_return": 59.5,
+     "n_races": 114
+    },
+    "flagged_pop1_3": {
+     "n": 18,
+     "top3": 9,
+     "win": 4,
+     "rate": 50.0,
+     "expected_from_band": 47.0,
+     "diff_pt": 3.0,
+     "diff_ci": [
+      -22.75,
+      26.04
+     ],
+     "win_return": 104.4,
+     "n_races": 17
+    },
+    "flagged_pop4_9": {
+     "n": 63,
+     "top3": 12,
+     "win": 3,
+     "rate": 19.05,
+     "expected_from_band": 18.12,
+     "diff_pt": 0.93,
+     "diff_ci": [
+      -6.91,
+      10.0
+     ],
+     "win_return": 118.4,
+     "n_races": 46
+    },
+    "flagged_multi": {
+     "n": 83,
+     "top3": 7,
+     "win": 1,
+     "rate": 8.43,
+     "expected_from_band": 10.79,
+     "diff_pt": -2.36,
+     "diff_ci": [
+      -6.75,
+      2.18
+     ],
+     "win_return": 34.0,
+     "n_races": 34
+    }
+   },
+   "2024": {
+    "flagged": {
+     "n": 199,
+     "top3": 20,
+     "win": 8,
+     "rate": 10.05,
+     "expected_from_band": 10.08,
+     "diff_pt": -0.03,
+     "diff_ci": [
+      -3.97,
+      4.19
+     ],
+     "win_return": 179.7,
+     "n_races": 65
+    },
+    "not_flagged": {
+     "n": 1336,
+     "top3": 292,
+     "win": 96,
+     "rate": 21.86,
+     "expected_from_band": 21.77,
+     "diff_pt": 0.09,
+     "diff_ci": [
+      -0.62,
+      0.69
+     ],
+     "win_return": 54.7,
+     "n_races": 104
+    },
+    "flagged_pop1_3": {
+     "n": 7,
+     "top3": 4,
+     "win": 2,
+     "rate": 57.14,
+     "expected_from_band": 42.5,
+     "diff_pt": 14.64,
+     "diff_ci": [
+      -25.84,
+      45.0
+     ],
+     "win_return": 230.0,
+     "n_races": 5
+    },
+    "flagged_pop4_9": {
+     "n": 44,
+     "top3": 8,
+     "win": 3,
+     "rate": 18.18,
+     "expected_from_band": 19.75,
+     "diff_pt": -1.57,
+     "diff_ci": [
+      -11.84,
+      10.05
+     ],
+     "win_return": 135.5,
+     "n_races": 35
+    },
+    "flagged_multi": {
+     "n": 77,
+     "top3": 4,
+     "win": 2,
+     "rate": 5.19,
+     "expected_from_band": 8.37,
+     "diff_pt": -3.18,
+     "diff_ci": [
+      -7.48,
+      3.0
+     ],
+     "win_return": 316.2,
+     "n_races": 36
+    }
+   }
+  }
+ }
+}
