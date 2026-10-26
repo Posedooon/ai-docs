@@ -21,6 +21,7 @@ def test_band_of():
     assert p.band_of(1.3, p.RATIO_BANDS) == "1.3-1.6"
     assert p.band_of(5.0, p.RATIO_BANDS) == ">=1.6"
     assert p.band_of(9.99, p.PAY_BANDS) == "<10" and p.band_of(10.0, p.PAY_BANDS) == "10-30"
+    assert [p.band_of(k, p.POP_BANDS) for k in (1, 3, 4, 7, 8, 18)] == ["1-3", "1-3", "4-7", "4-7", "8+", "8+"]
 
 
 def test_r_flags_uses_only_pre_race_inputs_and_none_counts_zero():
