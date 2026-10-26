@@ -46,8 +46,15 @@ SPEC = {
     "target": "中央の平地(build_dataset の対象)で v3・v2 の両方にあり馬の集合が一致し、H1 の人気が全頭で作れるレース",
     "h1": "predictions の is_primary = 1・pre_race_flag = 'auto'・odds_source = 'netkeiba'・odds_json あり・odds_status ≠ final の行のうち "
           "(odds_as_of, predicted_at, prediction_id) が最大の行。馬名は同じ行の probs_json で horse_id に直す。人気は単勝オッズの昇順、同じなら馬番の小さい順",
+    "h1_guards": "採った行は (1) logs/jra_live/<開催日>.jsonl の同じ prediction_id の最初の行(予想のときに書いた行)の post_time より "
+                 "5 分以上前に predicted_at があること、(2) その prediction_id が reports/phase104_odds_digest.jsonl のその日の recorded の行に含まれること。"
+                 "時刻はタイムゾーン付きで比べ、無ければ止める(除外しない)",
+    "exclusion": "1 レース 1 理由(h1_no_row → h1_incomplete → h1_no_post_time → h1_after_cutoff → h1_not_in_digest の順)。"
+                 "分母は期間全体の対象(v3・v2 の両方にあり馬の集合が一致するレース)。指紋の無い開催日のレースも h1_not_in_digest で除外し上限に入れる",
     "secondary": "経験則の人気を確定オッズで作った v3 − v2(同じレース)",
 }
+JRA_LIVE_LOG = ROOT / "logs" / "jra_live"
+CUTOFF = timedelta(minutes=5)  # 発走の 5 分前より前に記録した行だけ(設計 4 章 H1)
 OUT_DIR = ROOT / "reports" / "phase104_logs"
 REG_PATH = ROOT / "reports" / "v3_forward_registration.json"
 COUNTS_PATH = OUT_DIR / "forward_counts.json"
@@ -121,12 +128,14 @@ def register(path: Path = REG_PATH, now=lambda: datetime.now(JST)) -> dict:
     return reg
 
 
-def verify(path: Path = REG_PATH, state: dict | None = None) -> list[str]:
-    """登録と違う項目(空なら一致)。HEAD は指紋の自動のコミットで進むので比べない。"""
+def verify(path: Path = REG_PATH, state: dict | None = None, hash_fn=None) -> list[str]:
+    """登録と違う項目(空なら一致)。HEAD は指紋の自動のコミットで進むので比べない。
+    登録の一覧のモジュールは、読み込んでいなくても今のファイルをハッシュして比べる(hash_fn は相対パス → sha256、既定は今のファイル)。"""
     if not path.exists():
         return ["登録のファイルが無い"]
     reg = json.loads(path.read_text(encoding="utf-8"))
     st = state or current_state()
+    hash_fn = hash_fn or (lambda k: t3._sha(ROOT / k))
     bad = []
     for k in ("fixed_files", "python", "spec"):
         if reg[k] != json.loads(json.dumps(st[k])):
@@ -134,7 +143,7 @@ def verify(path: Path = REG_PATH, state: dict | None = None) -> list[str]:
     extra = sorted(set(st["modules"]) - set(reg["modules"]))
     if extra:
         bad.append(f"登録に無いモジュール: {extra}")
-    changed = sorted(k for k in reg["modules"] if k in st["modules"] and st["modules"][k] != reg["modules"][k])
+    changed = sorted(k for k, h in reg["modules"].items() if hash_fn(k) != h)
     if changed:
         bad.append(f"変わったモジュール: {changed}")
     return bad
@@ -156,7 +165,44 @@ def h1_rows(conn: sqlite3.Connection, race_ids: list[str]) -> dict[str, dict]:
             by_name = json.loads(oj)
             names = {v.get("name"): hid for hid, v in json.loads(pj or "{}").items() if isinstance(v, dict)}
             odds = {names[n]: float(o) for n, o in by_name.items() if n in names and o is not None}
-            out[rid] = {"key": key, "prediction_id": pid, "odds_as_of": asof, "odds": odds}
+            out[rid] = {"key": key, "prediction_id": pid, "odds_as_of": asof, "predicted_at": pat, "odds": odds}
+    return out
+
+
+def _ts(s: str | None, what: str) -> datetime:
+    """タイムゾーン付きの時刻。無い・読めない時は止める(黙って除外しない。レビュー 4)。"""
+    try:
+        t = datetime.fromisoformat(s or "")
+    except ValueError as exc:
+        raise SystemExit(f"{what} の時刻が読めない: {s!r}") from exc
+    if t.tzinfo is None:
+        raise SystemExit(f"{what} の時刻にタイムゾーンが無い: {s!r}")
+    return t
+
+
+def journal_post_times(days, log_dir: Path = JRA_LIVE_LOG) -> dict[int, str]:
+    """prediction_id → post_time。jra_live が予想のときに書いた記録の行(同じ prediction_id は最初の行)。"""
+    out: dict[int, str] = {}
+    for day in sorted(set(days)):
+        p = log_dir / f"{day}.jsonl"
+        if not p.exists():
+            continue
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            pid = r.get("prediction_id")
+            if pid is not None and r.get("post_time") and pid not in out:
+                out[pid] = r["post_time"]
+    return out
+
+
+def digest_ids(path: Path = od.OUT) -> dict[str, set[int]]:
+    """開催日 → 指紋(recorded の行)に入っている prediction_id の集合。"""
+    out: dict[str, set[int]] = {}
+    for x in od.read_lines(path):
+        if x["status"] == "recorded":
+            out.setdefault(x["date"], set()).update(r[0] for r in x["rows"])
     return out
 
 
@@ -165,8 +211,10 @@ def popularity(odds: dict[str, float], numbers: dict[str, int]) -> dict[str, tup
     return {k: (i + 1, odds[k]) for i, k in enumerate(ranked)}
 
 
-def h1_override(rows2: list, h1: dict[str, dict]) -> tuple[dict, dict[str, str]]:
-    """(race_id, horse_id) → (人気, オッズ) と、作れなかったレースの理由。対象の馬は v2 の行の出走馬(取消を除く)。"""
+def h1_override(rows2: list, h1: dict[str, dict], post_of: dict[int, str] | None = None,
+                digest: dict[str, set[int]] | None = None) -> tuple[dict, dict[str, str]]:
+    """(race_id, horse_id) → (人気, オッズ) と、作れなかったレースの理由(SPEC の exclusion の順で 1 つ)。
+    対象の馬は v2 の行の出走馬(取消を除く)。post_of・digest を渡すと SPEC の h1_guards も確かめる(段1・段2 は必ず渡す)。"""
     over, why = {}, {}
     for r in rows2:
         got = h1.get(r.race_id)
@@ -176,6 +224,18 @@ def h1_override(rows2: list, h1: dict[str, dict]) -> tuple[dict, dict[str, str]]
         odds = {k: got["odds"].get(k) for k in r.keys}
         if any(o is None or o <= 0 for o in odds.values()):
             why[r.race_id] = "h1_incomplete"
+            continue
+        pid = got["prediction_id"]
+        if post_of is not None:
+            pt = post_of.get(pid)
+            if not pt:
+                why[r.race_id] = "h1_no_post_time"
+                continue
+            if _ts(got["predicted_at"], f"predictions {pid} の predicted_at") > _ts(pt, f"jra_live {pid} の post_time") - CUTOFF:
+                why[r.race_id] = "h1_after_cutoff"
+                continue
+        if digest is not None and pid not in digest.get(r.date, set()):
+            why[r.race_id] = "h1_not_in_digest"
             continue
         for k, v in popularity(odds, r.horse_numbers).items():
             over[(r.race_id, k)] = v
@@ -280,14 +340,19 @@ def _prepare() -> dict:
     r2 = v2_rows()
     main = sqlite3.connect(f"file:{hist_recheck.MAIN_DB.as_posix()}?mode=ro", uri=True)
     h1 = h1_rows(main, [r.race_id for r in r2])
-    over, why = h1_override(r2, h1)
+    dig = digest_ids()
+    over, why = h1_override(r2, h1, journal_post_times({r.date for r in r2}), dig)
     r3_h1, r3_conf = v3_rows(over)
     pairs, match = t3.pair_rows(r3_h1, r2)
     conf_by = {r.race_id: r for r in r3_conf}
     excluded = {a.race_id: why[a.race_id] for a, _ in pairs if a.race_id in why}
     usable = [(a, b) for a, b in pairs if a.race_id not in excluded]
+    no_conf = [a.race_id for a, _ in usable if a.race_id not in conf_by or set(conf_by[a.race_id].keys) != set(a.keys)]
+    if no_conf:
+        raise SystemExit(f"確定オッズの人気の版の行が主と合わないレースがある: {no_conf[:20]}")
     return {"pairs": usable, "conf": conf_by, "match": match, "excluded": excluded, "n_target": len(pairs),
-            "h1_ids": {rid: h1[rid]["prediction_id"] for rid in h1}}
+            "h1_ids": {rid: h1[rid]["prediction_id"] for rid in h1},
+            "days_without_digest": sorted({a.date for a, _ in pairs} - set(dig))}
 
 
 def _common_guards(today: date | None = None) -> None:
@@ -313,7 +378,8 @@ def counts() -> dict:
     out = {"note": "phase104 段1。件数・欠け・照合だけ(成績は出さない)", "created_at": datetime.now(JST).isoformat(timespec="seconds"),
            "head": head(), "match": p["match"], "target": p["n_target"], "usable": len(p["pairs"]), "excluded": reasons,
            "exclude_share": (len(p["excluded"]) / p["n_target"]) if p["n_target"] else None,
-           "days": len({a.date for a, _ in p["pairs"]}), "digest": digest_check(), "state": current_state(),
+           "days": len({a.date for a, _ in p["pairs"]}), "digest": digest_check(), "days_without_digest": p["days_without_digest"],
+           "state": current_state(),
            "db": t3.db_fingerprint()}
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     COUNTS_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")

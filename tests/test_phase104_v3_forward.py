@@ -27,12 +27,15 @@ def _pred_db(path: Path) -> sqlite3.Connection:
         return json.dumps({"アー": a, "ベー": b, "シー": cc}, ensure_ascii=False)
 
     c.executemany("INSERT INTO predictions VALUES (?,?,?,?,?,?,?,?,?,?)", [
-        (1, "R1", "2026-11-01T09:00", 1, "auto", "netkeiba", "interim", "2026-11-01T08:50", odds(2.0, 3.0, 9.0), probs),
-        (2, "R1", "2026-11-01T09:30", 1, "auto", "netkeiba", "interim", "2026-11-01T09:25", odds(4.0, 2.5, 9.0), probs),  # 採る
-        (3, "R1", "2026-11-01T09:31", 0, "auto", "netkeiba", "interim", "2026-11-01T09:29", odds(9.0, 9.0, 1.1), probs),  # 影
-        (4, "R1", "2026-11-01T18:00", 1, "batch", "netkeiba", "final", "2026-11-01T17:00", odds(1.5, 1.5, 1.5), probs),  # 事後
-        (5, "R2", "2026-11-01T09:00", 1, "auto", "netkeiba", "interim", "2026-11-01T08:55", json.dumps({"アー": 2.0}), probs),
-        (6, "R3", "2026-11-01T09:00", 1, "auto", "none", None, None, None, probs),
+        (1, "R1", "2026-11-01T09:00+09:00", 1, "auto", "netkeiba", "interim", "2026-11-01T08:50+09:00", odds(2.0, 3.0, 9.0), probs),
+        (2, "R1", "2026-11-01T09:30+09:00", 1, "auto", "netkeiba", "interim", "2026-11-01T09:25+09:00", odds(4.0, 2.5, 9.0), probs),  # 採る
+        (3, "R1", "2026-11-01T09:31+09:00", 0, "auto", "netkeiba", "interim", "2026-11-01T09:29+09:00", odds(9.0, 9.0, 1.1), probs),  # 影
+        (4, "R1", "2026-11-01T18:00+09:00", 1, "batch", "netkeiba", "final", "2026-11-01T17:00+09:00", odds(1.5, 1.5, 1.5), probs),  # 事後
+        (5, "R2", "2026-11-01T09:00+09:00", 1, "auto", "netkeiba", "interim", "2026-11-01T08:55+09:00", json.dumps({"アー": 2.0}), probs),
+        (6, "R3", "2026-11-01T09:00+09:00", 1, "auto", "none", None, None, None, probs),
+        (7, "R4", "2026-11-01T09:36+09:00", 1, "auto", "netkeiba", "interim", "2026-11-01T09:35+09:00", odds(2.0, 3.0, 9.0), probs),  # 5 分前より後
+        (8, "R5", "2026-11-01T09:30+09:00", 1, "auto", "netkeiba", "interim", "2026-11-01T09:25+09:00", odds(2.0, 3.0, 9.0), probs),  # 指紋に無い
+        (9, "R6", "2026-11-01T09:30", 1, "auto", "netkeiba", "interim", "2026-11-01T09:25", odds(2.0, 3.0, 9.0), probs),  # TZ 無し
     ])
     c.commit()
     return c
@@ -48,12 +51,61 @@ def test_popularity_ties_by_horse_number():
     assert fw.popularity({"a": 3.0, "b": 2.0, "c": 3.0}, {"a": 5, "b": 1, "c": 2}) == {"b": (1, 2.0), "c": (2, 3.0), "a": (3, 3.0)}
 
 
+def _rows(*rids):
+    return [SimpleNamespace(race_id=r, date="2026-11-01", keys=["h1", "h2", "h3"], horse_numbers={"h1": 1, "h2": 2, "h3": 3}) for r in rids]
+
+
 def test_h1_override_reasons(tmp_path):
     h1 = fw.h1_rows(_pred_db(tmp_path / "k.db"), ["R1", "R2", "R3"])
-    rows = [SimpleNamespace(race_id=r, keys=["h1", "h2", "h3"], horse_numbers={"h1": 1, "h2": 2, "h3": 3}) for r in ("R1", "R2", "R3")]
-    over, why = fw.h1_override(rows, h1)
+    over, why = fw.h1_override(_rows("R1", "R2", "R3"), h1)
     assert over[("R1", "h2")] == (1, 2.5) and over[("R1", "h1")] == (2, 4.0)
     assert why == {"R2": "h1_incomplete", "R3": "h1_no_row"}
+
+
+def _journal(tmp_path: Path) -> Path:
+    d = tmp_path / "jra_live"
+    d.mkdir()
+    lines = [{"race_id": "R1", "prediction_id": 2, "post_time": "2026-11-01T09:40:00+09:00"},
+             {"race_id": "R1", "prediction_id": 2, "post_time": "2026-11-01T09:50:00+09:00"},  # 2 行目は使わない
+             {"race_id": "R4", "prediction_id": 7, "post_time": "2026-11-01T09:40:00+09:00"},
+             {"race_id": "R5", "prediction_id": 8, "post_time": "2026-11-01T09:40:00+09:00"},
+             {"race_id": "R6", "prediction_id": 9, "post_time": "2026-11-01T09:40:00+09:00"},
+             {"race_id": "R9", "result": "failed"}]
+    (d / "2026-11-01.jsonl").write_text("\n".join(json.dumps(x) for x in lines) + "\n", encoding="utf-8")
+    return d
+
+
+def test_journal_post_times_and_digest_ids(tmp_path):
+    posts = fw.journal_post_times(["2026-11-01", "2026-11-02"], _journal(tmp_path))
+    assert posts == {2: "2026-11-01T09:40:00+09:00", 7: "2026-11-01T09:40:00+09:00", 8: "2026-11-01T09:40:00+09:00", 9: "2026-11-01T09:40:00+09:00"}
+    dig = tmp_path / "digest.jsonl"
+    dig.write_text(json.dumps({"date": "2026-11-01", "status": "recorded", "rows": [[1, "R1"], [2, "R1"], [7, "R4"]]}) + "\n"
+                   + json.dumps({"date": "2026-11-01", "status": "changed", "rows": [[8, "R5"]]}) + "\n", encoding="utf-8")
+    assert fw.digest_ids(dig) == {"2026-11-01": {1, 2, 7}}
+
+
+def test_h1_override_guards(tmp_path):
+    h1 = fw.h1_rows(_pred_db(tmp_path / "k.db"), ["R1", "R2", "R3", "R4", "R5", "R6"])
+    posts = fw.journal_post_times(["2026-11-01"], _journal(tmp_path))
+    digest = {"2026-11-01": {2, 7, 9}}
+    over, why = fw.h1_override(_rows("R1", "R2", "R3", "R4", "R5"), h1, posts, digest)
+    assert over[("R1", "h2")] == (1, 2.5)
+    assert why == {"R2": "h1_incomplete", "R3": "h1_no_row", "R4": "h1_after_cutoff", "R5": "h1_not_in_digest"}
+    _, why2 = fw.h1_override(_rows("R1"), h1, {}, digest)
+    assert why2 == {"R1": "h1_no_post_time"}
+    with pytest.raises(SystemExit, match="タイムゾーン"):
+        fw.h1_override(_rows("R6"), h1, posts, digest)
+    assert fw.h1_override(_rows("R1"), h1, posts, {})[1] == {"R1": "h1_not_in_digest"}  # 指紋の無い日は除外
+
+
+def test_real_formats_have_timezone():
+    """実データの書式(2026-10-25 の predictions と jra_live の記録)がタイムゾーン付きであること。"""
+    p = fw.JRA_LIVE_LOG / "2026-10-25.jsonl"
+    if not p.exists():
+        pytest.skip("jra_live の記録が無い")
+    posts = fw.journal_post_times(["2026-10-25"])
+    assert posts and all(fw._ts(v, "post_time").utcoffset().total_seconds() == 9 * 3600 for v in posts.values())
+    assert fw._ts("2026-10-25T16:00:24+09:00", "predicted_at").utcoffset().total_seconds() == 9 * 3600
 
 
 def _lore_db(path: Path) -> sqlite3.Connection:
@@ -82,15 +134,20 @@ def test_lore_pop_override(tmp_path, monkeypatch):
 
 
 def test_verify_detects_changes(tmp_path):
-    state = {"modules": {"scripts/a.py": "x"}, "fixed_files": {"config/model_v3.json": "m"}, "python": "3.12.1", "spec": fw.SPEC}
+    state = {"modules": {"scripts/a.py": "x", "scripts/c.py": "w"}, "fixed_files": {"config/model_v3.json": "m"}, "python": "3.12.1",
+             "spec": fw.SPEC}
     reg = tmp_path / "reg.json"
     reg.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
-    assert fw.verify(reg, state) == []
-    assert fw.verify(reg, {**state, "modules": {"scripts/a.py": "y"}}) == ["変わったモジュール: ['scripts/a.py']"]
-    assert fw.verify(reg, {**state, "modules": {**state["modules"], "scripts/b.py": "z"}}) == ["登録に無いモジュール: ['scripts/b.py']"]
-    assert fw.verify(reg, {**state, "python": "3.13.0"}) == ["python"]
-    assert fw.verify(reg, {**state, "spec": {**fw.SPEC, "m": 0.02}}) == ["spec"]
-    assert fw.verify(tmp_path / "none.json", state) == ["登録のファイルが無い"]
+    disk = {"scripts/a.py": "x", "scripts/c.py": "w"}
+    hf = disk.get
+    loaded = {**state, "modules": {"scripts/a.py": "x"}}  # c.py は読み込んでいない
+    assert fw.verify(reg, loaded, hf) == []
+    assert fw.verify(reg, loaded, {**disk, "scripts/c.py": "v"}.get) == ["変わったモジュール: ['scripts/c.py']"]  # 未読み込みでも検出
+    assert fw.verify(reg, loaded, {"scripts/a.py": "x"}.get) == ["変わったモジュール: ['scripts/c.py']"]  # ファイルが無い
+    assert fw.verify(reg, {**loaded, "modules": {**loaded["modules"], "scripts/b.py": "z"}}, hf) == ["登録に無いモジュール: ['scripts/b.py']"]
+    assert fw.verify(reg, {**loaded, "python": "3.13.0"}, hf) == ["python"]
+    assert fw.verify(reg, {**loaded, "spec": {**fw.SPEC, "m": 0.02}}, hf) == ["spec"]
+    assert fw.verify(tmp_path / "none.json", state, hf) == ["登録のファイルが無い"]
 
 
 def test_register_refuses_on_or_after_start_and_twice(tmp_path):
