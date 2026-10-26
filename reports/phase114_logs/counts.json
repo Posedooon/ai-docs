@@ -1,0 +1,95 @@
+{
+ "commit": "4e582adbe92dd31c972bc37bd57af1079113bbb5",
+ "period": [
+  "2024-01-01",
+  "2026-06-30"
+ ],
+ "loaded": {
+  "nar_rows": "2026-06-30",
+  "nar_races": "2026-06-30",
+  "nar_hist": "2026-06-30",
+  "jra_runs": "2026-06-28"
+ },
+ "input_hash": {
+  "nar_period": "1f3ce90d9e42b2d0674d1cda773de5bbae6a6b17ec943648c69b122bc0f15911",
+  "jra_runs": "60ceb0a91cc74938f085028945577d8a9a9976fe11dcfeab5bfee05fb9ca70f0"
+ },
+ "counts": {
+  "H088": {
+   "true": 2502,
+   "false": 20967,
+   "horses_true": 1050
+  },
+  "H088_p3": {
+   "true": 1900,
+   "false": 11255,
+   "horses_true": 939
+  },
+  "H088_k1": {
+   "true": 1076,
+   "false": 8144,
+   "horses_true": 1041
+  },
+  "H088_k4to10": {
+   "true": 2884,
+   "false": 32611,
+   "horses_true": 590
+  },
+  "H088_noSS": {
+   "true": 2473,
+   "false": 20638,
+   "horses_true": 1038
+  },
+  "H088_class": {
+   "true": 7246,
+   "false": 16223,
+   "horses_true": 2688
+  },
+  "H088_pop3": {
+   "true": 1170,
+   "false": 20967,
+   "horses_true": 504
+  },
+  "L1_rest": {
+   "true": 16019,
+   "false": 223833,
+   "horses_true": 10889
+  },
+  "L1_rest_p3": {
+   "true": 6580,
+   "false": 65067,
+   "horses_true": 5120
+  },
+  "L2_jockey": {
+   "true": 142388,
+   "false": 185146,
+   "horses_true": 19163
+  },
+  "L2_jockey_p3": {
+   "true": 33645,
+   "false": 59176,
+   "horses_true": 12711
+  },
+  "L3_first": {
+   "true": 8656,
+   "false": 136650,
+   "horses_true": 7830
+  },
+  "L3_first_p3": {
+   "true": 4913,
+   "false": 34225,
+   "horses_true": 4610
+  },
+  "jpop_missing": {
+   "true": 0,
+   "false": 23469,
+   "horses_true": 0
+  },
+  "out_of_window": {
+   "true": 92903,
+   "false": 99106,
+   "horses_true": 4878
+  }
+ },
+ "code_sha256": "8549d02465dece30d5c2783b1ed4ce732ad882aba197ab8fa2365acdf8c96b5e"
+}
