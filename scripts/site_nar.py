@@ -523,7 +523,7 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
             + (lines or "<p>予想の隊列: データなし</p>") + "</details></section>")
     # 並びは中央にそろえる: 買い目 → 印 / 分析マーク → 展開 → 全頭 → 払戻 → 暫定版の注意 → 補足・履歴
     # (phase106 5。2026-10-26 に買い目を見出しのすぐ下へ、暫定版の注意を下へ)
-    return page(f"{r['track']}{r['race_number']}R(地方)", head + bets_section(jd, res, r)
+    return page(f"{r['track']}{r['race_number']}R(地方)", head + bets_section(jd, res, r) + user_bet_card(r, res, jd)
                 + f"<div class='hero solo' style='margin-top:14px'>{marks_card(r)}</div>"
                 + pace + table + payout_section(res, r["horses"]) + f"<div style='margin-top:14px'>{warn_fold()}</div>"
                 + f"<div class='two'>{_meta_card(r)}{history_card(conn, r)}</div>")
@@ -603,6 +603,26 @@ def guide_page(model_path: Path | None = None) -> str:
 
 def _nav_item(r: dict | None) -> dict | None:
     return {"rid": r["race_id"], "r": r["race_number"]} if r else None
+
+
+def user_bet_card(r: dict, res: dict | None, jd: dict | None) -> str:
+    """自分の馬券のカード(phase126、中央の build_site.user_bet_card と同じ形)。正式な結果の前はフォーム。作れなければ空。"""
+    bs = _bs()
+    if getattr(bs, "site_bets", None) is None:
+        return ""
+    try:
+        horses = [{"num": h.get("horse_number"), "frame": h.get("post_position"), "name": h.get("horse_name") or "", "scratched": bool(h.get("scratched"))}
+                  for h in r["horses"]]
+        horses.sort(key=lambda h: h["num"] or 99)
+        pt = r.get("post_time") or ""
+        post = pt[:16].replace("T", " ") if len(pt) >= 16 else (f"{r['race_date']} {r['race'].get('post_time_text')}" if r["race"].get("post_time_text") else None)
+        top = max((h for h in r["horses"] if h.get("top3") is not None), key=lambda h: h["top3"], default=None)
+        ctx = {"rid": r["race_id"], "kind": "nar", "date": r["race_date"], "track": r["track"], "r": r["race_number"], "post_time": post,
+               "context": {"verdict": (jd or {}).get("verdict"), "pick": (top or {}).get("horse_name"), "pick_num": (top or {}).get("horse_number")}}
+        done = bool(res and (res.get("full") or res.get("cancelled")))
+        return bs.site_bets.card_for(ctx, horses, open_form=not done)
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def judgement(r: dict) -> dict | None:

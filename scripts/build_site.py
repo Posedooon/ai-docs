@@ -178,7 +178,7 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .bnav{display:none}
 @media(max-width:800px){.top .nav{display:none}.top{min-height:58px}.page{padding-top:14px}.heading{margin:4px 0 12px}.heading h1{font-size:22px}
 .stats{gap:8px}.stat{padding:10px 12px}.stat strong{font-size:20px;margin:2px 0}.stat small{font-size:10px}body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
-.bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;color:var(--muted);font-size:11px;font-weight:800;text-decoration:none;text-align:center}
 .bnav a.active{color:var(--lime);background:#c5f36b14}}
 /* 2026-10-26: 見た目の統一(余白・判定の位置・右の列・絞り込みの行・文字の大きさ) */
@@ -236,9 +236,15 @@ HL_SORT = "<div class='sortbar' data-hlsort></div>"  # 全頭の一覧の並べ�
 # 「中央」「地方」はその日の場ごとの一覧(日別のページの写し jra_today.html・nar_today.html。build の最後に作る)。
 # 見方は成績ページの下に移した(guide.html は案内だけ)
 NAV_ITEMS = (("home", "予想ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
-             ("past", "過去予想", "archive.html"), ("results", "成績", "results.html"))
+             ("past", "過去予想", "archive.html"), ("results", "成績", "results.html"), ("bets", "自分の馬券", "mybets.html"))
 BOTTOM_NAV = (("home", "ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
-              ("past", "過去予想", "archive.html"), ("results", "成績", "results.html"))
+              ("past", "過去予想", "archive.html"), ("results", "成績", "results.html"), ("bets", "馬券", "mybets.html"))
+try:  # 自分の馬券(phase126)。読めなくてもサイトは作る
+    import site_bets
+    CSS += site_bets.CSS
+    BET_JS = site_bets.BET_JS
+except Exception:  # noqa: BLE001
+    site_bets, BET_JS = None, ""
 NAV_CENTRAL = None  # 互換のため残す(page の nav 引数)
 BUILT = {"label": ""}  # ヘッダーの右に出す生成の時刻(build で入れる。仕様 9章)
 # netkeiba のレースのページ(UI 仕様 4.4)。keiba_ai.cli・keiba_ai.nar の定数の写し(cli を読み込むと重いため。同じことをテストで確かめる)
@@ -257,11 +263,12 @@ def page(title: str, body: str, freshness: str = "", nav: str | None = None, act
     built = f"<span class='mock'>生成 {e(BUILT['label'])}</span>" if BUILT["label"] else ""
     sub = f"<div class='links' style='margin:10px 0 0'>{nav}</div>" if nav else ""  # 地方のページの地方用のリンク(phase51 12章 中8d)
     bnav = "".join(f"<a href='{href}'{' class=active' if key == active else ''}>{e(label)}</a>" for key, label, href in BOTTOM_NAV)
+    bet_js = BET_JS if "data-bet=" in body else ""  # 自分の馬券のフォームがあるページだけ(phase126)
     return f"""<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>{e(title)}</title><style>{CSS}</style></head><body><div class="wrap">
 <header class="top"><a class="brand" href="index.html"><span class="logo">K</span><span>KEIBA LAB<small>RACE ANALYSIS CONSOLE</small></span></a>
 <nav class="nav">{tabs}</nav>{built}</header>{sub}
-<main class="page">{body}</main></div><nav class="bnav" aria-label="ページ">{bnav}</nav>{SORT_JS}</body></html>"""
+<main class="page">{body}</main></div><nav class="bnav" aria-label="ページ">{bnav}</nav>{SORT_JS}{bet_js}</body></html>"""
 
 
 def heading(eyebrow: str, title: str, sub: str = "", right: str = "") -> str:
@@ -832,6 +839,11 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
     except Exception:  # noqa: BLE001
         gfixed = None
     hist = pre_race_history(conn, "a1:general")
+    if site_bets is not None:  # 自分の馬券(phase126)の記録と精算を 1 回だけ読む
+        try:
+            site_bets.CACHE = site_bets.load_all()
+        except Exception:  # noqa: BLE001
+            site_bets.CACHE = ([], {})
     posts: dict[str, dict] = {}
     rows_all = []
     for rid in rids:
@@ -904,6 +916,12 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
     (out / "results.html").write_text(results_page(conn, fresh, rows_all, nar_roi, rules), encoding="utf-8")
     (out / "archive.html").write_text(archive_page(by_date, nar_cards, fresh, top_summary(rows_all) + top_summary_nar(nar_roi)), encoding="utf-8")
     (out / "guide.html").write_text(guide_page(rules, fresh), encoding="utf-8")
+    if site_bets is not None:  # 自分の馬券(phase126)
+        try:
+            (out / "mybets.html").write_text(site_bets.mybets_page(page, *site_bets.CACHE), encoding="utf-8")
+        except Exception as exc:  # noqa: BLE001
+            (out / "mybets.html").write_text(page("自分の馬券", f"<div class='card warn'>作れませんでした: {e(f'{type(exc).__name__}: {exc}')}</div>",
+                                                 active="bets"), encoding="utf-8")
     # トラックバイアスのページ(trends_page)は作らない(phase106 11、ユーザーの決定 2026-10-25)。レースごとの図はレース詳細に残す
     write_today_pages(out, [d for d in by_date if d != "日付不明"], sorted({c["date"] for c in nar_cards}), today,
                       nar_error=nar_stats.get("error"), fresh=fresh)
@@ -1649,6 +1667,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         inner = planb.replace("<div class='card ", "<div style='margin-top:10px' class='", 1)
         body.append(f"<details class='card' style='margin-top:14px'><summary>押さえ・穴目(買い目B・参考)</summary>{inner}</details>"
                     if raw_b else f"<div style='margin-top:14px'>{planb}</div>")
+    body.append(user_bet_card(row, p1 or p2, odds))  # 自分の馬券(phase126)
     body.append(f"<div style='margin-top:14px'>{hero}</div>")
     # 予想の根拠(理由と詳しい分析)
     why = []
@@ -1714,6 +1733,30 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
 
 BIAS_FROM = "2026-10-10"  # phase39: 前向きの判定の期間の始まり
 EXTRA_DB = ROOT / "keiba_extra.db"
+
+
+def user_bet_card(row, probs: dict, odds: dict) -> str:
+    """自分の馬券のカード(phase126)。発走前(結果の取り込み前)はフォーム、後は記録だけ。作れなければ空。"""
+    if site_bets is None:
+        return ""
+    try:
+        m, res = row["meta"], row["res"]
+        horses = []
+        for name, hm in m["horses"].items():
+            v = res["by_name"].get(name)
+            num, frame = (v["num"], v.get("frame")) if v and v.get("num") else (hm.get("num"), hm.get("frame"))
+            horses.append({"num": num, "frame": frame, "name": name, "scratched": bool(v and v.get("scratched"))})
+        horses.sort(key=lambda h: h["num"] or 99)
+        a1 = row["a1"][0] if row.get("a1") else None
+        order = ordered_probs(probs) if probs else []
+        pick = order[0][1]["name"] if order else None
+        ctx = {"rid": row["rid"], "kind": "jra", "date": row["date"], "track": row["track"], "r": row["r"], "post_time": row.get("post_time"),
+               "context": {"verdict": a1["verdict"] if a1 else None, "pick": pick,
+                           "pick_num": m["horses"].get(pick, {}).get("num") if pick else None,
+                           "odds_time": odds_time(a1, row["date"]) if a1 and odds else None}}
+        return site_bets.card_for(ctx, horses, open_form=not res["done"])
+    except Exception:  # noqa: BLE001 - 参考の表示でサイトを止めない
+        return ""
 
 
 def load_bias_live(rid: str, path: Path = EXTRA_DB) -> dict | None:

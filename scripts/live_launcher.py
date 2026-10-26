@@ -169,6 +169,7 @@ def due_jobs(now: datetime, st: DayState) -> list[tuple[str, list[str], str]]:
         add("weekend_batch", ["scripts/weekend_batch.py", day], "once")  # T3 が動いていないことは tick で確かめる
     if jra and (21, 0) <= hm(now) < (23, 50):
         add("odds_digest", ["scripts/phase104_odds_digest.py", "--date", day], "once")  # phase104 5.1 の I
+    add("bets_settle", ["scripts/bets_settle.py"], every(now, (10, 0), (23, 50), minutes=(20,)))  # 自分の馬券の精算(phase126、1 時間ごと)
     return jobs
 
 

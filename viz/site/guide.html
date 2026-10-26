@@ -1,8 +1,8 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>予想の見方</title><style>
-:root{color-scheme:dark;--bg:#0b1117;--panel:#141f29;--line:#2a3945;--txt:#edf3f6;--muted:#92a1ad;--lime:#c5f36b;--amber:#ffcc75;--red:#ff858a;--blue:#83c9ff}
+:root{color-scheme:dark;--bg:#0b1117;--panel:#141f29;--line:#2a3945;--txt:#edf3f6;--muted:#a9b6c0;--lime:#c5f36b;--amber:#ffcc75;--red:#ff858a;--blue:#83c9ff}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 80% 0,#24372b,transparent 38%),var(--bg);color:var(--txt);font:14px/1.55 system-ui,-apple-system,"Noto Sans JP",sans-serif}
+body{margin:0;background:radial-gradient(ellipse at 80% 0,#24372b,transparent 38%),var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,"Noto Sans JP",sans-serif}
 .wrap{max-width:1280px;margin:auto;padding:0 24px 36px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;min-height:76px;border-bottom:1px solid #ffffff14}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.1em;color:var(--txt);text-decoration:none}
@@ -131,7 +131,7 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .bnav{display:none}
 @media(max-width:800px){.top .nav{display:none}.top{min-height:58px}.page{padding-top:14px}.heading{margin:4px 0 12px}.heading h1{font-size:22px}
 .stats{gap:8px}.stat{padding:10px 12px}.stat strong{font-size:20px;margin:2px 0}.stat small{font-size:10px}body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
-.bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;color:var(--muted);font-size:11px;font-weight:800;text-decoration:none;text-align:center}
 .bnav a.active{color:var(--lime);background:#c5f36b14}}
 /* 2026-10-26: 見た目の統一(余白・判定の位置・右の列・絞り込みの行・文字の大きさ) */
@@ -149,13 +149,47 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 @media(min-width:801px){.grid>aside.pick{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
 @media(max-width:800px){.hero.solo .mpick{grid-template-columns:minmax(0,1fr)}
 .tag,.st,.signal,.race small,.race .marks,.hl-val small,.stat small,th,.race-note,.time{font-size:11px}}
+/* 2026-10-26 改善(モック viz/mock/improve_*): 小さい文字を 12px に、PC でも上のメニューを固定、左の線で結果、◎の着順は枠なし */
+.race small,.tag,.st,.signal,.note,.rc-meta,.ph p,.time,.hl-ext,.hl-name small,.hl-val small,.stat label,.stat small,.callout p,.info p,.race-note{font-size:12px}
+.rc-top .rno{font-size:16px}.rc-pick{font-size:14px}.race b{font-size:13px}.rc-res{font-size:13px}
+.top{position:sticky;top:0;z-index:30;background:#0b1117f0;backdrop-filter:blur(8px)}
+@media(min-width:801px){.grid>aside.pick{top:92px}}
+@media(max-width:800px){.grid>aside.pick{order:-1}.stats .stat strong{font-size:22px}}
+.race[data-rec="1"]{border-left:4px solid transparent;padding-left:10px}
+.race[data-rec="1"][data-state="的中"]{border-left-color:var(--lime)}.race[data-rec="1"][data-state="不的中"]{border-left-color:#4a5864}
+.race[data-rec="1"][data-state="結果待ち"]{border-left-color:var(--blue)}
+.rc-res .hon{background:none;border:0;padding:0}.rc-res .hon .fin{font-size:14px;color:var(--txt)}.rc-res .hon .fin.f3{color:var(--lime)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px 13px 10px;border-bottom:1px solid #ffffff0c;color:var(--muted);font-size:12px}
+.legend i{display:inline-block;width:4px;height:14px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.filter:disabled{opacity:.35;cursor:not-allowed}.filter .cnt{opacity:.7;margin-left:4px;font-weight:600}
+.cd{display:inline-block;padding:3px 10px;border-radius:999px;background:#83c9ff1b;color:var(--blue);font-weight:900;font-size:12px}
+.prog{height:8px;border-radius:4px;background:#ffffff14;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--lime)}
+.progline{display:flex;justify-content:flex-end;margin:0 0 12px}.progline .mock{min-width:150px}
+.sortbar{display:flex;gap:4px}.sortbar .filter{min-height:32px}
+.plain-line{margin-top:6px;color:var(--txt);font-size:12px}
 [hidden]{display:none!important}
+
+.bet-grid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.bet-h{min-width:44px;height:40px;border-radius:8px;border:1px solid #ffffff22;background:#1b2731;color:var(--txt);font:inherit;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0 6px}
+.bet-h.sel{outline:3px solid var(--lime);outline-offset:-3px}.bet-h.axis{outline:3px solid var(--blue);outline-offset:-3px}.bet-h.off{opacity:.35;pointer-events:none}
+.bet-h small{display:block;font-size:9px;font-weight:600;line-height:1}.bet-h .w{display:inline-grid;place-items:center;width:22px;height:18px;border-radius:4px;font-size:11px;border:1px solid #ffffff66}
+.bet-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0;font-size:12px}.bet-row select,.bet-row input,.bet-form textarea{font:inherit;font-size:13px;background:#0f161d;color:var(--txt);border:1px solid #ffffff22;border-radius:8px;padding:7px 9px}
+.bet-form textarea{width:100%;min-height:64px;box-sizing:border-box}.bet-tags label{margin-right:10px;font-size:12px;white-space:nowrap}.bet-sum{font-weight:900;color:var(--lime)}
+.bet-msg{font-size:12px;margin:6px 0}.bet-msg.err{color:var(--red)}.bet-list table{width:100%}.bet-list td,.bet-list th{font-size:12px;padding:5px 6px;vertical-align:top}
+.bet-list .void{border:1px solid #ffffff22;background:transparent;color:var(--muted);border-radius:6px;font:inherit;font-size:11px;padding:3px 7px;cursor:pointer}.bet-note{white-space:pre-wrap;color:var(--muted);font-size:11px}
+.bet-btn{display:inline-block;margin-top:8px;padding:10px 18px;border:0;border-radius:9px;background:var(--lime);color:#17210c;font:inherit;font-weight:900;cursor:pointer}.bet-btn[disabled]{opacity:.5}
 </style></head><body><div class="wrap">
 <header class="top"><a class="brand" href="index.html"><span class="logo">K</span><span>KEIBA LAB<small>RACE ANALYSIS CONSOLE</small></span></a>
-<nav class="nav"><a href='index.html'>予想ホーム</a><a href='jra_today.html'>中央</a><a href='nar_today.html'>地方</a><a href='archive.html'>過去予想</a><a href='results.html' class=active>成績</a></nav><span class='mock'>生成 10/26 22:24</span></header>
-<main class="page"><div class='heading'><div><div class='eyebrow'>HOW TO READ</div><h1>予想の見方</h1><div class='muted'>見方は成績ページの下に移しました。</div></div></div><p><a href='results.html#guide'>成績ページの「見方」へ →</a></p></main></div><nav class="bnav" aria-label="ページ"><a href='index.html'>ホーム</a><a href='jra_today.html'>中央</a><a href='nar_today.html'>地方</a><a href='archive.html'>過去予想</a><a href='results.html' class=active>成績</a></nav><script>
+<nav class="nav"><a href='index.html'>予想ホーム</a><a href='jra_today.html'>中央</a><a href='nar_today.html'>地方</a><a href='archive.html'>過去予想</a><a href='results.html' class=active>成績</a><a href='mybets.html'>自分の馬券</a></nav><span class='mock'>生成 10/27 01:18</span></header>
+<main class="page"><div class='heading'><div><h1>予想の見方</h1><div class='muted'>見方は成績ページの下に移しました。</div></div></div><p><a href='results.html#guide'>成績ページの「見方」へ →</a></p></main></div><nav class="bnav" aria-label="ページ"><a href='index.html'>ホーム</a><a href='jra_today.html'>中央</a><a href='nar_today.html'>地方</a><a href='archive.html'>過去予想</a><a href='results.html' class=active>成績</a><a href='mybets.html'>馬券</a></nav><script>
 document.querySelectorAll('table[data-sortable]').forEach(t=>{t.querySelectorAll('th[data-k]').forEach(th=>{th.classList.add('sort');
 th.addEventListener('click',()=>{const k=+th.dataset.k,rows=[...t.querySelectorAll('tr')].slice(1);const asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
 const v=r=>{const c=r.children[k];const s=c?(c.dataset.v??c.textContent):'';const n=parseFloat(s);return isNaN(n)?s:n};
 rows.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*(asc?1:-1)});rows.forEach(r=>t.appendChild(r));});});});
+document.querySelectorAll('[data-hlsort]').forEach(sb=>{const body=sb.closest('.panel').querySelector('.body');if(!body)return;
+const rows=[...body.querySelectorAll(':scope>.hl-row')];rows.forEach((r,i)=>r.dataset.i=i);
+const keys=[['予想の順',r=>+r.dataset.i],['馬番',r=>parseInt(r.querySelector('.hl-chip').textContent)||99]];
+if(body.querySelector('.hl-fin'))keys.push(['着順',r=>parseInt((r.querySelector('.hl-fin')||{}).textContent)||99]);
+keys.forEach(([t,f],j)=>{const b=document.createElement('button');b.className='filter'+(j?'':' active');b.textContent=t;
+b.addEventListener('click',()=>{sb.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));const tail=body.querySelector(':scope>p');
+rows.slice().sort((x,y)=>f(x)-f(y)||x.dataset.i-y.dataset.i).forEach(r=>body.insertBefore(r,tail))});sb.append(b)})});
 </script></body></html>

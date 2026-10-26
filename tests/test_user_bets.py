@@ -1,0 +1,174 @@
+"""自分の馬券の記録(phase126)のテスト: 組の展開・検査・精算・集計・サーバーの口・サイトのカード。ネットワークにはアクセスしない。"""
+import json
+import sqlite3
+import sys
+import threading
+import urllib.error
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+
+from keiba_ai import user_bets as ub
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import bets_settle  # noqa: E402
+import site_bets  # noqa: E402
+import site_server  # noqa: E402
+
+
+def test_expand_counts_and_keys():
+    assert ub.expand("単勝", "通常", [5]) == [(5,)]
+    assert ub.expand("馬連", "通常", [9, 3]) == [(3, 9)]  # 順序の無い券種は小さい順
+    assert ub.expand("馬単", "通常", [9, 3]) == [(9, 3)]  # 順序のある券種は押した順
+    assert len(ub.expand("馬連", "ボックス", [1, 2, 3, 4])) == 6
+    assert len(ub.expand("馬単", "ボックス", [1, 2, 3, 4])) == 12
+    assert len(ub.expand("3連複", "ボックス", [1, 2, 3, 4, 5])) == 10
+    assert len(ub.expand("3連単", "流し", [2, 3, 4, 5], axis=[1])) == 12 and ub.expand("3連単", "流し", [2, 3], axis=[1])[0] == (1, 2, 3)
+    assert len(ub.expand("3連複", "流し", [3, 4, 5, 6], axis=[1])) == 6 and ub.expand("3連複", "流し", [9, 4], axis=[7]) == [(4, 7, 9)]
+    assert ub.expand("3連複", "流し", [3, 4, 5], axis=[1, 2]) == [(1, 2, 3), (1, 2, 4), (1, 2, 5)]
+    assert ub.expand("ワイド", "流し", [2, 3], axis=[8]) == [(2, 8), (3, 8)]
+    assert ub.expand("枠連", "ボックス", [1, 8]) == [(1, 8)]
+    assert ub.combo_key((4, 9, 3)) == "4-9-3"
+
+
+@pytest.mark.parametrize("args", [
+    ("馬連", "通常", [1]), ("馬連", "通常", [1, 1]), ("単勝", "ボックス", [1, 2]), ("3連複", "流し", [2, 3]),  # 軸なし
+    ("馬連", "流し", [2, 3], [1, 4]), ("枠連", "通常", [1, 9]), ("馬連", "通常", [1, 2], [1]), ("馬連", "フォーメーション", [1, 2]),
+    ("単勝", "通常", [0]), ("単勝", "通常", [19]), ("単勝", "通常", ["5"]), ("単勝", "通常", [True]), ("応援", "通常", [1]),
+])
+def test_expand_rejects(args):
+    with pytest.raises(ub.BetError):
+        ub.expand(*args)
+
+
+def _payload(**kw):
+    base = {"rid": "202605040812", "kind": "jra", "date": "2026-10-25", "track": "東京", "r": 12, "bet_type": "ワイド", "method": "ボックス",
+            "nums": [3, 4, 9], "unit_yen": 200, "tags": ["展開・逃げ候補"], "note": "逃げ候補が 3 頭", "post_time": "2026-10-25 15:45",
+            "context": {"verdict": "買い", "pick": "アア", "pick_num": 4, "secret": "x"}}
+    base.update(kw)
+    return base
+
+
+def test_validate_adds_auto_fields():
+    now = datetime(2026, 10, 25, 15, 30, tzinfo=ub.JST)
+    rec = ub.validate(_payload(), now=now)
+    assert rec["points"] == 3 and rec["total_yen"] == 600 and rec["minutes_to_post"] == 15 and rec["ts"] == "2026-10-25 15:30:00"
+    assert rec["context"] == {"verdict": "買い", "pick": "アア", "pick_num": 4} and len(rec["id"]) == 12
+    assert ub.validate(_payload(post_time=None), now=now)["minutes_to_post"] is None
+
+
+@pytest.mark.parametrize("kw", [
+    {"rid": "x"}, {"kind": "abc"}, {"unit_yen": 150}, {"unit_yen": 0}, {"unit_yen": "100"}, {"unit_yen": 1_000_000},
+    {"tags": ["なんとなく"]}, {"note": "a" * 2001}, {"method": "x"}, {"bet_type": "3連単", "method": "ボックス", "nums": list(range(1, 8))},  # 210 点
+])
+def test_validate_rejects(kw):
+    with pytest.raises(ub.BetError):
+        ub.validate(_payload(**kw))
+
+
+def test_append_load_void_and_settle(tmp_path):
+    p = tmp_path / "bets.jsonl"
+    a = ub.validate(_payload())
+    b = ub.validate(_payload(bet_type="3連単", method="流し", axis=[4], nums=[9, 3], unit_yen=100))
+    c = ub.validate(_payload(rid="202605040811", bet_type="単勝", method="通常", nums=[4]))
+    for r in (a, b, c):
+        ub.append(p, r)
+    ub.append(p, ub.void_record(c["id"]))
+    p.write_text(p.read_text(encoding="utf-8") + "{broken\n", encoding="utf-8")  # 壊れた行は飛ばす
+    assert [r["id"] for r in ub.load(p)] == [a["id"], b["id"]] and ub.load(p, "202605040811") == []
+    pays = [("3連単", "4-9-3", 4310), ("3連複", "3-4-9", 920), ("ワイド", "3-4", 270), ("ワイド", "3-9", 570), ("ワイド", "4-9", 280), ("単勝", "4", 250)]
+    sa = ub.settle(a, pays)
+    assert sa["settled"] and sa["hit"] == 3 and sa["payout_yen"] == (270 + 570 + 280) * 2 and sa["profit"] == 2240 - 600
+    sb = ub.settle(b, pays)
+    assert sb["hit"] == 1 and sb["payout_yen"] == 4310 and sb["cost"] == 200 and sb["hits"] == ["4-9-3"]
+    assert ub.settle(a, [])["settled"] is False
+    assert ub.settle(c, pays)["payout_yen"] == 500  # 単勝 4 を 200 円
+    s = ub.summarize([a, b], {a["id"]: sa, b["id"]: sb})
+    assert s["all"]["n"] == 2 and s["all"]["cost"] == 800 and s["all"]["payout"] == 2240 + 4310 and s["all"]["hit"] == 2
+    assert "2026-10-19" in s["week"] and s["bet_type"]["ワイド"]["roi"] == pytest.approx(2240 / 600)
+
+
+def test_bets_settle_script(tmp_path):
+    p = tmp_path / "bets.jsonl"
+    ub.append(p, ub.validate(_payload()))
+    ub.append(p, ub.validate(_payload(rid="202665102512", kind="nar", bet_type="単勝", method="通常", nums=[5])))
+    ub.append(p, ub.validate(_payload(rid="202605040899")))  # 払戻がまだ無い
+    jra, nar = tmp_path / "k.db", tmp_path / "n.db"
+    for db, rows in ((jra, [("202605040812", "ワイド", "3-4", 270)]), (nar, [("202665102512", "単勝", "5", 720)])):
+        c = sqlite3.connect(db)
+        c.execute("CREATE TABLE payouts (race_id TEXT, bet_type TEXT, combination TEXT, payout_yen INTEGER, popularity_rank INTEGER)")
+        c.executemany("INSERT INTO payouts VALUES (?,?,?,?,NULL)", rows)
+        c.commit()
+        c.close()
+    out = bets_settle.run(p, {"jra": jra, "nar": nar}, tmp_path / "settled.json")
+    assert out["bets"] == 3 and out["settled"] == 2
+    settled = json.loads((tmp_path / "settled.json").read_text(encoding="utf-8"))
+    assert [v["payout_yen"] for v in settled.values()] == [540, 1440, 0] and settled[list(settled)[2]]["settled"] is False
+
+
+@pytest.fixture()
+def server(tmp_path):
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "index.html").write_text("hi", encoding="utf-8")
+    bets = tmp_path / "bets" / "bets.jsonl"
+    srv = site_server.make_server(0, site, token="himitsu", bets_path=bets)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{srv.server_address[1]}", bets
+    srv.shutdown()
+
+
+def _req(url, method="GET", body=None, token="himitsu"):
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    headers = {"Content-Type": "application/json"}
+    if token is not None:
+        headers["X-Bet-Token"] = token
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(url, data=data, method=method, headers=headers))
+        return r.status, json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raw = exc.read().decode("utf-8", "replace")
+        try:
+            return exc.code, json.loads(raw or "{}")
+        except ValueError:
+            return exc.code, {"raw": raw}
+
+
+def test_server_api_token_size_and_roundtrip(server):
+    url, bets = server
+    assert urllib.request.urlopen(url + "/index.html").read() == b"hi"  # 静的なページはそのまま(合言葉は要らない)
+    assert _req(url + "/api/bets", token=None)[0] == 403
+    assert _req(url + "/api/bets", token="wrong")[0] == 429  # 1 秒以内の 2 回目
+    code, j = _req(url + "/api/bets?rid=202605040812")
+    assert code == 200 and j["bets"] == [] and "印" in j["tags"]
+    code, j = _req(url + "/api/bets", "POST", _payload())
+    assert code == 200 and j["bet"]["points"] == 3 and bets.exists()
+    code, j = _req(url + "/api/bets", "POST", _payload(unit_yen=1))
+    assert code == 400 and "100 円単位" in j["error"]
+    assert _req(url + "/api/bets", "POST", {**_payload(), "note": "x" * 9000})[0] == 413
+    code, j = _req(url + "/api/bets?rid=202605040812")
+    assert code == 200 and len(j["bets"]) == 1 and j["bets"][0]["result"] is None
+    bid = j["bets"][0]["id"]
+    assert _req(url + "/api/bets", "POST", {"void_of": bid})[0] == 200
+    assert _req(url + "/api/bets?rid=202605040812")[1]["bets"] == []
+    assert _req(url + "/api/other", "POST", {})[0] == 404
+    assert "\n" not in open(bets, encoding="utf-8").read().strip().split("\n")[0].replace("\\n", "")  # 1 行 1 件
+
+
+def test_site_card_and_page(monkeypatch, tmp_path):
+    rec = ub.validate(_payload())
+    settled = {rec["id"]: ub.settle(rec, [("ワイド", "3-4", 270)])}
+    monkeypatch.setattr(site_bets, "CACHE", ([rec], settled))
+    horses = [{"num": 3, "frame": 2, "name": "アア", "scratched": False}, {"num": 4, "frame": 2, "name": "イイ", "scratched": True}]
+    ctx = {"rid": "202605040812", "kind": "jra", "date": "2026-10-25", "track": "東京", "r": 12, "post_time": "2026-10-25 15:45", "context": {"verdict": "買い"}}
+    html = site_bets.card_for(ctx, horses, open_form=True)
+    assert "data-bet=" in html and "的中 540円" in html and "BOX 3,4,9" in html and "&quot;open&quot;: true" in html
+    assert "bet-formslot" in html and "逃げ候補が 3 頭" in html
+    html2 = site_bets.card_for({**ctx, "rid": "202605040801"}, horses, open_form=False)
+    assert "記録はまだ無い" in html2 and "&quot;open&quot;: false" in html2
+    import build_site
+    page = site_bets.mybets_page(build_site.page, [rec], settled)
+    assert "自分の馬券" in page and "90.0%" in page and "race_202605040812.html" in page and "mybets.html" in page
+    assert "data-bet=" not in page and "bet_token" not in page  # 一覧のページにはフォームの JS を入れない
