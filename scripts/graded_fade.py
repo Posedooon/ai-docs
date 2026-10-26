@@ -172,9 +172,16 @@ def html(fade: dict | None, esc) -> str:
                    f"<td class='num'>{r['n'] / fade['n_horses'] * 100:.0f}%</td></tr>" for r in fade["rules"])
     table = (f"<div class='scroll'><table><tr><th style='text-align:left'>条件</th><th>成績</th><th>出走の割合</th></tr>{rows}</table></div>")
     if fade["hits"]:
-        hits = "".join(f"<div class='gd-row'><b>{esc(str(h['num'] or ''))} {esc(h['name'] or '')}</b>"
-                       f"<span class='gd-why'>{esc('・'.join(h['labels']))}</span></div>" for h in fade["hits"])
-        hits = f"<p style='margin:8px 0 2px'><b>消し条件に当たる馬</b>({len(fade['hits'])} 頭)</p>{hits}"
+        def one(h):
+            multi = len(h["labels"]) >= 2
+            nm = f"{esc(str(h['num'] or ''))} {esc(h['name'] or '')}"
+            return (f"<div class='gd-row'>{'<b>' if multi else '<span>'}{nm}{'</b>' if multi else '</span>'}"
+                    + (" <span class='tag warn'>2本以上</span>" if multi else "")
+                    + f"<span class='gd-why'>{esc('・'.join(h['labels']))}</span></div>")
+        hits = "".join(one(h) for h in fade["hits"])
+        n_multi = sum(1 for h in fade["hits"] if len(h["labels"]) >= 2)
+        hits = (f"<p style='margin:8px 0 2px'><b>消し条件に当たる馬</b>({len(fade['hits'])} 頭、2 本以上 {n_multi} 頭)"
+                f"<span class='note'> 太字 = 2 本以上に当たる(過去の検証で同じ人気の馬より −3.5pt。1 本だけは −2.3pt、1〜3 番人気は差なし)</span></p>{hits}")
     else:
         hits = "<p>今回の出走馬に当たる物はない</p>"
     return head + table + hits

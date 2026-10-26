@@ -60,7 +60,8 @@ def test_horses_from_row_reads_meta_sex_age():
 def test_html_lists_rules_and_hits():
     fade = {"runs": 20, "years": ("2006", "2025"), "n_horses": 320,
             "rules": [{"key": "A:6歳以上|E:美浦", "label": "6歳以上 × 美浦", "n": 44}],
-            "hits": [{"name": "テスト", "num": 7, "labels": ["6歳以上 × 美浦"]}]}
+            "hits": [{"name": "テスト", "num": 7, "labels": ["6歳以上 × 美浦"]},
+                     {"name": "フタツ", "num": 2, "labels": ["6歳以上 × 美浦", "前走10番人気以下"]}]}
     h = gf.html(fade, lambda s: s)
-    assert "0-0-0-44" in h and "7 テスト" in h and "過去 20 回" in h
+    assert "0-0-0-44" in h and "<span>7 テスト</span>" in h and "<b>2 フタツ</b>" in h and "2 本以上 1 頭" in h and "過去 20 回" in h
     assert gf.html({"rules": []}, lambda s: s) == "" and gf.html(None, lambda s: s) == ""
