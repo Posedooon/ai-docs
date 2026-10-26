@@ -1,0 +1,76 @@
+{
+ "made_at": "2026-10-26T23:23:16+09:00",
+ "periods": {
+  "train": [
+   "2024-01-01",
+   "2025-12-31"
+  ],
+  "valid_a": [
+   "2026-01-01",
+   "2026-03-31"
+  ],
+  "valid_b": [
+   "2026-04-01",
+   "2026-06-30"
+  ]
+ },
+ "train": {
+  "races": 27084,
+  "dropped_no_odds": 0,
+  "runners": 276685,
+  "r_missing": {
+   "R1": 5411,
+   "R2": 12685,
+   "R3": 91705,
+   "R4": 5394,
+   "R5": 86025,
+   "R6": 123066,
+   "R7": 5411
+  },
+  "r_not_found": 2183,
+  "ped_missing": 121647,
+  "bday_missing": 4961
+ },
+ "valid_a": {
+  "races": 2906,
+  "dropped_no_odds": 0,
+  "runners": 30443,
+  "r_missing": {
+   "R1": 131,
+   "R2": 774,
+   "R3": 9453,
+   "R4": 129,
+   "R5": 4283,
+   "R6": 12800,
+   "R7": 131
+  },
+  "r_not_found": 30,
+  "ped_missing": 12750,
+  "bday_missing": 514
+ },
+ "valid_b": {
+  "races": 3556,
+  "dropped_no_odds": 0,
+  "runners": 36332,
+  "r_missing": {
+   "R1": 801,
+   "R2": 1547,
+   "R3": 11945,
+   "R4": 799,
+   "R5": 5002,
+   "R6": 15753,
+   "R7": 801
+  },
+  "r_not_found": 261,
+  "ped_missing": 15659,
+  "bday_missing": 649
+ },
+ "loaded": {
+  "races": 33220,
+  "max_date": "2026-06-30",
+  "nar_period_hash": "4b1c0f9ac892385e4d36e70ee5b97788eb5793f4004e9d9c02ef8cf5d035ed1a",
+  "jra_runs_hash": "60ceb0a91cc74938f085028945577d8a9a9976fe11dcfeab5bfee05fb9ca70f0"
+ },
+ "max_date_rows": "2026-06-30",
+ "seconds": 211
+}
