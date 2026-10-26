@@ -56,7 +56,65 @@
 | 47 | phase47_h013_field_style_pace_design.md | H013 出走馬全体の脚質の構成とペース | Q1a 不通過(2025、1回だけ)。FG-012 |
 | 48 | phase48_odds_capture_design.md / phase48_history.md | 発走前の固定の時点(約10分前)の JRA 公式オッズの記録(Stage 3 の土台) | 設計 v5(2026-10-09 承認)。試験 T0〜T3(18章)。実装はこれから |
 | 49 | phase49_training_time_design.md | 調教タイム(JRA-VAN の坂路・ウッド)の取り込みと探索 H014(Stage 1) | 取り込み 443.8 万行、JV-Link の 1 年分と完全に一致(照合は合格)。Dev(1 回だけ): 14 日の本数 T6 は市場に対して +1.55pt(+0.98〜+2.12)・v2 に対して +1.48pt、T2・T8 も正の向き。Stage 2 の検出力が 2 ブロックで 50% に届かず、T2・T6・T8 が P-待機、ほかは P-低(案)。回収率は計算していない |
+| 50 | phase50_training_fetch_trial_design.md | 調教データの取得の試行 | 試行中(〜11/20)、11/21 以降に trial_report を 1 回 |
+| 51 | phase51_nar_live_design.md | 地方の予想の実用化 | 採用 |
+| 52 | phase52_nar_bias_design.md | 地方の当日の偏りの参考表示 | 試行(10/11〜12)、設計 9 節 |
+| 53 | phase53_market_neglect_plan.md | 市場が軽視する馬の研究方針の整理 | 方針の案(13章で反映) |
+| 54 | phase54_display_calibration_plan.md | 表示の校正・研究 A・B の期間 | 計画(10章) |
+| 55 | phase55_feature_group_comparison_design.md | 特徴量群を変えた複数モデルの比較 | 設計(M003 へ) |
+| 56〜58 | phase56_* / phase57_* / phase58_window_loader_and_ledger_drafts.md | 期間を絞るローダー db_window と oos_ledger | 採用(`scripts/db_window.py`) |
+| 59 | phase59_live_automation_design.md | 常時の自動運用 live_launcher | 採用(稼働中) |
+| 60 | phase60_passing_from_corner_table.md | 中央の通過順位の欠けを補う | 採用 |
+| 61 | phase61_nar_live_results_display.md | 地方の当日の結果の速報表示 | 採用 |
 | 62 | phase62_site_ui_spec_v1_design.md | 予想サイトを UI 仕様 v1 に合わせる(表示だけ) | 実装(62a 画面構成・結果状態・予想の履歴 / 62b 仕様 5.4 の回収率・的中率(中央・参考)/ 62c トップの要約は数字を出さない設定)。傾向分析・イチオシ馬・レース分類・地方の集計は見送り(5章) |
+| 63 | phase63_site_polish_design.md | サイトの見た目の調整 | 採用 |
+| 64 | phase64_m003_run.md | M003 の実行(H025) | G3・G2 P-待機、他は P-低 |
+| 65 | phase65_freeze_eol_investigation.md | 凍結のハッシュと改行コード | config を LF に戻して一致 |
+| 66 | phase66_nar_market_model_design.md | 地方の市場 + モデル | 上積みは確認できない(案C) |
+| 67 | phase67_h016_stage1_and_t6_plan.md / phase67_nar_beyond_market_design.md | H016 Stage 1・T6 の計画・地方の市場の外 | H016 P-不安定 |
+| 68 | phase68_nar_display_parity_design.md | 地方の表示を中央にそろえる | 採用、H028・H029 の記録を登録 |
+| 69〜72 | phase69_* / phase70_* / phase71_* / phase72_dirt_fig_correction_design.md | 条件別の重み・手動の重み・タイム指数・ダートの補正 | H030・H031・H033 P-低、H032 V1・V2・H034 P-待機(期限 2027-03-31) |
+| 73 | phase73_nar_display_top3_design.md | 地方の3着内率の表示の補正 | 採用(10/16〜) |
+| 74 | phase74_site_mobile_redesign_design.md / phase74_history.md | スマートフォン向けのサイト | 採用 |
+| 75 | phase75_race_shape_sim_design.md / phase75_history.md | 展開の連動(3連複、H035) | 登録・未実行、保留の見直しは 2027-07-31 まで |
+| 76 | phase76_t6_forward_prep_design.md | 調教 T6 の Forward の準備 | 11/21 以降に準備(10・11 章) |
+| 77 | phase77_h036_jockey_market_excess_design.md ほか | 騎手の人気超過(H036) | A の jc_all P-待機(期限 2027-03-31) |
+| 78 | phase78_integrated_plan.md ほか | 騎手補正の拡張・試行(H037) | 段 B の評価は 2027-03-31 以降に 1 回 |
+| 79 | phase79_h004_recount_design.md | H004 の再検証(H004r) | 台帳に追記 |
+| 80 | phase80_counts_deff_design.md | 遡及評価の件数・設計効果 | 値は地方 10/29・中央 11/28 の後に出す |
+| 81・82 | phase81_graded_race_trends_design.md / phase82_graded_history_fetch_design.md | 重賞の傾向・過去の取得 | 取得完了(`keiba_graded.db`) |
+| 83 | phase83_lore_explore_design.md | 経験則の探索 | 設計書の末尾 |
+| 84 | phase84_weight_silverstate_design.md | 体重・シルバーステート(H044) | 地方の補正 −2pt を採用(10/23〜) |
+| 85 | phase85_nar_formation_design.md | 地方の隊列予想 | 採用(表示だけ) |
+| 86 | phase86_formation_market_design.md | 予想で前の馬と市場(H045) | 前の馬は見込みより約1.5pt来ない |
+| 87 | phase87_front_bias_design.md | 前後の偏りの持続(H051〜H053) | 地方で続くが隊列の予想では使えない |
+| 88 | phase88_position_battle_design.md | 中央の前の人気馬(H056・H054) | 中央でも見込みより来ない |
+| 89 | phase89_model_front_check.md | モデルの前の馬の3着内率 | 高すぎるとは言えない、11 月末に再点検 |
+| 90・91 | phase90_lore_misc_design.md / phase91_front_forward_draft.md | 経験則の探索・前の人気馬の前向きの登録の下書き | 下書き(2027-03 の配分の材料) |
+| 92・93 | phase92_adjacent_pairs_design.md / phase93_adjacent_adj_design.md | 隣の馬番の組 | 地方の補正 ×1.10 を採用(10/24〜)、中央は凍結の解除の後 |
+| 94 | phase94_nar_pair_design.md / phase94_trial_review.md | 地方の馬単のお試し | 10/29 に見直し |
+| 95・96 | phase95_graded_candidates_plan.md / phase96_graded_special_plan.md | 重賞の候補(H066)・合わせ方(H068) | 記録中、評価は 2027-03-31 / 05-07 以降 |
+| 97 | phase97_front_prev_design.md | 前走で前の馬の買いかぶり(H069・H070) | 2027-03 の相談の材料 |
+| 98・99 | phase98_adjacent_bias_design.md / phase99_adjacent_proximity_design.md | 隣の組 × 偏り・位置の近さ(H073・H074) | 位置の近さでは分けられない |
+| 100 | phase100_nar_bias_forward_design.md / phase100_history.md | 地方の当日の偏り × 予想の位置 | S1-6 で一区切り(V2-a)、記録しない |
+| 101 | phase101_jump_return_design.md | 前走が障害(H075) | −0.7pt(区別できない)、サイトの印だけ |
+| 102 | phase102_t3_worktree_design.md | T3 の作業ツリー・欠けの記録 | 採用 |
+| 103・104 | phase103_v3_going_design.md / phase104_v3_forward_design.md | v3 と Forward の登録 | 10/31〜3/31、2027-04 に 1 回判定 |
+| 105 | phase105_signal_overlap_design.md | 印の重なりの記録 | 記録中(10/25〜)、2027-03 / 05-07 以降に見る |
+| 106 | phase106_site_ui_design.md | サイトの基本ページ | 採用 |
+| 107 | phase107_shadow_special_design.md | 平場の影の記録(H076) | 記録中(10/31〜3/31) |
+| 108 | phase108_long_distance_jockey_design.md / phase108_history.md | 長距離の騎手の重み(H077) | P-低で終了 |
+| 109 | phase109_prev_decompose_design.md | 前走の分解(H078) | C2 は H003 の形に乗る、別には登録しない案 |
+| 110 | phase110_big_loss_design.md | 前走の大敗(H080・H081) | D1 P-待機 |
+| 111・112 | phase111_front_signals_design.md / phase112_front_adjacent_design.md | 前の馬の印・前の隣の組 | 記述(2027-03 の材料) |
+| 113 | phase113_first_corner_design.md | 最初のコーナーと隣の組 | 設計書の末尾 |
+| 114 | phase114_nar_transfer_design.md | 地方の転入・休み明け(H088) | 全部抜くと −2.6pt、印の本数で単調 |
+| 115 | phase115_audit_fixes_design.md | 横断の点検の対応 | v3 の登録を守りの追加で登録し直し |
+| 116 | phase116_payout_focus_design.md | 配当特化(H089〜H091) | H089 P-終了・H090 P-待機・H091 P-低、影の記録なし |
+| 117 | phase117_fade_candidates_design.md | 平場の消し候補の表示 | 表示だけ、評価は 2027-03 以降 |
+| 118 | phase118_pricing_explore_design.md | 馬連・3連複の隣の組(H094・H095) | H094 P-終了・H095 P-待機 |
+| 119・120 | phase119_graded_elimination_design.md / phase120_graded_fade_display_design.md | 重賞の消し条件(H092) | P-低、0-0-0-N を表示だけ |
+| 121 | phase121_danger_bundle_design.md | 危険度の束ね方(H090) | 地方 P-有望・中央 P-待機、2027-04 に相談 |
 
 ## その他
 | ファイル | 中身 |
