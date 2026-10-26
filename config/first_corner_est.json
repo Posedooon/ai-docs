@@ -1,0 +1,1648 @@
+{
+ "note": "図からの推定(公式の一周・直線・ゴールまでの距離を物差しに、スタジアム形の近似)。誤差は数十 m ありうる。分析では地域ごとの 3 分位(短・中・長)の粗い分け方だけに使う。方法 b は図で測った値で、縮尺の合わせの誤差が 15% を超えるか点検していない場の組は主から外す(main=false)。",
+ "source": {
+  "jra": "https://www.jra.go.jp/facilities/race/<場>/course/(コース紹介の平面図、2026-10-26〜27 に表示)",
+  "nar": "https://www.keiba.go.jp/guide/course/(本文の数値と各場の図、2026-10-26 に表示)",
+  "notes": "reports/phase113_logs/diagram_notes.md"
+ },
+ "periods": {
+  "jra": [
+   "2021-01-01",
+   "2024-12-31"
+  ],
+  "nar": [
+   "2024-01-01",
+   "2026-06-30"
+  ]
+ },
+ "races_excluded_no_key": 439,
+ "tertile_edges_m": {
+  "jra": [
+   431.0,
+   543.2
+  ],
+  "nar": [
+   300.0,
+   377.0
+  ]
+ },
+ "table": {
+  "jra|01|ダ|dirt|1000": {
+   "races": 70,
+   "m": 369.5,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|01|ダ|dirt|1700": {
+   "races": 198,
+   "m": 326.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|01|ダ|dirt|2400": {
+   "races": 8,
+   "m": 282.5,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|01|芝|single|1000": {
+   "races": 1,
+   "m": 301.5,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|01|芝|single|1200": {
+   "races": 107,
+   "m": 501.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|01|芝|single|1500": {
+   "races": 82,
+   "m": 801.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|01|芝|single|1800": {
+   "races": 82,
+   "m": 281.1,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|01|芝|single|2000": {
+   "races": 89,
+   "m": 481.1,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "jra|01|芝|single|2600": {
+   "races": 35,
+   "m": 260.6,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|02|ダ|dirt|1000": {
+   "races": 78,
+   "m": 395.1,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|02|ダ|dirt|1700": {
+   "races": 149,
+   "m": 357.2,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|02|ダ|dirt|2400": {
+   "races": 9,
+   "m": 319.3,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|02|芝|single|1000": {
+   "races": 3,
+   "m": 325.7,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|02|芝|single|1200": {
+   "races": 170,
+   "m": 525.7,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|02|芝|single|1800": {
+   "races": 83,
+   "m": 312.4,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|02|芝|single|2000": {
+   "races": 59,
+   "m": 512.4,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "jra|02|芝|single|2600": {
+   "races": 25,
+   "m": 299.1,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|03|ダ|dirt|1150": {
+   "races": 132,
+   "m": 486.7,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|03|ダ|dirt|1700": {
+   "races": 205,
+   "m": 314.4,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|03|ダ|dirt|2400": {
+   "races": 8,
+   "m": 292.1,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|03|芝|single|1200": {
+   "races": 196,
+   "m": 471.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|03|芝|single|1800": {
+   "races": 118,
+   "m": 271.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|03|芝|single|2000": {
+   "races": 88,
+   "m": 471.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "jra|03|芝|single|2600": {
+   "races": 42,
+   "m": 271.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|04|ダ|dirt|1200": {
+   "races": 266,
+   "m": 531.8,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|04|ダ|dirt|1800": {
+   "races": 326,
+   "m": 395.5,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|04|ダ|dirt|2500": {
+   "races": 7,
+   "m": 359.2,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|04|芝|inner|1200": {
+   "races": 77,
+   "m": 465.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|04|芝|inner|1400": {
+   "races": 93,
+   "m": 665.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|04|芝|inner|2000": {
+   "races": 54,
+   "m": 454.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "jra|04|芝|inner|2200": {
+   "races": 40,
+   "m": 654.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "jra|04|芝|inner|2400": {
+   "races": 22,
+   "m": 854.0,
+   "method": "a",
+   "segment": "back",
+   "first": "1角",
+   "main": true
+  },
+  "jra|04|芝|outer|1600": {
+   "races": 117,
+   "m": 456.5,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|04|芝|outer|1800": {
+   "races": 136,
+   "m": 656.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|04|芝|outer|2000": {
+   "races": 56,
+   "m": 856.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|05|ダ|dirt|1300": {
+   "races": 94,
+   "m": 450.5,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|05|ダ|dirt|1400": {
+   "races": 369,
+   "m": 550.5,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|05|ダ|dirt|1600": {
+   "races": 453,
+   "m": 750.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|05|ダ|dirt|2100": {
+   "races": 152,
+   "m": 301.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|05|芝|single|1400": {
+   "races": 210,
+   "m": 481.5,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|05|芝|single|1600": {
+   "races": 284,
+   "m": 681.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|05|芝|single|1800": {
+   "races": 228,
+   "m": 150.0,
+   "method": "b",
+   "segment": "pocket",
+   "calib": 0.21,
+   "main": false
+  },
+  "jra|05|芝|single|2000": {
+   "races": 171,
+   "m": 170.0,
+   "method": "b",
+   "segment": "pocket",
+   "calib": 0.21,
+   "main": false
+  },
+  "jra|05|芝|single|2300": {
+   "races": 8,
+   "m": 339.9,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|05|芝|single|2400": {
+   "races": 119,
+   "m": 439.9,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|05|芝|single|2500": {
+   "races": 10,
+   "m": 539.9,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|05|芝|single|3400": {
+   "races": 4,
+   "m": 398.4,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|06|ダ|dirt|1200": {
+   "races": 499,
+   "m": 584.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|06|ダ|dirt|1800": {
+   "races": 552,
+   "m": 438.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|06|ダ|dirt|2400": {
+   "races": 36,
+   "m": 291.5,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|06|ダ|dirt|2500": {
+   "races": 4,
+   "m": 391.5,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|06|芝|inner|1800": {
+   "races": 143,
+   "m": 282.9,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|06|芝|inner|2000": {
+   "races": 197,
+   "m": 482.9,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "jra|06|芝|inner|2500": {
+   "races": 42,
+   "m": 149.4,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|06|芝|inner|3600": {
+   "races": 4,
+   "m": 415.8,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|06|芝|outer|1200": {
+   "races": 138,
+   "m": 395.0,
+   "method": "b",
+   "segment": "pocket",
+   "calib": null,
+   "main": false
+  },
+  "jra|06|芝|outer|1600": {
+   "races": 255,
+   "m": 170.0,
+   "method": "b",
+   "segment": "pocket",
+   "calib": null,
+   "main": false
+  },
+  "jra|06|芝|outer|2200": {
+   "races": 69,
+   "m": 510.3,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "jra|07|ダ|dirt|1200": {
+   "races": 207,
+   "m": 509.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|07|ダ|dirt|1400": {
+   "races": 276,
+   "m": 709.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|07|ダ|dirt|1800": {
+   "races": 389,
+   "m": 344.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|07|ダ|dirt|1900": {
+   "races": 135,
+   "m": 444.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|07|芝|single|1200": {
+   "races": 102,
+   "m": 448.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|07|芝|single|1400": {
+   "races": 128,
+   "m": 648.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|07|芝|single|1600": {
+   "races": 192,
+   "m": 848.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|07|芝|single|2000": {
+   "races": 249,
+   "m": 395.1,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|07|芝|single|2200": {
+   "races": 105,
+   "m": 595.1,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "jra|07|芝|single|3000": {
+   "races": 3,
+   "m": 542.1,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|08|ダ|dirt|1200": {
+   "races": 122,
+   "m": 542.2,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|08|ダ|dirt|1400": {
+   "races": 145,
+   "m": 742.2,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|08|ダ|dirt|1800": {
+   "races": 234,
+   "m": 338.4,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|08|ダ|dirt|1900": {
+   "races": 59,
+   "m": 438.4,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|08|芝|inner|1200": {
+   "races": 49,
+   "m": 468.6,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|08|芝|inner|1400": {
+   "races": 27,
+   "m": 668.6,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|08|芝|inner|1600": {
+   "races": 66,
+   "m": 868.6,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|08|芝|inner|2000": {
+   "races": 91,
+   "m": 377.2,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|08|芝|outer|1400": {
+   "races": 51,
+   "m": 557.1,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|08|芝|outer|1600": {
+   "races": 48,
+   "m": 757.1,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|08|芝|outer|1800": {
+   "races": 89,
+   "m": 957.1,
+   "method": "a",
+   "segment": "home",
+   "first": "3角",
+   "main": true
+  },
+  "jra|08|芝|outer|2200": {
+   "races": 34,
+   "m": 465.7,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|08|芝|outer|2400": {
+   "races": 27,
+   "m": 665.7,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "jra|08|芝|outer|3000": {
+   "races": 5,
+   "m": 262.8,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|08|芝|outer|3200": {
+   "races": 2,
+   "m": 462.8,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|09|ダ|dirt|1200": {
+   "races": 258,
+   "m": 543.2,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|09|ダ|dirt|1400": {
+   "races": 300,
+   "m": 743.2,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|09|ダ|dirt|1800": {
+   "races": 473,
+   "m": 384.4,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|09|ダ|dirt|2000": {
+   "races": 87,
+   "m": 584.4,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "jra|09|芝|inner|1200": {
+   "races": 78,
+   "m": 475.5,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|09|芝|inner|1400": {
+   "races": 135,
+   "m": 675.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|09|芝|inner|2000": {
+   "races": 159,
+   "m": 431.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|09|芝|inner|2200": {
+   "races": 36,
+   "m": 631.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "jra|09|芝|inner|3000": {
+   "races": 10,
+   "m": 586.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|09|芝|outer|1600": {
+   "races": 205,
+   "m": 475.5,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|09|芝|outer|1800": {
+   "races": 151,
+   "m": 675.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|09|芝|outer|2400": {
+   "races": 62,
+   "m": 431.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|09|芝|outer|2600": {
+   "races": 11,
+   "m": 631.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "jra|10|ダ|dirt|1000": {
+   "races": 134,
+   "m": 385.3,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|10|ダ|dirt|1700": {
+   "races": 293,
+   "m": 362.6,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|10|ダ|dirt|2400": {
+   "races": 8,
+   "m": 339.9,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "jra|10|芝|single|1200": {
+   "races": 314,
+   "m": 509.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "jra|10|芝|single|1800": {
+   "races": 191,
+   "m": 301.9,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "jra|10|芝|single|2000": {
+   "races": 163,
+   "m": 501.9,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "jra|10|芝|single|2600": {
+   "races": 47,
+   "m": 294.4,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|30|内||1500": {
+   "races": 14,
+   "m": 194.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|30|内||1600": {
+   "races": 87,
+   "m": 294.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true,
+   "conf": "中(図のラベルは外だが外では発走がゴールの位置になり合わない)"
+  },
+  "nar|30|外||1000": {
+   "races": 895,
+   "m": 270.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|30|外||1100": {
+   "races": 138,
+   "m": 370.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|30|外||1200": {
+   "races": 800,
+   "m": 470.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|30|外||1700": {
+   "races": 247,
+   "m": 170.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|30|外||1800": {
+   "races": 97,
+   "m": 270.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|30|外||2000": {
+   "races": 13,
+   "m": 470.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|30|外||2600": {
+   "races": 2,
+   "m": 270.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|35|外||1000": {
+   "races": 260,
+   "m": 300.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|35|外||1200": {
+   "races": 506,
+   "m": 500.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|35|外||1400": {
+   "races": 525,
+   "m": 700.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|35|外||1600": {
+   "races": 283,
+   "m": 100.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|35|外||1800": {
+   "races": 19,
+   "m": 300.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|35|外||2000": {
+   "races": 7,
+   "m": 500.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|36|外||1300": {
+   "races": 369,
+   "m": 172.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|36|外||1400": {
+   "races": 826,
+   "m": 272.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|36|外||1600": {
+   "races": 330,
+   "m": 472.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|36|外||1800": {
+   "races": 1,
+   "m": 72.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|36|外||1900": {
+   "races": 9,
+   "m": 172.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|36|外||2000": {
+   "races": 8,
+   "m": 272.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|36|外||2500": {
+   "races": 2,
+   "m": 172.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|36|外||850": {
+   "races": 436,
+   "m": 322.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|42|外||1300": {
+   "races": 36,
+   "m": 180.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|42|外||1400": {
+   "races": 768,
+   "m": 280.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|42|外||1500": {
+   "races": 415,
+   "m": 380.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|42|外||2000": {
+   "races": 186,
+   "m": 280.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|42|外||800": {
+   "races": 262,
+   "m": 280.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|43|外||1000": {
+   "races": 143,
+   "m": 354.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|43|外||1200": {
+   "races": 929,
+   "m": 554.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|43|外||1600": {
+   "races": 270,
+   "m": 254.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|43|外||1700": {
+   "races": 37,
+   "m": 354.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|43|外||1800": {
+   "races": 102,
+   "m": 454.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|43|外||2200": {
+   "races": 40,
+   "m": 154.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|43|外||2400": {
+   "races": 3,
+   "m": 354.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|44|内||1600": {
+   "races": 791,
+   "m": 300.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|44|外||1000": {
+   "races": 23,
+   "m": 300.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|44|外||1200": {
+   "races": 1081,
+   "m": 500.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|44|外||1400": {
+   "races": 604,
+   "m": 700.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|44|外||1700": {
+   "races": 18,
+   "m": 200.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|44|外||1800": {
+   "races": 163,
+   "m": 300.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|44|外||2000": {
+   "races": 89,
+   "m": 500.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|44|外||2400": {
+   "races": 8,
+   "m": 100.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|44|外||2600": {
+   "races": 5,
+   "m": 300.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|44|左外||1650": {
+   "races": 47,
+   "m": 236.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|45|外||1400": {
+   "races": 770,
+   "m": 300.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|45|外||1500": {
+   "races": 404,
+   "m": 400.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|45|外||1600": {
+   "races": 159,
+   "m": 500.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|45|外||2000": {
+   "races": 121,
+   "m": 300.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|45|外||2100": {
+   "races": 21,
+   "m": 400.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|45|外||900": {
+   "races": 379,
+   "m": 400.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|46|外||1400": {
+   "races": 1161,
+   "m": 250.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|46|外||1500": {
+   "races": 1041,
+   "m": 350.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|46|外||1700": {
+   "races": 100,
+   "m": 70.0,
+   "method": "b",
+   "segment": "pocket",
+   "calib": 0.155,
+   "main": false
+  },
+  "nar|46|外||1900": {
+   "races": 5,
+   "m": 150.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|46|外||2000": {
+   "races": 13,
+   "m": 250.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|46|外||2100": {
+   "races": 5,
+   "m": 350.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|46|外||2600": {
+   "races": 2,
+   "m": 250.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|46|外||900": {
+   "races": 73,
+   "m": 350.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|47|外||1400": {
+   "races": 1927,
+   "m": 337.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|47|外||1580": {
+   "races": 68,
+   "m": 70.0,
+   "method": "b",
+   "segment": "pocket",
+   "calib": 0.2,
+   "main": false
+  },
+  "nar|47|外||1600": {
+   "races": 440,
+   "m": 70.0,
+   "method": "b",
+   "segment": "pocket",
+   "calib": 0.2,
+   "main": false
+  },
+  "nar|47|外||1800": {
+   "races": 21,
+   "m": 193.5,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|47|外||1900": {
+   "races": 30,
+   "m": 293.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|47|外||2500": {
+   "races": 2,
+   "m": 337.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|47|外||800": {
+   "races": 105,
+   "m": 293.5,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|48|外||1400": {
+   "races": 486,
+   "m": 280.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|48|外||1500": {
+   "races": 2194,
+   "m": 380.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|48|外||1700": {
+   "races": 463,
+   "m": 65.0,
+   "method": "b",
+   "segment": "pocket",
+   "calib": 0.076,
+   "main": true
+  },
+  "nar|48|外||2000": {
+   "races": 69,
+   "m": 290.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|48|外||2100": {
+   "races": 18,
+   "m": 390.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|48|外||900": {
+   "races": 18,
+   "m": 370.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|48|外||920": {
+   "races": 269,
+   "m": 390.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|50|外||1230": {
+   "races": 505,
+   "m": 207.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|50|外||1400": {
+   "races": 2530,
+   "m": 377.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|50|外||1700": {
+   "races": 182,
+   "m": 154.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|50|外||1870": {
+   "races": 135,
+   "m": 324.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|50|外||2400": {
+   "races": 2,
+   "m": 326.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|50|外||820": {
+   "races": 541,
+   "m": 325.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|51|外||1400": {
+   "races": 556,
+   "m": 320.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|51|外||1500": {
+   "races": 95,
+   "m": 420.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|51|外||1800": {
+   "races": 53,
+   "m": 120.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|51|外||2000": {
+   "races": 10,
+   "m": 320.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|51|外||800": {
+   "races": 147,
+   "m": 320.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|54|外||1300": {
+   "races": 1034,
+   "m": 230.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|54|外||1400": {
+   "races": 1376,
+   "m": 330.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|54|外||1600": {
+   "races": 518,
+   "m": 60.0,
+   "method": "b",
+   "segment": "pocket",
+   "calib": null,
+   "main": false
+  },
+  "nar|54|外||1800": {
+   "races": 16,
+   "m": 180.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|54|外||1900": {
+   "races": 21,
+   "m": 280.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|54|外||2400": {
+   "races": 2,
+   "m": 230.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|54|外||800": {
+   "races": 31,
+   "m": 280.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|55|外||1300": {
+   "races": 924,
+   "m": 250.0,
+   "method": "a",
+   "segment": "home",
+   "first": "1角",
+   "main": true
+  },
+  "nar|55|外||1400": {
+   "races": 1845,
+   "m": 350.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|55|外||1750": {
+   "races": 167,
+   "m": 150.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|55|外||1800": {
+   "races": 65,
+   "m": 200.0,
+   "method": "a",
+   "segment": "back",
+   "first": "3角",
+   "main": true
+  },
+  "nar|55|外||1860": {
+   "races": 24,
+   "m": 260.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|55|外||2000": {
+   "races": 22,
+   "m": 400.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  },
+  "nar|55|外||2500": {
+   "races": 2,
+   "m": 350.0,
+   "method": "a",
+   "segment": "turn34",
+   "first": "1角",
+   "main": true
+  },
+  "nar|55|外||900": {
+   "races": 133,
+   "m": 400.0,
+   "method": "a",
+   "segment": "turn12",
+   "first": "3角",
+   "main": true
+  }
+ }
+}
