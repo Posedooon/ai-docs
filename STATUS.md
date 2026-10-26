@@ -16,6 +16,7 @@
 - 前向きの記録(途中で見ない): 調教の取得の試行(〜11/20)、印の重なり phase105(`data/signals/`)、平場の影 phase107(`data/shadow_special/`)、H028・H029、重賞 H066・H068・H076、H003・H009b、v3 Forward、track_bias。`data/signals/`・`data/shadow_special/` は手元だけ(.gitignore)で**消さない**。
 - サイトの表示だけ(記録・成績なし): 印 +n −m(phase105)、消し候補 R=n(phase117)、重賞の 0-0-0-N(phase120)、地方の逃げ候補 3 頭以上の注意(phase125)。重賞は `keiba_graded.db`。
 - **phase122 地方 v4 の Forward(H096、2026-10-28〜2027-04-27、途中で見ない)**: 登録 `reports/nar_v4_registration.json`(対象の modules・fixed_files・config/nar_v4_model.json・uv.lock を変えると止まる)。look は 12/28・2/28・4/28 以降に各 1 回(`nar_v4_forward.py look --k N`、先に台帳に「phase122 look N の開始の行」)。月 1 回 `counts` で件数だけ。α の外の採用の判断。設計 `reports/phase122_nar_v4_design.md`。運用のコード・本命は変えない。
+- サイトの改善案帳(2026-10-27 夜、claude.ai の artifact「KEIBA LAB 改善案帳」44 案・モック 14 枚)。**phase129**(判定の色の段・スマホの「次」ボタン・レース詳細の 3 行サマリ、表示だけ)は設計済み `reports/phase129_site_glance_design.md`。**phase128 のコミット後に着手**(承認待ち)。
 - 研究: research_policy v3。台帳 `reports/hypothesis_registry.md`、期間 `reports/oos_ledger.md`、ローダー `scripts/db_window.load_window`。
 
 ## 2. 触ってはいけない物(凍結・取り置き・固定)
