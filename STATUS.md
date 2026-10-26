@@ -30,7 +30,7 @@
 
 ## 3. 次に動く日(各 1 回。詳細は issue のマイルストーンと各設計書)
 
-- 10/29: 地方の判定の基準の見直し(`reports/phase94_trial_review.md`、λ2・λ3 は変えない)。その後に phase80 の地方の値。
+- 10/29: 地方の見直し(`reports/phase94_trial_review.md` 5 章の順。馬単のお試しの判断 `--run` 1 回。判定の基準の分布は 10/27 に確認済みで作り直し不要、λ2・λ3 は変えない)。その後に phase80 の地方の値(確認してから)。
 - 11/21〜: 調教 `trial_report.py` → 事前登録の準備(phase76)。`provision_desc.py`(先に台帳に記入)。
 - 11/28〜: A1 の判定 `confirm_report.py --judge`(v3 の切り替えは判断しない)。その後に phase80 の中央の値、phase89 の再点検。
 - 12/29〜: `track_bias_check --forward`。
