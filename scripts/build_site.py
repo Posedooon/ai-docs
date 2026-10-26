@@ -47,9 +47,9 @@ e = html.escape
 # 見た目はモック(ai-docs の main の reports/visualization_ui_mock_v1.html)に準拠する(phase62 10章)。
 # 前半はモックの CSS をそのまま写し、後半はモックに無い部品(仕様・これまでの決定で要るもの)を同じ色・形で足す
 CSS = """
-:root{color-scheme:dark;--bg:#0b1117;--panel:#141f29;--line:#2a3945;--txt:#edf3f6;--muted:#92a1ad;--lime:#c5f36b;--amber:#ffcc75;--red:#ff858a;--blue:#83c9ff}
+:root{color-scheme:dark;--bg:#0b1117;--panel:#141f29;--line:#2a3945;--txt:#edf3f6;--muted:#a9b6c0;--lime:#c5f36b;--amber:#ffcc75;--red:#ff858a;--blue:#83c9ff}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 80% 0,#24372b,transparent 38%),var(--bg);color:var(--txt);font:14px/1.55 system-ui,-apple-system,"Noto Sans JP",sans-serif}
+body{margin:0;background:radial-gradient(ellipse at 80% 0,#24372b,transparent 38%),var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,"Noto Sans JP",sans-serif}
 .wrap{max-width:1280px;margin:auto;padding:0 24px 36px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;min-height:76px;border-bottom:1px solid #ffffff14}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.1em;color:var(--txt);text-decoration:none}
@@ -196,6 +196,24 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 @media(min-width:801px){.grid>aside.pick{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
 @media(max-width:800px){.hero.solo .mpick{grid-template-columns:minmax(0,1fr)}
 .tag,.st,.signal,.race small,.race .marks,.hl-val small,.stat small,th,.race-note,.time{font-size:11px}}
+/* 2026-10-26 改善(モック viz/mock/improve_*): 小さい文字を 12px に、PC でも上のメニューを固定、左の線で結果、◎の着順は枠なし */
+.race small,.tag,.st,.signal,.note,.rc-meta,.ph p,.time,.hl-ext,.hl-name small,.hl-val small,.stat label,.stat small,.callout p,.info p,.race-note{font-size:12px}
+.rc-top .rno{font-size:16px}.rc-pick{font-size:14px}.race b{font-size:13px}.rc-res{font-size:13px}
+.top{position:sticky;top:0;z-index:30;background:#0b1117f0;backdrop-filter:blur(8px)}
+@media(min-width:801px){.grid>aside.pick{top:92px}}
+@media(max-width:800px){.grid>aside.pick{order:-1}.stats .stat strong{font-size:22px}}
+.race[data-rec="1"]{border-left:4px solid transparent;padding-left:10px}
+.race[data-rec="1"][data-state="的中"]{border-left-color:var(--lime)}.race[data-rec="1"][data-state="不的中"]{border-left-color:#4a5864}
+.race[data-rec="1"][data-state="結果待ち"]{border-left-color:var(--blue)}
+.rc-res .hon{background:none;border:0;padding:0}.rc-res .hon .fin{font-size:14px;color:var(--txt)}.rc-res .hon .fin.f3{color:var(--lime)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px 13px 10px;border-bottom:1px solid #ffffff0c;color:var(--muted);font-size:12px}
+.legend i{display:inline-block;width:4px;height:14px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.filter:disabled{opacity:.35;cursor:not-allowed}.filter .cnt{opacity:.7;margin-left:4px;font-weight:600}
+.cd{display:inline-block;padding:3px 10px;border-radius:999px;background:#83c9ff1b;color:var(--blue);font-weight:900;font-size:12px}
+.prog{height:8px;border-radius:4px;background:#ffffff14;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--lime)}
+.progline{display:flex;justify-content:flex-end;margin:0 0 12px}.progline .mock{min-width:150px}
+.sortbar{display:flex;gap:4px}.sortbar .filter{min-height:32px}
+.plain-line{margin-top:6px;color:var(--txt);font-size:12px}
 [hidden]{display:none!important}
 """
 
@@ -204,7 +222,15 @@ document.querySelectorAll('table[data-sortable]').forEach(t=>{t.querySelectorAll
 th.addEventListener('click',()=>{const k=+th.dataset.k,rows=[...t.querySelectorAll('tr')].slice(1);const asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
 const v=r=>{const c=r.children[k];const s=c?(c.dataset.v??c.textContent):'';const n=parseFloat(s);return isNaN(n)?s:n};
 rows.sort((a,b)=>{const x=v(a),y=v(b);return (x>y?1:x<y?-1:0)*(asc?1:-1)});rows.forEach(r=>t.appendChild(r));});});});
+document.querySelectorAll('[data-hlsort]').forEach(sb=>{const body=sb.closest('.panel').querySelector('.body');if(!body)return;
+const rows=[...body.querySelectorAll(':scope>.hl-row')];rows.forEach((r,i)=>r.dataset.i=i);
+const keys=[['予想の順',r=>+r.dataset.i],['馬番',r=>parseInt(r.querySelector('.hl-chip').textContent)||99]];
+if(body.querySelector('.hl-fin'))keys.push(['着順',r=>parseInt((r.querySelector('.hl-fin')||{}).textContent)||99]);
+keys.forEach(([t,f],j)=>{const b=document.createElement('button');b.className='filter'+(j?'':' active');b.textContent=t;
+b.addEventListener('click',()=>{sb.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));const tail=body.querySelector(':scope>p');
+rows.slice().sort((x,y)=>f(x)-f(y)||x.dataset.i-y.dataset.i).forEach(r=>body.insertBefore(r,tail))});sb.append(b)})});
 </script>"""
+HL_SORT = "<div class='sortbar' data-hlsort></div>"  # 全頭の一覧の並べ替え(予想の順・馬番・着順。ボタンは SORT_JS が作る)
 
 # ヘッダーのタブとスマホの画面下の固定ナビ(800px 以下では上のタブの代わり)は同じ 5 つ(phase106 1・11)。レース詳細はホームの扱い
 # 「中央」「地方」はその日の場ごとの一覧(日別のページの写し jra_today.html・nar_today.html。build の最後に作る)。
@@ -239,8 +265,10 @@ def page(title: str, body: str, freshness: str = "", nav: str | None = None, act
 
 
 def heading(eyebrow: str, title: str, sub: str = "", right: str = "") -> str:
-    """モックの見出し(小さな英字の見出し・大きな見出し・説明)。title・sub は HTML(呼ぶ側でエスケープ)。"""
-    return (f"<div class='heading'><div><div class='eyebrow'>{e(eyebrow)}</div><h1>{title}</h1>"
+    """モックの見出し(小さな見出し・大きな見出し・説明)。title・sub は HTML(呼ぶ側でエスケープ)。
+    英字だけの飾りの見出し(RACE DETAIL など)は出さない。「RACE DETAIL · 地方(暫定版)」は「 · 」の後ろだけ出す(2026-10-26)。"""
+    label = eyebrow.split(" · ", 1)[1] if " · " in eyebrow else ("" if eyebrow.isascii() else eyebrow)
+    return (f"<div class='heading'><div>{f'<div class=eyebrow>{e(label)}</div>' if label else ''}<h1>{title}</h1>"
             + (f"<div class='muted'>{sub}</div>" if sub else "") + f"</div>{right}</div>")
 
 
@@ -1610,8 +1638,9 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
     adj = json.loads(a1[0]["jockey_adj_json"]) if a1 and "jockey_adj_json" in a1[0].keys() and a1[0]["jockey_adj_json"] else None
     adj_keys = {x["horse"] for x in adj["applied"]} if adj else set()
     ref_line = reference_empty(row, adj)
-    body.append(f"<div class='hero solo'>{pick_card(row, p1, adj_keys, ref_line)}</div>" if ref_line
-                else f"<div class='hero'>{pick_card(row, p1, adj_keys)}{reference_card(row, p1, adj)}</div>")
+    hero = (f"<div class='hero solo'>{pick_card(row, p1, adj_keys, ref_line)}</div>" if ref_line
+            else f"<div class='hero'>{pick_card(row, p1, adj_keys)}{reference_card(row, p1, adj)}</div>")
+    # 買い目を見出しのすぐ下に、本命・注目馬はその後(2026-10-26)
     if a1:
         p = a1[0]
         body.append(main_bets_panel(p, p1, m, res))
@@ -1620,6 +1649,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         inner = planb.replace("<div class='card ", "<div style='margin-top:10px' class='", 1)
         body.append(f"<details class='card' style='margin-top:14px'><summary>押さえ・穴目(買い目B・参考)</summary>{inner}</details>"
                     if raw_b else f"<div style='margin-top:14px'>{planb}</div>")
+    body.append(f"<div style='margin-top:14px'>{hero}</div>")
     # 予想の根拠(理由と詳しい分析)
     why = []
     if a1:
@@ -1673,7 +1703,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
              f"<th data-k='8'>人気{'(' + e(odds_time(a1[0], row['date'])) + ')' if odds else ''}</th><th data-k='9'>着順</th></tr>"
              f"{''.join(trs)}</table></div>")
     hl = f"<div class='body' style='padding:4px 13px'>{''.join(rows_hl)}</div>"
-    body.append(panel("全頭の予測一覧", "推定3着内率の順。左端は着順。2段目は勝率・連対率・v2・人気", "",
+    body.append(panel("全頭の予測一覧", "推定3着内率の順。左端は着順。2段目は勝率・連対率・v2・人気", HL_SORT,
                       hl + f"<details class='more' style='margin:0 13px'><summary>表で見る(見出しを押すと並べ替え)</summary>{table}</details>",
                       " style='margin-top:14px'"))
     body.append(f"<div style='margin-top:14px'>{review_info(row)}</div>")  # 結果(確定後。前は「確定後に表示」)
@@ -2072,8 +2102,32 @@ var tg=$('day-tag');if(tg)tg.textContent=built}
 function pick(d){var c=all('.feature[data-date="'+d+'"]'),s=null;
 if(d===today){s=c.filter(function(x){return !x.dataset.post||x.dataset.post>nowIso})[0]||null}else{s=c[0]||null}
 c.concat(all('.feature[data-date]')).forEach(function(x){x.hidden=x!==s});
-var n=$('pick-none');n.hidden=!!s;n.querySelector('p').textContent=c.length?'今日のおすすめはすべて発走済み':'今日のおすすめ(発走前の予想で「買い」「少額」)はない';
-if(s){s.querySelector('.eyebrow').textContent=d===today?'NEXT PICK · 次に発走するおすすめ':'PICK · この日の最初のおすすめ'}}
+var n=$('pick-none');n.hidden=!!s;
+if(s){s.querySelector('.eyebrow').textContent=d===today?'NEXT PICK · 次に発走するおすすめ':'PICK · この日の最初のおすすめ';return}
+// 中央のおすすめが無ければ、次に発走する地方の買い判定(暫定)。それも無ければその日の結果のまとめ(2026-10-26)
+var hm=nowIso.slice(11,16),nx=d===today?all('#rec-list .race[data-region="nar"]').filter(function(x){return !x.hidden&&x.dataset.date===d&&x.dataset.state==='結果待ち'&&x.querySelector('.rtime').textContent>hm})[0]:null;
+if(nx){var q=function(s){var x=nx.querySelector(s);return x?x.innerHTML:''},t=nx.querySelector('.rtime').textContent,
+mins=(+t.slice(0,2)*60+ +t.slice(3,5))-(+hm.slice(0,2)*60+ +hm.slice(3,5));
+n.innerHTML='<div class="eyebrow">NEXT PICK · 次の買い判定(地方・暫定)</div><h2>'+q('.rno')+' <span class="muted" style="font-size:14px">'+t+' 発走 · '+q('.rc-name')+'</span></h2>'
++q('.signal')+' <span class="cd">あと '+mins+'分</span><div class="horse">'+q('.rc-pick')+'</div><a class="btn" href="'+nx.getAttribute('href')+'">買い目とレース詳細へ →</a>';return}
+var k=stats(d);n.innerHTML=k.done&&!k.wait?'<div class="eyebrow">TODAY · この日の結果</div><h2>買い判定は全部終わった</h2><p class="muted">'+k.done+'レース: 的中 '+k.hit+' · 不的中 '+k.miss+'(買い目A)</p><a class="btn" href="results.html">成績のページへ →</a>'
+:'<div class="eyebrow">NEXT PICK</div><p class="muted">'+(c.length?'今日のおすすめはすべて発走済み':'今日のおすすめ(発走前の予想で「買い」「少額」)はない')+'</p>'}
+function stats(d){var cs=all('#rec-list .race,#done-list .race').filter(function(x){return x.dataset.date===d&&!x.hidden}),
+k={n:cs.length,wait:0,hit:0,miss:0,done:0};cs.forEach(function(x){var s=x.dataset.state;if(s==='結果待ち')k.wait++;else{k.done++;if(s==='的中')k.hit++;if(s==='不的中')k.miss++}});return k}
+// 買い判定を「これから(結果待ち)」と「結果の出た物(新しい順・折りたたみ)」に分け、上に今日の集計を出す
+function split(d){var cs=all('#rec-list .race,#done-list .race').sort(function(a,b){return a.querySelector('.rtime').textContent<b.querySelector('.rtime').textContent?-1:1}),
+up=$('rec-list'),dl=$('done-list'),none=$('rec-none');
+var hm=nowIso.slice(11,16),mm=function(t){return +t.slice(0,2)*60+ +t.slice(3,5)};
+cs.forEach(function(x){if(x.dataset.state==='結果待ち'||x.dataset.date!==d)up.insertBefore(x,none);
+var t=x.querySelector('.rtime').textContent,o=x.querySelector('.cd2');if(o)o.remove();
+if(x.dataset.state==='結果待ち'&&d===today&&/^\\d\\d:\\d\\d$/.test(t)&&t>hm)x.querySelector('.rc-meta').insertAdjacentHTML('afterbegin','<span class="st st-wait cd2">発走まで '+(mm(t)-mm(hm))+'分</span>')});
+cs.reverse().forEach(function(x){if(x.dataset.state!=='結果待ち'&&x.dataset.date===d)dl.appendChild(x)});
+var k=stats(d),sk=all('#more .race').filter(function(x){return !x.hidden}).length;
+$('up-h').textContent='これからの買い判定 '+k.wait+'レース';$('up-h').hidden=!k.wait&&k.done>0;
+$('done-sum').textContent='結果の出た買い判定 '+k.done+'レース(的中 '+k.hit+' · 不的中 '+k.miss+')';$('done').hidden=!k.done;$('done').open=!k.wait;
+var tile=function(l,v,s,c){return '<div class="stat"><label>'+l+'</label><strong'+(c?' class="'+c+'"':'')+'>'+v+'</strong><small>'+s+'</small></div>'};
+$('today-stats').innerHTML=tile('買い判定',k.n,'見送り '+sk+'レース','plain')+tile('的中(買い目A)',k.hit,k.hit+k.miss?'的中率 '+Math.round(100*k.hit/(k.hit+k.miss))+'%':'まだ結果なし','')
++tile('不的中',k.miss,'返還・取消などは数えない','plain')+tile('結果待ち',k.wait,k.wait?'これから走るレースを含む':'全部終了','plain')}
 var trk='';
 function apply(){var d=sel.value;
 if(trk&&!all('.race').some(function(c){return c.dataset.date===d&&c.dataset.track===trk})){trk='';
@@ -2083,7 +2137,7 @@ var fit=function(x){return x.date===d&&(kind==='all'||kind===x.region)&&(!tr||x.
 all('.race').forEach(function(c){var ok=fit(c.dataset);c.hidden=!ok;any=any||ok});
 all('.alert').forEach(function(a){a.hidden=!fit(a.dataset)});
 var shown=function(q){return all(q).filter(function(c){return !c.hidden}).length};
-$('rec-none').hidden=shown('#rec-list .race')>0;$('alert-none').hidden=shown('#alert-list .alert')>0;
+split(d);$('rec-none').hidden=shown('#rec-list .race,#done-list .race')>0;$('alert-none').hidden=shown('#alert-list .alert')>0;
 var mn=shown('#more .race');$('more-n').textContent=mn+'レース';$('more').hidden=mn===0;
 all('.chips .filter').forEach(function(b){b.hidden=!!b.dataset.track&&!all('.race').some(function(c){return c.dataset.date===d&&c.dataset.track===b.dataset.track})});
 var narShown=all('.race[data-region="nar"]').some(function(c){return !c.hidden});
@@ -2195,7 +2249,9 @@ def hon_finish_text(finish, scratched: bool | None, found: bool) -> str:
 def result_parts(hon_html: str, top: list[tuple]) -> str:
     """結果の行の中身: ◎の着順(目立たせる)と 1〜3 着の馬番。top は (着順, 馬番, 枠) の並び。"""
     parts = [f"<span class='pl hon'><span class='lbl'>◎</span>{hon_html}</span>"] if hon_html else []
-    parts += [f"<span class='pl'>{fin_badge(f)}{num_chip(n, fr)}</span>" for f, n, fr in top]
+    ties = {f for f in (x[0] for x in top) if sum(1 for y in top if y[0] == f) > 1}  # 同着は「2着(同着)」(2026-10-26)
+    parts += [f"<span class='pl'>{fin_badge(f).replace('着<', '着(同着)<') if f in ties else fin_badge(f)}{num_chip(n, fr)}</span>"
+              for f, n, fr in top]
     return f"<span class='lbl'>結果</span>{''.join(parts)}" if parts else ""
 
 
@@ -2345,14 +2401,24 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
             link = prev_day_links(by_date, nar_cards, d) if sec == "all" else ""  # 空のときは前の開催日へ(phase106 2)
             msgs.append(f"<p class='empty' data-date='{e(d)}' data-sec='{sec}'{'' if show else ' hidden'}>{e(msg)}{link}</p>")
     has_default = any(" hidden" not in f.split(">", 1)[0] for f in feats)
+    jra_today = by_date.get(today, [])
+    nar_today = [c for c in nar_cards if c["date"] == today]
     tracks = list(dict.fromkeys(sorted({r["track"] for d in dates for r in by_date.get(d, [])})
                                 + sorted({c["track"] for c in nar_cards if c["date"] in dates})))
+    # 件数を添え、0 件の中央・地方は押せない(2026-10-26)
+    n_kind = {"all": len(jra_today) + len(nar_today), "jra": len(jra_today), "nar": len(nar_today)}
+    n_track = {t: sum(1 for r in jra_today if r["track"] == t) + sum(1 for c in nar_today if c["track"] == t) for t in tracks}
+    cnt = lambda n: f"<span class='cnt'>{n}</span>"
     # 中央・地方と場の切り替えは 1 行にまとめる(スマホで一覧が下に押し出されないように、2026-10-26)
     filters = ("<div class='fbar'><div class='seg' role='group' aria-label='中央・地方'>"
-               + "".join(f"<button class='filter{' active' if k == 'all' else ''}' data-filter='{k}'>{t}</button>"
+               + "".join(f"<button class='filter{' active' if k == 'all' else ''}' data-filter='{k}'{' disabled' if not n_kind[k] else ''}>{t}{cnt(n_kind[k])}</button>"
                          for k, t in (("all", "すべて"), ("jra", "中央"), ("nar", "地方")))
-               + "</div><span class='sep'></span><div class='chips' role='group' aria-label='競馬場'><button class='filter active' data-track=''>すべての場</button>"
-               + "".join(f"<button class='filter' data-track='{e(t)}'>{e(t)}</button>" for t in tracks) + "</div></div>"
+               + f"</div><span class='sep'></span><div class='chips' role='group' aria-label='競馬場'><button class='filter active' data-track=''>すべての場{cnt(n_kind['all'])}</button>"
+               + "".join(f"<button class='filter' data-track='{e(t)}'>{e(t)}{cnt(n_track[t])}</button>" for t in tracks) + "</div></div>"
+               "<div class='legend'><span>左の線: <i style='background:var(--lime)'></i>的中 <i style='background:#4a5864'></i>不的中 "
+               "<i style='background:var(--blue)'></i>結果待ち</span><span>馬番の色 = 枠の色</span>"
+               "<span>地方の判定 S → C は自信スコアの高い順。中央の判定は "
+               "<a href='results.html#guide'>見方</a></span></div>"
                "<details class='more' style='margin:0 13px'><summary>そのほかの絞り込み(R・結果状態)</summary><div class='filters' style='border:0;padding:0 0 8px'>"
                "<select id='f-r' aria-label='レース番号'><option value=''>すべてのR</option>"
                + "".join(f"<option value='{i}'>{i}R</option>" for i in range(1, 13)) + "</select>"
@@ -2360,8 +2426,10 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
                + "".join(f"<option>{s}</option>" for s in STATE_FILTER) + "</select></div></details>")
     races = (f"<div class='races'>{''.join(msgs)}<p class='empty' id='nofit' hidden>条件に合うレースなし</p>"
              f"<p class='empty' id='nodata' hidden>この日の情報はまだない</p>"
-             f"<h3 class='sec'>買い判定のレース</h3><div id='rec-list'>{''.join(rec_html)}"
+             # これからの買い判定を上に、結果の出たものは折りたたみへ(ページ内のスクリプトが振り分ける。2026-10-26)
+             f"<h3 class='sec' id='up-h'>買い判定のレース</h3><div id='rec-list'>{''.join(rec_html)}"
              "<p class='empty' id='rec-none' hidden>この条件の買い判定(発走前の予想で「買い」「少額」)のレースはない</p></div>"
+             "<details class='more' id='done' hidden><summary id='done-sum'>結果の出た買い判定</summary><div id='done-list'></div></details>"
              f"<h3 class='sec plain'>危険な人気馬・騎手補正(中央・参考)</h3><div id='alert-list'>{''.join(alerts)}"
              "<p class='empty' id='alert-none' hidden>該当なし</p></div>"
              f"<details class='more' id='more'><summary>そのほかのレース(見送りなど) <span id='more-n'></span></summary>{''.join(other_html)}</details>"
@@ -2380,8 +2448,7 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
             "成績の集計は <a href='results.html'>成績のページ →</a></p></section>")
     # 閲覧の日が生成の日より後なら、空にせず生成の日の一覧を出す(phase106 2。TOP_JS)
     body = (f"<div id='top-meta' data-built='{today}' data-now='{now.isoformat()[:16]}' data-at='{now.strftime('%m/%d %H:%M')}' hidden></div>"
-            + heading("RACE DASHBOARD", "今日の予想を、ひと目で。", "注目レースと判定を先に。詳しい根拠はレース詳細へ。")
-            + "<div id='stale' class='card warn' hidden></div>"
+            + "<div id='stale' class='card warn' hidden></div><div class='stats' id='today-stats'></div>"  # 今日の集計は TOP_JS が出す
             + f"<div class='grid'>{listing}{aside}</div>{days}{TOP_JS}")
     return page("KEIBA LAB 予想ホーム", body, fresh, active="home")
 
@@ -2509,6 +2576,20 @@ window.addEventListener('hashchange',op);op()})();
 </script>"""
 
 
+def ci_words(c) -> str:
+    """信頼区間のタイルの下に添える一言(2026-10-26)。0 をまたぐときは「差を確認できない」と書く。"""
+    if c is None:
+        return ""
+    lo, hi = c[0] * 100, c[1] * 100
+    if hi < 0:
+        txt = f"本命の複勝率は1番人気より {-hi:.1f}〜{-lo:.1f}pt 低い"
+    elif lo > 0:
+        txt = f"本命の複勝率は1番人気より {lo:.1f}〜{hi:.1f}pt 高い"
+    else:
+        txt = "今のデータからは1番人気との差を確認できない"
+    return f"<span class='plain-line' style='display:block'>{txt}</span>"
+
+
 def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None = None, rules: dict | None = None) -> str:
     """成績(モックの「成績・検証」に準拠。phase62 10章)。タイル(確認期間の主指標)→ 回収率の説明 → 中央・地方の切り替え →
     5.4 の回収率・的中率 → 折りたたみの「詳しい検証」(評価テーブル・判定ごと・確認期間の途中経過)→ 折りたたみの「見方」(旧 guide.html)。"""
@@ -2523,7 +2604,7 @@ def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None
              + stat("本命馬の複勝率", pct(main["honmei_place_rate"]), "既存集計値(主指標)")
              + stat("1番人気の複勝率", pct(main["favorite_place_rate"]), "比較指標", "plain")
              + stat("信頼区間", "—" if c is None else f"<span style='font-size:18px'>{c[0] * 100:+.1f}〜<wbr>{c[1] * 100:+.1f}</span>"
-                    "<span style='font-size:12px'> pt</span>", "本命 − 1番人気の差の95%区間",
+                    "<span style='font-size:12px'> pt</span>", "本命 − 1番人気の差の95%区間" + ci_words(c),
                     "" if c is not None and c[0] > 0 else "neg" if c is not None and c[1] < 0 else "plain"))  # 区間が0より下なら赤、0をまたげば白
     erows = [f"<tr><td>全体</td><td>{main['races_evaluated']}</td><td>{pct(main['honmei_place_rate'])}</td>"
              f"<td>{pct(main['favorite_place_rate'])}</td><td>{pct(main['plan_hit_rate'])}</td></tr>"]
@@ -2570,8 +2651,10 @@ def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None
               + (grade_hit_panel(rows_all, nar_plans) if rows_all is not None else "")
               + (plan_calib_panel(rows_all, nar_plans) if rows_all is not None else "")
               + f"<div data-area='jra'>{detail}</div></details>")
-    body = (heading("EVALUATION", "予想を、正しく振り返る。", "評価期間と対象数を明確にし、未確定の結果を混ぜない。",
-                    f"<span class='mock'>確認期間 {min(weeks, CONFIRM_WEEKS)}/{CONFIRM_WEEKS}週目</span>")
+    # キャッチフレーズの見出しはやめ、確認期間の進み具合だけ右上に(2026-10-26)
+    wk = min(weeks, CONFIRM_WEEKS)
+    body = (f"<div class='progline'><span class='mock'>確認期間 {wk}/{CONFIRM_WEEKS}週目"
+            f"<div class='prog'><i style='width:{100 * wk / CONFIRM_WEEKS:.0f}%'></i></div></span></div>"
             + f"<div class='stats'>{tiles}</div>{callout}"
             # 集計は中央・地方の切り替え(phase106 6。スクリプトが無ければ全部出る)
             + "<div class='seg' role='group' aria-label='中央・地方' style='padding:18px 0 0'>"
@@ -2717,6 +2800,18 @@ def trends_page(fresh, nar_db: Path | None = None, nar_names: dict | None = None
 STATUS_FILE = ROOT / "logs" / "live_launcher_status.json"
 
 
+JOB_LABEL = {"jra_races": "中央のレース一覧の取得", "jra_morning": "中央の朝の予想", "jra_pre": "中央の発走前の予想",
+             "jra_bias": "中央の内外の偏りの取得", "nar_predict": "地方の予想", "nar_pre": "地方の30分前の確かめ",
+             "nar_bias": "地方の内外の偏りの取得", "weekend_batch": "週末の一括処理"}  # live_launcher の処理の名前
+
+
+def plain_warning(w: str) -> str:
+    """live_launcher の警告の文の、処理の名前を日本語に置き換える(例: jra_races → 中央のレース一覧の取得)。"""
+    for k, v in JOB_LABEL.items():
+        w = re.sub(rf"\b{k}\b", v, w)
+    return w
+
+
 def status_section(path: Path = STATUS_FILE) -> str:
     """自動の運用の状態(phase59 7章)。live_launcher が書く。無ければ何も出さない。"""
     try:
@@ -2729,11 +2824,13 @@ def status_section(path: Path = STATUS_FILE) -> str:
     warn = "".join(f"<div class='warn'>{e(w)}</div>" for w in warns)
     t = st.get("updated_at") or ""
     when = f"{t[5:7]}/{t[8:10]} {t[11:16]}" if len(t) >= 16 else "時刻不明"
-    head = (f"<span class='warn'>警告 {len(warns)} 件</span>" if warns else "<span class='note'>警告なし</span>")
-    # 折りたたみ(phase63 2.3)。閉じたまま、警告は件数と 1 件目の文を見出しの行に出す(phase106 7)。表は横スクロールの枠に入れる
-    first = f"<div class='warn' style='font-size:11px;margin-top:4px'>{e(warns[0])}</div>" if warns else ""
-    return (f"<div class='card'><details><summary><b>自動の更新の状態</b> "
-            f"<span class='note'>{e(when)} 時点</span> {head}{first}</summary>{warn}"
+    # 折りたたみ(phase63 2.3)。閉じたまま、警告は 1 件目を処理の日本語の名前で見出しに出す(2026-10-26。元の文は中に)
+    if warns:
+        more = f"(ほか {len(warns) - 1} 件)" if len(warns) > 1 else ""
+        title = f"<b class='warn'>⚠ {e(plain_warning(warns[0]))}{more}</b>"
+    else:
+        title = "<b>自動の更新</b> <span class='note'>警告なし</span>"
+    return (f"<div class='card'><details><summary>{title}<div class='note'>{e(when)} 時点 · 詳しく</div></summary>{warn}"
             f"<div class='tablewrap' style='overflow-x:auto;max-width:100%'><table style='min-width:0'><tr><th>処理</th><th>最後の成功</th>"
             f"<th>最後の結果</th></tr>{rows}</table></div>"
             f"<div class='note'>{e(st.get('budgets') or '')}</div></details></div>")

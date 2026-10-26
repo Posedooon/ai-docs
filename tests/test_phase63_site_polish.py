@@ -54,8 +54,19 @@ def test_status_section_collapses_without_warnings(tmp_path):
                  encoding="utf-8")
     assert "<details>" in bs.status_section(p) and "警告なし" in bs.status_section(p)
     p.write_text(json.dumps({"updated_at": "2026-10-15T08:00:00+09:00", "jobs": {}, "warnings": ["止まった"]}), encoding="utf-8")
-    s = bs.status_section(p)  # phase106 7: 閉じたまま、警告の件数と 1 件目の文を見出しの行に
-    assert "<details open>" not in s and "警告 1 件" in s and s.index("止まった") < s.index("</summary>")
+    s = bs.status_section(p)  # phase106 7: 閉じたまま、1 件目の文を見出しの行に(2026-10-26 に件数は「ほか n 件」へ)
+    assert "<details open>" not in s and "⚠ 止まった" in s and "ほか" not in s and s.index("止まった") < s.index("</summary>")
+    p.write_text(json.dumps({"updated_at": "2026-10-15T08:00:00+09:00", "jobs": {},
+                             "warnings": ["06:50 jra_races をその日は止めた(3 回失敗した)", "b"]}), encoding="utf-8")
+    s = bs.status_section(p)  # 処理の名前は日本語に。元の文は中に残す
+    assert "⚠ 06:50 中央のレース一覧の取得 をその日は止めた(3 回失敗した)(ほか 1 件)" in s and "jra_races をその日は" in s
+
+
+def test_result_tie_ci_words_and_heading():
+    s = bs.result_parts("", [(1, 9, 1), (2, 2, 2), (2, 4, 3)])  # 2026-10-26: 同着
+    assert s.count("2着(同着)") == 2 and "1着(同着)" not in s
+    assert "pt 低い" in bs.ci_words((-0.256, -0.123)) and "確認できない" in bs.ci_words((-0.1, 0.05)) and bs.ci_words(None) == ""
+    assert "eyebrow" not in bs.heading("RACE DETAIL", "x") and ">地方(暫定版)<" in bs.heading("RACE DETAIL · 地方(暫定版)", "x")
 
 
 def test_site_server_no_cache_etag_and_no_traversal(tmp_path):

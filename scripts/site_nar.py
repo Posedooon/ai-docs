@@ -482,7 +482,7 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
                               + ([t2] if (t2 := fade_tag(r, h.get("horse_number"))) else []),
                               "top" if h.get("top3_max") else "", fin=fin_of(h)))
     fin_note = e(res["note"]) if res else "結果の取り込みなし(中止のレースは取り込まれない)"
-    table = bs.panel("全頭の予測一覧", "推定3着内率の順。" + ("左端は着順。" if show_fin else "") + "2段目は勝率・連対率", "",
+    table = bs.panel("全頭の予測一覧", "推定3着内率の順。" + ("左端は着順。" if show_fin else "") + "2段目は勝率・連対率", bs.HL_SORT,
                      f"<div class='body' style='padding:4px 13px'>{''.join(rows)}"
                      f"<p class='note'>※連対率は参考(校正を確かめていない)。◎ = 3着内率が最大の馬(推奨ではない)。着順: {fin_note}。</p></div>",
                      " style='margin-top:14px'")
@@ -495,9 +495,11 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
             + "<details class='more'><summary>ペースと隊列の予想の注記</summary>"
             + "<p><b>想定ペース</b>: 確認できない(中央でも自動の予想が実際のペースとほぼ相関しないため出さない)</p>"
             + (lines or "<p>予想の隊列: データなし</p>") + "</details></section>")
-    # 並びは中央にそろえる: 印 / 分析マーク → 買い目 → 展開 → 全頭 → 払戻 → 補足・履歴(phase106 5、2026-10-26)
-    return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold() + f"<div class='hero solo'>{marks_card(r)}</div>"
-                + bets_section(jd, res, r) + pace + table + payout_section(res, r["horses"])
+    # 並びは中央にそろえる: 買い目 → 印 / 分析マーク → 展開 → 全頭 → 払戻 → 暫定版の注意 → 補足・履歴
+    # (phase106 5。2026-10-26 に買い目を見出しのすぐ下へ、暫定版の注意を下へ)
+    return page(f"{r['track']}{r['race_number']}R(地方)", head + bets_section(jd, res, r)
+                + f"<div class='hero solo' style='margin-top:14px'>{marks_card(r)}</div>"
+                + pace + table + payout_section(res, r["horses"]) + f"<div style='margin-top:14px'>{warn_fold()}</div>"
                 + f"<div class='two'>{_meta_card(r)}{history_card(conn, r)}</div>")
 
 
@@ -703,7 +705,8 @@ def bets_section(jd: dict | None, res: dict | None, r: dict) -> str:
     money = "" if skip else f" / 計 {len(trs)}点・購入想定額 {len(trs) * 100:,}円(1点100円)"
     body = (f"<div class='tablewrap'><table><tr><th>券種</th><th class='l'>組み合わせ</th><th>推定的中率</th><th>結果</th></tr>{''.join(trs)}</table></div>"
             f"<div class='body'><p class='note'>{e(jd['rule'] or '')}{'。見送りのため参考' if skip else ''}</p>"
-            f"<p class='note'>{e(NAR_PARITY_NOTE)}。馬単・馬連・3連複の推定的中率は勝率から Harville(地方モデルの λ)で作った値</p></div>")
+            f"<details><summary>暫定版の注記</summary>"  # 長い注記は畳む(2026-10-26)
+            f"<p class='note'>{e(NAR_PARITY_NOTE)}。馬単・馬連・3連複の推定的中率は勝率から Harville(地方モデルの λ)で作った値</p></details></div>")
     out = bs.panel("本線の買い目(買い目A)", head + money, signal(jd), body, " style='margin-top:14px'")
     return f"<div class='dim'>{out}</div>" if skip else out
 

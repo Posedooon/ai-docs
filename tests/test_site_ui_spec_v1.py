@@ -197,8 +197,8 @@ def test_race_page_order_waku_and_nav_edges(tmp_path):
     last = (out / "race_202605040103.html").read_text(encoding="utf-8")
     assert "'off'>最初<" in first and "race_202605040103.html'>3R →" in first  # R が飛んでも次の予想のあるレースへ
     assert "'off'>最後<" in last and "← 1R" in last
-    # UI 仕様 4.1 の順: 本命・注目馬 → 分析マーク → 本線の買い目 → 予想の根拠 → 全頭(オッズ)→ 補足 → 予想の履歴
-    order = [first.index(s) for s in ("本命・注目馬", "分析マーク", "本線の買い目", "予想の根拠", "全頭の予測一覧", "<h3>補足", "予想の履歴")]
+    # UI 仕様 4.1 の順(2026-10-26 に買い目を先頭へ): 本線の買い目 → 本命・注目馬 → 分析マーク → 予想の根拠 → 全頭(オッズ)→ 補足 → 予想の履歴
+    order = [first.index(s) for s in ("本線の買い目", "本命・注目馬", "分析マーク", "予想の根拠", "全頭の予測一覧", "<h3>補足", "予想の履歴")]
     assert order == sorted(order)
     assert "<th data-k='1'>枠</th><th class='l' data-k='2'>馬番 / 馬名</th>" in first and "title='1枠'" in first
     assert "◎" in first and "☆" in first
