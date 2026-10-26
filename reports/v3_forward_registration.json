@@ -1,7 +1,7 @@
 {
  "note": "phase104 v3 の Forward の登録。この後に変えない(変えるなら 3.2 の変更としてユーザーの承認)",
- "registered_at": "2026-10-26T18:21:07+09:00",
- "head": "e40d9479b4b645d0a37df6e65ff6cd8d2a5a4113",
+ "registered_at": "2026-10-26T19:35:50+09:00",
+ "head": "473567e89b31679bffab7db2e4951c0a0d8e3c28",
  "modules": {
   "scripts/hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
   "scripts/jockey_lore.py": "5267fe234bccd5db17cb643e5c1b7466c487f8b63c5eaa18a37b6151d1ae652f",
@@ -10,7 +10,7 @@
   "scripts/undervalued_factors.py": "c7eaa0903a8dcbb6ab3ed6ec3737d43dbedda26006f8273f38b6886e120412b9",
   "scripts/v3_features.py": "1baaf4f44bb1b931f9ce5c77a25a0f46b9d86a40e7aac136e434e0093a149753",
   "scripts/v3_final.py": "888ec019ce6444af911f4f009b23e7bbd267b3fa12b89ecd74532f1659a9df52",
-  "scripts/v3_forward.py": "a165efb54ef978d6763488d2e58f69241821756a4b7721d854357df3b96fa5a3",
+  "scripts/v3_forward.py": "f4197ec02a2972e7b4d7e94fb64755c6493f7779e91a35a390dff4f186c6f284",
   "src/keiba_ai/__init__.py": "cabb250b8540271f236bfd0407d59b4ce9c0582455e6ae7113deaaec7702e2bd",
   "src/keiba_ai/betting.py": "8859ec69ce75c7992f904d041f5f5f829b93005561ea836f006b07d33c9832eb",
   "src/keiba_ai/features.py": "fdc695f44c207631083e057bbbe41588df1968552e1c6dc21fde385a864f1f7d",
@@ -45,6 +45,11 @@
   "h1": "predictions の is_primary = 1・pre_race_flag = 'auto'・odds_source = 'netkeiba'・odds_json あり・odds_status ≠ final の行のうち (odds_as_of, predicted_at, prediction_id) が最大の行。馬名は同じ行の probs_json で horse_id に直す。人気は単勝オッズの昇順、同じなら馬番の小さい順",
   "h1_guards": "採った行は (1) logs/jra_live/<開催日>.jsonl の同じ prediction_id の最初の行(予想のときに書いた行)の post_time より 5 分以上前に predicted_at があること、(2) その prediction_id が reports/phase104_odds_digest.jsonl のその日の recorded の行に含まれること。時刻はタイムゾーン付きで比べ、無ければ止める(除外しない)",
   "exclusion": "1 レース 1 理由(h1_no_row → h1_incomplete → h1_no_post_time → h1_after_cutoff → h1_not_in_digest の順)。分母は期間全体の対象(v3・v2 の両方にあり馬の集合が一致するレース)。指紋の無い開催日のレースも h1_not_in_digest で除外し上限に入れる",
-  "secondary": "経験則の人気を確定オッズで作った v3 − v2(同じレース)"
+  "secondary": "判定に使わない。S-c 経験則の人気を確定オッズで作った v3 − v2(同じレース)。S-u v2 の行を結合 DB(keiba_hist 2020-01〜2023-09 + keiba 2023-10〜)で作った版(係数は同じ)に対する θ(v2_union − v3)と、v2_union − v2(履歴の深さの目安。主の v2 は keiba.db だけ = 本番の影と同じ条件)。S-m 市場 + モデル(段2 の S3 と同じ、開催日の連続 5 ブロックの交差当てはめ p ∝ q^a·p^b)の mix_v2 − mix_v3。市場 = H1 の発走前の単勝オッズ(主)と確定オッズ(参考)",
+  "power": "段2(2,519R)の区間 +0.0099〜+0.0260 から SE ≈ 0.0041。使える件数 1,300R で SE ≈ 0.0057。真の差 0.018(段2 と同じ)なら採用 約 2%・L > 0 約 90%、真の差 0.030 なら採用 約 50%、採用 80% には真の差 0.035、L > 0 を 80% で検出できる最小の差 0.016(phase115 C。M は変えない)",
+  "wording_not_adopted": "採用の基準を満たさない。軸1(0 との関係)・軸2(M との関係)は区間から書く。真の差が段2 と同じ 0.018 のときに採用に至る確率は約 2% なので、この結果を『v3 に上積みなし』とは読まない",
+  "adoption_meaning": "採用 = 2027-04 以降に v3 を影(v2 の代わり)に昇格する。本命の切り替えは Stage 3 の別の登録。本番で v3 を使うには結合 DB を読む実装が要る",
+  "ped_coverage": "段1 の前に DB の指紋(fingerprint)を記録してから backfill_pedigree を 1 回。段1 で対象の馬の血統の割合を出す。割合で分岐しない(値を結果に写す)",
+  "digest_accept": "段1 の指紋の不一致(mismatch_days・changed_marks)が空でなければ段2 は止まる。続けるには台帳に『phase104 指紋の不一致の受け入れ』の行を書き、--accept-digest を付けて 1 回"
  }
 }

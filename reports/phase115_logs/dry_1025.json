@@ -1,0 +1,51 @@
+﻿{
+ "old_sha256_normalized": null,
+ "old": {
+  "target": 35,
+  "usable": 35,
+  "excluded": {},
+  "match": {
+   "common": 35,
+   "keys_mismatch": 0,
+   "only_v3": 0,
+   "only_v2": 0,
+   "keys_mismatch_ids": [],
+   "only_v3_ids": [],
+   "only_v2_ids": []
+  },
+  "days_without_digest": [],
+  "usable_ids_sha": "5fe52678b18f4868",
+  "h1_ids_sha": "c2e3cb403c63ddfd"
+ },
+ "new": {
+  "target": 35,
+  "usable": 35,
+  "excluded": {},
+  "match": {
+   "common": 35,
+   "keys_mismatch": 0,
+   "only_v3": 0,
+   "only_v2": 0,
+   "keys_mismatch_ids": [],
+   "only_v3_ids": [],
+   "only_v2_ids": []
+  },
+  "days_without_digest": [],
+  "usable_ids_sha": "5fe52678b18f4868",
+  "h1_ids_sha": "c2e3cb403c63ddfd"
+ },
+ "new_extra": {
+  "union_counts": {
+   "paired": 35,
+   "keys_mismatch": 0,
+   "missing": 0
+  },
+  "ped_coverage": {
+   "horses": 455,
+   "with_pedigree": 360,
+   "share": 0.7912087912087912
+  },
+  "h1_odds_races": 35
+ },
+ "identical": true
+}
