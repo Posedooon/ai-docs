@@ -54,7 +54,7 @@ body{margin:0;background:radial-gradient(ellipse at 80% 0,#24372b,transparent 38
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;min-height:76px;border-bottom:1px solid #ffffff14}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.1em;color:var(--txt);text-decoration:none}
 .logo{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--lime);color:#17210c;font-size:20px}
-.brand small{display:block;color:var(--muted);font-size:9px}
+.brand small{display:block;color:var(--muted);font-size:10px}
 .nav{display:flex;gap:4px;flex-wrap:wrap}
 .nav a,.filter{border:1px solid transparent;border-radius:9px;padding:8px 11px;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:800;cursor:pointer;text-decoration:none}
 .nav a.active,.filter.active{color:var(--lime);background:#c5f36b19;border-color:#c5f36b42}
@@ -181,6 +181,21 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;color:var(--muted);font-size:11px;font-weight:800;text-decoration:none;text-align:center}
 .bnav a.active{color:var(--lime);background:#c5f36b14}}
+/* 2026-10-26: 見た目の統一(余白・判定の位置・右の列・絞り込みの行・文字の大きさ) */
+.mt{margin-top:14px}.eyebrow.ref{color:var(--red)}
+.mpick .stats{grid-template-columns:repeat(2,minmax(0,180px));margin:14px 0 6px}
+.ref-line{margin:12px 0 0;padding-top:10px;border-top:1px solid #ffffff12}.ref-line .eyebrow{margin-right:6px}
+.hero.solo{grid-template-columns:minmax(0,1fr)}
+.hero.solo .mpick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 32px;align-items:center}
+.signal.adj{background:#83c9ff1b;color:var(--blue)}.signal.danger{background:#ff858a1a;color:var(--red)}
+.fbar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:10px 13px;scrollbar-width:none}
+.fbar .seg,.fbar .chips{padding:0;overflow:visible;flex:0 0 auto}.fbar .seg .filter{flex:0 0 auto;min-width:60px;min-height:36px;font-size:12px}
+.fbar .sep{flex:0 0 1px;align-self:stretch;background:#ffffff1a;margin:4px 2px}
+.rlink,.panel .body a.rlink{color:var(--txt);font-weight:900;font-size:14px;text-decoration:none}.rlink:hover{text-decoration:underline}
+.betline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;padding:3px 0}
+@media(min-width:801px){.grid>aside.pick{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+@media(max-width:800px){.hero.solo .mpick{grid-template-columns:minmax(0,1fr)}
+.tag,.st,.signal,.race small,.race .marks,.hl-val small,.stat small,th,.race-note,.time{font-size:11px}}
 [hidden]{display:none!important}
 """
 
@@ -995,7 +1010,7 @@ def plan_calib_panel(rows_all: list, nar_plans: list) -> str:
                                  + calib_table(recs, "grade", list(GRADE_ORDER), lambda k: "見送り(D)" if k == "D" else k)))
     return panel("買い目Aの見込みと実際", "見込み = 予想のときの買い目A のどれかが当たる確率(モデルの値)の平均。実際 = 的中率。差が負なら見込みが楽観的。"
                  "回収率(参考) = 払戻 ÷ 買い目A を 1 点 100 円で買ったときの額(確定の払戻)。件数が少ないうちは値がぶれる。規則・基準の変更には使わない", "",
-                 "".join(blocks), " style='margin-top:15px'")
+                 "".join(blocks), " style='margin-top:14px'")
 
 
 def grade_hit_table(recs: list[dict]) -> str:
@@ -1031,7 +1046,7 @@ def grade_hit_panel(rows_all: list, nar_plans: list) -> str:
     blocks.append(area_block(name, f"<div class='body'><h3>{e(name)}</h3></div>{grade_hit_table(nar_plans)}"))
     return panel("判定ごとの買い目Aの的中率", "当たり = 買い目A のどれか 1 点が的中。除外 = 全点返還・払戻を照合できない・結果の取り込みなし(分母に入れない)。"
                  "見送り(D)は買わなかったレースの参考の買い目。件数が少ないうちは値がぶれる", "",
-                 "".join(blocks), " style='margin-top:15px'")
+                 "".join(blocks), " style='margin-top:14px'")
 
 
 def stats_records(row, today: str) -> dict:
@@ -1124,11 +1139,13 @@ def day_page(date: str, rows: list, rules, fresh) -> str:
         for r in buys:
             p = r["a1"][0]
             probs = json.loads(p["probs_json"])
-            lines = "".join(f"<div>{e(b['type'])} {b['html']} <span class='note'>推定 {pct(b['p'])}</span> {hit_tag(b)}</div>"
+            lines = "".join(f"<div class='betline'><b>{e(b['type'])}</b> {b['html']} <span class='note'>推定 {pct(b['p'])}</span> {hit_tag(b)}</div>"
                             for b in bet_lines(p, probs, r["meta"], r["res"]))
-            items.append(f"<div class='card'><a href='race_{r['rid']}.html'><b>{e(r['track'])}{r['r']}R</b> {e(r['meta']['name'] or '')}</a> "
-                         f"{verdict_tag(p)} {src_mark(r['a1'])} {honmei_result(r)}{lines}</div>")
-        body.append("<h2>この日の「買い」「少額」</h2>" + "".join(items))
+            # 1 つのパネルに買い目のカードを並べる(下の場ごとの一覧と同じ見た目に。2026-10-26)
+            items.append(f"<div class='betcard'><div class='bc-h'><a class='rlink' href='race_{r['rid']}.html'>{e(r['track'])} {r['r']}R</a>"
+                         f"<span class='note'>{e(r['meta']['name'] or '')}</span>{verdict_tag(p)} {src_mark(r['a1'])} {honmei_result(r)}</div>{lines}</div>")
+        body.append(panel("この日の「買い」「少額」", "本線の買い目(買い目A)。レース名を押すと詳細へ", "",
+                          f"<div class='body' style='padding:4px 13px'>{''.join(items)}</div>"))
     else:
         body.append("<p class='note'>この日は A1 の「買い」「少額」のレースはありません。</p>")
     for tcode in sorted({r["tcode"] for r in rows}):
@@ -1216,12 +1233,13 @@ def _who(hm: dict) -> str:
     return " · ".join(x for x in (hm.get("jockey"), hm.get("sex_age"), f"{kg:.1f}kg" if kg else None) if x)
 
 
-def pick_card(row, p1: dict, adj_keys: set) -> str:
-    """MODEL PICK(モックの左の大きなカード): ◎(3着内率が最大の馬)と ○▲△☆(UI 仕様 4.1 の1番目)。"""
+def pick_card(row, p1: dict, adj_keys: set, extra: str = "") -> str:
+    """MODEL PICK(モックの左の大きなカード): ◎(3着内率が最大の馬)と ○▲△☆(UI 仕様 4.1 の1番目)。
+    extra は ○▲△☆ の下に足す HTML(分析マークが該当なしのときの1行。2026-10-26)。"""
     m, res = row["meta"], row["res"]
     eyebrow = "<div class='eyebrow'>MODEL PICK · 本命・注目馬</div>"
     if not p1:
-        return f"<section class='info'>{eyebrow}<p>A1 の予想なし</p></section>"
+        return f"<section class='info'>{eyebrow}<p>A1 の予想なし</p>{extra}</section>"
     order = ordered_probs(p1)
     ties = tie_flags(order)
     danger = row.get("danger") or {}
@@ -1235,12 +1253,23 @@ def pick_card(row, p1: dict, adj_keys: set) -> str:
     rest ="".join(f"<div><b class='mark'>{MARKS[i]}</b>{num_chip(*num_frame(m, res, kk, x['name']))} {e(x['name'])} "
                    f"<span class='note'>3着内率 {pct(x.get('top3'))}{'(同率)' if ties[i] else ''}</span>{tags(kk)}</div>"
                    for i, (kk, x) in enumerate(order[1:len(MARKS)], start=1))
-    return (f"<section class='info'>{eyebrow}<h2><b class='mark'>◎</b> {num_chip(num, frame)} {e(v['name'])}</h2>"
+    # pk-main(◎とタイル)と pk-side(○▲△☆)に分ける。右のカードが無いときは横に並べる(.hero.solo、2026-10-26)
+    return (f"<section class='info mpick'><div class='pk-main'>{eyebrow}<h2><b class='mark'>◎</b> {num_chip(num, frame)} {e(v['name'])}</h2>"
             f"<p>{e(_who(hm))}{tags(k)}</p>"
-            f"<div class='stats' style='margin-top:14px'>"
+            f"<div class='stats'>"
             + stat("推定勝率", pct(v.get("win")), "モデルの推定")
             + stat("推定3着内率", pct(v.get("top3")), "3着内率が最大" + ("(同率あり)" if ties[0] else ""))
-            + f"</div><div class='picklist'>{rest}</div></section>")
+            + f"</div></div><div class='pk-side'><div class='picklist'>{rest}</div>{extra}</div></section>")
+
+
+def reference_empty(row, adj) -> str | None:
+    """分析マークがすべて該当なしなら、MODEL PICK のカードに入れる1行(右のカードを出さない。2026-10-26)。そうでなければ None。"""
+    trial = row.get("trial")
+    if (row.get("danger") or row.get("danger_reason") or row.get("danger_unknown") or row["a1"] is None
+            or (adj and (adj.get("applied") or adj.get("skipped"))) or (trial and (trial.get("reason") or trial.get("hits")))):
+        return None
+    return ("<p class='ref-line'><span class='eyebrow ref'>REFERENCE ONLY · 分析マーク</span> <b>該当なし</b> "
+            "<span class='note'>(危険な人気馬・騎手補正" + ("・騎手の傾向" if trial else "") + ")</span></p>")
 
 
 def reference_card(row, p1: dict, adj) -> str:
@@ -1267,14 +1296,11 @@ def reference_card(row, p1: dict, adj) -> str:
     else:
         jline = "<p><b>該当なし</b>(または計算できず)</p>"
     tline = trial_section(row.get("trial"), p1)  # 騎手の傾向(探索・参考、phase78 8.8)
-    trial = row.get("trial")
-    if (not danger and not row.get("danger_reason") and not row.get("danger_unknown") and row["a1"] is not None
-            and not (adj and (adj.get("applied") or adj.get("skipped"))) and (not trial or (not trial.get("reason") and not trial.get("hits")))):
-        # すべて該当なしなら 1 行に縮める(phase106 4)
-        return ("<section class='info'><div class='eyebrow' style='color:var(--red)'>REFERENCE ONLY · 分析マーク</div>"
-                "<p><b>該当なし</b> <span class='note'>(危険な人気馬・騎手補正" + ("・騎手の傾向" if trial else "") + ")</span></p></section>")
-    return (f"<section class='info'><div class='eyebrow' style='color:var(--red)'>REFERENCE ONLY · 分析マーク</div>"
-            f"<h3>危険な人気馬</h3>{dline}<h3 style='margin-top:14px'>騎手補正</h3>{jline}{tline}"
+    line = reference_empty(row, adj)
+    if line:  # すべて該当なしなら 1 行に縮める(phase106 4)。race_page では MODEL PICK のカードの中に入れる
+        return f"<section class='info'>{line}</section>"
+    return (f"<section class='info'><div class='eyebrow ref'>REFERENCE ONLY · 分析マーク</div>"
+            f"<h3>危険な人気馬</h3>{dline}<h3 class='mt'>騎手補正</h3>{jline}{tline}"
             "<p>参考情報。既存の買い／見送りの判定を置き換えない。</p></section>")
 
 
@@ -1551,11 +1577,14 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
     post = f"{e(row['post_time'][11:16])} 発走" if row.get("post_time") else ""
     sub = " · ".join(x for x in (e(m["course"] or ""), e(str(m["head_count"]) + "頭") if m["head_count"] else "", post) if x)  # 条件の全文は補足へ(phase106 4)
     nav = race_nav(prev_r, next_r, f"day_{row['date'].replace('-', '')}.html", row["date"])
-    body = [nav, heading("RACE DETAIL", f"{e(row['track'])} {row['r']}R　{e(m['name'] or row['rid'])}", sub, signal_tag(a1[0] if a1 else None)),
-            f"<div class='links'>{state_tag(row['state'])}{src_mark(a1)}{netkeiba_link(row['rid'], res['done'])}</div>"]
+    # 判定は見出しの右ではなく状態の行の先頭に(スマホで判定だけの行ができないように、2026-10-26)
+    body = [nav, heading("RACE DETAIL", f"{e(row['track'])} {row['r']}R　{e(m['name'] or row['rid'])}", sub),
+            f"<div class='links'>{signal_tag(a1[0] if a1 else None)}{state_tag(row['state'])}{src_mark(a1)}{netkeiba_link(row['rid'], res['done'])}</div>"]
     adj = json.loads(a1[0]["jockey_adj_json"]) if a1 and "jockey_adj_json" in a1[0].keys() and a1[0]["jockey_adj_json"] else None
     adj_keys = {x["horse"] for x in adj["applied"]} if adj else set()
-    body.append(f"<div class='hero'>{pick_card(row, p1, adj_keys)}{reference_card(row, p1, adj)}</div>")
+    ref_line = reference_empty(row, adj)
+    body.append(f"<div class='hero solo'>{pick_card(row, p1, adj_keys, ref_line)}</div>" if ref_line
+                else f"<div class='hero'>{pick_card(row, p1, adj_keys)}{reference_card(row, p1, adj)}</div>")
     if a1:
         p = a1[0]
         body.append(main_bets_panel(p, p1, m, res))
@@ -1984,7 +2013,7 @@ def nar_roi_section(recs: list) -> str:
 
     if not recs:
         return panel("地方の回収率・的中率(参考)", "データなし", "", "<div class='body'><p class='note'>地方の予想の記録がない</p></div>",
-                     " style='margin-top:15px'")
+                     " style='margin-top:14px'")
     rec = [x for x in recs if x["verdict"] in ("買い", "少額")]
     by_track: dict[str, list] = {}
     for x in rec:
@@ -1998,7 +2027,7 @@ def nar_roi_section(recs: list) -> str:
                  note + f"<div class='tablewrap'>{_roi_rows(site_stats.aggregate(rec))}</div>"
                  f"<div class='body'><h3>競馬場別(総合)</h3></div><div class='tablewrap'>{_sub_table(by_track, '競馬場')}</div>"
                  f"<details class='more' style='margin:0 13px'><summary>全レース(見送りを含む)</summary>"
-                 f"<div class='tablewrap'>{_roi_rows(site_stats.aggregate(recs))}</div></details>", " style='margin-top:15px'")
+                 f"<div class='tablewrap'>{_roi_rows(site_stats.aggregate(recs))}</div></details>", " style='margin-top:14px'")
 
 
 STATE_FILTER = ("結果待ち", "的中", "不的中", "返還", "取消", "結果未取得", "見送り", "結果あり", "中止", "日付不明")
@@ -2208,15 +2237,15 @@ def feature_card(r, hide: str) -> str:
     jtxt = ("騎手補正(参考): " + "、".join(x["name"] or x["horse"] for x in adj["applied"]) if adj and adj.get("applied")
             else "騎手補正: 該当なし")
     n = len(bet_lines(p, probs, m, res))
-    marks = ([("騎手補正(参考)", "#83c9ff1b", "var(--blue)")] if k in adj_keys else []) +             ([("⚠ 危険な人気馬(参考)", "#ff858a1a", "var(--red)")] if k in danger else [])
-    badge = "".join(f" <span class='signal' style='background:{bg};color:{fg}'>{t}</span>" for t, bg, fg in marks)
+    marks = ([("騎手補正(参考)", "adj")] if k in adj_keys else []) + ([("⚠ 危険な人気馬(参考)", "danger")] if k in danger else [])
+    badge = "".join(f" <span class='signal {c}'>{t}</span>" for t, c in marks)
     return (f"<section class='feature' data-date='{e(r['date'])}' data-post='{e(post)}'{hide}>"
-            f"<div style='display:flex;justify-content:space-between;align-items:center;gap:8px'><div class='eyebrow'>NEXT PICK · 次に発走するおすすめ</div>"
+            f"<div class='ph' style='padding:0;border:0'><div class='eyebrow'>NEXT PICK · 次に発走するおすすめ</div>"
             f"{signal_tag(p)}</div><h2>{e(r['track'])} {r['r']}R<br>{e(m['name'] or '')}</h2><div class='muted'>{e(sub)}</div>"
             f"<div class='horse'>{num_box(hm.get('frame'), horse_num(m, res, k, v['name']))}<div><b>◎ {e(v['name'])}</b>"
             f"<small>{e(_who(hm))}</small>{badge}</div><div class='rate'>{pct(v.get('win'))}<small>推定勝率</small></div></div>"
-            f"<p class='muted' style='font-size:11px'>{e(dtxt)} / {e(jtxt)}</p>"
-            + (f"<p class='muted' style='font-size:11px'>本線の買い目(買い目A) {n}点・購入想定額 {n * 100:,}円</p>" if n else "")
+            f"<p class='note'>{e(dtxt)} / {e(jtxt)}</p>"
+            + (f"<p class='note'>本線の買い目(買い目A) {n}点・購入想定額 {n * 100:,}円</p>" if n else "")
             + f"<a class='btn' href='race_{r['rid']}.html'>予想根拠・全頭評価を見る →</a></section>")
 
 
@@ -2291,11 +2320,12 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
     has_default = any(" hidden" not in f.split(">", 1)[0] for f in feats)
     tracks = list(dict.fromkeys(sorted({r["track"] for d in dates for r in by_date.get(d, [])})
                                 + sorted({c["track"] for c in nar_cards if c["date"] in dates})))
-    filters = ("<div class='seg' role='group' aria-label='中央・地方'>"
+    # 中央・地方と場の切り替えは 1 行にまとめる(スマホで一覧が下に押し出されないように、2026-10-26)
+    filters = ("<div class='fbar'><div class='seg' role='group' aria-label='中央・地方'>"
                + "".join(f"<button class='filter{' active' if k == 'all' else ''}' data-filter='{k}'>{t}</button>"
                          for k, t in (("all", "すべて"), ("jra", "中央"), ("nar", "地方")))
-               + "</div><div class='chips' role='group' aria-label='競馬場'><button class='filter active' data-track=''>すべての場</button>"
-               + "".join(f"<button class='filter' data-track='{e(t)}'>{e(t)}</button>" for t in tracks) + "</div>"
+               + "</div><span class='sep'></span><div class='chips' role='group' aria-label='競馬場'><button class='filter active' data-track=''>すべての場</button>"
+               + "".join(f"<button class='filter' data-track='{e(t)}'>{e(t)}</button>" for t in tracks) + "</div></div>"
                "<details class='more' style='margin:0 13px'><summary>そのほかの絞り込み(R・結果状態)</summary><div class='filters' style='border:0;padding:0 0 8px'>"
                "<select id='f-r' aria-label='レース番号'><option value=''>すべてのR</option>"
                + "".join(f"<option value='{i}'>{i}R</option>" for i in range(1, 13)) + "</select>"
@@ -2317,7 +2347,7 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
     aside = (f"<aside class='pick'>{''.join(feats)}{pick_none}{next_day_links(by_date, nar_cards, today)}"
              f"{status_html.replace(chr(39) + 'card' + chr(39), chr(39) + 'panel callout' + chr(39))}</aside>")
     # 過去の開催日・振り返り・成績の集計はホームに置かず、過去予想・成績のページへ(Issue #17・#19)
-    days = ("<section class='panel callout' id='days' style='margin-top:15px'><h3>過去の予想</h3>"
+    days = ("<section class='panel callout' id='days' style='margin-top:14px'><h3>過去の予想</h3>"
             "<p>前の開催日の予想と結果は <a href='archive.html'>過去予想のページ →</a>(中央・地方の開催日の一覧)。"
             "地方だけの一覧は <a href='nar_index.html'>地方の予想 →</a>。"
             "成績の集計は <a href='results.html'>成績のページ →</a></p></section>")
@@ -2443,7 +2473,7 @@ def roi_section(rows_all: list) -> str:
             "対象レースが少ないうちは回収率のぶれが大きい。<a href='#guide'>定義</a></p>"
             "<p class='note'>中央だけ。地方は「地方の集計」の別の欄(参考)。</p></div>")
     return panel("中央の回収率・的中率(印の買い目の固定ルール・参考)", "予想の種類・範囲・期間を選ぶと表が変わる", "",
-                 note + sel + "".join(blocks), " style='margin-top:15px'") + ROI_JS
+                 note + sel + "".join(blocks), " style='margin-top:14px'") + ROI_JS
 
 
 GUIDE_JS = """<script>
@@ -2505,7 +2535,7 @@ def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None
                       f"<p class='note'>自動の発走前と一括の両方があるレース(参考): {ag_auto['races_with_both']}R、本命が一致 {pct(ag_auto['share'])}</p></div>")
     detail = panel("確認期間の途中経過(判定前)", f"進み具合 {min(weeks, CONFIRM_WEEKS)}/{CONFIRM_WEEKS}週目。判定は11月28日ごろ。"
                    "主指標 = 一括の予想の本命の複勝的中 − 1番人気の複勝的中", f"<span class='mock'>{min(weeks, CONFIRM_WEEKS)}/{CONFIRM_WEEKS}週目</span>",
-                   "".join(blocks), " style='margin-top:15px'")
+                   "".join(blocks), " style='margin-top:14px'")
     nar_plans = [r["plan"] for r in (nar_roi or []) if r.get("plan")]
     # 検証寄りの表は「詳しい検証」に折りたたむ(中央・地方の切り替えは中にも効く)
     verify = ("<details class='more'><summary>詳しい検証(評価テーブル・判定ごとの的中率・確認期間の途中経過)</summary>"

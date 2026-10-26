@@ -417,8 +417,8 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
     sub = " · ".join(x for x in (e(r["race_date"]), f"{e(race.get('post_time_text'))} 発走" if race.get("post_time_text") else "",
                                  f"{e(str(race.get('distance_m')))}m" if race.get("distance_m") else "", e(race.get("conditions") or "")) if x)
     head = (bs.heading("RACE DETAIL · 地方(暫定版)", f"{e(r['track'])} {r['race_number']}R　{e(race.get('race_name') or r['race_id'])}",
-                             sub, signal(jd))
-            + f"<div class='links'>{bs.state_tag(state)}{bs.netkeiba_link(r['race_id'], res is not None and not res['cancelled'], nar=True)}</div>")
+                             sub)
+            + f"<div class='links'>{signal(jd)}{bs.state_tag(state)}{bs.netkeiba_link(r['race_id'], res is not None and not res['cancelled'], nar=True)}</div>")
     head = nav + head  # 前後のレースはページの先頭の単独の行(phase74)
     if r["status"] not in ("ok", "ok_stale"):
         return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold()
@@ -464,7 +464,7 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
             + "<p><b>想定ペース</b>: 確認できない(中央でも自動の予想が実際のペースとほぼ相関しないため出さない)</p>"
             + (lines or "<p>予想の隊列: データなし</p>") + "</details></section>")
     # 並びは中央にそろえる: 印 / 分析マーク → 買い目 → 展開 → 全頭 → 払戻 → 補足・履歴(phase106 5、2026-10-26)
-    return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold() + f"<div class='hero'>{marks_card(r)}{analysis_marks_card()}</div>"
+    return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold() + f"<div class='hero solo'>{marks_card(r)}</div>"
                 + bets_section(jd, res, r) + pace + table + payout_section(res, r["horses"])
                 + f"<div class='two'>{_meta_card(r)}{history_card(conn, r)}</div>")
 
@@ -623,22 +623,23 @@ def marks_card(r: dict) -> str:
     ms = nd.marks(r["horses"])
     eyebrow = "<div class='eyebrow'>MODEL PICK · 本命・注目馬</div>"
     if not ms:
-        return f"<section class='info'>{eyebrow}<p>—</p></section>"
+        return f"<section class='info'>{eyebrow}<p>—</p>{analysis_marks_card()}</section>"
     _m, top, tie0 = ms[0]
     rest = "".join(f"<div><b class='mark'>{m}</b>{bs.num_chip(h.get('horse_number'), h.get('post_position'))} {e(h.get('horse_name') or '')}"
                    f" <span class='note'>3着内率 {pct(h['top3'])}{'(同率)' if tie else ''}</span></div>" for m, h, tie in ms[1:])
-    return (f"<section class='info'>{eyebrow}<h2><b class='mark'>◎</b> {bs.num_chip(top.get('horse_number'), top.get('post_position'))} "
-            f"{e(top.get('horse_name') or '')}</h2><p>{e(_who(top))}</p>"
-            "<div class='stats' style='margin-top:14px'>"
+    return (f"<section class='info mpick'><div class='pk-main'>{eyebrow}<h2><b class='mark'>◎</b> "
+            f"{bs.num_chip(top.get('horse_number'), top.get('post_position'))} {e(top.get('horse_name') or '')}</h2><p>{e(_who(top))}</p>"
+            "<div class='stats'>"
             + bs.stat("推定勝率", pct(top.get("win")), "モデルの推定")
             + bs.stat("推定3着内率", pct(top.get("top3")), "3着内率が最大" + ("(同率あり)" if tie0 else ""))
-            + f"</div><div class='picklist'>{rest}</div><p class='note'>中央と同じく3着内率の順。推奨ではない</p></section>")
+            + f"</div></div><div class='pk-side'><div class='picklist'>{rest}</div><p class='note'>中央と同じく3着内率の順。推奨ではない</p>"
+            + analysis_marks_card() + "</div></section>")
 
 
 def analysis_marks_card() -> str:
-    """分析マークは地方では出さない旨(phase106 5)。中央の REFERENCE ONLY のカードと同じ形。"""
-    return ("<section class='info'><div class='eyebrow' style='color:var(--red)'>REFERENCE ONLY · 分析マーク</div>"
-            "<p>分析マーク(危険な人気馬・騎手補正)は地方では出さない(中央のデータで確かめた規則のため)</p></section>")
+    """分析マークは地方では出さない旨(phase106 5)。中央で該当なしのときと同じく MODEL PICK のカードの中の1行(2026-10-26)。"""
+    return ("<p class='ref-line'><span class='eyebrow ref'>REFERENCE ONLY · 分析マーク</span> "
+            "分析マーク(危険な人気馬・騎手補正)は地方では出さない(中央のデータで確かめた規則のため)</p>")
 
 
 def bets_section(jd: dict | None, res: dict | None, r: dict) -> str:
