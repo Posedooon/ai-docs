@@ -44,13 +44,15 @@ def test_bet_composition():
     assert len(tan3) == 12 and {frozenset(b) for b in tan3} == {frozenset((1, 2, 3)), frozenset((1, 2, 4))}
 
 
-def test_ties_only_at_role_boundaries_and_short_fields():
-    tie_23 = _probs([0.9, 0.7, 0.7, 0.6, 0.5, 0.4])  # ○ と ▲ が同じ値
-    assert ss.make_bets(tie_23, "単勝")[0] == "同順位"  # 単勝は 2|3 位の境目
-    assert ss.make_bets(tie_23, "3連複")[0] == ss.OK  # 3連複は ○▲△☆ の中なので同じ役割
-    assert ss.make_bets(tie_23, "複勝")[0] == ss.OK
+def test_ties_follow_shown_marks_and_short_fields():
+    import build_site as bs
+    tie_23 = _probs([0.7, 0.9, 0.7, 0.6, 0.5, 0.4])  # h1 と h3 が同じ値(○ と ▲ の境目)
+    assert ss.ranked(tie_23) == [k for k, _ in bs.ordered_probs(tie_23)]  # 印の並びと同じ
+    status, bets = ss.make_bets(tie_23, "単勝")
+    assert status == ss.OK and bets == [("h2",), ("h1",)]  # 同じ値は元の並び(h1 が ○)
     tie_56 = _probs([0.9, 0.8, 0.7, 0.6, 0.5, 0.5])  # ☆ と 6位が同じ値
-    assert ss.make_bets(tie_56, "馬連")[0] == "同順位" and ss.make_bets(tie_56, "3連単")[0] == ss.OK
+    assert ss.make_bets(tie_56, "馬連")[0] == ss.OK and all("h6" not in b for b in ss.make_bets(tie_56, "馬連")[1])
+    assert "同順位" not in ss.EXCLUDED
     assert ss.make_bets(_probs([0.9, 0.8, 0.7, 0.6]), "馬連")[0] == "組めない"  # 4頭では ☆ がいない
     assert ss.make_bets(_probs([0.9, 0.8, 0.7, 0.6]), "馬連", "nar")[0] == ss.OK
     assert ss.make_bets(_probs([0.9, 0.8, 0.7, None]), "単勝")[0] == "指数を確認できない"  # 値の無い馬は後ろに回さない

@@ -1,7 +1,8 @@
 """UI 仕様 v1 5.4 の印の買い目と回収率・的中率(reports/phase62_site_ui_spec_v1_design.md 2章)。表示・集計だけ。
 
 - 指数順位 = A1 の 3着内率の高い順(サイトの印 ◎○▲△☆ と同じ)。予想・判定・モデルは変えない(記録の値を読むだけ)。
-- 買い目は1点100円。同順位・頭数不足・返還などは推測で補わず、集計から外して状態ごとに数える。
+- 買い目は1点100円。頭数不足・返還などは推測で補わず、集計から外して状態ごとに数える。
+- 3着内率が同じ値の馬は、サイトの印と同じ並び(元の並び)のまま買い目を作る(2026-10-26 に「同順位」で外すのをやめた)。
 - 中央を数える。地方も同じ規則で参考として数える(phase74 で phase51 12章 中2 を変更。site_nar.stats_record、中央と合計しない)。
 
 手計算との照合用: python scripts/site_stats.py <race_id> [--source batch|shown]  (keiba.db を読み取りだけで開く)
@@ -23,11 +24,10 @@ UNIT = 100
 TYPES = ("単勝", "複勝", "馬連", "3連複", "3連単")
 BASIC = ("単勝", "複勝", "馬連")  # 総合(基本)に入れる券種
 TOTAL = "総合"
-# 券種ごとに要る順位の数と、同じ値だとそのレースを外す境目(b と b+1 位。役割の違う馬の境目だけ)
+# 券種ごとに要る順位の数
 NEED = {"単勝": 2, "複勝": 1, ("馬連", "jra"): 5, ("馬連", "nar"): 4, "3連複": 5, "3連単": 4}
-BOUNDS = {"単勝": (2,), "複勝": (1,), ("馬連", "jra"): (2, 5), ("馬連", "nar"): (1, 4), "3連複": (1, 5), "3連単": (2, 4)}
 # 集計から外す状態(判定の順)。「対象」だけを数える
-EXCLUDED = ("指数を確認できない", "組めない", "同順位", "結果待ち", "結果未取得", "払戻の行なし", "照合できない", "◎取消", "返還")
+EXCLUDED = ("指数を確認できない", "組めない", "結果待ち", "結果未取得", "払戻の行なし", "照合できない", "◎取消", "返還")
 OK = "対象"
 
 
@@ -36,12 +36,12 @@ def _key(bet_type: str, region: str):
 
 
 def ranked(probs: dict) -> list[str]:
-    """3着内率の高い順(サイトの印と同じ並び。None は後ろ)。"""
+    """3着内率の高い順(サイトの印と同じ並び。同じ値は元の並び、None は後ろ)。"""
     return sorted(probs, key=lambda k: -(probs[k].get("top3") if probs[k].get("top3") is not None else -1.0))
 
 
 def make_bets(probs: dict, bet_type: str, region: str = "jra") -> tuple[str, list[tuple[str, ...]]]:
-    """(状態, 買い目)。状態は OK / 指数を確認できない / 組めない / 同順位。買い目は馬キーの組(3連単は着順どおり)。"""
+    """(状態, 買い目)。状態は OK / 指数を確認できない / 組めない。買い目は馬キーの組(3連単は着順どおり)。"""
     r = ranked(probs)
     need = NEED[_key(bet_type, region)]
     if len(r) < need:
@@ -49,9 +49,6 @@ def make_bets(probs: dict, bet_type: str, region: str = "jra") -> tuple[str, lis
     vals = [probs[k].get("top3") for k in r]
     if any(v is None for v in vals):  # 値の無い馬の順位は決められない(後ろに回して暗黙に決めない)
         return "指数を確認できない", []
-    for b in BOUNDS[_key(bet_type, region)]:
-        if b < len(vals) and vals[b - 1] == vals[b]:
-            return "同順位", []
     if bet_type == "単勝":
         bets = [(r[0],), (r[1],)]
     elif bet_type == "複勝":
