@@ -1,5 +1,7 @@
 # 競馬AI MVP仕様書 (v0.1)
 
+> 2026-09-30 時点の初期の設計。以後の決定は反映していない。いまの状態は `STATUS.md`、各決定は `reports/phaseNN_*design.md` を見る(2026-10-26 注記)。
+
 > 本書は [requirements.md](./requirements.md) の要件定義を実装者向けに具体化したものです。
 > ビジネス要件・方針の一次情報は requirements.md を参照し、本書はインターフェース仕様を定めます。
 

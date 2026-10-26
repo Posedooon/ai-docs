@@ -18,6 +18,8 @@
 | 09:45〜22:00 の :00/:15/:30/:45 | 当日の偏り(`nar_bias_live.py`) | — |
 | 09:52〜17:30 の :07/:22/:37/:52 | — | 当日の偏り(`track_bias_fetch.py`) |
 | 17:30 以降(T3 が終わってから) | — | 夜の一括処理(`weekend_batch.py`、1 回) |
+| 21:00 以降 | — | 発走前の予想のオッズの指紋(`phase104_odds_digest.py`、1 回。v3 の Forward の記録) |
+| 18:00〜06:59 の 1 時間ごと | 作業ツリーの未追跡・変更の確認(あれば「次の T3 の朝の予想が止まる」と警告) | 同左 |
 | 常時 | 閲覧のサーバー(127.0.0.1:8765)・調教の取得(`trial_launcher.py`) | 同左 |
 
 各処理の後にサイト(`viz/site`)を作り直す。サイトの一番上の「自動の更新の状態」で、最後の成功の時刻・警告・その日の取得のページ数が見られる。
@@ -41,6 +43,7 @@ New-Item -ItemType File logs\live_launcher.stop
 |---|---|---|
 | `logs\live_launcher.blocked` | Bot 対策・403、取得の停止で全体を止めた | 原因(`logs\live_launcher\<日>.log` と各子のログ)を確かめてから、ファイルを消して起動し直す |
 | サイトの「その日は止めた」 | その処理だけ、その日は止めた | 翌日に自動で再開する。続くなら原因を確かめる |
+| 「jra_races をその日は止めた(3 回失敗した)」 | 06:30 からの開催の確認が 3 回とも失敗(通信の不調でも起きる。例 2026-10-26) | 中央の開催日なら手で `uv run python scripts/jra_live.py races --date <日>` を実行し、0 で終われば起動し直す。開催が無い日は放置でよい |
 | サイトの「残っている lock」 | 子が途中で終わり、lock が残った | 子が動いていないことを確かめてから、その lock を消す(自動では消さない) |
 | サイトの「T3 は今日すでに起動されている」 | T3 は自動では起動し直さない | 手で起動すると phase48 19.9 の扱い(再起動の後のレースは朝の予想とつなぐ評価から外す) |
 | 調教の取得が stopped | phase50 の停止の規則 | `data\raw\jravan\daily\status.json`(state)を確かめる。再開はユーザーの判断 |
@@ -53,11 +56,11 @@ New-Item -ItemType File logs\live_launcher.stop
 ## 4. スマートフォンから見る(Tailscale)
 
 1. PC とスマートフォンに Tailscale を入れ、同じアカウントでログインする(tailnet には自分の端末だけを入れる)。
-2. PC で `tailscale serve --bg 8765` を 1 回実行する。
-3. スマートフォンのブラウザで、`tailscale serve status` に出る `https://<PC名>.<tailnet>.ts.net/` を開く。
+2. PC で `tailscale funnel --bg 8765` を 1 回実行する(今の設定。2026-10-26 に `tailscale funnel status` で Funnel ON を確認)。
+3. スマートフォンのブラウザで、`tailscale funnel status` に出る `https://<PC名>.<tailnet>.ts.net/` を開く。
 
-- Funnel(インターネットへの公開)は使わない。
-- serve の HTTPS を使うと、PC の名前と tailnet の名前が証明書の公開のログに載る。
+- Funnel はインターネットに公開する(URL を知っていれば誰でも見られる。phase59 設計 v3.1 の「使わない」から変えた)。URL は人に教えない。予想・データの公開・配布をしない方針(個人の私的利用)は変わらないので、tailnet の中だけでよければ `tailscale funnel off` → `tailscale serve --bg 8765` に戻す。
+- HTTPS を使うと、PC の名前と tailnet の名前が証明書の公開のログに載る。
 
 ## 5. ログオン時の自動起動(タスクスケジューラー)
 

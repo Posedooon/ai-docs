@@ -1,6 +1,6 @@
 # STATUS(作業の入口。これだけ読めば始められる)
 
-- 更新: 2026-10-24。**3KB 前後に保つ**。終わった phase の要約は書き足さず、`reports/status_archive.md`(2026-10-24 までの旧 STATUS の全文)と各 `reports/phaseNN_*` に置く。
+- 更新: 2026-10-26。**3KB 前後に保つ**。終わった phase の要約は書き足さず、`reports/status_archive.md`(2026-10-24 までの旧 STATUS の全文)と各 `reports/phaseNN_*` に置く。
 - 本体 `C:\Users\kudou\競馬AI`(`code` ブランチ)。ai-docs は文書の鏡(`main` は文書、`code` はコードの写し)。修正は本体に入れてから同期する。
 - 読まないファイルは CLAUDE.md の「トークンの節約」。phase の索引は `reports/README.md`(phase49 まで)、以降は `git log --oneline`。
 
@@ -12,6 +12,7 @@
 - 研究: research_policy v3。仮説は `reports/hypothesis_registry.md`、期間の使用は `reports/oos_ledger.md`、ローダーは `scripts/db_window.load_window`。
 - 印の重なり(phase105、2026-10-25〜): サイトの各馬に「印 +n −m」、発走前の値を `data/signals/YYYY-MM.jsonl` に記録(2027-03 に α の配分の材料)。成績はサイトに出さない。
 - 平場の影の記録(phase107・H076、2026-10-31〜2027-03-31): H068 の合わせ方(M1 なし)を中央の重賞以外に当て、発走前の値を `data/shadow_special/` に記録。サイトに出さない。固定 `reports/phase107_logs/fixed.json`。
+- `data/signals/`・`data/shadow_special/` は DB と同じく手元だけ(.gitignore、2026-10-26)。**消さない**。
 - phase100(地方の当日の偏り × 予想の位置): S1-6 で一区切り(2026-10-25、V2-a)。新しい項に上積みが見えず、正式な評価・記録は行わない。設計 3.6。
 - 重賞: `keiba_graded.db`(2000〜、名前の対応 `config/graded_aliases.json`)。表示は `scripts/graded_display.py`。
 

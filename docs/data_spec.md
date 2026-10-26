@@ -1,5 +1,7 @@
 # データ設計書 (data_spec.md v0.1)
 
+> 2026-09-30 時点の初期の設計。実際の DB の構造は `src/keiba_ai/storage.py`(中央)・`src/keiba_ai/nar.py`(地方)・`keiba_odds.db`(phase48)・`keiba_graded.db`(phase82)を見る(2026-10-26 注記)。
+
 > 調査結果の一次ソース: サブエージェントによる構造調査(2026-09-30実施、JRA公式サイト3ページ・
 > netkeiba 5ページを目視構造確認)。詳細ログはリポジトリメモリ(`/memories/repo/keiba-ai.md`)参照。
 

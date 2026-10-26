@@ -29,3 +29,7 @@ viz/site/nar_race_*.html
 viz/site/results.html
 viz/site_new/
 data/graded_races.json
+
+# 発走前の値の記録(手元だけ。消さない。phase105 印の重なり・phase107 平場の影。2027-03 の α の配分の材料)
+data/signals/
+data/shadow_special/

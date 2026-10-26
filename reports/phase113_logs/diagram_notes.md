@@ -41,4 +41,4 @@
 - 対象外: 新潟の直線 1000、内外の両方を使う距離(表記 mixed)、内外の表記を判定できない中央のレース、船橋 1500。計 439 レース(表の races_excluded_no_key)。
 
 ## 表の作り
-- `scripts/phase113_first_corner_table.py` → `config/first_corner_est.json`(2026-10-27、sha256 460b421e9b21…)。3 分位の境目(主の組のレースの数で、成績の列は読まない): 中央 431・543m、地方 300・377m。
+- `scripts/phase113_first_corner_table.py` → `config/first_corner_est.json`(2026-10-26(初版は「10-27」と誤記)、sha256 460b421e9b21…)。3 分位の境目(主の組のレースの数で、成績の列は読まない): 中央 431・543m、地方 300・377m。
