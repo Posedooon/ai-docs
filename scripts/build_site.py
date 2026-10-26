@@ -2118,6 +2118,15 @@ def top_summary_nar(recs: list) -> str:
                 "" if (a["roi"] or 0) >= 1 else "plain")
 
 
+def weekly_html(recs: list) -> str:
+    """週ごとの回収率(phase127)。作れなければ空(サイトは止めない)。"""
+    try:
+        import site_weekly
+        return site_weekly.weekly_table(recs)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def nar_roi_section(recs: list) -> str:
     """地方の回収率・的中率(参考、phase74 9.2。phase51 12章 中2 を変更)。中央と同じ規則で数え、中央とは別の欄にして合計しない。"""
     import site_stats
@@ -2137,6 +2146,7 @@ def nar_roi_section(recs: list) -> str:
     return panel("地方の回収率・的中率(参考)", "地方の判定が買い・少額のレース。中央とは合計しない", "",
                  note + f"<div class='tablewrap'>{_roi_rows(site_stats.aggregate(rec))}</div>"
                  f"<div class='body'><h3>競馬場別(総合)</h3></div><div class='tablewrap'>{_sub_table(by_track, '競馬場')}</div>"
+                 f"<div class='body'><h3>週ごと(総合・参考)</h3></div><div class='tablewrap'>{weekly_html(rec)}</div>"  # phase127
                  f"<details class='more' style='margin:0 13px'><summary>全レース(見送りを含む)</summary>"
                  f"<div class='tablewrap'>{_roi_rows(site_stats.aggregate(recs))}</div></details>", " style='margin-top:14px'")
 
@@ -2613,7 +2623,8 @@ def roi_section(rows_all: list) -> str:
         blocks.append(f"<div data-view='{src}|{scope}|{pk}'{hide}><div class='body'><p class='sub'>{e(title)}</p></div>"
                       f"<div class='tablewrap'>{_roi_rows(site_stats.aggregate(recs))}</div>"
                       f"<div class='body'><h3>競馬場別(総合)</h3></div><div class='tablewrap'>{_sub_table(by_track, '競馬場')}</div>"
-                      f"<div class='body'><h3>判定別(総合・全レース)</h3></div><div class='tablewrap'>{_sub_table(by_verdict, '判定')}</div></div>")
+                      f"<div class='body'><h3>判定別(総合・全レース)</h3></div><div class='tablewrap'>{_sub_table(by_verdict, '判定')}</div>"
+                      f"<div class='body'><h3>週ごと(総合・参考)</h3></div><div class='tablewrap'>{weekly_html(recs)}</div></div>")  # phase127
     note = ("<div class='body'><p class='note'>印 ◎○▲△☆(3着内率の順)から決まった買い目を1点100円で買ったとして数える(実際の購入とは関係ない)。"
             "回収率 = 払戻額 ÷ 購入想定額、的中率 = 的中レース ÷ 対象レース(同じレースで複数の点が当たっても1)。"
             "総合は単勝・複勝・馬連の3つとも数えられるレースだけで、払戻と購入想定額を足して割る。3連複・3連単は別。"
