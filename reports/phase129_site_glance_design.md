@@ -50,4 +50,14 @@
 
 ## 5. 実装の記録・レビューの指摘
 
-(表示だけなので reviewer は省く。実装のときに記入)
+表示だけなので reviewer は省いた。2026-10-28 実装(ユーザーの承認の後、phase128 のコミット `cb2ae36` の後)。
+
+| 項目 | 内容 |
+|---|---|
+| 1a | `build_site.grade_class`(買い × S/A/B/C のときだけ ` g-X`)を `verdict_tag`・`signal_tag`・`site_nar.signal` に付けた。CSS `.buy.g-S〜g-C` は文字の色と背景の濃さの段 |
+| 1c | `scripts/site_glance.py` `glance_card(item, helpers)`。中央は `build_site.glance_html(row)`(`site_soon.jra_item` を post_hoc=False で呼び、post_hoc のときは割安の行を「発売中のオッズなし」に)、地方は `site_nar.glance_html(r, conn, jd)`(`soon_item` を使い割安の行なし)。両方の `race_page` の状態の行の直下 |
+| 1b | `build_site.bottom_nav_item`(「直前」の列を丸い「次」のボタンに)+ `NEXT_JS`(`data-post=` か `.rtime` のあるページだけ。今日の発走前のレースの最小の分を「あとn分」) |
+| 設計との差 | 1b の「あと n 分」は地方の一覧(`.race` の `.rtime` + `data-state='結果待ち'`)と `.soon`/`.feature` の `data-post` から。それ以外は設計どおり |
+| テスト | `tests/test_site_glance.py`(5 件)。`tests/test_phase106_site_ui.py` のナビの数は phase126・128 で 7 になっていたので直した(本 phase の変更ではない)。build_site・site_nar を使うテスト 104 件すべて通過 |
+| 目視 | `build_site.py` を走らせて 375px 幅で確認: ホームの下ナビの丸(横にはみ出さない)、地方のレース詳細(2 行)、中央のレース詳細(3 行・割安 ×2.6 など・逃げ候補 3 頭の注意の色)、地方の日別の一覧(S/A/B/C の濃さ) |
+| 未確認 | 「あと n 分」の実物(10/27 は作成の時点で発走前のレースが無かった)。次の開催日に下ナビを見る |

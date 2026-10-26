@@ -523,7 +523,7 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
             + (lines or "<p>予想の隊列: データなし</p>") + "</details></section>")
     # 並びは中央にそろえる: 買い目 → 印 / 分析マーク → 展開 → 全頭 → 払戻 → 暫定版の注意 → 補足・履歴
     # (phase106 5。2026-10-26 に買い目を見出しのすぐ下へ、暫定版の注意を下へ)
-    return page(f"{r['track']}{r['race_number']}R(地方)", head + bets_section(jd, res, r) + user_bet_card(r, res, jd)
+    return page(f"{r['track']}{r['race_number']}R(地方)", head + glance_html(r, conn, jd) + bets_section(jd, res, r) + user_bet_card(r, res, jd)
                 + f"<div class='hero solo' style='margin-top:14px'>{marks_card(r)}</div>"
                 + pace + table + payout_section(res, r["horses"]) + f"<div style='margin-top:14px'>{warn_fold()}</div>"
                 + f"<div class='two'>{_meta_card(r)}{history_card(conn, r)}</div>")
@@ -681,7 +681,7 @@ def signal(jd: dict | None) -> str:
     if jd is None:
         return "<span class='signal skip'>判定なし</span>"
     v, g = jd["verdict"], jd.get("grade") or ""
-    cls = {"買い": "buy", "少額": "watch"}.get(v, "skip")
+    cls = {"買い": "buy", "少額": "watch"}.get(v, "skip") + bs.grade_class(v, g)
     label = {"買い": "買い判定"}.get(v, v) + (f" 地方{g}" if g and v != "見送り" else "")
     return f"<span class='signal {cls}' title='地方の暫定の基準'>{bs.e(label)}</span>"
 
@@ -854,6 +854,17 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
                 "values": [], "dangers": dangers, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None}
     except Exception:  # noqa: BLE001
         return None
+
+
+def glance_html(r: dict, conn, jd: dict | None) -> str:
+    """レース詳細の 3 行サマリ(phase129 1c)。材料は直前の 1 画面の soon_item(割安の行は無い)。作れなければ出さない。"""
+    try:
+        import site_glance
+        top = next((h for h in r["horses"] if h.get("top3_max")), None)
+        it = soon_item({**r, "post_hoc": False}, conn, jd, top)
+        return site_glance.glance_card(it, _bs().soon_helpers())
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def card(r: dict, conn, today: str | None) -> dict:

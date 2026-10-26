@@ -214,6 +214,15 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .progline{display:flex;justify-content:flex-end;margin:0 0 12px}.progline .mock{min-width:150px}
 .sortbar{display:flex;gap:4px}.sortbar .filter{min-height:32px}
 .plain-line{margin-top:6px;color:var(--txt);font-size:12px}
+/* phase129 1a: 買いの判定の S/A/B/C は緑の濃さの段(文字の色と背景の濃さ)。少額・見送りは変えない */
+.buy.g-S{color:var(--lime);background:#c5f36b2e}.buy.g-A{color:#b4e05f;background:#c5f36b1f}.buy.g-B{color:#9cc24f;background:#c5f36b14}.buy.g-C{color:#86a84b;background:#c5f36b0c}
+/* phase129 1c: レース詳細の 3 行サマリ(割安 / 危ない人気馬 / 展開) */
+.glance{padding:12px 16px;margin:-6px 0 14px}.glance-row{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px;padding:4px 0}
+.glance-row .lbl{flex:0 0 7em;color:var(--muted);font-size:12px;font-weight:800}.glance .ratio{font-weight:900;color:var(--lime)}.glance .note{margin:6px 0 0}
+/* phase129 1b: スマホの下ナビの真ん中は「次」の丸いボタン(直前のページへ)。800px 以下だけ */
+@media(max-width:800px){.bnav a.bn-next{flex-direction:column;gap:0;color:var(--lime);transform:translateY(-10px);background:none}
+.bnav a.bn-next i{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--lime);color:#17210c;font-style:normal;font-weight:900;font-size:13px;line-height:1.1;text-align:center;box-shadow:0 4px 16px #c5f36b44}
+.bnav a.bn-next i small{display:block;font-size:9px;font-weight:800;min-height:10px}.bnav a.bn-next b{font-size:10px;margin-top:2px}}
 [hidden]{display:none!important}
 """
 
@@ -268,13 +277,35 @@ def page(title: str, body: str, freshness: str = "", nav: str | None = None, act
     tabs = "".join(f"<a href='{href}'{' class=active' if key == active else ''}>{e(label)}</a>" for key, label, href in NAV_ITEMS)
     built = f"<span class='mock'>生成 {e(BUILT['label'])}</span>" if BUILT["label"] else ""
     sub = f"<div class='links' style='margin:10px 0 0'>{nav}</div>" if nav else ""  # 地方のページの地方用のリンク(phase51 12章 中8d)
-    bnav = "".join(f"<a href='{href}'{' class=active' if key == active else ''}>{e(label)}</a>" for key, label, href in BOTTOM_NAV)
+    bnav = "".join(bottom_nav_item(key, label, href, key == active) for key, label, href in BOTTOM_NAV)
     bet_js = BET_JS if "data-bet=" in body else ""  # 自分の馬券のフォームがあるページだけ(phase126)
+    next_js = NEXT_JS if ("data-post=" in body or "class='rtime'" in body) else ""  # 一覧のページだけ「あと n 分」(phase129 1b)
     return f"""<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>{e(title)}</title><style>{CSS}</style></head><body><div class="wrap">
 <header class="top"><a class="brand" href="index.html"><span class="logo">K</span><span>KEIBA LAB<small>RACE ANALYSIS CONSOLE</small></span></a>
 <nav class="nav">{tabs}</nav>{built}</header>{sub}
-<main class="page">{body}</main></div><nav class="bnav" aria-label="ページ">{bnav}</nav>{SORT_JS}{bet_js}</body></html>"""
+<main class="page">{body}</main></div><nav class="bnav" aria-label="ページ">{bnav}</nav>{SORT_JS}{bet_js}{next_js}</body></html>"""
+
+
+def bottom_nav_item(key: str, label: str, href: str, active: bool) -> str:
+    """スマホの下ナビの 1 列。「直前」は真ん中の丸いボタン(phase129 1b)。「あと n 分」は NEXT_JS が入れる(一覧のページだけ)。"""
+    if key == "soon":
+        return f"<a href='{href}' class='bn-next{' active' if active else ''}'><i>次<small id='bn-left'></small></i><b>{e(label)}</b></a>"
+    return f"<a href='{href}'{' class=active' if active else ''}>{e(label)}</a>"
+
+
+# 次に発走するレースまでの分(ホーム・日別・直前のページ。.feature/.soon の data-post と、一覧の .race の .rtime から)。
+# 今日のレースだけ。無ければ空のまま
+NEXT_JS = """<script>
+(function(){var el=document.getElementById('bn-left');if(!el)return;var now=new Date();
+var f=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+var t=f.format(now).replace(',',''),today=t.slice(0,10),hm=t.slice(11,16),best=null;
+var mm=function(s){return +s.slice(0,2)*60+ +s.slice(3,5)};
+var take=function(d,h){if(d!==today||!/^\\d\\d:\\d\\d$/.test(h)||h<hm)return;var m=mm(h)-mm(hm);if(best===null||m<best)best=m};
+document.querySelectorAll('[data-post]').forEach(function(x){var p=x.dataset.post||'';if(p.length>=16)take(p.slice(0,10),p.slice(11,16))});
+document.querySelectorAll('.race[data-date]').forEach(function(x){var r=x.querySelector('.rtime');if(r&&x.dataset.state==='結果待ち')take(x.dataset.date,r.textContent.trim())});
+if(best!==null)el.textContent='あと'+best+'分'})();
+</script>"""
 
 
 def heading(eyebrow: str, title: str, sub: str = "", right: str = "") -> str:
@@ -550,8 +581,13 @@ def verdict_tag(p) -> str:
     if p is None:
         return '<span class="tag skip">—</span>'
     v, g = p["verdict"] or "—", p["grade"] or ""
-    cls = {"買い": "buy", "少額": "small"}.get(v, "skip")
+    cls = {"買い": "buy", "少額": "small"}.get(v, "skip") + grade_class(v, g)
     return f'<span class="tag {cls}">{e({"買い": "買い判定"}.get(v, v))}{e(" " + g) if g and v != "見送り" else ""}</span>'
+
+
+def grade_class(verdict, grade) -> str:
+    """買いの判定の S/A/B/C を緑の濃さの段で出すためのクラス(phase129 1a、表示だけ)。少額・見送りは付けない。"""
+    return f" g-{grade}" if verdict == "買い" and grade in ("S", "A", "B", "C") else ""
 
 
 def skip_reasons(p, meta: dict, rule) -> tuple[list[str], bool]:
@@ -1272,7 +1308,7 @@ def signal_tag(p) -> str:
     if p is None:
         return "<span class='signal skip'>判定なし</span>"
     v, g = p["verdict"] or "—", p["grade"] or ""
-    cls = {"買い": "buy", "少額": "watch"}.get(v, "skip")
+    cls = {"買い": "buy", "少額": "watch"}.get(v, "skip") + grade_class(v, g)
     return f"<span class='signal {cls}'>{e({'買い': '買い判定'}.get(v, v))}{e(' ' + g) if g and v != '見送り' else ''}</span>"
 
 
@@ -1660,7 +1696,8 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
     nav = race_nav(prev_r, next_r, f"day_{row['date'].replace('-', '')}.html", row["date"])
     # 判定は見出しの右ではなく状態の行の先頭に(スマホで判定だけの行ができないように、2026-10-26)
     body = [nav, heading("RACE DETAIL", f"{e(row['track'])} {row['r']}R　{e(m['name'] or row['rid'])}", sub),
-            f"<div class='links'>{signal_tag(a1[0] if a1 else None)}{state_tag(row['state'])}{src_mark(a1)}{netkeiba_link(row['rid'], res['done'])}</div>"]
+            f"<div class='links'>{signal_tag(a1[0] if a1 else None)}{state_tag(row['state'])}{src_mark(a1)}{netkeiba_link(row['rid'], res['done'])}</div>",
+            glance_html(row)]  # 3 行サマリ(phase129 1c)
     adj = json.loads(a1[0]["jockey_adj_json"]) if a1 and "jockey_adj_json" in a1[0].keys() and a1[0]["jockey_adj_json"] else None
     adj_keys = {x["horse"] for x in adj["applied"]} if adj else set()
     ref_line = reference_empty(row, adj)
@@ -2136,6 +2173,21 @@ def soon_helpers() -> dict:
         SOON_HELPERS = {"signal_tag": signal_tag, "num_frame": num_frame, "popularity": popularity, "ordered_probs": ordered_probs,
                         "count": site_signals.count, "odds_time": odds_time, "num_chip": num_chip, "pct": pct}
     return SOON_HELPERS
+
+
+def glance_html(row) -> str:
+    """レース詳細の 3 行サマリ(phase129 1c)。材料は直前の 1 画面と同じ jra_item。一括の予想だけ(post_hoc)のレースは
+    確定オッズで割安を出さない(割安の行は「発売中のオッズなし」)。作れなければ出さない(サイトは止めない)。"""
+    if site_soon is None:
+        return ""
+    try:
+        import site_glance
+        it = site_soon.jra_item({**row, "post_hoc": False}, load_bias_live(row["rid"]), replay_horses(row["meta"]), soon_helpers())
+        if it and row.get("post_hoc"):
+            it = {**it, "values": [], "pop_at": None}
+        return site_glance.glance_card(it, soon_helpers())
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return ""
 
 
 def soon_page_html(jra_rows: list, nar_cards: list, now: datetime) -> str:
