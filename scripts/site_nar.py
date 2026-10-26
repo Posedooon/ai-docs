@@ -320,6 +320,37 @@ def attach_signals(rows: list[dict], conn) -> None:
             r["signals"] = None
 
 
+def attach_fade(rows: list[dict], conn) -> None:
+    """消し候補(表示だけ、phase117)を r["fade"] に付ける。作れなくてもサイトは作る。"""
+    for r in rows:
+        if r["status"] not in ("ok", "ok_stale") or not r.get("signals"):
+            continue
+        try:
+            import site_fade
+            r["fade"] = site_fade.nar(r, conn, r["signals"])
+        except Exception:  # noqa: BLE001 - 参考の表示
+            r["fade"] = None
+
+
+def fade_tag(r: dict, num) -> str:
+    fade = r.get("fade")
+    if not fade or num is None:
+        return ""
+    try:
+        import site_fade
+        return site_fade.tag_html(fade.get(int(num)), _bs().e)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def fade_extra(r: dict) -> list[str]:
+    try:
+        import site_fade
+        return site_fade.card_extra(r.get("fade"), _bs().e)
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def signal_tags(r: dict, num) -> str:
     sig = r.get("signals")
     if not sig or num is None:
@@ -447,7 +478,8 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
                               [f"勝率 {pct(h['win'])}", f"連対※ {pct(h['top2'])}"]
                               + ([] if show_fin else [f"<b>{e(_finish_text(res, h.get('horse_number')))}</b>"])
                               + [lore_tag(a, h) for a in h.get("lore_adj") or []]
-                              + ([t] if (t := signal_tags(r, h.get("horse_number"))) else []),
+                              + ([t] if (t := signal_tags(r, h.get("horse_number"))) else [])
+                              + ([t2] if (t2 := fade_tag(r, h.get("horse_number"))) else []),
                               "top" if h.get("top3_max") else "", fin=fin_of(h)))
     fin_note = e(res["note"]) if res else "結果の取り込みなし(中止のレースは取り込まれない)"
     table = bs.panel("全頭の予測一覧", "推定3着内率の順。" + ("左端は着順。" if show_fin else "") + "2段目は勝率・連対率", "",
@@ -747,13 +779,14 @@ def card(r: dict, conn, today: str | None) -> dict:
             "top3": top.get("top3") if top else None, "status_label": label,
             "status_warn": r["status"] not in ("ok",) or bool(r.get("post_hoc")), "state": nar_state(r, res, today, jd),
             "signal": signal(jd), "rec": bool(jd and jd["verdict"] in ("買い", "少額")), "bets": len(jd["bets"]) if jd else 0,
-            "result": result_html(res, top.get("horse_number"), r["horses"]) if top else "", "extra": lore_extra(r["horses"])}
+            "result": result_html(res, top.get("horse_number"), r["horses"]) if top else "", "extra": lore_extra(r["horses"]) + fade_extra(r)}
 
 
 def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
     rows, conn = _load(nar_db)
     attach_formation(rows, conn)  # 隊列の予想(phase85、表示だけ)
     attach_signals(rows, conn)  # 印の重なり(試験、phase105、表示と記録だけ)
+    attach_fade(rows, conn)  # 消し候補(表示だけ、phase117)
     by_date: dict[str, list[dict]] = {}
     for r in rows:
         by_date.setdefault(r["race_date"], []).append(r)

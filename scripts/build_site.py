@@ -846,6 +846,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["state"] = jra_state(row, today)
         row["stats"] = stats_records(row, today)
         row["signals"] = central_signals(row, gidx)  # 印の重なり(試験、phase105)。表示と記録だけ
+        row["fade"] = central_fade(row, gidx)  # 消し候補(表示だけ、phase117)
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
     by_date: dict[str, list] = {}
@@ -1434,6 +1435,26 @@ def signal_tags(sig, key: str) -> str:
         return ""
 
 
+def central_fade(row, gidx) -> dict | None:
+    """消し候補(表示だけ、phase117)。1〜3 番人気で危険度 R ≥ 2。作れなくてもサイトは作る。"""
+    try:
+        import site_fade
+        return site_fade.central(row, gidx, row.get("signals"))
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return None
+
+
+def fade_tags(fade, key: str) -> str:
+    if not fade:
+        return ""
+    try:
+        import site_fade
+        t = site_fade.tag_html(fade.get(key), e)
+        return " " + t if t else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def jump_tags(jump, key: str) -> str:
     """障害帰り・芝(試験、phase101)。表示だけ。"""
     if not jump or key not in jump:
@@ -1623,7 +1644,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         tags = ((" <span class='tag blue'>騎手補正</span>" if k in adj_keys else "")
                 + (f" <span class='tag warn' title='{e(DANGER_TITLE)}'>危険な人気馬</span>" if k in danger else "")
                 + trial_tags(row.get("trial"), k) + graded_tags(row.get("graded"), k) + jump_tags(row.get("jump"), k)
-                + signal_tags(row.get("signals"), k))
+                + signal_tags(row.get("signals"), k) + fade_tags(row.get("fade"), k))
         ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"v2 {pct(q['top3'])}" if q else "",
                e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
         rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and p1 else "", num, frame, f"<b>{e(v['name'])}</b>{tags}",

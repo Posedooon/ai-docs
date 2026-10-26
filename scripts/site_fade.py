@@ -1,0 +1,175 @@
+"""phase117 平場の「消し候補」(表示だけ、reports/phase117_fade_candidates_design.md)。
+
+- 消し候補 = 発走前の人気が 1〜3 番人気で、危険度 R ≥ 2 の馬。R の材料と定義は phase116(scripts/phase116_payout_explore.r_flags)をそのまま使う。
+- 予想の確率・判定・買い目・記録は変えない。成績はサイトに出さない。材料はすべて前走までの情報(当日の着順・オッズは使わない)。
+"""
+from __future__ import annotations
+
+import sqlite3
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import phase109_prev_decompose as p109  # noqa: E402
+import phase114_nar_transfer as p114  # noqa: E402
+import phase116_payout_explore as p116  # noqa: E402
+
+MAX_POP, MIN_R = 3, 2
+SS = p114.SS
+LABELS = {"R1": "予想で前", "R2": "前走逃げ勝ち", "R3": "前走大敗", "R4": "休み明け90日以上", "R5": "転入", "R6": "転入×シルバーステート", "R7": "逃げ候補多の前"}
+NOTE = ("消し候補(探索、phase116・117): 1〜3 番人気で、過去の探索で市場の見込みより 3着内が少なかった印が 2 つ以上重なる馬。"
+        "地方の開発期間では印 3 つ以上の 1 番人気は見込みより 3着内が 5.7pt 少なかったが、回収率を上げる効果は確認できていない。"
+        "予想・判定・買い目には使っていない")
+
+
+# ---- 判定(テストあり) ------------------------------------------------------------------------
+def is_fade(pop: int | None, r_sum: int) -> bool:
+    return pop is not None and pop <= MAX_POP and r_sum >= MIN_R
+
+
+def first_pass(po) -> int | None:
+    return next((int(v) for v in str(po or "").split("-") if v.isdigit()), None)
+
+
+def pv_from_prev(prev_date: str, date: str, fin, passing, margin, dist) -> tuple[dict, dict, int]:
+    """前走の 1 行から phase111 の形(pv111)・phase110 の形(pv110)・間隔(日)。"""
+    gap = p114.days_between(prev_date, date)
+    first = first_pass(passing)
+    fb = p109.fin_band(fin)
+    pv111 = {"win": fb == "1", "first": first, "gap": gap} if (first is not None and fb is not None) else {"missing": True}
+    try:
+        m = None if margin is None else float(margin)
+    except (TypeError, ValueError):
+        m = None
+    pv110 = ({"fin": fb, "margin": m, "dist": int(dist), "pos": None, "side": None}
+             if (fb is not None and m is not None and m >= 0 and dist) else {"missing": True})
+    return pv111, pv110, gap
+
+
+def entry(flags: dict, names, pop: int | None) -> dict:
+    s = p116.r_sum(flags, names)
+    return {"R": flags, "sum": s, "pop": pop, "fade": is_fade(pop, s), "hits": [k for k in names if flags.get(k)]}
+
+
+# ---- 中央 ------------------------------------------------------------------------------------
+def central(row: dict, gidx, sig: dict | None) -> dict | None:
+    """{馬キー: entry}。sig = site_signals.central の結果(info に人気・予想の前後)。gidx = graded_trends.Index。"""
+    if not sig or gidx is None:
+        return None
+    out = {}
+    for k, info in sig["info"].items():
+        grp = info.get("grp")
+        front = None if grp is None else grp == "前"
+        pv111 = pv110 = None
+        gap = None
+        prev = gidx.prev_of(k, row["date"])
+        if prev:
+            d0, rid0, fin0 = prev
+            pr = gidx.prun.get((k, rid0))
+            race0 = gidx.races.get(rid0)
+            pv111, pv110, gap = pv_from_prev(d0, row["date"], fin0, pr[1] if pr else None, pr[4] if pr else None,
+                                             race0.distance if race0 else None)
+        flags = p116.r_flags(front, 0, pv111, pv110, gap, None, None, False)
+        out[k] = entry(flags, p116.R_NAMES_JRA, info.get("pop"))
+    return out
+
+
+# ---- 地方 ------------------------------------------------------------------------------------
+def nar_history(conn, horse_ids: list[str], date: str) -> tuple[dict, dict, dict]:
+    """(直前の地方の走 {hid: (日付, rid, 通過, 着順, 着差, 距離)}, 地方の走の日付と騎手 {hid: [(日付, 騎手)]}, 中央の走 {hid: [(日付, 人気, クラス)]})。
+    どれもその日より前の走だけ。"""
+    ids = [h for h in horse_ids if h]
+    if conn is None or not ids:
+        return {}, {}, {}
+    q = ",".join("?" * len(ids))
+    last: dict[str, tuple] = {}
+    hist: dict[str, list] = {}
+    for hid, d, rid, po, fin, t, dist, jn in conn.execute(
+            f"SELECT e.horse_id, r.date, e.race_id, e.passing_order, e.finish_position, e.time, r.distance_m, e.jockey_name"
+            f" FROM entries e JOIN races r USING(race_id) WHERE e.horse_id IN ({q}) AND r.date < ? AND r.track_code != '65'"
+            f" AND e.win_odds IS NOT NULL ORDER BY r.date, e.race_id", (*ids, date)):
+        hist.setdefault(hid, []).append((d, jn))
+        if fin is not None:
+            last[hid] = (d, rid, po, fin, t, dist)
+    wins: dict[str, float] = {}
+    rids = {v[1] for v in last.values()}
+    if rids:
+        q2 = ",".join("?" * len(rids))
+        for rid, t in conn.execute(f"SELECT race_id, MIN(time) FROM entries WHERE race_id IN ({q2}) AND finish_position = 1 GROUP BY race_id", tuple(rids)):
+            if t is not None:
+                wins[rid] = float(t)
+    prev = {}
+    for hid, (d, rid, po, fin, t, dist) in last.items():
+        margin = None
+        try:
+            if t is not None and rid in wins:
+                margin = float(t) - wins[rid]
+        except (TypeError, ValueError):
+            margin = None
+        prev[hid] = (d, rid, po, fin, margin, dist)
+    jra: dict[str, list] = {}
+    from h003_content_check import class_of_fixed
+    for db in ("keiba_hist.db", "keiba.db"):
+        p = ROOT / db
+        if not p.exists():
+            continue
+        c = sqlite3.connect(f"file:{p.as_posix()}?mode=ro", uri=True)
+        try:
+            for hid, d, pop, cond, name in c.execute(
+                    f"SELECT e.horse_id, r.date, e.popularity, r.conditions, r.race_name FROM entries e JOIN races r USING(race_id)"
+                    f" WHERE e.horse_id IN ({q}) AND e.win_odds IS NOT NULL AND r.date < ?", (*ids, date)):
+                jra.setdefault(hid, {}).setdefault(d, (d, pop, class_of_fixed(cond, name)))
+        finally:
+            c.close()
+    return prev, {h: sorted(set(v)) for h, v in hist.items()}, {h: sorted(v.values()) for h, v in jra.items()}
+
+
+def nar(r: dict, conn, sig: dict | None) -> dict | None:
+    """{馬番: entry}。sig = site_signals.nar の結果。隊列の予想は r["formation"](rank3・n_front)。"""
+    if not sig:
+        return None
+    act = [h for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
+    form = r.get("formation") or {}
+    n_front = int(form.get("n_front") or 0)
+    prev, hist, jra = nar_history(conn, [h.get("horse_id") for h in act], r["race_date"])
+    out = {}
+    for h in act:
+        num = int(h["horse_number"])
+        hid = h.get("horse_id")
+        info = sig["info"].get(num, {})
+        grp = info.get("grp")
+        front = None if grp is None else grp == "前"
+        pv111 = pv110 = None
+        p = prev.get(hid)
+        if p:
+            d0, _rid0, po, fin, margin, dist = p
+            pv111, pv110, _g = pv_from_prev(d0, r["race_date"], fin, po, margin, dist)
+        jra_dates = [x[0] for x in jra.get(hid, [])]
+        nar_runs = hist.get(hid, [])
+        lr = p114.last_run(r["race_date"], jra_dates, nar_runs)
+        gap = p114.days_between(lr[0], r["race_date"]) if lr else None
+        ti = p114.transfer_info(r["race_date"], jra.get(hid, []), [x[0] for x in nar_runs])
+        sire = SS if any(SS in str(a.get("label") or "") for a in (h.get("lore_adj") or [])) else None
+        flags = p116.r_flags(front, n_front, pv111, pv110, gap, ti, sire, True)
+        out[num] = entry(flags, p116.R_NAMES_NAR, info.get("pop"))
+    return out
+
+
+# ---- 表示 ------------------------------------------------------------------------------------
+def tag_html(en: dict | None, esc) -> str:
+    if not en or not en.get("fade"):
+        return ""
+    title = NOTE + "。当たった印: " + "、".join(LABELS.get(k, k) for k in en["hits"])
+    return f"<span class='tag warn' title='{esc(title)}'>消し候補 R={en['sum']}(探索)</span>"
+
+
+def card_extra(fade: dict | None, esc) -> list[str]:
+    """一覧のカードの 1 語: 1 番人気が消し候補のレースだけ。"""
+    if not fade:
+        return []
+    if any(en.get("fade") and en.get("pop") == 1 for en in fade.values()):
+        return [f"<span class='tag warn' title='{esc(NOTE)}'>消し候補あり(1番人気)</span>"]
+    return []
