@@ -56,15 +56,34 @@ def test_combo_rows_payout_and_missing():
     for x in r.runners:
         x.q = (1 / x.odds) / s
     pays = {("馬連", "1-2"): 600, ("3連複", "1-2-3"): 1200}
-    pairs, trios = p.combo_rows(r, pays, {"馬連", "3連複"})
-    hit_pairs = [x for x in pairs if x["obs"]]
-    assert len(hit_pairs) == 1 and hit_pairs[0]["pay"] == 600 and hit_pairs[0]["kind"] == "adj"
-    hit_trios = [x for x in trios if x["obs"]]
-    assert len(hit_trios) == 1 and hit_trios[0]["pay"] == 1200 and hit_trios[0]["kind"] == "adj"
-    assert all(x["pay"] == 0 for x in pairs if not x["obs"])
-    pairs2, _ = p.combo_rows(r, {}, set())  # 払戻の記録が無い → None(補わない)
-    assert all(x["pay"] is None for x in pairs2)
-    assert len(trios) == 20 and {x["kind"] for x in trios} == {"adj", "mid"}  # 6 頭では far(どの 2 頭も差 5 以上)は作れない
+    pairs, trios = p.combo_arrays(r, pays, {"馬連", "3連複"})
+    assert pairs["obs"].sum() == 1 and pairs["pay"][pairs["obs"]][0] == 600 and pairs["kind"][pairs["obs"]][0] == p.KIND["adj"]
+    assert trios["obs"].sum() == 1 and trios["pay"][trios["obs"]][0] == 1200 and trios["kind"][trios["obs"]][0] == p.KIND["adj"]
+    assert (pairs["pay"][~pairs["obs"]] == 0).all()
+    assert len(pairs["kind"]) == 6  # 隣 5 組 + 差 5 の 1 組(1-6)
+    pairs2, _ = p.combo_arrays(r, {}, set())  # 払戻の記録が無い → nan(補わない)
+    assert np.isnan(pairs2["pay"]).all()
+    assert len(trios["kind"]) == 20 and set(trios["kind"].tolist()) == {p.KIND["adj"], p.KIND["mid"]}  # 6 頭では far は作れない
+    # 確率は組の並びと一致(1-2-3 の 3連複の見込み = T[0,1,2])
+    T = p.trio_prob(np.array([x.q for x in r.runners]))
+    assert abs(float(trios["exp"][trios["obs"]][0]) - T[0, 1, 2]) < 1e-6
+
+
+def test_matched_arr_equals_phase92_matched():
+    import phase92_adjacent_pairs as p92
+    rng = np.random.default_rng(1)
+    n = 400
+    rows = {"kind": np.where(rng.random(n) < 0.4, 0, 1).astype(np.int8), "exp": rng.random(n) * 0.3,
+            "obs": rng.random(n) < 0.2, "pay": (rng.random(n) * 1000).astype(np.float32), "day": rng.integers(0, 20, n)}
+    adj, far = p._sel(rows, rows["kind"] == 0), p._sel(rows, rows["kind"] == 1)
+    edges = np.quantile(rows["exp"], np.linspace(0, 1, p.N_BANDS + 1)[1:-1])
+    dict_rows = [{"date": f"d{d:02d}", "exp": float(e), "obs": float(o), "pay": float(y)} for d, e, o, y in zip(rows["day"], rows["exp"], rows["obs"], rows["pay"])]
+    dadj = [x for x, k in zip(dict_rows, rows["kind"]) if k == 0]
+    dfar = [x for x, k in zip(dict_rows, rows["kind"]) if k == 1]
+    for value in ("roi", "excess"):
+        a = p.matched_arr(adj, far, edges, np.random.default_rng(0), 300, value)
+        b = p92.matched(dadj, dfar, edges, np.random.default_rng(0), 300, value=value)
+        assert abs(a["diff"] - b["diff"]) < 1e-6 and np.allclose(a["ci95"], b["ci95"], atol=1e-6)
 
 
 def test_periods():

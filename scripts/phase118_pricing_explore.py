@@ -119,53 +119,142 @@ def pop_ranks(odds: list[float], numbers: list[int]) -> list[int]:
 
 
 # ---- H094 の行 ------------------------------------------------------------------------------
-def combo_rows(r: ha.RaceRec, pays: dict[tuple[str, str], int] | None, have: set[str]) -> tuple[list[dict], list[dict]]:
-    """1 レースの (馬連の組の行, 3連複の組の行)。行 = {date, kind, exp, obs, pay}。払戻の記録が無い券種は pay None。"""
+KIND = {"adj": 0, "far": 1, "mid": 2}
+_TRIO_IDX: dict[int, np.ndarray] = {}
+
+
+def _trio_index(n: int) -> np.ndarray:
+    if n not in _TRIO_IDX:
+        _TRIO_IDX[n] = np.array(list(combinations(range(n), 3)), dtype=np.int16).reshape(-1, 3)
+    return _TRIO_IDX[n]
+
+
+def combo_arrays(r: ha.RaceRec, pays: dict[tuple[str, str], int] | None, have: set[str]) -> tuple[dict | None, dict | None]:
+    """1 レースの (馬連の組, 3連複の組) を配列で。{kind(int8), exp(f32), obs(bool), pay(f32。払戻の記録が無い券種は nan)}。
+    馬連 = 2 頭が 1・2 着、3連複 = 3 頭が 3着内。着順が欠けるレース(3着内が 3 頭でない)は None。"""
     if len(r.runners) < MIN_RUNNERS:
-        return [], []
+        return None, None
     fin = {x.number: x.finish for x in r.runners if x.finish is not None}
     top3 = {n for n, f in fin.items() if f <= 3}
     top2 = {n for n, f in fin.items() if f <= 2}
     if len(top3) != 3 or len(top2) != 2:
-        return [], []
+        return None, None
     rs = sorted(r.runners, key=lambda x: x.number)
+    n = len(rs)
     q = np.array([x.q for x in rs])
-    nums = [x.number for x in rs]
+    nums = np.array([x.number for x in rs])
+    in3 = np.array([x.number in top3 for x in rs])
+    in2 = np.array([x.number in top2 for x in rs])
     Q, T = quinella_prob(q), trio_prob(q)
-    pairs, trios = [], []
-    hq, ht = "馬連" in have, "3連複" in have
-    for i, j in combinations(range(len(rs)), 2):
-        kind = pair_gap_kind(i, j)
-        if kind is None:
-            continue
-        both = nums[i] in top2 and nums[j] in top2
-        pay = None if not hq else ((pays or {}).get(("馬連", f"{nums[i]}-{nums[j]}"), 0) if both else 0)
-        pairs.append({"date": r.date, "kind": kind, "exp": float(Q[i, j]), "obs": float(both), "pay": pay})
-    for i, j, k in combinations(range(len(rs)), 3):
-        kind = trio_kind(i, j, k)
-        all3 = nums[i] in top3 and nums[j] in top3 and nums[k] in top3
-        pay = None if not ht else ((pays or {}).get(("3連複", f"{nums[i]}-{nums[j]}-{nums[k]}"), 0) if all3 else 0)
-        trios.append({"date": r.date, "kind": kind, "exp": float(T[i, j, k]), "obs": float(all3), "pay": pay})
+    pays = pays or {}
+    # 馬連
+    i, j = np.triu_indices(n, 1)
+    gap = j - i
+    keep = (gap == 1) | (gap >= FAR)
+    i, j = i[keep], j[keep]
+    kind = np.where(gap[keep] == 1, KIND["adj"], KIND["far"]).astype(np.int8)
+    obs = in2[i] & in2[j]
+    pay = np.full(len(i), np.nan, dtype=np.float32)
+    if "馬連" in have:
+        pay[:] = 0.0
+        if obs.any():
+            w = int(np.flatnonzero(obs)[0])
+            pay[w] = pays.get(("馬連", f"{nums[i[w]]}-{nums[j[w]]}"), 0)
+    pairs = {"kind": kind, "exp": Q[i, j].astype(np.float32), "obs": obs, "pay": pay}
+    # 3連複
+    t = _trio_index(n)
+    a, b, c = t[:, 0], t[:, 1], t[:, 2]
+    g1, g2 = b - a, c - b
+    kind3 = np.where(np.minimum(g1, g2) == 1, KIND["adj"], np.where((g1 >= FAR) & (g2 >= FAR), KIND["far"], KIND["mid"])).astype(np.int8)
+    obs3 = in3[a] & in3[b] & in3[c]
+    pay3 = np.full(len(a), np.nan, dtype=np.float32)
+    if "3連複" in have:
+        pay3[:] = 0.0
+        if obs3.any():
+            w = int(np.flatnonzero(obs3)[0])
+            pay3[w] = pays.get(("3連複", f"{nums[a[w]]}-{nums[b[w]]}-{nums[c[w]]}"), 0)
+    trios = {"kind": kind3, "exp": T[a, b, c].astype(np.float32), "obs": obs3, "pay": pay3}
     return pairs, trios
 
 
-def H094_summary(rows: list[dict], rng_fn, n_boot: int = N_BOOT_H094) -> dict:
-    """隣 − far(帯でそろえた回収率の差と、実際 − 見込みの差)。副: 隣 − mid(3連複だけ)。年ごとの向き。"""
-    by = defaultdict(list)
-    for x in rows:
-        by[x["kind"]].append(x)
-    adj, far = by["adj"], by["far"]
-    if not adj or not far:
-        return {"n_adj": len(adj), "n_far": len(far)}
-    edges = p92.band_edges(adj + far)
-    out = {"n_adj": len(adj), "n_far": len(far), "band_edges": [float(v) for v in edges],
-           "roi_matched(主)": p92.matched(adj, far, edges, rng_fn(), n_boot, value="roi"),
-           "excess_matched": p92.matched(adj, far, edges, rng_fn(), n_boot),
-           "roi_plain": p92.roi_diff(adj, far, rng_fn(), 2_000),
-           "roi_by_year": {y: p92.matched([x for x in adj if x["date"][:4] == y], [x for x in far if x["date"][:4] == y], edges, rng_fn(), 300,
-                                          value="roi").get("diff") for y in sorted({x["date"][:4] for x in adj})}}
-    if by.get("mid"):
-        out["roi_matched_vs_mid(副)"] = p92.matched(adj, by["mid"], edges, rng_fn(), 2_000, value="roi")
+def concat(parts: list[dict], day_of: list[int]) -> dict:
+    """レースごとの配列をつなぎ、日の番号(day)を付ける。"""
+    if not parts:
+        return {"kind": np.zeros(0, np.int8), "exp": np.zeros(0), "obs": np.zeros(0, bool), "pay": np.zeros(0), "day": np.zeros(0, int)}
+    out = {k: np.concatenate([p[k] for p in parts]) for k in ("kind", "exp", "obs", "pay")}
+    out["day"] = np.concatenate([np.full(len(p["kind"]), d, dtype=int) for p, d in zip(parts, day_of)])
+    return out
+
+
+def _sel(rows: dict, mask: np.ndarray) -> dict:
+    return {k: v[mask] for k, v in rows.items()}
+
+
+def matched_arr(adj: dict, far: dict, edges: np.ndarray, rng, n_boot: int, value: str = "roi") -> dict:
+    """phase92 の matched と同じ量(帯でそろえた 隣 − far、隣の帯の構成で重みづけ、開催日ブロック)。配列版。"""
+    from undervalued_factors import bootstrap
+    if value == "roi":
+        adj, far = _sel(adj, ~np.isnan(adj["pay"])), _sel(far, ~np.isnan(far["pay"]))
+    if not len(adj["kind"]) or not len(far["kind"]):
+        return {}
+    nb = len(edges) + 1
+    days = np.unique(np.concatenate([adj["day"], far["day"]]))
+    arr = np.zeros((len(days), 4 * nb))
+    for k, rows in enumerate((adj, far)):
+        b = np.searchsorted(edges, rows["exp"])
+        v = (rows["obs"].astype(float) - rows["exp"]) if value == "excess" else rows["pay"] / 100.0
+        d = np.searchsorted(days, rows["day"])
+        np.add.at(arr, (d, (2 * k) * nb + b), 1.0)
+        np.add.at(arr, (d, (2 * k + 1) * nb + b), v)
+
+    def stat(t):
+        t = np.atleast_2d(t)
+        an, av, fn, fv = (t[:, j * nb:(j + 1) * nb] for j in range(4))
+        w = an / np.maximum(an.sum(1, keepdims=True), 1)
+        return (w * (av / np.maximum(an, 1) - fv / np.maximum(fn, 1))).sum(1)
+    tot = arr.sum(0)
+    bs = stat(bootstrap(arr, rng, n_boot))
+    an, fn = tot[:nb], tot[2 * nb:3 * nb]
+    return {"diff": float(stat(tot)[0]), "ci95": [float(np.quantile(bs, 0.025)), float(np.quantile(bs, 0.975))],
+            "n_adj": int(an.sum()), "n_far": int(fn.sum()), "band_share_adjacent": [float(v) for v in an / an.sum()],
+            "by_band_adjacent": [float(v) for v in tot[nb:2 * nb] / np.maximum(an, 1)],
+            "by_band_far": [float(v) for v in tot[3 * nb:4 * nb] / np.maximum(fn, 1)]}
+
+
+def roi_plain_arr(adj: dict, far: dict, rng, n_boot: int) -> dict:
+    from undervalued_factors import bootstrap
+    adj, far = _sel(adj, ~np.isnan(adj["pay"])), _sel(far, ~np.isnan(far["pay"]))
+    if not len(adj["kind"]) or not len(far["kind"]):
+        return {}
+    days = np.unique(np.concatenate([adj["day"], far["day"]]))
+    arr = np.zeros((len(days), 4))
+    for k, rows in enumerate((adj, far)):
+        d = np.searchsorted(days, rows["day"])
+        np.add.at(arr, (d, 2 * k), 1.0)
+        np.add.at(arr, (d, 2 * k + 1), rows["pay"] / 100.0)
+    t = arr.sum(0)
+    b = bootstrap(arr, rng, n_boot)
+    dd = b[:, 1] / b[:, 0] - b[:, 3] / b[:, 2]
+    return {"roi_adjacent": float(t[1] / t[0]), "roi_far": float(t[3] / t[2]), "diff": float(t[1] / t[0] - t[3] / t[2]),
+            "ci95": [float(np.quantile(dd, 0.025)), float(np.quantile(dd, 0.975))], "n_adjacent": int(t[0]), "n_far": int(t[2])}
+
+
+def H094_summary(rows: dict, years: np.ndarray, rng_fn, n_boot: int = N_BOOT_H094) -> dict:
+    """隣 − far(帯でそろえた回収率の差と、実際 − 見込みの差)。副: 隣 − mid(3連複だけ)。年ごとの向き。years = 日の番号 → 年。"""
+    adj, far = _sel(rows, rows["kind"] == KIND["adj"]), _sel(rows, rows["kind"] == KIND["far"])
+    if not len(adj["kind"]) or not len(far["kind"]):
+        return {"n_adj": int(len(adj["kind"])), "n_far": int(len(far["kind"]))}
+    edges = np.quantile(np.concatenate([adj["exp"], far["exp"]]), np.linspace(0, 1, N_BANDS + 1)[1:-1])
+    out = {"n_adj": int(len(adj["kind"])), "n_far": int(len(far["kind"])), "band_edges": [float(v) for v in edges],
+           "roi_matched(主)": matched_arr(adj, far, edges, rng_fn(), n_boot, "roi"),
+           "excess_matched": matched_arr(adj, far, edges, rng_fn(), n_boot, "excess"),
+           "roi_plain": roi_plain_arr(adj, far, rng_fn(), 2_000)}
+    ya, yf = years[adj["day"]], years[far["day"]]
+    out["roi_by_year"] = {str(y): matched_arr(_sel(adj, ya == y), _sel(far, yf == y), edges, rng_fn(), 300, "roi").get("diff")
+                          for y in np.unique(ya)}
+    mid = _sel(rows, rows["kind"] == KIND["mid"])
+    if len(mid["kind"]):
+        out["roi_matched_vs_mid(副)"] = matched_arr(adj, mid, edges, rng_fn(), 2_000, "roi")
     return out
 
 
@@ -281,14 +370,17 @@ def build(region: str, conn, races: list[ha.RaceRec], period) -> dict:
     races_p = [r for r in races if period[0] <= r.date <= period[1]]
     pays, have = _payouts(conn, {r.race_id for r in races_p})
     meta = _meta(conn)
-    pairs, trios, recs = [], [], []
+    dates = sorted({r.date for r in races_p})
+    dpos = {d: i for i, d in enumerate(dates)}
+    pairs, trios, day_of, recs = [], [], [], []
     miss = Counter()
     for r in races_p:
-        pr, tr = combo_rows(r, pays.get(r.race_id), have.get(r.race_id, set()))
-        pairs.extend(pr); trios.extend(tr)
-        for bt in ("馬連", "3連複"):
-            if pr and bt not in have.get(r.race_id, set()):
-                miss[bt] += 1
+        pr, tr = combo_arrays(r, pays.get(r.race_id), have.get(r.race_id, set()))
+        if pr is not None:
+            pairs.append(pr); trios.append(tr); day_of.append(dpos[r.date])
+            for bt in ("馬連", "3連複"):
+                if bt not in have.get(r.race_id, set()):
+                    miss[bt] += 1
         cond, name, _hc = meta.get(r.race_id, (None, None, None))
         rt = race_type(region, r.surface, cond, name, len(r.runners), r.track, r.distance)
         rec = race_H095(r, rt)
@@ -296,7 +388,8 @@ def build(region: str, conn, races: list[ha.RaceRec], period) -> dict:
             miss["複勝/単勝"] += 1
         else:
             recs.append(rec)
-    return {"pairs": pairs, "trios": trios, "recs": recs, "races": len(races_p), "payout_missing": dict(miss),
+    return {"pairs": concat(pairs, day_of), "trios": concat(trios, day_of), "dates": np.array(dates), "recs": recs,
+            "races": len(races_p), "combo_races": len(pairs), "payout_missing": dict(miss),
             "max_date": max(r.date for r in races_p) if races_p else None}
 
 
@@ -317,9 +410,11 @@ def load_nar() -> dict:
 
 
 def counts_of(d: dict) -> dict:
-    return {"races": d["races"], "pairs_by_kind": dict(Counter(x["kind"] for x in d["pairs"])),
-            "trios_by_kind": dict(Counter(x["kind"] for x in d["trios"])),
-            "pairs_with_pay": sum(1 for x in d["pairs"] if x["pay"] is not None), "trios_with_pay": sum(1 for x in d["trios"] if x["pay"] is not None),
+    inv = {v: k for k, v in KIND.items()}
+    return {"races": d["races"], "combo_races": d["combo_races"],
+            "pairs_by_kind": {inv[int(k)]: int(v) for k, v in zip(*np.unique(d["pairs"]["kind"], return_counts=True))},
+            "trios_by_kind": {inv[int(k)]: int(v) for k, v in zip(*np.unique(d["trios"]["kind"], return_counts=True))},
+            "pairs_with_pay": int((~np.isnan(d["pairs"]["pay"])).sum()), "trios_with_pay": int((~np.isnan(d["trios"]["pay"])).sum()),
             "payout_missing_races": d["payout_missing"], "H095_races": len(d["recs"]),
             "types": {t: n for t, n in sorted(Counter(rc[1] for rc in d["recs"]).items())},
             "types_low_ge_300": sum(1 for t, v in Counter({rc[1]: 0 for rc in d["recs"]}).items()
@@ -329,12 +424,14 @@ def counts_of(d: dict) -> dict:
 
 def analyze(d: dict, extra_period=None) -> dict:
     rng_fn = lambda: np.random.default_rng(SEED)  # noqa: E731
-    out = {"H094_quinella": H094_summary(d["pairs"], rng_fn), "H094_trio": H094_summary(d["trios"], rng_fn),
+    years = np.array([s[:4] for s in d["dates"]])
+    out = {"H094_quinella": H094_summary(d["pairs"], years, rng_fn), "H094_trio": H094_summary(d["trios"], years, rng_fn),
            "H095": H095_summary(d["recs"], np.random.default_rng(SEED))}
     if extra_period:
-        sub = lambda rows: [x for x in rows if extra_period[0] <= x["date"] <= extra_period[1]]  # noqa: E731
-        out["H094_out_of_fit(副)"] = {"period": list(extra_period), "quinella": H094_summary(sub(d["pairs"]), rng_fn, 2_000),
-                                   "trio": H094_summary(sub(d["trios"]), rng_fn, 2_000)}
+        in_p = (d["dates"] >= extra_period[0]) & (d["dates"] <= extra_period[1])
+        sub = lambda rows: _sel(rows, in_p[rows["day"]])  # noqa: E731
+        out["H094_out_of_fit(副)"] = {"period": list(extra_period), "quinella": H094_summary(sub(d["pairs"]), years, rng_fn, 2_000),
+                                   "trio": H094_summary(sub(d["trios"]), years, rng_fn, 2_000)}
     return out
 
 
