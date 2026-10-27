@@ -116,6 +116,7 @@
 | 119・120 | phase119_graded_elimination_design.md / phase120_graded_fade_display_design.md | 重賞の消し条件(H092) | P-低、0-0-0-N を表示だけ |
 | 121 | phase121_danger_bundle_design.md | 危険度の束ね方(H090) | 地方 P-有望・中央 P-待機、2027-04 に相談 |
 | 140 | phase140_nar_top3_direct_design.md / phase140_history.md | 地方の3着内を直接学ぶモデル(影) | dev で止めた(P-待機)。今の表示に対して差を確認できない。07〜09 は未使用のまま |
+| 141 | phase141_buried_three_design.md / phase141_history.md | 監査の埋もれた材料 3 本(H103〜H105) | H103 C3 はモデルも取りこぼす(中央 +2.8・地方 +4.3pt)、H104 休み明け 2 走目 地方 −2.9pt、H105 モデルも 1 位の人気馬 中央 −2.9pt。優先度は案 |
 
 ## その他
 | ファイル | 中身 |
