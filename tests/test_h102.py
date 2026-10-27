@@ -84,6 +84,51 @@ def test_training_keys_do_not_clash():
     assert not m.is_training_key("T:何か") and ge.factor("TK:x") != ge.factor("T:x")
 
 
+def test_poisson_cdf():
+    assert m.poisson_cdf(0, 2.0) == pytest.approx(0.1353, abs=1e-4)
+    assert m.poisson_cdf(1, 2.0) == pytest.approx(0.4060, abs=1e-4)
+
+
+def test_select_v2():
+    rows = []
+    # 条件 A:x(人気上位、帯の率 0.4)12 頭で 3着内 1 → E 4.8、O 1 ≤ 2.4、P(X≤1|4.8)≈0.048 → 選ぶ
+    rows += [({"A:x"}, i == 0, 0.4, f"a{i}") for i in range(12)]
+    # 条件 C:z(人気薄、帯の率 0.08)20 頭で 3着内 0 → E 1.6、P = 0.20 → 選ばない
+    rows += [({"C:z"}, False, 0.08, f"c{i}") for i in range(20)]
+    # 9 頭だけの条件は N 不足
+    rows += [({"D:w"}, False, 0.5, f"d{i}") for i in range(9)]
+    got = m.select_v2(rows, min_n=10)
+    assert [r["key"] for r in got] == ["A:x"]
+    assert got[0]["o"] == 1 and got[0]["e"] == pytest.approx(4.8) and got[0]["n"] == 12
+    assert m.select_v2([({"E:v"}, False, None, f"e{i}") for i in range(30)]) == []   # 帯の率の無い馬は数えない
+
+
+def test_select_v2_dedupe_and_overlap():
+    # 同じ 4 頭が 3 回ずつ出走(12 行)→ 馬は 4 頭なので N 不足
+    rows = [({"A:x"}, False, 0.4, f"h{i % 4}") for i in range(12)]
+    assert m.select_v2(rows, min_n=10) == []
+    # 最も新しい 1 走だけを数える: 古い走は 3着内、新しい走は着外 → O = 0
+    rows = [({"A:x"}, True, 0.4, f"h{i}") for i in range(12)] + [({"A:x"}, False, 0.4, f"h{i}") for i in range(12)]
+    assert m.select_v2(rows, min_n=10)[0]["o"] == 0
+    # 単独の A:x と B:y が同じ 12 頭 → 重なり 100% なので 1 行だけ。組 A|B は単独が満たすので出ない
+    rows = [({"A:x", "B:y"}, False, 0.4, f"h{i}") for i in range(12)]
+    assert len(m.select_v2(rows, min_n=10)) == 1
+
+
+def test_counts2_flags_have_no_rule_contents():
+    rows = [{"year": 2012, "fp": True, "fb": False, "top3": True}, {"year": 2012, "fp": True, "fb": True, "top3": False}]
+    f = m._flags(rows)
+    assert set(f) == {"by_year", "added", "removed", "base", "plus"}
+    assert f["added"] == 1 and f["base"] == 1
+
+
+def test_run2_guard(tmp_path, monkeypatch):
+    monkeypatch.setattr(m, "OUT_DIR", tmp_path)
+    (tmp_path / "run2.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="1 回だけ"):
+        m.run2()
+
+
 def test_run_guards(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "OUT_DIR", tmp_path)
     (tmp_path / "run.json").write_text("{}", encoding="utf-8")

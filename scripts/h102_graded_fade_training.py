@@ -12,6 +12,7 @@ from __future__ import annotations
 import bisect
 import hashlib
 import json
+import math
 import statistics
 import sqlite3
 import sys
@@ -38,6 +39,8 @@ MIN_GROUP = 10          # 順位を出す日・トレセンの最小の頭数
 GAP_RATIO = 0.5         # 欠けの日: 年 × トレセン × 曜日の中央値のこの割合未満
 BOUNDARY_TOL = 0.20     # 2018-12 と 2019-01 の日あたりの頭数の差の許容(設計 2 章)
 MIN_ADDED, MIN_NEG_YEARS = 200, 6
+V2_N, V2_N_SENS, V2_RATIO, V2_P = 10, 15, 0.5, 0.10    # 規則 v2(設計 5b)
+V2_OVERLAP = 0.5        # 選んだ行と当たる馬がこの割合以上重なる行は飛ばす(レビュー v2-2)
 
 
 def day(s: str) -> _date:
@@ -173,8 +176,56 @@ def fingerprint() -> dict:
 
 
 # ---- 当てはめ -----------------------------------------------------------------------
-def evaluate(idx, wc_of, odds, by_horse, gaps, races, rate_by_year) -> tuple[list, dict]:
-    """各年の重賞に base・plus の規則を当てた行。行に着順を含む(--counts では使わない)。"""
+def poisson_cdf(o: int, e: float) -> float:
+    return sum(math.exp(-e) * e ** k / math.factorial(k) for k in range(o + 1))
+
+
+def select_v2(rows: list, min_n: int = 10, top: int = gf.TOP) -> list[dict]:
+    """規則 v2(設計 5b): rows = [(条件の集合, 3着内, 帯の率, 馬)](過去の回の古い順)。
+    同じ馬は条件ごとに最も新しい 1 走だけ数える(レビュー v2-2)。N ≥ min_n、O ≤ 0.5E、P(X ≤ O | E) ≤ 0.10。
+    単独で満たす物を含む組は出さない。P の小さい順(同じなら N の多い順)に、すでに選んだ行と当たる馬が
+    V2_OVERLAP 以上重なる行を飛ばして top 行。帯の率の無い馬は数えない。"""
+    last: dict = defaultdict(dict)            # key -> {馬: (3着内, 帯の率)}
+    for i, (c, y, rate, hid) in enumerate(rows):
+        if rate is None:
+            continue
+        h = hid or f"#{i}"
+        for key in ge.keys_of(sorted(c), True):
+            last[key][h] = (y, rate)
+    ok = {}
+    for key, hs in last.items():
+        n = len(hs)
+        if n < min_n:
+            continue
+        o = sum(y for y, _r in hs.values())
+        e = sum(r for _y, r in hs.values())
+        if o <= V2_RATIO * e:
+            p = poisson_cdf(o, e)
+            if p <= V2_P:
+                ok[key] = (p, n, o, e)
+    singles = {k for k in ok if "|" not in k}
+    cand = sorted(((p, -n, k, o, e) for k, (p, n, o, e) in ok.items()
+                   if "|" not in k or not any(c in singles for c in k.split("|"))))
+    out, chosen = [], []
+    for p, negn, k, o, e in cand:
+        hs = set(last[k])
+        if any(len(hs & s) >= V2_OVERLAP * len(hs) for s in chosen):
+            continue
+        chosen.append(hs)
+        out.append({"key": k, "n": -negn, "o": o, "e": round(e, 2), "p": p})
+        if len(out) == top:
+            break
+    return out
+
+
+def select_v1(rows: list) -> list[dict]:
+    return gf.select([(c, y) for c, y, _r, _h in rows])
+
+
+def evaluate(idx, wc_of, odds, by_horse, gaps, races, rate_by_year, selector=select_v1) -> tuple[list, dict]:
+    """各年の重賞に base・plus の規則を当てた行。行に着順を含む(--counts では使わない)。
+    過去の馬の帯の率(規則 v2 の E)は 2000〜2009 の重賞で固定(rate_by_year[2010])。"""
+    fixed_rate = rate_by_year[YEARS.start]
     cache: dict = {}
 
     def tc(hid, D):
@@ -193,8 +244,10 @@ def evaluate(idx, wc_of, odds, by_horse, gaps, races, rate_by_year) -> tuple[lis
         info["races"] += 1
         prow = pb.past_rows(idx, wc_of, runs)
         ptc = [tc(hid, rr.date) for rr, rws in runs for hid, *_x in rws]
-        rb = gf.select(prow)
-        rp = gf.select([(c | set(t), y) for (c, y), t in zip(prow, ptc)])
+        prate = [fixed_rate.get(gt.pop_band(pop)) if gt.pop_band(pop) else None for _rr, rws in runs for *_x, pop, _num in rws]
+        phid = [hid for _rr, rws in runs for hid, *_x in rws]
+        rb = selector([(c, y, rt, h) for (c, y), rt, h in zip(prow, prate, phid)])
+        rp = selector([(c | set(t), y, rt, h) for (c, y), t, rt, h in zip(prow, ptc, prate, phid)])
         info["rules_base"] += len(rb)
         info["rules_plus"] += len(rp)
         info["rules_plus_with_training"] += sum(1 for ru in rp if any(is_training_key(k) for k in ru["key"].split("|")))
@@ -376,11 +429,74 @@ def run() -> dict:
     return out
 
 
+def _sel(n: int):
+    return lambda rows: select_v2(rows, min_n=n)
+
+
+def _flags(rows: list) -> dict:
+    per = defaultdict(lambda: {"added": 0, "removed": 0, "base": 0, "plus": 0})
+    for x in rows:                      # 印の数だけ(着順・3着内は使わない)
+        py = per[str(x["year"])]
+        py["added"] += x["fp"] and not x["fb"]
+        py["removed"] += x["fb"] and not x["fp"]
+        py["base"] += x["fb"]
+        py["plus"] += x["fp"]
+    return {"by_year": dict(sorted(per.items())), **{k: sum(v[k] for v in per.values()) for k in ("added", "removed", "base", "plus")}}
+
+
+def run_counts2() -> dict:
+    """規則 v2 の件数(設計 5b)。着順を見ない。"""
+    if (OUT_DIR / "counts2.json").exists():
+        raise RuntimeError("counts2.json が既にあります")
+    idx, wc_of, odds, by_horse, n_day, races, rate_by_year, maxd = prepare()
+    gaps = gap_days(n_day)
+    out = {"head": ge.head(), "max_date_read": maxd, "fingerprint": fingerprint(), "boundary": boundary(n_day),
+           "fixed_band_rate": rate_by_year[YEARS.start], "params": {"n": V2_N, "n_sens": V2_N_SENS, "ratio": V2_RATIO, "p": V2_P}}
+    for n in (V2_N, V2_N_SENS):
+        rows, info = evaluate(idx, wc_of, odds, by_horse, gaps, races, rate_by_year, _sel(n))
+        out[f"n{n}"] = {"info": info, "flags": _flags(rows)}
+    _write("counts2.json", out)
+    return out
+
+
+def run2() -> dict:
+    """規則 v2 の本番(1 回だけ)。"""
+    if (OUT_DIR / "run2.json").exists():
+        raise RuntimeError("run2.json が既にあります(1 回だけ)")
+    counts = json.loads((OUT_DIR / "counts2.json").read_text(encoding="utf-8"))
+    if not all(v["ok"] for v in counts["boundary"].values()):
+        raise RuntimeError("DB の境目の頭数が 20% 以上違う(実行の前にユーザーと相談)")
+    if fingerprint() != counts["fingerprint"]:
+        raise RuntimeError("調教の行が counts2 の時点と違います")
+    idx, wc_of, odds, by_horse, n_day, races, rate_by_year, maxd = prepare()
+    gaps = gap_days(n_day)
+    out = {"head": ge.head(), "max_date_read": maxd, "params": counts["params"]}
+    for n in (V2_N, V2_N_SENS):
+        rows, info = evaluate(idx, wc_of, odds, by_horse, gaps, races, rate_by_year, _sel(n))
+        if info != counts[f"n{n}"]["info"]:
+            raise RuntimeError(f"N ≥ {n} の規則・候補の数が counts2 と違います")
+        added, pair = summary([x for x in rows if x["fp"] and not x["fb"]]), paired(rows)
+        out[f"n{n}"] = {"info": info, "added": added, "removed": summary([x for x in rows if x["fb"] and not x["fp"]]),
+                        "base_all": summary([x for x in rows if x["fb"]]), "plus_all": summary([x for x in rows if x["fp"]]),
+                        "base_pop1_3": summary([x for x in rows if x["fb"] and x["pop"] and x["pop"] <= 3]),
+                        "added_pop1_3": summary([x for x in rows if x["fp"] and not x["fb"] and x["pop"] and x["pop"] <= 3]),
+                        "not_flagged_base": summary([x for x in rows if not x["fb"]]),   # 帯の率の合い方の記述(レビュー v2-3)
+                        "paired_plus_minus_base": pair, "judge": judge(added, pair)}
+    rows1, _i = evaluate(idx, wc_of, odds, by_horse, gaps, races, rate_by_year, select_v1)
+    out["ref_v1_base_all"] = summary([x for x in rows1 if x["fb"]])     # 参考: 今の表示の規則(25 頭・0 頭)の 2010〜2019
+    _write("run2.json", out)
+    return out
+
+
 def main(argv: list[str]) -> int:
     if "--counts" in argv:
         out = run_counts()
     elif "--run" in argv:
         out = run()
+    elif "--counts2" in argv:
+        out = run_counts2()
+    elif "--run2" in argv:
+        out = run2()
     else:
         print(__doc__)
         return 2
