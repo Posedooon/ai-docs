@@ -1,10 +1,13 @@
-"""phase117 平場の「消し候補」(表示だけ、reports/phase117_fade_candidates_design.md)。
+"""phase117 平場の「消し候補」(表示だけ、reports/phase117_fade_candidates_design.md)と、phase144 の組み込み。
 
-- 消し候補 = 発走前の人気が 1〜3 番人気で、危険度 R ≥ 2 の馬。R の材料と定義は phase116(scripts/phase116_payout_explore.r_flags)をそのまま使う。
+- 消し候補 = 発走前の人気が 1〜3 番人気で、危険度 R' ≥ 2 の馬。R の材料と定義は phase116(scripts/phase116_payout_explore.r_flags)をそのまま使い、
+  phase144 で地方 R8 = 休み明け 2 走目(H104)・中央 R9 = モデルも 1 位の 1〜2 番人気(H105)を足した(phase143 の R' と同じ形)。
+- 上がり好走(H103、phase144): 前走 3着内で上がり 3 位以内。印を出すだけ。
 - 予想の確率・判定・買い目・記録は変えない。成績はサイトに出さない。材料はすべて前走までの情報(当日の着順・オッズは使わない)。
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 import sys
 from pathlib import Path
@@ -16,18 +19,76 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import phase109_prev_decompose as p109  # noqa: E402
 import phase114_nar_transfer as p114  # noqa: E402
 import phase116_payout_explore as p116  # noqa: E402
+import phase141_buried_three as p141  # noqa: E402
 
 MAX_POP, MIN_R = 3, 2
+R9_MAX_POP = p141.MAX_POP  # 2
+NAR_FROM = "2023-10-01"  # 地方 DB の走歴を全部読めている最初の日(phase141 の min_date = nar_formation.FROM)
+NAMES_NAR = p116.R_NAMES_NAR + ("R8",)
+NAMES_JRA = p116.R_NAMES_JRA + ("R9",)
 SS = p114.SS
-LABELS = {"R1": "予想で前", "R2": "前走逃げ勝ち", "R3": "前走大敗", "R4": "休み明け90日以上", "R5": "転入", "R6": "転入×シルバーステート", "R7": "逃げ候補多の前"}
-NOTE = ("消し候補(探索、phase116・117): 1〜3 番人気で、過去の探索で市場の見込みより 3着内が少なかった印が 2 つ以上重なる馬。"
+LABELS = {"R1": "予想で前", "R2": "前走逃げ勝ち", "R3": "前走大敗", "R4": "休み明け90日以上", "R5": "転入", "R6": "転入×シルバーステート", "R7": "逃げ候補多の前",
+          "R8": "休み明け2走目", "R9": "モデルも1位の人気馬"}
+NOTE = ("消し候補(探索、phase116・117・143): 1〜3 番人気で、過去の探索で市場の見込みより 3着内が少なかった印が 2 つ以上重なる馬。"
         "地方の開発期間では印 3 つ以上の 1 番人気は見込みより 3着内が 5.7pt 少なかったが、回収率を上げる効果は確認できていない。"
-        "予想・判定・買い目には使っていない")
+        "印には phase143 で足した材料(地方の休み明け2走目・中央のモデルも1位の人気馬)を含む。予想・判定・買い目には使っていない")
+UP_NOTE = ("上がり好走(探索、phase141・144): 前走 3着内で上がり 3 位以内。開発期間の探索では、市場の見込みにもモデルの見込みにも対して"
+           "3着内が多かった(中央 +2.8pt・地方 +4.3pt)。回収率は確かめていない。予想・判定・買い目には使っていない")
 
 
 # ---- 判定(テストあり) ------------------------------------------------------------------------
 def is_fade(pop: int | None, r_sum: int) -> bool:
     return pop is not None and pop <= MAX_POP and r_sum >= MIN_R
+
+
+def up_good(fin, l3f_rank: int | None) -> bool | None:
+    """H103(phase109 C3): 前走 3着内で上がり 3 位以内 → True、3着内で 4 位以下 → False、それ以外 → None。"""
+    fb = p109.fin_band(fin)
+    if fb is None or fb == "4+" or l3f_rank is None:
+        return None
+    return l3f_rank <= p109.UP_TOP
+
+
+def r9_flag(pop: int | None, key, top) -> bool | None:
+    """H105: 1〜2 番人気でモデルの勝率がレースで一意の最大 → True。3 番人気以下は False(phase143)。人気かモデルの 1 位が無い → None。"""
+    if pop is None or top is None:
+        return None
+    return pop <= R9_MAX_POP and key == top
+
+
+def model_top(probs: dict) -> str | None:
+    """A1 の勝率がレースで一意の最大の馬キー(phase141.model_top_horse と同じ規則)。"""
+    keys = list(probs)
+    return p141.model_top_horse({("r", k): (probs[k] or {}).get("win") for k in keys}, "r", keys)
+
+
+def l3f_rank_map(conns, rids) -> dict[str, dict[str, int]]:
+    """{race_id: {horse_id: 上がりの順位}}(phase109.l3f_ranks)。読めなければ空。"""
+    out: dict[str, dict[str, int]] = {}
+    rids = [r for r in set(rids) if r]
+    if not rids:
+        return out
+    q = ",".join("?" * len(rids))
+    for c in conns:
+        try:
+            rows = c.execute(f"SELECT race_id, horse_id, finish_position, final_3f FROM entries WHERE race_id IN ({q})", tuple(rids)).fetchall()
+        except sqlite3.Error:
+            continue
+        by: dict[str, list] = {}
+        for rid, hid, fin, f3 in rows:
+            by.setdefault(rid, []).append({"horse_id": hid, "finish_position": fin, "final_3f": f3})
+        for rid, ents in by.items():
+            out.setdefault(rid, p109.l3f_ranks(ents))
+    return out
+
+
+def _jra_conns():
+    out = []
+    for db in ("keiba.db", "keiba_hist.db"):
+        p = ROOT / db
+        if p.exists():
+            out.append(sqlite3.connect(f"file:{p.as_posix()}?mode=ro", uri=True))
+    return out
 
 
 def first_pass(po) -> int | None:
@@ -49,31 +110,49 @@ def pv_from_prev(prev_date: str, date: str, fin, passing, margin, dist) -> tuple
     return pv111, pv110, gap
 
 
-def entry(flags: dict, names, pop: int | None) -> dict:
+def entry(flags: dict, names, pop: int | None, up: bool | None = None) -> dict:
     s = p116.r_sum(flags, names)
-    return {"R": flags, "sum": s, "pop": pop, "fade": is_fade(pop, s), "hits": [k for k in names if flags.get(k)]}
+    return {"R": flags, "sum": s, "pop": pop, "fade": is_fade(pop, s), "hits": [k for k in names if flags.get(k)], "up": up}
 
 
 # ---- 中央 ------------------------------------------------------------------------------------
-def central(row: dict, gidx, sig: dict | None) -> dict | None:
-    """{馬キー: entry}。sig = site_signals.central の結果(info に人気・予想の前後)。gidx = graded_trends.Index。"""
+def central(row: dict, gidx, sig: dict | None, conns=None) -> dict | None:
+    """{馬キー: entry}。sig = site_signals.central の結果(info に人気・予想の前後)。gidx = graded_trends.Index。
+    conns = 前走の上がりを読む DB(None なら keiba.db・keiba_hist.db を読み取り専用で開く)。"""
     if not sig or gidx is None:
         return None
+    try:
+        a1 = row.get("a1")
+        probs = json.loads(a1[0]["probs_json"]) if a1 and a1[0]["probs_json"] else {}
+    except (TypeError, ValueError, KeyError, IndexError):
+        probs = {}
+    top = model_top(probs) if probs else None
+    prevs = {k: gidx.prev_of(k, row["date"]) for k in sig["info"]}
+    own = conns is None
+    conns = _jra_conns() if own else conns
+    try:
+        ranks = l3f_rank_map(conns, [p[1] for p in prevs.values() if p])
+    finally:
+        if own:
+            for c in conns:
+                c.close()
     out = {}
     for k, info in sig["info"].items():
         grp = info.get("grp")
         front = None if grp is None else grp == "前"
         pv111 = pv110 = None
-        gap = None
-        prev = gidx.prev_of(k, row["date"])
+        gap = up = None
+        prev = prevs.get(k)
         if prev:
             d0, rid0, fin0 = prev
             pr = gidx.prun.get((k, rid0))
             race0 = gidx.races.get(rid0)
             pv111, pv110, gap = pv_from_prev(d0, row["date"], fin0, pr[1] if pr else None, pr[4] if pr else None,
                                              race0.distance if race0 else None)
+            up = up_good(fin0, ranks.get(rid0, {}).get(k))
         flags = p116.r_flags(front, 0, pv111, pv110, gap, None, None, False)
-        out[k] = entry(flags, p116.R_NAMES_JRA, info.get("pop"))
+        flags["R9"] = r9_flag(info.get("pop"), k, top)
+        out[k] = entry(flags, NAMES_JRA, info.get("pop"), up)
     return out
 
 
@@ -135,6 +214,7 @@ def nar(r: dict, conn, sig: dict | None) -> dict | None:
     form = r.get("formation") or {}
     n_front = int(form.get("n_front") or 0)
     prev, hist, jra = nar_history(conn, [h.get("horse_id") for h in act], r["race_date"])
+    ranks = l3f_rank_map([conn] if conn is not None else [], [p[1] for p in prev.values()])
     out = {}
     for h in act:
         num = int(h["horse_number"])
@@ -143,27 +223,42 @@ def nar(r: dict, conn, sig: dict | None) -> dict | None:
         grp = info.get("grp")
         front = None if grp is None else grp == "前"
         pv111 = pv110 = None
+        jra_dates = [x[0] for x in jra.get(hid, [])]
+        up = None
         p = prev.get(hid)
         if p:
-            d0, _rid0, po, fin, margin, dist = p
+            d0, rid0, po, fin, margin, dist = p
             pv111, pv110, _g = pv_from_prev(d0, r["race_date"], fin, po, margin, dist)
-        jra_dates = [x[0] for x in jra.get(hid, [])]
+            if not any(d0 < jd < r["race_date"] for jd in jra_dates):  # 直前の走が中央なら上がりは見ない(phase109)
+                up = up_good(fin, ranks.get(rid0, {}).get(hid))
         nar_runs = hist.get(hid, [])
         lr = p114.last_run(r["race_date"], jra_dates, nar_runs)
         gap = p114.days_between(lr[0], r["race_date"]) if lr else None
         ti = p114.transfer_info(r["race_date"], jra.get(hid, []), [x[0] for x in nar_runs])
         sire = SS if any(SS in str(a.get("label") or "") for a in (h.get("lore_adj") or [])) else None
         flags = p116.r_flags(front, n_front, pv111, pv110, gap, ti, sire, True)
-        out[num] = entry(flags, p116.R_NAMES_NAR, info.get("pop"))
+        run_dates = sorted({x[0] for x in nar_runs} | set(jra_dates))
+        flags["R8"] = p141.j_rest2(run_dates, r["race_date"], NAR_FROM)
+        out[num] = entry(flags, NAMES_NAR, info.get("pop"), up)
     return out
 
 
 # ---- 表示 ------------------------------------------------------------------------------------
 def tag_html(en: dict | None, esc) -> str:
-    if not en or not en.get("fade"):
+    if not en:
         return ""
-    title = NOTE + "。当たった印: " + "、".join(LABELS.get(k, k) for k in en["hits"])
-    return f"<span class='tag warn' title='{esc(title)}'>消し候補 R={en['sum']}(探索)</span>"
+    out = []
+    if en.get("fade"):
+        title = NOTE + "。当たった印: " + "、".join(LABELS.get(k, k) for k in en["hits"])
+        out.append(f"<span class='tag warn' title='{esc(title)}'>消し候補 R={en['sum']}(探索)</span>")
+    if en.get("up"):
+        out.append(f"<span class='tag' title='{esc(UP_NOTE)}'>上がり好走(探索)</span>")
+    return " ".join(out)
+
+
+def up_keys(fade: dict | None) -> list:
+    """上がり好走の馬キー(馬番)。直前の画面の 1 行に使う。"""
+    return [k for k, en in (fade or {}).items() if en and en.get("up")]
 
 
 def card_extra(fade: dict | None, esc) -> list[str]:

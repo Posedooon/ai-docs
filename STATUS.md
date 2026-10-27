@@ -14,14 +14,14 @@
 - 予想の本命: A1(影で v2)。自動運用は `scripts/live_launcher.py` 常駐(OPERATIONS_LIVE.md)。
 - 地方の補正: 転入 × シルバーステート −2pt(phase84)。隣の馬番の組 ×1.10(phase93)は **10/29 から外した**(倍率 1.0 の版、10/24〜28 の版は履歴。ユーザーの決定 10/28)。**お試し: 10/24〜10/28 は馬単の規則を止める**(`config/nar_plan_trial.json`、10/29 から自動で戻る。ユーザーの決定 10/28: 戻す。見込みの楽観はモデル側の問題として扱い、延長しない)。
 - 前向きの記録(途中で見ない): 調教の取得の試行(〜11/20)、印の重なり phase105(`data/signals/`)、平場の影 phase107(`data/shadow_special/`)、H028・H029、重賞 H066・H068・H076、H003・H009b、v3 Forward、track_bias。`data/signals/`・`data/shadow_special/` は手元だけ(.gitignore)で**消さない**。
-- サイトの表示だけ(記録・成績なし): 印 +n −m(phase105)、消し候補 R=n(phase117)、重賞の 0-0-0-N(phase120)、地方の逃げ候補 3 頭以上の注意(phase125)。重賞は `keiba_graded.db`。
+- サイトの表示だけ(記録・成績なし): 印 +n −m(phase105)、消し候補 R=n(phase117、phase144 で R8・R9 を足した)、上がり好走(phase144)、重賞の 0-0-0-N(phase120)、地方の逃げ候補 3 頭以上の注意(phase125)。重賞は `keiba_graded.db`。
 - **phase122 地方 v4 の Forward(H096、2026-10-28〜2027-04-27、途中で見ない)**: 登録 `reports/nar_v4_registration.json`(対象の modules・fixed_files・config/nar_v4_model.json・uv.lock を変えると止まる)。look は 12/28・2/28・4/28 以降に各 1 回(`nar_v4_forward.py look --k N`、先に台帳に「phase122 look N の開始の行」)。月 1 回 `counts` で件数だけ。α の外の採用の判断。設計 `reports/phase122_nar_v4_design.md`。運用のコード・本命は変えない。
 - サイトの改善案帳(2026-10-27 夜、claude.ai の artifact「KEIBA LAB 改善案帳」44 案・モック 14 枚)。**phase129**(判定の色の段・スマホの「次」ボタン・レース詳細の 3 行サマリ、表示だけ)は 10/28 実装済み `reports/phase129_site_glance_design.md`。下ナビの「あと n 分」は次の開催日に実物で確認。残りの案は改善案帳から選ぶ。
 - 引き継ぎ前の点検(10/27 夜)`reports/handoff_review_2026-10-27.md`: 設計は反映済み(phase130 v3・131 v4・phase94 の材料)。**phase132 は live_launcher の再起動(10/27 06:27 起動のまま)で有効**。
 - **未了(10/27 22:10)**: live_launcher は 22:06 に新しいコードで起動し直した(21:10 に DNS の失敗で古いコードが全体を止めていた。phase132 ならその日だけの停止)。古いログは `build_site_until_20261027.log` に退避。閲覧サーバーも 22:10 にユーザーの許可で止めて新しいコードで起こし直した。issue #45 はユーザーが閉じた。監査の表示の残りは済み: 合成量 S は phase136 で地方のレース詳細だけ、ハナの見込みは phase137(`keiba_ai/hana.py`、`config/hana_model.json`、中央・地方の隊列の欄に上位 3 頭。逃げ候補の頭数は替えていない)。
 - 10/27 夜の修正: phase134(H003・H009b の Forward の守り `forward_guard.py`、`market_lore_check.py` の登録後の変更の記録、R-5 の読み方、v4 の除外 15% で相談)、phase135(確定・取消・人気の判定を `keiba_ai/results_rules.py` に)。
 - 研究: research_policy v3。台帳 `reports/hypothesis_registry.md`、期間 `reports/oos_ledger.md`、ローダー `scripts/db_window.load_window`。
-- **10/28 夜の自主の探索(phase140〜143、結果は各 history)**: 140 地方の3着内の直接学習は dev で止めた(07〜09 は未使用のまま)。141 H103(前走上がり上位の好走)はモデルも取りこぼす、H104 休み明け 2 走目は地方、H105 モデルも 1 位の人気馬は中央で次に進む条件を満たす。142 v4 の比に割安の根拠なし。143 H104・H105 は危険度の束に足す候補。**優先度(H103〜H105 の案)の確定と、H103 を中央 D の群に入れるかはユーザーの判断待ち**。
+- **10/28 夜の自主の探索(phase140〜143、結果は各 history)**: 140 地方の3着内の直接学習は dev で止めた(07〜09 は未使用のまま)。141 H103(前走上がり上位の好走)はモデルも取りこぼす、H104 休み明け 2 走目は地方、H105 モデルも 1 位の人気馬は中央で次に進む条件を満たす。142 v4 の比に割安の根拠なし。143 H104・H105 は危険度の束に足す候補。優先度は 10/28 朝にユーザーが確定。**phase144 で表示に組み込み済み**(消し候補の R に地方 R8 休み明け 2 走目・中央 R9 モデルも 1 位の人気馬、H103 は「上がり好走」の印と直前の画面の行。次の build_site から自動で反映)。中央 D の群 GC は H103 と同じ定義。
 
 ## 2. 触ってはいけない物(凍結・取り置き・固定)
 

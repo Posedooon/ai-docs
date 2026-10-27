@@ -22,7 +22,7 @@ VALUE_LABEL = "A1 が強気"  # 旧「割安」。文言だけの変更(2026-10-
 FRONT_POS = FRONT_THRESHOLD  # 逃げ候補 = 予想の3角の順位 ÷ 頭数 ≤ 0.25(phase88 と同じ。pace の値を読む、phase135)
 FRONT_MANY = 3
 NOTE = ("参考。「A1 が強気」は A1 の勝率 ÷ 市場の勝率 ≥ 1.3 の馬で、開発期間の探索(phase116)ではこの帯の回収率が最も低く、割安の目印ではない。"
-        "危ない人気馬・逃げ候補・当日の偏りも効果は未確認で、確率・判定・買い目には入っていない。"
+        "危ない人気馬・上がり好走(前走 3着内で上がり 3 位以内)・逃げ候補・当日の偏りも効果は未確認で、確率・判定・買い目には入っていない。"
         "市場の勝率は予想の時点の発売中オッズ(1 ÷ オッズを正規化。最大で約 1 時間前の値)で、発走時のオッズとは違う。買い目の記録は各レースのページで。")
 
 
@@ -96,6 +96,11 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
         if en and en.get("fade") and k in probs:
             num, fr = nf(m, res, k, probs[k]["name"])
             dangers.append(f"消し候補 R={en['sum']}: {num or '?'} {e(probs[k]['name'])}")
+    ups = []
+    for k, en in fade.items():  # 上がり好走(H103、phase144)
+        if en and en.get("up") and k in probs:
+            num, fr = nf(m, res, k, probs[k]["name"])
+            ups.append((num, fr, probs[k]["name"]))
     for k in (row.get("danger") or {}):
         if k in probs:
             num, _ = nf(m, res, k, probs[k]["name"])
@@ -119,7 +124,7 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
         bias = f"{bias_rec.get('favored') or '—'}が来ている" + ("(強)" if bias_rec.get("strong") else "") + f"・{bias_rec['n_prior']}R から"
     return {"kind": "jra", "rid": row["rid"], "href": f"race_{row['rid']}.html", "post_time": (row.get("post_time") or "")[:16] or None,
             "track": row["track"], "r": row["r"], "name": m.get("name") or "", "signal": helpers["signal_tag"](p), "top": top,
-            "values": values, "dangers": dangers, "front_n": front_count(replay), "bias": bias,
+            "values": values, "dangers": dangers, "ups": ups, "front_n": front_count(replay), "bias": bias,
             "pop_at": helpers["odds_time"](p, row["date"]) if odds else None}
 
 
@@ -133,6 +138,7 @@ def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
     vals = ("、".join(f"{_chip(n, f, helpers)} {e(nm)} <b>×{r:.1f}</b>" for n, f, nm, r in it["values"]) if it["values"]
             else ("該当なし" if it.get("pop_at") else "発売中のオッズなし"))
     dang = "、".join(it["dangers"]) if it["dangers"] else "該当なし"
+    ups = ("、".join(f"{_chip(n, f, helpers)} {e(nm)}" for n, f, nm in it["ups"]) if it.get("ups") else "該当なし")
     fn = it.get("front_n")
     front = ("確認できない" if fn is None else f"<span class='tag warn'>逃げ候補 {fn}頭</span>" if fn >= FRONT_MANY else f"逃げ候補 {fn}頭")
     pop = f"・{t['pop']}番人気" if t.get("pop") else ""
@@ -142,6 +148,7 @@ def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
             f"<span class='note'>{e(it['name'])}</span>{it['signal']}<span class='tag'>{'中央' if it['kind'] == 'jra' else '地方'}</span></div>"
             f"<div class='soon-b'><div>◎ {_chip(t['num'], t['frame'], helpers)} <b>{e(t['name'])}</b> <span class='note'>3着内 {pct(t['top3'])}{e(pop)}</span></div>"
             f"<div><span class='lbl'>{VALUE_LABEL}</span>{vals}</div><div><span class='lbl'>危ない人気馬</span>{dang}</div>"
+            f"<div><span class='lbl'>上がり好走</span>{ups}</div>"
             f"<div><span class='lbl'>展開</span>{front}<span class='lbl' style='margin-left:12px'>偏り</span>{e(it['bias'])}</div></div></a>")
 
 

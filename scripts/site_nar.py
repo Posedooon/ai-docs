@@ -863,6 +863,11 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
             if en and en.get("fade"):
                 nm = next((h.get("horse_name") for h in r["horses"] if h.get("horse_number") == int(num)), "")
                 dangers.append(f"消し候補 R={en['sum']}: {num} {bs.e(nm or '')}")
+        ups = []
+        for num, en in (r.get("fade") or {}).items():  # 上がり好走(H103、phase144)
+            if en and en.get("up"):
+                h0 = next((h for h in r["horses"] if h.get("horse_number") == int(num)), {})
+                ups.append((num, h0.get("post_position"), h0.get("horse_name") or ""))
         for num, sigs in ((r.get("signals") or {}).get("by_num") or {}).items():
             if sigs and pop_of.get(int(num), 99) <= 3:
                 _plus, minus = site_signals.count(sigs)
@@ -886,7 +891,7 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
                 "r": r["race_number"], "name": r["race"].get("race_name") or "", "signal": signal(jd),
                 "top": {"num": top.get("horse_number"), "frame": top.get("post_position"), "name": top.get("horse_name"),
                         "top3": top.get("top3"), "pop": pop_of.get(top.get("horse_number"))},
-                "values": [], "dangers": dangers, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None}
+                "values": [], "dangers": dangers, "ups": ups, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None}
     except Exception:  # noqa: BLE001
         return None
 

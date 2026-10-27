@@ -8,8 +8,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import json  # noqa: E402
+
+import phase109_prev_decompose as p109  # noqa: E402
 import phase116_payout_explore as p116  # noqa: E402
+import phase141_buried_three as p141  # noqa: E402
 import site_fade as sf  # noqa: E402
+import site_soon  # noqa: E402
 
 
 class _Race:
@@ -32,16 +37,60 @@ class _Gidx:
 def test_central_matches_phase116_definitions():
     row = {"date": "2026-10-20"}
     sig = {"info": {"h1": {"pop": 1, "grp": "前"}, "h2": {"pop": 2, "grp": "中"}, "h3": {"pop": 4, "grp": "前"}}}
-    out = sf.central(row, _Gidx(), sig)
+    out = sf.central(row, _Gidx(), sig, conns=[])
+    base = lambda en: {k: v for k, v in en["R"].items() if k != "R9"}  # noqa: E731
     # h1: 前・前走逃げ勝ち(111 日前、365 日以内)・休み明け ≥ 90 → R1 R2 R4 = 3 → 消し候補
-    assert out["h1"]["R"] == {"R1": True, "R2": True, "R3": None, "R4": True} and out["h1"]["fade"] is True and out["h1"]["sum"] == 3
+    assert base(out["h1"]) == {"R1": True, "R2": True, "R3": None, "R4": True} and out["h1"]["fade"] is True and out["h1"]["sum"] == 3
     # h2: 前走 8 着・着差 2.9 秒 × 2000m(閾値 2.0 × 2000/1600 = 2.5)→ 大敗。前でない・30 日 → R3 だけ = 1 → 出ない
-    assert out["h2"]["R"] == {"R1": False, "R2": False, "R3": True, "R4": False} and out["h2"]["fade"] is False
+    assert base(out["h2"]) == {"R1": False, "R2": False, "R3": True, "R4": False} and out["h2"]["fade"] is False
     # h3: 前走なし → R2〜R4 None、R1 だけ。4 番人気なので人気の条件でも出ない
-    assert out["h3"]["R"] == {"R1": True, "R2": None, "R3": None, "R4": None} and out["h3"]["fade"] is False
+    assert base(out["h3"]) == {"R1": True, "R2": None, "R3": None, "R4": None} and out["h3"]["fade"] is False
+    # A1 の予想が無い → R9 は None、上がりの DB が無い → up は None
+    assert all(out[k]["R"]["R9"] is None and out[k]["up"] is None for k in out)
     # phase116 の関数と同じ結果(定義を二重に持たない)
     pv111, pv110, gap = sf.pv_from_prev("2026-07-01", "2026-10-20", 1, "1-1-1-1", "0.0", 1600)
-    assert p116.r_flags(True, 0, pv111, pv110, gap, None, None, False) == out["h1"]["R"]
+    assert p116.r_flags(True, 0, pv111, pv110, gap, None, None, False) == base(out["h1"])
+
+
+def _l3f_conn():
+    c = sqlite3.connect(":memory:")
+    c.executescript("""
+    CREATE TABLE entries (race_id TEXT, horse_id TEXT, finish_position INTEGER, final_3f REAL);
+    INSERT INTO entries VALUES ('r0', 'h1', 1, 35.5), ('r0', 'x1', 2, 34.0), ('r0', 'x2', 3, 34.5), ('r0', 'x3', 4, 34.8),
+                               ('r1', 'h2', 8, 33.0), ('r1', 'y1', 1, 36.0);
+    """)
+    return c
+
+
+def test_central_r9_and_up():
+    """phase144: R9(H105)= 1〜2 番人気で A1 の勝率が一意の最大、上がり好走(H103)= 前走 3着内で上がり 3 位以内。"""
+    row = {"date": "2026-10-20", "a1": ({"probs_json": json.dumps({"h1": {"win": 0.30}, "h2": {"win": 0.20}, "h3": {"win": 0.10}})}, "pre")}
+    sig = {"info": {"h1": {"pop": 1, "grp": "前"}, "h2": {"pop": 2, "grp": "中"}, "h3": {"pop": 4, "grp": "前"}}}
+    out = sf.central(row, _Gidx(), sig, conns=[_l3f_conn()])
+    assert out["h1"]["R"]["R9"] is True and out["h1"]["sum"] == 4 and "R9" in out["h1"]["hits"]
+    assert out["h2"]["R"]["R9"] is False and out["h3"]["R"]["R9"] is False  # 4 番人気は False
+    # h1: 前走 1 着、上がり 35.5 は 4 位(34.0・34.5・34.8 より遅い)→ False。h2: 前走 8 着 → None
+    assert out["h1"]["up"] is False and out["h2"]["up"] is None
+    assert "上がり好走" not in sf.tag_html(out["h1"], lambda s: s)
+
+
+def test_r9_and_model_top_rules():
+    assert sf.r9_flag(1, "a", "a") is True and sf.r9_flag(2, "a", "a") is True
+    assert sf.r9_flag(3, "a", "a") is False and sf.r9_flag(1, "a", "b") is False
+    assert sf.r9_flag(None, "a", "a") is None and sf.r9_flag(1, "a", None) is None
+    assert sf.model_top({"a": {"win": 0.3}, "b": {"win": 0.2}}) == "a"
+    assert sf.model_top({"a": {"win": 0.3}, "b": {"win": 0.3}}) is None  # 同じ最大
+    assert sf.model_top({"a": {"win": 0.3}, "b": {}}) is None  # 値の無い馬
+    assert sf.model_top({"a": {"win": 0.3}, "b": {"win": 0.2}}) == p141.model_top_horse({("r", "a"): 0.3, ("r", "b"): 0.2}, "r", ["a", "b"])
+
+
+def test_up_good_matches_phase109_c3():
+    assert sf.up_good(1, 3) is True and sf.up_good(3, 1) is True
+    assert sf.up_good(2, 4) is False
+    assert sf.up_good(4, 1) is None and sf.up_good(None, 1) is None and sf.up_good(1, None) is None
+    ranks = sf.l3f_rank_map([_l3f_conn()], ["r0"])["r0"]
+    assert ranks == p109.l3f_ranks([{"horse_id": h, "finish_position": f, "final_3f": t}
+                                    for h, f, t in [("h1", 1, 35.5), ("x1", 2, 34.0), ("x2", 3, 34.5), ("x3", 4, 34.8)]])
 
 
 def test_is_fade_needs_pop_and_two_materials():
@@ -77,3 +126,43 @@ def test_nar_flags(monkeypatch):
     assert out[3]["R"]["R6"] is None  # 転入馬でない(中央の走が読めない)と R6 は判定しない
     assert "R=" in sf.tag_html(out[1], lambda s: s) and sf.tag_html(out[2], lambda s: s) == ""
     assert sf.card_extra(out, lambda s: s) and not sf.card_extra({2: out[2]}, lambda s: s)
+    # phase144 R8(H104): b は前々走 6/1 → 前走 10/1(122 日)→ 今回 19 日 → 休み明け 2 走目。a は走が 1 つ → None
+    assert out[2]["R"]["R8"] is True and out[2]["sum"] == 1 and not out[2]["fade"]
+    assert out[1]["R"]["R8"] is None
+    assert out[2]["R"]["R8"] == p141.j_rest2(["2026-06-01", "2026-10-01"], "2026-10-20", sf.NAR_FROM)
+    # 上がりの列が無い DB では上がり好走は None(サイトは止めない)
+    assert all(en["up"] is None for en in out.values())
+
+
+def test_nar_up_and_r8_rules(monkeypatch):
+    monkeypatch.setattr(sf, "ROOT", Path("/nonexistent"))
+    c = sqlite3.connect(":memory:")
+    c.executescript("""
+    CREATE TABLE races (race_id TEXT, date TEXT, track_code TEXT, distance_m INTEGER);
+    CREATE TABLE entries (race_id TEXT, horse_id TEXT, horse_number INTEGER, passing_order TEXT, finish_position INTEGER,
+                          time REAL, win_odds REAL, jockey_name TEXT, final_3f REAL);
+    INSERT INTO races VALUES ('n0', '2023-09-01', '44', 1400), ('n1', '2026-09-01', '44', 1400), ('n2', '2026-10-01', '44', 1400);
+    INSERT INTO entries VALUES ('n1', 'a', 1, '5-5-5', 2, 90.0, 2.0, 'J1', 37.0), ('n1', 'z1', 2, '1-1-1', 1, 89.8, 3.0, 'J2', 38.5),
+                               ('n1', 'z2', 3, '3-3-3', 3, 90.3, 5.0, 'J3', 38.0), ('n1', 'z3', 4, '9-9-9', 9, 92.0, 30.0, 'J4', 39.0),
+                               ('n0', 'b', 1, '2-2-2', 3, 90.0, 4.0, 'J1', 38.0), ('n2', 'b', 2, '2-2-2', 3, 90.5, 4.0, 'J1', 39.9),
+                               ('n2', 'w1', 1, '1-1-1', 1, 90.0, 2.0, 'J2', 38.0), ('n2', 'w2', 3, '3-3-3', 2, 90.2, 3.0, 'J3', 38.1),
+                               ('n2', 'w3', 4, '4-4-4', 4, 91.0, 9.0, 'J4', 38.2);
+    """)
+    r = {"race_date": "2026-10-20", "formation": {"rank3": {}, "n_front": 0},
+         "horses": [{"horse_number": 1, "horse_id": "a"}, {"horse_number": 2, "horse_id": "b"}]}
+    sig = {"info": {1: {"pop": 1, "grp": "中"}, 2: {"pop": 5, "grp": "中"}}}
+    out = sf.nar(r, c, sig)
+    assert out[1]["up"] is True  # 前走 2 着・上がり 37.0 は 1 位
+    assert out[2]["up"] is False  # 前走 3 着・上がり 39.9 は 4 位
+    assert out[2]["R"]["R8"] is None  # 前々走 2023-09-01 は地方 DB の始まりより前 → 外す(phase141 レビュー重大1)
+    assert "上がり好走" in sf.tag_html(out[1], lambda s: s) and sf.up_keys(out) == [1]
+
+
+def test_soon_card_shows_up_row():
+    it = {"href": "x.html", "post_time": "2026-10-28 15:00", "track": "大井", "r": 11, "name": "", "signal": "", "kind": "nar",
+          "top": {"num": 1, "frame": 1, "name": "A", "top3": 0.5, "pop": 1}, "values": [], "dangers": [], "ups": [(2, 2, "B")],
+          "front_n": 1, "bias": "記録なし", "pop_at": None}
+    h = site_soon.card_html(it, {"pct": lambda v: f"{v:.0%}"})
+    assert "上がり好走</span>2 B" in h
+    it["ups"] = []
+    assert "上がり好走</span>該当なし" in site_soon.card_html(it, {"pct": lambda v: f"{v:.0%}"})

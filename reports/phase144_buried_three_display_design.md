@@ -32,4 +32,5 @@
 
 - `scripts/site_fade.py`(材料と表示)、`scripts/site_soon.py`(行)、`scripts/site_nar.py`・`scripts/build_site.py`(渡すだけ)。
 - テスト `tests/test_site_fade.py` を足す: R8・R9・H103 の判定、phase141・109 の関数と同じ結果、3 番人気の R9 = False、R4 の馬の R8 = None、直前の画面に行が出る。
+- **実装済み(2026-10-28)**: テスト 8 件(site_fade)と関係するサイトのテスト 380 件が通過。作業用のフォルダに 1 回作って(112 秒、例外なし)、レース詳細の消し候補のタグ 109 → 126、上がり好走 297(中央 56・地方 241)。公開中のサイトは入れ替えていない。live_launcher は build_site を毎回子のプロセスで起動するので、次の作成から反映する(再起動は要らない)。
 - 実データ: `build_site.py` を 1 回作り、件数(消し候補・上がり好走の頭数)と例外が無いことだけを見る(結果の列は見ない)。live_launcher は build_site を毎回起動し直すので再起動は要らないかを確かめる。
