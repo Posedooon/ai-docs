@@ -72,7 +72,9 @@ def action(job: str, rc: int) -> str:
         if rc == 13:
             return SKIP
         if rc >= 20:
-            return ALL_STOP
+            # backfill_nar の Stop のコード。8(通信の不調: 名前解決・接続断・タイムアウト)だけその日の停止にし、
+            # 2 開催日続けば finish_seq で全体の停止に上げる(phase132 O-3)。0(停止ファイル)・2(Bot 対策)・5(HTTP の連続)などは今のまま全体
+            return DAY_STOP if rc - 20 == 8 else ALL_STOP
         return RETRY if rc == 1 else DAY_STOP
     if job in ("jra_races", "jra_morning", "jra_pre", "jra_bias"):
         return {13: SKIP, 1: RETRY, 2: ALL_STOP, 14: DAY_STOP, 15: DAY_STOP, 16: DAY_STOP}.get(rc, RETRY)
@@ -81,6 +83,25 @@ def action(job: str, rc: int) -> str:
     if job == "odds_digest":
         return RETRY if rc == 1 else DAY_STOP  # 1 = git の失敗。3 = 前の記録と違う(印は残した。止めて警告に出す)
     return DAY_STOP
+
+
+NET_STOP_DAYS = DIR / "net_stop_days.json"
+NET_STOP_WINDOW_DAYS = 2  # この日数の中の別の日にも通信の不調(28)があれば「続いた」とみなす
+
+
+def net_stop_escalates(day: str, path: Path | None = None) -> bool:
+    """地方の子の通信の不調(終了コード 28)の日を記録し、直近 NET_STOP_WINDOW_DAYS 日の中の別の日にもあったか。"""
+    p = path or NET_STOP_DAYS
+    try:
+        days = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        days = []
+    if day not in days:
+        days.append(day)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(sorted(days)[-30:]), encoding="utf-8")
+    d0 = datetime.fromisoformat(day).date()
+    return any(0 < (d0 - datetime.fromisoformat(d).date()).days <= NET_STOP_WINDOW_DAYS for d in days if d != day)
 
 
 # ---- その日の状態 --------------------------------------------------------------------------------
@@ -169,6 +190,9 @@ def due_jobs(now: datetime, st: DayState) -> list[tuple[str, list[str], str]]:
         add("weekend_batch", ["scripts/weekend_batch.py", day], "once")  # T3 が動いていないことは tick で確かめる
     if jra and (21, 0) <= hm(now) < (23, 50):
         add("odds_digest", ["scripts/phase104_odds_digest.py", "--date", day], "once")  # phase104 5.1 の I
+    if jra and st.get("weekend_batch_done") and (21, 0) <= hm(now) < (23, 50):
+        # T3 の事後の区分(区分・紐付け・b1 の判断だけ。回収率・的中は出さない。phase132 O-5)。結果の取り込みの後
+        add("odds_eval", ["scripts/odds_capture.py", "evaluate", "--date", day], "once")
     add("bets_settle", ["scripts/bets_settle.py"], every(now, (10, 0), (23, 50), minutes=(20,)))  # 自分の馬券の精算(phase126、1 時間ごと)
     return jobs
 
@@ -605,6 +629,8 @@ class Launcher:
         act = action(name, rc)
         if name == "nar_predict" and act == OK and nar_ok_rows(st.day) == 0:
             act = RETRY  # 予想の行が無い(例外で落ちた等)
+        if name in ("nar_pre", "nar_bias") and rc == 28 and net_stop_escalates(st.day):
+            act = ALL_STOP  # 通信の不調が 2 開催日続いた: アクセスの制限の可能性があるので全体を止めて人が確かめる(phase132 O-3)
         self.say(f"終了 {name}({key}): 終了コード {rc} → {act}")
         self.record(name, rc, act)
         if act in (OK, SKIP):

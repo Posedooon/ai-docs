@@ -28,6 +28,7 @@ from oddscap import OPERATION_NOTE, db, state  # noqa: E402
 
 LOCK = ROOT / "logs" / "odds_capture.lock"
 LOG = ROOT / "logs" / "odds_capture.log"
+EXIT_STOPPED = 4  # run が途中で止まった(failure_streak・reject・internal_error など。記録は残る)
 
 
 def acquire_lock() -> bool:
@@ -128,6 +129,9 @@ def main(argv: list[str]) -> int:
                           on_warn=lambda n: log.warning("1日のリクエストが %d 回(上限の80%%)に達しました。止める場合は Ctrl+C", n))
             summary = cap.run(before_plan=morning)
             log.info("完了: %s", json.dumps(summary, ensure_ascii=False, default=str))
+            if summary.get("stopped"):
+                log.warning("途中で止まった: %s", summary["stopped"])
+                return EXIT_STOPPED  # 常駐(live_launcher)の警告に出す(phase132 O-2。前は 0 で気づかなかった)
         else:
             morning()
         return 0

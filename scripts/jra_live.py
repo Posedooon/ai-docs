@@ -96,21 +96,38 @@ def post_times(day: str, log_dir: Path = LOG_DIR) -> dict[str, str]:
     return out
 
 
+POST_TRIES = 3  # 発走時刻が読めないレースの出馬表の取り直し(5 分ごとの pre の刻みで、1 日 3 回まで。phase132 O-4)
+
+
 def fill_post_times(rids: list[str], day: str, fetcher, budget: "Budget", log_dir: Path = LOG_DIR) -> dict[str, str]:
-    """発走時刻が分からないレースだけ、出馬表を 1 ページ取って発走時刻を読む(予想はしない、15章)。"""
+    """発走時刻が分からないレースだけ、出馬表を 1 ページ取って発走時刻を読む(予想はしない、15章)。
+    読めなければ空を記録し、次の刻みで取り直す(1 日 POST_TRIES 回まで。前は 1 回で諦めて 30 分前の版が黙って欠けた)。"""
     from keiba_ai import cli
 
     posts = post_times(day, log_dir)
     p = log_dir / f"posts_{day}.json"
+    tp = log_dir / f"post_tries_{day}.json"
     saved = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    tries = json.loads(tp.read_text(encoding="utf-8")) if tp.exists() else {}
     for rid in rids:
-        if rid in posts:
+        if posts.get(rid) or (rid in posts and tries.get(rid, 1) >= POST_TRIES):
             continue
         budget.take()
         pt = post_time_from_html(fetcher.get(cli.NETKEIBA_SHUTUBA_URL.format(race_id=rid)).text, day)
-        saved[rid] = posts[rid] = pt or ""  # 読めなければ空(同じ日に取り直さない)
+        saved[rid] = posts[rid] = pt or ""
+        tries[rid] = tries.get(rid, 0) + 1
         p.write_text(json.dumps(saved), encoding="utf-8")
+        tp.write_text(json.dumps(tries), encoding="utf-8")
+        if not pt and tries[rid] >= POST_TRIES:
+            write_journal(day, {"race_id": rid, "version": "pre30", "result": "no_post_time",
+                                "why": f"出馬表から発走時刻を {POST_TRIES} 回読めなかった"}, log_dir)
     return posts
+
+
+def missed_pre_window(rids: list[str], posts: dict[str, str], already: set[str], now: datetime) -> list[str]:
+    """30 分前の版が無いまま窓(発走の 10 分前)を過ぎたレース。journal に missed_window として 1 回だけ書く(phase132 O-4)。"""
+    return [rid for rid in rids if rid not in already and posts.get(rid)
+            and now > datetime.fromisoformat(posts[rid]) - PRE_WINDOW[0]]
 
 
 def fail_streak(day: str, log_dir: Path = LOG_DIR) -> int:
@@ -126,7 +143,7 @@ def fail_streak(day: str, log_dir: Path = LOG_DIR) -> int:
 def done(day: str, version: str, log_dir: Path = LOG_DIR) -> set[str]:
     """その版で処理済みのレース(記録した・発走直前で見送った・対象外)。失敗は数えない(次の回で取り直す)。"""
     return {r["race_id"] for r in journal(day, log_dir) if r.get("version") == version
-            and r.get("result") in ("recorded", "too_late", "final_odds", "no_prediction")}
+            and r.get("result") in ("recorded", "too_late", "final_odds", "no_prediction", "missed_window", "no_post_time")}
 
 
 def due_for_pre(rids: list[str], posts: dict[str, str], already: set[str], now: datetime) -> list[str]:
@@ -322,6 +339,10 @@ def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, 
                        and not (posts.get(r) and now_fn() > datetime.fromisoformat(posts[r]) - NO_RECORD_BEFORE)]
         else:
             targets = due_for_pre(rids, posts, already, now_fn())
+            for rid in missed_pre_window(rids, posts, already, now_fn()):  # 窓を過ぎた欠けを記録する(phase132 O-4)
+                write_journal(day, {"race_id": rid, "version": version, "result": "missed_window",
+                                    "why": "30分前の版が無いまま発走の10分前を過ぎた(止まっていた・他の処理の間など)"})
+                summary["skipped"] += 1
         fails = fail_streak(day)
         for rid in targets:
             try:

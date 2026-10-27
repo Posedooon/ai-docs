@@ -118,6 +118,7 @@ def run(day: str, db_path: Path = npd.NAR_DB, runner_factory=npd.LiveRunner, clo
             return npd.EXIT_OK, summary
         budget = budget or Budget(day, log_dir=log_dir)
         runner = runner_factory(conn)
+        runner.net_retries = npd.bf.LIVE_NET_RETRIES  # 通信の不調は 10 分で諦める(phase132 O-3)
         parsed = []
         for rid in targets:
             budget.take()

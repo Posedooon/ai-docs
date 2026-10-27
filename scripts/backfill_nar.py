@@ -46,6 +46,7 @@ JRA_CALENDAR_URL = "https://race.netkeiba.com/top/calendar.html?year={y}&month={
 JST = timezone(timedelta(hours=9))
 PAUSE_START, PAUSE_END = (8, 30), (19, 0)
 NET_RETRIES, NET_WAIT = 12, 300
+LIVE_NET_RETRIES = 2  # 常駐の子は 10 分で諦めて終了コード 28(live_launcher はその日だけ止める。phase132 O-3)
 
 log = logging.getLogger("backfill_nar")
 
@@ -64,6 +65,8 @@ def months(start: str, end: str):
 
 
 class Runner:
+    net_retries = NET_RETRIES  # 常駐の子(nar_pre・nar_bias_live)は LIVE_NET_RETRIES に下げる(phase132 O-3)
+
     def __init__(self, conn: sqlite3.Connection, interval: float = INTERVAL, pause_window=(PAUSE_START, PAUSE_END)):
         self.pause_window = pause_window
         self.conn = conn
@@ -153,13 +156,14 @@ class Runner:
     def _with_network_retry(self, call):
         """名前解決の失敗・接続断・タイムアウト(サイト側の拒否ではない一時的な通信の不調)は、失敗に数えず
         5分ごとに最大12回(1時間)再試行する。続けば終了コード8(2026-10-02 実行時に DNS の一時的な失敗で発見)。"""
-        for attempt in range(NET_RETRIES + 1):
+        retries = self.net_retries
+        for attempt in range(retries + 1):
             try:
                 return call()
             except (requests.ConnectionError, requests.Timeout) as exc:
-                if attempt >= NET_RETRIES:
-                    raise Stop(8, f"通信の不調が1時間続いたため停止します(再実行で続きから再開): {exc}") from exc
-                log.warning("通信の不調(%s)。%d秒後に再試行します(%d/%d)", type(exc).__name__, NET_WAIT, attempt + 1, NET_RETRIES)
+                if attempt >= retries:
+                    raise Stop(8, f"通信の不調が {retries * NET_WAIT // 60} 分続いたため停止します(再実行で続きから再開): {exc}") from exc
+                log.warning("通信の不調(%s)。%d秒後に再試行します(%d/%d)", type(exc).__name__, NET_WAIT, attempt + 1, retries)
                 for _ in range(NET_WAIT // 10):
                     if STOP_FILE.exists():
                         raise Stop(0, "停止ファイルがあるため終了します(再実行で続きから再開)") from exc

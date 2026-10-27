@@ -267,7 +267,9 @@ def run(day: str, tracks: set[str] | None, db: Path = npd.NAR_DB, runner_factory
     if not tg:
         return 0, {"note": "その日の地方の予想が無い(nar_predict を先に実行する)"}
     try:
-        fetched = fetch_results(conn, day, tg, runner_factory(conn), budget or Budget(day), now)
+        runner = runner_factory(conn)
+        runner.net_retries = npd.bf.LIVE_NET_RETRIES  # 通信の不調は 10 分で諦める(phase132 O-3)
+        fetched = fetch_results(conn, day, tg, runner, budget or Budget(day), now)
     except npd.bf.Stop as stop:
         return npd.EXIT_STOP_BASE + stop.code, {"error": f"取得の停止: {stop}"}
     pb = baseline(day, stage["market"], db)

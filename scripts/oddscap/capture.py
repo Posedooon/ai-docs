@@ -21,6 +21,30 @@ WIN_HI = timedelta(minutes=6)
 LINK_MAX = timedelta(hours=12)               # 紐付けの上限(暫定)
 FUTURE_TOL = 60.0                            # 未来の表示の時刻のしきい値(秒、暫定)
 JRA_LIVE_LOGS = Path(__file__).resolve().parents[2] / "logs" / "jra_live"
+AUTO_PAUSE_SEC = 30 * 60                     # failure_streak:transient の自動の休止(phase132 O-1b)。再開は 1 日 1 回(state.resume_after_failure)
+POST_GIVE_UP = (17, 0)                       # 発走時刻が分からないレースを諦める時刻(phase132 O-1a)
+POST_WAIT_SEC = 60.0
+
+
+def jra_live_posts(day: str, d: Path | None = None) -> dict[str, str]:
+    """中央の自動予想(jra_live)が手元に残した発走時刻(posts_<日>.json と <日>.jsonl の post_time)。外部には問い合わせない。
+    朝の予想が失敗したレースの発走時刻に使う(phase132 O-1a)。読めなければ空。"""
+    d = d or JRA_LIVE_LOGS
+    out: dict[str, str] = {}
+    try:
+        p = d / f"posts_{day}.json"
+        if p.exists():
+            out.update({k: v for k, v in json.loads(p.read_text(encoding="utf-8")).items() if v})
+        j = d / f"{day}.jsonl"
+        if j.exists():
+            for line in j.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    r = json.loads(line)
+                    if r.get("post_time"):
+                        out[r["race_id"]] = r["post_time"]
+    except (OSError, ValueError):
+        return out
+    return out
 
 
 def local_race_ids(day: str, d: Path | None = None) -> list[str]:
@@ -232,6 +256,8 @@ class Capture:
         reason, cat, quality = jd["reason"], jd["cat"], jd["quality"]
         server, offset, judged, post_fetch, T, src, as_of, d_sec, window = (
             jd["server"], jd["offset"], jd["judged"], jd["post_fetch"], jd["T"], jd["src"], jd["as_of"], jd["d_sec"], jd["window"])
+        if src == "morning" and item.get("post_source") == "jra_live":
+            src = "jra_live"  # 朝の予想が無く、発走時刻を jra_live の記録から取った(phase132 O-1a)
         mid, link_fail = (None, None)
         link = "not_evaluated"
         if cat is None and judged is not None:
@@ -271,27 +297,56 @@ class Capture:
                 ms = {"reason": f"morning_failed:{type(exc).__name__}"}
         skipped = self.record_morning_skipped(ms)
         items = self.plan()
-        summary = {"planned": len(items), "captured": 0, "not_attempted": skipped, "stopped": reason}
+        summary = {"planned": len(items), "captured": 0, "not_attempted": skipped, "stopped": reason, "without_prediction": 0,
+                   "auto_resumed": False}
         last_mono, last_wall = self.mono(), self.clock()
+        pending = []
         for item in items:
-            rid, post = item["race_id"], item["post"]
             if item.get("partial"):
-                self.record_not_attempted(rid, "restarted_partial", post)
+                self.record_not_attempted(item["race_id"], "restarted_partial", item["post"])
                 summary["not_attempted"] += 1
+            else:
+                pending.append(item)
+        # 発走の早い順に 1 レースずつ。朝の予想が無い・失敗したレースも、発走時刻が分かればオッズを記録する(区分 3、紐付けなし。
+        # phase132 O-1a)。発走時刻は朝の予想 → jra_live の手元の記録の順。分からないレースは待つ間に読み直し、POST_GIVE_UP で諦める
+        while pending:
+            if any(i["post"] is None for i in pending):
+                posts = jra_live_posts(self.day)
+                for i in pending:
+                    if i["post"] is None and posts.get(i["race_id"]):
+                        i["post"], i["post_source"] = parse_iso(posts[i["race_id"]]), "jra_live"
+            known = sorted((i for i in pending if i["post"] is not None), key=lambda i: (i["post"], i["race_id"]))
+            now_dt = datetime.fromtimestamp(self.clock(), JST)
+            if not known:
+                if (now_dt.hour, now_dt.minute) >= POST_GIVE_UP or state.ensure_stop_file(self.conn, self.day, self.host):
+                    for i in pending:
+                        self.record_not_attempted(i["race_id"], "no_prediction" if not i["usable"] else "no_morning_time", None)
+                        summary["not_attempted"] += 1
+                    break
+                self.sleep(POST_WAIT_SEC)
                 continue
-            if not item["usable"] or post is None:
-                self.record_not_attempted(rid, "no_prediction" if not item["usable"] else "no_morning_time", post)
-                summary["not_attempted"] += 1
+            item = known[0]
+            rid, post = item["race_id"], item["post"]
+            target = (post - LEAD).timestamp()
+            if self.clock() < target:
+                self.sleep(min(30.0, target - self.clock()))  # 待つ間に新しい発走時刻が分かったレースが前に入りうる
                 continue
+            pending.remove(item)
             stop = state.ensure_stop_file(self.conn, self.day, self.host)
+            if stop == "failure_streak:transient" and not state.events(self.conn, self.day, "resume"):
+                # 通信の揺れによる連続の失敗は 30 分休んで 1 回だけ自動で再開(phase132 O-1b)。2 回目の連続の失敗で止まる
+                state.add_event(self.conn, self.day, "auto_pause", {"seconds": AUTO_PAUSE_SEC}, self.host)
+                self.sleep(AUTO_PAUSE_SEC)
+                state.resume_after_failure(self.conn, self.day, self.host, "自動の再開(30 分の休止の後。phase132 O-1b)")
+                summary["auto_resumed"] = True
+                stop = state.ensure_stop_file(self.conn, self.day, self.host)
             if stop:
                 self.record_not_attempted(rid, "blocked" if stop.startswith(("reject", "tamper")) else stop.split(":")[0], post)
                 summary["not_attempted"] += 1
                 summary["stopped"] = stop
                 continue
-            target = (post - LEAD).timestamp()
-            while self.clock() < target:
-                self.sleep(min(30.0, target - self.clock()))
+            if not item["usable"]:
+                summary["without_prediction"] += 1
             now_wall, now_mono = self.clock(), self.mono()
             jumped = abs((now_wall - last_wall) - (now_mono - last_mono)) > 60
             last_mono, last_wall = now_mono, now_wall

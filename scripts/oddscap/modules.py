@@ -109,6 +109,33 @@ def classify_changes(porcelain: str, baseline: dict | None) -> dict:
     return out
 
 
+BLOCK_PREFIX = ("scripts/oddscap/", "scripts/odds_capture.py", "scripts/weekend_batch.py", "reports/model_freeze.json")
+
+
+def freeze_paths(freeze: Path | None = None) -> set[str]:
+    """model_freeze.json の main・display に載ったファイル(リポジトリの相対パス)。"""
+    try:
+        rec = json.loads((freeze or ROOT / "reports" / "model_freeze.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    out = set()
+    for part in ("main", "display"):
+        r = rec.get(part, {})
+        out |= {f"config/{n}" for n in r.get("config_sha256", {})}
+        out |= {f"src/keiba_ai/{n}" for n in r.get("code_sha256", {})}
+        out |= {f"scripts/{n}" for n in r.get("scripts_sha256", {})}
+        out |= set(r.get("regression_snapshot_sha256", {}))
+    return out
+
+
+def blocking_changes(changes: dict, baseline: dict | None, freeze: Path | None = None) -> list[str]:
+    """朝の予想を止める未コミットの変更(phase132 O-1c): 予測が読み込むモジュール(基準の一覧)・凍結のファイル・T3 自身のコード。
+    それ以外の dirty(予測に読み込まれない src/・config/ のファイル、回帰の fixture)は記録して続ける。"""
+    base_files = {i["file"] for i in (baseline or {}).get("modules", {}).values()}
+    fz = freeze_paths(freeze)
+    return [p for p in changes.get("dirty", []) if p in base_files or p in fz or p.startswith(BLOCK_PREFIX)]
+
+
 def git_status() -> str:
     from keiba_ai.tracking import code_commit  # noqa: F401  (git の場所の探し方を合わせる)
     import os

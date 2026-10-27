@@ -123,9 +123,13 @@ def run_morning(odds: sqlite3.Connection, day: str, netkeiba_fetcher, sleep=time
         return summary
     digest, base_ok = modules.module_digest(baseline)
     changes = modules.classify_changes(modules.git_status(), baseline)
-    if changes["dirty"] or changes["unknown"]:
-        summary["reason"] = f"worktree:{json.dumps(changes, ensure_ascii=False)}"  # 影響する・不明な変更があれば開始しない(保留)
+    blocking = modules.blocking_changes(changes, baseline)
+    if blocking or changes["unknown"]:
+        # 予測が読み込む・凍結の・T3 自身の変更か、読み込みの名前を隠しうる変更があれば開始しない(保留)
+        summary["reason"] = f"worktree:{json.dumps({**changes, 'blocking': blocking}, ensure_ascii=False)}"
         return summary
+    # 予測に読み込まれない dirty は dirty_other に足して記録し、続ける(phase132 O-1c。10/18・10/24 は 1 日の欠けになった)
+    changes = {**changes, "dirty_other": changes["dirty_other"] + changes["dirty"], "dirty": []}
     commit = code_commit()
     if not acquire_batch_lock(sleep):
         summary["reason"] = "batch_lock_busy"
