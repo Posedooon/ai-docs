@@ -36,10 +36,15 @@ PS32 = r"C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe"
 PS_SCRIPT = ROOT / "scripts" / "jvodds" / "jv_rt_fetch.ps1"
 MAIN_DB = ROOT / "keiba.db"
 HIST_DB = ROOT / "keiba_hist.db"  # 2020-01〜2023-09 の中央(races の race_id・date だけ読む)
-INTERVAL_SEC = 3.0
+INTERVAL_SEC = 5.0  # 3 秒では -413(サーバーの一時的な失敗)が時間帯で固まって出た(2026-10-27 12:50〜14:30)。負荷に配慮して広げた
 TRAINING_SLOTS = ("08:00", "11:00", "14:00", "18:00", "23:30")  # scripts/training/trial_launcher.SLOTS
 SLOT_GUARD_MIN = 15
 JRA_TRACKS = {f"{i:02d}" for i in range(1, 11)}
+# JVOpen/JVRTOpen の戻り値の分類(scripts/training/daily.py と同じ表)。一時的な失敗は待って後回し、恒久的な失敗は止める
+OPEN_TEMP = {-411, -413, -421, -431, -504, -301}  # -301(認証)は同時使用で出ることがあるので一時的として扱う
+NO_DATA = {-1}
+TEMP_BACKOFF_SEC = 90.0
+TEMP_MAX_PER_DAY = 3
 
 
 def now_iso() -> str:
@@ -189,41 +194,78 @@ def already_ok(conn: sqlite3.Connection, race_id: str) -> bool:
     return bool(conn.execute("SELECT 1 FROM fetch_log WHERE race_id=? AND ok=1 LIMIT 1", (race_id,)).fetchone())
 
 
-def failed_today(conn: sqlite3.Connection, race_id: str, today: str) -> bool:
-    return bool(conn.execute("SELECT 1 FROM fetch_log WHERE race_id=? AND ok=0 AND substr(started_at,1,10)=? LIMIT 1", (race_id, today)).fetchone())
+def failures_today(conn: sqlite3.Connection, race_id: str, today: str) -> tuple[int, int | None]:
+    """(今日の失敗の数, 最後の open_rc)。"""
+    rows = conn.execute("SELECT open_rc FROM fetch_log WHERE race_id=? AND ok=0 AND substr(started_at,1,10)=? ORDER BY seq", (race_id, today)).fetchall()
+    return len(rows), (rows[-1][0] if rows else None)
 
 
-def run_many(races: list[tuple[str, str]], mode: str, limit: int | None = None) -> dict:
+def classify(summary: dict) -> str:
+    """'ok' / 'no_data' / 'temp' / 'perm'(daily.classify と同じ考え方)。"""
+    if summary.get("exception") or summary.get("init_rc") not in (0,):
+        return "perm"
+    rc = summary.get("open_rc")
+    if rc in NO_DATA:
+        return "no_data"
+    if rc in OPEN_TEMP:
+        return "temp"
+    if rc != 0:
+        return "perm"
+    if summary.get("read_retry_exceeded") or summary.get("read_rc") != 0:
+        return "temp"
+    return "ok" if (summary.get("records") or 0) > 0 else "no_data"
+
+
+def run_many(races: list[tuple[str, str]], mode: str, limit: int | None = None, sleep=time.sleep) -> dict:
+    """古い順に 1 レースずつ。一時的な失敗(-413 など)は TEMP_BACKOFF_SEC 待って列の最後に回す(1 日 TEMP_MAX_PER_DAY 回まで)。
+    恒久的な失敗(JVInit の失敗・例外・表に無いコード)は止める。該当データなし(-1)は 1 日 1 回で諦める。"""
+    from collections import deque
+
     conn = jdb.connect()
-    out = {"planned": len(races), "attempted": 0, "ok": 0, "skipped_ok": 0, "skipped_failed_today": 0, "failed": 0, "stopped": None}
+    out = {"planned": len(races), "attempted": 0, "ok": 0, "no_data": 0, "temp": 0, "skipped_ok": 0, "skipped_failed_today": 0,
+           "requeued": 0, "stopped": None}
     today = date.today().isoformat()
+    queue = deque(races)
+    tries: dict[str, int] = {}
     try:
         with Lock():
-            for race_id, d in races:
+            while queue:
+                race_id, d = queue.popleft()
                 if STOP.exists():
                     out["stopped"] = "STOP ファイル"
                     break
                 if already_ok(conn, race_id):
                     out["skipped_ok"] += 1
                     continue
-                if failed_today(conn, race_id, today):
+                n_fail, last_rc = failures_today(conn, race_id, today)
+                if n_fail >= TEMP_MAX_PER_DAY or (n_fail >= 1 and last_rc in NO_DATA):
                     out["skipped_failed_today"] += 1
                     continue
                 wait_for_training_slot()
                 res = fetch_race(conn, race_id, d, mode)
                 out["attempted"] += 1
-                out["ok" if res["ok"] else "failed"] += 1
-                if res["ok"]:
+                cls = classify(res["summary"])
+                if cls == "ok":
+                    out["ok"] += 1
                     print(f"{race_id} ok records={res['summary'].get('records')} kinds={res['kinds']} ins={res['inserted']} dup={res['dup_ignored']}", flush=True)
                 else:
-                    print(f"{race_id} NG {json.dumps(res['summary'], ensure_ascii=False)}", flush=True)
-                    if res["summary"].get("init_rc") not in (0, None) or res["summary"].get("exception"):
-                        out["stopped"] = "JVInit の失敗か例外(恒久的な失敗の疑い)"
+                    print(f"{race_id} {cls} {json.dumps(res['summary'], ensure_ascii=False)}", flush=True)
+                    if cls == "perm":
+                        out["stopped"] = f"恒久的な失敗の疑い({res['summary'].get('open_rc')}、{res['summary'].get('exception')})"
                         break
+                    if cls == "no_data":
+                        out["no_data"] += 1
+                    else:
+                        out["temp"] += 1
+                        tries[race_id] = tries.get(race_id, 0) + 1
+                        if tries[race_id] + n_fail < TEMP_MAX_PER_DAY:
+                            queue.append((race_id, d))
+                            out["requeued"] += 1
+                        sleep(TEMP_BACKOFF_SEC)
                 if limit and out["attempted"] >= limit:
                     out["stopped"] = f"limit {limit}"
                     break
-                time.sleep(INTERVAL_SEC)
+                sleep(INTERVAL_SEC)
     finally:
         conn.close()
     return out
