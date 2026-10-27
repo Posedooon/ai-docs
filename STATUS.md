@@ -18,7 +18,7 @@
 - **phase122 地方 v4 の Forward(H096、2026-10-28〜2027-04-27、途中で見ない)**: 登録 `reports/nar_v4_registration.json`(対象の modules・fixed_files・config/nar_v4_model.json・uv.lock を変えると止まる)。look は 12/28・2/28・4/28 以降に各 1 回(`nar_v4_forward.py look --k N`、先に台帳に「phase122 look N の開始の行」)。月 1 回 `counts` で件数だけ。α の外の採用の判断。設計 `reports/phase122_nar_v4_design.md`。運用のコード・本命は変えない。
 - サイトの改善案帳(2026-10-27 夜、claude.ai の artifact「KEIBA LAB 改善案帳」44 案・モック 14 枚)。**phase129**(判定の色の段・スマホの「次」ボタン・レース詳細の 3 行サマリ、表示だけ)は 10/28 実装済み `reports/phase129_site_glance_design.md`。下ナビの「あと n 分」は次の開催日に実物で確認。残りの案は改善案帳から選ぶ。
 - 引き継ぎ前の点検(10/27 夜)`reports/handoff_review_2026-10-27.md`: 設計は反映済み(phase130 v3・131 v4・phase94 の材料)。**phase132 は live_launcher の再起動(10/27 06:27 起動のまま)で有効**。
-- **未了(10/27 22:10)**: live_launcher は 22:06 に新しいコードで起動し直した(21:10 に DNS の失敗で古いコードが全体を止めていた。phase132 ならその日だけの停止)。古いログは `build_site_until_20261027.log` に退避。閲覧サーバーも 22:10 にユーザーの許可で止めて新しいコードで起こし直した。(1) (2) issue #45 を閉じる(自動モードで拒否。ユーザーが実行)、(3) 監査の表示の改善の残り: 合成量 S は中央の「予想で前」の作り方が開発(隊列の予想)とサイト(展開予想の 3 角)で違うので、地方だけ出すか決める。ハナのモデルは未作成で新しい学習が要る。
+- **未了(10/27 22:10)**: live_launcher は 22:06 に新しいコードで起動し直した(21:10 に DNS の失敗で古いコードが全体を止めていた。phase132 ならその日だけの停止)。古いログは `build_site_until_20261027.log` に退避。閲覧サーバーも 22:10 にユーザーの許可で止めて新しいコードで起こし直した。(1) (2) issue #45 を閉じる(自動モードで拒否。ユーザーが実行)、(3) 監査の表示の残り: ハナのモデルは未作成で新しい学習が要る(合成量 S は phase136 で地方のレース詳細だけに表示。中央は「予想で前」の作り方が違うので出さない)。
 - 10/27 夜の修正: phase134(H003・H009b の Forward の守り `forward_guard.py`、`market_lore_check.py` の登録後の変更の記録、R-5 の読み方、v4 の除外 15% で相談)、phase135(確定・取消・人気の判定を `keiba_ai/results_rules.py` に)。
 - 研究: research_policy v3。台帳 `reports/hypothesis_registry.md`、期間 `reports/oos_ledger.md`、ローダー `scripts/db_window.load_window`。
 
