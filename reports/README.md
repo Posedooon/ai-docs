@@ -115,6 +115,7 @@
 | 118 | phase118_pricing_explore_design.md | 馬連・3連複の隣の組(H094・H095) | H094 P-終了・H095 P-待機 |
 | 119・120 | phase119_graded_elimination_design.md / phase120_graded_fade_display_design.md | 重賞の消し条件(H092) | P-低、0-0-0-N を表示だけ |
 | 121 | phase121_danger_bundle_design.md | 危険度の束ね方(H090) | 地方 P-有望・中央 P-待機、2027-04 に相談 |
+| 140 | phase140_nar_top3_direct_design.md / phase140_history.md | 地方の3着内を直接学ぶモデル(影) | dev で止めた(P-待機)。今の表示に対して差を確認できない。07〜09 は未使用のまま |
 
 ## その他
 | ファイル | 中身 |
