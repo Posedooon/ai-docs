@@ -216,7 +216,8 @@ def classify(summary: dict) -> str:
     return "ok" if (summary.get("records") or 0) > 0 else "no_data"
 
 
-def run_many(races: list[tuple[str, str]], mode: str, limit: int | None = None, sleep=time.sleep) -> dict:
+def run_many(races: list[tuple[str, str]], mode: str, limit: int | None = None, sleep=time.sleep,
+             interval: float = INTERVAL_SEC) -> dict:
     """古い順に 1 レースずつ。一時的な失敗(-413 など)は TEMP_BACKOFF_SEC 待って列の最後に回す(1 日 TEMP_MAX_PER_DAY 回まで)。
     恒久的な失敗(JVInit の失敗・例外・表に無いコード)は止める。該当データなし(-1)は 1 日 1 回で諦める。"""
     from collections import deque
@@ -265,7 +266,7 @@ def run_many(races: list[tuple[str, str]], mode: str, limit: int | None = None, 
                 if limit and out["attempted"] >= limit:
                     out["stopped"] = f"limit {limit}"
                     break
-                sleep(INTERVAL_SEC)
+                sleep(interval)
     finally:
         conn.close()
     return out
@@ -316,13 +317,16 @@ def main(argv: list[str]) -> int:
     p = sub.add_parser("probe"); p.add_argument("race_id")
     b = sub.add_parser("backfill"); b.add_argument("--from", dest="d_from", required=True); b.add_argument("--to", dest="d_to", required=True)
     b.add_argument("--limit", type=int)
+    b.add_argument("--interval", type=float, default=INTERVAL_SEC)  # 試しに詰めるときだけ(3 未満は受け付けない)
     sub.add_parser("weekly")
     sub.add_parser("counts")
     a = ap.parse_args(argv)
     if a.cmd == "probe":
         print(json.dumps(probe(a.race_id), ensure_ascii=False, indent=1))
     elif a.cmd == "backfill":
-        print(json.dumps(run_many(list_races(a.d_from, a.d_to), "backfill", a.limit), ensure_ascii=False))
+        if a.interval < 3.0:
+            raise SystemExit("--interval は 3 秒以上")
+        print(json.dumps(run_many(list_races(a.d_from, a.d_to), "backfill", a.limit, interval=a.interval), ensure_ascii=False))
     elif a.cmd == "weekly":
         d_to = date.today().isoformat()
         d_from = (date.today() - timedelta(days=8)).isoformat()
