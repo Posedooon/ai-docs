@@ -105,13 +105,17 @@ def load_plan_trial(race_date: str, path: Path | None = None) -> tuple[str, ...]
 
 
 def load_adjacent_factor(race_date: str, path: Path | None = None) -> float | None:
-    """その開催日に使う連番の補正の倍率(phase93。from ≤ 開催日の最後の版)。無ければ None(補正なし)。"""
+    """その開催日に使う連番の補正の倍率(phase93。from ≤ 開催日の最後の版)。無ければ None(補正なし)。
+    倍率 1.0 の版も None(2026-10-29 から外した。計算を通さず「補正なし」と同じ経路にする)。"""
     try:
         data = json.loads((path or ADJACENT_PATH).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     vers = [v for v in data.get("versions", []) if v["from"] <= race_date]
-    return float(max(vers, key=lambda x: x["from"])["factor"]) if vers else None
+    if not vers:
+        return None
+    factor = float(max(vers, key=lambda x: x["from"])["factor"])
+    return None if factor == 1.0 else factor
 
 
 def apply_adjacent(fp, factor: float | None):

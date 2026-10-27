@@ -38,3 +38,11 @@ def test_no_factor_is_identity(tmp_path):
     p = tmp_path / "a.json"
     p.write_text(json.dumps({"versions": [{"from": "2026-10-24", "factor": 1.1}]}), encoding="utf-8")
     assert nd.load_adjacent_factor("2026-10-23", p) is None and nd.load_adjacent_factor("2026-10-24", p) == 1.1
+
+
+def test_factor_one_means_no_adjustment(tmp_path):
+    """2026-10-29 から外す版(倍率 1.0)は None = 補正なし。前の日は 1.10 のまま(記録の評価し直し用)。"""
+    p = tmp_path / "a.json"
+    p.write_text(json.dumps({"versions": [{"from": "2026-10-24", "factor": 1.1}, {"from": "2026-10-29", "factor": 1.0}]}), encoding="utf-8")
+    assert nd.load_adjacent_factor("2026-10-28", p) == 1.1 and nd.load_adjacent_factor("2026-10-29", p) is None
+    assert nd.load_adjacent_factor("2026-10-29") is None and nd.load_adjacent_factor("2026-10-28") == 1.1

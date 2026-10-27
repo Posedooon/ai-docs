@@ -12,7 +12,7 @@
 ## 1. いま動いている物
 
 - 予想の本命: A1(影で v2)。自動運用は `scripts/live_launcher.py` 常駐(OPERATIONS_LIVE.md)。
-- 地方の補正: 隣の馬番の組 ×1.10(phase93)、転入 × シルバーステート −2pt(phase84)。**お試し: 10/24〜10/28 は馬単の規則を止める**(`config/nar_plan_trial.json`、期間の外は自動で戻る)。
+- 地方の補正: 転入 × シルバーステート −2pt(phase84)。隣の馬番の組 ×1.10(phase93)は **10/29 から外した**(倍率 1.0 の版、10/24〜28 の版は履歴。ユーザーの決定 10/28)。**お試し: 10/24〜10/28 は馬単の規則を止める**(`config/nar_plan_trial.json`、10/29 から自動で戻る。ユーザーの決定 10/28: 戻す。見込みの楽観はモデル側の問題として扱い、延長しない)。
 - 前向きの記録(途中で見ない): 調教の取得の試行(〜11/20)、印の重なり phase105(`data/signals/`)、平場の影 phase107(`data/shadow_special/`)、H028・H029、重賞 H066・H068・H076、H003・H009b、v3 Forward、track_bias。`data/signals/`・`data/shadow_special/` は手元だけ(.gitignore)で**消さない**。
 - サイトの表示だけ(記録・成績なし): 印 +n −m(phase105)、消し候補 R=n(phase117)、重賞の 0-0-0-N(phase120)、地方の逃げ候補 3 頭以上の注意(phase125)。重賞は `keiba_graded.db`。
 - **phase122 地方 v4 の Forward(H096、2026-10-28〜2027-04-27、途中で見ない)**: 登録 `reports/nar_v4_registration.json`(対象の modules・fixed_files・config/nar_v4_model.json・uv.lock を変えると止まる)。look は 12/28・2/28・4/28 以降に各 1 回(`nar_v4_forward.py look --k N`、先に台帳に「phase122 look N の開始の行」)。月 1 回 `counts` で件数だけ。α の外の採用の判断。設計 `reports/phase122_nar_v4_design.md`。運用のコード・本命は変えない。
@@ -33,7 +33,7 @@
 
 ## 3. 次に動く日(各 1 回。詳細は issue のマイルストーンと各設計書)
 
-- 10/29: 地方の見直し(`reports/phase94_trial_review.md` 5 章の順。馬単のお試しの判断 `--run` 1 回。判定の基準の分布は 10/27 に確認済みで作り直し不要、λ2・λ3 は変えない)。その後に phase80 の地方の値(確認してから)。
+- 10/28 夜(10/28 の結果が入ってから)〜10/29: 地方の見直しの残り(`reports/phase94_trial_review.md` 5 章の順。連番の補正と馬単のお試しの判断は 10/28 に済み。`--run` 1 回は記録のため(判断は先に決めた)。判定の基準の分布は 10/27 に確認済みで作り直し不要、λ2・λ3 は変えない)。その後に phase80 の地方の値(確認してから)。
 - 11/21〜: 調教 `trial_report.py` → 事前登録の準備(phase76)。`provision_desc.py`(先に台帳に記入)。
 - 11/28〜: A1 の判定 `confirm_report.py --judge`(v3 の切り替えは判断しない)。その後に phase80 の中央の値、phase89 の再点検。
 - 12/29〜: `track_bias_check --forward`。
