@@ -204,6 +204,73 @@ def nar_prev_pos4(conn, horse_ids: list[str], date: str, jra_runs: dict | None =
     return out
 
 
+S_CONFIG = ROOT / "config" / "nar_front_s.json"  # 地方の印の合成 S(phase136、表示だけ)
+S_LEAD_DAYS = 365  # phase111 LEAD_DAYS
+
+
+def nar_prev_detail(conn, horse_ids: list[str], date: str, jra_runs: dict | None = None) -> dict:
+    """S 用の前走(phase111 enrich と同じ読み方)。{horse_id: {pos4, win, first, gap} か None(欠け)}。
+    前走 = 前日までの地方の最後の走(着順あり)。それより後に中央の走がある・地方の走が無い・通過順が無い → None。"""
+    out: dict[str, dict | None] = {}
+    ids = [h for h in horse_ids if h]
+    if conn is None or not ids:
+        return out
+    q = ",".join("?" * len(ids))
+    last: dict[str, tuple] = {}
+    for hid, d, rid, po, fin in conn.execute(
+            f"SELECT e.horse_id, r.date, e.race_id, e.passing_order, e.finish_position FROM entries e JOIN races r USING(race_id)"
+            f" WHERE e.horse_id IN ({q}) AND r.date < ? AND r.track_code != '65' AND e.finish_position IS NOT NULL"
+            f" ORDER BY r.date, e.race_id", (*ids, date)):
+        last[hid] = (d, rid, po, fin)
+    need = {v[1] for v in last.values()}
+    n_of: dict[str, int] = {}
+    if need:
+        q2 = ",".join("?" * len(need))
+        for rid, po in conn.execute(f"SELECT race_id, passing_order FROM entries WHERE race_id IN ({q2})", tuple(need)):
+            if po and any(x.isdigit() for x in str(po).split("-")):
+                n_of[rid] = n_of.get(rid, 0) + 1
+    for hid in ids:
+        if hid not in last:
+            out[hid] = None
+            continue
+        d, rid, po, fin = last[hid]
+        jr = [r for r in (jra_runs or {}).get(hid, []) if d < r.date < date]
+        first = next((int(v) for v in str(po or "").split("-") if v.isdigit()), None)
+        pos4 = pace.corner_positions(po, n_of.get(rid, 0))[1] if po and n_of.get(rid, 0) > 1 else None
+        if jr or first is None or pos4 is None:
+            out[hid] = None
+            continue
+        gap = abs((datetime.fromisoformat(date) - datetime.fromisoformat(d)).days)
+        out[hid] = {"pos4": pos4, "win": fin == 1, "first": first, "gap": gap}
+    return out
+
+
+def s_signals(grp: str | None, pv: dict | None, pop: int | None, n_front: int | None) -> dict | None:
+    """phase111 signals(地方)と同じ 0/1 の印。予想の位置・前走・人気・逃げ候補の数のどれかが無ければ None。"""
+    if grp is None or not pv or pop is None or n_front is None:
+        return None
+    f, p, w, t = grp == "前", pv["pos4"] <= THR, pv["win"], pop <= MAX_POP
+    lead = w and pv["first"] == 1 and pv["gap"] <= S_LEAD_DAYS
+    n3 = n_front >= 3  # phase88 MANY
+    s = {"F": f, "P": p, "W": w, "L": lead, "T": t, "FP": f and p, "FT": f and t, "PT": p and t, "FPT": f and p and t,
+         "N3": n3, "FN3": f and n3}
+    return {k: int(v) for k, v in s.items()}
+
+
+def load_s_coef(path: Path = S_CONFIG) -> dict | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))["coef"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def s_value(sig: dict | None, coef: dict | None) -> float | None:
+    """S(pt)= 当たった印の係数の合計 × 100。市場の見込みに対する 3着内の差の見積もり。"""
+    if sig is None or not coef:
+        return None
+    return 100 * sum(coef[k] for k, v in sig.items() if v and k in coef)
+
+
 def load_jra_runs(rows: list[dict]) -> dict:
     """対象のレースの馬の中央の走(転入馬の前走用)。サイトを 1 回作る間に 1 回だけ。"""
     from keiba_ai import nar_formation as nf
@@ -212,12 +279,20 @@ def load_jra_runs(rows: list[dict]) -> dict:
 
 
 def nar(r: dict, conn, jra_runs: dict | None = None) -> dict:
-    """{"by_num": {馬番: [Signal]}, "info": {馬番: {...}}, "pop_at"}。"""
+    """{"by_num": {馬番: [Signal]}, "info": {馬番: {...}}, "pop_at", "s": {馬番: S の pt か None}}。
+    s は表示だけ(phase136)。記録(record)には info・by_num だけを渡すので、記録の中身は変わらない。"""
     act = [h for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
     rank = (r.get("formation") or {}).get("rank3") or {}
     rank = {int(k): v for k, v in rank.items()}
     pop, pop_at = nar_popularity(conn, r["race_id"], r.get("post_time"))
     prev = nar_prev_pos4(conn, [h.get("horse_id") for h in act], r["race_date"], jra_runs)
+    try:
+        detail = nar_prev_detail(conn, [h.get("horse_id") for h in act], r["race_date"], jra_runs)
+    except Exception:  # noqa: BLE001 - 表示だけ
+        detail = {}
+    coef = load_s_coef()
+    n_front = (r.get("formation") or {}).get("n_front")
+    s_by = {}
     by_num, info = {}, {}
     for h in act:
         num = int(h["horse_number"])
@@ -230,22 +305,37 @@ def nar(r: dict, conn, jra_runs: dict | None = None) -> dict:
             sigs.append(Signal("H044", f"{a.get('label', '経験則')}(補正済み)", "−" if (a.get("d_top3") or 0) < 0 else "+"))
         by_num[num] = sigs
         info[num] = {"num": num, "pop": pop.get(num), "grp": grp, "prev4": prev4, "top3": h.get("top3")}
-    return {"by_num": by_num, "info": info, "pop_at": pop_at}
+        s_by[num] = s_value(s_signals(grp, detail.get(h.get("horse_id")), pop.get(num), n_front), coef)
+    return {"by_num": by_num, "info": info, "pop_at": pop_at, "s": s_by}
 
 
 # ---- 表示 -----------------------------------------------------------------------------------
 NEW_CODES = ("H069", "H070", "H003")  # 今までのサイトに無かった印だけタグを足す(ほかは今のタグのまま)
 
 
-def tag_html(sigs: list[Signal] | None, esc) -> str:
-    """新しい印のタグと、+ / − の数のまとめ。印が無ければ空。"""
-    if not sigs:
+S_NOTE = ("印の合成 S(試験・phase136、地方だけ): 予想で前・前走で前・前走1着・前走逃げ勝ち・1〜3番人気・逃げ候補3頭以上と"
+          "その重なりに、地方の開発期間(2024-01〜2026-06)の探索で推定した重みを足した値。市場(オッズ)の見込みに対して"
+          "3着内が何ポイント多い・少ないかの見積もり。過去の半年に当てた確かめでは見込みのおよそ 9 割の大きさで出た。"
+          "効果は確認されていない。確率・判定・買い目には入れていない。人気は発走 60 分前より後のオッズが無いと出さない")
+
+
+def s_tag(s_pt: float | None, esc) -> str:
+    """S のタグ(地方の表示だけ)。値が無ければ空。"""
+    if s_pt is None:
         return ""
+    return f"<span class='tag' title='{esc(S_NOTE)}'>S {s_pt:+.1f}pt</span>"  # 色の段は付けない(閾値を新しく決めない)
+
+
+def tag_html(sigs: list[Signal] | None, esc, s_pt: float | None = None) -> str:
+    """新しい印のタグと、+ / − の数のまとめ(地方は S も)。どちらも無ければ空。"""
+    st = s_tag(s_pt, esc)
+    if not sigs:
+        return " " + st if st else ""
     tags = [f"<span class='tag warn' title='{esc(NOTE)}'>{esc(s.label)}(探索)</span>" for s in sigs if s.code in NEW_CODES]
     plus, minus = count(sigs)
     title = NOTE + "。当たった印: " + "、".join(s.label for s in sigs)
     summary = f"<span class='tag' title='{esc(title)}'>印 +{plus} −{minus}</span>"
-    return " " + " ".join(tags + [summary])
+    return " " + " ".join(tags + [summary] + ([st] if st else []))
 
 
 # ---- 記録 -----------------------------------------------------------------------------------

@@ -362,7 +362,7 @@ def signal_tags(r: dict, num) -> str:
         return ""
     try:
         import site_signals
-        return site_signals.tag_html(sig["by_num"].get(int(num)), _bs().e)
+        return site_signals.tag_html(sig["by_num"].get(int(num)), _bs().e, (sig.get("s") or {}).get(int(num)))
     except Exception:  # noqa: BLE001
         return ""
 
