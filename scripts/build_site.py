@@ -930,6 +930,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["fade"] = central_fade(row, gidx)  # 消し候補(表示だけ、phase117)
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
+    central_hana(conn, rows_all, today)  # ハナの見込み(phase137、表示だけ)
     by_date: dict[str, list] = {}
     for row in rows_all:
         by_date.setdefault(row["date"], []).append(row)
@@ -1977,11 +1978,57 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
     return f"<div class='card' style='padding:8px'>{''.join(out)}{footer}</div>"
 
 
+HANA_DAYS = 7  # ハナの見込みを計算するのは今日の 7 日前より後のレースだけ(phase137)
+
+
+def central_hana(conn, rows_all: list, today: str) -> None:
+    """中央のハナの見込み(phase137、表示だけ)を row["hana"] = {馬番: 確率} に。障害は出さない。
+    走る馬 = 結果があれば着順のある馬、無ければ展開予想の馬(取消を除く)。DB は開催日ごとに 1 回だけ読む。"""
+    for row in rows_all:
+        row["hana"] = {}
+    try:
+        from keiba_ai import hana
+        cfg = hana.load_config()
+        lo = (_date.fromisoformat(today) - timedelta(days=HANA_DAYS)).isoformat()
+        by_date: dict[str, dict] = {}
+        by_id = {}
+        for row in rows_all:
+            if row["date"] == "日付不明" or row["date"] < lo or row.get("surface") not in ("芝", "ダート"):
+                continue
+            nums = {int(h["num"]) for h in (row["meta"].get("horses") or {}).values() if h.get("num")}
+            ents = conn.execute("select horse_number, horse_id, jockey_id, finish_position from entries where race_id=?",
+                                (row["rid"],)).fetchall()
+            done = any(x[3] is not None for x in ents)
+            hs = [{"horse_number": int(n), "horse_id": h, "jockey_id": j} for n, h, j, f in ents
+                  if n and ((f is not None) if done else (not nums or int(n) in nums))]
+            by_date.setdefault(row["date"], {})[row["rid"]] = {"horses": hs, "dist": row.get("distance")}
+            by_id[row["rid"]] = row
+        for d, races in by_date.items():
+            for rid, p in hana.day_probs(conn, races, d, False, cfg).items():
+                by_id[rid]["hana"] = p
+    except (sqlite3.Error, ValueError, KeyError, TypeError):
+        return
+
+
+def hana_line(hana_p: dict | None, frames: dict, nar: bool) -> str:
+    """「ハナ ③ 34% ⑦ 21%」の行(phase137、表示だけ)。確率の上位 3 頭のうち 5% 以上。"""
+    if not hana_p:
+        return ""
+    from keiba_ai import hana
+    top = hana.top_line(hana_p)
+    if not top:
+        return ""
+    chips = "".join(f"{num_chip(n, frames.get(n))}<span class='note'>{p:.0%}</span>" for n, p in top)
+    return f"<div class='grp' title='{e(hana.note(nar))}'><b>ハナ</b>{chips}</div>"
+
+
 def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front: int | None = None,
-                     front_warn: str | None = None, popular: set[int] | None = None) -> str:
+                     front_warn: str | None = None, popular: set[int] | None = None,
+                     hana_p: dict | None = None, nar: bool = False) -> str:
     """予想の隊列(3コーナー)の前・中・後の馬番の行。図の下に置く(中央・地方で共通)。
     n_front があれば先頭に「逃げ候補 n頭」(地方、phase88 の記述: 多いほど前の馬が来ない傾向。判定ではない)。
-    front_warn(注の文)があれば逃げ候補の数を注意の色にし、「前」の行の popular の馬番に「人気」のタグ(phase125、表示だけ)。"""
+    front_warn(注の文)があれば逃げ候補の数を注意の色にし、「前」の行の popular の馬番に「人気」のタグ(phase125、表示だけ)。
+    hana_p(馬番: 確率)があれば「ハナ」の行(phase137、表示だけ。逃げ候補の頭数とは別の量)。"""
     if not rank:
         return ""
     lines = []
@@ -1991,6 +2038,9 @@ def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front
                          "<span class='note'>前に行く人気馬は来にくい傾向(探索)</span></div>")
         else:
             lines.append(f"<div class='grp'><b>逃げ候補</b><span>{n_front}頭</span></div>")
+    hl = hana_line(hana_p, frames, nar)
+    if hl:
+        lines.append(hl)
     pop_tag = f"<span class='tag warn' title='{e(front_warn or '')}'>人気</span>"
     for g in POS_GROUPS:
         nums = sorted((x for x in rank if pos_group(rank[x], n) == g), key=lambda x: rank[x])
@@ -2019,7 +2069,8 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
     groups = ""
     if known:
         rank = {h["num"]: h["corners"][0] for h in known}
-        groups = formation_groups(rank, n, frames, [h["num"] for h in hs if h not in known])  # 図の下に置く
+        groups = formation_groups(rank, n, frames, [h["num"] for h in hs if h not in known],
+                                  hana_p=row.get("hana"))  # 図の下に置く
         nige = sum(1 for h in known if h.get("style") == "逃げ")
         notes.append(f"<p class='note'>脚質が「逃げ」の予想 {nige}頭。前・中・後は予想の3角の順位を頭数で3等分した区分。</p>")
         if acc:

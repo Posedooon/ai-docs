@@ -307,6 +307,35 @@ def attach_formation(rows: list[dict], conn) -> None:
             r["formation"] = form[r["race_id"]]
 
 
+HANA_DAYS = 7  # ハナの見込みを計算するのは今日の 7 日前より後のレースだけ(phase137)
+
+
+def attach_hana(rows: list[dict], conn, today: str | None) -> None:
+    """ハナの見込み(phase137、表示だけ)を r["hana"] = {馬番: 確率} に。DB は開催日ごとに 1 回だけ読む。作れなくてもサイトは作る。"""
+    if conn is None:
+        return
+    try:
+        from keiba_ai import hana
+        cfg = hana.load_config()
+        lo = (datetime.fromisoformat(today) - timedelta(days=HANA_DAYS)).date().isoformat() if today else ""
+        by_date: dict[str, dict] = {}
+        by_id = {}
+        for r in rows:
+            if r["status"] not in ("ok", "ok_stale") or r["race_date"] < lo:
+                continue
+            if (r["race"].get("track_code") or r["race_id"][4:6]) == hana.BANEI:
+                continue
+            hs = [{"horse_number": int(h["horse_number"]), "horse_id": h.get("horse_id"), "jockey_id": h.get("jockey_id")}
+                  for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
+            by_date.setdefault(r["race_date"], {})[r["race_id"]] = {"horses": hs, "dist": r["race"].get("distance_m")}
+            by_id[r["race_id"]] = r
+        for d, races in by_date.items():
+            for rid, p in hana.day_probs(conn, races, d, True, cfg).items():
+                by_id[rid]["hana"] = p
+    except (sqlite3.Error, ValueError, KeyError, TypeError):
+        return
+
+
 def attach_signals(rows: list[dict], conn) -> None:
     """印の重なり(phase105)を r["signals"] に付け、発走前に作った予想なら記録も 1 行。作れなくてもサイトは作る。"""
     try:
@@ -448,7 +477,8 @@ def bias_figure(r: dict, b: dict | None, conn=None) -> str:
     many = front_many(r)
     groups = bs.formation_groups(rank, len(rank), frames, sorted(x for x in frames if x not in rank),
                                  (r.get("formation") or {}).get("n_front"),
-                                 front_warn=FRONT_NOTE if many else None, popular=popular_nums(r) if many else None)
+                                 front_warn=FRONT_NOTE if many else None, popular=popular_nums(r) if many else None,
+                                 hana_p=r.get("hana"), nar=True)
     return bs.bias_diagram(nums, frames, rank, len(rank) or len(nums), [x for x in bhs if x.get("number") in nums], lean, strong,
                            lane_only=not rank, surface=surface, direction=direction, footer=groups)
 
@@ -896,6 +926,7 @@ def card(r: dict, conn, today: str | None) -> dict:
 def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
     rows, conn = _load(nar_db)
     attach_formation(rows, conn)  # 隊列の予想(phase85、表示だけ)
+    attach_hana(rows, conn, today)  # ハナの見込み(phase137、表示だけ)
     attach_signals(rows, conn)  # 印の重なり(試験、phase105、表示と記録だけ)
     attach_fade(rows, conn)  # 消し候補(表示だけ、phase117)
     by_date: dict[str, list[dict]] = {}
