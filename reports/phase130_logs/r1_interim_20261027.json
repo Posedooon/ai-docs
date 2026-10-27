@@ -1,0 +1,88 @@
+{
+ "made_at": "2026-10-27T23:53:37+09:00",
+ "races": 5955,
+ "fetch_log": {
+  "0": 582,
+  "1": 5955
+ },
+ "failed_races_without_ok": 20,
+ "error_kinds": [
+  [
+   "",
+   581
+  ],
+  [
+   "summary が無い(PowerShell が落ちた)",
+   1
+  ]
+ ],
+ "by_year": {
+  "2020": 3453,
+  "2021": 2492,
+  "2022": 1,
+  "2023": 1,
+  "2024": 1,
+  "2025": 6,
+  "2026": 1
+ },
+ "time_points_per_race": {
+  "min": 12,
+  "median": 143,
+  "max": 517
+ },
+ "gap_minutes_top": [
+  [
+   6,
+   202218
+  ],
+  [
+   9,
+   184593
+  ],
+  [
+   8,
+   169167
+  ],
+  [
+   5,
+   155354
+  ],
+  [
+   7,
+   106986
+  ],
+  [
+   10,
+   42461
+  ],
+  [
+   11,
+   16848
+  ],
+  [
+   1,
+   1628
+  ]
+ ],
+ "races_without_intermediate": 0,
+ "pre10_row": {
+  "races_with_row": 5955,
+  "rate": 1.0
+ },
+ "final_vs_entries": {
+  "compared": 82623,
+  "agree_within_0.1": 82611,
+  "rate": 0.9999,
+  "jv_final_rows": 82623,
+  "entries_rows": 82623
+ },
+ "t3_vs_jv": {
+  "t3_races": 103,
+  "races_matched_within_180s": 0,
+  "races_no_match": 103,
+  "horses_compared": 0,
+  "agree_within_0.1": 0,
+  "rate": null,
+  "dt_seconds_min_median_max": null
+ }
+}
