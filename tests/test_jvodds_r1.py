@@ -41,6 +41,7 @@ def test_r1_counts_and_forbidden(tmp_path):
     t3.executemany("INSERT INTO odds_capture_quotes VALUES (?,?,?,?)", [("202608040912", 1, "win", 2.5), ("202608040912", 2, "win", 12.5)])
     rep = r1_check.check(_Guard(jv), _Guard(t3), [_Guard(main)])
     assert rep["races"] == 1 and rep["time_points_per_race"] == {"min": 3, "median": 3, "max": 3} and rep["gap_minutes_top"][0] == (8, 2)
+    assert rep["races_without_intermediate"] == 0 and rep["pre10_row"] == {"races_with_row": 1, "rate": 1.0}  # T*=14:17、T*−10=14:07 以前の最新 14:00
     assert rep["final_vs_entries"] == {"compared": 2, "agree_within_0.1": 1, "rate": 0.5, "jv_final_rows": 2, "entries_rows": 2}, rep["final_vs_entries"]
     t = rep["t3_vs_jv"]
     assert t["races_matched_within_180s"] == 1 and t["horses_compared"] == 2 and t["agree_within_0.1"] == 1 and t["dt_seconds_min_median_max"] == (-60, -60, -60)
