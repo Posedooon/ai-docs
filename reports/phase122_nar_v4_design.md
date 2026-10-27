@@ -39,7 +39,7 @@
 
 ## 3. Forward の仕組み(方式 F2、v3 と同じ)
 - **影の予想は作らず、運用のコードは変えない**(live_launcher・nar_pre・nar_predict・nar_model に触らない)。
-- 登録 `scripts/nar_v4_forward.py register` → `reports/nar_v4_registration.json`(HEAD、modules と fixed_files の sha256、config/nar_v4_model.json、uv.lock、Python、spec、期間)。登録の対象を変えると止まる。
+- 登録 `scripts/nar_v4_forward.py register` → `reports/nar_v4_registration.json`(HEAD、modules と fixed_files の sha256、config/nar_v4_model.json、uv.lock、Python、spec、期間)。登録の対象を変えると止まる。注記(2026-10-27、監査 3 章): v4 の登録の sha256 は生のバイト、v3(`v3_forward_registration.json`)は改行を LF にそろえた中身で計算している。判定には無害だが、照合が落ちたときは先に改行の違い(CRLF/LF)を疑う。
 - 確認 `look --k 1|2|3`: 指紋の照合 → `nar_shutuba` の nar_pre の行(fetched_at が発走 −35〜−15 分)の HTML を `nar_shutuba_extra.parse` で読み、発走前の単勝オッズ → その日より前の DB から特徴(walk-forward、モデルは固定)→ M0 と v4 の D・区間・境界との比較・見切りの判定。各 look は 1 回(出力があれば止まる)、台帳に開始の行を先に書く。
 - 除外: 行なし / オッズ 0 / 取消で市場の確率を作れないレースは主から外し、件数を出す。除外 > 20% なら判定しない。確定オッズで作った版は参考。
 - **未来の情報の締め切り**: すべての特徴は「その行の fetched_at」を締め切りとする。出走する馬・馬体重はスナップショットの出馬表で決める(DB の entries ではなく)。当日の偏り(G6)は、発走時刻 + 10 分が fetched_at より前のレースだけから作る。過去走は fetched_at の日より前の日付の走だけ。fetched_at が発走 −15 分より後の行は使わない。テストで「締め切り後の値を入れると結果が変わらない」ことを確かめる。各 look で入力の DB(keiba_nar.db・keiba_extra.db)と使ったスナップショットの sha256 を記録する。
