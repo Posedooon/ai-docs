@@ -1,0 +1,362 @@
+{
+ "head": "c5a5efa8d705e6ab396b4d7a2419d4c70dc29892",
+ "max_date_read": "2019-12-28",
+ "fingerprint": {
+  "rows": 8775076,
+  "sha256": "ad15a19771fde466bf931c9b34db3700716e7e8da09ecb4061f0c4f054e7bd1f"
+ },
+ "verify_hist": {
+  "by_year": [
+   {
+    "year": "2003",
+    "center": 0,
+    "rows": 317285,
+    "days": 312,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2003",
+    "center": 1,
+    "rows": 247256,
+    "days": 307,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2004",
+    "center": 0,
+    "rows": 276174,
+    "days": 259,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2004",
+    "center": 1,
+    "rows": 262209,
+    "days": 315,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2005",
+    "center": 0,
+    "rows": 280277,
+    "days": 338,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2005",
+    "center": 1,
+    "rows": 264280,
+    "days": 329,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2006",
+    "center": 0,
+    "rows": 270106,
+    "days": 341,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2006",
+    "center": 1,
+    "rows": 241134,
+    "days": 300,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2007",
+    "center": 0,
+    "rows": 256472,
+    "days": 338,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2007",
+    "center": 1,
+    "rows": 264486,
+    "days": 324,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2008",
+    "center": 0,
+    "rows": 263247,
+    "days": 343,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2008",
+    "center": 1,
+    "rows": 257018,
+    "days": 326,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2009",
+    "center": 0,
+    "rows": 276841,
+    "days": 340,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2009",
+    "center": 1,
+    "rows": 263689,
+    "days": 323,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2010",
+    "center": 0,
+    "rows": 264319,
+    "days": 338,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2010",
+    "center": 1,
+    "rows": 261490,
+    "days": 335,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2011",
+    "center": 0,
+    "rows": 252314,
+    "days": 337,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2011",
+    "center": 1,
+    "rows": 271692,
+    "days": 334,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2012",
+    "center": 0,
+    "rows": 250684,
+    "days": 333,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2012",
+    "center": 1,
+    "rows": 283475,
+    "days": 338,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2013",
+    "center": 0,
+    "rows": 251357,
+    "days": 327,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2013",
+    "center": 1,
+    "rows": 295568,
+    "days": 328,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2014",
+    "center": 0,
+    "rows": 213218,
+    "days": 324,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2014",
+    "center": 1,
+    "rows": 295767,
+    "days": 325,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2015",
+    "center": 0,
+    "rows": 195169,
+    "days": 326,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2015",
+    "center": 1,
+    "rows": 286859,
+    "days": 326,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2016",
+    "center": 0,
+    "rows": 207825,
+    "days": 328,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2016",
+    "center": 1,
+    "rows": 275274,
+    "days": 329,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2017",
+    "center": 0,
+    "rows": 204764,
+    "days": 326,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2017",
+    "center": 1,
+    "rows": 273672,
+    "days": 328,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2018",
+    "center": 0,
+    "rows": 212463,
+    "days": 327,
+    "sum_mismatch": 0
+   },
+   {
+    "year": "2018",
+    "center": 1,
+    "rows": 271242,
+    "days": 330,
+    "sum_mismatch": 0
+   }
+  ],
+  "gaps_over_days": [
+   {
+    "center": 0,
+    "after": "2004-07-04",
+    "next": "2004-09-07"
+   },
+   {
+    "center": 1,
+    "after": "2006-07-09",
+    "next": "2006-08-15"
+   }
+  ],
+  "ingest_log": {
+   "files": 10434,
+   "lines": 8307626,
+   "inserted": 8307626,
+   "same": 0,
+   "bad": 0,
+   "conflicts": 0
+  },
+  "conflict_rows": 0
+ },
+ "train_days": 11088,
+ "gap_days": 578,
+ "gap_days_by_year": {
+  "2003": 20,
+  "2004": 67,
+  "2005": 32,
+  "2006": 68,
+  "2007": 31,
+  "2008": 39,
+  "2009": 33,
+  "2010": 35,
+  "2011": 31,
+  "2012": 35,
+  "2013": 29,
+  "2014": 26,
+  "2015": 32,
+  "2016": 23,
+  "2017": 22,
+  "2018": 30,
+  "2019": 25
+ },
+ "boundary": {
+  "0": {
+   "2018-12": 781.0,
+   "2019-01": 712,
+   "ok": true
+  },
+  "1": {
+   "2018-12": 984,
+   "2019-01": 961.0,
+   "ok": true
+  }
+ },
+ "info": {
+  "races": 967,
+  "skipped_few_runs": 283,
+  "rules_base": 1436,
+  "rules_plus": 1535,
+  "rules_plus_with_training": 102,
+  "cur_with_training": 7604,
+  "cur": 14573
+ },
+ "flags_by_year": {
+  "2010": {
+   "added": 3,
+   "removed": 0,
+   "base": 102,
+   "plus": 105
+  },
+  "2011": {
+   "added": 0,
+   "removed": 0,
+   "base": 96,
+   "plus": 96
+  },
+  "2012": {
+   "added": 5,
+   "removed": 0,
+   "base": 134,
+   "plus": 139
+  },
+  "2013": {
+   "added": 4,
+   "removed": 0,
+   "base": 131,
+   "plus": 135
+  },
+  "2014": {
+   "added": 14,
+   "removed": 0,
+   "base": 159,
+   "plus": 173
+  },
+  "2015": {
+   "added": 14,
+   "removed": 0,
+   "base": 204,
+   "plus": 218
+  },
+  "2016": {
+   "added": 12,
+   "removed": 0,
+   "base": 203,
+   "plus": 215
+  },
+  "2017": {
+   "added": 4,
+   "removed": 0,
+   "base": 196,
+   "plus": 200
+  },
+  "2018": {
+   "added": 11,
+   "removed": 0,
+   "base": 180,
+   "plus": 191
+  },
+  "2019": {
+   "added": 14,
+   "removed": 1,
+   "base": 185,
+   "plus": 198
+  }
+ },
+ "added_total": 81
+}
