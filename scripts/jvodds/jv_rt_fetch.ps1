@@ -6,7 +6,8 @@ param(
     [Parameter(Mandatory = $true)][string]$Key,
     [Parameter(Mandatory = $true)][string]$RawPath,
     [Parameter(Mandatory = $true)][string]$SummaryPath,
-    [string]$DataSpec = "0B41"
+    [string]$DataSpec = "0B41",
+    [int]$BufSize = 1100   # JVRead のバッファ(バイト)。O1 は 962。段 3 の RA は 1272 なので 0B15・0B12 では 2048 を渡す
 )
 $ErrorActionPreference = "Stop"
 $sj = [Text.Encoding]::GetEncoding(932)
@@ -30,7 +31,7 @@ try {
     $retry = 0
     while ($true) {
         $buff = ""; $fname = ""
-        $r = $j.JVRead([ref]$buff, 1100, [ref]$fname)
+        $r = $j.JVRead([ref]$buff, $BufSize, [ref]$fname)
         if ($r -gt 0) { $w.WriteLine($fname + "`t" + $buff.TrimEnd("`r", "`n")); $s.records++; $retry = 0; continue }
         if ($r -eq -1) { $s.files++; continue }
         if ($r -eq -3) { if ($retry -lt 60) { $retry++; Start-Sleep -Seconds 1; continue } else { $s.read_retry_exceeded = $true; $s.read_rc = -3; break } }
