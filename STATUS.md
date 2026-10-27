@@ -17,6 +17,7 @@
 - サイトの表示だけ(記録・成績なし): 印 +n −m(phase105)、消し候補 R=n(phase117)、重賞の 0-0-0-N(phase120)、地方の逃げ候補 3 頭以上の注意(phase125)。重賞は `keiba_graded.db`。
 - **phase122 地方 v4 の Forward(H096、2026-10-28〜2027-04-27、途中で見ない)**: 登録 `reports/nar_v4_registration.json`(対象の modules・fixed_files・config/nar_v4_model.json・uv.lock を変えると止まる)。look は 12/28・2/28・4/28 以降に各 1 回(`nar_v4_forward.py look --k N`、先に台帳に「phase122 look N の開始の行」)。月 1 回 `counts` で件数だけ。α の外の採用の判断。設計 `reports/phase122_nar_v4_design.md`。運用のコード・本命は変えない。
 - サイトの改善案帳(2026-10-27 夜、claude.ai の artifact「KEIBA LAB 改善案帳」44 案・モック 14 枚)。**phase129**(判定の色の段・スマホの「次」ボタン・レース詳細の 3 行サマリ、表示だけ)は 10/28 実装済み `reports/phase129_site_glance_design.md`。下ナビの「あと n 分」は次の開催日に実物で確認。残りの案は改善案帳から選ぶ。
+- 引き継ぎ前の点検(10/27 夜)`reports/handoff_review_2026-10-27.md`: 設計は反映済み(phase130 v3・131 v4・phase94 の材料)。**phase132 は live_launcher の再起動(10/27 06:27 起動のまま)で有効**。
 - 研究: research_policy v3。台帳 `reports/hypothesis_registry.md`、期間 `reports/oos_ledger.md`、ローダー `scripts/db_window.load_window`。
 
 ## 2. 触ってはいけない物(凍結・取り置き・固定)
@@ -40,7 +41,7 @@
 - 2027-05-07〜: H003・H009b の `--forward`、その後 phase96・107 の評価。
 - 2027-07-31 まで: H035 の保留の見直し。
 - 凍結の解除のとき: 中央へ連番の補正(phase93。組の確率の校正に限る。ワイド・馬連・3連複の回収率では中立 H065・H094)、phase94 4 章の点検。前走が障害 × 芝 +2pt(phase101)は候補から外した(主は −0.7pt、+2.2 は結果を見た後の層。`reports/audit_2026-10-27.md` E9)。
-- 横断の監査(2026-10-27、`reports/audit_2026-10-27.md`)の承認済みの進め方: 表示・文書の修正(済)→ **phase130 JRA-VAN 0B41 時系列オッズの取り込み(実装済み。段 1 = 2020-01〜2026-10-26 の約 23,000R を 10/27 12:50 から切り離したプロセスで取得中、`logs/jvodds/backfill_20261027b.log`、DB `keiba_jv_odds.db`。止めるには `data/raw/jravan/odds_ts/STOP` を置く。止まったら OPERATIONS_LIVE 7 章の再開の手順)**→ R1 の品質の試験 → phase131 中央の市場土台 D(設計 v3、開発 2021〜2024。取り置きは読まない)。段 2 の毎週の予約(火 22:00)は R1 の後に登録の前に確認。**phase132 運用の守り(実装済み、live_launcher の再起動で有効)・phase133 研究方針 v4(research_policy 14 章、`reports/ledger_summary.md`)は済み**。
+- 横断の監査(2026-10-27、`reports/audit_2026-10-27.md`)の承認済みの進め方: 表示・文書の修正(済)→ **phase130 JRA-VAN 0B41 時系列オッズの取り込み(実装済み。段 1 = 2020-01〜2026-10-26 の約 23,000R を切り離したプロセスで取得中(18:37 から 3 秒間隔、`logs/jvodds/backfill_20261027e_3s.log`)、DB `keiba_jv_odds.db`。止めるには `data/raw/jravan/odds_ts/STOP` を置く。止まったら OPERATIONS_LIVE 7 章の再開の手順。**段 3 = 発走時刻 RA(`race_post`、設計 v3 §3)。0B15 の試し 1 回は承認待ち、本番は段 1 の後**)→ R1 の品質の試験 → phase131 中央の市場土台 D(設計 v4、開発 2021〜2024。取り置きは読まない。影は事後計算。段 1・段 3 の両方の後)。段 2 の毎週の予約(火 22:00)は R1 の後に登録の前に確認。**phase132 運用の守り(実装済み、live_launcher の再起動で有効)・phase133 研究方針 v4(research_policy 14 章、`reports/ledger_summary.md`)は済み**。
 
 ## 4. 作業の種類ごとに読む文書(これ以外は必要になってから)
 
