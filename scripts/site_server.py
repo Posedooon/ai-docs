@@ -127,12 +127,49 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
             if isinstance(payload, dict) and payload.get("void_of"):
                 rec = user_bets.void_record(payload["void_of"])
             else:
-                rec = user_bets.validate(payload)
+                from datetime import datetime
+                now = datetime.now(user_bets.JST)
+                rec = mark_late(user_bets.validate(payload, now), now)
         except user_bets.BetError as exc:
             self._json(400, {"error": str(exc)})
             return
         user_bets.append(self.bets_path, rec)
         self._json(200, {"ok": True, "bet": rec})
+
+
+NAR_DB = ROOT / "keiba_nar.db"
+
+
+def server_post_time(kind: str, rid: str, day: str) -> str | None:
+    """サーバーの手元の記録から発走時刻(JST ISO)。中央 = jra_live の記録(posts・journal)、地方 = nar_predictions の最後の行。
+    クライアントが送る post_time を信じない(phase132 O-6)。分からなければ None。"""
+    try:
+        if kind == "jra":
+            sys.path.insert(0, str(ROOT / "scripts"))
+            import jra_live
+            return jra_live.post_times(day).get(rid) or None
+        import sqlite3
+        if not NAR_DB.exists():
+            return None
+        c = sqlite3.connect(f"file:{NAR_DB.as_posix()}?mode=ro", uri=True, timeout=5)
+        try:
+            row = c.execute("SELECT post_time FROM nar_predictions WHERE race_id=? AND post_time IS NOT NULL "
+                            "ORDER BY prediction_id DESC LIMIT 1", (rid,)).fetchone()
+        finally:
+            c.close()
+        return row[0] if row else None
+    except Exception:  # noqa: BLE001 - 発走時刻が分からないだけ(記録は止めない)
+        return None
+
+
+def mark_late(rec: dict, now, lookup=server_post_time) -> dict:
+    """発走の後に記録した買い目に late を付ける(集計の回収率から外す)。発走時刻が分からなければ late は付けず、その旨を残す。"""
+    pt = lookup(rec.get("kind", "jra"), rec["rid"], rec.get("date") or "")
+    rec = {**rec, "post_time_server": pt}
+    if pt:
+        from datetime import datetime
+        rec["late"] = now >= datetime.fromisoformat(pt)
+    return rec
 
 
 def _settled(p: Path) -> dict:

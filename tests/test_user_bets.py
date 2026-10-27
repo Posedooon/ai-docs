@@ -90,6 +90,31 @@ def test_append_load_void_and_settle(tmp_path):
     assert "2026-10-19" in s["week"] and s["bet_type"]["ワイド"]["roi"] == pytest.approx(2240 / 600)
 
 
+def test_o6_refund_special_and_late():
+    """phase132 O-6: 取消の馬を含む組は返還、券種の払戻の行が無ければ未精算、発走後の記録は回収率に入れない。"""
+    a = ub.validate(_payload())  # ワイド BOX 3,4,9(3 点、200 円)
+    pays = [("ワイド", "3-9", 570), ("単勝", "3", 250)]
+    s = ub.settle(a, pays, scratched={4})
+    assert s["settled"] and s["refund_yen"] == 400 and s["cost"] == 200 and s["payout_yen"] == 1140 and s["profit"] == 940
+    s2 = ub.settle(a, [("単勝", "3", 250)])  # ワイドの払戻の行が 1 つも無い(発売なし・特払いなど)
+    assert s2["settled"] is False and "払戻の行が無い" in s2["reason"]
+    w = ub.validate(_payload(bet_type="枠連", method="通常", nums=[2, 4]))
+    assert ub.settle(w, [("枠連", "2-4", 900)], scratched={4})["refund_yen"] == 0  # 枠連は枠番なので返還を判定しない
+    late = {**ub.validate(_payload()), "late": True}
+    summ = ub.summarize([a, late], {a["id"]: s, late["id"]: s})
+    assert summ["all"]["n"] == 1 and summ["all"]["late"] == 1 and summ["all"]["cost"] == 200
+
+
+def test_o6_mark_late_uses_server_post_time():
+    from datetime import datetime
+    rec = {"rid": "202605040812", "kind": "jra", "date": "2026-10-25"}
+    now = datetime(2026, 10, 25, 15, 46, tzinfo=ub.JST)
+    out = site_server.mark_late(rec, now, lookup=lambda k, r, d: "2026-10-25T15:45:00+09:00")
+    assert out["late"] is True and out["post_time_server"] == "2026-10-25T15:45:00+09:00"
+    assert site_server.mark_late(rec, now.replace(minute=30), lookup=lambda k, r, d: "2026-10-25T15:45:00+09:00")["late"] is False
+    assert "late" not in site_server.mark_late(rec, now, lookup=lambda k, r, d: None)  # 分からなければ付けない
+
+
 def test_bets_settle_script(tmp_path):
     p = tmp_path / "bets.jsonl"
     ub.append(p, ub.validate(_payload()))

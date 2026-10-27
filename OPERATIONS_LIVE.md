@@ -46,7 +46,7 @@ New-Item -ItemType File logs\live_launcher.stop
 | サイトの「その日は止めた」 | その処理だけ、その日は止めた | 翌日に自動で再開する。続くなら原因を確かめる |
 | 「jra_races をその日は止めた(3 回失敗した)」 | 06:30 からの開催の確認が 3 回とも失敗(通信の不調でも起きる。例 2026-10-26) | 中央の開催日なら手で `uv run python scripts/jra_live.py races --date <日>` を実行し、0 で終われば起動し直す。開催が無い日は放置でよい |
 | サイトの「残っている lock」 | 子が途中で終わり、lock が残った | 子が動いていないことを確かめてから、その lock を消す(自動では消さない) |
-| サイトの「影の記録が 0 件」 | phase105/107 の記録が書かれていない(固定のハッシュの不一致・例外。build_site は黙って続ける) | `logs\live_launcher\build_site.log` と `reports\phase107_logs\fixed.json` のハッシュを確かめる。記録は後から作れない |
+| サイトの「影の記録が 0 件」 | phase105/107 の記録が書かれていない(固定のハッシュの不一致・例外。build_site は黙って続ける) | `logs\live_launcher\build_site_<日>.log`(phase132 から日付ごと) と `reports\phase107_logs\fixed.json` のハッシュを確かめる。記録は後から作れない |
 | サイトの「T3 は今日すでに起動されている」 | T3 は自動では起動し直さない | 手で起動すると phase48 19.9 の扱い(再起動の後のレースは朝の予想とつなぐ評価から外す) |
 | 調教の取得が stopped | phase50 の停止の規則 | `data\raw\jravan\daily\status.json`(state)を確かめる。再開はユーザーの判断 |
 | サイトの「前の開催日の結果が DB にそろっていない」 | 中央の偏りをその日は止めた(普段の差が欠けたまま固定されるのを防ぐ) | 前の開催日の夜の一括処理を確かめる |
@@ -92,3 +92,14 @@ Register-ScheduledTask -TaskName "keiba-live-launcher" -Action $a -Trigger $t -S
 - 進み具合: `uv run python scripts/jvodds/fetch.py counts`(件数だけ)。
 - 段 2(毎週): `uv run python scripts/jvodds/fetch.py weekly`(直近 8 日)。タスクの予約(案: 火 22:00 `keiba_jv_odds_weekly`)は登録の前に承認を取る。調教の取得(trial_launcher)と同時には動かない(lock と枠の待ち)。
 - R1(品質の試験、段 1 の後に 1 回): `uv run python scripts/jvodds/r1_check.py` → `reports/phase130_logs/r1.json`。着順・払戻は読まない。
+
+## 8. 運用の守りの変更(phase132、2026-10-27。**live_launcher の再起動で有効**)
+
+- T3(発走 10 分前の JRA 公式オッズ): 朝の予想が無い・失敗したレースも、jra_live の手元の記録(posts・journal)で発走時刻が分かればオッズを記録する(区分 3、紐付けなし)。17:00 まで分からなければ欠けとして記録。
+- T3 の `failure_streak:transient`(通信の揺れの連続)は 30 分休んで 1 回だけ自動で再開する(`resume_after_failure` と同じ 1 日 1 回)。途中で止まったら終了コード 4 で launcher の警告に出る。
+- T3 の朝の予想は、予測が読み込むモジュール・凍結のファイル・T3 自身のコード(`scripts/oddscap/`・`odds_capture.py`・`weekend_batch.py`)に未コミットの変更があるときだけ止まる。それ以外の dirty(`config/nar_*.json`・予測に読み込まれない `src/`)は `dirty_other` に記録して続ける。
+- 地方の子(nar_pre・nar_bias)の通信の不調(終了コード 28)はその日だけ止める(前は全体の停止)。2 開催日(2 日以内の別の日)続けば全体を止めて人が確かめる(`logs/live_launcher/net_stop_days.json`)。live の子の通信の再試行は 2 回(10 分)。
+- 中央の 30 分前の版: 窓を過ぎたレースは journal に `missed_window`、発走時刻が 3 回読めなければ `no_post_time` を書く。
+- 夜(21:00〜、一括処理の後)に `odds_capture.py evaluate --date <日>` を子として動かす(区分・紐付け・b1 の判断だけ。回収率・的中は出さない)。
+- 自分の馬券: 取消・除外の馬を含む組は返還、券種の払戻の行が無いレースは未精算(理由つき)、発走の後に記録した行は `late` を付けて回収率から外す(発走時刻はサーバーの手元の記録から)。
+- 子の出力のファイルは日付ごと(`<名前>_<日>.log`)。古いファイルは自動では消さない。

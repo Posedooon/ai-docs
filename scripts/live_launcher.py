@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import sqlite3
 import subprocess
@@ -258,10 +259,23 @@ def t3_worktree_block() -> list[str] | None:
 
 
 # ---- 子のプロセス ------------------------------------------------------------------------------
+_DATE_IN_NAME = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def dated_log(logfile: Path, today: str | None = None) -> Path:
+    """子の出力のファイルを日付ごとに分ける(phase132 O-7。build_site.log が 1 つのファイルで 14MB になった)。
+    名前に日付があればそのまま。古いファイルは自動では消さない(手で消してよい)。"""
+    if _DATE_IN_NAME.search(logfile.name):
+        return logfile
+    today = today or datetime.now(JST).date().isoformat()
+    return logfile.with_name(f"{logfile.stem}_{today}{logfile.suffix}")
+
+
 class Proc:
     """子のプロセス(テストで差し替える)。出力はファイルへ。"""
 
     def __init__(self, name: str, args: list[str], logfile: Path):
+        logfile = dated_log(logfile)
         logfile.parent.mkdir(parents=True, exist_ok=True)
         self.name = name
         self.out = logfile.open("a", encoding="utf-8")
@@ -737,7 +751,7 @@ class Launcher:
         missing = missing_records(self.st, record_counts(self.st.day, SIGNALS_DIR, SHADOW_DIR), shadow_period(SHADOW_FIXED))
         self.warnings = [w for w in self.warnings if not w.startswith((RECORD_WARN, NAR_GAP_WARN))]
         if missing:
-            self.warn(f"{RECORD_WARN}: {'、'.join(missing)}(固定のハッシュの不一致か例外。logs/live_launcher/build_site.log を確かめる)")
+            self.warn(f"{RECORD_WARN}: {'、'.join(missing)}(固定のハッシュの不一致か例外。logs/live_launcher/build_site_<日>.log を確かめる)")
         gaps = nar_gap_days(NAR_DB, self.st.day)
         if gaps:
             self.warn(f"{NAR_GAP_WARN}: {'、'.join(gaps)}(H003 の前向きで『欠けた日』として行が減る。取り込みの欠けなら補う。phase115 H)")

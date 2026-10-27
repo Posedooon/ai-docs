@@ -74,6 +74,11 @@ def test_o4_missed_window_and_post_retries(tmp_path, monkeypatch):
     assert [r["result"] for r in rows] == ["no_post_time"] and "x" in jl.done(day, "pre30", tmp_path)
 
 
+def test_o7_dated_child_logs(tmp_path):
+    assert ll.dated_log(tmp_path / "build_site.log", "2026-10-27").name == "build_site_2026-10-27.log"
+    assert ll.dated_log(tmp_path / "server_2026-10-27.log", "2026-10-28").name == "server_2026-10-27.log"  # 日付があればそのまま
+
+
 def test_o5_odds_eval_scheduled_after_batch(tmp_path):
     st = ll.DayState("2026-10-25", tmp_path / "s.json", {"jra_races": 36, "weekend_batch_done": True})
     names = [j[0] for j in ll.due_jobs(datetime(2026, 10, 25, 21, 30, tzinfo=JST), st)]

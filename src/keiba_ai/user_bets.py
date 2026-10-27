@@ -169,31 +169,44 @@ def load(path: Path, rid: str | None = None) -> list[dict]:
     return [r for r in out if r.get("rid") == rid] if rid else out
 
 
-def settle(rec: dict, payouts: list[tuple[str, str, int]]) -> dict:
-    """payouts = [(bet_type, combination, payout_yen)](100 円あたり)。
-    結果: hit(的中の組の数)・payout_yen(払戻の合計)・cost(購入額)・profit。payouts が空なら settled=False(未確定)。"""
+def settle(rec: dict, payouts: list[tuple[str, str, int]], scratched: set[int] | frozenset[int] = frozenset()) -> dict:
+    """payouts = [(bet_type, combination, payout_yen)](100 円あたり)。scratched = 取消・除外の馬番(着順なし・単勝オッズなし)。
+    結果: hit(的中の組の数)・payout_yen(払戻の合計)・cost(購入額)・profit・refund_yen(返還)。
+    payouts が空なら settled=False(未確定)。取消・除外の馬を含む組は返還(購入額から除き、払戻にも数えない。phase132 O-6)。
+    その券種の払戻の行が 1 つも無いレース(発売なし・特払いなど)は settled=False と理由(不的中に数えない)。枠連は枠番なので返還は判定しない。"""
     combos = expand(rec["bet_type"], rec["method"], rec["nums"], rec.get("axis") or [])
+    unit = rec["unit_yen"]
     if not payouts:
-        return {"settled": False, "hit": 0, "payout_yen": 0, "cost": rec["total_yen"], "profit": None, "hits": []}
+        return {"settled": False, "hit": 0, "payout_yen": 0, "cost": rec["total_yen"], "profit": None, "hits": [], "refund_yen": 0}
     table: dict[str, int] = {}
     for bt, comb, yen in payouts:
         if bt == rec["bet_type"] and yen:
             table[comb] = max(table.get(comb, 0), int(yen))
-    hits = [(combo_key(c), table[combo_key(c)]) for c in combos if combo_key(c) in table]
-    pay = sum(y * rec["unit_yen"] // 100 for _, y in hits)
-    return {"settled": True, "hit": len(hits), "payout_yen": pay, "cost": rec["total_yen"], "profit": pay - rec["total_yen"],
-            "hits": [k for k, _ in hits]}
+    if not table:
+        return {"settled": False, "hit": 0, "payout_yen": 0, "cost": rec["total_yen"], "profit": None, "hits": [], "refund_yen": 0,
+                "reason": f"{rec['bet_type']} の払戻の行が無い(発売なし・特払いなど。確かめてから手で扱う)"}
+    sc = set() if rec["bet_type"] == "枠連" else set(scratched or ())
+    live = [c for c in combos if not (set(c) & sc)]
+    refund = (len(combos) - len(live)) * unit
+    hits = [(combo_key(c), table[combo_key(c)]) for c in live if combo_key(c) in table]
+    pay = sum(y * unit // 100 for _, y in hits)
+    cost = len(live) * unit
+    return {"settled": True, "hit": len(hits), "payout_yen": pay, "cost": cost, "profit": pay - cost,
+            "hits": [k for k, _ in hits], "refund_yen": refund}
 
 
 def summarize(recs: list[dict], settled: dict) -> dict:
-    """週・券種・理由タグ・中央/地方ごとの購入・払戻・回収率。settled = {id: settle の結果}。未精算は件数だけ数える。"""
+    """週・券種・理由タグ・中央/地方ごとの購入・払戻・回収率。settled = {id: settle の結果}。未精算は件数だけ数える。
+    発走の後に記録した行(late、phase132 O-6)は回収率に入れず件数だけ数える(発走前の判断の記録ではないため)。"""
     def _agg(rows):
+        late = [r for r in rows if r.get("late")]
+        rows = [r for r in rows if not r.get("late")]
         done = [r for r in rows if settled.get(r["id"], {}).get("settled")]
-        cost = sum(r["total_yen"] for r in done)
+        cost = sum(settled[r["id"]].get("cost", r["total_yen"]) for r in done)
         pay = sum(settled[r["id"]]["payout_yen"] for r in done)
         hit = sum(1 for r in done if settled[r["id"]]["hit"])
         return {"n": len(rows), "settled": len(done), "cost": cost, "payout": pay, "profit": pay - cost,
-                "roi": (pay / cost) if cost else None, "hit": hit, "hit_rate": (hit / len(done)) if done else None}
+                "roi": (pay / cost) if cost else None, "hit": hit, "hit_rate": (hit / len(done)) if done else None, "late": len(late)}
 
     def _week(d: str) -> str:
         try:
