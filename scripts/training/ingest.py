@@ -1,6 +1,6 @@
 """TARGET の CK_DATA(坂路 HC・ウッド WC)→ keiba_training.db(設計 phase49 3章)。C:\\TFJV は読むだけ。
 
-使い方: python scripts/training/ingest.py [--src C:\\TFJV\\CK_DATA] [--from 2019-01-01] [--db keiba_training.db]
+使い方: python scripts/training/ingest.py [--src C:\\TFJV\\CK_DATA] [--from 2019-01-01] [--to 9999-12-31] [--db keiba_training.db]
 - 同じファイル(sha256 が同じ)は飛ばす(やり直しても同じ結果)。中身が変わったファイルは行ごとに比べ、同じキーで違う中身は
   training_conflict に記録して続け、最後に終了コード 1 を返す(衝突が 1 件でもあれば探索に進まない)。
 - 不正な行(長さ・文字・範囲・ファイル名との食い違い)は取り込まず数える。
@@ -112,13 +112,13 @@ def ingest_file(conn, path: Path, now: str, commit: str | None) -> dict:
     return {"files": 1, "inserted": inserted, "same": same, "bad": n_bad, "conflicts": conflicts}
 
 
-def iter_files(src: Path, date_from: str):
+def iter_files(src: Path, date_from: str, date_to: str = "9999-12-31"):
     for p in sorted(src.glob("*/*/*.DAT")):
         try:
             _kind, _c, date = jvdata.file_meta(p.name)
         except jvdata.ParseError:
             continue
-        if date >= date_from:
+        if date_from <= date <= date_to:
             yield p
 
 
@@ -126,13 +126,14 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=str(DEFAULT_SRC))
     ap.add_argument("--from", dest="date_from", default="2019-01-01")
+    ap.add_argument("--to", dest="date_to", default="9999-12-31")
     ap.add_argument("--db", default=str(DEFAULT_DB))
     a = ap.parse_args(argv)
     conn = connect(a.db)
     now = datetime.now().isoformat(timespec="seconds")
     commit = commit_hash()
     total = {"files": 0, "skipped_file": 0, "inserted": 0, "same": 0, "bad": 0, "conflicts": 0}
-    for i, p in enumerate(iter_files(Path(a.src), a.date_from), 1):
+    for i, p in enumerate(iter_files(Path(a.src), a.date_from, a.date_to), 1):
         res = ingest_file(conn, p, now, commit)
         for k, v in res.items():
             total[k] += v

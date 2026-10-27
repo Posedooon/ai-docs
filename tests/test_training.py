@@ -115,6 +115,19 @@ def test_ingest_from_date_filter(tmp_path):
     assert ingest.connect(db).execute("SELECT COUNT(*) FROM training_slope").fetchone()[0] == 0
 
 
+def test_ingest_to_date_filter_and_default(tmp_path):
+    """phase139: --to は上限の日を含む。付けないときは今までどおり上限なし。"""
+    src = tmp_path / "CK"
+    write(src, "HC020990105.DAT", [hc()])
+    write(src, "HC020990106.DAT", [hc(date="20990106")])
+    db = tmp_path / "t.db"
+    ingest.main(["--src", str(src), "--from", "2099-01-01", "--to", "2099-01-05", "--db", str(db)])
+    assert ingest.connect(db).execute("SELECT date FROM training_slope").fetchall() == [("2099-01-05",)]
+    db2 = tmp_path / "t2.db"
+    ingest.main(["--src", str(src), "--from", "2099-01-01", "--db", str(db2)])
+    assert ingest.connect(db2).execute("SELECT COUNT(*) FROM training_slope").fetchone()[0] == 2
+
+
 # ---- 照合の比べ方(設計 2.2。合成のレコード) ----
 from training import verify  # noqa: E402
 
