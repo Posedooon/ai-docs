@@ -41,6 +41,7 @@ BOUNDARY_TOL = 0.20     # 2018-12 と 2019-01 の日あたりの頭数の差の�
 MIN_ADDED, MIN_NEG_YEARS = 200, 6
 V2_N, V2_N_SENS, V2_RATIO, V2_P = 10, 15, 0.5, 0.10    # 規則 v2(設計 5b)
 V2_OVERLAP = 0.5        # 選んだ行と当たる馬がこの割合以上重なる行は飛ばす(レビュー v2-2)
+V2_TOP = 10             # 1 レースに出す行の上限
 
 
 def day(s: str) -> _date:
@@ -180,11 +181,16 @@ def poisson_cdf(o: int, e: float) -> float:
     return sum(math.exp(-e) * e ** k / math.factorial(k) for k in range(o + 1))
 
 
-def select_v2(rows: list, min_n: int = 10, top: int = gf.TOP) -> list[dict]:
+def select_v2(rows: list, min_n: int = 10, top: int = gf.TOP, ratio: float | None = None, p_max: float | None = None) -> list[dict]:
     """規則 v2(設計 5b): rows = [(条件の集合, 3着内, 帯の率, 馬)](過去の回の古い順)。
     同じ馬は条件ごとに最も新しい 1 走だけ数える(レビュー v2-2)。N ≥ min_n、O ≤ 0.5E、P(X ≤ O | E) ≤ 0.10。
     単独で満たす物を含む組は出さない。P の小さい順(同じなら N の多い順)に、すでに選んだ行と当たる馬が
     V2_OVERLAP 以上重なる行を飛ばして top 行。帯の率の無い馬は数えない。"""
+    return _v2_pick(_v2_stats(rows, min_n), top, V2_RATIO if ratio is None else ratio, V2_P if p_max is None else p_max)
+
+
+def _v2_stats(rows: list, min_n: int) -> list:
+    """条件ごとの (key, 馬の集合, N, O, E, P)。同じ馬は最も新しい 1 走だけ。"""
     last: dict = defaultdict(dict)            # key -> {馬: (3着内, 帯の率)}
     for i, (c, y, rate, hid) in enumerate(rows):
         if rate is None:
@@ -192,17 +198,22 @@ def select_v2(rows: list, min_n: int = 10, top: int = gf.TOP) -> list[dict]:
         h = hid or f"#{i}"
         for key in ge.keys_of(sorted(c), True):
             last[key][h] = (y, rate)
-    ok = {}
+    out = []
     for key, hs in last.items():
         n = len(hs)
         if n < min_n:
             continue
         o = sum(y for y, _r in hs.values())
         e = sum(r for _y, r in hs.values())
-        if o <= V2_RATIO * e:
-            p = poisson_cdf(o, e)
-            if p <= V2_P:
-                ok[key] = (p, n, o, e)
+        if o <= 0.5 * e:                      # 締める側の値はすべてこの内側(--tune2 の格子)
+            out.append((key, set(hs), n, o, e, poisson_cdf(o, e)))
+    return out
+
+
+def _v2_pick(stats: list, top: int, ratio: float, p_max: float) -> list[dict]:
+    assert ratio <= 0.5
+    last ={k: hs for k, hs, *_x in stats}
+    ok = {k: (p, n, o, e) for k, _hs, n, o, e, p in stats if o <= ratio * e and p <= p_max}
     singles = {k for k in ok if "|" not in k}
     cand = sorted(((p, -n, k, o, e) for k, (p, n, o, e) in ok.items()
                    if "|" not in k or not any(c in singles for c in k.split("|"))))
@@ -222,9 +233,10 @@ def select_v1(rows: list) -> list[dict]:
     return gf.select([(c, y) for c, y, _r, _h in rows])
 
 
-def evaluate(idx, wc_of, odds, by_horse, gaps, races, rate_by_year, selector=select_v1) -> tuple[list, dict]:
+def evaluate(idx, wc_of, odds, by_horse, gaps, races, rate_by_year, selector=select_v1, alt=None) -> tuple[list, dict]:
     """各年の重賞に base・plus の規則を当てた行。行に着順を含む(--counts では使わない)。
-    過去の馬の帯の率(規則 v2 の E)は 2000〜2009 の重賞で固定(rate_by_year[2010])。"""
+    過去の馬の帯の率(規則 v2 の E)は 2000〜2009 の重賞で固定(rate_by_year[2010])。
+    alt = 過去の行 → {名前: 規則} の関数を渡すと、行の "alt" に名前ごとの (fb, fp) を足す(--tune2 の件数用)。"""
     fixed_rate = rate_by_year[YEARS.start]
     cache: dict = {}
 
@@ -251,6 +263,11 @@ def evaluate(idx, wc_of, odds, by_horse, gaps, races, rate_by_year, selector=sel
         info["rules_base"] += len(rb)
         info["rules_plus"] += len(rp)
         info["rules_plus_with_training"] += sum(1 for ru in rp if any(is_training_key(k) for k in ru["key"].split("|")))
+        alt_rules = {}
+        if alt:
+            ab = alt([(c, y, rt, h) for (c, y), rt, h in zip(prow, prate, phid)])
+            ap = alt([(c | set(t), y, rt, h) for (c, y), t, rt, h in zip(prow, ptc, prate, phid)])
+            alt_rules = {name: (ab[name], ap[name]) for name in ab}
         ents = [x for x in idx.entries.get(r.rid, []) if x[3]]
         for hid, pp, jid, fin, pop, num in ents:
             c = pb.conds_of(idx, wc_of, r, ents, hid, pp, jid, num)
@@ -263,6 +280,10 @@ def evaluate(idx, wc_of, odds, by_horse, gaps, races, rate_by_year, selector=sel
             b = gt.pop_band(pop)
             rows.append({"year": int(r.date[:4]), "rid": r.rid, "fb": fb, "fp": fp, "top3": fin <= 3, "fin": fin, "pop": pop,
                          "band": b, "rate": rate_by_year[int(r.date[:4])].get(b) if b else None, "odds": odds.get((r.rid, num))})
+            if alt_rules:
+                rows[-1]["alt"] = {name: (any(set(ru["key"].split("|")) <= c for ru in ab),
+                                          any(set(ru["key"].split("|")) <= cp for ru in ap))
+                                   for name, (ab, ap) in alt_rules.items()}
     return rows, info
 
 
@@ -430,7 +451,32 @@ def run() -> dict:
 
 
 def _sel(n: int):
-    return lambda rows: select_v2(rows, min_n=n)
+    return lambda rows: select_v2(rows, min_n=n, top=V2_TOP)
+
+
+TUNE_GRID = [(r, p, t) for r in (0.5, 0.3) for p in (0.10, 0.05, 0.02, 0.01) for t in (10, 5, 3)]
+
+
+def _multi(rows: list) -> dict:
+    st = _v2_stats(rows, V2_N)
+    return {f"r{r}_p{p}_t{t}": _v2_pick(st, t, r, p) for r, p, t in TUNE_GRID}
+
+
+def run_tune2() -> dict:
+    """規則 v2 を締める値の格子ごとの候補の数(ユーザーの判断 2026-10-28: 候補は出走の 10〜15%)。着順を見ない。"""
+    if (OUT_DIR / "tune2.json").exists():
+        raise RuntimeError("tune2.json が既にあります")
+    idx, wc_of, odds, by_horse, n_day, races, rate_by_year, maxd = prepare()
+    rows, _info = evaluate(idx, wc_of, odds, by_horse, gap_days(n_day), races, rate_by_year, _sel(V2_N), _multi)
+    out = {"head": ge.head(), "max_date_read": maxd, "n": V2_N, "cur": len(rows), "grid": {}}
+    for r, p, t in TUNE_GRID:
+        name = f"r{r}_p{p}_t{t}"
+        f = _flags([{"year": x["year"], "fb": x["alt"][name][0], "fp": x["alt"][name][1]} for x in rows if "alt" in x])
+        out["grid"][name] = {"ratio": r, "p": p, "top": t, "base_share": round(f["base"] / len(rows), 4),
+                             "plus_share": round(f["plus"] / len(rows), 4), "added": f["added"], "removed": f["removed"],
+                             "years_with_added": sum(1 for v in f["by_year"].values() if v["added"] > 0)}
+    _write("tune2.json", out)
+    return out
 
 
 def _flags(rows: list) -> dict:
@@ -451,7 +497,7 @@ def run_counts2() -> dict:
     idx, wc_of, odds, by_horse, n_day, races, rate_by_year, maxd = prepare()
     gaps = gap_days(n_day)
     out = {"head": ge.head(), "max_date_read": maxd, "fingerprint": fingerprint(), "boundary": boundary(n_day),
-           "fixed_band_rate": rate_by_year[YEARS.start], "params": {"n": V2_N, "n_sens": V2_N_SENS, "ratio": V2_RATIO, "p": V2_P}}
+           "fixed_band_rate": rate_by_year[YEARS.start], "params": {"n": V2_N, "n_sens": V2_N_SENS, "ratio": V2_RATIO, "p": V2_P, "top": V2_TOP}}
     for n in (V2_N, V2_N_SENS):
         rows, info = evaluate(idx, wc_of, odds, by_horse, gaps, races, rate_by_year, _sel(n))
         out[f"n{n}"] = {"info": info, "flags": _flags(rows)}
@@ -495,6 +541,8 @@ def main(argv: list[str]) -> int:
         out = run()
     elif "--counts2" in argv:
         out = run_counts2()
+    elif "--tune2" in argv:
+        out = run_tune2()
     elif "--run2" in argv:
         out = run2()
     else:

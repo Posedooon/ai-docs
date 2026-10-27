@@ -115,6 +115,17 @@ def test_select_v2_dedupe_and_overlap():
     assert len(m.select_v2(rows, min_n=10)) == 1
 
 
+def test_select_v2_tighter_params():
+    rows = [({"A:x"}, i == 0, 0.4, f"a{i}") for i in range(12)]        # O 1・E 4.8・P ≈ 0.048
+    rows += [({"B:y"}, False, 0.4, f"b{i}") for i in range(12)]        # O 0・E 4.8・P ≈ 0.008
+    assert [r["key"] for r in m.select_v2(rows)] == ["B:y", "A:x"]
+    assert [r["key"] for r in m.select_v2(rows, p_max=0.02)] == ["B:y"]
+    assert [r["key"] for r in m.select_v2(rows, ratio=0.2)] == ["B:y"]   # 1 > 0.2 × 4.8
+    assert [r["key"] for r in m.select_v2(rows, top=1)] == ["B:y"]
+    multi = m._multi(rows)
+    assert [r["key"] for r in multi["r0.5_p0.02_t10"]] == ["B:y"] and len(multi["r0.5_p0.1_t10"]) == 2
+
+
 def test_counts2_flags_have_no_rule_contents():
     rows = [{"year": 2012, "fp": True, "fb": False, "top3": True}, {"year": 2012, "fp": True, "fb": True, "top3": False}]
     f = m._flags(rows)
