@@ -51,6 +51,36 @@ def test_judgement_once_and_only_on_or_after_judge_day(tmp_path):
         cr.judgement(None, datetime(2026, 11, 28, 9, 0, tzinfo=JST), evaluate=_fake_eval(0.01, -0.02, 0.04, 500), out_path=out)
 
 
+def test_weekly_jockey_section_counts_only_during_stage_b(monkeypatch):
+    """phase133 P-6: 段 B の期間中は騎手補正の節が件数だけ。期間の後は従来の節。"""
+    import forward_jockey as fj
+
+    monkeypatch.setattr(cr, "evaluate_predictions", _fake_eval(0.05, 0.02, 0.08, 500))
+    monkeypatch.setattr(cr, "honmei_agreement", lambda conn, kind, since: {"races_with_both": 0, "share": None, "differ": []})
+    prog = [{"rule_label": "R1 x", "n": 10, "actual_rate": 0.4, "expected_rate": 0.5, "diff": -0.18, "diff_ci95": (-0.3, 0.1)}]
+    monkeypatch.setattr(fj, "rows_with_expectation", lambda conn, end: [])
+    monkeypatch.setattr(fj, "rule_progress", lambda rows: prog)
+    monkeypatch.setattr(fj, "adj_logloss", lambda conn: {"horses": 3, "logloss_before": 0.547, "logloss_after": 0.528})
+    text = "\n".join(cr.weekly(None, datetime(2026, 11, 2, 12, 0, tzinfo=JST)))
+    assert "件数だけ" in text and "| R1 x | 10 |" in text and "3 頭" in text
+    assert "-18.0%" not in text and "0.547" not in text and "0.528" not in text and "40.0%" not in text
+    text = "\n".join(cr.weekly(None, datetime(2027, 3, 11, 12, 0, tzinfo=JST)))
+    assert "-18.0%" in text and "0.547" in text
+
+
+def test_judgement_does_not_call_jockey_section(monkeypatch, tmp_path):
+    """--judge の経路は騎手補正の節を呼ばない(phase133 P-6 の変更が判定に入らない回帰)。"""
+    import forward_jockey as fj
+
+    def boom(*a, **k):
+        raise AssertionError("judgement が騎手補正の節を呼んだ")
+
+    monkeypatch.setattr(fj, "section", boom)
+    monkeypatch.setattr(fj, "section_counts", boom)
+    lines = cr.judgement(None, datetime(2026, 11, 28, 9, 0, tzinfo=JST), evaluate=_fake_eval(0.01, -0.02, 0.04, 500), out_path=tmp_path / "j.md")
+    assert any("A1 の判定: 判定できない" in s for s in lines) and not any("騎手補正" in s for s in lines)
+
+
 def test_weekly_mentions_rule_but_not_verdict(monkeypatch):
     monkeypatch.setattr(cr, "evaluate_predictions", _fake_eval(0.05, 0.02, 0.08, 500))
     monkeypatch.setattr(cr, "honmei_agreement", lambda conn, kind, since: {"races_with_both": 0, "share": None, "differ": []})

@@ -121,5 +121,27 @@ def section(end: str, db: Path = ROOT / "keiba.db") -> list[str]:
     return lines
 
 
+STAGE_B_END = "2027-03-10"  # phase78 段 B の期間の終わり。これまでは候補 R1〜R3 の値を週次に出さない(phase133 P-6)
+
+
+def section_counts(end: str, db: Path = ROOT / "keiba.db") -> list[str]:
+    """段 B の期間中の週次の版: 規則ごとの件数と、補正を使った馬の頭数だけ(率・差・区間・対数損失は出さない)。"""
+    conn = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
+    rows = rows_with_expectation(conn, end)
+    prog = rule_progress(rows)
+    ll = adj_logloss(conn)
+    lines = ["## 騎手補正の前向きの確認(件数だけ)",
+             f"- {STAGE_B_END} まで(phase78 段 B の期間)は R1〜R3 の率・差・区間と補正前後の対数損失を出さない(段 B は途中で見ない。phase133 P-6)。"
+             f"判定は {JUDGE_ON} ごろ。",
+             "| 規則 | 件数 |", "|---|---|"]
+    for r in prog:
+        lines.append(f"| {r['rule_label']} | {r['n']} |")
+    if not prog:
+        lines.append("| (まだ結果のあるレースがありません) | |")
+    lines.append(f"- 一括の予想で補正を使った馬(結果あり): {ll['horses']} 頭")
+    lines.append("")
+    return lines
+
+
 if __name__ == "__main__":
     print("\n".join(section(sys.argv[1] if len(sys.argv) > 1 else date.today().isoformat())))

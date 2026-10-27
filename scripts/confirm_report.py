@@ -99,12 +99,14 @@ def weekly(conn, now: datetime) -> list[str]:
         lines.append(f"- 発走前と一括の両方があるレース: {ag['races_with_both']}R、本命が一致 {pct(ag['share'])}"
                      + (f"(不一致: {', '.join(ag['differ'])})" if ag["differ"] else ""))
         lines.append("")
-    # 騎手補正の前向きの確認(phase25 A4。参考・判定ではない。失敗しても主の報告は出す)
+    # 騎手補正の前向きの確認(phase25 A4。参考・判定ではない。失敗しても主の報告は出す)。
+    # phase78 段 B の期間(〜2027-03-10)は件数だけ(phase133 P-6。段 B は途中で見ない)
     try:
         sys.path.insert(0, str(ROOT / "scripts"))
-        from forward_jockey import section
+        from forward_jockey import STAGE_B_END, section, section_counts
 
-        lines += section(now.date().isoformat())
+        today = now.date().isoformat()
+        lines += section_counts(today) if today <= STAGE_B_END else section(today)
     except Exception as exc:  # noqa: BLE001
         lines += ["## 騎手補正の前向きの確認", f"- 集計に失敗しました: {exc}", ""]
     return lines
