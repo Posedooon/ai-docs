@@ -105,6 +105,13 @@ def test_stage_c_guards(tmp_path, monkeypatch):
         m.run_c()                       # 境目を書いていない条件のファイル
 
 
+def test_grade_from_prize():
+    assert m.grade_of("2回 東京 6日目 サラ系３歳 オープン (国際) 定量 18頭 本賞金:13000,5200,3300,2000,1300万円") == "重賞"
+    assert m.grade_of("サラ系４歳以上 オープン 本賞金:3000,1200万円") == "重賞"
+    assert m.grade_of("サラ系４歳以上 オープン 本賞金:2600,1000,650万円") == "OP・L"
+    assert m.grade_of(None) == "不明"
+
+
 def test_match_layer():
     edges = {"S_f4_1": [50.0, 52.0, 54.0]}
     rw = {"center": 1, "S_f4": 51.0, "surface": "芝"}

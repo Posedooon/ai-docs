@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import sqlite3
 import subprocess
 import sys
@@ -32,7 +33,7 @@ import h011_class_change as h11  # noqa: E402
 import h014_training_explore as he  # noqa: E402
 
 OUT_DIR = ROOT / "reports" / "phase138_logs"
-GRADED_DB = ROOT / "keiba_graded.db"
+PRIZE_GRADED = 3000            # 万円(grade_of)
 LAST = "2024-12-31"
 AB_END = "2023-12-31"
 AB_YEARS = ("2021", "2022", "2023")
@@ -159,7 +160,6 @@ def rows_of(end: str, main_course: dict | None = None) -> list[dict]:
     races = [r for r in races if "2021-01-01" <= r.date <= end]
     conn = materialize(end=end)
     meta = {rid: (c, n) for rid, c, n in conn.execute("SELECT race_id, conditions, race_name FROM races")}
-    grades = load_grades()
     ent = {(rid, h): (o, sa) for rid, h, o, sa in conn.execute("SELECT race_id, horse_id, win_odds, sex_age FROM entries")}
     prev: dict = defaultdict(list)
     for rid, h, d in conn.execute("SELECT e.race_id, e.horse_id, r.date FROM entries e JOIN races r USING(race_id)"):
@@ -180,20 +180,21 @@ def rows_of(end: str, main_course: dict | None = None) -> list[dict]:
             before = [d for d in prev.get(hid, []) if d < r.date]
             gap = (D - he.day(before[-1])).days if before else None
             rows.append({"race_id": r.race_id, "date": r.date, "year": r.date[:4], "horse_id": hid,
-                         "exp3": float(r.exp3[i]), "top3": float(r.top3[i]), "win": float(r.finish[i] == 1),
+                         "exp3": float(r.exp3[i]), "top3": float(r.top3[i]), "win": float(r.finish[hid] == 1),
                          "odds": None if odds is None else float(odds), "surface": r.surface, "distance": r.distance,
-                         "grade": grades.get(r.race_id, "OP・L"), "age": age_of(sa), "gap": gap, "pop": int(pop[i]),
+                         "grade": grade_of(cond), "age": age_of(sa), "gap": gap, "pop": int(pop[i]),
                          **features(tr.get(hid, []), D, main_course)})
     return rows, main_course
 
 
-def load_grades(db: Path = GRADED_DB) -> dict:
-    """重賞 DB の race_id → 格(G1・G2・G3)。レースの DB の grade の列は空なので、ここに無いオープンは「OP・L」とする。"""
-    c = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True)
-    out = {rid: h11.norm(g).replace("III", "3").replace("II", "2").replace("I", "1")
-           for rid, g in c.execute("SELECT race_id, grade FROM graded_races WHERE date <= ?", (LAST,))}
-    c.close()
-    return out
+def grade_of(conditions: str | None) -> str:
+    """格の代わり: 1 着本賞金 3,000 万以上を「重賞」(設計 5 章)。レースの DB の grade は空、重賞 DB は 2019 年まで。
+
+    2021〜2023 のオープンの本賞金は 2,900 万台と 3,100 万台の間が空いていて、3,000 万以上は年に約 127R(成績を見ずに数えた)。"""
+    m = re.search(r"本賞金:(\d+)", h11.norm(conditions))
+    if not m:
+        return "不明"
+    return "重賞" if int(m.group(1)) >= PRIZE_GRADED else "OP・L"
 
 
 def age_of(sa: str | None) -> str:
@@ -291,7 +292,7 @@ LAYERS = {
     "距離": lambda rw: "〜1400" if rw["distance"] <= 1400 else "1401〜1800" if rw["distance"] <= 1800 else "1801〜",
     "トレセン": lambda rw: CENTER_NAME.get(rw["center"], "不明"),
     "年齢": lambda rw: rw["age"],
-    "格": lambda rw: "重賞" if rw["grade"] in ("G1", "G2", "G3") else "OP・L",
+    "格": lambda rw: rw["grade"],
     "加速": lambda rw: "あり" if (rw.get("S_acc") or rw.get("W_acc")) else "なし",
     "間隔": lambda rw: "不明" if rw["gap"] is None else "〜5週" if rw["gap"] <= 35 else "6〜9週" if rw["gap"] <= 63 else "10週〜",
     "人気": lambda rw: "1〜3" if rw["pop"] <= 3 else "4〜6" if rw["pop"] <= 6 else "7〜",
