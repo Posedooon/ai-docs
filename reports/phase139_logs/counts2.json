@@ -1,5 +1,5 @@
 {
- "head": "46f80a3ef0bd0731d76838bdd23db2a2d4fb5aba",
+ "head": "34193805834546f475793d63f0550d30f6f347da",
  "max_date_read": "2019-12-28",
  "fingerprint": {
   "rows": 8775076,
@@ -27,165 +27,166 @@
  "params": {
   "n": 10,
   "n_sens": 15,
-  "ratio": 0.5,
-  "p": 0.1
+  "ratio": 0.3,
+  "p": 0.02,
+  "top": 10
  },
  "n10": {
   "info": {
    "races": 967,
    "skipped_few_runs": 283,
-   "rules_base": 4633,
-   "rules_plus": 5053,
-   "rules_plus_with_training": 501,
+   "rules_base": 658,
+   "rules_plus": 740,
+   "rules_plus_with_training": 82,
    "cur_with_training": 7604,
    "cur": 14573
   },
   "flags": {
    "by_year": {
     "2010": {
-     "added": 22,
+     "added": 6,
      "removed": 0,
-     "base": 732,
-     "plus": 754
+     "base": 99,
+     "plus": 105
     },
     "2011": {
-     "added": 17,
+     "added": 0,
      "removed": 0,
-     "base": 591,
-     "plus": 608
+     "base": 98,
+     "plus": 98
     },
     "2012": {
-     "added": 38,
-     "removed": 3,
-     "base": 691,
-     "plus": 726
+     "added": 1,
+     "removed": 0,
+     "base": 131,
+     "plus": 132
     },
     "2013": {
-     "added": 44,
-     "removed": 1,
-     "base": 677,
-     "plus": 720
+     "added": 1,
+     "removed": 0,
+     "base": 118,
+     "plus": 119
     },
     "2014": {
-     "added": 43,
-     "removed": 2,
-     "base": 771,
-     "plus": 812
+     "added": 9,
+     "removed": 0,
+     "base": 177,
+     "plus": 186
     },
     "2015": {
-     "added": 37,
+     "added": 8,
      "removed": 0,
-     "base": 913,
-     "plus": 950
+     "base": 200,
+     "plus": 208
     },
     "2016": {
-     "added": 40,
-     "removed": 7,
-     "base": 873,
-     "plus": 906
+     "added": 26,
+     "removed": 0,
+     "base": 177,
+     "plus": 203
     },
     "2017": {
-     "added": 52,
-     "removed": 15,
-     "base": 887,
-     "plus": 924
+     "added": 27,
+     "removed": 0,
+     "base": 244,
+     "plus": 271
     },
     "2018": {
-     "added": 55,
-     "removed": 9,
-     "base": 913,
-     "plus": 959
+     "added": 21,
+     "removed": 0,
+     "base": 190,
+     "plus": 211
     },
     "2019": {
-     "added": 62,
-     "removed": 9,
-     "base": 854,
-     "plus": 907
+     "added": 21,
+     "removed": 0,
+     "base": 203,
+     "plus": 224
     }
    },
-   "added": 410,
-   "removed": 46,
-   "base": 7902,
-   "plus": 8266
+   "added": 120,
+   "removed": 0,
+   "base": 1637,
+   "plus": 1757
   }
  },
  "n15": {
   "info": {
    "races": 967,
    "skipped_few_runs": 283,
-   "rules_base": 4216,
-   "rules_plus": 4579,
-   "rules_plus_with_training": 421,
+   "rules_base": 642,
+   "rules_plus": 721,
+   "rules_plus_with_training": 79,
    "cur_with_training": 7604,
    "cur": 14573
   },
   "flags": {
    "by_year": {
     "2010": {
-     "added": 22,
+     "added": 6,
      "removed": 0,
-     "base": 705,
-     "plus": 727
+     "base": 98,
+     "plus": 104
     },
     "2011": {
-     "added": 16,
+     "added": 0,
      "removed": 0,
-     "base": 574,
-     "plus": 590
+     "base": 96,
+     "plus": 96
     },
     "2012": {
-     "added": 37,
-     "removed": 3,
-     "base": 656,
-     "plus": 690
+     "added": 1,
+     "removed": 0,
+     "base": 131,
+     "plus": 132
     },
     "2013": {
-     "added": 38,
-     "removed": 1,
-     "base": 654,
-     "plus": 691
+     "added": 1,
+     "removed": 0,
+     "base": 118,
+     "plus": 119
     },
     "2014": {
-     "added": 34,
+     "added": 9,
      "removed": 0,
-     "base": 746,
-     "plus": 780
+     "base": 174,
+     "plus": 183
     },
     "2015": {
-     "added": 29,
+     "added": 8,
      "removed": 0,
-     "base": 889,
-     "plus": 918
+     "base": 198,
+     "plus": 206
     },
     "2016": {
-     "added": 37,
-     "removed": 6,
-     "base": 857,
-     "plus": 888
+     "added": 26,
+     "removed": 0,
+     "base": 174,
+     "plus": 200
     },
     "2017": {
-     "added": 48,
-     "removed": 7,
-     "base": 876,
-     "plus": 917
+     "added": 26,
+     "removed": 0,
+     "base": 242,
+     "plus": 268
     },
     "2018": {
-     "added": 56,
-     "removed": 9,
-     "base": 895,
-     "plus": 942
+     "added": 20,
+     "removed": 0,
+     "base": 189,
+     "plus": 209
     },
     "2019": {
-     "added": 61,
-     "removed": 6,
-     "base": 834,
-     "plus": 889
+     "added": 21,
+     "removed": 0,
+     "base": 200,
+     "plus": 221
     }
    },
-   "added": 378,
-   "removed": 32,
-   "base": 7686,
-   "plus": 8032
+   "added": 118,
+   "removed": 0,
+   "base": 1620,
+   "plus": 1738
   }
  }
 }

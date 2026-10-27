@@ -1,0 +1,191 @@
+{
+ "head": "46f80a3ef0bd0731d76838bdd23db2a2d4fb5aba",
+ "max_date_read": "2019-12-28",
+ "fingerprint": {
+  "rows": 8775076,
+  "sha256": "ad15a19771fde466bf931c9b34db3700716e7e8da09ecb4061f0c4f054e7bd1f"
+ },
+ "boundary": {
+  "0": {
+   "2018-12": 781.0,
+   "2019-01": 712,
+   "ok": true
+  },
+  "1": {
+   "2018-12": 984,
+   "2019-01": 961.0,
+   "ok": true
+  }
+ },
+ "fixed_band_rate": {
+  "4〜6番人気": 0.25963431786216595,
+  "2〜3番人気": 0.41775898520084565,
+  "1番人気": 0.596964586846543,
+  "7〜9番人気": 0.14942204680011278,
+  "10番人気以下": 0.060454480491639276
+ },
+ "params": {
+  "n": 10,
+  "n_sens": 15,
+  "ratio": 0.5,
+  "p": 0.1
+ },
+ "n10": {
+  "info": {
+   "races": 967,
+   "skipped_few_runs": 283,
+   "rules_base": 4633,
+   "rules_plus": 5053,
+   "rules_plus_with_training": 501,
+   "cur_with_training": 7604,
+   "cur": 14573
+  },
+  "flags": {
+   "by_year": {
+    "2010": {
+     "added": 22,
+     "removed": 0,
+     "base": 732,
+     "plus": 754
+    },
+    "2011": {
+     "added": 17,
+     "removed": 0,
+     "base": 591,
+     "plus": 608
+    },
+    "2012": {
+     "added": 38,
+     "removed": 3,
+     "base": 691,
+     "plus": 726
+    },
+    "2013": {
+     "added": 44,
+     "removed": 1,
+     "base": 677,
+     "plus": 720
+    },
+    "2014": {
+     "added": 43,
+     "removed": 2,
+     "base": 771,
+     "plus": 812
+    },
+    "2015": {
+     "added": 37,
+     "removed": 0,
+     "base": 913,
+     "plus": 950
+    },
+    "2016": {
+     "added": 40,
+     "removed": 7,
+     "base": 873,
+     "plus": 906
+    },
+    "2017": {
+     "added": 52,
+     "removed": 15,
+     "base": 887,
+     "plus": 924
+    },
+    "2018": {
+     "added": 55,
+     "removed": 9,
+     "base": 913,
+     "plus": 959
+    },
+    "2019": {
+     "added": 62,
+     "removed": 9,
+     "base": 854,
+     "plus": 907
+    }
+   },
+   "added": 410,
+   "removed": 46,
+   "base": 7902,
+   "plus": 8266
+  }
+ },
+ "n15": {
+  "info": {
+   "races": 967,
+   "skipped_few_runs": 283,
+   "rules_base": 4216,
+   "rules_plus": 4579,
+   "rules_plus_with_training": 421,
+   "cur_with_training": 7604,
+   "cur": 14573
+  },
+  "flags": {
+   "by_year": {
+    "2010": {
+     "added": 22,
+     "removed": 0,
+     "base": 705,
+     "plus": 727
+    },
+    "2011": {
+     "added": 16,
+     "removed": 0,
+     "base": 574,
+     "plus": 590
+    },
+    "2012": {
+     "added": 37,
+     "removed": 3,
+     "base": 656,
+     "plus": 690
+    },
+    "2013": {
+     "added": 38,
+     "removed": 1,
+     "base": 654,
+     "plus": 691
+    },
+    "2014": {
+     "added": 34,
+     "removed": 0,
+     "base": 746,
+     "plus": 780
+    },
+    "2015": {
+     "added": 29,
+     "removed": 0,
+     "base": 889,
+     "plus": 918
+    },
+    "2016": {
+     "added": 37,
+     "removed": 6,
+     "base": 857,
+     "plus": 888
+    },
+    "2017": {
+     "added": 48,
+     "removed": 7,
+     "base": 876,
+     "plus": 917
+    },
+    "2018": {
+     "added": 56,
+     "removed": 9,
+     "base": 895,
+     "plus": 942
+    },
+    "2019": {
+     "added": 61,
+     "removed": 6,
+     "base": 834,
+     "plus": 889
+    }
+   },
+   "added": 378,
+   "removed": 32,
+   "base": 7686,
+   "plus": 8032
+  }
+ }
+}

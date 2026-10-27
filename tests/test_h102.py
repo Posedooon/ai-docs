@@ -97,7 +97,7 @@ def test_select_v2():
     rows += [({"C:z"}, False, 0.08, f"c{i}") for i in range(20)]
     # 9 頭だけの条件は N 不足
     rows += [({"D:w"}, False, 0.5, f"d{i}") for i in range(9)]
-    got = m.select_v2(rows, min_n=10)
+    got = m.select_v2(rows, min_n=10, ratio=0.5, p_max=0.10)
     assert [r["key"] for r in got] == ["A:x"]
     assert got[0]["o"] == 1 and got[0]["e"] == pytest.approx(4.8) and got[0]["n"] == 12
     assert m.select_v2([({"E:v"}, False, None, f"e{i}") for i in range(30)]) == []   # 帯の率の無い馬は数えない
@@ -118,10 +118,11 @@ def test_select_v2_dedupe_and_overlap():
 def test_select_v2_tighter_params():
     rows = [({"A:x"}, i == 0, 0.4, f"a{i}") for i in range(12)]        # O 1・E 4.8・P ≈ 0.048
     rows += [({"B:y"}, False, 0.4, f"b{i}") for i in range(12)]        # O 0・E 4.8・P ≈ 0.008
-    assert [r["key"] for r in m.select_v2(rows)] == ["B:y", "A:x"]
-    assert [r["key"] for r in m.select_v2(rows, p_max=0.02)] == ["B:y"]
-    assert [r["key"] for r in m.select_v2(rows, ratio=0.2)] == ["B:y"]   # 1 > 0.2 × 4.8
-    assert [r["key"] for r in m.select_v2(rows, top=1)] == ["B:y"]
+    assert [r["key"] for r in m.select_v2(rows, ratio=0.5, p_max=0.10)] == ["B:y", "A:x"]
+    assert [r["key"] for r in m.select_v2(rows, ratio=0.5, p_max=0.02)] == ["B:y"]
+    assert [r["key"] for r in m.select_v2(rows, ratio=0.2, p_max=0.10)] == ["B:y"]   # 1 > 0.2 × 4.8
+    assert [r["key"] for r in m.select_v2(rows, ratio=0.5, p_max=0.10, top=1)] == ["B:y"]
+    assert [r["key"] for r in m.select_v2(rows)] == ["B:y"]                        # 固定の値(比 0.3・P 0.02)
     multi = m._multi(rows)
     assert [r["key"] for r in multi["r0.5_p0.02_t10"]] == ["B:y"] and len(multi["r0.5_p0.1_t10"]) == 2
 
