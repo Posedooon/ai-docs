@@ -141,9 +141,23 @@ def p3_rows(reg: dict, region: str) -> list[dict]:
     return out
 
 
-def counts(rows: list[dict], reg: dict) -> dict:
-    all_true = sum(1 for s in reg["races"] for x in s["runners"] if x["add"])
-    return {"pop3": len(rows), "add_true_all_pops": all_true, "add": dict(Counter(str(r["add"]) for r in rows)),
+def tie_rank_true(reg: dict) -> int:
+    """phase141 と同じ人気の付け方(同じオッズは同じ順位 = 1 + オッズが低い馬の数)での中央 R9 の True の件数(照合だけに使う)。"""
+    n = 0
+    for s in reg["races"]:
+        pwin = {(s["rid"], x["hid"]): x["p_win"] for x in s["runners"] if x["p_win"] is not None}
+        top = p141.model_top_horse(pwin, s["rid"], [x["hid"] for x in s["runners"]])
+        for x in s["runners"]:
+            rank = 1 + sum(1 for y in s["runners"] if y["odds"] < x["odds"])
+            n += int(p141.j_x3(rank, top, x["hid"]) is True)
+    return n
+
+
+def counts(rows: list[dict], reg: dict, region: str = "nar") -> dict:
+    all_true = tie_rank_true(reg) if region == "jra" else sum(1 for s in reg["races"] for x in s["runners"] if x["add"])
+    return {"pop3": len(rows), "add_true_all_pops": all_true,
+            "add_true_this_ranking": sum(1 for s in reg["races"] for x in s["runners"] if x["add"]),
+            "add": dict(Counter(str(r["add"]) for r in rows)),
             "eligible": sum(1 for r in rows if r["eligible"]),
             "add_true_by_stratum": dict(Counter(stratum(r["R_sum"]) for r in rows if r["add"])),
             "R_new_dist": dict(Counter(min(r["R_new"], 3) for r in rows))}
@@ -178,7 +192,7 @@ def analyze(reg: dict, region: str, all_exp3: list[float]) -> dict:
     rows = p3_rows(reg, region)
     dec = np.quantile(all_exp3, np.linspace(0.1, 0.9, 9))
     rng = lambda: np.random.default_rng(0)  # noqa: E731
-    out = {"counts": counts(rows, reg)}
+    out = {"counts": counts(rows, reg, region)}
     lay = [{**r, "flag": r["add"] if r["eligible"] else None, "cell": stratum(r["R_sum"])} for r in rows]
     out["add_weighted"] = cell_matched(lay, dec, rng())
     lay_all = [{**r, "flag": r["add"], "cell": stratum(r["R_sum"])} for r in rows]
@@ -224,7 +238,7 @@ def run(counts_only: bool) -> dict:
     base = {"commit": ml.git_head(), "code_sha256": code_hash(), "loaded": {"nar": nar["loaded"], "jra": jra["loaded"]},
             "input_hash": nar["hash"],
             "nar_run_dates_max": max((d for v in rd.values() for d in v), default=None),
-            "counts": {"nar": counts(p3_rows(nar, "nar"), nar), "jra": counts(p3_rows(jra, "jra"), jra)}}
+            "counts": {"nar": counts(p3_rows(nar, "nar"), nar, "nar"), "jra": counts(p3_rows(jra, "jra"), jra, "jra")}}
     if base["nar_run_dates_max"] and base["nar_run_dates_max"] > p86.PERIOD[1]:
         raise SystemExit("走歴が期間の外")
     base["repro_counts"] = {k: check_repro(k, base["counts"][k], None) for k in ("nar", "jra")}
