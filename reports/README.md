@@ -118,6 +118,7 @@
 | 140 | phase140_nar_top3_direct_design.md / phase140_history.md | 地方の3着内を直接学ぶモデル(影) | dev で止めた(P-待機)。今の表示に対して差を確認できない。07〜09 は未使用のまま |
 | 141 | phase141_buried_three_design.md / phase141_history.md | 監査の埋もれた材料 3 本(H103〜H105) | H103 C3 はモデルも取りこぼす(中央 +2.8・地方 +4.3pt)、H104 休み明け 2 走目 地方 −2.9pt、H105 モデルも 1 位の人気馬 中央 −2.9pt。優先度は案 |
 | 142 | phase142_nar_v4_value_bands_design.md / phase142_history.md | 地方 v4 の比の帯ごとの回収率(参考の試算) | 割安の表示の根拠は見つからない。比 ≥ 1.3 は穴で回収率が低く、M0 だけでも同じ形 |
+| 143 | phase143_danger_bundle_add_design.md / phase143_history.md | 危険度の束(H090)に H104・H105 を足す(記述) | どちらも束に足す候補(地方 −3.5pt・中央 −2.7pt の上乗せ)。中央は足しても検出力 1 年 24% |
 
 ## その他
 | ファイル | 中身 |
