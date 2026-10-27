@@ -35,6 +35,7 @@ STOP = BASE / "STOP"
 PS32 = r"C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe"
 PS_SCRIPT = ROOT / "scripts" / "jvodds" / "jv_rt_fetch.ps1"
 MAIN_DB = ROOT / "keiba.db"
+HIST_DB = ROOT / "keiba_hist.db"  # 2020-01〜2023-09 の中央(races の race_id・date だけ読む)
 INTERVAL_SEC = 3.0
 TRAINING_SLOTS = ("08:00", "11:00", "14:00", "18:00", "23:30")  # scripts/training/trial_launcher.SLOTS
 SLOT_GUARD_MIN = 15
@@ -51,10 +52,29 @@ def sha256_file(p: Path) -> str:
 
 # ---- レースの一覧(keiba.db は races の race_id・date だけ読む。着順・払戻は開かない)----
 def list_races(d_from: str, d_to: str) -> list[tuple[str, str]]:
-    conn = sqlite3.connect(f"file:{MAIN_DB.as_posix()}?mode=ro", uri=True)
-    rows = conn.execute("SELECT race_id, date FROM races WHERE date BETWEEN ? AND ? ORDER BY date, race_id", (d_from, d_to)).fetchall()
-    conn.close()
-    return [(r, d) for r, d in rows if len(r) == 12 and r[4:6] in JRA_TRACKS]
+    """期間の中央のレース(古い日から)。keiba.db と keiba_hist.db の races の race_id・date だけを読む(着順・払戻は開かない)。"""
+    seen: dict[str, str] = {}
+    for db in (HIST_DB, MAIN_DB):
+        if not db.exists():
+            continue
+        conn = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
+        for r, d in conn.execute("SELECT race_id, date FROM races WHERE date BETWEEN ? AND ?", (d_from, d_to)):
+            if len(r) == 12 and r[4:6] in JRA_TRACKS:
+                seen.setdefault(r, d)
+        conn.close()
+    return sorted(seen.items(), key=lambda x: (x[1], x[0]))
+
+
+def race_date(race_id: str) -> str | None:
+    for db in (MAIN_DB, HIST_DB):
+        if not db.exists():
+            continue
+        conn = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
+        row = conn.execute("SELECT date FROM races WHERE race_id=?", (race_id,)).fetchone()
+        conn.close()
+        if row:
+            return row[0]
+    return None
 
 
 # ---- 守り ----
@@ -210,11 +230,10 @@ def run_many(races: list[tuple[str, str]], mode: str, limit: int | None = None) 
 
 
 def probe(race_id: str) -> dict:
-    conn = sqlite3.connect(f"file:{MAIN_DB.as_posix()}?mode=ro", uri=True)
-    row = conn.execute("SELECT date FROM races WHERE race_id=?", (race_id,)).fetchone()
-    conn.close()
-    if not row:
-        raise SystemExit(f"keiba.db に無い race_id: {race_id}")
+    d = race_date(race_id)
+    if not d:
+        raise SystemExit(f"keiba.db・keiba_hist.db に無い race_id: {race_id}")
+    row = (d,)
     conn = jdb.connect()
     try:
         with Lock():
