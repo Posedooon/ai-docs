@@ -20,14 +20,16 @@
 ## 3. 取り方(決定)
 
 - 段 0 **試し**: 1 レース(直近の開催日の 1R)だけ `JVRTOpen("0B41", key)` → 生のレコードをファイルに保存 → 行数・刻み・時刻の範囲・単複の値の形を報告(オッズの値は読むが結果は読まない)。**この 1 回の実行にもユーザーの明示の承認が要る**(phase49 2.3 と同じ)。
-- 段 1 **過去分**: 2025-10-28〜2026-10-27 の中央の全レース(`keiba.db` の races から race_id を列挙、約 3,400R)を 1 レースずつ。間隔 3 秒(一括取得の決まり)。失敗は記録して 1 日 1 回だけ再試行。開催日の夜(21 時以降)か平日に走らせ、開催時間帯の常駐(live_launcher)と重ねない。
-- 段 2 **毎日**: 開催日の翌日(月曜・火曜)の夜に、その週の全レースを取る(速報系の提供は 1 年なので遅れても取れる)。常駐には足さない(live_launcher を変えない)。実行は手動の予約(タスク)で、設計の承認の後に OPERATIONS_LIVE に追記。
+- 段 1 **過去分**: 2025-10-28〜2026-10-27 の中央の全レース(`keiba.db` の races から race_id を列挙、約 3,400R)を **古い日から順に**(提供期間 1 年で古い日から毎日消えるため。レビュー 5)、段 0 の直後に始める。取れた最古の日付を `r1.json` に残し、取れない日は欠けとして記録(補わない)。1 レース 1 回、間隔 3 秒。失敗は記録して 1 日 1 回だけ再試行。開催日の夜(21 時以降)か平日に走らせる。
+- 段 2 **毎週**: 開催の翌日(月曜・火曜)の夜に、その週の全レースを取る。常駐には足さない(live_launcher を変えない)。**Windows のタスクへの登録はプロジェクトの外の変更なので、タスク名・時刻・止め方をここに書き、登録の前に別に承認を取る**(レビュー 4。案: 名前 `keiba_jv_odds_weekly`、火曜 22:00、止め方 = `data/raw/jravan/odds_ts/STOP` のファイル)。
+- **排他**: JV-Link(32bit COM)は調教の毎日の取得(`scripts/training/jv_daily.ps1`)とも共有する。`data/raw/jravan/jvlink.lock`(`open("x")`)で同時に 1 つだけ動かし、取れなければその回は飛ばして記録する(レビュー 4)。
+- **「発走前」と読める行の定義(この設計で決める。レビュー 1)**: 段 1・段 2 はレースの後に取るので、発走前の値として使えるのは **データ区分 1(中間)かつ 発表月日時分 ≤ 判断の時点** の行だけ。区分 2〜5(前日売最終・最終・確定)は別の区分として残し、発走前の分析・phase131 の入力には渡さない。読む側(phase131・Stage 3)はこの条件を関数 1 つ(`odds_ts.as_of(race_id, t)`)で通す。
 - 発走前(T−10)の即時の取得で T3 を置き換えるかは**この phase では決めない**(別の設計。T3 と 0B41 の同じ時点の値の一致を R1 で確かめてから)。
 
 ## 4. 置き場(決定)
 
 - 生のレコード: `data/raw/jravan/odds_ts/YYYYMMDD/{race_id}_{取得時刻}.txt`(cp932、1 行 1 レコード、git から除外。既存の `data/raw/jravan/` と同じ扱い)。
-- DB: 新しい `keiba_jv_odds.db`(既存の DB の構造は変えない)。表 `odds_ts`(race_id, data_kind, announced_at(JST ISO、確定は NULL), horse_number, win_odds, win_pop, place_low, place_high, place_pop, n_entries, n_runners, win_sold, place_sold, src_file, src_sha256; PK = race_id・data_kind・announced_at・horse_number)、`fetch_log`(race_id, key, fetched_at, rc, records, file, error)。追記のみ(UPDATE・DELETE のトリガーで拒む。`keiba_odds.db` と同じ守り)。
+- DB: 新しい `keiba_jv_odds.db`(既存の DB の構造は変えない)。表 `odds_ts`(race_id, data_kind, announced_at(JST ISO。区分 1 は発表月日時分、区分 2〜5 はデータ作成年月日), fetched_at, horse_number, win_odds, win_pop, place_low, place_high, place_pop, n_entries, n_runners, win_sold, place_sold, src_file, src_sha256; **PK = race_id・data_kind・announced_at・horse_number**。同じ組は INSERT OR IGNORE で無視し、無視した件数を fetch_log に残す。レビュー 1・3)、`fetch_log`(race_id, key, fetched_at, rc, records, dup_ignored, file, file_sha256, error)。追記のみ(UPDATE・DELETE のトリガーで拒む。`keiba_odds.db` と同じ守り)。生のファイルと DB ファイルの入れ替えは止められないので、`fetch_log` の sha256 と件数を週 1 回の digest(phase104 と同じ形)で `reports/phase130_logs/digest.jsonl` に追記する。
 - 票数の合計も残す(市場の厚さ = 時点のずれの大きさの説明変数。phase131 で使う)。
 
 ## 5. 品質の試験 R1(決定。結果を読まない)
@@ -35,7 +37,8 @@
 - T3 との照合: 同じレースで T3 の `odds_as_of` に最も近い 0B41 の行(±3 分)の単勝の値が一致する割合(許容 0.1 倍)。
 - 確定(data_kind 4)と `entries.win_odds`(netkeiba の確定)の一致の割合。取消馬("----"・"****")と `split_runners` の取消の判定の一致。
 - 1 レースの刻みの分布、発走前 10 分の行の有無の割合、欠けたレースの理由の内訳。
-- 出力 `reports/phase130_logs/r1.json`(件数と一致率だけ)。
+- 出力 `reports/phase130_logs/r1.json`(件数と一致率だけ)。`r1_check.py` は `keiba.db` の `entries`(win_odds・horse_number だけ)と `keiba_odds.db` を読み、**着順・払戻の列と表は開かない**(テストで守る。レビュー 2)。
+- 取り置き・使い切りの守り(レビュー 2): 読む前に oos_ledger に「phase130: 2025-10〜2026-10 の発走前オッズを入力として記録するだけ。結果・払戻とつながない。Forward に登録した処理(v3・v4・H003・H009b・H006)の入力にしない」の開始の行を書く。入力を読むだけで取り置きを「使った」扱いになるかは方針に決まりが無いので、行に「入力のみ」と明記して残す(用途の決めは phase131 §6)。
 
 ## 6. 変えるファイル
 
@@ -61,6 +64,12 @@
 | 32bit COM・常駐との競合 | 常駐の時間帯の外で実行。jv_fetch.ps1 と同じ JVInit の作法 |
 | データ区分の読み違い(中間と確定の混在) | data_kind を列に持ち、R1 で確定と netkeiba の確定を照合 |
 
-## 9. レビューの指摘と対応
+## 9. レビューの指摘と対応(reviewer、2026-10-28、v1 → v2)
 
-(reviewer の後に記入)
+| # | 指摘 | 対応 |
+|---|---|---|
+| 1 | レース後に取るデータで「発走前」を名乗るリーク。確定の行が混ざるおそれ | 採用。データ区分・発表時刻・取得時刻を列と PK に入れ、発走前と読めるのは「区分 1 かつ 発表時刻 ≤ 判断時刻」だけと決め、読む側は関数 1 つで通す。§3・§4 |
+| 2 | 取り置きの守りが約束だけ | 採用。読む前に台帳の開始の行(入力のみ・結果とつながない・Forward の入力にしない)、r1_check は結果・払戻の表を開かない(テスト)。§5 |
+| 3 | 追記だけの DB で二重に入る。ファイルの入れ替えは止められない | 採用。一意キーで INSERT OR IGNORE、無視した件数を記録、fetch_log に sha256 と件数、週 1 回の digest。§4 |
+| 4 | タスクの登録はプロジェクトの外の変更。JV-Link の同時使用の競合 | 採用。タスク名・時刻・止め方を §3 に書き登録前に別の承認。lock ファイルで JV-Link を同時に 1 つに(調教の毎日の取得とも排他)。§3 |
+| 5 | 提供期間 1 年で古い日から消える | 採用。段 1 は古い日から順に段 0 の直後に始め、取れた最古の日付を記録。§3 |
