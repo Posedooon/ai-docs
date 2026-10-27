@@ -27,7 +27,8 @@ def test_glance_card_jra_and_nar():
     it = site_soon.jra_item(_row(), {"excluded": None, "b_day": 0.1, "favored": "内", "strong": 1, "n_prior": 3},
                             [{"num": i, "corners": [i, i]} for i in range(1, 9)], h)
     html = site_glance.glance_card(it, h)
-    assert html.count("glance-row") == 3 and "割安" in html and "×1.4" in html and "消し候補 R=2: 1 アア" in html
+    assert html.count("glance-row") == 3 and "<span class='lbl'>A1 が強気</span>" in html and "<span class='lbl'>割安</span>" not in html
+    assert "×1.4" in html and "消し候補 R=2: 1 アア" in html
     assert "逃げ候補 2頭" in html and "tag warn" not in html and "内が来ている(強)" in html and site_soon.NOTE[:10] in html
     # 割安なし・オッズなし
     assert "発売中のオッズなし" in site_glance.glance_card({**it, "values": [], "pop_at": None}, h)
@@ -35,7 +36,7 @@ def test_glance_card_jra_and_nar():
     # 地方: 割安の行は無い(2 行)。逃げ候補 3 頭以上は注意の色
     nar = {"kind": "nar", "values": [], "dangers": [], "front_n": 4, "bias": "記録なし", "pop_at": None}
     html = site_glance.glance_card(nar, h)
-    assert html.count("glance-row") == 2 and "<span class='lbl'>割安</span>" not in html and "<span class='tag warn'>逃げ候補 4頭</span>" in html
+    assert html.count("glance-row") == 2 and "<span class='lbl'>A1 が強気</span>" not in html and "<span class='tag warn'>逃げ候補 4頭</span>" in html
     assert site_glance.glance_card(None, h) == ""
     assert "逃げ候補 確認できない" in site_glance.glance_card({**nar, "front_n": None}, h)
 

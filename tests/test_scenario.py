@@ -10,7 +10,7 @@ import pytest
 from keiba_ai import cli, scenario, storage
 from keiba_ai.cache import TwoStageCache
 from keiba_ai.model_v2 import FEATURE_NAMES, ConditionalLogit
-from tests.test_cli import _FakeFetcher, _rules, _shutuba_html
+from test_cli import _FakeFetcher, _rules, _shutuba_html  # tests/ は conftest で sys.path に入る(`uv run pytest` でも収集できるよう tests. を外した)
 
 
 def test_normalize_going():

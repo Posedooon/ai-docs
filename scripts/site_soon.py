@@ -1,7 +1,7 @@
 """直前の 1 画面(phase128): 今日のこれから発走するレースを、発走の順に 1 枚ずつのカードで。既存の部品を並べるだけ。
 
 材料(1 レース = item): kind・rid・href・post_time("YYYY-MM-DD HH:MM")・track・r・name・signal(判定の HTML)・
-top({num, frame, name, top3, pop})・values([(num, frame, name, ratio)]、中央だけ)・dangers([HTML])・front_n・bias(文字)。
+top({num, frame, name, top3, pop})・values([(num, frame, name, ratio)]、中央だけ。表示の名前は「A1 が強気」で割安ではない)・dangers([HTML])・front_n・bias(文字)。
 """
 from __future__ import annotations
 
@@ -10,13 +10,15 @@ import json
 from datetime import datetime
 
 SOON_MIN = 90  # これより先のレースは折りたたみ
-VALUE_RATIO = 1.3  # 割安の候補: モデルの勝率 ÷ 市場の勝率
+VALUE_RATIO = 1.3  # 「A1 が強気」の馬: モデルの勝率 ÷ 市場の勝率。割安の目印ではない(phase116 E1 ではこの帯の回収率が最も低い。監査 2026-10-27 E1)
 VALUE_WIN_MIN = 0.05
 VALUE_N = 3
+VALUE_LABEL = "A1 が強気"  # 旧「割安」。文言だけの変更(2026-10-28、監査 E1)
 FRONT_POS = 0.25  # 逃げ候補 = 予想の3角の順位 ÷ 頭数 ≤ 0.25(phase88 と同じ)
 FRONT_MANY = 3
-NOTE = ("参考。割安の候補・危ない人気馬・逃げ候補・当日の偏りは、どれも効果が未確認で、確率・判定・買い目には入っていない。"
-        "市場の勝率は予想の時点の発売中オッズ(1 ÷ オッズを正規化)で、発走時のオッズとは違う。買い目の記録は各レースのページで。")
+NOTE = ("参考。「A1 が強気」は A1 の勝率 ÷ 市場の勝率 ≥ 1.3 の馬で、開発期間の探索(phase116)ではこの帯の回収率が最も低く、割安の目印ではない。"
+        "危ない人気馬・逃げ候補・当日の偏りも効果は未確認で、確率・判定・買い目には入っていない。"
+        "市場の勝率は予想の時点の発売中オッズ(1 ÷ オッズを正規化。最大で約 1 時間前の値)で、発走時のオッズとは違う。買い目の記録は各レースのページで。")
 
 
 def e(s) -> str:
@@ -134,7 +136,7 @@ def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
             f"<div class='soon-h'><b class='soon-t'>{e(time_txt)}</b><span class='soon-left'></span><b>{e(it['track'])} {it['r']}R</b>"
             f"<span class='note'>{e(it['name'])}</span>{it['signal']}<span class='tag'>{'中央' if it['kind'] == 'jra' else '地方'}</span></div>"
             f"<div class='soon-b'><div>◎ {_chip(t['num'], t['frame'], helpers)} <b>{e(t['name'])}</b> <span class='note'>3着内 {pct(t['top3'])}{e(pop)}</span></div>"
-            f"<div><span class='lbl'>割安</span>{vals}</div><div><span class='lbl'>危ない人気馬</span>{dang}</div>"
+            f"<div><span class='lbl'>{VALUE_LABEL}</span>{vals}</div><div><span class='lbl'>危ない人気馬</span>{dang}</div>"
             f"<div><span class='lbl'>展開</span>{front}<span class='lbl' style='margin-left:12px'>偏り</span>{e(it['bias'])}</div></div></a>")
 
 

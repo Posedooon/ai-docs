@@ -160,7 +160,7 @@ def test_build_simulation_view_paths():
 
 
 def test_predict_with_simulate_does_not_change_main_prediction():
-    from tests.test_scenario import _predict
+    from test_scenario import _predict
 
     _, base = _predict()
     _, withsim = _predict(simulate=True, simulation_model=_artifact())
