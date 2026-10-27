@@ -16,6 +16,11 @@ import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from keiba_ai import results_rules as rr  # noqa: E402  phase135
+
 NAV_NAR = '<a href="nar_index.html">地方の開催日</a><a href="nar_guide.html">地方の見方</a>'
 _TRACK_FROM_COND = re.compile(r"^\s*\d+回\s+(\S+)\s+\d+日目")
 STATUS_LABEL = {"ok": "予想あり", "ok_stale": "予想あり(履歴が欠けている)", "failed": "失敗", "no_entries": "対象外"}
@@ -94,7 +99,7 @@ def race_result(conn, rid: str, race_date: str, today: str | None = None) -> dic
             pays = []
         frames = dict(conn.execute("SELECT horse_number, post_position FROM entries WHERE race_id=?", (rid,)).fetchall())
         rows = conn.execute("SELECT horse_number, finish_position, win_odds, passing_order FROM entries WHERE race_id=?", (rid,)).fetchall()
-        scr = {n for n, f, o, _p in rows if f is None and not o}  # 取消・除外 = 着順なし・単勝オッズなし(中央と同じ)
+        scr = {n for n, f, o, _p in rows if rr.is_scratched(f, o)}  # 取消・除外 = 着順なし・単勝オッズなし(中央と同じ。results_rules)
         return {"source": "official", "finish": off, "pays": [tuple(p) for p in pays], "cancelled": False, "note": "結果の取り込み済み",
                 "frames": frames, "full": True, "scratched": scr,  # 正式な結果の馬番と同じ entries の行の枠(phase63)
                 "started_dnf": {n for n, f, o, p in rows if f is None and (o or p)}}

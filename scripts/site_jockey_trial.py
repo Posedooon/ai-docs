@@ -16,8 +16,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "src"))
 
 import jockey_lore as jl  # noqa: E402
+from keiba_ai.results_rules import popularity as _popularity  # noqa: E402  phase135
 import phase78_jockey_trial as tr  # noqa: E402
 
 # 表示の短い名前(騎手・条件・向き)
@@ -83,10 +85,6 @@ class PrevStyleIndex:
                 break
             prev = (passing, self.hc.get(rid, 0))
         return jl.style_of(*prev) if prev else None
-
-
-def _popularity(odds: dict) -> dict:
-    return {k: 1 + sum(1 for o in odds.values() if o < v) for k, v in odds.items()}
 
 
 def horses_of(row, probs: dict, meta_file: Path | None) -> list[Horse]:

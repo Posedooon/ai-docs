@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from keiba_ai import pace  # noqa: E402
+from keiba_ai import results_rules as rr  # noqa: E402
 
 LOG_DIR = ROOT / "data" / "signals"
 START = "2026-10-25"  # この日からのレースだけ印を作る(前の日は作らない・記録しない)
@@ -66,9 +67,7 @@ def pos_group(rank: int, n: int) -> str:
     return "前" if rank <= k else ("後" if rank > n - k else "中")
 
 
-def popularity(odds: dict) -> dict:
-    """同じオッズは同じ順位(build_site.popularity と同じ)。"""
-    return {k: 1 + sum(1 for o in odds.values() if o < v) for k, v in odds.items()}
+popularity = rr.popularity  # 同じオッズは同じ順位(build_site.popularity と同じ。results_rules、phase135)
 
 
 # ---- 中央 -----------------------------------------------------------------------------------

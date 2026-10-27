@@ -7,14 +7,19 @@ from __future__ import annotations
 
 import html
 import json
+import sys
 from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from keiba_ai.pace import FRONT_THRESHOLD  # noqa: E402  phase135(閾値を 1 か所に)
 
 SOON_MIN = 90  # これより先のレースは折りたたみ
 VALUE_RATIO = 1.3  # 「A1 が強気」の馬: モデルの勝率 ÷ 市場の勝率。割安の目印ではない(phase116 E1 ではこの帯の回収率が最も低い。監査 2026-10-27 E1)
 VALUE_WIN_MIN = 0.05
 VALUE_N = 3
 VALUE_LABEL = "A1 が強気"  # 旧「割安」。文言だけの変更(2026-10-27、監査 E1)
-FRONT_POS = 0.25  # 逃げ候補 = 予想の3角の順位 ÷ 頭数 ≤ 0.25(phase88 と同じ)
+FRONT_POS = FRONT_THRESHOLD  # 逃げ候補 = 予想の3角の順位 ÷ 頭数 ≤ 0.25(phase88 と同じ。pace の値を読む、phase135)
 FRONT_MANY = 3
 NOTE = ("参考。「A1 が強気」は A1 の勝率 ÷ 市場の勝率 ≥ 1.3 の馬で、開発期間の探索(phase116)ではこの帯の回収率が最も低く、割安の目印ではない。"
         "危ない人気馬・逃げ候補・当日の偏りも効果は未確認で、確率・判定・買い目には入っていない。"

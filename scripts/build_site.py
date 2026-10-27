@@ -26,6 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from keiba_ai import results_rules as rr  # noqa: E402
 from keiba_ai.payouts import combination_key  # noqa: E402
 from keiba_ai.plan_b import BET_TYPES as PLAN_B_TYPES  # noqa: E402
 from keiba_ai.plan_b import FORM_LABELS  # noqa: E402
@@ -408,7 +409,7 @@ def results(conn, rid: str) -> dict:
     pays = conn.execute("select bet_type, combination, payout_yen from payouts where race_id=?", (rid,)).fetchall()
     # scratched: 取消・除外 = 着順なし・単勝オッズなし(tracking.evaluate_predictions と同じ)。競走中止(着順なし・オッズあり)は含めない
     # frame: 同じ entries の行の枠(馬番と枠を同じ出どころから取る、phase63 重大1)
-    by_name = {n: {"id": h, "num": num, "finish": fp, "odds": o, "name": n, "scratched": fp is None and not o, "frame": pp}
+    by_name = {n: {"id": h, "num": num, "finish": fp, "odds": o, "name": n, "scratched": rr.is_scratched(fp, o), "frame": pp}
                for h, n, num, fp, o, pp in ents}
     by_id = {v["id"]: v for v in by_name.values() if v["id"]}
     by_num = {v["num"]: v for v in by_name.values() if v["num"]}
@@ -458,9 +459,7 @@ def course_distance(course: str | None) -> int | None:
     return int(mm.group(1)) if mm else None
 
 
-def popularity(odds: dict) -> dict:
-    """同じオッズは同じ順位(phase32 と同じ)。"""
-    return {k: 1 + sum(1 for o in odds.values() if o < v) for k, v in odds.items()}
+popularity = rr.popularity  # 同じオッズは同じ順位(phase32。results_rules、phase135)
 
 
 def danger_horses(row, idx: X1Index | None) -> tuple[dict, str | None]:

@@ -30,6 +30,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import passing_fill as pf  # noqa: E402
 
 from keiba_ai import cli, storage  # noqa: E402
+from keiba_ai import results_rules as rr  # noqa: E402
 from keiba_ai.cache import TwoStageCache  # noqa: E402
 from keiba_ai.fetcher import BotBlockedError  # noqa: E402
 from keiba_ai.jra_odds import JRA_TRACK_CODES  # noqa: E402
@@ -63,10 +64,8 @@ def check_freeze() -> None:
 
 
 def is_confirmed(conn: sqlite3.Connection, race_id: str) -> bool:
-    """結果の確定(予想と答え合わせに必要な分): 着順のある馬が3頭以上、払戻に単勝と複勝がある。"""
-    n_fin = conn.execute("select count(*) from entries where race_id=? and finish_position is not null", (race_id,)).fetchone()[0]
-    kinds = {r[0] for r in conn.execute("select distinct bet_type from payouts where race_id=?", (race_id,))}
-    return n_fin >= 3 and {"単勝", "複勝"} <= kinds
+    """結果の確定(予想と答え合わせに必要な分): 着順のある馬が3頭以上、払戻に単勝と複勝がある(results_rules、phase135)。"""
+    return rr.is_confirmed(conn, race_id)
 
 
 def passing_missing(conn: sqlite3.Connection, race_id: str) -> bool:
@@ -86,9 +85,8 @@ def refetch_fresh(conn, cache, fetcher, race_id: str, iso: str) -> None:
 
 
 def scratched_numbers(conn: sqlite3.Connection, race_id: str) -> frozenset[int]:
-    """取消・除外 = 着順なし かつ 単勝オッズなし(model_v2.split_runners と同じ基準。競走中止は出走しているので含めない)。"""
-    return frozenset(r[0] for r in conn.execute(
-        "select horse_number from entries where race_id=? and finish_position is null and win_odds is null", (race_id,)) if r[0])
+    """取消・除外 = 着順なし かつ 単勝オッズなし(model_v2.split_runners と同じ基準。競走中止は出走しているので含めない。results_rules)。"""
+    return rr.scratched_numbers(conn, race_id)
 
 
 def ensure_result(conn, cache, fetcher, race_id: str, iso: str) -> bool:
