@@ -135,3 +135,11 @@ flowchart TD
 - v0.2 (2026-09-30): GPT-Terraレビュー反映。二段階キャッシュ(provisional/confirmed)、
   バックフィルコマンドとデータ量ゲート、合成フィクスチャへの変更、フィールド別欠損閾値、
   Bot対策ページ検知、ドメイン横断レート制限共有、連絡先付きUser-Agentを追加。
+
+## 9. JV-Link の時系列オッズ 0B41(phase130、2026-10-27)
+
+- 取得元: JRA-VAN Data Lab(契約済み)の JV-Link(32bit COM)。速報系 `JVRTOpen("0B41", "YYYYMMDDJJKKHHRR")` でレース単位。JRA の公式サイトや netkeiba へのアクセスではない。
+- 取り方: 1 レース 1 回、3 秒間隔、失敗は 1 日 1 回だけ再試行。常駐(live_launcher)には足さない。調教の取得(scripts/training)と同じ COM を使うので `data/raw/jravan/jvlink.lock` で同時に 1 つだけ、調教の枠(08:00・11:00・14:00・18:00・23:30)の後 15 分は待つ。止めるには `data/raw/jravan/odds_ts/STOP`。
+- 置き場: 生のレコード `data/raw/jravan/odds_ts/YYYYMMDD/`(git 除外)、DB `keiba_jv_odds.db`(odds_ts・fetch_log、追記のみ、UPDATE/DELETE はトリガーで拒む)。
+- 発走前の値と読めるのは「データ区分 1(中間)かつ 発表時刻 ≤ 判断時刻」だけ(`scripts/jvodds/db.as_of`)。確定(区分 4)は別の区分として持つ。
+- 設計 `reports/phase130_jvlink_odds_ts_design.md`。段 0 で 2020-01 まで取れることを確認(§10)。

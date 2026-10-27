@@ -84,3 +84,11 @@ Register-ScheduledTask -TaskName "keiba-live-launcher" -Action $a -Trigger $t -S
 - 地方の毎日の表示は参考表示で、前向きの判定には使わない(oos_ledger 5 節)。
 - T3 の評価の日は 2026-10-10〜12 に固定する。10/13 以降の取得は運用の記録として扱う。
 - `scripts/track_bias_live.py`(凍結)・`src/keiba_ai/cli.py`(T3 の基準)は変えていない。
+
+## 7. JV-Link の時系列オッズの取得(phase130、2026-10-27〜)
+
+- 段 1(過去分 2020-01〜2026-10-26、約 23,000R)は 10/27 に `uv run python scripts/jvodds/fetch.py backfill --from 2020-01-01 --to 2026-10-26` で開始(最初の起動は会話の背景タスクで、止めたときに一緒に終わった。12:50 に `Start-Process` で切り離して再開。ログ `logs/jvodds/backfill_20261027b.log`、約 1 日)。古い日から順。**再開や毎週の実行は必ず切り離したプロセス(Start-Process か別の端末)で行う**。止めるには `data/raw/jravan/odds_ts/STOP` を置く(次のレースの前に止まる)。
+- 止まった・落ちたときの再開: `data/raw/jravan/jvlink.lock` が残っていれば、python のプロセスが無いことを確かめてから消し、同じコマンドを打つ(取れたレースは飛ばす。失敗は 1 日 1 回だけ再試行)。
+- 進み具合: `uv run python scripts/jvodds/fetch.py counts`(件数だけ)。
+- 段 2(毎週): `uv run python scripts/jvodds/fetch.py weekly`(直近 8 日)。タスクの予約(案: 火 22:00 `keiba_jv_odds_weekly`)は登録の前に承認を取る。調教の取得(trial_launcher)と同時には動かない(lock と枠の待ち)。
+- R1(品質の試験、段 1 の後に 1 回): `uv run python scripts/jvodds/r1_check.py` → `reports/phase130_logs/r1.json`。着順・払戻は読まない。
