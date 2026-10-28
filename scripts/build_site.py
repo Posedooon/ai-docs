@@ -2227,14 +2227,14 @@ def soon_helpers() -> dict:
 
 def glance_html(row) -> str:
     """レース詳細の 3 行サマリ(phase129 1c)。材料は直前の 1 画面と同じ jra_item。一括の予想だけ(post_hoc)のレースは
-    確定オッズで割安を出さない(割安の行は「発売中のオッズなし」)。作れなければ出さない(サイトは止めない)。"""
+    確定オッズの人気で土台を出さない(「人気を確認できない」、phase145)。作れなければ出さない(サイトは止めない)。"""
     if site_soon is None:
         return ""
     try:
         import site_glance
         it = site_soon.jra_item({**row, "post_hoc": False}, load_bias_live(row["rid"]), replay_horses(row["meta"]), soon_helpers())
         if it and row.get("post_hoc"):
-            it = {**it, "values": [], "pop_at": None}
+            it = {**it, "top": {**it["top"], "pop": None}, "pop_at": None}
         return site_glance.glance_card(it, soon_helpers())
     except Exception:  # noqa: BLE001 - 参考の表示
         return ""
@@ -2257,11 +2257,11 @@ def soon_page_html(jra_rows: list, nar_cards: list, now: datetime) -> str:
         return page("直前", f"<div class='card warn'>作れませんでした: {e(f'{type(exc).__name__}: {exc}')}</div>", active="soon")
 
 
-def weekly_html(recs: list) -> str:
-    """週ごとの回収率(phase127)。作れなければ空(サイトは止めない)。"""
+def weekly_html(recs: list, market: bool = False) -> str:
+    """週ごとの回収率(phase127)。market = 物差しの列(1 番人気の複勝、phase145。地方だけ)。作れなければ空(サイトは止めない)。"""
     try:
         import site_weekly
-        return site_weekly.weekly_table(recs)
+        return site_weekly.weekly_table(recs, market=market)
     except Exception:  # noqa: BLE001
         return ""
 
@@ -2285,7 +2285,7 @@ def nar_roi_section(recs: list) -> str:
     return panel("地方の回収率・的中率(参考)", "地方の判定が買い・少額のレース。中央とは合計しない", "",
                  note + f"<div class='tablewrap'>{_roi_rows(site_stats.aggregate(rec))}</div>"
                  f"<div class='body'><h3>競馬場別(総合)</h3></div><div class='tablewrap'>{_sub_table(by_track, '競馬場')}</div>"
-                 f"<div class='body'><h3>週ごと(総合・参考)</h3></div><div class='tablewrap'>{weekly_html(rec)}</div>"  # phase127
+                 f"<div class='body'><h3>週ごと(総合・参考)</h3></div><div class='tablewrap'>{weekly_html(rec, market=True)}</div>"  # phase127・145
                  f"<details class='more' style='margin:0 13px'><summary>全レース(見送りを含む)</summary>"
                  f"<div class='tablewrap'>{_roi_rows(site_stats.aggregate(recs))}</div></details>", " style='margin-top:14px'")
 

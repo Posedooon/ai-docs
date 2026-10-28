@@ -891,13 +891,13 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
                 "r": r["race_number"], "name": r["race"].get("race_name") or "", "signal": signal(jd),
                 "top": {"num": top.get("horse_number"), "frame": top.get("post_position"), "name": top.get("horse_name"),
                         "top3": top.get("top3"), "pop": pop_of.get(top.get("horse_number"))},
-                "values": [], "dangers": dangers, "ups": ups, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None}
+                "dangers": dangers, "ups": ups, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None}
     except Exception:  # noqa: BLE001
         return None
 
 
 def glance_html(r: dict, conn, jd: dict | None) -> str:
-    """レース詳細の 3 行サマリ(phase129 1c)。材料は直前の 1 画面の soon_item(割安の行は無い)。作れなければ出さない。"""
+    """レース詳細の 3 行サマリ(phase129 1c)。材料は直前の 1 画面の soon_item(1 行目は土台、phase145)。作れなければ出さない。"""
     try:
         import site_glance
         top = next((h for h in r["horses"] if h.get("top3_max")), None)
@@ -988,5 +988,9 @@ def stats_record(r: dict, conn, today: str | None = None) -> dict | None:
              "status": bs.plan_status(jb, done, pending), "rule": jd.get("rule_key"), "hit_p": jd.get("hit_probability"),
              "points": len(jd.get("bets") or []), "yen": sum((b.get("yen") or 0) for b in jb if b.get("hit"))}
             if jd else None)  # 判定ごとの的中率・見込みと実際(2026-10-23)
+    info = (r.get("signals") or {}).get("info") or {}  # 人気 = 発走 60 分前より後の出馬表(site_signals.nar_popularity)
+    pop_of = {str(k): v["pop"] for k, v in info.items() if (v or {}).get("pop") is not None}
+    import site_market
     return {"date": r["race_date"], "track": r["track"], "verdict": jd["verdict"] if jd else None, "plan": plan,
-            "types": site_stats.race_record(probs, lookup, done, pending, pays, region="nar")}
+            "types": site_stats.race_record(probs, lookup, done, pending, pays, region="nar"),
+            "market": site_market.fav_place(pop_of, lookup, done, pending, pays, "nar")}  # 物差し(phase145)
