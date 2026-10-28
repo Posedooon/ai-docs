@@ -1,0 +1,310 @@
+{
+ "kind": "counts",
+ "made_at": "2026-10-29T02:15:42+09:00",
+ "commit": "652eab793634d2a3b9643243144f9a366975b1dc",
+ "dirty": true,
+ "code_sha256": "9692c1ccfbbe904e54d530c33142e48cd196507321faad8ce2df66779c6c2c07",
+ "config_sha256": "a7dd6a97856022d4681e3f440c6407c09785563c7a2a94d0b7f94c4117cf9752",
+ "quiet_check": {
+  "checked_at": "2026-10-29T02:15:31+09:00",
+  "night_of": "2026-10-28",
+  "race_days_checked": [
+   "2026-10-28",
+   "2026-10-29"
+  ]
+ },
+ "inputs": {
+  "window": {
+   "start": "2020-01-01",
+   "end": "2024-12-31",
+   "rows": {
+    "races": 17278,
+    "entries": 238176
+   },
+   "min_date": "2020-01-05",
+   "max_date": "2024-12-28",
+   "race_id_sha256": "1819b226d580a7d35df434900979a3598574c8df0ee6800e681abe714df42d3a",
+   "entries_columns": "race_id, horse_id, horse_number, win_odds",
+   "payouts": "写していない(空の表)"
+  },
+  "post_table": {
+   "path": "reports/phase146_logs/post_times.json",
+   "sha256": "28bda022531116cde4757c9ef19976b26c108a10e36adb2b4d1abbe80078695b",
+   "meta": {
+    "made_at": "2026-10-29T01:40:11+09:00",
+    "head": "50f6768c82d216896ed38691cd111a084ec8c4fc",
+    "script_sha256": "f6af9daa50ddfcd58840ebc70fd5c29331c537de1d9922900f6d8be7acd29582",
+    "date_cap": "2023-09-30",
+    "races_sha256": "f06644360d5b03c851543eb7079161188806a85849bb7fbbb8a4536f9f3653f1"
+   },
+   "committed_clean": true,
+   "counts": {
+    "ok": 17278,
+    "changed_word": 0
+   },
+   "table_races": 17278
+  },
+  "odds_ts": {
+   "db": "keiba_jv_odds.db",
+   "db_bytes": 18871750656,
+   "races_queried": 17278,
+   "races_with_intermediate": 17276,
+   "snapshot_rows": 476212,
+   "snapshots_sha256": "20517e344542035d22e1cf05afa953156a8d0b60a0df76452a4dc52218cbe4df",
+   "max_announced_at": "2024-12-28T16:24:00+09:00",
+   "rule": "as_of(t) = 発表時刻 ≤ t の最新の区分 1。発表が t − 窓より古ければ欠け"
+  },
+  "late_v61": {
+   "races_with_delay": 17276,
+   "late": 369,
+   "delay_min_by_year": {
+    "2020": {
+     "median": -6.0,
+     "p90": -5.0,
+     "n": 3454
+    },
+    "2021": {
+     "median": -6.0,
+     "p90": -5.0,
+     "n": 3456
+    },
+    "2022": {
+     "median": -5.0,
+     "p90": -1.0,
+     "n": 3456
+    },
+    "2023": {
+     "median": -1.0,
+     "p90": -1.0,
+     "n": 3456
+    },
+    "2024": {
+     "median": -1.0,
+     "p90": -1.0,
+     "n": 3454
+    }
+   },
+   "month_median_min": {
+    "2020-01": -6.0,
+    "2020-02": -6.0,
+    "2020-03": -6.0,
+    "2020-04": -6.0,
+    "2020-05": -6.0,
+    "2020-06": -6.0,
+    "2020-07": -6.0,
+    "2020-08": -6.0,
+    "2020-09": -6.0,
+    "2020-10": -6.0,
+    "2020-11": -6.0,
+    "2020-12": -6.0,
+    "2021-01": -6.0,
+    "2021-02": -6.0,
+    "2021-03": -6.0,
+    "2021-04": -6.0,
+    "2021-05": -6.0,
+    "2021-06": -6.0,
+    "2021-07": -6.0,
+    "2021-08": -6.0,
+    "2021-09": -6.0,
+    "2021-10": -6.0,
+    "2021-11": -6.0,
+    "2021-12": -6.0,
+    "2022-01": -6.0,
+    "2022-02": -6.0,
+    "2022-03": -6.0,
+    "2022-04": -6.0,
+    "2022-05": -6.0,
+    "2022-06": -6.0,
+    "2022-07": -5.0,
+    "2022-08": -1.0,
+    "2022-09": -1.0,
+    "2022-10": -1.0,
+    "2022-11": -1.0,
+    "2022-12": -1.0,
+    "2023-01": -1.0,
+    "2023-02": -1.0,
+    "2023-03": -1.0,
+    "2023-04": -1.0,
+    "2023-05": -1.0,
+    "2023-06": -1.0,
+    "2023-07": -1.0,
+    "2023-08": -1.0,
+    "2023-09": -1.0,
+    "2023-10": -1.0,
+    "2023-11": -1.0,
+    "2023-12": -1.0,
+    "2024-01": -1.0,
+    "2024-02": -1.0,
+    "2024-03": -1.0,
+    "2024-04": -1.0,
+    "2024-05": -1.0,
+    "2024-06": -1.0,
+    "2024-07": -1.0,
+    "2024-08": -1.0,
+    "2024-09": -1.0,
+    "2024-10": -1.0,
+    "2024-11": -1.0,
+    "2024-12": -1.0
+   }
+  }
+ },
+ "max_date_read": {
+  "races": "2024-12-28",
+  "odds_announced": "2024-12-28T16:24:00+09:00"
+ },
+ "by_period": {
+  "warmup": {
+   "races": 3456,
+   "flat": 3331,
+   "main_ok": 3329,
+   "late_v61": 93,
+   "not_flat": 125,
+   "main_no_odds": 2,
+   "star": {
+    "ok": 3329,
+    "no_odds": 2
+   },
+   "main_missing_share": 0.0006,
+   "alive_horses": 46597,
+   "field_size": {
+    "min": 5,
+    "median": 15.0,
+    "max": 18
+   },
+   "t10_flags": {
+    "alive": 46597,
+    "scratched_before": 39,
+    "scratched_after": 48,
+    "no_odds": 0
+   },
+   "t10_age_min": {
+    "median": 1.0,
+    "p90": 1.0,
+    "max": 4.0
+   },
+   "late_scratch_after_t10": {
+    "horses": 65,
+    "races": 63
+   },
+   "star_row_differs_from_main": 3253,
+   "gm_vote_ratio_ok": 3305,
+   "gb_races_with_prior_candidates": 2417
+  },
+  "train": {
+   "races": 6912,
+   "flat": 6660,
+   "main_ok": 6660,
+   "late_v61": 254,
+   "not_flat": 252,
+   "star": {
+    "ok": 6656,
+    "stale": 4
+   },
+   "main_missing_share": 0.0,
+   "alive_horses": 91988,
+   "field_size": {
+    "min": 5,
+    "median": 15.0,
+    "max": 18
+   },
+   "t10_flags": {
+    "alive": 91988,
+    "scratched_before": 52,
+    "scratched_after": 98,
+    "no_odds": 0
+   },
+   "t10_age_min": {
+    "median": 1.0,
+    "p90": 1.0,
+    "max": 5.0
+   },
+   "late_scratch_after_t10": {
+    "horses": 171,
+    "races": 169
+   },
+   "star_row_differs_from_main": 5471,
+   "gm_vote_ratio_ok": 6660,
+   "gb_races_with_prior_candidates": 4877
+  },
+  "valid_a": {
+   "races": 3456,
+   "flat": 3329,
+   "main_ok": 3329,
+   "late_v61": 12,
+   "not_flat": 127,
+   "star": {
+    "ok": 3328,
+    "stale": 1
+   },
+   "main_missing_share": 0.0,
+   "alive_horses": 46134,
+   "field_size": {
+    "min": 5,
+    "median": 15.0,
+    "max": 18
+   },
+   "t10_flags": {
+    "alive": 46134,
+    "scratched_before": 33,
+    "scratched_after": 45,
+    "no_odds": 0
+   },
+   "t10_age_min": {
+    "median": 1.0,
+    "p90": 1.0,
+    "max": 1.0
+   },
+   "late_scratch_after_t10": {
+    "horses": 95,
+    "races": 91
+   },
+   "star_row_differs_from_main": 119,
+   "gm_vote_ratio_ok": 3329,
+   "gb_races_with_prior_candidates": 2446
+  },
+  "valid_b": {
+   "races": 3454,
+   "flat": 3327,
+   "main_ok": 3327,
+   "late_v61": 4,
+   "not_flat": 127,
+   "star": {
+    "ok": 3327
+   },
+   "main_missing_share": 0.0,
+   "alive_horses": 45709,
+   "field_size": {
+    "min": 5,
+    "median": 15.0,
+    "max": 18
+   },
+   "t10_flags": {
+    "alive": 45709,
+    "scratched_before": 30,
+    "scratched_after": 57,
+    "no_odds": 0
+   },
+   "t10_age_min": {
+    "median": 1.0,
+    "p90": 1.0,
+    "max": 2.0
+   },
+   "late_scratch_after_t10": {
+    "horses": 98,
+    "races": 96
+   },
+   "star_row_differs_from_main": 106,
+   "gm_vote_ratio_ok": 3327,
+   "gb_races_with_prior_candidates": 2446
+  }
+ },
+ "judgeable": {
+  "train": true,
+  "valid_a": true,
+  "valid_b": true
+ },
+ "missing_max_share": 0.2,
+ "limitation": "発走時刻の変更は頁から見分けられない(post_times.json の変更の語は 0 件)。Forward の前に RA の変更の印と照らす(今は実装しない。v6.1)",
+ "seconds": 11,
+ "note": "件数だけ。着順・払戻の列は写していない(entries は race_id・horse_id・horse_number・win_odds だけ)"
+}

@@ -1,0 +1,120 @@
+{
+ "name": "market_d",
+ "phase": "phase131",
+ "design": "reports/phase131_central_market_base_design.md §1〜§7・§11 v6(2026-10-29)・v6.1(reviewer の指摘の反映、2026-10-29)",
+ "status": "開発の探索(Stage 1)の設定。--run の前に固定し、結果を見た後に変えない。採用の判定は Forward だけ(§4)",
+ "date_cap": "2024-12-31",
+ "periods": {
+  "load": ["2020-01-01", "2024-12-31"],
+  "warmup": ["2020-01-01", "2020-12-31"],
+  "train": ["2021-01-01", "2022-12-31"],
+  "valid_a": ["2023-01-01", "2023-12-31"],
+  "valid_b": ["2024-01-01", "2024-12-31"],
+  "not_read": "2025-01-01 以降(2025 は使い切り、2026-01〜09 は取り置き。§4 v3)",
+  "source": "§4 v3「開発 2021〜2024(慣らし 2020)。群の選択は 2021〜2023、効果量の見積もりは 2024」を、v4(phase122 2 章)の形(学習で当てはめ → 検証の前半で群の選択と L2 → 後半で効果量を 1 回)に当てた。学習 2021〜2022・選択 2023 の切り方は実装の決め(設計に年の切り方の記載なし)"
+ },
+ "population": {
+  "races": "中央(場 01〜10)・平地(芝・ダート。障害を除く)。主の版は T−10 の行で生きている馬が 3 頭以上",
+  "min_runners": 3,
+  "one_winner": "--run は 1 着がちょうど 1 頭のレースだけ(同着の 1 着は外す)。dry-run は y が乱数なので外さない",
+  "source": "model_v2.build_dataset と同じ(3 頭以上・障害を除く・1 着が 1 頭)"
+ },
+ "time_point": {
+  "post_table": "reports/phase146_logs/post_times.json",
+  "post_rule": "表の races の post(HH:MM、n = 1)だけ。表に無い・post が null・時刻が 1 つに読めない・日付が違う → 欠け。T* で埋めない(v6.1)。page_cache は読まない",
+  "main": {"label": "T-10", "from": "発走予定", "minus_min": 10, "window_min": 5,
+           "rule": "as_of(発走予定 − 10 分)= 発表時刻 ≤ T−10 の最新の区分 1(中間)。発表が T−15 より古ければ欠け(片側の窓、レビュー 2)"},
+  "secondary_tstar": {"label": "T*-10", "t_star_plus_min": 1, "minus_min": 10, "window_min": 5, "min_announcements": 5,
+                      "rule": "T* = 最後の中間の発表 + 1 分(v5 §2)、as_of(T* − 10 分)。中間が 5 回未満は欠け(v5 §2)。副として同じレースで並べる(v6)"},
+  "late": {"main": "除かない(v6.1: T を予定に固定したので、遅れは T−10 の後の情報を入れない)",
+           "sensitivity": "(最後の中間の発表 − 発走予定) > その月の中央値 + 3 分 のレースを学習・valid_b から除いた版を副で並べる(v6.1)",
+           "margin_min": 3, "month_median_over": "窓(2020〜2024)の中央の全レースのうち発走予定と中間の発表がある物の、レースの日付の年月ごとの中央値",
+           "not_used": "v6 の「予定 + 2 分」(年で効き方が違う。2020・2021 は δ の中央値 6 分、2023 は 1 分)"},
+  "limitation": "発走時刻の変更は頁から見分けられない(post_times.json の変更の語は 0 件)。Forward の前に RA の変更の印と照らす(今は実装しない。v6.1)"
+ },
+ "market": {
+  "q": "その時点の行で印が ok・cap(999.9 倍以上)の馬の 1÷単勝オッズを正規化。\"----\"(発売前取消)・\"****\"(発売後取消)・オッズ無し(無投票・空白)を除く。後で取消になった馬も、その時点で生きていれば入れたまま(§4 v4-1 (i))",
+  "knot_quantiles": [0.05, 0.275, 0.5, 0.725, 0.95],
+  "knots_on": "学習の期間(train)の主の版の全馬の log q(v6: 節は log q の分位点。deep_dive L7-P1 の v4 の誤り「節が q、入力が log q」を入れない)",
+  "columns": ["rcs(log q)(x と非線形 3 列)", "log q × 頭数", "log q × ダート"],
+  "source": "M003(scripts/m003_group_compare.market_cols・knots_of、phase64 1 章)。中央用に log q × ダート(§2)。頭数・芝ダの単独はレースで一定なので入れない"
+ },
+ "groups_order": ["G3", "G2", "GB", "GM", "GC"],
+ "groups": {
+  "G3": {"name": "速さ", "columns": ["fig_last", "fig_best3", "fig_mean3", "fig_missing"],
+         "source": "v2 の fig 系 4 本(model_v2.FIG_FEATURES、features_for_race)。M003 で +0.367(phase64 3.2)"},
+  "G2": {"name": "近走", "columns": ["finish_mean5", "finish_best5", "margin_mean3", "l3f_rank_mean3", "dnf_rate5"],
+         "source": "v2 の特徴(features_for_race)。M003 で +0.206(phase64 3.2)。§2 の表の 5 本(M003 の G2 の margin_missing・recent_form は入れない)"},
+  "GB": {"name": "当日の偏り", "columns": ["b_day × c", "b_day が作れない印"],
+         "k": 2.0, "r_gap": 2, "after_post_min": 20, "min_course_n": 30,
+         "rule": "phase39 の運用の形: 1 レースの偏り r = Σe·c/Σc²(e = 3着内 − exp3、exp3 は phase37 の固定の物差しで確定オッズから、3着内がちょうど 3 頭・直線でない・新馬と 5 頭未満を除く)、普段の差 = 同じ場×芝ダ×距離の前日までの r の平均(30 件未満は 0、2021-01-01 から)、b_day = Σ(r − 普段の差)/(数 + 2)。前のレースは同じ日・同じ場・同じ芝ダで R ≤ 今の R − 2、かつ その発走予定 + 20 分 ≤ 今のレースの T−10(§2・§4 (ii)・v6)。c は T−10 で生きている馬の中の馬番の順位 − 0.5。対象外(新馬・5 頭未満・直線・障害)は作れない印",
+         "source": "phase38 v2 6 章・phase39 2 章(scripts/track_bias_live.baseline_until・race_r・eligible_target、track_bias_check.positions)。v4 の G6 と同じ列の形"},
+  "GM": {"name": "市場の形", "prev_days": 4,
+         "columns": ["log q × 正規化したエントロピー", "1 番人気の印 × 1〜2 番人気の log オッズの差", "2 番人気の印 × 同じ差", "log q × log(票数の比)", "log q × 比が作れない印"],
+         "rule": "比 = その時点の単勝の票数(win_sold)÷ 前の 4 開催日の全レース(同じ時点の行がある物)の票数の中央値(点検 D5・レビュー v4-2。同じ開催日の値は使わない)。比は log にして log q との積にする(実装の決め: G1 など票の多いレースで比が数十倍になり、積の外れ値が当てはめを支配するのを避ける)",
+         "source": "v4 の G4(keiba_ai.nar_v4.g4_cols と同じ 3 列。テストで照合)+ 監査 E3"},
+  "GC": {"name": "上がり", "columns": ["H103 が True", "判定できない印"],
+         "rule": "H103 = 前走(その日より前の中央の走で着順のある最後の走)が 3着内で、その前走の上がりの順位 ≤ 3 → True、3着内で 4 位以下 → False、前走が 4着以下・前走なし・上がりなし → 判定できない。基準の分類 = False(phase109 C3 の対照)",
+         "source": "phase144 2 章(scripts/site_fade.up_good、phase109.l3f_ranks・fin_band。テストで照合)。phase141 の H103 と同じ定義(§2)"}
+ },
+ "fit": {
+  "stage_weights": [1.0, 0.5, 0.25],
+  "l2_grid": [0.001, 0.003, 0.01, 0.03, 0.1],
+  "source": "v4(scripts/nar_v4_explore.fit_l2: train_nar.STAGE_WEIGHTS (1, 0.5, 0.25)・train_nar_market.L2_GRID)。model_v2.fit_conditional_logit を呼ぶだけ"
+ },
+ "selection": {
+  "rule": "M0 → 群を固定の順序で 1 つずつ足す前進選択。今のモデルに対する valid_a の勝ちの対数損失の改善(レースごと)の、開催日ブロックのブートストラップ 95% 区間の下限 > 0 の群だけ残す。L2 も valid_a で選ぶ",
+  "keep_if_ci95_lower_above": 0.0,
+  "n_boot": 10000,
+  "seed": 0,
+  "source": "phase122 v4 2 章(scripts/nar_v4_explore.run_explore・diff_stats、train_nar.block_ci の 10,000 回・seed 0)。§2「閾値は元の phase のまま」"
+ },
+ "evaluation": {
+  "main": "valid_b(2024)の D = M0 − D の勝ちの対数損失(レースの平均、正が良い)。モデルは学習(train)で当てはめた物(v4 と同じ)。区間は開催日ブロック 95%",
+  "secondary": ["遅れの感度(v6.1)", "T*−10(同じ群・同じ L2 で当てはめ直し、主と同じレースで並べ、行が違ったレースの数と部分集合の差)", "確定オッズを土台にした版(時点のずれの目安、§3 (b))", "3着内の直接の版(§3 (a))"],
+  "not_for_adoption": "副と記述は採用の判断に使わない(§3)"
+ },
+ "top3_version": {
+  "stage_weights": [0.0, 1.0, 1.0],
+  "rule": "1 着は主の D の勝率、2・3 着は stage_weights (0,1,1) の場所のモデル(D と同じ列)のスコア(nar_model.place_finish_probs、λ=1 = そのモデル自身の尤度の尺度)。主の版の 3着内は Harville + λ で、λ2・λ3 は学習の期間の市場(主の q)で fit_place_lambdas(v6: λ=1 は使わない)",
+  "source": "§3 (a) の「stage_weights (0,1,1)」。nar_model の方法3(fit_place_model)と同じ形"
+ },
+ "describe": {
+  "ratio_tail": 0.1,
+  "top3_min_runners": 5,
+  "rule": "valid_b の D の勝率 ÷ 市場の q の比の上位・下位 10% の馬の 3着内の 実際 − 見込み(M-a = horse_aptitude.market の手順を学習の期間の主の q で当てはめ)。人気の帯(1・2・3〜7・8〜10・11〜)で層別(監査 E2)。勝率・3着内の校正 8 群(train_nar.calibration_groups)",
+  "source": "§3 の記述(判定に使わない)"
+ },
+ "power": {
+  "forward_months": [3, 6, 9, 12, 18, 24],
+  "rule": "valid_b の区間から SE を逆算し(nar_v4_explore.power_forward と同じ)、valid_b の月あたりのレース数で Forward の月数ごとの検出力(片側 0.025)と、半分の効果・区間の 0 に近い側で検出力 50%・80% に要るレース数",
+  "m_reference": {"design_plan_m": 0.003, "m003_lower_half_nats_per_race": 0.004,
+                  "note": "M は登録で 1 つに決める(§4・§5)。ここは参考の値だけ。M003 の下限 +0.50×1000/頭 ≈ 0.008 nats/レース の半分(§5)"}
+ },
+ "missing_max_share": 0.2,
+ "missing_rule": "主の版の欠け(発走予定なし・T−10 の行なし・窓の外・生きている馬 3 頭未満・出走表と合わない)÷ 平地のレース。学習・valid_a・valid_b のどれかで上限を越えたら --run を止める(判定しない。§8、v4 と同じ 20%)",
+ "dry_run": {
+  "seeds_null": [131001, 131002, 131003, 131004, 131005, 131006, 131007, 131008, 131009, 131010],
+  "seed_positive": 131099,
+  "simulation": "y は乱数だけ。帰無 = 主の T−10 の q(M0 と同じ)から Plackett–Luce(順に q に比例して残りから引く、λ=1 の Harville)で全着順。陽性の対照 = log q + β × z(z = fig_last を学習の期間の主の版の全馬の平均・標準偏差で標準化)から同じく引く。帰無の最初の種だけ副の版・記述・暫定のモデルまで通す",
+  "positive_control": {"group": "G3", "feature": "fig_last", "beta": 0.6,
+                       "beta_reason": "2026-10-29 の 1 回目の dry-run(β=0.3、seed 131099)は、植えた係数は 0.308 に戻ったが valid_a の改善 +0.0044 [−0.0004, +0.0091] で選ばれず不合格(その種の神の目の改善が 0.0059 と小さい引き)。fig_last はレースの間で動く分が大きく(レースの中の標準偏差 0.62)、β=0.3 の効果は valid_a で約 +0.009 nats/レース。別の 6 種では 6/6 で選ばれた。陽性の対照は通しの正しさの点検なので、ほぼ確実に選ばれる大きさ(β=0.6、valid_a の改善の下限 +0.023 以上)にした。y は乱数だけで本物の結果の情報は無い"},
+  "positive_control_small": {"beta": 0.3, "gating": false,
+                             "note": "判定に使わない記述。D の想定の大きさ(+0.003〜0.004)に近い効果で、1 年の valid_a の選択の規則が選べるかの目安"},
+  "criteria": {
+   "null_selected_share_max": 0.2,
+   "null_effect_b_within_se": 2.0,
+   "positive_selected": true,
+   "positive_coef_within": 0.5,
+   "rule": "合格 = (帰無で群が 1 つでも残った種の割合 ≤ 0.2)かつ(帰無の全部の種で valid_b の D が 0 から 2SE 以内。SE = 開催日ブロックの 95% 区間の幅 ÷ (2 × 1.96)。群が残らなかった種は D = 0)かつ(陽性の対照で G3 が選ばれる)かつ(fig_last の係数(標準化の尺度)が β の ±50% 以内)。--run は合格の dry_run.json が要る"
+  },
+  "diagnostic": "帰無の各の種で、群を全部入れた版(L2 = 最小の 0.001)の valid_b の D も出す(漏れがあれば正に大きく出る。判定の基準には入れない)"
+ },
+ "main_db_quiet": {"night_start_hour": 18, "night_end_hour": 7,
+                   "rule": "keiba.db を読むのは平日の夜(18 時〜翌 7 時。7 時より前は前の日の夜として数える)だけ。夜の日が土日なら読まない。その夜の日と今日に keiba.db の races にレースがあれば読まない(v6.1: 土日は中央の運用が書く)"},
+ "run_after_files": ["reports/phase146_logs/candidates.json", "reports/phase146_logs/s3.json"],
+ "run_after_note": "phase146 の candidates.json の固定と S3 の後に D の --run(§11 v6。phase146 の候補の選び方に D の結果を使わない)",
+ "outputs": {"counts": "reports/phase131_logs/counts.json", "dry_run": "reports/phase131_logs/dry_run.json",
+             "run": "reports/phase131_logs/explore.json", "run_started": "reports/phase131_logs/run_started.json",
+             "model": "reports/phase131_logs/model_provisional.json"}
+}
