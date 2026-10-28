@@ -1,0 +1,32 @@
+{
+ "calib": {
+  "method": "harville_lambda",
+  "lam2": 1.040620293115043,
+  "lam3": 0.7306257658215306
+ },
+ "made_at": "2026-10-29T01:39:25+09:00",
+ "head": "50f6768c82d216896ed38691cd111a084ec8c4fc",
+ "period": [
+  "2024-01-01",
+  "2026-06-30"
+ ],
+ "races": 7568,
+ "races_sha256": "a95f5e89cfc786614dce3b460b1ee9ad1fddd17522e1c5602007316d21cdc341",
+ "window": {
+  "start": "2024-01-01",
+  "end": "2026-06-30",
+  "rows": {
+   "races": 37871,
+   "entries": 387677
+  },
+  "min_date": "2024-01-01",
+  "max_date": "2026-06-30",
+  "race_id_sha256": "457a26414bafef3acdf62051db6e7032556ad35648a792e3ec703e938761f83f"
+ },
+ "v4_calib_for_reference": {
+  "method": "harville_lambda",
+  "lam2": 0.7916753580701201,
+  "lam3": 0.6515927137184984
+ },
+ "note": "phase150 H106 の市場の見込み専用(M0 の勝率に合わせた λ)。v4 の calib は v4 の勝率に合わせた物で流用しない(reviewer 指摘 3)"
+}
