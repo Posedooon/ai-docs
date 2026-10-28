@@ -20,13 +20,13 @@
   - 行わないと決めた物(ユーザー): ai-docs への送付の許可リスト、D: への backup、mybets.html の合言葉(/api/bets の合言葉も phase148 で外した)。
 - **10/28 夜の穴狙い特化のアイデア(`reports/longshot_ideas_2026-10-28.md`、実装なし・ユーザーの判断待ち)**: 本命は案1(複勝の 1 頭集中の裾で他の馬の複勝)と案2(前走の相手のその後)。5 章の 6 つの決めが未回答。続きの市場の歪みの洗い出し `reports/market_bias_catalog_2026-10-28.md`(買う側の高は 4 本。H103 は当てはまる群が市場どおりと判明)。**phase146 の枠は #1・#2 の 2 本(ユーザーの決定 10/28)**。下調べ `reports/phase146_prep_2026-10-28.md` の後、**#1 は閉じた**(2020 年の T−10 で f≥0.85 が年 1 件)。**#2 は残す: 主は 3着内の実際 ÷ T−10 の見込み、T−30 の窓は 5 分を主・10 分を副、r≥1.5 主・≥1.3 副**(ユーザーの決定 10/28 夜、phase146 の設計で固定。oos_ledger 2.4 に件数だけの行を記入済み)。**取得中の `keiba_jv_odds.db` は読み取り専用でも開かない**(10/28 16:31 に調査の読みで backfill が落ち、18:03 に再開)。
 
-- **10/29 未明のヒアリング(`reports/hearing_2026-10-29.md`、実装なし)**: 振り切る。カチカチは回収率狙い(当たる確率 2〜3 割の帯)・まず地方、万馬券は当面は遊びの表示。重・不良ダート × 抜けた馬の前向きの記録が候補(5 章の 2 つの決めが未回答)。件数だけの確認は oos_ledger 5 章。
+- **10/29 未明のヒアリング(`reports/hearing_2026-10-29.md`)**: 振り切る。カチカチは回収率狙い(当たる確率 2〜3 割の帯)・まず地方、万馬券は当面は遊びの表示。**phase150 H106(勘 K1)を 10/29 に登録、10/30 から記録**(設計 `reports/phase150_k1_forward_design.md`、途中で見ない、重・不良の候補 600 頭の月末で終わり・最長 2028-04-29)。**会話の始めに、終わった月が `reports/phase150_logs/records_manifest.json` に無ければ `uv run python scripts/k1_forward.py counts` → oos_ledger 5 章に 1 行 → コミット(ユーザーは覚えていられないので Claude が行う。遅れても後から追いつける)**。
 
 ## 1. いま動いている物
 
 - 予想の本命: A1(影で v2)。自動運用は `scripts/live_launcher.py` 常駐(OPERATIONS_LIVE.md)。10/28 23:38 の Claude アプリの更新で会話から起こした常駐が止まり、10/29 00:25 にタスクから起動し直した(会話からはタスクで起こす。OPERATIONS_LIVE 2 章)。
 - 地方の補正: 転入 × シルバーステート −2pt(phase84)。隣の馬番の組 ×1.10(phase93)は **10/29 から外した**(倍率 1.0 の版、10/24〜28 の版は履歴。ユーザーの決定 10/28)。**お試し: 10/24〜10/28 は馬単の規則を止める**(`config/nar_plan_trial.json`、10/29 から自動で戻る。ユーザーの決定 10/28: 戻す。見込みの楽観はモデル側の問題として扱い、延長しない)。
-- 前向きの記録(途中で見ない): 調教の取得の試行(〜11/20)、印の重なり phase105(`data/signals/`)、平場の影 phase107(`data/shadow_special/`)、H028・H029、重賞 H066・H068・H076、H003・H009b、v3 Forward、track_bias。`data/signals/`・`data/shadow_special/` は手元だけ(.gitignore)で**消さない**。
+- 前向きの記録(途中で見ない): 調教の取得の試行(〜11/20)、印の重なり phase105(`data/signals/`)、平場の影 phase107(`data/shadow_special/`)、H028・H029、重賞 H066・H068・H076、H003・H009b、v3 Forward、track_bias、H106(phase150)。`data/signals/`・`data/shadow_special/` は手元だけ(.gitignore)で**消さない**。
 - サイトの表示だけ(記録・成績なし): 印 +n −m(phase105)、消し候補 R=n(phase117、phase144 で R8・R9 を足した)、上がり好走(phase144)、重賞の 0-0-0-N(phase120)、地方の逃げ候補 3 頭以上の注意(phase125)。重賞は `keiba_graded.db`。
 - **phase122 地方 v4 の Forward(H096、2026-10-28〜2027-04-27、途中で見ない)**: 登録 `reports/nar_v4_registration.json`(対象の modules・fixed_files・config/nar_v4_model.json・uv.lock を変えると止まる)。look は 12/28・2/28・4/28 以降に各 1 回(`nar_v4_forward.py look --k N`、先に台帳に「phase122 look N の開始の行」)。月 1 回 `counts` で件数だけ。α の外の採用の判断。設計 `reports/phase122_nar_v4_design.md`。運用のコード・本命は変えない。
 - サイトの改善案帳(2026-10-27 夜、claude.ai の artifact「KEIBA LAB 改善案帳」44 案・モック 14 枚)。**phase129**(判定の色の段・スマホの「次」ボタン・レース詳細の 3 行サマリ、表示だけ)は 10/28 実装済み `reports/phase129_site_glance_design.md`。下ナビの「あと n 分」は次の開催日に実物で確認。残りの案は改善案帳から選ぶ。

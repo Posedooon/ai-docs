@@ -1,0 +1,91 @@
+{
+ "note": "phase150 H106 の前向きの記録の登録。この後に変えない(変えるなら設計の変更としてユーザーの承認と台帳の行)",
+ "registered_at": "2026-10-29T06:48:07+09:00",
+ "head": "bc73624b4dda1c3bf91c9c70aeb9132852edacf6",
+ "python": "3.12.10",
+ "modules": {
+  "scripts/db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "scripts/hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "scripts/jockey_lore.py": "f1f289781fe9058ba24fe63e03b70d402e1d68a2abb127a2294d648187428fb7",
+  "scripts/k1_forward.py": "ccf8a530d9c2fca216b1d54b75b0488947c4d0bcfd3334955fc4eee3d5c1eb29",
+  "scripts/m003_group_compare.py": "79e134f39b6af663c1d7c3f23feb24746622afc87dac96a0b526d4c6870b2bfc",
+  "scripts/nar_v4_forward.py": "172139f5215891b0f2814678cb74e020848860d00278dcc44f301bca9bfa2634",
+  "scripts/train_nar.py": "cedec987d38deadb4d779aa0df227025855a24722af2b82e815e57c384f741d7",
+  "scripts/train_nar_market.py": "a29d12c94fb8c4b7b6ffbc5d3b8cd8d136397e87d947401dbfec1db4ca7b3bdd",
+  "scripts/undervalued_factors.py": "c7eaa0903a8dcbb6ab3ed6ec3737d43dbedda26006f8273f38b6886e120412b9",
+  "src/keiba_ai/__init__.py": "cb7aa9c5efd915683fafa2ff01b6075988dfc863b4015c7b6c3d9e0431349b3e",
+  "src/keiba_ai/features.py": "3bc05a0a06e3d833a571f52a3d3defbbf05811d496f9b64a8dae6e1790a3316f",
+  "src/keiba_ai/hana.py": "f09515b658b72375b52f269e36658db01aa83ccf5c9ce7fbfbaa8b88f3f36a38",
+  "src/keiba_ai/model.py": "5cd3d5df2f27c94f340c9bc323fcf7eabcc0f998899bdd56be310a6760b31b53",
+  "src/keiba_ai/model_v2.py": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834",
+  "src/keiba_ai/nar.py": "55712dc6539723c448ee4bbfbae5aaab462f32ee1b66c9a595664aebd0c49977",
+  "src/keiba_ai/nar_model.py": "66aea1dbef12ec26e4f3494be3f828e6528f292580c735846bb0a39b48109b38",
+  "src/keiba_ai/nar_shutuba_extra.py": "08296279948129f3454efa39a975ba77beec899e6c4b1262fb625f1010505fff",
+  "src/keiba_ai/nar_v4.py": "f5ad9dfe6f24abedc0ba154a397dbc92e5aceabc2678de336e9f8cda3238287c",
+  "src/keiba_ai/pace.py": "1e79de2c33719596e824208bc5c0c4618a86f2efbf92dea20c2f448ad903e83f",
+  "src/keiba_ai/parser.py": "b318b99df91cbb0e429f73388a062f9018fd2dc32a63121d6953fd130b2da119",
+  "src/keiba_ai/probabilities.py": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da",
+  "src/keiba_ai/replay.py": "12961d40fb8858526fa5cd6999d7590763190eee1c6a4b8ce9ea5ad98188f35a",
+  "src/keiba_ai/storage.py": "f96d10517c0b94fc242e3c888b21f763d781902dbbbb6dcb9bc4884988a83d54"
+ },
+ "sub_modules": {
+  "src/keiba_ai/user_bets.py": "aa596c715c61ad36950608cca4607e4a2833fd0d7b009f748bea322e6727ccae"
+ },
+ "fixed_files": {
+  "config/nar_v4_model.json": "45c73dd0842aadb42cc8e88fb6c607076667629d6d33a3542e56884241f3e5b3",
+  "config/hana_model.json": "dcefdc406d8b7a3d1329ab9c8be40e7a2574c6704c2590293f18bc79515e0dbd",
+  "config/h106_m0_calib.json": "241f367bea77fe5c7cca70275234969d16b177015c338b6b52b0198d1d391c25",
+  "uv.lock": "b4820a03182b4d57ee242c4076074a5ccf4d244a985aae60ea1603107ba4ef48"
+ },
+ "anchor": {
+  "period": [
+   "2026-10-16",
+   "2026-10-28"
+  ],
+  "sha": "304e5964e9ddd2a2e9ae8be013d95e2145afb3c3b6e16da5113fac00a25c9acc",
+  "heavy_races": 16,
+  "light_races": 19,
+  "heavy_cands": 32,
+  "light_cands": 38,
+  "reasons": {
+   "no_snapshot_in_window": 19,
+   "not_dirt": 2,
+   "not_target": 478,
+   "odds_missing": 4
+  }
+ },
+ "spec": {
+  "odds_max": 1.5,
+  "margin_min": 3.0,
+  "k": 2,
+  "window_minutes": [
+   35,
+   15
+  ],
+  "n_target": 600,
+  "max_months": 18,
+  "n_boot": 10000,
+  "seed": 0,
+  "quantiles": [
+   1,
+   2.5,
+   5,
+   10,
+   50,
+   90,
+   95,
+   97.5,
+   99
+  ],
+  "bets": [
+   "ワイド",
+   "馬連"
+  ],
+  "unit_yen": 100,
+  "main": "重・不良の候補の(3着内の実際 − 写しの見込み)の平均。日のブロックのブートストラップ。仮説の向きは正(片側)",
+  "reading": "重・不良に限ると言うのは heavy − light の差も正のときだけ。割安と言うのは確定オッズの見込みに対しても正のときだけ。届かなければ「今回のデータからは差を確認できない」",
+  "alpha": "未定(地方の α は 2027-04 のブロックで相談。look はその後、終わりの日の後に 1 回)",
+  "start": "2026-10-30",
+  "max_end": "2028-04-29"
+ }
+}
