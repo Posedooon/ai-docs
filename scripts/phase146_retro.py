@@ -1,14 +1,15 @@
-"""phase146 0B41 のさかのぼり(中央 2021-01〜2023-09、Stage 1 の探索)。設計 reports/phase146_retro_design.md v1。
+"""phase146 0B41 のさかのぼり(中央 2021-01〜2023-09、Stage 1 の探索)。設計 reports/phase146_retro_design.md v1.1。
 
 使い方(各段 1 回。出力が既にあれば止まる):
-    uv run python scripts/phase146_retro.py counts    # S0: 結果を読まない。candidates.json を作る
-    uv run python scripts/phase146_retro.py dry-run   # 着順を T−10 の市場から引いた乱数に置き換えて S3 の通しを点検(何度でも)
-    uv run python scripts/phase146_retro.py repro     # S1: 既知の値の再現(結果を読む)
-    uv run python scripts/phase146_retro.py base      # S2: 確定の人気と T−10 の人気の土台
-    uv run python scripts/phase146_retro.py cands     # S3・S4: 候補と 14.6 の記述
-repro・base・cands は、このファイルと candidates.json がコミット済み・未変更で、oos_ledger に candidates の sha256 の
-先頭 16 桁を書いた開始の行があるときだけ動く。読む物は keiba_jv_odds.db の odds_ts(区分 1)と keiba_hist.db だけ。
-日付の上限は 2023-09-30(2024 以降・取り置きは読まない)。
+    uv run python scripts/phase146_retro.py post-times  # 予定の発走時刻の表(書き手の無い時間に 1 回。phase131 と共用)
+    uv run python scripts/phase146_retro.py counts      # S0: 結果を読まない。下調べ 2020 の件数の一致・R1・段 1 を確かめ、candidates.json を作る
+    uv run python scripts/phase146_retro.py dry-run     # 着順を T−10 の市場から引いた乱数に置き換えて S3 の通しを点検(帰無 10 種 + 陽性の対照)
+    uv run python scripts/phase146_retro.py repro       # S1: 既知の値の再現(結果を読む)
+    uv run python scripts/phase146_retro.py base        # S2: 確定の人気と T−10 の人気の土台
+    uv run python scripts/phase146_retro.py cands       # S3・S4: 候補と 14.6 の記述
+repro・base・cands は、このファイル・candidates.json・post_times.json がコミット済み・未変更で、oos_ledger に candidates の
+sha256 の先頭 16 桁を書いた開始の行があるときだけ動く。cands は dry_run.json の合否が通ったときだけ動く。
+読む物は keiba_jv_odds.db の odds_ts(区分 1)・keiba_hist.db・post_times.json だけ。日付の上限は 2023-09-30。
 """
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from itertools import combinations, permutations
 from pathlib import Path
+from statistics import median
 
 import numpy as np
 
@@ -40,7 +42,10 @@ from undervalued_factors import apply_logistic, fit_logistic  # noqa: E402
 HIST_DB = ROOT / "keiba_hist.db"
 LOGS = ROOT / "reports" / "phase146_logs"
 CANDS_PATH = LOGS / "candidates.json"
+POST_TABLE = LOGS / "post_times.json"
 LEDGER = ROOT / "reports" / "oos_ledger.md"
+R1_JSON = ROOT / "reports" / "phase130_logs" / "r1.json"
+PREP_COUNTS = ROOT / "reports" / "phase146_prep_logs" / "count_2020.json"
 PLACE_INVERT = ROOT / "reports" / "phase146_prep_logs" / "place_invert.py"
 THIS = Path(__file__).resolve()
 
@@ -50,33 +55,55 @@ DATE_CAP = "2023-09-30"
 JST = timezone(timedelta(hours=9))
 JRA_TRACKS = {f"{i:02d}" for i in range(1, 11)}
 POST_RE = re.compile(r"(\d{1,2}):(\d{2})発走")
+CHANGE_WORDS = ("発走時刻変更", "時刻変更")
 ALIVE_FLAGS = ("ok", "cap")
 SEED = 146
 N_BOOT = 2000
 MIN_ALIVE = 8
+Z975 = 1.959964
+LATE_MARGIN_MIN = 3.0
 BANDS3 = ((0.0, 5.0), (5.0, 10.0), (10.0, 20.0), (20.0, 50.0), (50.0, math.inf))
+C2_VARIANTS = ((1.5, 5), (1.3, 5), (1.5, 10), (1.3, 10))
+# 回収率 100% に要る比の元: 確定の人気帯の複勝の回収率(roi_issues_2026-10-28_logs/roi_out2.txt、中央 2020-01〜2023-09)
+ROI_PLACE_BAND = {"lt20": 0.811, "ge20": 0.674}
+C4_K0 = 10  # 相手の走 10 回分を基準の率へ縮める
+C4_GAP_STRATA = (35, 85)  # 前走からの日数の層: <35・35〜84・≥85
+DRY_SEEDS = tuple(range(1, 11))
+POSITIVE_BOOST = 1.5  # 陽性の対照: #2 の主の印の馬の勝率を 1.5 倍にして着順を引く
+DRY_CRITERIA = {"null_seeds_with_any_keep_max": 1, "null_cover_min": 25, "positive_keep": True}
+SELECT_ORDER = ["C2", "C4", "C3"]  # 2 本以上残ったときに Stage 3 の 1 枠へ上げる順(catalog 6 章)。主の版だけ
 
 CANDIDATES = {
-    "version": "phase146 v1",
+    "version": "phase146 v1.1",
     "window": list(WINDOW), "date_cap": DATE_CAP,
-    "time": {"t10": "as_of(発走予定 − 10 分)、片側の窓 5 分", "t30_main": "as_of(発走予定 − 30 分)、窓 5 分",
-             "t30_sub": "窓 10 分", "sensitivity": "T* − 10(最後の中間 + 1 分 − 10 分)",
-             "late_start": "最後の中間の発表 > 発走予定 + 2 分(主は除外・副は含める)"},
-    "population": "中央・平地(芝・ダート)・発走予定が 1 つに読める・T−10 で生きている馬 ≥ 8",
+    "time": {"post": "post_times.json(page_cache の結果ページの「HH:MM発走」。無ければ欠け、T* で埋めない)",
+             "t10": "as_of(発走予定 − 10 分)、片側の窓 5 分", "t30_main": "as_of(発走予定 − 30 分)、窓 5 分", "t30_sub": "窓 10 分",
+             "late": f"(最後の中間の発表 − 予定)がその月の中央値より {LATE_MARGIN_MIN} 分を超えて大きい → 主は含め、感度で除く",
+             "sensitivity": "T* − 10(最後の中間 + 1 分 − 10 分)は S2 の人気だけ"},
+    "population": "中央・平地(芝・ダート)・予定の時刻が 1 つに読める・T−10 で生きている馬 ≥ 8",
     "market": "M-a(1÷オッズの正規化 → Harville の λ2・λ3 → 3着内と勝ちのロジスティックの校正 → 合計 3)を窓の T−10 で当てはめ",
-    "metric": "R = Σ3着内 ÷ Σ見込み(開催日ブロックのブートストラップ 95%、2,000 回、seed 146)",
-    "cut_rule": "R の 95% 区間の下限 ≤ 1.00、または R ≤ 対照の R なら切る。残った物は P-有望の候補と書くだけ",
-    "power_gate": "λ=1 の Harville の見込み e で、R=1.10 を片側 5% で見る検出力 Φ(0.10·Σe/√Σe(1−e) − 1.645) < 0.5 なら S3 を回さずに切る",
+    "metric": f"R = Σ3着内 ÷ Σ見込み。主の比べ = 印の R ÷ 同じ帯の対照の R(開催日で組にしたブートストラップ 95%、{N_BOOT} 回、seed {SEED})",
+    "keep_rule": "残す = 「印の R ÷ 対照の R」の 95% 区間の下限 > 1 かつ 印の R の 95% 区間の下限 > 1。他は切る",
+    "list_rule": "残った物でも、印の R の 95% 区間の上限 < 要る R(回収率 100% に要る比)なら「回収率の筋なし」で名簿に載せない。"
+                 "#2 は「勝ちの実際 ÷ 確定の値段の見込み」≤ 1 でも筋なし(catalog 3-2)",
+    "needed_R": "印の馬ごとの 1 ÷ 複勝の回収率の帯(T−10 で 20 倍未満 0.811・以上 0.674)を見込み e で重み付けた値",
+    "power_gate": "λ=1 の Harville の見込み e で、要る R を片側 2.5% で見る検出力 Φ((要る R−1)·Σe/√Σe(1−e) − 1.96) < 0.5 なら S3 を回さずに切る",
+    "select_order": SELECT_ORDER,
+    "dry_run": {"null_seeds": list(DRY_SEEDS), "positive": f"C2 の主の印の勝率 ×{POSITIVE_BOOST}", "criteria": DRY_CRITERIA},
     "candidates": {
         "C2": {"ledger": "H015 の改訂", "band": [10.0, 50.0], "r": "p(T−10) ÷ p(T−30)、各時点で生きている馬で正規化、両時点で生きている馬だけ",
-               "main": {"r_min": 1.5, "t30_window": 5}, "subs": [{"r_min": 1.3, "t30_window": 5}, {"r_min": 1.5, "t30_window": 10},
-                                                              {"r_min": 1.3, "t30_window": 10}],
-               "control": "同じ帯で r < 1.3", "extra": "勝ちの実際 ÷ 確定の値段の見込み"},
-        "C3": {"ledger": "H107", "race": "未勝利戦(新馬戦を除く)", "mark": "keiba_hist の entries に、レースの前日までの出走(取消・除外を除く)が 0",
-               "bands": [[lo, hi if hi != math.inf else None] for lo, hi in BANDS3], "control": "同じレースで T−10 の帯が同じ既走馬"},
-        "C4": {"ledger": "H108", "eligible": "前走(中央、取消・除外を除く直前の出走)4〜9 着・T−10 の単勝 10.0〜30.0 倍",
-               "s": "前走の相手(自分以外の出走馬)のうち、前走の翌日〜今回の前日の次の 1〜3 走に 1 着がある馬の数 ÷ (その間に出走のある相手の数 + 5)",
-               "main": "s の上位 1/3(s > 2/3 分位点)対 下位 1/3(s ≤ 1/3 分位点)", "sub": "前走の勝ち馬だけ: 次の 1〜3 走で 1 着あり 対 なし"},
+               "main": {"r_min": 1.5, "t30_window": 5}, "subs": [{"r_min": t, "t30_window": w} for t, w in C2_VARIANTS[1:]],
+               "control": "同じ帯で r < 1.3", "extra": "勝ちの実際 ÷ 確定の値段の見込み", "sensitivity": "遅れの印のレースを除いた主"},
+        "C3": {"ledger": "H107(今夜の指示で足した)", "race": "未勝利戦(新馬戦を除く)",
+               "mark": "keiba_hist の entries に、レースの前日までの出走(取消・除外を除く)が 0",
+               "bands": [[lo, hi if hi != math.inf else None] for lo, hi in BANDS3], "control": "同じレースで T−10 の帯が同じ既走馬",
+               "limit": "地方の歴は 2023-10 より前は照合できない"},
+        "C4": {"ledger": "H108(今夜の指示で足した)", "eligible": "前走(中央、取消・除外を除く直前の出走)4〜9 着・T−10 の単勝 10.0〜30.0 倍",
+               "s": f"前走の相手(自分以外)の、前走の翌日〜今回の前日の次の 1〜3 走の 1 着の数 W と走った数 K から (W + b·{C4_K0}) ÷ (K + {C4_K0})。"
+                    "b は対象の全体の W ÷ K(S0 で固定)",
+               "main": f"前走からの日数の層(<{C4_GAP_STRATA[0]}・{C4_GAP_STRATA[0]}〜{C4_GAP_STRATA[1] - 1}・≥{C4_GAP_STRATA[1]})の中の s の上位 1/3 対 下位 1/3",
+               "subs": ["勝ち馬を除いた相手の s(catalog の主「相手全体 − 勝ち馬だけ」の代わり)", "前走の勝ち馬だけ: 次の 1〜3 走で 1 着あり 対 なし"],
+               "describe": "2 歳とそれ以外に分けた R(catalog)", "dropped": "相手の次走を同じクラス以下に限る(longshot 案2)は入れていない"},
         "C1": {"ledger": "閉じた記録", "count": "T−10 で人気馬の複勝の票の割合 f ≥ 0.85 の年ごとの件数(place_invert)。年 10 件以上の年があれば再開を相談"},
         "S4": {"policy": "research_policy 14.6", "mark": "前走逃げ勝ち(前走が中央・365 日以内・1 角先頭・1 着)", "compare": "確定オッズの M-a と T−10 の M-a の R"},
     },
@@ -130,6 +157,10 @@ def band_of(o: float) -> int:
     return len(BANDS3) - 1
 
 
+def roi_band(o: float) -> float:
+    return ROI_PLACE_BAND["lt20"] if o < 20.0 else ROI_PLACE_BAND["ge20"]
+
+
 # ---- データ -------------------------------------------------------------------
 @dataclass
 class Runner:
@@ -159,6 +190,7 @@ class Race:
     t10_raw: dict | None = None
     t10_at: str | None = None
     t30: dict[int, dict[int, float] | None] = field(default_factory=dict)  # 窓 → 生きている馬のオッズ
+    t30_at: dict[int, str | None] = field(default_factory=dict)
     ts10: dict[int, float] | None = None
     last_mid: str | None = None
     late_start: bool = False
@@ -169,9 +201,16 @@ class Race:
     def year(self) -> str:
         return self.date[:4]
 
-    def main_pop(self, allow_late: bool = False) -> bool:
+    @property
+    def two_yo(self) -> bool:
+        return "２歳" in self.conditions or "2歳" in self.conditions or "２歳" in self.race_name or "2歳" in self.race_name
+
+    def main_pop(self) -> bool:
         return (self.surface in ("芝", "ダート") and self.post is not None and self.post_n == 1 and self.t10 is not None
-                and len(self.t10) >= MIN_ALIVE and (allow_late or not self.late_start))
+                and len(self.t10) >= MIN_ALIVE)
+
+    def strict_pop(self) -> bool:
+        return self.main_pop() and not self.late_start
 
 
 def check_cap(hi: str) -> None:
@@ -193,10 +232,6 @@ def load_races(conn: sqlite3.Connection, lo: str, hi: str) -> dict[str, Race]:
     return out
 
 
-POST_TABLE = LOGS / "post_times.json"
-CHANGE_WORDS = ("発走時刻変更", "時刻変更")
-
-
 def build_post_table(hi: str = "2024-12-31") -> dict:
     """page_cache の結果ページから予定の発走時刻の表を作る(書き込みの無い時間に 1 回。phase131 v6.1 と共用)。
     keiba_hist(〜2023-09)と keiba.db(2023-10〜hi)。読むのは「HH:MM発走」と変更の語の有無だけ。"""
@@ -215,14 +250,13 @@ def build_post_table(hi: str = "2024-12-31") -> dict:
     return dict(sorted(table.items()))
 
 
-def attach_post(conn: sqlite3.Connection, races: dict[str, Race]) -> None:
+def attach_post(races: dict[str, Race]) -> None:
     """予定の時刻はコミットした表(post_times.json)だけから読む。表に無い・読めないレースは欠け(T* で埋めない)。"""
     table = json.loads(POST_TABLE.read_text(encoding="utf-8"))["races"]
     for rid, r in races.items():
         e = table.get(rid)
         if e and e["post"]:
-            r.post, r.post_n = e["post"], e["n"]
-            r.time_changed = bool(e["changed"])
+            r.post, r.post_n, r.time_changed = e["post"], e["n"], bool(e["changed"])
 
 
 def attach_odds(jv: sqlite3.Connection, races: dict[str, Race], with_tstar: bool = True) -> None:
@@ -237,18 +271,45 @@ def attach_odds(jv: sqlite3.Connection, races: dict[str, Race], with_tstar: bool
         for w in (5, 10):
             s30 = snapshot(jv, r.rid, p - timedelta(minutes=30), w)
             r.t30[w] = alive_odds(s30[1]) if s30 else None
+            r.t30_at[w] = s30[0] if s30 else None
         row = jv.execute("SELECT max(announced_at) FROM odds_ts WHERE race_id=? AND data_kind='1'", (r.rid,)).fetchone()
         r.last_mid = row[0] if row else None
-        if r.last_mid:
+        if r.last_mid and with_tstar:
             last = datetime.fromisoformat(r.last_mid)
-            r.late_start = last > p + timedelta(minutes=2)
-            if with_tstar:
-                ts = snapshot(jv, r.rid, last + timedelta(minutes=1) - timedelta(minutes=10), 5)
-                r.ts10 = alive_odds(ts[1]) if ts else None
+            ts = snapshot(jv, r.rid, last + timedelta(minutes=1) - timedelta(minutes=10), 5)
+            r.ts10 = alive_odds(ts[1]) if ts else None
+    flag_late(races)
+
+
+def flag_late(races: dict[str, Race]) -> dict[str, float]:
+    """遅れの印: (最後の中間の発表 − 予定、分)がその月の中央値より LATE_MARGIN_MIN を超えて大きい。月の中央値を返す。"""
+    gaps: dict[str, list[float]] = defaultdict(list)
+    vals = {}
+    for r in races.values():
+        if r.last_mid and r.post and r.post_n == 1:
+            g = (datetime.fromisoformat(r.last_mid) - post_dt(r.date, r.post)).total_seconds() / 60
+            vals[r.rid] = g
+            gaps[r.date[:7]].append(g)
+    med = {m: median(v) for m, v in gaps.items()}
+    for rid, g in vals.items():
+        races[rid].late_start = g > med[races[rid].date[:7]] + LATE_MARGIN_MIN
+    return med
+
+
+def input_fingerprint(races: dict[str, Race]) -> str:
+    """読んだ 0B41 の値そのもののハッシュ(主の母集団の T−10・T−30 の発表時刻とオッズ)。段ごとに一致を確かめる。"""
+    rows = []
+    for rid in sorted(races):
+        r = races[rid]
+        if not r.main_pop():
+            continue
+        rows.append([rid, r.post, r.t10_at, sorted(r.t10.items()), r.t30_at.get(5), sorted((r.t30.get(5) or {}).items()),
+                     r.t30_at.get(10), sorted((r.t30.get(10) or {}).items())])
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode()).hexdigest()
 
 
 def attach_results(conn: sqlite3.Connection, races: dict[str, Race]) -> None:
-    """着順・確定の単勝・人気・通過順(結果)。counts では呼ばない。"""
+    """着順・確定の単勝・人気・通過順(結果)。counts・dry-run では呼ばない。"""
     for rid, hid, num, fin, odds, pop, passing in conn.execute(
             "SELECT race_id, horse_id, horse_number, finish_position, win_odds, popularity, passing_order FROM entries"):
         r = races.get(rid)
@@ -258,6 +319,14 @@ def attach_results(conn: sqlite3.Connection, races: dict[str, Race]) -> None:
         r = races.get(rid)
         if r is not None:
             r.pay.setdefault(bt, {})[str(comb)] = yen or 0
+
+
+def attach_ids(conn: sqlite3.Connection, races: dict[str, Race]) -> None:
+    """出走表の horse_id だけ(着順・オッズは読まない)。"""
+    for rid, hid, num in conn.execute("SELECT race_id, horse_id, horse_number FROM entries"):
+        r = races.get(rid)
+        if r is not None and num:
+            r.runners[int(num)] = Runner(int(num), hid, None, None, None, None)
 
 
 @dataclass
@@ -289,18 +358,20 @@ def prior_starts(hist: list[Start], date: str) -> list[Start]:
     return [s for s in hist if s.date < date]
 
 
-def opponent_score(prev: Start, me: str, by_race, by_horse, date: str, shrink: int = 5) -> tuple[float, int, int]:
-    """前走の相手のその後: (s, 勝った相手の数 W, その間に出走のある相手の数 N)。"""
-    W = N = 0
-    for hid, _fin in by_race.get(prev.rid, []):
-        if hid == me:
+def opponent_runs(prev: Start, me: str, by_race, by_horse, date: str, exclude_winner: bool = False) -> tuple[int, int]:
+    """前走の相手(自分以外)の、前走の翌日〜今回の前日の次の 1〜3 走の (1 着の数 W, 走った数 K)。"""
+    W = K = 0
+    for hid, fin in by_race.get(prev.rid, []):
+        if hid == me or (exclude_winner and fin == 1):
             continue
         nxt = [s for s in by_horse.get(hid, []) if prev.date < s.date < date][:3]
-        if not nxt:
-            continue
-        N += 1
-        W += any(s.finish == 1 for s in nxt)
-    return W / (N + shrink), W, N
+        K += len(nxt)
+        W += sum(1 for s in nxt if s.finish == 1)
+    return W, K
+
+
+def shrunk(W: int, K: int, base: float, k0: int = C4_K0) -> float:
+    return (W + base * k0) / (K + k0)
 
 
 def winner_again(prev: Start, by_race, by_horse, date: str) -> int | None:
@@ -311,6 +382,11 @@ def winner_again(prev: Start, by_race, by_horse, date: str) -> int | None:
     if not nxt:
         return None
     return int(any(s.finish == 1 for s in nxt))
+
+
+def gap_stratum(prev_date: str, date: str) -> int:
+    d = (datetime.fromisoformat(date) - datetime.fromisoformat(prev_date)).days
+    return 0 if d < C4_GAP_STRATA[0] else (1 if d < C4_GAP_STRATA[1] else 2)
 
 
 def front_win(prev: Start | None, date: str) -> bool:
@@ -356,31 +432,64 @@ def apply_ma(q: dict[int, float], raw: dict[int, float], par: dict) -> tuple[dic
 
 
 # ---- 集計 -------------------------------------------------------------------
+def _day_sums(rows: list[tuple[str, float, float]], days: list[str]) -> tuple[np.ndarray, np.ndarray]:
+    ix = {d: i for i, d in enumerate(days)}
+    A = np.zeros(len(days)); E = np.zeros(len(days))
+    for b, a, e in rows:
+        A[ix[b]] += a; E[ix[b]] += e
+    return A, E
+
+
+def _boot_counts(n_days: int, rng: np.random.Generator, n_boot: int) -> np.ndarray:
+    return rng.multinomial(n_days, np.full(n_days, 1.0 / n_days), size=n_boot).astype(float)
+
+
+def _q(x: np.ndarray) -> list[float]:
+    x = x[np.isfinite(x)]
+    return [round(float(v), 4) for v in np.quantile(x, [0.025, 0.975])] if len(x) else [float("nan"), float("nan")]
+
+
 def ratio_ci(rows: list[tuple[str, float, float]], rng: np.random.Generator, n_boot: int = N_BOOT) -> dict:
     """rows: (開催日, 実際, 見込み)。比 Σ実際 ÷ Σ見込み と開催日ブロックのブートストラップ 95%。"""
     if not rows:
         return {"n": 0}
     days = sorted({b for b, _a, _e in rows})
-    ix = {d: i for i, d in enumerate(days)}
-    A = np.zeros(len(days)); E = np.zeros(len(days))
-    for b, a, e in rows:
-        A[ix[b]] += a; E[ix[b]] += e
-    cnt = rng.multinomial(len(days), np.full(len(days), 1.0 / len(days)), size=n_boot).astype(float)
+    A, E = _day_sums(rows, days)
+    cnt = _boot_counts(len(days), rng, n_boot)
     with np.errstate(divide="ignore", invalid="ignore"):
         rb = (cnt @ A) / (cnt @ E)
-    rb = rb[np.isfinite(rb)]
-    lo, hi = (np.quantile(rb, [0.025, 0.975]) if len(rb) else (float("nan"), float("nan")))
     return {"n": len(rows), "days": len(days), "actual": float(A.sum()), "expected": round(float(E.sum()), 3),
-            "R": round(float(A.sum() / E.sum()), 4) if E.sum() > 0 else None, "ci95": [round(float(lo), 4), round(float(hi), 4)]}
+            "R": round(float(A.sum() / E.sum()), 4) if E.sum() > 0 else None, "ci95": _q(rb)}
 
 
-def power_gate(es: list[float], r1: float = 1.10) -> dict:
+def paired_ratio_ci(mark: list[tuple[str, float, float]], ctrl: list[tuple[str, float, float]], rng: np.random.Generator,
+                    n_boot: int = N_BOOT) -> dict:
+    """印の R ÷ 対照の R。同じ開催日を組にしてブロックのブートストラップ(同じ抽出を両方に当てる)。"""
+    if not mark or not ctrl:
+        return {"n_mark": len(mark), "n_ctrl": len(ctrl)}
+    days = sorted({b for b, _a, _e in mark} | {b for b, _a, _e in ctrl})
+    Am, Em = _day_sums(mark, days)
+    Ac, Ec = _day_sums(ctrl, days)
+    cnt = _boot_counts(len(days), rng, n_boot)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        rr = ((cnt @ Am) / (cnt @ Em)) / ((cnt @ Ac) / (cnt @ Ec))
+    point = (Am.sum() / Em.sum()) / (Ac.sum() / Ec.sum()) if Em.sum() > 0 and Ec.sum() > 0 and Ac.sum() > 0 else None
+    return {"n_mark": len(mark), "n_ctrl": len(ctrl), "ratio": round(float(point), 4) if point else None, "ci95": _q(rr)}
+
+
+def power_gate(items: list[tuple[float, float]], years: float = 2.75) -> dict:
+    """items: (λ=1 の見込み e, T−10 の単勝オッズ)。要る R = Σe ÷ Σ(e·複勝の帯の回収率)。検出力は片側 2.5%。"""
+    es = [e for e, _o in items]
     s = sum(es); v = sum(e * (1 - e) for e in es)
     if s <= 0 or v <= 0:
-        return {"n": len(es), "sum_e": 0.0, "power": 0.0, "pass": False}
-    z = (r1 - 1.0) * s / math.sqrt(v) - 1.6448536
+        return {"n": len(es), "sum_e": 0.0, "needed_R": None, "power": 0.0, "pass": False}
+    need = s / sum(e * roi_band(o) for e, o in items)
+    z = (need - 1.0) * s / math.sqrt(v) - Z975
     pw = 0.5 * (1 + math.erf(z / math.sqrt(2)))
-    return {"n": len(es), "sum_e": round(s, 2), "power": round(pw, 4), "pass": pw >= 0.5}
+    a, vv = s / years, v / years  # 1 年あたり
+    yrs = lambda r1: round((Z975 / (r1 - 1.0)) ** 2 * vv / a ** 2, 2)  # noqa: E731  検出力 50% に要る Forward の年数
+    return {"n": len(es), "sum_e": round(s, 2), "needed_R": round(need, 4), "power": round(pw, 4), "pass": pw >= 0.5,
+            "forward_years_at_needed_R": yrs(need), "forward_years_at_half_effect": yrs(1 + (need - 1) / 2)}
 
 
 K2 = lambda a, b: "-".join(str(x) for x in sorted((a, b)))  # noqa: E731
@@ -441,8 +550,9 @@ def git(*args: str) -> str:
 def meta(extra: dict | None = None) -> dict:
     m = {"made_at": datetime.now(JST).isoformat(timespec="seconds"), "head": git("rev-parse", "HEAD"),
          "script_sha256": sha256_file(THIS), "date_cap": DATE_CAP}
-    if CANDS_PATH.exists():
-        m["candidates_sha256"] = sha256_file(CANDS_PATH)
+    for k, p in (("candidates_sha256", CANDS_PATH), ("post_times_sha256", POST_TABLE)):
+        if p.exists():
+            m[k] = sha256_file(p)
     m.update(extra or {})
     return m
 
@@ -450,21 +560,36 @@ def meta(extra: dict | None = None) -> dict:
 def fingerprints(jv: sqlite3.Connection, hist: sqlite3.Connection, races: dict[str, Race]) -> dict:
     ids = sorted(races)
     return {"jv_fetch_log_ok": jv.execute("SELECT count(*) FROM fetch_log WHERE ok=1").fetchone()[0],
-            "jv_fetch_log_max_seq": jv.execute("SELECT max(seq) FROM fetch_log").fetchone()[0],
             "hist_races": len(ids), "hist_race_ids_sha256": hashlib.sha256("\n".join(ids).encode()).hexdigest(),
-            "max_date_read": max((r.date for r in races.values()), default=None)}
+            "input_sha256": input_fingerprint(races), "max_date_read": max((r.date for r in races.values()), default=None)}
 
 
-def guard_one_shot(out: Path) -> None:
+def committed_clean(p: Path) -> bool:
+    rel = p.relative_to(ROOT).as_posix()
+    return p.exists() and git("ls-files", rel) != "" and not git("status", "--porcelain", "--", rel)
+
+
+def guard_one_shot(out: Path, need_dry_pass: bool = False) -> None:
     if out.exists():
         raise SystemExit(f"{out.name} が既にある(1 回だけ)。やり直すなら台帳に行を足して別の版で")
-    for p in (THIS, CANDS_PATH):
-        rel = p.relative_to(ROOT).as_posix()
-        if not p.exists() or git("ls-files", rel) == "" or git("status", "--porcelain", "--", rel):
-            raise SystemExit(f"{rel} がコミットされていないか変更がある")
+    for p in (THIS, CANDS_PATH, POST_TABLE):
+        if not committed_clean(p):
+            raise SystemExit(f"{p.relative_to(ROOT).as_posix()} がコミットされていないか変更がある")
     prefix = sha256_file(CANDS_PATH)[:16]
     if prefix not in LEDGER.read_text(encoding="utf-8"):
         raise SystemExit(f"oos_ledger に candidates の sha256 の先頭 {prefix} を書いた開始の行が無い")
+    if need_dry_pass:
+        dry = LOGS / "dry_run.json"
+        if not dry.exists() or not json.loads(dry.read_text(encoding="utf-8"))["verdict"]["pass"]:
+            raise SystemExit("dry_run.json の合否が通っていない")
+
+
+def check_input_same(races: dict[str, Race]) -> str:
+    fp = input_fingerprint(races)
+    ref = json.loads((LOGS / "counts.json").read_text(encoding="utf-8"))["meta"]["fingerprints"]["input_sha256"]
+    if fp != ref:
+        raise SystemExit(f"0B41 の入力が S0 と違う({fp[:16]} ≠ {ref[:16]})。止める")
+    return fp
 
 
 def check_jv_free() -> None:
@@ -475,10 +600,10 @@ def check_jv_free() -> None:
 def write(out: Path, obj: dict) -> None:
     LOGS.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(obj, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
-    print(json.dumps({k: v for k, v in obj.items() if k not in ("detail", "races")}, ensure_ascii=False, indent=1, default=float)[:6000])
+    print(json.dumps({k: v for k, v in obj.items() if k not in ("detail", "races")}, ensure_ascii=False, indent=1, default=float)[:8000])
 
 
-# ---- 印 -------------------------------------------------------------------
+# ---- 印(結果を読まない) -------------------------------------------------------------------
 def c2_marks(r: Race, r_min: float, w: int) -> tuple[list[int], list[int]]:
     """(印, 対照)。帯は T−10 の 10.0〜50.0 倍。"""
     t30 = r.t30.get(w)
@@ -505,13 +630,17 @@ def is_maiden(r: Race) -> bool:
     return "未勝利" in r.conditions and "新馬" not in r.conditions and "新馬" not in r.race_name
 
 
+def horse_id_of(r: Race, n: int) -> str | None:
+    return r.runners[n].horse_id if n in r.runners else None
+
+
 def c3_marks(r: Race, by_horse) -> tuple[list[int], list[int]]:
     """(初出走, 同じレース・同じ帯の既走)。出走の有無は過去走だけで決める。"""
     if not is_maiden(r) or not r.t10:
         return [], []
     first, seen = [], []
     for n in r.t10:
-        hid = r.runners[n].horse_id if n in r.runners else None
+        hid = horse_id_of(r, n)
         if not hid:
             continue
         (seen if prior_starts(by_horse.get(hid, []), r.date) else first).append(n)
@@ -519,12 +648,20 @@ def c3_marks(r: Race, by_horse) -> tuple[list[int], list[int]]:
     return first, [n for n in seen if band_of(r.t10[n]) in bands]
 
 
-def horse_id_of(r: Race, n: int) -> str | None:
-    return r.runners[n].horse_id if n in r.runners else None
+@dataclass
+class C4Row:
+    race: Race
+    num: int
+    W: int
+    K: int
+    W_ex: int
+    K_ex: int
+    stratum: int
+    winner_again: int | None
 
 
-def c4_rows(r: Race, by_horse, by_race) -> list[tuple[int, float, int | None]]:
-    """(馬番, s, 勝ち馬だけの版)。前走 4〜9 着・T−10 の 10.0〜30.0 倍。"""
+def c4_rows(r: Race, by_horse, by_race) -> list[C4Row]:
+    """前走 4〜9 着・T−10 の 10.0〜30.0 倍の馬の、前走の相手のその後(結果を読まない。過去走だけ)。"""
     out = []
     if not r.t10:
         return out
@@ -537,9 +674,22 @@ def c4_rows(r: Race, by_horse, by_race) -> list[tuple[int, float, int | None]]:
         prior = prior_starts(by_horse.get(hid, []), r.date)
         if not prior or prior[-1].finish is None or not (4 <= prior[-1].finish <= 9):
             continue
-        s, _w, _n = opponent_score(prior[-1], hid, by_race, by_horse, r.date)
-        out.append((n, s, winner_again(prior[-1], by_race, by_horse, r.date)))
+        prev = prior[-1]
+        W, K = opponent_runs(prev, hid, by_race, by_horse, r.date)
+        We, Ke = opponent_runs(prev, hid, by_race, by_horse, r.date, exclude_winner=True)
+        out.append(C4Row(r, n, W, K, We, Ke, gap_stratum(prev.date, r.date), winner_again(prev, by_race, by_horse, r.date)))
     return out
+
+
+def c4_cuts(rows: list[C4Row], base: float, base_ex: float) -> dict:
+    """層ごとの s・s_ex の 1/3・2/3 分位点(S0 で固定して candidates.json に書く)。"""
+    cuts = {}
+    for k in range(3):
+        ss = [shrunk(x.W, x.K, base) for x in rows if x.stratum == k]
+        se = [shrunk(x.W_ex, x.K_ex, base_ex) for x in rows if x.stratum == k]
+        cuts[str(k)] = {"s": [float(v) for v in np.quantile(ss, [1 / 3, 2 / 3])] if ss else [0.0, 0.0],
+                        "s_ex": [float(v) for v in np.quantile(se, [1 / 3, 2 / 3])] if se else [0.0, 0.0], "n": len(ss)}
+    return cuts
 
 
 def s4_marks(r: Race, by_horse) -> list[int]:
@@ -552,6 +702,55 @@ def s4_marks(r: Race, by_horse) -> list[int]:
         if front_win(prior[-1] if prior else None, r.date):
             out.append(n)
     return out
+
+
+Pairs = list[tuple["Race", int]]
+
+
+def compute_marks(pop: list[Race], by_horse, by_race, c4p: dict | None) -> tuple[dict[str, tuple[Pairs, Pairs]], dict]:
+    """集合の名前 → (印, 対照)。結果を読まない(過去走だけ)。c4p(基準の率と層の分位点)が無ければここで作る(S0)。"""
+    m: dict[str, tuple[Pairs, Pairs]] = {}
+    for thr, w in C2_VARIANTS:
+        mk, ct = [], []
+        for r in pop:
+            a, b = c2_marks(r, thr, w)
+            mk += [(r, n) for n in a]
+            ct += [(r, n) for n in b]
+        m[f"C2 r>={thr} w{w}"] = (mk, ct)
+    mk, ct = m["C2 r>=1.5 w5"]
+    m["C2 r>=1.5 w5 strict"] = ([x for x in mk if x[0].strict_pop()], [x for x in ct if x[0].strict_pop()])
+    f3, c3 = [], []
+    for r in pop:
+        a, b = c3_marks(r, by_horse)
+        f3 += [(r, n) for n in a]
+        c3 += [(r, n) for n in b]
+    m["C3"] = (f3, c3)
+    rows4 = [x for r in pop for x in c4_rows(r, by_horse, by_race)]
+    if c4p is None:
+        W = sum(x.W for x in rows4); K = sum(x.K for x in rows4)
+        We = sum(x.W_ex for x in rows4); Ke = sum(x.K_ex for x in rows4)
+        base, base_ex = (W / K if K else 0.0), (We / Ke if Ke else 0.0)
+        c4p = {"base": base, "base_ex": base_ex, "k0": C4_K0, "strata_days": list(C4_GAP_STRATA), "cuts": c4_cuts(rows4, base, base_ex),
+               "eligible": len(rows4)}
+    top, bot, tex, bex = [], [], [], []
+    for x in rows4:
+        cut = c4p["cuts"][str(x.stratum)]
+        s, se = shrunk(x.W, x.K, c4p["base"]), shrunk(x.W_ex, x.K_ex, c4p["base_ex"])
+        if s > cut["s"][1]:
+            top.append((x.race, x.num))
+        elif s <= cut["s"][0]:
+            bot.append((x.race, x.num))
+        if se > cut["s_ex"][1]:
+            tex.append((x.race, x.num))
+        elif se <= cut["s_ex"][0]:
+            bex.append((x.race, x.num))
+    m["C4"] = (top, bot)
+    m["C4 2yo"] = ([p for p in top if p[0].two_yo], [p for p in bot if p[0].two_yo])
+    m["C4 3yo+"] = ([p for p in top if not p[0].two_yo], [p for p in bot if not p[0].two_yo])
+    m["C4 excl_winner"] = (tex, bex)
+    m["C4 winner_only"] = ([(x.race, x.num) for x in rows4 if x.winner_again == 1], [(x.race, x.num) for x in rows4 if x.winner_again == 0])
+    m["S4"] = ([(r, n) for r in pop for n in s4_marks(r, by_horse)], [])
+    return m, c4p
 
 
 # ---- S0 counts -------------------------------------------------------------------
@@ -585,87 +784,131 @@ def fav_share(r: Race, pi) -> float | None:
     return f
 
 
+def prep2020_counts(jv: sqlite3.Connection, races: dict[str, Race]) -> dict:
+    """下調べ(count_2020.py)の #2 の定義を DB で数え直す(結果を読まない)。T* = 最後の中間 + 1 分、as_of(T*−k) の窓 5 分、
+    遅れ = 最後の間隔 ≥ 8 分 または 最後の 3 つの間隔のどれかが T* 前 60 分の間隔の中央値の 2 倍超。"""
+    res = {"incl_late_flat": Counter(), "main_flat": Counter()}
+    for r in races.values():
+        if r.year != "2020" or r.surface not in ("芝", "ダート"):
+            continue
+        ats = [datetime.fromisoformat(a) for (a,) in jv.execute(
+            "SELECT DISTINCT announced_at FROM odds_ts WHERE race_id=? AND data_kind='1' ORDER BY announced_at", (r.rid,))]
+        if len(ats) < 5:
+            continue
+        T = ats[-1] + timedelta(minutes=1)
+        ivs = [(b - a).total_seconds() / 60 for a, b in zip(ats, ats[1:])]
+        iv60 = [(b - a).total_seconds() / 60 for a, b in zip(ats, ats[1:]) if (T - b).total_seconds() <= 3600]
+        med = median(iv60) if iv60 else None
+        last3 = ivs[-3:]
+        late = bool(last3 and last3[-1] >= 8) or bool(med and any(x > 2 * med for x in last3))
+        s10 = snapshot(jv, r.rid, T - timedelta(minutes=10), 5)
+        if s10 is None:
+            continue
+        s30 = snapshot(jv, r.rid, T - timedelta(minutes=30), 5)
+        w10 = alive_odds(s10[1])
+        labels = ["incl_late_flat"] + ([] if late else ["main_flat"])
+        for lab in labels:
+            res[lab]["races_flat_T10"] += 1
+            res[lab]["races_T30_missing_strict"] += s30 is None
+        if s30 is None:
+            continue
+        w30 = alive_odds(s30[1])
+        p10, p30 = normalize(w10), normalize(w30)
+        rs = [p10[n] / p30[n] for n, o in w10.items() if 10.0 <= o <= 50.0 and n in w30]
+        for lab in labels:
+            c = res[lab]
+            c["races_both"] += 1
+            c["horses_10to50"] += len(rs)
+            c["r13_horses"] += sum(1 for x in rs if x >= 1.3)
+            c["r13_races"] += any(x >= 1.3 for x in rs)
+            c["r15_horses"] += sum(1 for x in rs if x >= 1.5)
+            c["r15_races"] += any(x >= 1.5 for x in rs)
+    prep = json.loads(PREP_COUNTS.read_text(encoding="utf-8"))["h2"]
+    out = {}
+    for lab, c in res.items():
+        p = prep[lab]
+        ref = {"races_flat_T10": p["races_flat_T10"], "races_T30_missing_strict": p["races_T30_missing_strict"],
+               "races_both": p["races_both"], "horses_10to50": p["horses_10to50"],
+               "r13_horses": p["r_ge1.3"]["horses"], "r13_races": p["r_ge1.3"]["races_ge1"],
+               "r15_horses": p["r_ge1.5"]["horses"], "r15_races": p["r_ge1.5"]["races_ge1"]}
+        ok = {k: abs(c[k] - v) <= max(2, 0.01 * v) for k, v in ref.items()}
+        out[lab] = {"db": dict(c), "prep": ref, "ok": ok, "all_ok": all(ok.values())}
+    return out
+
+
+def prerequisites() -> dict:
+    r1 = json.loads(R1_JSON.read_text(encoding="utf-8")) if R1_JSON.exists() else {}
+    led = LEDGER.read_text(encoding="utf-8")
+    req = {"stage1_counts_row": "phase130 段 1(過去分)の件数の行" in led,
+           "r1_final_vs_entries_ge_0.999": bool(r1.get("final_vs_entries", {}).get("rate", 0) >= 0.999),
+           "r1_races_ge_23600": bool(r1.get("races", 0) >= 23600), "jvlink_lock_absent": not (ROOT / "data/raw/jravan/jvlink.lock").exists()}
+    req["all_ok"] = all(req.values())
+    return req
+
+
 def cmd_counts(a) -> int:
     out = LOGS / "counts.json"
     if out.exists():
         raise SystemExit("counts.json が既にある")
+    if not committed_clean(POST_TABLE):
+        raise SystemExit("post_times.json がコミットされていない")
+    pre = prerequisites()
+    if not pre["all_ok"]:
+        raise SystemExit(f"前提(段 1・R1・取得なし)が満たされていない: {pre}")
     check_jv_free()
     hist, jv = ro(HIST_DB), jdb.connect_ro()
     races = load_races(hist, "2020-01-01", WINDOW[1])
-    attach_post(hist, races)
+    attach_post(races)
     attach_odds(jv, races)
-    # 馬の horse_id だけ(着順は読まない)。過去走は特徴として読む
-    for rid, hid, num in hist.execute("SELECT race_id, horse_id, horse_number FROM entries"):
-        r = races.get(rid)
-        if r is not None and num:
-            r.runners[int(num)] = Runner(int(num), hid, None, None, None, None)
+    attach_ids(hist, races)
     by_horse, by_race = load_history(hist, WINDOW[1])
     pi = load_place_invert()
     yc: dict[str, Counter] = defaultdict(Counter)
     flags: dict[str, Counter] = defaultdict(Counter)
-    marks: dict[str, Counter] = defaultdict(Counter)
-    es: dict[str, list[float]] = defaultdict(list)
     f_counts: dict[str, Counter] = defaultdict(Counter)
-    c4_s: list[float] = []
-    c4_items = []
     for r in races.values():
         y = r.year
-        yc[y]["races"] += 1
-        yc[y]["flat"] += r.surface in ("芝", "ダート")
-        yc[y]["post_found"] += r.post is not None
-        yc[y]["post_ambiguous"] += r.post_n > 1
-        yc[y]["t10_ok"] += r.t10 is not None
-        yc[y]["t30_w5_ok"] += r.t30.get(5) is not None
-        yc[y]["t30_w10_ok"] += r.t30.get(10) is not None
-        yc[y]["tstar10_ok"] += r.ts10 is not None
-        yc[y]["late_start"] += r.late_start
-        yc[y]["alive_lt8"] += (r.t10 is not None and len(r.t10) < MIN_ALIVE)
-        yc[y]["main_pop"] += r.main_pop()
-        yc[y]["sub_pop"] += r.main_pop(allow_late=True)
+        c = yc[y]
+        c["races"] += 1
+        c["flat"] += r.surface in ("芝", "ダート")
+        c["post_found"] += r.post is not None
+        c["post_ambiguous"] += r.post_n > 1
+        c["t10_ok"] += r.t10 is not None
+        c["t30_w5_ok"] += r.t30.get(5) is not None
+        c["t30_w10_ok"] += r.t30.get(10) is not None
+        c["tstar10_ok"] += r.ts10 is not None
+        c["late"] += r.late_start
+        c["alive_lt8"] += (r.t10 is not None and len(r.t10) < MIN_ALIVE)
+        c["main_pop"] += r.main_pop()
+        c["strict_pop"] += r.strict_pop()
         if r.t10_raw:
             for x in r.t10_raw.values():
                 flags[y][x.get("win_flag") or "none"] += 1
-        if not r.main_pop() or y < WINDOW[0][:4]:
-            continue
-        q = normalize(r.t10)
-        e1 = harville_top3(q)
-        for (thr, w) in ((1.5, 5), (1.3, 5), (1.5, 10), (1.3, 10)):
-            mk, ct = c2_marks(r, thr, w)
-            marks[y][f"C2 r>={thr} w{w}"] += len(mk)
-            marks[y][f"C2 control w{w}"] += len(ct) if thr == 1.5 else 0
-            if (thr, w) == (1.5, 5):
-                es["C2"] += [e1[n] for n in mk]
-        f3, c3c = c3_marks(r, by_horse)
-        marks[y]["C3 first"] += len(f3)
-        marks[y]["C3 control"] += len(c3c)
-        es["C3"] += [e1[n] for n in f3]
-        for n, s, wa in c4_rows(r, by_horse, by_race):
-            c4_s.append(s)
-            c4_items.append((y, e1[n], s))
-            marks[y]["C4 eligible"] += 1
-            marks[y]["C4 winner_again_known"] += wa is not None
-        s4 = s4_marks(r, by_horse)
-        marks[y]["S4 front_win"] += len(s4)
-        f = fav_share(r, pi)
-        if f is not None:
-            for thr in (0.70, 0.80, 0.85):
-                f_counts[y][f"f>={thr}"] += f >= thr
-    q1, q2 = (np.quantile(c4_s, [1 / 3, 2 / 3]) if c4_s else (0.0, 0.0))
-    es["C4"] = [e for _y, e, s in c4_items if s > q2]
-    for y, _e, s in c4_items:
-        marks[y]["C4 top"] += s > q2
-        marks[y]["C4 bottom"] += s <= q1
-    gates = {k: power_gate(v) for k, v in es.items()}
+        if r.main_pop() and y >= WINDOW[0][:4]:
+            f = fav_share(r, pi)
+            if f is not None:
+                for thr in (0.70, 0.80, 0.85):
+                    f_counts[y][f"f>={thr}"] += f >= thr
+    prep = prep2020_counts(jv, races)
+    win_races = {rid: r for rid, r in races.items() if r.date >= WINDOW[0]}
+    pop = [r for r in win_races.values() if r.main_pop()]
+    marks, c4p = compute_marks(pop, by_horse, by_race, None)
+    e1 = {r.rid: harville_top3(normalize(r.t10)) for r in pop}
+    mcount = {}
+    for name, (mk, ct) in marks.items():
+        mcount[name] = {"mark": len(mk), "control": len(ct), "mark_by_year": dict(sorted(Counter(r.year for r, _n in mk).items()))}
+    gates = {k: power_gate([(e1[r.rid][n], r.t10[n]) for r, n in marks[s][0]]) for k, s in MAIN_SETS.items()}
     if not CANDS_PATH.exists():
         cand = dict(CANDIDATES)
-        cand["c4_tertiles"] = [round(float(q1), 6), round(float(q2), 6)]
+        cand["c4_params"] = c4p
         LOGS.mkdir(parents=True, exist_ok=True)
         CANDS_PATH.write_text(json.dumps(cand, ensure_ascii=False, indent=1), encoding="utf-8")
-    write(out, {"meta": meta({"place_invert_sha256": sha256_file(PLACE_INVERT), "fingerprints": fingerprints(jv, hist, races)}),
+    write(out, {"meta": meta({"place_invert_sha256": sha256_file(PLACE_INVERT), "fingerprints": fingerprints(jv, hist, win_races)}),
+                "prerequisites": pre, "prep2020_check": prep,
                 "by_year": {y: dict(c) for y, c in sorted(yc.items())}, "t10_win_flags": {y: dict(c) for y, c in sorted(flags.items())},
-                "marks": {y: dict(c) for y, c in sorted(marks.items())}, "power_gate": gates,
-                "c4_tertiles": [float(q1), float(q2)], "c1_fav_place_share": {y: dict(c) for y, c in sorted(f_counts.items())}})
-    return 0
+                "marks": mcount, "c4_params": c4p, "power_gate": gates,
+                "c1_fav_place_share": {y: dict(c) for y, c in sorted(f_counts.items())}})
+    return 0 if all(v["all_ok"] for v in prep.values()) else 4
 
 
 # ---- S1 repro -------------------------------------------------------------------
@@ -718,7 +961,7 @@ def load_window(with_tstar: bool = True) -> tuple[dict[str, Race], sqlite3.Conne
     check_jv_free()
     hist, jv = ro(HIST_DB), jdb.connect_ro()
     races = load_races(hist, *WINDOW)
-    attach_post(hist, races)
+    attach_post(races)
     attach_odds(jv, races, with_tstar)
     return races, hist, jv
 
@@ -742,9 +985,11 @@ def cmd_base(a) -> int:
     out = LOGS / "s2.json"
     guard_one_shot(out)
     races, hist, jv = load_window()
+    check_input_same(races)
     attach_results(hist, races)
     rng = np.random.default_rng(SEED)
-    per: dict[str, dict[str, dict[str, list[float]]]] = {v: defaultdict(lambda: defaultdict(lambda: [0.0, 0.0])) for v in ("final", "t10", "tstar10")}
+    vers_names = ("final", "t10", "tstar10", "t10_strict")
+    per: dict[str, dict[str, dict[str, list[float]]]] = {v: defaultdict(lambda: defaultdict(lambda: [0.0, 0.0])) for v in vers_names}
     paired: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0.0, 0.0]))
     n_used = Counter()
     for r in races.values():
@@ -755,6 +1000,9 @@ def cmd_base(a) -> int:
             continue
         n_used["races"] += 1
         bets = {v: roi2_bets(m, r.pay, ref) for v, (m, ref) in vers.items()}
+        if r.strict_pop():
+            bets["t10_strict"] = bets["t10"]
+            n_used["strict_races"] += 1
         for v, b in bets.items():
             for name, (s, p) in b.items():
                 per[v][name][r.date][0] += s
@@ -768,14 +1016,12 @@ def cmd_base(a) -> int:
     for name, days in paired.items():
         ds = sorted(days)
         M = np.array([days[d] for d in ds])
-        cnt = rng.multinomial(len(ds), np.full(len(ds), 1 / len(ds)), size=N_BOOT).astype(float)
-        S = cnt @ M
+        S = _boot_counts(len(ds), rng, N_BOOT) @ M
         with np.errstate(divide="ignore", invalid="ignore"):
             dd = S[:, 3] / S[:, 2] - S[:, 1] / S[:, 0]
-        dd = dd[np.isfinite(dd)]
         tot = M.sum(axis=0)
         diffs[name] = {"t10_minus_final_pt": round(float((tot[3] / tot[2] - tot[1] / tot[0]) * 100), 2),
-                       "ci95_pt": [round(float(np.quantile(dd, 0.025) * 100), 2), round(float(np.quantile(dd, 0.975) * 100), 2)]}
+                       "ci95_pt": [round(v * 100, 2) for v in _q(dd)]}
     write(out, {"meta": meta({"fingerprints": fingerprints(jv, hist, races)}), "races_used": dict(n_used),
                 "roi": tables, "paired_t10_minus_final": diffs})
     return 0
@@ -796,11 +1042,12 @@ def real_outcome(r: Race) -> dict:
     return {"flags": flags, "order": [n for _f, n in fin[:3]]}
 
 
-def simulate(r: Race, rng: np.random.Generator) -> dict:
-    """dry-run: T−10 の市場(λ=1 の Harville)から上位 3 頭を引く。本物の着順・取消は読まない。"""
+def simulate(r: Race, rng: np.random.Generator, boost: set[int] | None = None) -> dict:
+    """dry-run: T−10 の市場(λ=1 の Harville)から上位 3 頭を引く。boost の馬は勝率を POSITIVE_BOOST 倍(陽性の対照)。
+    本物の着順・取消は読まない。"""
     q = normalize(r.t10)
     nums = list(q)
-    p = np.array([q[n] for n in nums])
+    p = np.array([q[n] * (POSITIVE_BOOST if boost and n in boost else 1.0) for n in nums])
     order = []
     for _ in range(min(3, len(nums))):
         k = int(rng.choice(len(nums), p=p / p.sum()))
@@ -829,25 +1076,34 @@ def market_items(races: list[Race], odds_attr: str, outcomes: dict[str, dict]):
 def expectations(races: list[Race], odds_attr: str, outcomes) -> tuple[dict, dict[str, tuple[dict, dict]]]:
     items, keep = market_items(races, odds_attr, outcomes)
     par = fit_ma(items)
-    exp = {}
-    for (q, _o, _ord), r, raw in zip(items, keep, par.pop("_raws")):
-        exp[r.rid] = apply_ma(q, raw, par)
+    raws = par.pop("_raws")
+    exp = {r.rid: apply_ma(q, raw, par) for (q, _o, _ord), r, raw in zip(items, keep, raws)}
     return par, exp
 
 
-def set_stats(rows_mark, rows_ctrl, rng) -> dict:
-    a = ratio_ci(rows_mark, rng)
-    c = ratio_ci(rows_ctrl, rng)
-    keep = bool(a.get("R") is not None and c.get("R") is not None and a["ci95"][0] > 1.0 and a["R"] > c["R"])
-    return {"mark": a, "control": c, "keep": keep}
+def ratio_rows(pairs: Pairs, outcomes, exp, which: str = "e3") -> list[tuple[str, float, float]]:
+    out = []
+    for r, n in pairs:
+        fl = outcomes.get(r.rid, {}).get("flags", {})
+        if r.rid not in exp or n not in fl or n not in exp[r.rid][0]:
+            continue
+        e3, ew = exp[r.rid]
+        t3, w = fl[n]
+        out.append((r.date, float(t3 if which == "e3" else w), e3[n] if which == "e3" else ew[n]))
+    return out
 
 
-def roi_rows(r: Race, nums: list[int], kind: str) -> list[tuple[str, float, float]]:
-    table = r.pay.get(kind, {})
-    return [(r.date, float(table.get(str(n), 0)), 100.0) for n in nums if outcome(r, n) is not None]
+def set_stats(mark: Pairs, ctrl: Pairs, outcomes, exp, rng, which: str = "e3") -> dict:
+    rm, rc = ratio_rows(mark, outcomes, exp, which), ratio_rows(ctrl, outcomes, exp, which)
+    a = ratio_ci(rm, rng)
+    c = ratio_ci(rc, rng) if rc else {"n": 0}
+    rel = paired_ratio_ci(rm, rc, rng) if rc else {}
+    keep = bool(a.get("R") is not None and a["ci95"][0] > 1.0 and rel.get("ci95") and rel["ci95"][0] > 1.0)
+    return {"mark": a, "control": c, "mark_over_control": rel, "keep": keep}
 
 
-def roi_summary(rows, rng) -> dict:
+def roi_summary(pairs: Pairs, kind: str, rng) -> dict:
+    rows = [(r.date, float(r.pay.get(kind, {}).get(str(n), 0)), 100.0) for r, n in pairs if outcome(r, n) is not None]
     if not rows:
         return {"n": 0}
     rr = ratio_ci(rows, rng)
@@ -856,127 +1112,118 @@ def roi_summary(rows, rng) -> dict:
     return {"n": len(rows), "roi": rr.get("R"), "ci95": rr.get("ci95"), "roi_without_max": round((P - mx) / S, 4)}
 
 
-def run_candidates(races_all: dict[str, Race], hist: sqlite3.Connection, dry: bool) -> dict:
-    rng = np.random.default_rng(SEED)
-    pop = [r for r in races_all.values() if r.main_pop()]
-    by_horse, by_race = load_history(hist, WINDOW[1])
-    gates = json.loads((LOGS / "counts.json").read_text(encoding="utf-8"))["power_gate"] if (LOGS / "counts.json").exists() else {}
-    cand = json.loads(CANDS_PATH.read_text(encoding="utf-8")) if CANDS_PATH.exists() else {}
-    q1, q2 = cand.get("c4_tertiles", [None, None])
-    sim_rng = np.random.default_rng(SEED + 1)
-    outcomes = {r.rid: (simulate(r, sim_rng) if dry else real_outcome(r)) for r in pop}
+MAIN_SETS = {"C2": "C2 r>=1.5 w5", "C3": "C3", "C4": "C4"}
+
+
+def evaluate(pop: list[Race], marks, outcomes, rng, real: bool) -> dict:
     par10, exp10 = expectations(pop, "t10", outcomes)
-    res: dict = {"market_t10": par10, "gates": gates}
-
-    def rows(rset: list[tuple[Race, int]], which: str = "e3", exp=exp10) -> list[tuple[str, float, float]]:
-        out = []
-        for r, n in rset:
-            fl = outcomes[r.rid]["flags"]
-            if r.rid not in exp or n not in fl or n not in exp[r.rid][0]:
-                continue
-            e3, ew = exp[r.rid]
-            t3, w = fl[n]
-            out.append((r.date, float(t3 if which == "e3" else w), e3[n] if which == "e3" else ew[n]))
-        return out
-
-    # C2
-    c2 = {}
-    for thr, w in ((1.5, 5), (1.3, 5), (1.5, 10), (1.3, 10)):
-        mk, ct = [], []
-        for r in pop:
-            m_, c_ = c2_marks(r, thr, w)
-            mk += [(r, n) for n in m_]
-            ct += [(r, n) for n in c_]
-        key = f"r>={thr} w{w}"
-        st = set_stats(rows(mk), rows(ct), rng)
-        st["win"] = set_stats(rows(mk, "ew"), rows(ct, "ew"), rng)
-        by_year = {y: ratio_ci([x for x in rows(mk) if x[0][:4] == y], rng) for y in ("2021", "2022", "2023")}
-        st["by_year"] = by_year
-        if not dry:
-            st["roi_win"] = roi_summary([x for r, n in mk for x in roi_rows(r, [n], "単勝")], rng)
-            st["roi_place"] = roi_summary([x for r, n in mk for x in roi_rows(r, [n], "複勝")], rng)
-            fin_rows = []
-            for r, n in mk:
-                o = outcome(r, n)
-                fo = {k: x.final_odds for k, x in r.runners.items() if not x.scratched and x.final_odds}
-                if o is not None and n in fo:
-                    fin_rows.append((r.date, float(o[1]), normalize(fo)[n]))
-            st["win_vs_final_price"] = ratio_ci(fin_rows, rng)
-        c2[key] = st
-    res["C2"] = {"gate": gates.get("C2"), "variants": c2, "main": "r>=1.5 w5"}
-    # C3
-    f3, c3 = [], []
-    for r in pop:
-        a_, b_ = c3_marks(r, by_horse)
-        f3 += [(r, n) for n in a_]
-        c3 += [(r, n) for n in b_]
-    st = set_stats(rows(f3), rows(c3), rng)
-    st["win"] = set_stats(rows(f3, "ew"), rows(c3, "ew"), rng)
-    st["by_year"] = {y: ratio_ci([x for x in rows(f3) if x[0][:4] == y], rng) for y in ("2021", "2022", "2023")}
-    if not dry:
-        st["roi_win"] = roi_summary([x for r, n in f3 for x in roi_rows(r, [n], "単勝")], rng)
-        st["roi_place"] = roi_summary([x for r, n in f3 for x in roi_rows(r, [n], "複勝")], rng)
-    res["C3"] = {"gate": gates.get("C3"), **st}
-    # C4
-    top, bot, wa1, wa0 = [], [], [], []
-    for r in pop:
-        for n, s, wa in c4_rows(r, by_horse, by_race):
-            if q2 is not None and s > q2:
-                top.append((r, n))
-            elif q1 is not None and s <= q1:
-                bot.append((r, n))
-            if wa == 1:
-                wa1.append((r, n))
-            elif wa == 0:
-                wa0.append((r, n))
-    st = set_stats(rows(top), rows(bot), rng)
-    st["win"] = set_stats(rows(top, "ew"), rows(bot, "ew"), rng)
-    st["winner_only"] = set_stats(rows(wa1), rows(wa0), rng)
-    st["by_year"] = {y: ratio_ci([x for x in rows(top) if x[0][:4] == y], rng) for y in ("2021", "2022", "2023")}
-    if not dry:
-        st["roi_win"] = roi_summary([x for r, n in top for x in roi_rows(r, [n], "単勝")], rng)
-        st["roi_place"] = roi_summary([x for r, n in top for x in roi_rows(r, [n], "複勝")], rng)
-    res["C4"] = {"gate": gates.get("C4"), "tertiles": [q1, q2], **st}
-    # S4(14.6 の記述): T−10 の M-a と確定の M-a
-    s4 = [(r, n) for r in pop for n in s4_marks(r, by_horse)]
-    s4_out = {"t10": ratio_ci(rows(s4), rng)}
-    if not dry:
+    res: dict = {"market_t10": par10, "sets": {}}
+    for name, (mk, ct) in marks.items():
+        if name == "S4":
+            continue
+        st = set_stats(mk, ct, outcomes, exp10, rng)
+        if real:
+            st["win"] = set_stats(mk, ct, outcomes, exp10, rng, "ew")
+            st["by_year"] = {y: ratio_ci([x for x in ratio_rows(mk, outcomes, exp10) if x[0][:4] == y], rng) for y in ("2021", "2022", "2023")}
+            st["roi_win"] = roi_summary(mk, "単勝", rng)
+            st["roi_place"] = roi_summary(mk, "複勝", rng)
+        res["sets"][name] = st
+    if real:
+        mk = marks.get("C2 r>=1.5 w5", ([], []))[0]
+        fin_rows = []
+        for r, n in mk:
+            o = outcome(r, n)
+            fo = {k: x.final_odds for k, x in r.runners.items() if not x.scratched and x.final_odds}
+            if o is not None and n in fo:
+                fin_rows.append((r.date, float(o[1]), normalize(fo)[n]))
+        res["C2_win_vs_final_price"] = ratio_ci(fin_rows, rng)
         parf, expf = expectations(pop, "final", outcomes)
-        s4_out["final"] = ratio_ci(rows(s4, exp=expf), rng)
-        s4_out["market_final"] = parf
-    res["S4"] = s4_out
-    for k in ("C2", "C3", "C4"):
-        g = res[k].get("gate") or {}
-        res[k]["gate_pass"] = bool(g.get("pass"))
+        s4 = marks["S4"][0]
+        res["S4"] = {"t10": ratio_ci(ratio_rows(s4, outcomes, exp10), rng), "final": ratio_ci(ratio_rows(s4, outcomes, expf), rng),
+                     "market_final": parf}
     return res
 
 
-def cmd_cands(a, dry: bool = False) -> int:
-    out = LOGS / ("dry_run.json" if dry else "s3.json")
-    if not dry:
-        guard_one_shot(out)
+def prepare(dry: bool):
     races, hist, jv = load_window(with_tstar=False)
+    check_input_same(races)
     if dry:
-        # 着順は読まない。出走馬の horse_id だけ(過去走は特徴として読む)
-        for rid, hid, num in hist.execute("SELECT race_id, horse_id, horse_number FROM entries"):
-            r = races.get(rid)
-            if r is not None and num:
-                r.runners[int(num)] = Runner(int(num), hid, None, 1.0, None, None)
+        attach_ids(hist, races)  # 着順は読まない。過去走は特徴として読む
     else:
         attach_results(hist, races)
-    res = run_candidates(races, hist, dry)
-    if dry:
-        # 帰無の点検: 候補の主の R の区間が 1 を含むか
-        cover = {}
-        for k in ("C2", "C3", "C4"):
-            m = (res[k]["variants"]["r>=1.5 w5"]["mark"] if k == "C2" else res[k]["mark"])
-            cover[k] = {"R": m.get("R"), "ci95": m.get("ci95"), "covers_1": bool(m.get("ci95") and m["ci95"][0] <= 1.0 <= m["ci95"][1])}
-        res["null_check"] = cover
-    write(out, {"meta": meta({"fingerprints": fingerprints(jv, hist, races), "dry_run": dry}), "detail": res,
-                "summary": {k: {"gate_pass": res[k]["gate_pass"],
-                                "mark": (res[k]["variants"]["r>=1.5 w5"]["mark"] if k == "C2" else res[k]["mark"]),
-                                "keep": (res[k]["variants"]["r>=1.5 w5"]["keep"] if k == "C2" else res[k]["keep"])}
-                            for k in ("C2", "C3", "C4")} | {"S4": res["S4"]}})
+    pop = [r for r in races.values() if r.main_pop()]
+    by_horse, by_race = load_history(hist, WINDOW[1])
+    cand = json.loads(CANDS_PATH.read_text(encoding="utf-8"))
+    marks, _c4p = compute_marks(pop, by_horse, by_race, cand["c4_params"])
+    gates = json.loads((LOGS / "counts.json").read_text(encoding="utf-8"))["power_gate"]
+    return races, hist, jv, pop, marks, gates
+
+
+def cmd_dry_run(a) -> int:
+    out = LOGS / "dry_run.json"
+    races, hist, jv, pop, marks, gates = prepare(dry=True)
+    runs = {}
+    null_any = null_cover = 0
+    for seed in DRY_SEEDS:
+        rng_sim = np.random.default_rng(SEED * 1000 + seed)
+        outcomes = {r.rid: simulate(r, rng_sim) for r in pop}
+        ev = evaluate(pop, marks, outcomes, np.random.default_rng(SEED + seed), real=False)
+        summ, any_keep = {}, False
+        for k, s in MAIN_SETS.items():
+            m = ev["sets"][s]
+            cov = bool(m["mark"].get("ci95") and m["mark"]["ci95"][0] <= 1.0 <= m["mark"]["ci95"][1])
+            null_cover += cov
+            any_keep |= m["keep"]
+            summ[k] = {"R": m["mark"].get("R"), "ci95": m["mark"].get("ci95"), "rel": m["mark_over_control"].get("ratio"),
+                       "keep": m["keep"], "covers_1": cov}
+        null_any += any_keep
+        runs[f"null_{seed}"] = {"lam": [round(ev["market_t10"]["lam2"], 4), round(ev["market_t10"]["lam3"], 4)], "main": summ}
+    boost_by_race: dict[str, set[int]] = defaultdict(set)
+    for r, n in marks["C2 r>=1.5 w5"][0]:
+        boost_by_race[r.rid].add(n)
+    rng_sim = np.random.default_rng(SEED * 1000 + 99)
+    outcomes = {r.rid: simulate(r, rng_sim, boost_by_race.get(r.rid)) for r in pop}
+    ev = evaluate(pop, marks, outcomes, np.random.default_rng(SEED + 99), real=False)
+    pos = ev["sets"]["C2 r>=1.5 w5"]
+    runs["positive_C2"] = {"R": pos["mark"].get("R"), "ci95": pos["mark"].get("ci95"), "rel": pos["mark_over_control"], "keep": pos["keep"]}
+    verdict = {"null_seeds_with_any_keep": null_any, "null_cover": null_cover, "null_tests": 3 * len(DRY_SEEDS),
+               "positive_keep": pos["keep"], "criteria": DRY_CRITERIA,
+               "pass": (null_any <= DRY_CRITERIA["null_seeds_with_any_keep_max"] and null_cover >= DRY_CRITERIA["null_cover_min"]
+                        and pos["keep"])}
+    write(out, {"meta": meta({"fingerprints": fingerprints(jv, hist, races), "dry_run": True}), "gates": gates,
+                "mark_sizes": {k: [len(v[0]), len(v[1])] for k, v in marks.items()}, "runs": runs, "verdict": verdict})
+    return 0 if verdict["pass"] else 3
+
+
+def cmd_cands(a) -> int:
+    out = LOGS / "s3.json"
+    guard_one_shot(out, need_dry_pass=True)
+    races, hist, jv, pop, marks, gates = prepare(dry=False)
+    for k, s in MAIN_SETS.items():  # 検出力の門を通らない候補は回さない(結果を見ずに切る)
+        if not gates[k]["pass"]:
+            for name in [n for n in marks if n.startswith(s)]:
+                marks.pop(name)
+    outcomes = {r.rid: real_outcome(r) for r in pop}
+    ev = evaluate(pop, marks, outcomes, np.random.default_rng(SEED), real=True)
+    summary, roster = {}, []
+    for k in SELECT_ORDER:
+        s = MAIN_SETS[k]
+        if not gates[k]["pass"]:
+            summary[k] = {"gate": gates[k], "result": "件数不足で切った(結果を見ていない)"}
+            continue
+        m = ev["sets"][s]
+        need = gates[k]["needed_R"]
+        no_path = bool(m["mark"].get("ci95") and m["mark"]["ci95"][1] < need)
+        if k == "C2":
+            wf = ev.get("C2_win_vs_final_price", {})
+            no_path = no_path or bool(wf.get("R") is not None and wf["R"] <= 1.0)
+        result = ("切る" if not m["keep"] else ("残るが回収率の筋なし(名簿に載せない)" if no_path else "P-有望の候補(名簿に載せる)"))
+        if m["keep"] and not no_path:
+            roster.append(k)
+        summary[k] = {"gate": gates[k], "R": m["mark"].get("R"), "ci95": m["mark"].get("ci95"),
+                      "mark_over_control": m["mark_over_control"], "needed_R": need, "keep": m["keep"], "result": result}
+    write(out, {"meta": meta({"fingerprints": fingerprints(jv, hist, races)}), "summary": summary,
+                "roster_in_select_order": roster, "S4": ev.get("S4"), "detail": ev})
     return 0
 
 
@@ -998,17 +1245,8 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["post-times", "counts", "dry-run", "repro", "base", "cands"])
     a = ap.parse_args(argv)
-    if a.cmd == "post-times":
-        return cmd_post_times(a)
-    if a.cmd == "counts":
-        return cmd_counts(a)
-    if a.cmd == "dry-run":
-        return cmd_cands(a, dry=True)
-    if a.cmd == "repro":
-        return cmd_repro(a)
-    if a.cmd == "base":
-        return cmd_base(a)
-    return cmd_cands(a)
+    return {"post-times": cmd_post_times, "counts": cmd_counts, "dry-run": cmd_dry_run, "repro": cmd_repro,
+            "base": cmd_base, "cands": cmd_cands}[a.cmd](a)
 
 
 if __name__ == "__main__":

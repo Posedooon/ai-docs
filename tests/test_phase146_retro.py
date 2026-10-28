@@ -146,8 +146,11 @@ def test_history_marks():
                 "W": [S("2021-03-01", "P", 9, "9-9")]}
     by_race = {"P": [("me", 6), ("Y", 1), ("Z", 3), ("W", 9)]}
     prev = by_horse["me"][0]
-    s, w, n = pr.opponent_score(prev, "me", by_race, by_horse, "2021-04-10")
-    assert (w, n) == (1, 2) and abs(s - 1 / 7) < 1e-12  # Z の 4/30 の勝ちは今回(4/10)の後なので数えない
+    assert pr.opponent_runs(prev, "me", by_race, by_horse, "2021-04-10") == (1, 2)  # Z の 4/30 の勝ちは今回(4/10)の後
+    assert pr.opponent_runs(prev, "me", by_race, by_horse, "2021-04-10", exclude_winner=True) == (0, 1)
+    assert pr.shrunk(1, 2, 0.1, 10) == pytest.approx(2.0 / 12.0)
+    assert pr.gap_stratum("2021-03-01", "2021-03-20") == 0 and pr.gap_stratum("2021-03-01", "2021-04-20") == 1
+    assert pr.gap_stratum("2021-01-01", "2021-06-01") == 2
     assert pr.winner_again(prev, by_race, by_horse, "2021-04-10") == 1
     assert pr.prior_starts(by_horse["Y"], "2021-03-20") == [by_horse["Y"][0]]
     assert pr.front_win(S("2021-03-01", "P", 1, "1-1-1"), "2021-04-10")
@@ -166,9 +169,33 @@ def test_c3_first_timer_and_band_control():
     assert pr.c3_marks(_race({1: 5.0}, cond="2歳新馬", name="2歳新馬"), {}) == ([], [])
 
 
-def test_power_gate():
-    assert pr.power_gate([0.2] * 5000)["pass"]
-    assert not pr.power_gate([0.2] * 50)["pass"]
+def test_power_gate_needed_R():
+    g = pr.power_gate([(0.2, 25.0)] * 5000)
+    assert g["needed_R"] == pytest.approx(1 / 0.674, rel=1e-3) and g["pass"]
+    g2 = pr.power_gate([(0.2, 12.0)] * 50)
+    assert g2["needed_R"] == pytest.approx(1 / 0.811, rel=1e-3) and not g2["pass"]
+    mix = pr.power_gate([(0.2, 12.0), (0.2, 25.0)])
+    assert mix["needed_R"] == pytest.approx(0.4 / (0.2 * 0.811 + 0.2 * 0.674), rel=1e-6)
+    assert g["forward_years_at_half_effect"] > g["forward_years_at_needed_R"]
+
+
+def test_paired_ratio_ci():
+    mark = [("d1", 1.0, 0.5), ("d2", 1.0, 0.5)]
+    ctrl = [("d1", 1.0, 1.0), ("d2", 1.0, 1.0)]
+    r = pr.paired_ratio_ci(mark, ctrl, np.random.default_rng(0), 200)
+    assert r["ratio"] == pytest.approx(2.0) and r["ci95"][0] == pytest.approx(2.0)
+    assert pr.paired_ratio_ci([], ctrl, np.random.default_rng(0), 10) == {"n_mark": 0, "n_ctrl": 2}
+
+
+def test_flag_late_by_month():
+    races = {}
+    for k, last in enumerate(("14:58", "14:57", "14:59", "15:06")):  # 予定 15:00。4 つ目だけ遅れ(中央値 −1.5 分 + 3 分を超える)
+        r = pr.Race(f"20210501010{k}", "2021-05-01", "芝", "", "", post="15:00", post_n=1)
+        r.last_mid = f"2021-05-01T{last}:00+09:00"
+        races[r.rid] = r
+    pr.flag_late(races)
+    assert [r.late_start for r in races.values()] == [False, False, False, True]
+    assert races["202105010100"].main_pop() is False  # T−10 が無ければ母集団に入らない
 
 
 def test_ratio_ci_exact():
