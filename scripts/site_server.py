@@ -2,18 +2,19 @@
 
 標準の http.server との違い: 全部の応答に Cache-Control: no-cache と ETag(サイズ + 更新時刻 ns)を付ける。
 ブラウザは毎回確かめ、変わっていなければ 304 を受け取る(作り直した後に古いページを出し続けない)。
-phase126: 自分の馬券の記録の口(/api/bets)。GET も POST も合言葉(config/site_token.txt、X-Bet-Token ヘッダ)が要る。
-本文は 8KB まで、JSON 以外は 400、合言葉の誤りは 403(1 秒に 1 回まで、超えたら 429)。書き込みは data/bets/bets.jsonl に追記だけ。
+phase126: 自分の馬券の記録の口(/api/bets)。書き込みは data/bets/bets.jsonl に追記だけ。本文は 8KB まで、JSON 以外は 400。
+phase148: 合言葉は外した(ユーザーの決め 2026-10-28)。Funnel の URL を知る人は誰でも書けるので、量だけを抑える:
+POST は 2 秒に 1 回・1 日 300 件まで(超えたら 429)。
 使い方: python scripts/site_server.py [ポート]   (live_launcher が常駐の子として起動する)
 """
 from __future__ import annotations
 
-import hmac
 import json
 import os
 import sys
 import threading
 import time
+from datetime import datetime, timedelta, timezone
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -22,24 +23,21 @@ from urllib.parse import parse_qs, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "viz" / "site"
 BETS = ROOT / "data" / "bets" / "bets.jsonl"
-TOKEN_FILE = ROOT / "config" / "site_token.txt"
 MAX_BODY = 8 * 1024
 API = "/api/bets"
-
-
-def read_token(path: Path = TOKEN_FILE) -> str:
-    """合言葉(無い・空なら書き込みの口を閉じる)。"""
-    try:
-        return path.read_text(encoding="utf-8").strip()
-    except OSError:
-        return ""
+JST = timezone(timedelta(hours=9))
+POST_MIN_SEC = 2.0  # phase148: POST の間隔の下限(受け付けた POST から数える)
+POST_DAY_LIMIT = 300  # phase148: 1 日(JST)に追記する行の上限(取り消しの行も数える)
 
 
 class NoCacheHandler(SimpleHTTPRequestHandler):
-    token: str = ""
     bets_path: Path = BETS
-    _bad_lock = threading.Lock()
-    _last_bad = 0.0
+    post_min_sec: float = POST_MIN_SEC
+    post_day_limit: int = POST_DAY_LIMIT
+    _post_lock = threading.Lock()
+    _last_post = float("-inf")
+    _day = ""
+    _day_count = 0
 
     def _etag(self) -> str | None:
         try:
@@ -66,7 +64,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
-    def log_message(self, fmt, *args):  # 本文・ヘッダは出さない(合言葉・考察を残さない)
+    def log_message(self, fmt, *args):  # 本文は出さない(考察を残さない)
         if self.path.startswith(API):
             return
         super().log_message(fmt, *args)
@@ -80,23 +78,32 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _authed(self) -> bool:
-        given = self.headers.get("X-Bet-Token", "")
-        if self.token and hmac.compare_digest(given, self.token):
-            return True
+    def _post_allowed(self) -> bool:
+        """POST の量の上限(phase148)。間隔は受け付けた POST から数え、断った POST では進めない。"""
         cls = type(self)
-        with cls._bad_lock:
+        with cls._post_lock:
             now = time.monotonic()
-            too_fast = now - cls._last_bad < 1.0
-            cls._last_bad = now
-        self._json(429 if too_fast else 403, {"error": "合言葉が違う" if self.token else "合言葉が設定されていない(config/site_token.txt)"})
+            today = datetime.now(JST).date().isoformat()
+            if cls._day != today:
+                cls._day, cls._day_count = today, 0
+            if now - cls._last_post < self.post_min_sec:
+                err = f"記録は {self.post_min_sec:g} 秒に 1 回まで。少し待ってからもう一度"
+            elif cls._day_count >= self.post_day_limit:
+                err = f"今日の記録が上限({self.post_day_limit} 件)に達した"
+            else:
+                cls._last_post = now
+                return True
+        self._json(429, {"error": err})
         return False
+
+    def _count_appended(self) -> None:
+        cls = type(self)
+        with cls._post_lock:
+            cls._day_count += 1
 
     def do_GET(self):
         if urlsplit(self.path).path != API:
             return super().do_GET()
-        if not self._authed():
-            return
         from keiba_ai import user_bets
         q = parse_qs(urlsplit(self.path).query)
         rid = (q.get("rid") or [None])[0]
@@ -108,7 +115,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         if urlsplit(self.path).path != API:
             self.send_error(404)
             return
-        if not self._authed():
+        if not self._post_allowed():
             return
         from keiba_ai import user_bets
         try:
@@ -134,6 +141,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
             self._json(400, {"error": str(exc)})
             return
         user_bets.append(self.bets_path, rec)
+        self._count_appended()
         self._json(200, {"ok": True, "bet": rec})
 
 
@@ -180,8 +188,9 @@ def _settled(p: Path) -> dict:
         return {}
 
 
-def make_server(port: int, directory: Path = SITE, token: str | None = None, bets_path: Path = BETS) -> ThreadingHTTPServer:
-    handler = type("Handler", (NoCacheHandler,), {"token": read_token() if token is None else token, "bets_path": bets_path})
+def make_server(port: int, directory: Path = SITE, bets_path: Path = BETS, post_min_sec: float = POST_MIN_SEC,
+                post_day_limit: int = POST_DAY_LIMIT) -> ThreadingHTTPServer:
+    handler = type("Handler", (NoCacheHandler,), {"bets_path": bets_path, "post_min_sec": post_min_sec, "post_day_limit": post_day_limit})
     return ThreadingHTTPServer(("127.0.0.1", port), partial(handler, directory=str(directory)))
 
 

@@ -133,19 +133,24 @@ def test_bets_settle_script(tmp_path):
     assert [v["payout_yen"] for v in settled.values()] == [540, 1440, 0] and settled[list(settled)[2]]["settled"] is False
 
 
-@pytest.fixture()
-def server(tmp_path):
+def _start(tmp_path, **kw):
     site = tmp_path / "site"
-    site.mkdir()
+    site.mkdir(parents=True, exist_ok=True)
     (site / "index.html").write_text("hi", encoding="utf-8")
     bets = tmp_path / "bets" / "bets.jsonl"
-    srv = site_server.make_server(0, site, token="himitsu", bets_path=bets)
+    srv = site_server.make_server(0, site, bets_path=bets, **kw)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{srv.server_address[1]}", bets
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}", bets
+
+
+@pytest.fixture()
+def server(tmp_path):
+    srv, url, bets = _start(tmp_path, post_min_sec=0)
+    yield url, bets
     srv.shutdown()
 
 
-def _req(url, method="GET", body=None, token="himitsu"):
+def _req(url, method="GET", body=None, token=None):
     data = json.dumps(body).encode("utf-8") if body is not None else None
     headers = {"Content-Type": "application/json"}
     if token is not None:
@@ -161,11 +166,10 @@ def _req(url, method="GET", body=None, token="himitsu"):
             return exc.code, {"raw": raw}
 
 
-def test_server_api_token_size_and_roundtrip(server):
+def test_server_api_size_and_roundtrip(server):
     url, bets = server
-    assert urllib.request.urlopen(url + "/index.html").read() == b"hi"  # 静的なページはそのまま(合言葉は要らない)
-    assert _req(url + "/api/bets", token=None)[0] == 403
-    assert _req(url + "/api/bets", token="wrong")[0] == 429  # 1 秒以内の 2 回目
+    assert urllib.request.urlopen(url + "/index.html").read() == b"hi"
+    assert _req(url + "/api/bets", token="old")[0] == 200  # phase148: 合言葉は要らない(古いページが送るヘッダは無視)
     code, j = _req(url + "/api/bets?rid=202605040812")
     assert code == 200 and j["bets"] == [] and "印" in j["tags"]
     code, j = _req(url + "/api/bets", "POST", _payload())
@@ -180,6 +184,30 @@ def test_server_api_token_size_and_roundtrip(server):
     assert _req(url + "/api/bets?rid=202605040812")[1]["bets"] == []
     assert _req(url + "/api/other", "POST", {})[0] == 404
     assert "\n" not in open(bets, encoding="utf-8").read().strip().split("\n")[0].replace("\\n", "")  # 1 行 1 件
+
+
+def test_server_post_limits(tmp_path):
+    """phase148: POST は間隔の下限と 1 日の件数の上限で 429。GET は数えない。断った POST は書かない。"""
+    srv, url, bets = _start(tmp_path, post_min_sec=60)
+    try:
+        assert _req(url + "/api/bets", "POST", _payload())[0] == 200
+        code, j = _req(url + "/api/bets", "POST", _payload())
+        assert code == 429 and "秒に 1 回" in j["error"]
+        assert _req(url + "/api/bets?rid=202605040812")[0] == 200
+        assert len(bets.read_text(encoding="utf-8").strip().splitlines()) == 1
+    finally:
+        srv.shutdown()
+    srv, url, bets = _start(tmp_path / "b", post_min_sec=0, post_day_limit=2)
+    try:
+        assert _req(url + "/api/bets", "POST", _payload(unit_yen=1))[0] == 400  # 書かなかった POST は件数に数えない
+        assert _req(url + "/api/bets", "POST", _payload())[0] == 200
+        bid = _req(url + "/api/bets?rid=202605040812")[1]["bets"][0]["id"]
+        assert _req(url + "/api/bets", "POST", {"void_of": bid})[0] == 200  # 取り消しの行も 1 件
+        code, j = _req(url + "/api/bets", "POST", _payload())
+        assert code == 429 and "上限(2 件)" in j["error"]
+        assert len(bets.read_text(encoding="utf-8").strip().splitlines()) == 2
+    finally:
+        srv.shutdown()
 
 
 def test_site_card_and_page(monkeypatch, tmp_path):
