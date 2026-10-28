@@ -1,0 +1,245 @@
+L1 | A 市場の構造(結果は使わない) | data=keiba_hist.db(mode=ro)、確定単勝。5頭以上・Σ1/オッズ≥1.05・単複の払戻あり。sim_out.json | period=2020-01-05〜2023-09-30 中央・平地 | n=12,430R・171,796頭
+L1 | A1 の情報の割合(既存の calibration.json から) | data=config/calibration.json:21-49 | period=A1 の検証 2025-11-02〜2026-09-27(既存の値) | n=1,624R
+L1 | B 情報ゼロのモデル(真 = q、s = log q + σz、β を期待尤度で最尤) | data=sim.py → sim_out.json B_sim | period=2020-01〜2023-09(オッズだけ) | n=12,430R、σ 9 値 × 乱数 3 本
+L1 | B2 情報ゼロのモデルの自信 5 分位(◎ の Harville λ=1 の 3着内、真 = Harville(q)) | data=sim.py → sim_out.json B2 | period=2020-01〜2023-09 | n=5 分位 × 各 2,486R(σ=1.8、乱数 0)
+L1 | D 情報ゼロのモデルの p/q 6 帯の回収率(実際の確定払戻) | data=sim.py → sim_out.json D_null。比べる相手 phase116 explore.json results.jra.all.E1(2021〜2024 の A1) | period=2020-01〜2023-09 | n=171,796頭 × 乱数 3 本(σ=1.8 と 1.0)
+L1 | H 今の買い方の形(単勝◎○・複勝◎・馬連 ◎○→上位5頭の7点)の印の差し替え | data=sim2.py → sim2_out.json(roi2.py と同じ形・同じ払戻) | period=2020-01〜2023-09 平地 | n=12,430R、乱数 3 本
+L1 | C 市場の勝ちのべき b と λ | data=harv.py → harv_out.json | period=学習 2020-01〜2022-12、評価 2023-01〜09 | n=学習 9,946R、評価 2,484R
+L1 | C 3着内・連対の人気帯の 実際÷見込み(市場、Harville) | data=harv.py → harv_out.json C_eval_calibration | period=評価 2023-01〜09(3着内は8頭以上) | n=2,484R
+L1 | C 馬連の組の人気の型ごとの 実際÷見込み(Harville) | data=harv.py → harv_out.json quinella_by_pop_pair | period=評価 2023-01〜09 | n=2,484R
+L1 | E 市場の締まり(1番人気の3着内の見込み、q^b+λ)の 5 分位 × 6 券種の回収率 | data=harv.py → harv_out.json E。開催日まとまりの 95% | period=2020-01〜2023-09(分位点は 2020〜2022 で決めた。0.556/0.631/0.703/0.790) | n=各段 2,471〜2,510R、30 の区切り
+L1 | F stage_weights ごとの市場の係数と、τ の予測 | data=harv2.py → harv2_out.json。予測式 τ ≈ 1.75/(1+0.5λ2+0.25λ3) を既存の config の λ に当てた | period=学習 2020-01〜2022-12 | n=9,946R
+L1 | F L2 の縮み(市場だけ・勝ちだけ・標準化した log q、fit_conditional_logit と同じ正規化) | data=harv2.py → harv2_out.json | period=学習 2020〜2022 → 評価 2023-01〜09 | n=9,946R / 2,484R
+L1 | G 2・3 着の強さを段ごとのスプラインにした場合と λ の比較 | data=harv2.py → harv2_out.json(節は log p の 5/35/65/95%: 先に固定) | period=学習 2020〜2022、評価 2023-01〜09(8頭以上) | n=9,946R / 2,484R
+L1 | I 1番人気の 3着内の弾力と、100% に要る δ・D の M から出る δ の散らばり | data=elastic.py → elastic_out.json。KL≈Var(δ)/2、δ は正規と仮定 | period=2023-01〜09(オッズだけ) | n=1,500R(8頭以上)
+L1 | v3 の採用の見込み(既存の値からの計算) | data=reports/phase104_v3_forward_design.md:92 | period=— | n=使える 1,300R(phase104 の SE 0.0057)
+L2 | L2-C1 市場版の買い目A(build_plan_a の順・閾値を市場の Harville λ=1 で再現)全体 | data=確定オッズ・確定払戻。除外は roi_issues と同じ。scratchpad/wf/L2/l2_main.py → l2_out.txt | period=中央 keiba_hist 2020-01-05〜2023-09-30 | n=12,866R
+L2 | L2-C2 市場版の買い目A 規則ごと | data=l2_out.txt | period=同上 | n=1,985・2,217・6,456・575・1,633R
+L2 | L2-C3 市場版の買い目A 判定ごと(市場の自信スコア = Harville の最大の 3着内確率の 5 分位。S≥0.858・A≥0.773・B≥0.697・C≥0.613、見送りの 30% 分位 0.659) | data=l2_out.txt | period=同上 | n=各 2,573〜2,574R
+L2 | L2-C4 市場版の買い目A 判定 × 規則(14 セル) | data=l2_out.txt | period=同上 | n=セルごとに 1〜2,530R
+L2 | L2-C5 判定ごとの規則の構成(件数)と 1 番人気の確定単勝オッズの中央値 | data=l2_extra.py → l2_extra_out.txt | period=同上 | n=12,866R
+L2 | L2-C6 市場版の買い目A 券種ごと(1 点 100 円) | data=l2_out.txt | period=同上 | n=6,456・18,395・4,202・1,985・3,450 点
+L2 | L2-C7 馬単の規則が選ばれるレース(市場版)での 8 つの形 | data=l2_out.txt | period=同上 | n=1,985R
+L2 | L2-C8 人気の型 × 判定(市場の 5 分位) | data=l2_out.txt | period=同上 | n=各約 2,573R
+L2 | L2-C9 人気の型 × 2歳 / 非2歳 / 新馬 / 障害 | data=l2_out.txt(2歳・新馬は conditions と race_name を NFKC で判定) | period=同上 | n=2,180 / 10,686 / 1,074 / 436R
+L2 | L2-C10 人気の型 × 市場の自信 上位 70% / 下位 30% | data=l2_out.txt | period=同上 | n=9,006 / 3,860R
+L2 | L2-C11 人気の型 × 市場版の見送り(2歳・新馬・自信下位 30%)/ 買い | data=l2_out.txt | period=同上 | n=5,807 / 7,059R
+L2 | L2-C12 人気の型 × 頭数の帯 | data=l2_out.txt | period=同上 | n=264 / 3,795 / 7,771 / 1,036R
+L2 | L2-C13 配分: 均等 対 確率比例(単勝は q、馬連は市場の Harville の馬連確率) | data=l2_out.txt(印 = 確定の人気) | period=同上 | n=12,866R
+L2 | L2-C14 5.4 の馬連 7 点の位置ごと(人気の型) | data=l2_out.txt | period=同上 | n=各 12,866 点
+L2 | L2-C15 市場の Harville(λ=1)の組の見込みと実際 | data=l2_out.txt | period=同上 | n=馬単 7,650・3,231・1,308・457・220R。馬連 8,665・3,023・902・276R
+L2 | L2-C16 1 番人気の 3着内(複勝の的中)の Harville(λ=1)の見込みと実際 | data=l2_out.txt(7 頭以下は 2着内) | period=同上 | n=12,866R
+L2 | L2-C17 馬連の組 × 2 頭の確定単勝オッズの帯(安い方 × 高い方、15 セル)と、1・2 番人気を含む組の相手 | data=l2_out.txt | period=同上 | n=全組 約 1.18M 点。1・2 番人気を含む組 122,674 / 192,040 点
+L2 | L2-C18 月ごとの 2歳戦・新馬戦の割合(構造) | data=l2_out.txt | period=同上 | n=月ごと 822〜1,249R
+L2 | L2-C19 1 レースの戻りの σ と、件数ごとの標準誤差・要るレース数 | data=l2_out.txt・l2_extra_out.txt | period=同上 | n=12,866R(馬単の規則は 1,985R)
+L2 | L2-C20 市場の平均どおりに買ったときの k レースの黒字の確率と回収率の 5〜95%(独立の復元抽出 20,000 回、種 20261028) | data=l2_extra_out.txt | period=同上 | n=12,866R から抽出
+L2 | L2-C21 ◎ の人気の分布(phase145 diag、発売中オッズ)× 人気帯の市場の回収率(roi_out.txt) | data=算術。reports/phase145_logs/diag.json・roi_out.txt・L2-C17 | period=分布 2026-10-03〜10-25(既存のログ、結果は無し)× 中央 2020-01〜2023-09 | n=173R
+L2 | L2-C22 5.4 中央の形の控除率の天井(掛け金の加重) | data=算術。控除率は依頼文の JRA の値 | period=— | n=—
+L2 | L2-C23 地方の買い目A(phase80 retro_values)の掛け金の加重の分解 | data=reports/phase80_logs/retro_values.json:103-144 | period=地方 2026-10-11〜10-21(既存のログの値の算術だけ) | n=判定できた 295R
+L2 | L2-C24 規則(馬単)が選ばれる頻度(既存のログの件数の並べ替え) | data=bet_backtest.json・betting_rules_v2.json・retro_values.json・phase94_trial_review.md:22・L2-C2 | period=各ログの期間 | n=—
+L2 | L2-C25 A1 の買い目A の券種ごと 対 同じレースの人気の型(既存のログの並べ替え) | data=reports/phase3b_logs/bet_backtest.json:162-212, 342-392 | period=訓練 2023-10〜2025-11、検証 2025-11〜2026-09(phase3b の既存の値) | n=検証 1,625R・訓練 3,731R
+L3 | dq_hist_scratch_deadheat | data=keiba_hist の entries(着順の有無・単勝・人気)と payouts(読み取り専用)。scratch/wf/L3/dq.py → dq_out.json | period=中央 2020-01-05〜2023-09-30 | n=12,960R / 179,146 頭
+L3 | dq_overround_finishers_only | data=dq.py。着順のある馬だけで 1/単勝オッズの和を数えた | period=中央 2020-01〜2023-09 | n=12,960R
+L3 | dq_winodds_vs_payout | data=dq.py。勝ち馬の単勝オッズ × 100 と単勝の払戻を比べた | period=中央 2020-01〜2023-09 | n=12,960R
+L3 | dq_popularity_definition | data=dq.py。entries.popularity とオッズの順位(同じオッズは同じ順位)を比べた | period=中央 2020-01〜2023-09 | n=12,960R / 178,537 頭
+L3 | dnf_band_roi_current_vs_included | data=keiba_hist の entries と payouts(単勝・複勝)。確定の人気の帯ごとの回収率。scratch/wf/L3/dnf.py → dnf_out.json | period=中央 2020-01〜2023-09 | n=12,866R(今の定義)/ 12,959R(中止を入れた定義)
+L3 | dnf_by_band | data=dnf.py。競走中止の馬の確定の人気の帯 | period=中央 2020-01〜2023-09 | n=814 頭
+L3 | rank_sim_synthetic | data=系統的な動きを 0 にし、各馬の確率に対数の揺れ s を掛けて「確定」を作った模擬(着順・払戻なし)。scratch/wf/L3/rank_sim.py → rank_sim_out.json | period=型だけ中央 2021-01〜2023-09 の確定オッズを借りた合成データ | n=9,503R
+L3 | rank_sim_synthetic_large | data=rank_sim2.py → rank_sim_out2.json | period=同上(合成データ) | n=9,503R
+L3 | delta_post_vs_last_intermediate | data=発走時刻は keiba_hist の page_cache(netkeiba の結果のページの「HH:MM発走」)。中間オッズの時刻は 0B41 の生のファイル(data/raw/jravan/odds_ts、DB は開いていない)。着順・払戻は読まない。scratch/wf/L3/delta.py → delta_out.json | period=中央 2020-01〜2023-09 | n=320R(年 80R、無作為)
+L3 | tpoints_pool_share | data=0B41 の生のファイルの単勝の票数の合計(as_of(発走 − T) ÷ 確定)。発走時刻は page_cache。scratch/wf/L3/tpoints.py → tpoints_out.json | period=中央 2020-01〜2023-09 | n=598R(年 150R、無作為。2R は生のファイル無し)
+L3 | tpoints_fav_agreement | data=tpoints.py。発走前の 1 番人気と確定の 1 番人気(どちらも 0B41)が同じ割合 | period=中央 2020-01〜2023-09 | n=598R
+L3 | tpoints_drift_ratio_by_T10_rank | data=tpoints.py。確定の単勝 ÷ T−10 の単勝(どちらも 0B41) | period=中央 2020-01〜2023-09 | n=8,307 頭
+L3 | tpoints_drift_ratio_per_year | data=tpoints.py。T−10 の人気で分けた中央値 | period=中央 2020〜2023-09 | n=598R
+L3 | tpoints_band_change | data=tpoints.py。T−10 の人気帯と確定の人気帯が違う割合 | period=中央 2020-01〜2023-09 | n=7,707 頭
+L3 | tpoints_scratch_flags | data=tpoints.py。0B41 の取消の印("****"・"----") | period=中央 2020-01〜2023-09 | n=598R
+L3 | momentum_early_vs_late | data=0B41 の生のファイル。log(T−10 ÷ T−30) と log(確定 ÷ T−10) の関係。T−10 の人気で分けた。scratch/wf/L3/momentum.py → momentum_out.json | period=中央 2020-01〜2023-09 | n=8,307 頭(598R)
+L3 | dup_logs_count | data=logs/jvodds/backfill_*.log の ok の行 | period=0B41 段 1 のログ(取得済みのレース全部) | n=16,823 行
+L3 | dup_position_sample | data=0B41 の生のファイルで、同じ発表の分に中間が 2 回あるもの。scratch/wf/L3/dup_pos.py → dup_pos_out.json | period=中央 2020-01〜2023-09 | n=598R
+L3 | dupcheck_2races | data=0B41 の生のファイル 202008010204・202008010210(scratch/wf/L3/dupcheck.py) | period=2020-01-06 の 2R | n=2R
+L3 | page_cache_inventory | data=cache_probe.py・list_probe.py(件数と、時刻らしい文字の有無だけ) | period=keiba_hist の page_cache | n=13,408 行
+L3 | nar_pre_daily_counts | data=logs/nar_pre/<日>.jsonl の行数と処理の結果(レースの結果ではない) | period=地方 2026-10-11〜10-28(運用のログ) | n=18 日
+L4 | C1 単勝・同額の賭け方の σ と要る点数(確定の人気の帯) | data=entries.popularity・win_odds、payouts 単勝 | period=keiba_hist 中央 2021-01-01〜2023-09-30、出走 5 頭以上 | n=1 番人気 9,475 / 1〜3 番人気 28,413 / 4〜10 番人気 64,480 点
+L4 | C2 単勝・払戻均等の賭け方(賭け金 = 1/確定オッズ)の σ と要る点数 | data=同上。比の推定の残差の SD | period=C1 と同じ | n=C1 と同じ
+L4 | C3 複勝・同額の賭け方(確定の単勝の人気の帯) | data=payouts 複勝、entries.popularity | period=keiba_hist 中央 2021-01-01〜2023-09-30 | n=1 番人気 9,475 / 1〜3 番人気 28,413
+L4 | C4 開催日のまとまりの設計効果(開催日ごとの分散 ÷ 独立と置いた分散) | data=開催日ごとの残差の和 | period=2021-01〜2023-09(294 開催日) | n=C1・C3 の 5 帯
+L4 | C5 帯の回収率の年ごとの値 | data=同額 100 円 | period=2020 / 2021 / 2022 / 2023(1〜9 月) | n=単勝・複勝 1 番人気 各年 2,583〜3,446、複勝 1〜3 番人気 7,742〜10,336
+L4 | C6 週次の見切りのシミュレーション | data=見切り: 平均 + z·SE < 1.0 | period=C1・C3 の 1 番人気の払戻の分布(2021-01〜2023-09)を、本当の回収率 θ に倍率で合わせて再標本化 | n=各 3,000 回、週 10 点、最長 104 週、最低 40 点
+L4 | C7 1 回で判定するときの要る点数(解析) | data=N = (2.486σ/Δ)² | period=C1・C3 の σ | n=—
+L4 | C8 主の量を「朝の plan A との差」にしたときの分散(phase48 の既定) | data=比べる相手 = 単 2 + 複 1 + 馬連 7(1,000 円)。差の分散はデルタ法 | period=keiba_hist 中央 2020-01-05〜2023-09-30、roi2.py と同じ絞り込みと人気での置き換え | n=12,866R
+L4 | C9 研究方針 14.3 のもとで利益の検定を登録できる開発の回収率の閾値(解析) | data=割り引いた見込み = b + (θ_dev − b)/2(帯の平均へ縮める読み)と 1 + (θ_dev − 1)/2(100% へ縮める読み) | period=C1・C3 の σ と b(複勝 1 番人気 0.846、単勝 1 番人気 0.805) | n=1 年 520 点(週 10 点)
+L4 | C10 1 年 500 点で見分けられる差(解析) | data=MDE = 2.486σ/√500 | period=C1〜C3 と roi_issues 2章の σ | n=500 点
+L4 | C11 開催日数とレース数(レースの構造) | data=races | period=keiba_hist 2020〜2023-09 | n=12,960R
+L4 | C12 コミットの分類(件名のキーワード、優先順位つきの粗い分類) | data=本体の code ブランチ、読むだけ | period=git log 2026-10-02〜10-28 | n=836 コミット
+L4 | C13 文書の大きさとトークンの推定 | data=日本語 1.1 トークン/字・ASCII 0.28 トークン/字(token_usage_review の係数) | period=2026-10-28 の作業ツリー | n=—
+L4 | C14 台帳の状態の数と、開発期間を使った量の記録の漏れ | data=文書の文字列の集計 | period=hypothesis_status・hypothesis_registry(2026-10-28) | n=106 ID(hypothesis_status の行)
+L5 | jv_backfill_progress | data=scratchpad/wf/L5/jvlog_parse.py → jvlog_parse.out.txt | period=0B41 段 1 のログ 2026-10-27 12:43〜2026-10-28 13:05(logs/jvodds/backfill_*.log、UTF-16 の d・e も読み直した) | n=23,607 計画
+L5 | jv_db_bytes_per_race_row | data=keiba_jv_odds.db のファイルの大きさ(開いていない)とログの件数 | period=2026-10-28 13:32 時点 | n=None
+L5 | jv_completion_projection | data=None | period=2026-10-27 19:23〜10-28 13:05 の速さで外挿 | n=None
+L5 | raw_compress | data=scratchpad/wf/L5/raw_compress.py | period=data/raw/jravan/odds_ts の txt から無作為に 300 件(seed 0) | n=300 / 16,921
+L5 | jv_ng_time_buckets | data=scratchpad/wf/L5/jvlog_ng.py | period=同上のログの NG・temp の開始時刻(10 分ごと) | n=None
+L5 | launcher_log_stats | data=scratchpad/wf/L5/launcher_log_stats.py | period=logs/live_launcher/2026-10-11.log〜2026-10-28.log(13:30 まで) | n=None
+L5 | dns_errors | data=scratchpad/wf/L5/dns_errors.py | period=logs/ と logs/live_launcher/ の子のログ(build_site を除く) | n=None
+L5 | trial_temp_and_slots | data=None | period=data/raw/jravan/daily/fetch_log.jsonl(取得の戻り値と時刻だけ。調教の中身は読んでいない) | n=None
+L5 | server_scan | data=scratchpad/wf/L5/server_scan.py | period=logs/live_launcher/server_2026-10-11.log〜server_2026-10-27.log(10/11 18:35〜10/28 13:15) | n=3,031 要求
+L5 | eol_check | data=scratchpad/wf/L5/eol_check.py | period=2026-10-28 の作業ツリー | n=None
+L5 | build_log_noise | data=None | period=logs/live_launcher/build_site_2026-10-28.log(08:35〜13:23) | n=None
+L5 | racedata01 | data=scratchpad/wf/L5/racedata01.py | period=logs/**/*.log の RaceData01 の警告(日ごと) | n=None
+L5 | test_count | data=None | period=tests/test_*.py(fixtures を除く 167 ファイル、grep だけで実行はしていない) | n=None
+L5 | commit_rate | data=None | period=git log(code ブランチ) | n=None
+L5 | t10_extract_size | data=None | period=0B41 の 2021-01〜2023-09(ログの年ごとの件数から) | n=None
+L5 | net_stop_escalation_replay | data=None | period=10/25・10/27 の出来事に phase132 の規則を当てはめた(コードを読んで適用した。データの集計はしていない) | n=None
+L5 | disk_and_backups | data=None | period=2026-10-28 13:3x | n=None
+L5 | 注記: 市場・結果の集計 | data=None | period=— | n=None
+L6 | C0 keiba_hist の年ごとのレース数(頭数の目安の分母) | data=keiba_hist.db races(mode=ro)、scratchpad/wf/L6/schema.py | period=中央 2020-01-05〜2023-09-30 | n=12,960R
+L6 | C1 1番人気の複勝の当たり/外れ別の、ほかの券の回収率(10 券 × 全体・当たり・外れ) | data=keiba_hist.db entries・payouts(mode=ro)、C:/Users/kudou/AppData/Local/Temp/claude/C--Users-kudou---AI/21213efe-785d-4fdf-9114-1441d1c66aec/scratchpad/wf/L6/l6_calc.py → l6_out.txt | period=中央 2020-01-05〜2023-09-30(除外: 出走 5 頭未満・1/オッズの和 <1.05・単複の払戻なし) | n=12,866R(除外 94R)
+L6 | C1b 1番人気の 3着内が δpt 減ったときの見込み(条件つきの回収率は変わらないと置いた式、推測) | data=l6_out.txt の後半 | period=C1 と同じ | n=—
+L6 | C2 市場の平均の買い方を週ごとに買ったときの回収率のゆれ(7 通り × 1・4・12・26・52 週、再標本 20,000 回) | data=l6_calc.py → l6_out.txt(numpy 乱数の種 20261028) | period=中央 2020-01-05〜2023-09-30 のレースから無作為に復元抽出 | n=20,000 回 × 各条件
+L6 | C2b 参考の買い目の形(人気で置き換え、真の値 78.9%)を nR 通しで買ったときの分布 | data=l6_out.txt の末尾 | period=C2 と同じ | n=20,000 回 × 3
+L6 | C4 直前のカードの「土台」の値のばらつき(◎の人気の分布で重み付け) | data=scratchpad/wf/L6/arith.py → arith_out.txt | period=重みは phase145 diag(中央 2026-10-03〜25、173R)、値は config/market_band_roi.json(中央 2020-01〜2023-09) | n=—(算術)
+L6 | C5 組の券の市場の平均の回収率 × 組の中で最も人気の無い馬の確定の人気帯(3 券 × 5 帯) | data=scratchpad/wf/L6/l6_combo.py → l6_combo_out.txt | period=中央 2020-01-05〜2023-09-30 | n=12,866R(全組。ワイド・馬連 1,174,162 点、3連複 5,009,520 点)
+L6 | C6 1番人気(確定)の単勝・複勝の回収率 × オッズ帯(5)・頭数帯(3)・芝ダ(3)・オッズ帯×頭数帯(15) | data=scratchpad/wf/L6/l6_fav.py → l6_fav_out.txt | period=中央 2020-01-05〜2023-09-30 | n=12,866R
+L6 | C6b 1番人気の複勝 1 点の払戻の SD と、差を見分ける点数(片側 5%・検出力 80%、各点独立) | data=scratchpad/wf/L6/l6_favsd.py → l6_favsd_out.txt | period=中央 2020-01-05〜2023-09-30 | n=514 / 2,310 / 10,042 点
+L6 | C7 参考の買い目の形の事前の土台(推測) | data=arith.py → arith_out.txt | period=重み phase145 diag、値 market_band_roi.json・C5 | n=—(算術・仮定つき)
+L6 | C8 ◎が消し候補(R9 を含む R=2)として出るレースの割合(推測) | data=arith.py → arith_out.txt | period=phase145 diag × phase116 E2(中央 1番人気の R の分布) | n=—(算術)
+L6 | C9 H105 による◎の複勝の土台の過大(推測) | data=arith.py → arith_out.txt | period=phase141 H105(中央 2021〜2024)× diag | n=—(算術)
+L6 | C10 上がり好走(H103)の 1 レースあたりの頭数 | data=arith.py → arith_out.txt、C0 | period=phase141 の件数(中央 2021〜2024、地方 2024-01〜2026-06) | n=—(算術)
+L6 | C11 直前の画面・3 行サマリの注記の長さ | data=scratchpad/wf/L6/note_len.py(ファイルを読むだけ、import しない) | period=scripts/site_soon.py の NOTE(2026-10-28 の版) | n=—
+L7 | jra_A1 単勝の Σ(1/確定オッズ)(控除率 + 端数) | data=entries.win_odds。除外は頭数 5 未満・Σ < 1.05・単勝か複勝の払戻なし(market_band_roi と同じ)。scratchpad/wf/L7/jra_struct_out.txt | period=中央 2020-01〜2023-09(keiba_hist、確定オッズ) | n=12,866R(除外 94)
+L7 | jra_A4 複勝の払戻の分布(元返しの床) | data=payouts 複勝 | period=中央 2020-01〜2023-09 | n=38,378 枚
+L7 | jra_A2 1 番人気 × 確定単勝の帯(6 帯 + 全体) | data=entries の popularity・win_odds、payouts の単勝・複勝 | period=中央 2020-01〜2023-09 | n=514 / 2,310 / 2,777 / 2,895 / 3,387 / 983R
+L7 | jra_A3 1 番人気 × 頭数(4 帯) | data=同上 | period=中央 2020-01〜2023-09 | n=264 / 2,716 / 5,071 / 4,815R
+L7 | jra_A5 1 番人気の強さを地方にそろえた部分集合(確定単勝 < 1.6〜2.6 の 6 閾値) | data=同上 | period=中央 2020-01〜2023-09 | n=853 / 1,692 / 2,824 / 3,941 / 5,020 / 6,212R
+L7 | jra_A6 2 番人気の複勝 × 1 番人気の帯(6 帯) | data=同上 | period=中央 2020-01〜2023-09 | n=帯ごとに A2 と同じ
+L7 | jra_A7 人気 1 位の組 馬単・馬連・ワイド × 1 番人気の帯(6 帯 + 全体) | data=payouts.popularity_rank = 1 の払戻 | period=中央 2020-01〜2023-09 | n=12,866R
+L7 | harville_check 中央の市場の確率に地方の λ(0.789・0.656)と λ = 1 の変換を当てた 3着内 対 実際 | data=entries の win_odds・finish_position、src/keiba_ai/probabilities.compute_finish_probabilities。scratchpad/wf/L7/harville_check_out.txt | period=中央 2020-01〜2023-09 | n=12,866R(5 帯 864 / 2,090 / 3,978 / 4,996 / 938)
+L7 | S1 v4 の M0 の節の確かめ(config だけ) | data=scratchpad/wf/L7/chain_out.txt | period=—(config/nar_v4_model.json・nar_market_model.json) | n=q の 10 点
+L7 | m0_shape phase66 の M0 対 v4 の M0 の勝率(τ 込み) | data=scratchpad/wf/L7/m0_shape_out.txt | period=—(config だけ。3 つのオッズの並びの試算) | n=3 つの並び(12 / 8 / 11 頭)
+L7 | chain_S2 地方の確率の積み重ね(組の分布の 3着内・保存の 3着内・表示の 3着内) | data=scratchpad/wf/L7/chain_out.txt | period=—(試算。config/nar_model.json の λ・a・b、nar_top3_display.json の g) | n=3 つの勝率のベクトル
+L7 | chain_S3 H044 の勝率の倍率 | data=src/keiba_ai/nar_lore_adj.py:92-97 の式 | period=—(試算) | n=4 点
+L7 | h095_track 場ごとの穴バイアスの傾き(既存 log の再集計) | data=reports/phase118_logs/explore.json の nar H095 by_type を件数で重みづけ | period=地方 2024-01〜2026-06(phase118 の結果を読み直しただけ。新しい DB の読み取りなし) | n=33,220R
+L7 | calib_m0 の群の寄せ(既存 log) | data=reports/phase122_logs/calib_m0.json | period=地方 2026-10-16〜25(登録前の確かめ、Forward の期間の外) | n=369R
+L7 | phase116 E2 の 1 番人気の複勝の的中あたりの払戻(既存 log) | data=reports/phase116_logs/explore.json nar E2 by_R(place_roi ÷ actual_top3) | period=地方 main 2026-01〜06・ref 2024〜2025 | n=main 6,427R・ref 25,000 前後
+L7 | R1 の占める割合(既存 log) | data=reports/phase116_logs/explore.json の counts、reports/phase121_logs/danger.json の counts | period=地方 2024-01〜2026-06 | n=6,427R・99,660 頭
+L7 | 勝ち・単勝・複勝の超過の読み直し(既存 log) | data=reports/phase121_logs/danger.json(D2_p3・D2_p1)、reports/phase141_logs/explore.json(nar X1・X2) | period=地方 2024-01〜2026-06 | n=28,359 / 10,985 頭ほか
+L7 | 検出に要る件数(地方の物差し・M0 の発走前の校正) | data=reports/phase122_logs/forward_counts_20261026.json(369R/10 日)、calib_m0.json | period=—(試算) | n=—
+L7 | 負けの比較(既存の値) | data=reports/phase80_logs/retro_values.json、config/market_band_roi.json | period=地方 前向き 2026-10-11〜21 と 開発 2024-01〜2026-06 | n=299R / 33,370R
+L8 | L8-C1 払戻 100 円・110 円の件数(券種別) | data=payouts 全行 | period=keiba_hist 2020-01-01〜2023-09-30(JRA) | n=複勝 38,657 行・単勝 12,985・ワイド 38,936・他
+L8 | L8-C1b 複勝 100 円(上乗せなし)の年月・格 | data=payouts × races | period=同上 | n=197 行・154R
+L8 | L8-C2 1 番人気(確定)の複勝の回収率 × 確定の単勝オッズの帯(プラス10 込み / 110→100 に置き換え) | data=entries・payouts | period=同上 | n=12,960R(≤1.2 112・1.3〜1.4 403・1.5〜1.9 2,324・2.0〜2.9 5,719・≥3.0 4,402)
+L8 | L8-C2b 1 番人気の単勝の回収率 × 同じ帯 | data=同上 | period=同上 | n=12,960R
+L8 | L8-C3 1 番人気の複勝の回収率 × 頭数 | data=同上 | period=同上 | n=≤7 250・8〜12 3,732・13+ 8,978
+L8 | L8-C4 馬連・馬単の回収率と当たり÷見込み × 生の Harville(確定の単勝を正規化、λ=1)の組の確率の帯(8 帯) | data=entries・payouts、出走 5 頭未満と 1/オッズの和 < 1.05 を除く | period=同上 | n=12,866R、馬連の組 1,175,162・馬単の組 2,350,324
+L8 | L8-C5 勝った組の配当 ÷ Harville の公正な配当(控除 馬連 22.5%・馬単 25%)の中央値 × 同じ帯 | data=同上 | period=同上 | n=馬連 12,885 組・馬単 12,910 組(勝ち)
+L8 | L8-C6 L8-C2 の帯の開催日ブロックのブートストラップ 95%(2,000 回)と ≤1.4 倍の合算 | data=同上 | period=同上 | n=≤1.4 倍 515R
+L8 | L8-C7 1・2 番人気のワイドの回収率 × 1 番人気のオッズの帯(プラス10 込み / なし) | data=同上 | period=同上 | n=12,960R
+L8 | L8-C8 同じ事象の枠連の配当 ÷ 馬連の配当(総和の比)× 馬連の人気の帯 × 型(1 頭の枠どうし / 2 頭の枠のゾロ目) | data=entries(枠・取消)・payouts。取消のあるレース 1,259・払戻なし 621・同着 16 を除く | period=同上 | n=同じ事象 1,546R(1 頭の枠 836・ゾロ目 710)
+L8 | L8-C9 市場(確定の単勝を正規化)の擬似 R²(Bolton-Chapman の形: 1 − 勝ち馬の対数損失 ÷ log 頭数) | data=entries | period=同上 | n=12,841R
+L8 | L8-C10 人気の帯 × 年の複勝・単勝の回収率と、単勝 1.4 倍以下の 1 番人気の複勝の年ごとの値 | data=entries・payouts | period=同上(年 2020・2021・2022・2023 の 1〜9 月) | n=1 番人気 2,568〜3,435/年、≤1.4 倍 110〜173/年
+L8 | L8-C11 Benter の ΔR² への換算(新しいデータは使わない算術) | data=Benter 1994 p.189-190 の R²、本体の対数損失の差 | period=既存の値(phase131:50、phase122:76、audit 0章 1)+ L8-C9 | n=—
+L9 | L9-run(メタ) | data=C:/Users/kudou/AppData/Local/Temp/claude/C--Users-kudou---AI/21213efe-785d-4fdf-9114-1441d1c66aec/scratchpad/wf/L9/l9_out.json(スクリプト C:/Users/kudou/AppData/Local/Temp/claude/C--Users-kudou---AI/21213efe-785d-4fdf-9114-1441d1c66aec/scratchpad/wf/L9/l9_market_structure.py sha256 9ef9860bba8187171da2c48e337f0f9cfcfcc2b92510799bcf6490536df0397a。切り口は実行前に docstring に固定)。区間は開催日のまとまりのデルタ法の正規近似 95%(roi.py と同じ式) | period=中央 2020-01-05〜2023-09-30(keiba_hist.db、mode=ro、確定オッズ・確定払戻) | n=12,866R
+L9 | L9-切り口の数(試した本数に数える) | data=l9_out.json、schema2.py・grade_cov.py・check_fp.py(同じ scratch の L9 フォルダ) | period=同上 | n=65
+L9 | Q1 単勝 1.0-1.4 倍 | data=l9_out.json results.Q1 | period=同上 | n=514
+L9 | Q1 単勝 1.5-1.9 倍 | data=results.Q1 | period=同上 | n=2,313
+L9 | Q1 単勝 2.0-2.9 倍 | data=results.Q1 | period=同上 | n=6,437
+L9 | Q1 単勝 3.0-4.9 倍 | data=results.Q1 | period=同上 | n=15,511
+L9 | Q1 単勝 5.0-9.9 倍 | data=results.Q1 | period=同上 | n=27,398
+L9 | Q1 単勝 10-19.9 倍 | data=results.Q1 | period=同上 | n=28,462
+L9 | Q1 単勝 20-49.9 倍 | data=results.Q1 | period=同上 | n=36,090
+L9 | Q1 単勝 50-99.9 倍 | data=results.Q1 | period=同上 | n=23,962
+L9 | Q1 単勝 100 倍以上 | data=results.Q1 | period=同上 | n=35,969
+L9 | Q1 複勝 1.0-1.4 倍 | data=results.Q1 | period=同上 | n=514
+L9 | Q1 複勝 1.5-1.9 倍 | data=results.Q1 | period=同上 | n=2,313
+L9 | Q1 複勝 2.0-2.9 倍 | data=results.Q1 | period=同上 | n=6,437
+L9 | Q1 複勝 3.0-4.9 倍 | data=results.Q1 | period=同上 | n=15,511
+L9 | Q1 複勝 5.0-9.9 倍 | data=results.Q1 | period=同上 | n=27,398
+L9 | Q1 複勝 10-19.9 倍 | data=results.Q1 | period=同上 | n=28,462
+L9 | Q1 複勝 20-49.9 倍 | data=results.Q1 | period=同上 | n=36,090
+L9 | Q1 複勝 50-99.9 倍 | data=results.Q1 | period=同上 | n=23,962
+L9 | Q1 複勝 100 倍以上 | data=results.Q1 | period=同上 | n=35,969
+L9 | Q1 複勝の床 1.0-1.4 倍 | data=results.Q1_place_floor | period=同上 | n=514
+L9 | Q1 複勝の床 1.5-1.9 倍 | data=results.Q1_place_floor | period=同上 | n=2,313
+L9 | Q1 複勝の床 2.0-2.9 倍 | data=results.Q1_place_floor | period=同上 | n=6,437
+L9 | Q1 複勝の床 3.0-4.9 倍 | data=results.Q1_place_floor | period=同上 | n=15,511
+L9 | Q1 複勝の床 5.0-9.9 倍 | data=results.Q1_place_floor | period=同上 | n=27,398
+L9 | Q1 複勝の床 10-19.9 倍 | data=results.Q1_place_floor | period=同上 | n=28,462
+L9 | Q1 複勝の床 20-49.9 / 50-99.9 / 100 倍以上 | data=results.Q1_place_floor | period=同上 | n=36,090 / 23,962 / 35,969
+L9 | Q1 複勝の床 合計 | data=results.Q1_place_floor の和 | period=同上 | n=177,? の出走全体(9 帯の和 176,656 点)
+L9 | Q2 1番人気 単勝 〜8 頭 | data=results.Q2 | period=同上(頭数 = 確定オッズのある馬の数) | n=663
+L9 | Q2 1番人気 単勝 9-12 頭 | data=results.Q2 | period=同上 | n=3,319
+L9 | Q2 1番人気 単勝 13-16 頭 | data=results.Q2 | period=同上 | n=7,838
+L9 | Q2 1番人気 単勝 17-18 頭 | data=results.Q2 | period=同上 | n=1,046
+L9 | Q2 1番人気 複勝 〜8 頭 | data=results.Q2 | period=同上 | n=663
+L9 | Q2 1番人気 複勝 9-12 頭 | data=results.Q2 | period=同上 | n=3,319
+L9 | Q2 1番人気 複勝 13-16 頭 | data=results.Q2 | period=同上 | n=7,838
+L9 | Q2 1番人気 複勝 17-18 頭 | data=results.Q2 | period=同上 | n=1,046
+L9 | Q3 馬連 人気1-2 比 | data=results.Q3 馬連|1-2|ratio | period=同上(Harville = 1/オッズを馬の中で正規化、λ=1) | n=12,866
+L9 | Q3 馬連 人気1-2 回収率 | data=results.Q3 | period=同上 | n=12,866
+L9 | Q3 馬連 人気1-3 比 | data=results.Q3 | period=同上 | n=12,866
+L9 | Q3 馬連 人気1-3 回収率 | data=results.Q3 | period=同上 | n=12,866
+L9 | Q3 馬連 人気2-3 比 | data=results.Q3 | period=同上 | n=12,866
+L9 | Q3 馬連 人気2-3 回収率 | data=results.Q3 | period=同上 | n=12,866
+L9 | Q3 ワイド 人気1-2 比 | data=results.Q3 | period=同上 | n=12,866
+L9 | Q3 ワイド 人気1-2 回収率 | data=results.Q3 | period=同上 | n=12,866
+L9 | Q3 ワイド 人気1-3 比 | data=results.Q3 | period=同上 | n=12,866
+L9 | Q3 ワイド 人気1-3 回収率 | data=results.Q3 | period=同上 | n=12,866
+L9 | Q3 ワイド 人気2-3 比 | data=results.Q3 | period=同上 | n=12,866
+L9 | Q3 ワイド 人気2-3 回収率 | data=results.Q3 | period=同上 | n=12,866
+L9 | Q3 3連複 人気1-2-3 比 | data=results.Q3 | period=同上 | n=12,866
+L9 | Q3 3連複 人気1-2-3 回収率 | data=results.Q3 | period=同上 | n=12,866
+L9 | Q4 1番人気 新馬 | data=results.Q4 | period=同上(クラス: 障害 = 条件に「障害」、重賞 = data/graded_races.json G1-3、OP・L = L/OP かオープン、他は class_of_fixed) | n=1,074
+L9 | Q4 1番人気 未勝利 | data=results.Q4 | period=同上 | n=4,363
+L9 | Q4 1番人気 1勝 | data=results.Q4 | period=同上 | n=3,500
+L9 | Q4 1番人気 2勝 | data=results.Q4 | period=同上 | n=1,748
+L9 | Q4 1番人気 3勝 | data=results.Q4 | period=同上 | n=777
+L9 | Q4 1番人気 OP・L | data=results.Q4 | period=同上 | n=493
+L9 | Q4 1番人気 重賞 | data=results.Q4 | period=同上 | n=475
+L9 | Q4 1番人気 障害 | data=results.Q4 | period=同上 | n=436
+L9 | Q2・Q4 の点検 | data=l9_out.json meta.class_counts・fband_counts | period=同上 | n=12,866
+L9 | D1 見かけの期待(回収率 ÷ 比、目安) | data=Q3 の hit_rate ÷ harville_mean と回収率 | period=同上(Q3 からの算術。払戻は見込みと独立と置いた近似) | n=12,866
+L9 | D2 1番人気の複勝への 10 円の上乗せの寄与 | data=Q1_place_floor | period=同上(Q1 の床からの算術) | n=12,866
+L9 | D3 重い人気馬の複勝の 100% に要る的中率と分離 | data=Q1 複勝 1.0-1.4・1.5-1.9・2.0-2.9 | period=同上(Q1 からの算術) | n=514 / 2,313 / 6,437
+L9 | D4 1.0-1.4 倍の複勝の σ と点数 | data=Q1_place_floor 1.0-1.4 | period=同上(Q1 の床からの算術) | n=514
+gap1 | gap1_post_grid A: races に発走時刻が付く割合(keiba_hist の page_cache 由来。L3_iv の post_times.json) | period=keiba_hist 2021-01〜2023-09 | n=9,504R
+gap1 | gap1_post_grid B: 同じ日・全場で発走時刻が同じ分のレースの組 | period=keiba_hist 2021-01〜2023-09 | n=294 開催日
+gap1 | gap1_post_grid C: 同じ日・全場で発走時刻の順に並べた隣の差(分) | period=keiba_hist 2021-01〜2023-09 | n=9,210 組
+gap1 | gap1_post_grid D: 発走時刻の分を 5 で割った余り | period=keiba_hist 2021-01〜2023-09 | n=9,504R
+gap1 | gap1_shift_sens: 発走 − 15 / − 10 / − 6 の as_of の行の時点(発走の何分前、p10 / 中央 / p90) | period=keiba_hist 2021-01〜2023-09(0B41 の生のファイル) | n=年 200R の無作為抽出(seed 20261029)、有効 197 / 200 / 200
+gap1 | gap1_shift_sens: 時点ごとの単勝の票の割合(÷ 確定の票数、中央値) | period=同上 | n=597R
+gap1 | gap1_shift_sens: 時点ごとに、1 番人気(オッズの順)が確定の 1 番人気と同じ割合 | period=同上 | n=597R
+gap1 | gap1_shift_sens: 発走 − 10 と − 6 の比較(同じ行の割合、1 番人気が同じ割合、人気の帯が同じ馬の割合、−10 の 1 番人気の単勝の倍率 −6 ÷ −10 の中央値 [p10, p90]) | period=同上 | n=597R(帯は馬単位)
+gap1 | gap1_shift_sens: 発走 − 10 と − 15 の比較(同じ 4 つの量。倍率は −15 ÷ −10) | period=同上 | n=597R(帯は馬単位)
+gap2 | 除外の割合(既存の counts から) | period=2026-10-16〜10-25 | n=388R
+gap2 | nar_pre_summary: jsonl の日ごとの結果・skipped の理由と時刻・取得のページ数・場の内訳 | period=2026-10-11〜10-28(nar_pre の jsonl と budget) | n=18 日
+gap2 | launcher のログ: 0 でない終了コード・10 分を超えた子・かかった時間 | period=2026-10-16〜10-27(logs/live_launcher/*.log) | n=12 日
+gap2 | net_outages: 子のログの『通信の不調』を含む実行 | period=2026-10-10〜10-28(nar_bias・nar_pre・nar_predict・jra_* のログ) | n=10 ファイル
+gap2 | counterfactual: phase132 の規則(nar_pre の rc 28 → その日は停止)を実際の不調の時刻に当てはめた欠け | period=2026-10-25・2026-10-27(nar_pre jsonl の処理時刻) | n=42R・59R
+gap2 | 反実仮想の除外の割合(今の規則なら) | period=2026-10-16〜10-25 / 10-16〜10-27 | n=388R / 483R(10/26・27 は朝の予想の件数)
+gap2 | look1_risk: 二項の模型(推測) | period=look 1 の期間 2026-10-28〜12-27(61 日) | n=r=39.5R/日、f=0.87、b=1.03%、20,000 回のシミュレーション
+gap2 | 不調の日の割合 p の 95% 区間(Clopper–Pearson) | period=2026-10-11〜10-28(10/28 は 14:30 まで) | n=18 日中 2 日
+gap3 | C1 中央の 5.4 の形(印 = 確定の人気 1〜5)の総合の ROI と 1R あたりの SD | period=keiba_hist 2020-01〜2023-09(平地・2歳戦と新馬戦と障害を除く・5 頭以上・1÷オッズの和 ≥1.05) | n=10,103R
+gap3 | C1b 中央の形の 95% の半幅(独立を置いた正規近似) | period=同上 | n=10,103R から
+gap3 | C2 地方の 5.4 の形(単2・複1・馬連3)を中央のデータで代理 | period=同上 | n=10,103R
+gap3 | C3a 中央の形のブートストラップ(無作為の N レース、4,000 回) | period=同上 | n=10,103R
+gap3 | C3b 地方の形のブートストラップ | period=同上 | n=10,103R
+gap3 | C3c 暦の 28 日のかたまりごとの ROI(中央の形) | period=同上 | n=48 かたまり
+gap3 | C3d 暦の 28 日のかたまりごとの ROI(地方の形) | period=同上 | n=48 かたまり
+gap3 | C4 ◎を k 番人気に置いたときの中央の形の総合(○▲△☆ = 残りの人気上位 4 頭) | period=同上 | n=9,985〜10,103R
+gap3 | C5a 馬連の全組を 2 頭の確定単勝オッズの帯で分けた 1 点 100 円の回収率 | period=同上 | n=10,103R
+gap3 | C5b 人気帯ごとの単勝・複勝の回収率 | period=同上 | n=130,086 頭
+gap3 | C6 構成の土台(手計算)= phase145 の診断の分布 × C5 の帯の回収率 | period=分布は表示した予想の 10/03〜25(173R、発売中オッズ)、帯は keiba_hist 2020-01〜2023-09 | n=173R の構成
+gap3 | C7 78.1% と区別するのに要る件数(手計算、N = (1.96×0.818/差)²) | period=C1 の SD | n=-
+gap3 | C8 中央の形の総合を 1 番人気の確定単勝オッズの帯で分けた ROI(買い・少額の代わりの見方) | period=keiba_hist 2020-01〜2023-09(C1 と同じ除外) | n=10,103R
+gap4 | tree_stats (git ls-tree -r -z、scratchpad/wf/gap4/tree_stats.py) | period=docs/main・docs/code = ac2221d (2026-10-28 08:28) | n=1011 本
+gap4 | tree_stats (code の HEAD・docs-only) | period=code b1d42fa (10/28 12:47)、docs-only 96eec01 (10/10) | n=1025 本 / 239 本
+gap4 | group.py (範囲外の内訳) | period=docs/main | n=368 本
+gap4 | site_scan.py (正規表現の件数だけ) | period=docs/main の viz/site 9 本と作業ツリー 4 本 | n=13 ファイル
+gap4 | odds_ctx.py (数字と馬名を伏せた前後の文字) | period=docs/main の soon・jra_today・index・nar_today | n=前後の文字の種類 51
+gap4 | logs_scan.py (reports の .md 以外の件数) | period=docs/main | n=273 ファイル
+gap4 | peek.py・peek2.py (構造だけ) | period=docs/main | n=4 ファイル
+gap4 | secret_scan.py (git grep の件数だけ) | period=docs/main | n=1011 本
+gap4 | reflog_scope.py (push の各点の木) | period=refs/remotes/docs/main の reflog 2026-10-04〜10-28 | n=106 項目
+gap4 | push の回数 (reflog を日ごとに) | period=2026-10-15〜10-28 | n=67 回
+gap4 | viz/site を変えたコミットの数 | period=code、2026-10-23 以降 | n=289 コミット
+gap4 | git diff --stat docs/main code (未送付) | period=ac2221d..b1d42fa | n=4 コミット
+gap4 | DB の集計 | period=なし | n=0

@@ -1,0 +1,521 @@
+{
+ "key": "L5",
+ "title": "運用・コード・データ基盤の健全性",
+ "summary": "読むだけで調べた(DB は 1 本も開いていない。ログ・ファイルの大きさ・コード・設定・プロセスの一覧だけを見た)。結論は 5 つある。(1) 10/17〜10/27 の運用の欠けの大半は、PC の名前解決(DNS)の不調という 1 つの原因から来ている。DNS の失敗は 5 日に出ており、Ethernet の DNS は 8.8.8.8 の 1 つだけ。T3・jra_pre・nar_bias・調教の試行・0B41 の -413 が同じ時間帯にまとめて失敗している。phase132 は症状を子ごとに直したが、「2 日以内に 2 回で全体を止める」規則を 10/25・10/27 のログに当てはめると、10/27 は実際より約 8 時間早い 13:10 に全体が止まった計算になる。(2) Funnel の公開先には走査が 644 件来ている(/.git/config・/.env 等)。合言葉で守っているのは /api/bets だけで、自分の馬券の考察・金額・損益は build_site が静的な HTML(mybets.html とレースのカード)に書き出している。phase126 の「GET も合言葉(考察を外に見せない)」と食い違う。(3) Forward の証拠(keiba_odds.db・予想の表・data/signals)と 0B41 のどれにも backup が無い。backups/ にあるのは 10/02 の keiba.db 2 本だけ。別の物理ディスク D:(USB、空き 147.8GB)はある。0B41 は生のファイルを lzma で圧縮すれば約 0.34GiB で守れる見込み(DB は約 17.4GiB になる見込み)。(4) 段 1 は 16,728/23,607R(70.9%)まで進み、終わるのは 10/28 の 22 時半前後と推計する。そのとき C: の空きは約 31GiB。roi_issues C-8 の「backup API で写し」を 0B41 にそのまま当てると、空きの半分近くを使う。phase146 の入力は 2021-01〜2023-09 の T−10 の抜き出し(約 13 万行の推計)で足りる。段 1 が終わってから段 2 を予約するまでの間が、取得の無い窓になる。(5) 凍結・Forward のハッシュの照合は、改行と環境の変化に弱い。v4 の照合は生のバイトと Python 3.12.10 の一致で、登録の 9 ファイルのうち 5 つが今 LF なので、git が書き直すと止まる。OPERATIONS.md:435 の「.venv を消して作り直す」でも止まりうる。さらに v4 は地方の取得の本体 nar.py を 2027-04-27 まで固めている。ほかに、運用がコミットのたびに即座に変わる形(10/21 以降 337 コミット、build_site だけで 39)、古いコードのまま動く常駐 4 つ、Forward の記録がサイトの作り直しの回数に依存していること、監視の経路が製品のサイトそのものしか無いことも根本原因として挙げた。市場・結果の集計は 0 本(phase146 の試した本数には数えない)。",
+ "problems": [
+  {
+   "id": "L5-P1",
+   "title": "欠けの共通の根本原因は PC の名前解決(DNS)の不調。phase132 の段階上げで全体の停止がかえって増える",
+   "detail": "10/17〜10/27 の運用の欠けは、子ごとの不具合ではなく、PC の名前解決の失敗(getaddrinfo 11001 / NameResolutionError)という 1 つの原因に集まっている。DNS は Ethernet の 8.8.8.8 の 1 つだけで、予備が無い。同じ時間帯に別のプロセスも失敗している。JV-Link を使う 0B41 の段 1 は、10/27 12:50〜13:59 に -413 の NG が 420 件出た。同じ時刻に nar_bias は ConnectionError を 11 回再試行していた。調教の試行の -413 も、10/25 14:00(DNS の不調の最中)と 10/26 08:00 に出ている。phase130 は -413 の固まりを「サーバーの一時的な失敗・負荷」と読んで間隔を 5 秒に広げたが、少なくとも一部は手元の通信の不調だった見込みが高い(推測。時刻が一致するだけで、原因は確かめていない)。phase132 は子ごとに直した(28 → DAY_STOP、2 日以内に 2 回目で ALL_STOP、再試行は 2 回 = 10 分)。この規則を観測した出来事に当てはめた。10/25 13:15 の nar_bias(rc 28)は DAY_STOP。10/27 13:00 の 55 分続いた不調は、新しい子なら 13:10 に rc 28 を返し、10/25 との差は 2 日以下なので ALL_STOP になる。実際の停止(21:10、古い launcher)より約 8 時間早い。DAY_STOP も nar_pre には重い。10 分の DNS の切れでも、その日の残りの 30 分前の確かめが全部止まる(due_jobs は day_stopped の子を飛ばす)。つまり今の規則は、手元の不調と取得先のアクセス制限を区別できず、観測した頻度(5 日)では誤って止まる見込みが高い。10/25 の DNS の不調の後には、ユーザーが手で再起動している(イベント 1074)。",
+   "evidence": [
+    "DNS 設定: Get-DnsClientServerAddress で Ethernet の IPv4 は {8.8.8.8} だけ(Tailscale のアダプタも併存)",
+    "logs/live_launcher/jra_races.log 2026-10-26T06:30 の Traceback(socket.gaierror 11001)。06:30・06:40・06:50 の 3 回とも失敗し 2026-10-26.log:8 で「その日は止めた」",
+    "logs/live_launcher/nar_bias.log 2026-10-25T13:15 の実行: NameResolutionError で 12 回再試行の後に停止(rc 28)。2026-10-25.log:229-230 で all_stop",
+    "logs/live_launcher/nar_bias.log 2026-10-27T13:00 の実行: ConnectionError の再試行 1/12〜11/12(約 55 分)の後に回復。2026-10-27.log:89-91",
+    "logs/live_launcher/nar_bias.log 2026-10-27T21:00 の実行: 再試行 (1/2)(2/2)の後 NameResolutionError で停止。2026-10-27.log:257-258 で all_stop(launcher は 06:27 起動の古いコード、子の新しいコードは bcac473 10-27 18:08)",
+    "logs/odds_capture.log:142 10/25 の T3 は stopped=failure_streak:transient、not_attempted 13。audit_2026-10-27_logs/audit_ops_code.md:17 10/17 は名前解決の失敗で 14 件",
+    "computations jv_ng_time_buckets: 0B41 の NG(-413)が 10/27 12:50〜13:59 に 420 件、temp が 20:40〜21:29 に 15 件",
+    "computations trial_temp_times: 調教の試行の -413 は 10/25 14:00・10/26 08:00(data/raw/jravan/daily/fetch_log.jsonl の class=temp)",
+    "scripts/live_launcher.py:78(28 → DAY_STOP)、:90 NET_STOP_WINDOW_DAYS=2、:93-105 net_stop_escalates、:646-647 ALL_STOP への段階上げ、:166-170 day_stopped の子を飛ばす",
+    "reports/phase130_jvlink_odds_ts_design.md:23(-413 の固まりを負荷として 5 秒に広げた)",
+    "System イベント 1074: 2026-10-25 15:15:24 にユーザーが再起動(Explorer.EXE)、起動は 15:16:30",
+    "logs/live_launcher/net_stop_days.json は未作成(今日から数え始める)"
+   ],
+   "severity": "high",
+   "roi_impact": "Stage 3 の分母(T3・30 分前の版・影の記録)が、昼すぎの時間帯に固まって欠ける(無作為でない)。10/25 は jra_pre の 97 枠のうち 24 枠、T3 は 36R のうち 13R が欠けた。10/27 は nar_pre の 75 枠のうち 10 枠が欠けた。今の規則のままだと、全体の停止 → 人の手での復旧の待ちで、1 日分の発走前の記録を落とすことが増える見込み。",
+   "novelty": "new(個々の症状は audit O-1・O-2、phase132 O-1b・O-3 にある。原因が 1 つの DNS であること、0B41・調教の -413 と時刻が重なること、phase132 の規則を当てはめると 10/27 13:10 に全体が止まることは誰も見ていない)",
+   "check": {
+    "id": "L5-P1",
+    "verdict": "partly",
+    "corrected": "10/17・10/23・10/25・10/26・10/27 の欠けは、手元の通信の切れ(名前解決の失敗が最初に出る)に集まっている。ただし「DNS が 8.8.8.8 の 1 つだけで予備が無い」は誤り。Ethernet には IPv6 の ISP の DNS が 2 つある(2001:ff0:2095:20::1・2400:3800:27c1:20::3)。全部の DNS が同時に答えなかったので、DNS 1 本の不調より回線全体の切れの見込みが高い(推測)。そうなら、予備の DNS を足しても防げない見込み。0B41 の 10/27 12:50〜13:59 の NG 420 件の内訳は -413 が 419 件・-301 が 1 件。同じ時間帯に成功が 31 件はさまっていた。-413 の固まりは 14:10〜14:29 に 69 件、15:10〜15:39 に 66 件もある。15 時台の固まりには地方の失敗が重ならない。なので「-413 は手元の通信のせい」は一部の時間帯(20:51〜21:13 など)にしか合わない。phase130 は 15:35 に 5 秒に広げたが、18:37 に 3 秒に戻した(設計 :23)。phase132 の段階上げを当てはめた結論は、コードどおりで正しい。10/27 13:00 の 56 分の不調だけでなく、14:15 の実行(再試行 3 回・16 分)でも、新しい子は rc 28 を返す。古い仕組み(1 時間の再試行・28 ならすぐ全体の停止)と比べた差は日によって違う。10/25 は新しい規則のほうが軽い(その日だけの停止)。10/27 は重い(13:10 に全体が止まる)。",
+    "note": "コード: live_launcher.py:78・90・93-105・166-169・646-647(書いてあるとおり)、backfill_nar.py:48-49・156-166(LIVE_NET_RETRIES=2)。ログ: nar_bias.log:20984-20998(10/25 12/12 の後に NameResolutionError)、:23936-23947(10/27 13:00、11/12)、:24130-24133(10/27 14:15、3/12。元の主張に無い)、:24948-24952(21:00、2/2 の後に NameResolutionError)。jra_races.log:59-140(10/23 06:30 も getaddrinfo 11001)・154-401(10/26)。0B41: computations jv_ng(scratch/wf/L5_pv/jv_ng.py)で -413 の長さは <5 秒 363・5〜15 秒 141・15〜25 秒 36・25 秒以上 14。f のログの 20:51〜21:13 は 75・21・11・0 秒の -413 が続き、nar_bias 21:00 の DNS の失敗と重なる。DNS: Get-DnsClientServerAddress(IPv6 に 2 つ)。System ログ: 10/27 の不調の時間帯にネットワークのアダプタの出来事は無し。DNS-Client 1014 は 10/25 15:16:51 の 1 件だけ(再起動の直後)。10/25 15:15:24 の 1074 は確認した。原因が DNS か回線かは確かめられない。"
+   }
+  },
+  {
+   "id": "L5-P2",
+   "title": "Funnel の公開先に走査が来ている。自分の馬券の考察・損益は静的な HTML に出ていて合言葉が効かない",
+   "detail": "閲覧サーバーのアクセスログ(全部 127.0.0.1 = Funnel 経由)には、インターネットの走査らしい要求が 644 件ある(/.git/config 10、/.env 6、phpinfo の探り等。10/13 に 266、10/19 に 257、10/25 に 52)。robots.txt の要求は 53 件(うち 41 件は 10/27 以降)、POST / は 501 が 14 件。証明書の公開のログに PC 名と tailnet 名が載る(OPERATIONS_LIVE:65)ので、URL を教えていなくても見つかる。合言葉(X-Bet-Token)が守るのは /api/bets だけ。build_site は site_bets.mybets_page と list_html で、記録した買い目の金額(total_yen)・理由のタグ・自分の考察(note)・回収率・損益を mybets.html とレースのカードに静的な HTML として書き出す。site_server はこれを認証なしで返す。phase126 の設計の「読み取り(GET)も同じ合言葉を要る(考察を外に見せない)」と食い違っている。予想・オッズ(netkeiba・JRA-VAN の由来)が誰でも見られる状態は「公開・配布しない」の決めと緊張する。JRA-VAN・netkeiba の利用規約との関係は確かめていない(推測)。ページには noindex,nofollow の meta があるので、検索の索引には載りにくい(build_site.py:285)。",
+   "evidence": [
+    "computations server_scan: logs/live_launcher/server_*.log の要求 3,031 件のうち 404 が 1,179。走査らしい要求 644(10/13 266・10/14 48・10/19 257・10/24 17・10/25 52 ほか)、robots.txt 53、POST / → 501 が 14",
+    "scripts/site_bets.py:136-146(list_html が total_yen・tags・note を HTML に)、:179-196(mybets_page が回収率・損益・最近の 100 件)",
+    "scripts/build_site.py:965(mybets.html を書く)、:1802(レースのカードに site_bets.card_for)",
+    "scripts/site_server.py:95-97(/api/bets 以外の GET は SimpleHTTPRequestHandler でそのまま返す)、:183-185",
+    "reports/phase126_bet_form_design.md:17(GET も合言葉、考察を外に見せない)、:20(Funnel のまま + 合言葉、ユーザーの決め 10/27)",
+    "OPERATIONS_LIVE.md:64-65(Funnel は全世界に公開・証明書の公開のログ)"
+   ],
+   "severity": "high",
+   "roi_impact": "回収率には直接は効かない。ただ、私的利用の決めと規約に関わる運用の危険が実際に起きている(走査が来ている)。自分の判断の記録(考察)は、「最終判断はユーザー」の道具の中心の資産なので、漏れの影響が大きい。",
+   "novelty": "一部既出(audit C4・O-9 は Funnel の緊張だけ)。走査の件数と、静的な HTML で合言葉が効かない点は new",
+   "check": {
+    "id": "L5-P2",
+    "verdict": "partly",
+    "corrected": "構造の指摘は正しい。合言葉が守るのは /api/bets だけで、mybets.html とレースのカードは静的な HTML として認証なしで返る(phase126:17 と食い違う)。ただし今は記録が 0 件で、漏れは潜在の段階。data/bets に bets.jsonl は無く、settled.json は {}。mybets.html は「記録はまだ無い」。最初の 1 件を記録した時点から出る。さらに 2 つある。(1) viz/site/mybets.html は git で追跡されている(git status で M)。記録した後にコミットすると、考察と金額が git の履歴にも入る。(2) robots.txt は 404。10/28 12:54:04〜12:55:29 には、robots.txt を引いてからページを読む巡回が来て、予想のページ(nar_race_*.html)を 200 で持っていった(出どころは確認できない)。noindex の meta は索引に載らないようにするだけで、読み取りは止めない。走査の件数は、数え方の正規表現で 644〜677 件と揺れる。",
+    "note": "server_*.log を自分で数えた(scratch/wf/L5_pv/server_scan.py): 全 3,031、404 1,179、走査らしい 677(10/13 261・10/14 60・10/19 269・10/24 19・10/25 64 ほか)、robots.txt 53(10/28 に 41)、POST / → 501 14。全部 127.0.0.1(Funnel 経由)。コードは主張どおり: site_bets.py:136-148・179-196、build_site.py:285・965・1802、site_server.py:95-97・183-185。Funnel そのものはユーザーの決め(phase126:20、10/27)で、audit O-9・C4 で既出。新しいのは、静的な HTML で合言葉が効かない点と、走査・巡回の実例。"
+   }
+  },
+  {
+   "id": "L5-P3",
+   "title": "取り直せない Forward の証拠と 0B41 に backup が無い(SSD 1 枚だけ)",
+   "detail": "backups/ にあるのは 10/02 の keiba.db の写し 2 本(776・782MB)だけ。11/28 の A1 の判定、v3(2027-04)、v4 の look(12/28〜)、H003・H009b・phase105/107 の記録はどれも発走前の時刻つきの記録で、後から作れない。それなのに C: の SSD 1 枚にしか無い(keiba.db 1,415MB、keiba_nar.db 3,668MB、keiba_odds.db 8MB、data/signals 0.6MB、data/bets)。phase104・phase130 の digest は git(ai-docs)に残るが、これは改ざんの検出にしか使えず、中身は戻せない。0B41 は仕様の提供期間が 1 年(phase130 §2)。今は 2020 年まで取れるが、いつ消えるかは分からない(推測)。消えれば keiba_jv_odds.db と生のファイルが唯一の写しになる。backup 先には別の物理ディスク D:(I-O DATA の USB HDD、空き 147.8GB)がある。生のファイル(cp932 の固定長のレコード)は lzma で約 1/10 に縮むので、0B41 の元データは約 0.34GiB で守れる見込み。",
+   "evidence": [
+    "Get-ChildItem backups: keiba_20261002_pre_phase3b.db 776.4MB、keiba_20261002_pre_phase6.db 782.4MB だけ",
+    "DB の大きさ(MiB): keiba.db 1414.8、keiba_nar.db 3668.4、keiba_jv_odds.db 12611.2、keiba_training.db 966.3、keiba_odds.db 8",
+    "Get-PSDrive: C: 空き 37.3GiB、D: 空き 147.8GiB。Get-PhysicalDisk: SSD 466GB(C:)と I-O DATA HDPC-U 298GB",
+    "computations raw_compress: 生の txt 2,456MiB の 300 件の抜き出しで zlib 0.173・lzma 0.099 → 全部で 425/243MiB の見込み",
+    "reports/phase130_jvlink_odds_ts_design.md:13(提供期間 1 年)、:18(2020-01 まで取れた)、:23(古い日から毎日消えるため古い日から取る)",
+    ".gitignore:8-12・34-39(logs・*.db・data/signals・data/bets は git の外)"
+   ],
+   "severity": "high",
+   "roi_impact": "SSD が 1 回壊れると、Stage 3 と全部の Forward(A1・v3・v4・H003 等)の判定の元が消え、作り直せない。研究の 1 本に絞った 0B41 → Stage 3 の土台も同時に失う。",
+   "novelty": "new(roi_issues C-8 は読み取り用の写しとしてだけ backup API に触れている)",
+   "check": {
+    "id": "L5-P3",
+    "verdict": "confirmed",
+    "corrected": "",
+    "note": "backups/ は 10/02 の keiba.db の写し 2 本(776.4・782.4MB)だけ。D:\\競馬AI はあるが、中身は .gitignore と CLAUDE.md の 2 つだけ(0 バイト級)で、backup ではない。今の DB は keiba_jv_odds.db 12,894MiB(主張の時点の 12,611 から増えた)・keiba_nar.db 3,668.6・keiba.db 1,414.8。.gitignore:4(data/raw/)・8-12・22・34-39 を確認。生のファイルの縮み方を自分で抜き出して確かめた(60 件で lzma 0.092・zlib 0.164、全部の 2,483MiB → lzma 約 228MiB)。補足が 2 つある。(1) D:(I-O DATA の USB HDD)の直下に found.000〜found.091 の 92 個のフォルダがある(2026-01-18・06-15)。CHKDSK が壊れたファイルを回収した跡で、ファイルの構造の不具合が過去にあった。backup 先としての信頼は低めに見る(推測)。(2) System ログに C: のシャドウコピー(HarddiskVolumeShadowCopy1・2)の痕跡がある。ただし同じ SSD の上なので、SSD の故障には効かない。"
+   }
+  },
+  {
+   "id": "L5-P4",
+   "title": "keiba_jv_odds.db は元の 5 倍の大きさ。C-8 の「写しを作る」をそのまま当てると空きの半分を使う",
+   "detail": "段 1 は 16,728/23,607R(70.9%)まで進んだ。DB は 12,611MiB で、1 行 373 バイト、1 レース 0.754MiB。生のファイルは同じ範囲で 2,435MiB なので、DB は元の約 5.2 倍ある。原因は表の設計で、行ごとに src_file(約 64 文字)・src_sha256(64 文字)・fetched_at(25 文字)を馬の数だけ持ち、4 列の主キーの索引とさらに 1 本の索引がある。来歴の 3 列だけで行の約 4 割になる計算(推測。行の大きさは計算で見積もり、dbstat では測っていない)。書き込みは O1 のレコードごとに 1 トランザクション(1 レース約 170 回のコミット)で、rollback journal ではコミットのたびに journal を作って消す。終わったときの見込みは DB 約 17.4GiB、生のファイル約 3.4GiB、C: の空き約 31GiB。そこから DB 全体を写すと約 14GiB しか残らない。空き容量を見る仕組みはコードのどこにも無い(disk_usage の grep で 0 件)。毎週の増え方は約 3.0GiB/年なので、急ぎではない。",
+   "evidence": [
+    "scripts/jvodds/db.py:13-29(odds_ts の列・主キー・idx_odds_ts_race)",
+    "scripts/jvodds/fetch.py:153-168(レコードごとに BEGIN IMMEDIATE 〜 commit)",
+    "computations jv_backfill_progress・jv_db_bytes_per_race_row・jv_completion_projection",
+    "Get-ChildItem data/raw/jravan/odds_ts: 34,078 ファイル 2,435MiB",
+    "Grep disk_usage|GetDiskFreeSpace|空き容量 in scripts: 0 件"
+   ],
+   "severity": "mid",
+   "roi_impact": "phase146 の前提(roi_issues C-8 の写しの作成)が、ディスクと時間の点でやり過ぎになっている。今のまま進めると、写しを作る間は書き手を止めるか、写しが終わらない(L5-P5)。そのせいで phase146 の開始が遅れうる。",
+   "novelty": "new",
+   "check": {
+    "id": "L5-P4",
+    "verdict": "partly",
+    "corrected": "数字は正しい。DB と生のファイルの比は 5.19 倍(12,894/2,483MiB)。1 レースあたり約 0.754MiB(17,094R)。書き込みは O1 のレコードごとに 1 トランザクション(fetch.py:154-155)。空き容量を見るコードも無い。ただし帰結はやり過ぎ。roi_issues C-8 の写しは「取得の無い時間」に作る前提になっている。段 1 が終わった後、keiba_jv_odds.db に書くのは毎週の段 2 だけなので、backup API が最初からやり直しになることは起きない。そもそも書き手のいない時間なら、元の DB を mode=ro で直接読めば写しは要らない。写しを作る場合も、D: に置くか、2021〜2023 の行だけにすれば C: の空きは減らない。phase146 が遅れるという見込みは確かめられない。",
+    "note": "Get-ChildItem で DB 12,894MiB・C: の空き 37.0GiB・生の txt 17,106 件 2,483.3MiB。ログの ok は 17,094 行(ログは約 30 分遅れる)。db.py:13-22(来歴の 3 列が行ごと・主キー + idx_odds_ts_race)。disk_usage などの grep は 0 件。来歴の列で行の 4 割という見積もりは、主張の側も推測としている(dbstat は DB を開けないので確かめられない)。完了の見込み(23,607 × 0.754 ≈ 17.4GiB)は計算どおり。"
+   }
+  },
+  {
+   "id": "L5-P5",
+   "title": "「取得中は DB を読めない」の仕組みと、WAL・写しで変わる物と危険",
+   "detail": "仕組みはこうなっている。rollback journal では、読み手が SELECT の間ずっと SHARED を持つ。書き手のコミットは EXCLUSIVE を待ち、busy の時間を過ぎると「database is locked」で落ちる。待つ時間が既定の 5 秒しか無い書き手は、weekend_batch.py:187(keiba.db)、backfill_nar.py:360(keiba_nar.db、朝の予想の結果の取り込み)、training/ingest.py:50・daily.py:227(調教の試行)。5 秒を超える研究のクエリはこれらを落とす。一方で、本番の読み手(build_site は約 6 分ごとに子と同時に、site_server、launcher)は短い読みばかりで、logs/ の 98 ファイルに lock のエラーは 0 件。制約が実際に効いているのは「長い研究の読み」と「写しの作成」の 2 つだけ。写しの方法による違いもある。sqlite の backup API を少しずつ進めると、途中で別の接続が書いたときに最初からやり直しになるので、0B41 の段 1 の最中には終わらない。1 回で写すか VACUUM INTO を使うと、rollback journal では写す間ずっと SHARED を持つので、数 GB の DB では書き手が待ちきれずに落ちる。WAL に替えた場合は、読み手と書き手が互いを止めなくなり、VACUUM INTO で書き手を止めない一貫した写しが作れる。危険は 5 つある。(a) .gitignore は keiba.db-* と *.db-journal だけで、keiba_nar.db-wal・-shm 等は追跡されない状態の大きなファイルとして出る。git add -A で数 GB を commit しうるし、git status が空にならない。(b) DB のファイルを単純に複写する backup は、-wal を含めないと一貫しない。(c) 替えるときは、ほかの接続が 1 本も無い時間が要る。(d) mode=ro の読み手が -shm を必要とする(要確認)。(e) 長い読みの間は checkpoint が進まず、-wal が大きくなる。凍結・Forward はコードのハッシュを見ているだけで、DB のファイルのバイトは照合していない(grep で 0 件)。journal の方式は DB の属性なので、v3 に固定された storage.py を変えずに替えられる。",
+   "evidence": [
+    "scripts/weekend_batch.py:187、scripts/backfill_nar.py:360、scripts/training/ingest.py:50、scripts/training/daily.py:227(timeout の指定なし = 5 秒)",
+    "scripts/nar_pre.py:101・nar_bias_live.py:262・nar_predict.py:309・jra_live.py:312・oddscap/db.py:72・jvodds/db.py:42-43(30 秒)",
+    "logs/ の 98 ファイルで database is locked・malformed・OperationalError が 0 件(Select-String)",
+    "scripts/live_launcher.py:797-807(build_site を子と同時に動かす)",
+    ".gitignore:10-12・22(keiba.db-*・*.db・*.db-journal だけ)",
+    "Grep journal_mode in scripts/src: backfill_blinker.py:116 の注記だけ(どこも替えていない)",
+    "Grep で DB のファイルのバイトのハッシュ(.db の read_bytes)は 0 件",
+    "reports/roi_issues_2026-10-28.md:50(C-8 の前提: 取得の無い時間に backup API)"
+   ],
+   "severity": "mid",
+   "roi_impact": "phase146・D・R1 の開始を「取得の無い時間」に縛っている。0B41 の毎週の取得と調教の枠(1 日 5 回)が増えるほど、研究に使える時間が減る。",
+   "novelty": "制約そのものは既出(roi_issues C-8・5 章)。仕組み(5 秒の書き手 4 か所)、本番では lock のエラー 0 件、backup API がやり直しになって終わらないこと、WAL の危険(.gitignore・複写)は new",
+   "check": {
+    "id": "L5-P5",
+    "verdict": "partly",
+    "corrected": "仕組みの記述は正しい。既定の 5 秒しか待たない書き手は weekend_batch.py:187・backfill_nar.py:360・training/ingest.py:50・daily.py:227 の 4 か所。logs/ に lock のエラーは 0 件。.gitignore は他の DB の -wal・-shm を覆わない(*.db と keiba.db-* と *.db-journal だけ)。backup API は、別の接続が書くと最初からやり直しになる。ただし研究への影響は大きくない。5 秒の書き手が書くのは keiba.db・keiba_nar.db・keiba_training.db で、phase146・D・R1 が読む keiba_jv_odds.db・keiba_hist.db ではない。段 1 の後、keiba_jv_odds.db の書き手は毎週の段 2 だけになる。なので「取得の無い時間」の縛りが研究の時間を大きく削るとは言えない。WAL に替える利点が効くのは、keiba.db・keiba_nar.db を長く読む研究(2023-10 以降の払戻など)の場合に限る。",
+    "note": "Grep で各 connect の行を確認。jvodds/db.py:42-43・nar_pre.py:101-102・nar_bias_live.py:262-263・nar_predict.py:309-310・jra_live.py:312-313・oddscap/db.py:72-73 は 30 秒。logs/ で database is locked|malformed|OperationalError は 0 件。.gitignore:10-12・22 を確認。roi_issues :50(C-8 は取得の無い時間に backup API)。(d) の mode=ro と -shm は、主張の側も要確認としている。"
+   }
+  },
+  {
+   "id": "L5-P6",
+   "title": "凍結・Forward のハッシュは改行と環境に弱い。v4 は地方の取得の本体を半年固めている",
+   "detail": "v4 の照合は、生のバイトの sha256 と Python のパッチの版(3.12.10)が一致すること(nar_v4_forward.py:100-101・146-148)。v3 の照合も Python 3.12.10 の一致を求める(v3_forward.py:157-159)。git は autocrlf=true(MinGit の system 設定)で、ファイルを書き出すときに CRLF にする。v4 に登録した 9 ファイルのうち 5 つ(nar_v4_forward.py・train_nar_market.py・m003_group_compare.py・nar_v4.py・nar_shutuba_extra.py)は今 LF なので、ブランチの切り替え・stash・restore・checkout・clone のどれかで書き直されると、中身が同じでも v4 は止まる。phase65 の案 B(改行に依らない照合)は実装されず、v4 は phase65 の後に生のバイトで登録した。止まりうる経路は手順書の中にもある。OPERATIONS.md:435 は「uv sync が失敗したら .venv を消して作り直す」で、.python-version が無いので別の Python で作り直されうる。pyproject.toml を編集した後に uv run すると uv.lock が自動で更新され、v3・v4 の両方が止まる。phase65 の事故を起こしたブランチの切り替えも、OPERATIONS.md 6.1 の決まりで縛っているだけで、仕組みでは止めていない。v4 の MODULES には src/keiba_ai/nar.py が入っている。これは nar_predict・nar_pre・nar_bias・backfill_nar・site_nar が毎日使う地方の取得と解析の本体で、netkeiba の HTML が変わっても 2027-04-27 まで直せない。直せば v4 が止まる。v3 の MODULES には storage.py と、常駐の子の phase104_odds_digest.py が入っている。",
+   "evidence": [
+    "computations eol_check: v4 は 9 ファイル(LF 5・CRLF 3・改行なし 1、生のバイトの一致 9/9)、v3 は 21(LF 9・CRLF 12、改行をそろえて一致 21/21)、凍結の main は 13(LF 3)",
+    "scripts/nar_v4_forward.py:50-52(MODULES に src/keiba_ai/nar.py、FIXED_FILES に uv.lock)、:100-101、:144-149",
+    "scripts/v3_forward.py:107-109・148-166(python の一致、登録に無いモジュール)",
+    "reports/v3_forward_registration.json の modules: src/keiba_ai/storage.py・scripts/phase104_odds_digest.py ほか 16 本",
+    "git config --show-origin core.autocrlf → MinGit/etc/gitconfig true。.python-version は無い",
+    "OPERATIONS.md:435(.venv を削除してから再実行)",
+    "reports/phase65_freeze_eol_investigation.md 1.4・3 章(案 B は提案だけ)",
+    "reports/audit_2026-10-27_logs/audit_ledger.md:56-61(B-3: 正規化の方式の違い)"
+   ],
+   "severity": "mid",
+   "roi_impact": "v4 の Forward(12/28・2/28・4/28 の look)と v3 の run(2027-04)が、中身と関係の無い操作で無効になりうる。半年の待ちが消えると、回収率の判断の材料が 2027 年後半まで遅れる。地方の解析の不具合を直せないと、地方の表示の土台の質が落ちたまま続く。",
+   "novelty": "一部既出(audit B-3 は v3/v4 の正規化の違いと note の追記だけ)。今 LF の 5/9 という数、Python の版の照合、OPERATIONS.md の復旧の手順と uv の自動のロックで止まる経路、nar.py を固めていることの影響は new",
+   "check": {
+    "id": "L5-P6",
+    "verdict": "partly",
+    "corrected": "v4 の 9 ファイルの内訳は LF 5・CRLF 3・改行なし 1 で、生のバイトは 9/9 で一致する。v3 は 21 ファイル(LF 9・CRLF 12)で、改行をそろえると 21/21 で一致する。どちらも Python 3.12.10 の一致を求める。autocrlf は true(MinGit の system の設定)。ここまでは正しい。ただし改行が変わって止まる危険そのものは、audit B-3 が既に指摘している。直す点は 2 つ。(1) git が書き直すのは、そのファイルに触れた時だけ。ブランチの切り替えは中身が違うファイルだけ、stash・restore は変更のあるファイルだけを書き直す。どれかの操作をしただけで 5 本が全部変わるわけではない。(2) .venv を作り直しても、今入っている Python は 3.12.10 の 1 つだけ(uv python list)なので、版は変わらない。現実的な経路は別にある。.venv の python.exe は実体の Python312 を起こす作りなので、その Python312 をその場でパッチ更新(3.12.x)すると、v3・v4 が同時に止まる。uv.lock が自動で書き換わる経路と、nar.py が v4 の MODULES に入っていて 2027-04-27 まで直すと v4 が止まる点は正しい。",
+    "note": "自分で照合した(scratch/wf/L5_pv/eol.py)。nar_v4_forward.py:50-52・100-101・144-149、v3_forward.py:102-109・148-166 を確認。.python-version と .gitattributes は無い。pyproject は requires-python>=3.11。OPERATIONS.md:435 は確認したが、同じ文書の :3 で「古い記述を含む」と断ってある。プロセスの一覧で、.venv\\Scripts\\python.exe が AppData\\Local\\Programs\\Python\\Python312\\python.exe を子に起こしていた。nar.py は 33 本のスクリプトから使われている(nar_predict・nar_pre・nar_bias_live・backfill_nar・site_nar・h003_forward ほか)。phase65 の 5 章 3 項は、案 B を提案だけにしている。"
+   }
+  },
+  {
+   "id": "L5-P7",
+   "title": "作業ツリーがそのまま本番。常駐 4 つが古いコードのまま動き、Forward の記録はサイトの作り直しのついでに書かれる",
+   "detail": "10/21 以降に 337 コミット(1 日約 42)、build_site.py だけで 39 コミットあり、どれも次の作り直し(10/28 は 47 回)で本番に入る。常駐のプロセスは起動したときのコードのまま動く。調教の試行は 10/25 15:22、0B41 の段 1 は 10/27 19:23(1 分後の 19:24 に jv_rt_fetch.ps1 が変わり、途中から新しい版を使った。fetch_log にはコードの版の列が無い)、launcher は 22:06、閲覧サーバーは 22:10 から。10/27 21:10 の全体の停止は、古い launcher と新しい子(終了コードの約束を bcac473 で変えた)の組み合わせで起きた。再起動の手順にも穴がある。(a) ポートが使われていると launcher はサーバーを起こし直さないので、STATUS:10 と phase126:46 の「live_launcher の再起動で API が有効」は正しくない(実際には 10/27 22:10 に手で止めた)。(b) 停止のファイルが残ったまま再起動するとすぐ終わるので、ログオン時のタスクも黙って何もしない。(c) T3 は同じ日には起こし直さない。(d) 調教の試行は 1 日 1 回しか確かめない。その結果、試行は 10/14 の 5 枠と 10/18 の 18:00・23:30(Windows Update の再起動の後)を落とした。Forward の記録(phase105 の signals、phase107 の shadow)は build_site の中の central_signals が、発走前の作り直しのときだけ、広い try/except の中で書く。作り直しは子が終わったときにしか起きず、全体を止めた状態では 1 回しか作らない。そのため、長い子(最長 90 分)や全体の停止の間は記録が欠ける。1 時間ごとの点検は「その日 0 件」しか見ない。nar_predictions の code_dirty は git status --porcelain が空かどうかだけで決まる。ところが viz/site/*.html は追跡していて作り直しのたびに変わるので、code_dirty はほぼ常に 1 で、何の情報も持たない(audit O-6 の 77% の根本原因)。",
+   "evidence": [
+    "computations commit_rate: git log --since=2026-10-21 で 337 件、scripts/build_site.py は 39 件(10/11 以降 57)、cli.py は 10/04 以降 1 件",
+    "Get-Process: python 23556/16436 は 10/25 15:22:48(試行)、8952/20916 は 10/27 19:23:04(段 1)、pythonw 16916 は 10/27 22:06:18、python 16788 は 10/27 22:10:06。git log 71c1162 10-27 19:24 jv_rt_fetch.ps1",
+    "scripts/live_launcher.py:572-577(ポートが使われていれば起動しない)、:813(停止のファイルがあれば即終了。起動時に消さない)、:622-627(T3 は同じ日に起こし直さない)、:585-586(試行は 1 日 1 回)、:771-777(全体の停止の間は作り直し 1 回)、:743-754(0 件だけの点検)",
+    "computations launcher_log_stats: 10/11〜10/28 で launcher の起動 11 回(10/25〜27 に 7 回)、10 分を超えた子 16 回(nar_pre 89.5 分・nar_bias 61.1 分・55.6 分)",
+    "scripts/build_site.py:1496-1510(記録は描画の中)、scripts/site_signals.py:342-354(now ≥ post なら書かない)",
+    "scripts/nar_predict.py:130-131(dirty = git status --porcelain が空でない)。会話の始まりの git status: M viz/site/*.html 8 本・?? viz/site_new_22612/",
+    "computations trial_slots: 10/14 は 0 枠、10/18 は 3 枠(System イベント 1074 10/18 17:35 の TrustedInstaller の再起動)",
+    "STATUS.md:10、reports/phase126_bet_form_design.md:46"
+   ],
+   "severity": "mid",
+   "roi_impact": "Forward(phase105/107、H003 等)の記録が、コードの変更や長い子の実行で黙って部分的に欠けうる。欠けは「その日 0 件」でないと気づけない。code_dirty が意味を失っているので、後で予想の版を確かめる道も細い。",
+   "novelty": "一部既出(audit O-6、phase132 は worktree を退けた)。追跡しているサイトの出力が code_dirty の根本原因であること、記録がサイトの作り直しの回数に依存すること、再起動の文書の誤り、古いコードの常駐の一覧、試行の欠けた枠は new",
+   "check": {
+    "id": "L5-P7",
+    "verdict": "partly",
+    "corrected": "常駐が古いコードのまま動いている点は正しい。試行 10/25 15:22・段 1 10/27 19:23(19:24 に jv_rt_fetch.ps1 が変わった)・launcher 22:06・サーバー 22:10。ポートが使われていると launcher はサーバーを起こさないので、STATUS:10 の記述も古い(:22 には手で止めたと書いてある)。build_site の try/except が記録の例外を飲み込む点、毎時の点検が 0 件しか見ない点、code_dirty が git status の空かどうかだけで決まる点も正しい。直す点は 4 つ。(1) 試行の 10/14 の 0 枠と 10/18 の 2 枠の欠けは、10/16 19:55 のコミット 3628961 より前の振る舞いで起きた。10/18 は、10/15 から動いていた古い launcher が 0 時に training_checked を立てていたので、再起動の後も試行を起こし直さなかった。今のコードなら起こし直す。残る穴は、launcher 自身がその日に起動した試行が、同じ日にまた落ちた場合だけ。(2) launcher の起動は 11 回のうち、10/25〜27 が 8 回(7 回ではない)。(3) nar_predictions には code_sha256 と code_commit もあるので、予想の版を確かめる道は細くない。code_dirty が 77% になる原因が追跡中の viz/site/*.html だという点はもっともらしいが、内訳は確かめていない。(4) 長い子や全体の停止の間は、子を順に 1 本ずつ動かすので、予想そのものが作られない。欠けるのは記録より予想の側。作り直しが遅れて記録が落ちるのは、発走の時刻が作り直しより先に来た場合だけ。",
+    "note": "live_launcher.py:572-577・585-602・622-627・771-777・813 を確認。Get-CimInstance で各プロセスの起動時刻を確認。git log: 337 件・build_site 39 件(10/11 以降 57)・cli.py 1 件・71c1162 は 10-27 19:24:28・bcac473 は 18:08:41。試行の枠は fetch_log.jsonl から数えた(scratch/wf/L5_pv/trial_slots.py。10/14 は 0、10/18 は 08・11・14 だけ)。state_2026-10-18.json に training_checked=true。git の 3628961 は 10-16 19:55。build_site.py:1496-1515、site_signals.py:342-355、nar_predict.py:118-131・224。今の git status は M viz/site/*.html 8 本と ?? viz/site_new_38500/(番号は作り直しのたびに変わる)。"
+   }
+  },
+  {
+   "id": "L5-P8",
+   "title": "監視の経路が製品のサイトしか無い。同じ警告がログに大量に出て、本物の異常が埋もれる",
+   "detail": "状態は build_site が作るサイトの「自動の更新の状態」でしか見られない。PC・launcher・build_site のどれかが止まると、警告そのものが出せない。ブラウザ側の古さの表示は日付が替わったときだけで(build_site.py:2302)、昼に止まっても夜まで気づけない。0B41 の段 1 は launcher の状態に出ず、ログは約 30 分遅れ、空き容量はどこも見ていない。ログの雑音も多い。10/28 の build_site のログは 13:23 までに 10,442 行で、そのうち 10,304 行は、正式な取り込みが無いまま速報で残った地方の 7 レース(10/20・10/23・10/25)の払戻の不一致の同じ警告。作り直しのたびに 8 券種 × 7 レースを繰り返している。nar_bias では地方の全レースで RaceData01 の警告が出る(1 日 700〜1,300 行。出馬表の時点で天候・馬場が無いからの見込み = 推測)。レース単位で正式な取り込みが欠けても、launcher の点検は「レースの無い日」しか見ないので気づけない。",
+   "evidence": [
+    "scripts/build_site.py:3019-3040(状態はサイトの中だけ)、:2296-2304(古さの表示は日付が替わったときだけ)",
+    "computations build_log_noise: logs/live_launcher/build_site_2026-10-28.log 47 回の作り直しで 10,442 行、同じ払戻の不一致の警告が 8 種類 × 1,288 行、race_id は 7 件(202635102001・02・2502・2503・2511・2512・202642102303)",
+    "scripts/site_nar.py:107-133(nar_live_results の速報を毎回解析する)、src/keiba_ai/payouts.py:77-79",
+    "computations racedata01: nar_predict のログで地方の全レースに警告(例 10/28 48/48R)、nar_bias では 1 日 696〜1,321 行",
+    "scripts/live_launcher.py:445-461(nar_gap_days は日単位だけ)",
+    "OPERATIONS_LIVE.md:90(段 1 のログは 30 分遅れる)、logs/live_launcher_status.json に 0B41 の項目なし"
+   ],
+   "severity": "low",
+   "roi_impact": "欠けや停止に気づくのが遅れる(昼の停止は夜まで見えない)。地方の 7 レースの払戻が DB に無ければ(DB は開いていないので確認できない)、週ごとの回収率・馬券の精算・Stage 3 の地方の分母から黙って落ちる。",
+   "novelty": "new",
+   "check": {
+    "id": "L5-P8",
+    "verdict": "partly",
+    "corrected": "ログの雑音の指摘は正しい。10/28 の build_site のログは 14:01 の時点で、51 回の作り直しで 11,577 行。8 券種 × 1,428 行が、同じ 7 レースの「組数と払戻額の数が一致しない」の警告。状態の表示がサイトの中にしか無い点、古さの表示が日付の替わったときだけの点、nar_gap_days が日単位しか見ない点、live_launcher_status.json に 0B41 の項目が無い点も正しい。ただし 7 レースの速報が partial のまま残っていることは、audit_tests_data.md:86 で既出(nar_live_results partial 7 件: 盛岡 10/20 ×2・10/25 ×4、浦和 10/23)。新しいのは、作り直しのたびに同じ警告を繰り返す雑音と、点検に引っかからない点だけ。",
+    "note": "自分で数えた(scratch/wf/L5_pv/build_noise.py)。race_id 7 件は主張と同じ。ログは cp932。build_site.py:2295-2304、live_launcher.py:441-460、OPERATIONS_LIVE.md:90 を確認。RaceData01 の警告は nar_bias.log で多数見た(地方の全レースかは数えていない)。払戻が DB に無いかどうかは、keiba_nar.db を開けないので確認できない。"
+   }
+  }
+ ],
+ "ideas": [
+  {
+   "id": "L5-I1",
+   "title": "通信の健全さを記録し、手元の不調と取得先の制限を分けて扱う",
+   "detail": "launcher が 60 秒ごとに socket.getaddrinfo だけを行う(HTTP は送らない)。対象は nar.netkeiba.com・race.netkeiba.com・www.jra.go.jp と、競馬と関係の無い名前 1 つ。結果を logs/live_launcher/net_<日>.jsonl に記録する。2 つ以上の名前が引けない間は「手元の不調」とし、通信を使う子を始めず、回復したら再開する(rc 28 でも DAY_STOP にしない)。手元の不調の間に出た 28 は net_stop_days に数えず、取得先のアクセス制限らしい 28(名前は引けるのに接続が続けて切れる)だけを段階上げに使う。0B41・調教の -413 も同じ時刻の記録と突き合わせて、ログに「手元の不調中」と付ける。これとは別に、ユーザーが自分で予備の DNS(ルーターか別の公開 DNS)を足すか検討する。システムの設定なので Claude は変えない。",
+   "addresses": [
+    "L5-P1",
+    "L5-P8"
+   ],
+   "expected_effect": "観測した 5 日の DNS の不調による全体の停止(10/25・10/27)と、その日の残りの nar_pre の停止を、自動の待ち → 再開に替えられる。昼の発走前の記録の欠け(10/25 は jra_pre 24 枠・T3 13R)を減らせる見込み。-413 の解釈が手元の不調で歪むのも防げる。",
+   "cost": "S",
+   "constraints": [
+    "外部アクセス方針(reviewer 必須: 取得の停止の規則・段階上げを変えるため)",
+    "live_launcher の再起動が要る(22 時以降か朝 6 時前)"
+   ],
+   "validation": "10/25・10/27 の実際の子のログを入力にした単体のテストで、新しい規則なら全体の停止が 0 回、nar_pre の DAY_STOP が 0 回になることを確かめる。導入後 2 週間、net_<日>.jsonl の不調の時間と子の rc 28 の対応を数える(ログだけ、結果は読まない)。",
+   "novelty": "new",
+   "check": {
+    "id": "L5-I1",
+    "feasibility": "needs_review",
+    "constraint_note": "終了コード 28 の段階上げ(phase132 O-3。reviewer の指摘 4 で入れた規則。scripts/live_launcher.py:89-105・646-647)を変える。外部アクセス方針にあたるので reviewer が必須。変えるのは live_launcher.py と、子の側で分けるなら scripts/backfill_nar.py:163-165 の Stop 8。どちらも v4 の modules(nar.py 等。reports/nar_v4_registration.json:5-17)、凍結、v3 の登録の外。getaddrinfo は HTTP を送らないので、取得先の負荷は増えない。反映には launcher の再起動(22 時以降)が要る。予備の DNS はシステムの設定なので、ユーザーの作業。",
+    "impact": "optimistic",
+    "revised_effect": "仕組みは確かめた。DNS の失敗(NameResolutionError / 11001)は子のログで 10/23・10/25・10/26・10/27 にあり、監査 §2 の 10/17 と合わせて 5 日になる(計算 dns_fail_dates)。ただし 10/25・10/27 の全体停止は phase132 より前のコードによるもの。今のコードでは、初日の 28 は nar_pre/nar_bias の DAY_STOP で止まる(live_launcher.py:78)。それでも 10/25 の次が 10/27 のような並びなら、窓が 2 日なので 10/27 は ALL_STOP になる(:90・:105)。\n今のコードに対する上積みは次の 2 つ。(1) 2 日以内に再発したときの ALL_STOP への格上げを防ぐ。(2) 不調が終わった後、その日の nar_pre を再開できる。不調の最中の欠けは戻らない(10/25 は 1 時間を超えた。nar_bias.log:20985-20998)。T3 の 13R は T3 自身の failure_streak によるもので、phase132 O-1b が扱うので数えない。jra_pre の 24 枠も、旧コードの全体停止で失ったもの。\n新しい帰結: nar_pre の欠けは、そのまま v4 Forward の入力の欠けになる。入力は nar_shutuba の発走 35〜15 分前の行(nar_v4_forward.py:10・173)。除外の上限は 0.2(registration spec の exclude_cap)。phase132 で LIVE_NET_RETRIES=2 になった(backfill_nar.py:49)ので、10 分の不調でもその日の残りの地方が v4 から抜ける(推測)。回収率の pt への効果は無い。物差しの分母の欠けを減らす効果だけ。",
+    "keep": "revise",
+    "note": "直す点は 4 つ。\n(a) 「2 つ以上の名前が引けない」は、nar.netkeiba.com と race.netkeiba.com が同じ netkeiba.com の DNS に依る。そのため netkeiba 側の DNS 障害を手元の不調と取り違える。判定は「競馬と無関係の名前も引けない」を必須にする。\n(b) 60 秒ごとの常時記録(1 日 1,440 行)は、P8 のログの雑音を増やす。28 を受けた時に 1 回だけ確かめる形のほうが簡単。子の例外の型(socket.gaierror)で分けてもよく、型は既にログに出ている(nar_bias.log:20998)。\n(c) 手元の不調で待つ場合も、1 日の再開の回数に上限を置く。\n(d) 優先度は上げてよい。v4 の除外率を守る手段として、12/28 の look 1 より前に入れる価値がある。\n-413 が手元の不調で歪むという主張は、確かめていない(推測)。DB は開いていない。計算: dns_fail_dates(launcher の子のログの kaisai_date・race_id の集計)。novelty は new。v4 との結び付けも new。"
+   }
+  },
+  {
+   "id": "L5-I2",
+   "title": "静的な HTML から自分の馬券の考察・金額を外し、サイト全体を合言葉で守る",
+   "detail": "(a) build_site / site_bets は、mybets.html とレースのカードに note・total_yen・損益を書き出さない。代わりに、既にある JS(drawList と GET /api/bets、合言葉つき)で読み込む。mybets.html は空の枠と JS だけにする。(b) site_server のすべての GET に合言葉の cookie(HttpOnly・Secure・SameSite=Strict)を求め、/login の 1 画面で合言葉を入れて cookie を発行する。今の localStorage と 1 秒 1 回の制限はそのまま使う。(c) robots.txt で全部を Disallow にする。(d) ユーザーが選ぶ別案: Funnel を止めて tailscale serve(tailnet の中だけ)に戻す。スマートフォンは既に tailnet に入っている(OPERATIONS_LIVE 4 章 1)。",
+   "addresses": [
+    "L5-P2"
+   ],
+   "expected_effect": "走査の要求(644 件)からは 401 しか見えなくなり、考察・損益・予想の表示が外に出なくなる。phase126 の設計の意図(GET も合言葉)とそろう。",
+   "cost": "S",
+   "constraints": [
+    "公開・配布(禁止の決めを守る方向)",
+    "ユーザーの決めとの衝突の可能性: 10/27 の「Funnel のまま + 合言葉」。(b) は決めの範囲の中だが、(d) は決めの変更になるので確認が要る"
+   ],
+   "validation": "テストで、note に番兵の文字列を入れた bets.jsonl から作ったサイトの全 HTML に番兵が出ないことを確かめる。cookie なしの GET は 401、cookie ありは 200(test_phase63 と同じ make_server を使う)。導入後、server ログの 200 の要求が自分の端末だけに見える形になっているかを数える。",
+   "novelty": "一部既出(audit O-9 は serve に戻す案)。静的な HTML の漏れを塞ぐことと、cookie で全体を守る案は new",
+   "check": {
+    "id": "L5-I2",
+    "feasibility": "ok",
+    "constraint_note": "凍結・Forward・台帳・DB には触れない。site_server.py・site_bets.py・build_site.py は model_freeze の対象外。(a)(b)(c) は、phase126 設計:17・20 のユーザーの決め「Funnel のまま + 合言葉、GET も合言葉(考察を外に見せない)」の範囲にある。(d) serve に戻すのは決めの変更なので、ユーザーが判断する。\n注意: launcher を再起動してもサーバーは起こし直されない。ポートが使われていれば起動しない作り(live_launcher.py:572-577)なので、反映にはサーバー自体の起こし直しが要る。",
+    "impact": "realistic",
+    "revised_effect": "漏れは実在する。\n- site_bets.list_html は note を HTML に書く(site_bets.py:146)。mybets_page は購入・払戻・損益を書く(:186)。\n- site_server は /api/bets 以外の GET を合言葉なしで返す(site_server.py:95-97)。\n- server ログ 5 本・4,236 行のうち、.env・wp-・.php・admin・.git を含む行が 620(計算 server_log_scan)。\n新しい帰結: viz/site/mybets.html は git で追跡されていて、ai-docs の docs/code・docs/main に push 済み(git ls-tree)。push された版は「記録はまだ無い」の版だった(git grep の件数だけ確かめた)。ただし今の作業ツリーの mybets.html は変更ありなので、次の「build の出力」のコミットと同期で、考察と損益が GitHub(非公開)に載る経路がある。\n回収率への効果は無い。私的利用の決めを守る効果。",
+    "keep": "keep",
+    "note": "検証は直す。「server ログで 200 が自分の端末だけ」は数えられない。Funnel を通すと全部の要求が 127.0.0.1 に見える(server_2026-10-27.log の先頭の欄)。代わりに、cookie なしの 401 と cookie ありの 200 の件数で見る。Tailscale の見出し(Tailscale-Funnel-Request 等)で区別できるかは推測で、確かめていない。\nその他:\n- robots.txt は走査する相手に効かないので、後回しでよい。\n- 合言葉の誤りに対する 1 秒の制限は、全体で 1 つ(site_server.py:87-91)。走査が多いと、本人の初回の入力が 429 になりうる(影響は小さい)。\n- I6(f) の viz/site の追跡の停止と一緒に入れると、GitHub への経路も閉じる。\nnovelty: 静的な HTML の漏れと GitHub への同期の経路は new。serve に戻す案は既出(監査 O-9)。"
+   }
+  },
+  {
+   "id": "L5-I3",
+   "title": "取り直せない物だけを狙った小さな backup を D: に置く",
+   "detail": "毎晩 03:30(書き手の lock が無いことを確かめてから)に、次の物を D:\\keiba_backup\\<日>\\ に置く。(1) keiba_odds.db(8MB)、data/signals・data/shadow_special・data/bets、reports/*_registration.json と logs/live_launcher/state_*.json。(2) keiba.db・keiba_nar.db からは発走前の記録の表(predictions・nar_predictions・nar_live_results・自動の版)だけを、sqlite の backup API か ATTACH で別のファイルに写す(表の大きさは DB を開いていないので確認できない)。(3) 0B41 は DB ではなく生のファイルを lzma で固める。今は約 243MiB、終わったとき約 340MiB の見込み。fetch_log も CSV で書き出す。DB は生のファイルから ingest_file で作り直せる。毎週 1 回は keiba.db・keiba_nar.db の全体を写し、2 世代残す(約 10GB)。写すたびに sha256 と件数を manifest に書き、phase104・phase130 の digest と突き合わせる。",
+   "addresses": [
+    "L5-P3",
+    "L5-P4"
+   ],
+   "expected_effect": "SSD の故障・誤操作で Forward の証拠と 0B41 を失う危険を、D: に数 GB を置くだけで大きく下げられる。0B41 は 17GiB の写しの代わりに約 0.34GiB で守れる。",
+   "cost": "S",
+   "constraints": [
+    "プロジェクトのフォルダの外(D:)への書き込み = 実施の前にユーザーの確認(CLAUDE.md 1)",
+    "Windows のタスクへの登録 = ユーザーの承認",
+    "DB の構造は変えない",
+    "Forward の記録は中身を見ない(件数と sha256 だけ)"
+   ],
+   "validation": "復元の練習を 1 回行う。D: の写しを mode=ro で開き、表ごとの件数と phase104/phase130 の digest の sha256 が一致するかを見る。生のファイルの tar.xz から 10 レースを ingest_file で一時の DB に入れ直し、as_of の結果が本体と一致するかも見る(オッズだけ、結果は読まない)。",
+   "novelty": "new",
+   "check": {
+    "id": "L5-I3",
+    "feasibility": "needs_review",
+    "constraint_note": "D: への書き込みはフォルダの外なので、CLAUDE.md 1 に従って事前にユーザーの確認が要る。タスクスケジューラーへの登録もユーザーの承認。DB の構造と凍結・Forward の登録は変えない(件数と sha256 だけ)。\n03:30 に keiba.db・keiba_nar.db を開く点: launcher の子は 23:50〜06:30 に予定が無い(live_launcher.py:176-197)。ただし 0B41 の段 1・weekly(案)、調教の 23:30 の枠、bets_settle(〜23:50)は別に確かめる。reviewer は必須ではない。",
+    "impact": "realistic",
+    "revised_effect": "D: は別の物理ディスク(USB の HDD 298GB、空き 147.8GB)。C: は NVMe SSD で、空きは 37.1GB。だから SSD の故障には効く。USB を外した日や同じ場所の災害には効かない。\n0B41 の生のファイルは 34,795 本・2,487MiB。lzma で固めると比 0.0987 で約 245MiB になり(計算 lzma_ratio、無作為の 300 本)、主張の 243MiB は支えられる。\n回収率への効果は無い。証拠を失う危険を下げる効果。",
+    "keep": "revise",
+    "note": "欠けている対象がある。v4 Forward の入力は keiba_nar.db の nar_shutuba(発走 35〜15 分前の行。nar_v4_forward.py:10・173)で、(2) の表の一覧に入っていない。取り直せない物の筆頭。表の大きさは分からないので、毎晩 keiba_nar.db 全体(3.67GB)を backup API で写すほうが単純で漏れが無い。D: の空きで足りる。\nほかに直す点:\n- 0B41 は毎晩全部を lzma で固め直さず、新しいファイルだけの差分の写し(robocopy 等、元は 2.5GB)にする。固めるのは月 1 回で足りる。\n- 0B41 の過去分が「取り直せない」かは確認できない。今は 2020 年の分も取れている。\n- D: が繋がっていない日やスリープの日に黙って抜けないよう、manifest の最新の日付を launcher の状態に出す(I7(f) と合わせる)。\n- data/bets・data/signals は .gitignore の対象で、git に無い(.gitignore で確かめた)。\n計算: disk_layout(Get-Partition / Get-PhysicalDisk)、lzma_ratio(scratch/wf/L5_iv/lzma_ratio.out.txt)。novelty は new。"
+   }
+  },
+  {
+   "id": "L5-I4",
+   "title": "phase146 の入力は 0B41 全体の写しでなく、T−10 の抜き出しのファイル 1 つにする",
+   "detail": "段 1 が終わってから段 2 の毎週の予約を入れるまでの間は、keiba_jv_odds.db に書き手がいない。この間に 1 回だけ読み、2021-01〜2023-09(keiba_hist の払戻の範囲。2024 は含めない)の各レースについて次を書き出す: T* = 最後の中間の発表 + 1 分、as_of(T*−10) の馬ごとの単勝・複勝・人気・票数、行の無いレースの理由。出力は data/research/jv_t10_2021_2023.sqlite(約 9,500R × 13.8 頭 ≒ 13 万行、数十 MB 以下の推計)。抜き出しのスクリプトの sha256 と出力の sha256 を phase146 の設計の固定の JSON に入れる(「候補は 5 本以内を先に JSON のハッシュで固定」と同じ形)。phase146 はこのファイルだけを mode=ro で読む。",
+   "addresses": [
+    "L5-P4",
+    "L5-P5"
+   ],
+   "expected_effect": "roi_issues C-8 の「backup API で写し」を 0B41 については不要にできる。約 17GiB のディスクと写しの時間を使わない。phase146 を毎週の取得・調教の枠の時間に縛られずに進められ、入力の固定と再現(ハッシュ)も簡単になる。",
+   "cost": "S",
+   "constraints": [
+    "phase146 は reviewer 必須(研究方針への追記と同じ設計に入れる)",
+    "台帳・oos_ledger は開始の行を追記するだけ",
+    "2024 は開けない(抜き出しの範囲を 2023-09 で切ることをテストで守る)",
+    "読むのは段 1 の完了の後、段 2 の予約の前(書き手がいない時間)"
+   ],
+   "validation": "抜き出しを 2 回走らせて出力の sha256 が同じになるか。無作為の 20 レースで、本体の as_of() と抜き出しの行が一致するか(オッズだけ)。T−10 の行が無いレースの数と理由の内訳を出し、R1 の「発走前 10 分の行の割合」と照らす。",
+   "novelty": "new(C-8 は全体の写しを前提にしている)",
+   "check": {
+    "id": "L5-I4",
+    "feasibility": "needs_review",
+    "constraint_note": "phase146 は研究方針への追記と reviewer が必須(roi_issues_2026-10-28.md:48-52)。抜き出すのはオッズだけで、着順・払戻は読まない。範囲を 2023-09 で切れば、2024 の制約と取り置きには触れない。台帳には開始の行を先に書く。凍結・Forward には触れない。keiba_jv_odds.db を開くなら、書き手のいない時間に限る(今は段 1 が書いている)。",
+    "impact": "realistic",
+    "revised_effect": "回収率への効果は無い。phase146 を動かしやすくする効果だけ。\nディスクの節約は実在する。keiba_jv_odds.db は今 12.9GB(ファイルの大きさだけを見た)、C: の空きは 37.1GB。全体を写す案(完了時に約 17GB の見込み)を避けられる。\nただし D(phase131)は開発に 2021〜2024 の T−10 と票数を使う。D のための読み方は別に要り、I4 が片付けるのは phase146 の分だけ。",
+    "keep": "revise",
+    "note": "より良い形がある。2021-01〜2023-09 は段 1 で取り終えていて、生のファイル(data/raw/jravan/odds_ts/2021*〜2023*)は変わらない。DB を開かずに、生のファイルを o1.parse_o1 で読み、as_of と同じ規則(区分 1・発表時刻 ≤ T)で抜き出せばよい。解析は fetch.py:132-170 の ingest と同じ。これなら段 1 の完了を待たずに今作れて、書き手との競合も原理的に無い。同じレースの生のファイルが複数ある場合(一時の失敗の取り直し)は重複を除く。段 1 の後に、DB の as_of と 20 レースで照らし合わせる。\nほかに直す点:\n- 時点を T−10 の 1 つに固めると、候補が「T−30→T−10 の人気の動き」を使うときに抜き出し直しになる。先に候補の JSON を固めてから抜き出すか、T−30・T−20・T−10・T−5 を並べて持つ(4 倍でも数十万行)。\n- T* は「最後の中間 + 1 分」で、レースが終わった後にしか決まらない量。開発での発走時刻の代わりとしては phase130 段 3 の決めどおりで、問題ない。\n試した本数への計上は無い(集計していない)。novelty は new。"
+   }
+  },
+  {
+   "id": "L5-I5",
+   "title": "登録の対象の改行と環境を固定し、登録をやり直さずに Forward を守る",
+   "detail": "(a) 登録の JSON から、対象の各ファイルに今の改行に合わせた .gitattributes の行を作る(今 LF なら eol=lf、CRLF なら eol=crlf)。git がどのように書き直しても、登録と同じバイトになる。対象は v4 の 5 本・v3 の LF の 9 本・凍結の main の pace/probabilities/calibration。(b) .python-version に 3.12.10 を書く。OPERATIONS.md:435 の「.venv を消して再実行」を「Python 3.12.10 を指定し、uv sync --frozen」に直す。研究で依存を足すときは別の venv にする(uv.lock を変えない)。UV_FROZEN が今の uv で効くかは要確認。(c) 読むだけの照合のスクリプトを 1 本作る。凍結・v3・v4・H003・H009b の全部について、生のバイトと LF にそろえた sha256 の両方を計算し、「改行だけの違い」と「中身の違い」を分けて launcher の警告に毎日出す。(d) 改行だけが違うときの戻し方(phase65 6 章と同じく、バイトを登録の値に戻して前後の sha256 を記録する)を、先に手順として書いておく。",
+   "addresses": [
+    "L5-P6"
+   ],
+   "expected_effect": "v4(2027-04-27 まで)・v3(2027-04)・凍結が、改行・Python の版・uv の自動のロックという中身と無関係な理由で止まる経路を塞げる。止まりかけても look の日より前に気づける。",
+   "cost": "S",
+   "constraints": [
+    "Forward の登録(登録の JSON・対象のファイルは変えない。.gitattributes は git の書き出し方を変えるので reviewer を推奨)",
+    "凍結(model_freeze の main の 3 本の書き出し方に触れる)"
+   ],
+   "validation": "一時のクローン(作業ツリーの外ではなく scratch)に .gitattributes を入れ、autocrlf=true で checkout し直して、全登録の生のバイトの sha256 が変わらないことを確かめる。照合のスクリプトは、改行だけを変えた一時のファイルで「改行だけ」と出るかをテストする。",
+   "novelty": "一部既出(phase65 の案 B・audit B-3 の note の追記)。ファイルごとの .gitattributes で登録を変えずに固定する案、Python・uv の固定、手順書の直しは new",
+   "check": {
+    "id": "L5-I5",
+    "feasibility": "needs_review",
+    "constraint_note": "(a) の .gitattributes は OPERATIONS.md:426 の決め「git の設定(autocrlf・.gitattributes)で直すことはしない」(phase65 案 C を退けた。ユーザーの承認 10/15)と衝突する。ユーザーの判断と reviewer が要る。ただ、そのときの理由「混在しているので、そろえると反対側が崩れる」は、ファイルごとに今の改行を指定すれば当たらない。\n登録の JSON と対象のファイルのバイトは変えない。凍結 main の LF の 3 本(pace・probabilities・calibration)の書き出し方には触れる。\n(b) の .python-version は危ない。uv がその版を自動で落としてきて .venv を作り直しうる。外部からのダウンロードと、常駐が使う .venv の差し替えにあたる。UV_PYTHON_DOWNLOADS=never を一緒に設定する。",
+    "impact": "realistic",
+    "revised_effect": "回収率への効果は無い。\n照合の結果(計算 eol_check): v4 の 9 本は、全部生のバイトで一致した。うち LF の 5 本(nar_v4_forward・train_nar_market・m003_group_compare・nar_v4・nar_shutuba_extra)は、git が書き直すと CRLF になる(index は LF、autocrlf=true。git ls-files --eol)。v4 の照合は生のバイト(nar_v4_forward.py:100-101・146)と、Python の版の完全一致(:147)。\nv3 は改行をそろえたハッシュで照合する(train_v3.py:179-181、v3_forward.py:104)。CRLF の 12 本も lf_ok なので、(a) の v3 の 9 本は不要。ただし v3 も Python の版は完全一致を要る(v3_forward.py:157-159)。\n凍結 main の LF の 3 本と display の LF の 6 本は、生のバイトで照合される。",
+    "keep": "revise",
+    "note": "先にやるのは (c) と (d)。\n- (c) 照合のスクリプト: 読むだけで、凍結・登録に触れない。m003_group_compare.py:324-345 の freeze_eol_only を全部の登録に広げる形。\n- (d) 戻し方の手順書: phase65 6 章の前例どおり。\nこの 2 つで「look の前に気づき、戻せる」が得られる。(a) は、.gitattributes を足したときに git status が変わらないか・再正規化が起きないかを、scratch のクローンで確かめてから。\n新しい帰結は 2 つ。\n- uv.lock は、v4 では CRLF のバイトで登録されている(eol_check: uv.lock raw_ok crlf)。uv が lock を書き直すと LF で書く見込み(推測)なので、中身が同じでも v4 が止まる。研究で依存を足すときは別の venv にする、を手順に入れる。\n- Python は python.org 版の 3.12 を使っている(ログの traceback のパス)。インストーラで 3.12.x を上げると、v3・v4 の両方が止まる。「2027-04-28 まで Python を上げない」と OPERATIONS に書くのが、最も安い対策。\nnovelty: ファイルごとの指定は new、照合を改行に依らなくする案は既出(phase65 案 B)。"
+   }
+  },
+  {
+   "id": "L5-I6",
+   "title": "常駐のコードの古さを見えるようにし、再起動の手順と code_dirty を直す",
+   "detail": "(a) launcher は起動のときに、自分・site_server.py・training/trial_launcher.py・jvodds/fetch.py の sha256 と git HEAD を記録する。1 時間ごとにディスクの上のファイルと比べ、違えば「古いコードで動いている: <名前>(<起動時刻>、その後 n コミット)」とサイトに出す。(b) 子と launcher の終了コードの約束を 1 つのモジュール(exit_codes.py、版の番号つき)にまとめる。子は版を標準出力に出し、launcher は自分の版と違えば ALL_STOP にせず警告にとどめる。(c) site_server は pid のファイルを書く。launcher は自分が起こしたサーバーに限り、コードが変わったら静かな時間(03:00〜05:00、子なし)に起こし直す。(d) 起動の時刻より古い停止のファイルは消してログに残す(clear_preboot_locks と同じ考え方)。(e) STATUS:10 と phase126:46 の「再起動で有効」を正しい手順に直す。(f) code_dirty は src/・scripts/・config/ の変更だけで判定する(nar_predict.py は v4 の登録の外)。viz/site/*.html は追跡をやめる(build の出力なので)か、判定から外す。",
+   "addresses": [
+    "L5-P7"
+   ],
+   "expected_effect": "10/27 21:10 型の事故(古い launcher と新しい子)を、起きる前に警告で知らせられる。サーバーの反映を忘れることも、再起動の後に黙って止まることも減らせる。code_dirty が予想の版の手がかりとして意味を取り戻す。",
+   "cost": "M",
+   "constraints": [
+    "v3 の登録の phase104_odds_digest.py は変えない(exit_codes.py を import させない)",
+    "live_launcher の再起動が要る",
+    "nar_predictions の code_dirty の意味が変わるので、設計書に変わった日を書く"
+   ],
+   "validation": "単体のテストで、ファイルの sha を変えたときに警告が出ること、古い停止のファイルが消えること、版が違う終了コードで ALL_STOP にならないことを確かめる。次の再起動で、サーバーが静かな時間に新しいコードで起こし直されたことをログで確かめる。",
+   "novelty": "new(phase132 は worktree を退けた後、古いコードを知らせる手段を持っていない)",
+   "check": {
+    "id": "L5-I6",
+    "feasibility": "needs_review",
+    "constraint_note": "v3 の登録の modules に phase104_odds_digest.py と src/keiba_ai/__init__.py が入っている。v3 の verify は、登録に無いモジュールが読み込まれると止まる(v3_forward.py:160-162)。だから exit_codes.py は scripts/ にだけ置き、v3・v4・H003/H009b の CODE_FILES(db_window・horse_aptitude・m003 など)から import されない形に限る。\n(b) で、版が違うときに ALL_STOP を警告に下げる案は、Bot 対策(rc 22・25)の全体停止を弱める。(d) で停止のファイルを自動で消す案は、人が置いた止め(live_launcher.stop・backfill_nar.stop・blocked)を消しうる。どちらも外部アクセス方針に触れるので reviewer が必須。\nほかに: launcher の再起動が要る。code_dirty の意味が変わるので、設計書に変えた日を書く。viz/site の追跡をやめる git rm --cached は、ユーザーの承認が要る git の操作。",
+    "impact": "realistic",
+    "revised_effect": "回収率への効果は無い。根拠は実在する。\n- ensure_server は、ポートが使われていれば起動しない(live_launcher.py:572-577)。だから launcher を再起動してもサーバーのコードは変わらず、STATUS:10 と phase126:46 の「launcher の再起動で有効」は不正確。\n- code_dirty は git status --porcelain の全体で決まる(nar_predict.py:130)。追跡中の viz/site の 9 本が build のたびに変わるので、ほぼ常に 1 になる。\n- 10/27 21:10 の事故(古い launcher と新しい子)は STATUS:22 にある。",
+    "keep": "revise",
+    "note": "採るのは (a)・(c)・(e)・(f)。\n- (a) は警告だけにする。\n- (c) でサーバーを起こし直すときは、記録した pid の cmdline を確かめてから止める。pid の使い回しで別のプロセスを止めないため。\n- (f) で viz/site の追跡をやめると、I2 で見つけた mybets.html が GitHub へ同期される経路も閉じる(docs/code・docs/main に 9 本ある)。\n直すのは 2 つ。\n- (b) は「版が違えば警告を足す。ただし rc 22・25 は版に関係なく ALL_STOP」に変える。\n- (d) は消さずに、「起動時刻より古い停止のファイルがある」と警告に出すだけにする。今の clear_preboot_locks が消すのは lock と pause だけで、人の止めは消していない(live_launcher.py:373-385)。\nnovelty は new。"
+   }
+  },
+  {
+   "id": "L5-I7",
+   "title": "Forward の記録をサイトの作り直しの回数から切り離し、レース単位の不変条件で見張る",
+   "detail": "(a) 発走前の時間帯(地方 9:30〜21:50・中央 9:00〜17:00)は、子が終わるのを待たずに 5 分ごとに作り直しを起こす(または記録だけを行う軽い 1 回)。全体を止めた状態でも続ける(作り直しは取得をしない)。(b) 作り直しのたびに「発走前の窓にあるレースの数」と「その回に書いた記録の数」(件数だけ、中身は見ない)を logs/live_launcher/records_<日>.jsonl に足し、1 時間ごとに不足を警告する(今の「0 件」の点検を広げる)。(c) 地方は、予想したのに D+2 までに正式な結果の取り込みが無いレースを、レース単位で警告する(今の 7 レースのような物)。(d) ブラウザ側で、運用の時間帯に「生成から 30 分超」なら赤い帯を出す。(e) 同じ警告は 1 日 1 回にまとめる(払戻の不一致・RaceData01)。(f) 0B41 の取得の生死(最新の生のファイルの時刻)と C: の空き容量を状態に足す。",
+   "addresses": [
+    "L5-P7",
+    "L5-P8"
+   ],
+   "expected_effect": "長い子(最長 90 分)・全体の停止・コードの不具合で、phase105/107 の記録が黙って部分的に欠けるのを減らせ、欠けたら当日に気づける。ログの雑音(10/28 は 10,442 行中 10,304 行が同じ警告)がほぼ消える。",
+   "cost": "M",
+   "constraints": [
+    "Forward の登録(phase105/107 の固定のファイルは変えないが、記録を取る時刻が増えるので、ユーザーの承認と台帳への追記の 1 行が要る)",
+    "記録の中身・成績は見ない(件数だけ)"
+   ],
+   "validation": "1 日の予定を再現するテストで、作り直しの回数と記録の数を、今の方式と新しい方式で比べる(合成のレース)。導入後 1 週間、records_<日>.jsonl の不足の件数が 0 か、不足が出た日の原因が説明できるかを見る。",
+   "novelty": "new",
+   "check": {
+    "id": "L5-I7",
+    "feasibility": "needs_review",
+    "constraint_note": "phase105(START 2026-10-25。site_signals.py:29)と phase107(10/31 開始。phase107 設計:22)の記録を取る時刻が変わるので、ユーザーの承認と oos_ledger への追記が要る。固定のハッシュの shadow_special.py(phase107 の fixed.json)は変えず、呼ぶ側の build_site・launcher だけを変える。phase107 は 10/31 開始なので、入れるならその前が筋がよい。記録の中身は見ない。build_site は HTTP の取得をしない(requests・urlopen の import が無い)ので、全体の停止中に作り直しても外部アクセスは増えない。",
+    "impact": "unknown",
+    "revised_effect": "回収率への効果は無い。\n仕組みは実在する。\n- need_build が立つのは、子が終わったとき(live_launcher.py:689-690)と長い子が終わったとき(:789-792)だけ。子が動いている間は作り直さない(:780-788)。\n- 全体の停止中は 1 回しか作らない(:771-777)。だから 10/25 14:16 の全体停止の後、その日の印の記録は書かれていない見込み。コードからの推測で、記録は数えていない。\n- 地方の人気には発走 60 分前より後の出馬表が要る(site_signals.py:32・158-166)。長い子の間は「行はあるが人気が無い」形の欠けになりうる(推測)。\n欠けの大きさは、記録を数えないと分からない。\nログの雑音は確かめた: build_site_2026-10-28.log の 11,352 行のうち 11,200 行が、払戻の組数の不一致と RaceData01 の繰り返し。異なる行は 109(計算 build_site_log_noise)。",
+    "keep": "revise",
+    "note": "(a) の 5 分ごとの作り直しには危険がある。build_site は keiba.db・keiba_nar.db を mode=ro で開く(build_site.py:1812・2945)。rollback journal の下では、読んでいる間ずっと書き手の commit を待たせる。書き手の nar_pre・nar_bias は busy_timeout が 30 秒(nar_bias_live.py:262-263)。\n作り直しの所要時間はログに無く、確認できない。回数を増やす前に所要時間を測り、「記録だけの軽い 1 回」(要る表だけを読む)にする。\n(b)(c)(d)(e)(f) はレビュー無しで済む程度の変更で、先に入れられる。特に (b) の件数の照合と (e) の 1 日 1 回へのまとめ。novelty は new。"
+   }
+  },
+  {
+   "id": "L5-I8",
+   "title": "WAL は段 1 の後の keiba_jv_odds.db で先に試し、写しは VACUUM INTO で作る",
+   "detail": "段 1 が終わり、書き手が段 2 の毎週の取得だけになった keiba_jv_odds.db を、最初の対象にする。前提は 5 つ。(1) 先に .gitignore に *.db-wal・*.db-shm を足す。(2) ほかの接続が無いことを確かめてから PRAGMA journal_mode=WAL を 1 回実行し、ヘッダの 18・19 バイト目が 2 になったことを見る。(3) 別のプロセスの mode=ro の接続が、毎週の取得の最中に開けるかを試す(-shm の扱い)。(4) backup は単純な複写をやめ、VACUUM INTO で D: に一貫した写しを作る。(5) 戻すときは journal_mode=DELETE。問題が無ければ、調教の試行が終わった後(11/21 以降)の keiba_training.db、その後に keiba_nar.db を検討する。keiba_nar.db は朝の予想の取り込み(5 秒で待ちきれない書き手)が研究の読みで落ちる危険が最も大きい。v3・v4・凍結は DB のファイルのバイトを照合していないので、コードは変えずに済む。",
+   "addresses": [
+    "L5-P5",
+    "L5-P3"
+   ],
+   "expected_effect": "「取得中は DB を読めない」の制約がその DB について無くなり、D・R1・phase146 の後の研究を取得の時間に合わせなくてよくなる。写しを書き手を止めずに作れる。0B41 の毎回のコミットで journal を作って消す手間も減る。",
+   "cost": "S",
+   "constraints": [
+    "DB の構造(reviewer 必須。journal の方式の変更として扱う)",
+    "調教の試行(〜11/20)の間は keiba_training.db を替えない",
+    "keiba.db・keiba_nar.db は常駐の止められる時間(22 時〜6 時)にだけ替える"
+   ],
+   "validation": "まず scratch の写しの DB で、WAL に替える・mode=ro で開く・VACUUM INTO で写す・DELETE に戻すを試し、件数と sha256 の一致を見る。本番では替えた後 2 週間、logs/ の lock のエラーの件数(今は 0)と、-wal の大きさの最大を記録する。",
+   "novelty": "new",
+   "check": {
+    "id": "L5-I8",
+    "feasibility": "needs_review",
+    "constraint_note": "journal の方式の変更は、CLAUDE.md の「DB の構造」として reviewer が必須。(1) は前提として正しい: .gitignore は keiba.db-* と *.db-journal だけで、他の DB の -wal・-shm は対象外(.gitignore で確かめた)。v3・v4・凍結は DB のファイルのバイトを照合していない(v4 は nar_shutuba の行の sha。nar_v4_forward.py:173)ので、コードを変えずに済む。調教の試行中(〜11/20)は keiba_training.db を替えない。",
+    "impact": "optimistic",
+    "revised_effect": "回収率への効果は無い。\n段 1 の後の keiba_jv_odds.db の書き手は、週 1 回の weekly だけ。直近 8 日は約 150〜300R で、1 件あたり「間隔 5 秒 + 取得 約 4.5 秒」なので、週に 25〜50 分ほど(fetch.py:39 と OPERATIONS_LIVE.md:90 からの計算。推測)。もともと読めない時間は週 1 時間未満なので、この DB での WAL の上積みは小さい。\nI4 を生のファイルから作るなら、phase146 の分は WAL が要らない。試しとしても、書き手の多い keiba_nar.db の危険(チェックポイントの詰まり・-shm の扱い・朝の予想の 5 秒待ち)を代表しない。",
+    "keep": "revise",
+    "note": "優先度を下げる。「D(phase131)の開発で、weekly と重なる読みが要るとき」まで待つ。\nkeiba_nar.db の衝突が本当の問題なら、先に 2 つを測る: lock のエラーの件数(今 0 という主張は確かめていない)と、build の所要時間。\nほかに:\n- 一貫した写しは、WAL にしなくても、書き手のいない時間なら backup API で足りる(I3)。\n- WAL にした DB をファイルの複写で写すと、-wal の分が抜ける。この危険を手順に書く。\n- 0B41 の commit の手間が減る話は、段 1 が終わると効かない。\nnovelty は new。\n全体の注記: この評価では DB を 1 本も開いていない。keiba_hist 等の集計もしていないので、phase146 の試した本数への計上は 0。作った物は scratch/wf/L5_iv/ の eol_check.py・lzma_ratio.py とその .out.txt だけ。"
+   }
+  }
+ ],
+ "computations": [
+  {
+   "name": "jv_backfill_progress",
+   "period": "0B41 段 1 のログ 2026-10-27 12:43〜2026-10-28 13:05(logs/jvodds/backfill_*.log、UTF-16 の d・e も読み直した)",
+   "data": "scratchpad/wf/L5/jvlog_parse.py → jvlog_parse.out.txt",
+   "n": "23,607 計画",
+   "result": "ok の重複なしは 16,728R(70.9%)。年ごとに 2020 3,452・2021 3,435・2022 3,454・2023 3,450・2024 2,937(途中)。NG 560(-413 が 554、-301 が 4、-1 が 2)、temp 30。挿入した行 35,428,371、レコード 2,564,640(1 レコード平均 13.8 行)。取れなかったのは 2020 の 2R だけ。"
+  },
+  {
+   "name": "jv_db_bytes_per_race_row",
+   "period": "2026-10-28 13:32 時点",
+   "data": "keiba_jv_odds.db のファイルの大きさ(開いていない)とログの件数",
+   "result": "12,611.2MiB ÷ 16,728R = 0.754MiB/R。÷ 35.43M 行 = 373 バイト/行。生のファイルは 2,435MiB(34,078 ファイル、0.146MiB/R)なので、DB は元の約 5.2 倍。ログが約 30 分遅れるぶん、少し過大な見積もり(推測)。"
+  },
+  {
+   "name": "jv_completion_projection",
+   "period": "2026-10-27 19:23〜10-28 13:05 の速さで外挿",
+   "result": "約 770R/時(f のログ 13,611R ÷ 17.2〜17.7 時間)。残り 6,879R で約 8.9 時間、調教の枠の待ちを足して 10/28 の 22 時半前後に終わる(推計)。終わったときの DB は約 17.4GiB、生のファイルは約 3.4GiB、C: の空きは 37.3 → 約 31GiB。DB 全体を写すと約 14GiB 残る。毎週の増え方は約 3,450R/年 × 0.90MiB ≒ 3.0GiB/年。"
+  },
+  {
+   "name": "raw_compress",
+   "period": "data/raw/jravan/odds_ts の txt から無作為に 300 件(seed 0)",
+   "data": "scratchpad/wf/L5/raw_compress.py",
+   "n": "300 / 16,921",
+   "result": "見本 43.19MB。zlib 0.173、lzma 0.099。txt の全体 2,456MiB は zlib で約 425MiB、lzma で約 243MiB の見込み。終わったとき(約 3.4GiB)は lzma で約 0.34GiB。"
+  },
+  {
+   "name": "jv_ng_time_buckets",
+   "period": "同上のログの NG・temp の開始時刻(10 分ごと)",
+   "data": "scratchpad/wf/L5/jvlog_ng.py",
+   "result": "NG は 10/27 12:5x 30・13:0x 74・13:1x 80・13:2x 56・13:3x 63・13:4x 90・13:5x 27・14:1x 22・14:2x 48・15:2x 50・15:3x 16。temp は 10/27 20:4x〜21:2x に 15、10/28 06:4x〜07:0x に 5。"
+  },
+  {
+   "name": "launcher_log_stats",
+   "period": "logs/live_launcher/2026-10-11.log〜2026-10-28.log(13:30 まで)",
+   "data": "scratchpad/wf/L5/launcher_log_stats.py",
+   "result": "子の実行は 2,713 回、0 以外の終了は 10 回、launcher の起動 11 回(10/25〜27 に 7 回)、全体の停止 2 回(どちらも nar_bias の 28)。10 分を超えた子は 16 回(nar_pre 89.5 分 10/18、nar_bias 61.1 分 10/25、55.6 分 10/27 ほか)。jra_pre の枠は普段 97、10/25 は 73。nar_pre の枠は普段 75、10/18 と 10/27 は 65。"
+  },
+  {
+   "name": "dns_errors",
+   "period": "logs/ と logs/live_launcher/ の子のログ(build_site を除く)",
+   "data": "scratchpad/wf/L5/dns_errors.py",
+   "result": "getaddrinfo か NameResolutionError を含む実行: jra_races 10/23 06:30・10/26 06:30・06:40・06:50、jra_bias・jra_pre 10/25 11:37/11:40・13:07/13:10、nar_bias 10/25 13:15・10/27 21:00。10/27 13:00 の nar_bias は ConnectionError(種類は出力に無い)。"
+  },
+  {
+   "name": "trial_temp_and_slots",
+   "period": "data/raw/jravan/daily/fetch_log.jsonl(取得の戻り値と時刻だけ。調教の中身は読んでいない)",
+   "result": "全体で end の no_data 104・ok 60・temp 4。temp は 10/25 14:00(SLOP・WOOD)と 10/26 08:00(SLOP・WOOD)で、どれも -413。SLOP の枠の開始は 10/14 が 0 回、10/18 が 3 回(18:00・23:30 が無い)、ほかの日は 5 回。"
+  },
+  {
+   "name": "server_scan",
+   "period": "logs/live_launcher/server_2026-10-11.log〜server_2026-10-27.log(10/11 18:35〜10/28 13:15)",
+   "data": "scratchpad/wf/L5/server_scan.py",
+   "n": "3,031 要求",
+   "result": "200 は 1,722、404 は 1,179、304 は 116、501 は 14。走査らしい要求は 644(10/13 266・10/14 48・10/19 257・10/21 1・10/22 2・10/24 17・10/25 52・10/26 1)。robots.txt は 53(10/27 以降 41)。POST / → 501 が 14。送り元は全部 127.0.0.1(Funnel 経由)。"
+  },
+  {
+   "name": "eol_check",
+   "period": "2026-10-28 の作業ツリー",
+   "data": "scratchpad/wf/L5/eol_check.py",
+   "result": "v4 の登録 9 ファイル: LF 5・CRLF 3・改行なし 1、生のバイトの一致 9/9(LF のうち 5 本は git の書き直しで止まりうる)。v3 の 21 ファイル: LF 9・CRLF 12、LF にそろえて一致 21/21。凍結の main の 13 ファイル: LF 3(pace・probabilities・calibration)。core.autocrlf=true(MinGit の system 設定)。"
+  },
+  {
+   "name": "build_log_noise",
+   "period": "logs/live_launcher/build_site_2026-10-28.log(08:35〜13:23)",
+   "result": "作り直し 47 回、10,442 行。払戻の不一致の同じ警告が 8 券種 × 1,288 行 = 10,304 行。race_id は 7 件(盛岡 35 の 6 件、42 の 1 件)。"
+  },
+  {
+   "name": "racedata01",
+   "period": "logs/**/*.log の RaceData01 の警告(日ごと)",
+   "data": "scratchpad/wf/L5/racedata01.py",
+   "result": "地方は予想した全レースで出る(例 10/28 の nar_predict は 48/48R、nar_bias は 1 日 696〜1,321 行)。中央は 1 日 1R 程度。"
+  },
+  {
+   "name": "test_count",
+   "period": "tests/test_*.py(fixtures を除く 167 ファイル、grep だけで実行はしていない)",
+   "result": "def test_ は 1,403。jvodds は test_jvodds_o1 5・test_jvodds_r1 1。fetch.run_many・classify・Lock・wait_for_training_slot を参照するテストは 0(ingest_file は 1)。tests の 'from tests.' の import は 0(audit O-7 は直っている)。"
+  },
+  {
+   "name": "commit_rate",
+   "period": "git log(code ブランチ)",
+   "result": "2026-10-21 以降 337 コミット。scripts/build_site.py は 10/21 以降 39(10/11 以降 57)、live_launcher.py は 10/11 以降 13、src/keiba_ai/cli.py は 10/04 以降 1。v3・v4 の登録の後に対象のファイルを変えたコミットは 0。"
+  },
+  {
+   "name": "t10_extract_size",
+   "period": "0B41 の 2021-01〜2023-09(ログの年ごとの件数から)",
+   "result": "3,435 + 3,454 + 3,450 × 0.75 ≒ 9,477R × 13.8 頭 ≒ 13.1 万行(推計。DB は開いていない)。"
+  },
+  {
+   "name": "net_stop_escalation_replay",
+   "period": "10/25・10/27 の出来事に phase132 の規則を当てはめた(コードを読んで適用した。データの集計はしていない)",
+   "result": "10/25 13:15 の rc 28 は DAY_STOP(net_stop_days に 10/25)。10/27 13:00 の不調(55 分)は、新しい子なら 13:10 に rc 28、10/25 との差は 2 日 ≤ NET_STOP_WINDOW_DAYS なので ALL_STOP。実際の停止(21:10)より約 8 時間早い。"
+  },
+  {
+   "name": "disk_and_backups",
+   "period": "2026-10-28 13:3x",
+   "result": "C: の空き 40,173,670,400 バイト(37.3GiB)、D:(USB HDD)の空き 147.8GiB。backups/ は 10/02 の keiba.db の写し 2 本だけ。"
+  },
+  {
+   "name": "注記: 市場・結果の集計",
+   "period": "—",
+   "result": "keiba_hist を含め DB は 1 本も開いていない。市場・レースの構造・結果の切り口の集計は 0 本(phase146 の試した本数に数える物は無い)。"
+  }
+ ],
+ "open_questions": [
+  "Funnel(インターネットに公開)を選んだ理由は何か。スマートフォンは既に tailnet に入っている(OPERATIONS_LIVE 4 章 1)ので、tailscale serve(tailnet の中だけ)で足りないのか。足りない場合、サイト全体に合言葉の cookie を求める形(L5-I2 b)でよいか。",
+  "Ethernet の DNS が 8.8.8.8 の 1 つだけなのは意図した設定か。ユーザーが予備の DNS(ルーター等)を足せるか。10/25 15:15 の再起動は DNS の不調への対処だったか。",
+  "D:(I-O DATA の USB HDD)は常に接続しているか。backup の置き場にしてよいか(プロジェクトのフォルダの外への書き込みと、Windows のタスクの登録になる)。",
+  "正式な取り込みが無いまま速報で残った地方の 7 レース(10/20・10/23・10/25)は、中止・不成立なのか、取り込みの欠けなのか。DB を開いていないので確認できない。",
+  "JRA-VAN Data Lab と netkeiba の利用規約は、公開されている URL で由来のオッズ・予想を見られる状態を許すか(確かめていない)。",
+  "Windows Update の再起動の時刻の設定(アクティブ時間)と、再起動の後に自動でログオンするかは確認していない(10/18 17:35 の更新の再起動で、調教の試行は 2 枠を落とした)。",
+  "journal の方式(WAL)の変更を「DB の構造」として reviewer に通すか。通すなら、最初は段 1 の後の keiba_jv_odds.db でよいか。",
+  "phase146 の入力を T−10 の抜き出しのファイル(L5-I4)にしてよいか。roi_issues C-8 の「backup API の写し」の前提を書き換えることになる。"
+ ]
+}
