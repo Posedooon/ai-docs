@@ -1,0 +1,25 @@
+files=3454 O1_records=528448 parse_err=0 kinds={'1': 521443, '3': 3454, '4': 3454, '2': 97}
+lowest place-min values: [(1.0, 11718), (1.1, 188551), (1.2, 107982), (1.3, 130788), (1.4, 146603), (1.5, 155577), (1.6, 163364), (1.7, 162548), (1.8, 163840), (1.9, 157998), (2.0, 155066), (2.1, 150081)]
+lowest place-max values: [(1.0, 3035), (1.1, 66787), (1.2, 28742), (1.3, 37462), (1.4, 47678), (1.5, 57871), (1.6, 67542), (1.7, 71172), (1.8, 78540), (1.9, 85115), (2.0, 89834), (2.1, 92433)]
+min<1.0 count=0
+all values multiple of 0.1: True
+
+[H test] P=2 races=30
+  sum_w median=1.0005 p10=0.9875 p90=1.0101
+  max-odds hit(±0.1) mean=0.839  min self-hit mean=1.000  control(max via top-2) mean=0.011
+
+[H test] P=3 races=2056
+  sum_w median=1.0000 p10=0.9947 p90=1.0057
+  max-odds hit(±0.1) mean=0.746  min self-hit mean=1.000  control(max via top-2) mean=0.000
+
+[floor favourites] n=955
+  shown_lo=1.0: n=27
+    rawF_min min=0.802 med=1.000 max=2.153
+    wF min=0.123 med=0.446 max=0.984
+    raw<1.0: 13  raw in[1.0,1.1): 3  raw>=1.1: 11
+    wF>2/3: 10
+  shown_lo=1.1: n=928
+    rawF_min min=0.800 med=1.306 max=2.488
+    wF min=0.087 med=0.213 max=0.997
+    raw<1.0: 372  raw in[1.0,1.1): 41  raw>=1.1: 515
+    wF>2/3: 282
