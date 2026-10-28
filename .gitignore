@@ -21,12 +21,8 @@ keiba_extra.db
 docs/jravan/
 *.db-journal
 
-# 自動生成の予想・結果のページはコミットしない(基本ページだけ追跡)
-viz/site/day_*.html
-viz/site/race_*.html
-viz/site/nar_day_*.html
-viz/site/nar_race_*.html
-viz/site/results.html
+# 自動生成のサイトはコミットしない(2026-10-28 ユーザーの決定で基本ページも外した。予想・自分の馬券を ai-docs に送らないため。deep_dive_2026-10-28 3.1)
+viz/site/
 viz/site_new/
 data/graded_races.json
 
