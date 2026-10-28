@@ -169,7 +169,7 @@ def _req(url, method="GET", body=None, token=None):
 def test_server_api_size_and_roundtrip(server):
     url, bets = server
     assert urllib.request.urlopen(url + "/index.html").read() == b"hi"
-    assert _req(url + "/api/bets", token="old")[0] == 200  # phase148: 合言葉は要らない(古いページが送るヘッダは無視)
+    assert _req(url + "/api/bets?rid=202605040812", token="old")[0] == 200  # phase148: 合言葉は要らない(古いページが送るヘッダは無視)
     code, j = _req(url + "/api/bets?rid=202605040812")
     assert code == 200 and j["bets"] == [] and "印" in j["tags"]
     code, j = _req(url + "/api/bets", "POST", _payload())

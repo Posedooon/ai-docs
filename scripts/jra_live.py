@@ -20,6 +20,7 @@ import argparse
 import json
 import logging
 import os
+import re
 import sqlite3
 import sys
 from dataclasses import replace
@@ -87,6 +88,8 @@ def write_journal(day: str, rec: dict, log_dir: Path = LOG_DIR) -> None:
 def post_times(day: str, log_dir: Path = LOG_DIR) -> dict[str, str]:
     """発走時刻: 出馬表だけ取った記録(posts_<日>.json)→ 予想の記録(最後のもの)の順に上書き。"""
     out = {}
+    if not (isinstance(day, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", day)):
+        return out  # 日付の形でなければファイルを開かない(phase149: 閲覧サーバーから外の値が入りうる。パスの横断・UNC を防ぐ)
     p = log_dir / f"posts_{day}.json"
     if p.exists():
         out.update(json.loads(p.read_text(encoding="utf-8")))

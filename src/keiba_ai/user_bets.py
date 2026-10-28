@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import json
+import math
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from itertools import combinations, permutations
@@ -22,10 +24,33 @@ MAX_NOTE = 2000
 MAX_UNIT_YEN = 100_000
 MAX_POINTS = 200
 KINDS = ("jra", "nar")
+JRA_TRACKS = {f"{i:02d}" for i in range(1, 11)}  # race_id の 5〜6 桁目(中央の場)。地方はそれ以外
+MAX_TRACK = 16
+MAX_CTX_STR = 64
+# 改行・タブ以外の制御文字、単独のサロゲート、表示の向きを変える文字(phase149: 一覧の偽装と保存の失敗を防ぐ)
+_BAD_CHARS = re.compile("[\x00-\x08\x0b-\x1f\x7f\ud800-\udfff‎‏‪-‮⁦-⁩]")
 
 
 class BetError(ValueError):
     """入力の誤り(メッセージは画面に出す)。"""
+
+
+def _text(s, limit: int) -> str:
+    """文字列だけを受け、まずい文字を除いて limit 文字に切る(文字列でなければ空)。"""
+    return _BAD_CHARS.sub("", s)[:limit] if isinstance(s, str) else ""
+
+
+def _day(s) -> str:
+    """YYYY-MM-DD の実在の日付だけを返す(空はそのまま空)。それ以外は BetError(phase149: 日付はファイルのパスに入るため)。"""
+    if s in (None, ""):
+        return ""
+    if not isinstance(s, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", s):
+        raise BetError("日付が不正")
+    try:
+        datetime.strptime(s, "%Y-%m-%d")
+    except ValueError:
+        raise BetError("日付が不正") from None
+    return s
 
 
 def _nums(xs, name: str, lo: int = 1, hi: int = 18) -> list[int]:
@@ -93,11 +118,14 @@ def validate(payload: dict, now: datetime | None = None) -> dict:
         raise BetError("JSON がオブジェクトでない")
     now = now or datetime.now(JST)
     rid = payload.get("rid")
-    if not isinstance(rid, str) or not rid.isdigit() or len(rid) != 12:
+    if not isinstance(rid, str) or not re.fullmatch(r"[0-9]{12}", rid):
         raise BetError("race_id が不正")
     kind = payload.get("kind")
     if kind not in KINDS:
         raise BetError("中央・地方の区別が不正")
+    if (rid[4:6] in JRA_TRACKS) != (kind == "jra"):
+        raise BetError("中央・地方の区別と race_id が合わない")
+    day = _day(payload.get("date"))
     bt, method = payload.get("bet_type"), payload.get("method", "通常")
     if method not in METHODS:
         raise BetError("方式が不正")
@@ -110,40 +138,63 @@ def validate(payload: dict, now: datetime | None = None) -> dict:
     tags = payload.get("tags") or []
     if not isinstance(tags, list) or any(t not in TAGS for t in tags):
         raise BetError("理由タグが不正")
+    tags = list(dict.fromkeys(tags))  # 同じタグを重ねてタグごとの集計を水増しさせない(phase149)
     note = payload.get("note") or ""
     if not isinstance(note, str) or len(note) > MAX_NOTE:
         raise BetError(f"考察は {MAX_NOTE} 文字まで")
+    note = _text(note, MAX_NOTE)
     post = payload.get("post_time")  # "YYYY-MM-DD HH:MM"(無ければ None)
     minutes = None
     if isinstance(post, str) and len(post) >= 16:
         try:
             pt = datetime.strptime(post[:16], "%Y-%m-%d %H:%M").replace(tzinfo=JST)
             minutes = round((pt - now).total_seconds() / 60)
+            post = post[:16]
         except ValueError:
             post = None
     else:
         post = None
     ctx = payload.get("context") if isinstance(payload.get("context"), dict) else {}
-    ctx = {k: ctx[k] for k in ("verdict", "pick", "pick_num", "pop", "odds_time") if k in ctx and isinstance(ctx[k], (str, int, float, type(None)))}
+    ctx = {k: _ctx_value(ctx[k]) for k in ("verdict", "pick", "pick_num", "pop", "odds_time") if k in ctx}
     rec = {"id": uuid.uuid4().hex[:12], "ts": now.strftime("%Y-%m-%d %H:%M:%S"), "rid": rid, "kind": kind,
-           "date": str(payload.get("date") or ""), "track": str(payload.get("track") or ""), "r": payload.get("r"),
+           "date": day, "track": _text(payload.get("track"), MAX_TRACK), "r": int(rid[10:12]),  # レースの番号は race_id から(送られた値は使わない)
            "bet_type": bt, "method": method, "axis": list(payload.get("axis") or []), "nums": list(payload.get("nums") or []),
            "points": len(combos), "unit_yen": unit, "total_yen": unit * len(combos), "tags": tags, "note": note,
            "post_time": post, "minutes_to_post": minutes, "context": ctx}
+    try:
+        _dumps(rec).encode("utf-8")
+    except (ValueError, UnicodeEncodeError):
+        raise BetError("記録にできない値がある") from None
     return rec
+
+
+def _ctx_value(v):
+    """文脈の値は短い文字列・整数・有限の小数・None だけ(NaN・Infinity は応答の JSON を壊すので落とす)。"""
+    if isinstance(v, str):
+        return _text(v, MAX_CTX_STR)
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    if isinstance(v, float) and not math.isfinite(v):
+        return None
+    return v
+
+
+def _dumps(rec: dict) -> str:
+    return json.dumps(rec, ensure_ascii=False, allow_nan=False)
 
 
 def void_record(bet_id: str, now: datetime | None = None) -> dict:
     now = now or datetime.now(JST)
-    if not isinstance(bet_id, str) or not bet_id.isalnum() or len(bet_id) > 16:
+    if not isinstance(bet_id, str) or not re.fullmatch(r"[0-9a-f]{12}", bet_id):  # id は uuid4().hex[:12] の形だけ
         raise BetError("id が不正")
     return {"id": uuid.uuid4().hex[:12], "ts": now.strftime("%Y-%m-%d %H:%M:%S"), "void_of": bet_id}
 
 
 def append(path: Path, rec: dict) -> None:
+    line = _dumps(rec) + "\n"  # 先に作る(書けない値で行が途中まで書かれない)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        f.write(line)
 
 
 def load(path: Path, rid: str | None = None) -> list[dict]:
@@ -197,10 +248,14 @@ def settle(rec: dict, payouts: list[tuple[str, str, int]], scratched: set[int] |
 
 def summarize(recs: list[dict], settled: dict) -> dict:
     """週・券種・理由タグ・中央/地方ごとの購入・払戻・回収率。settled = {id: settle の結果}。未精算は件数だけ数える。
-    発走の後に記録した行(late、phase132 O-6)は回収率に入れず件数だけ数える(発走前の判断の記録ではないため)。"""
+    発走の後に記録した行(late、phase132 O-6)は回収率に入れず件数だけ数える(発走前の判断の記録ではないため)。
+    精算の時にサーバーの記録で発走の後と分かった行(settled の late_server、phase149)も同じに扱う。"""
+    def _is_late(r):
+        return bool(r.get("late")) or settled.get(r["id"], {}).get("late_server") is True
+
     def _agg(rows):
-        late = [r for r in rows if r.get("late")]
-        rows = [r for r in rows if not r.get("late")]
+        late = [r for r in rows if _is_late(r)]
+        rows = [r for r in rows if not _is_late(r)]
         done = [r for r in rows if settled.get(r["id"], {}).get("settled")]
         cost = sum(settled[r["id"]].get("cost", r["total_yen"]) for r in done)
         pay = sum(settled[r["id"]]["payout_yen"] for r in done)
