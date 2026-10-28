@@ -1171,7 +1171,8 @@ def cmd_dry_run(a) -> int:
         summ, any_keep = {}, False
         for k, s in MAIN_SETS.items():
             m = ev["sets"][s]
-            cov = bool(m["mark"].get("ci95") and m["mark"]["ci95"][0] <= 1.0 <= m["mark"]["ci95"][1])
+            rel_ci = m["mark_over_control"].get("ci95")  # 主の比べ(印の R ÷ 対照の R)の区間が 1 を含むか
+            cov = bool(rel_ci and rel_ci[0] <= 1.0 <= rel_ci[1])
             null_cover += cov
             any_keep |= m["keep"]
             summ[k] = {"R": m["mark"].get("R"), "ci95": m["mark"].get("ci95"), "rel": m["mark_over_control"].get("ratio"),
