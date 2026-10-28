@@ -1,0 +1,39 @@
+{
+ "meta": {
+  "made_at": "2026-10-29T01:58:43+09:00",
+  "head": "14f55716be37dbb412bc8fcfdf276912a3a90d90",
+  "script_sha256": "7d06bf1e3b6fc9a4018532372e49ff7604ee699f7a9ec66e021fdd58f6fa5b9b",
+  "date_cap": "2023-09-30",
+  "candidates_sha256": "b77c3f10b3d6dea0f9d3c4bc1e3e2bccd5a993ed26955add844d165a73c5a6fb",
+  "post_times_sha256": "28bda022531116cde4757c9ef19976b26c108a10e36adb2b4d1abbe80078695b",
+  "fingerprints": {
+   "jv_fetch_log_ok": 23605,
+   "hist_races": 9504,
+   "hist_race_ids_sha256": "2691f1159e0bdb6ff186445183dd84eb743926aac118c8e7a26cae0717284ed6",
+   "input_sha256": "bafb1630b3427732413d17962aa6e45c576adda3dbf8d1229c07963b2dba3723",
+   "max_date_read": "2023-09-30"
+  }
+ },
+ "races": 8265,
+ "last_races": 882,
+ "days": 294,
+ "strata": 18,
+ "result": {
+  "longshot_share_rank10plus": {
+   "last_minus_earlier_pt": 0.057,
+   "ci95_pt": [
+    -0.151,
+    0.259
+   ]
+  },
+  "favorite_share": {
+   "last_minus_earlier_pt": -0.79,
+   "ci95_pt": [
+    -1.464,
+    -0.12
+   ]
+  }
+ },
+ "gate_pass": false,
+ "note": "結果(着順・払戻)は読んでいない。門を通っても、回収率の確かめは別の期間で(試した本数に数える)"
+}
