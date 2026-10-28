@@ -1,0 +1,52 @@
+{
+ "meta": {
+  "made_at": "2026-10-29T07:06:11+09:00",
+  "head": "f40534b9bd7e137e8e8af09d51d96364936ab8c6",
+  "script_sha256": "32f3c490f53c1c6c4d3cf03d663d2c2b5b6f2aa6a529453603217a7f7faeacdc",
+  "date_cap": "2023-09-30",
+  "candidates_sha256": "80ccd2d40a24867f621a256b5aa9438dee4b7748e1e4d7f6ab6e364524ebc5e2",
+  "post_times_sha256": "28bda022531116cde4757c9ef19976b26c108a10e36adb2b4d1abbe80078695b",
+  "fingerprints": {
+   "jv_fetch_log_ok": 23605,
+   "hist_races": 9504,
+   "hist_race_ids_sha256": "2691f1159e0bdb6ff186445183dd84eb743926aac118c8e7a26cae0717284ed6",
+   "input_sha256": "bafb1630b3427732413d17962aa6e45c576adda3dbf8d1229c07963b2dba3723",
+   "max_date_read": "2023-09-30"
+  },
+  "phase146_retro_sha256": "7d06bf1e3b6fc9a4018532372e49ff7604ee699f7a9ec66e021fdd58f6fa5b9b",
+  "blinker_check_sha256": "691d8af37232ad07dfbff8116796fddc2643f7e2e610e5b9c6ae54402700c360"
+ },
+ "classes": {
+  "unknown_or_repeat": 24246,
+  "ctrl": 98079,
+  "first": 3168
+ },
+ "first_by_year": {
+  "2021": 1136,
+  "2022": 1123,
+  "2023": 909
+ },
+ "marks_with_control": 2918,
+ "marks_without_control": 250,
+ "controls": 7777,
+ "never_controls": 7233,
+ "marks_by_band": {
+  "band0_ctrl": 159,
+  "band0_no_ctrl": 49,
+  "band1_ctrl": 400,
+  "band1_no_ctrl": 53,
+  "band2_ctrl": 516,
+  "band2_no_ctrl": 75,
+  "band3_ctrl": 803,
+  "band3_no_ctrl": 46,
+  "band4_ctrl": 1040,
+  "band4_no_ctrl": 27
+ },
+ "needed_R": 1.278,
+ "sum_q_marks": 139.08,
+ "phase35_check": {
+  "phase35_first_plus_nar_2021_2025": 5707,
+  "per_year": 1141.4,
+  "note": "phase35 は年ごとの件数を出していない。合計の年平均と、この窓の年ごとの初ブリンカーの数を並べるだけ"
+ }
+}
