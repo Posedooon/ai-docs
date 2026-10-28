@@ -1,0 +1,101 @@
+{
+ "meta": {
+  "made_at": "2026-10-29T07:07:55+09:00",
+  "head": "a1990107ba65e9b0c3ad82d0c516cb0fdc0d1878",
+  "script_sha256": "32f3c490f53c1c6c4d3cf03d663d2c2b5b6f2aa6a529453603217a7f7faeacdc",
+  "date_cap": "2023-09-30",
+  "candidates_sha256": "80ccd2d40a24867f621a256b5aa9438dee4b7748e1e4d7f6ab6e364524ebc5e2",
+  "post_times_sha256": "28bda022531116cde4757c9ef19976b26c108a10e36adb2b4d1abbe80078695b",
+  "fingerprints": {
+   "jv_fetch_log_ok": 23605,
+   "hist_races": 9504,
+   "hist_race_ids_sha256": "2691f1159e0bdb6ff186445183dd84eb743926aac118c8e7a26cae0717284ed6",
+   "input_sha256": "bafb1630b3427732413d17962aa6e45c576adda3dbf8d1229c07963b2dba3723",
+   "max_date_read": "2023-09-30"
+  },
+  "dry_run": true,
+  "phase146_retro_sha256": "7d06bf1e3b6fc9a4018532372e49ff7604ee699f7a9ec66e021fdd58f6fa5b9b",
+  "blinker_check_sha256": "691d8af37232ad07dfbff8116796fddc2643f7e2e610e5b9c6ae54402700c360"
+ },
+ "runs": {
+  "null_1": {
+   "R": 1.0957,
+   "rel": 1.1785,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_2": {
+   "R": 1.0427,
+   "rel": 1.0585,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_3": {
+   "R": 1.016,
+   "rel": 1.0088,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_4": {
+   "R": 1.1232,
+   "rel": 1.0687,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_5": {
+   "R": 1.0363,
+   "rel": 1.0363,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_6": {
+   "R": 0.9199,
+   "rel": 0.8979,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_7": {
+   "R": 1.0037,
+   "rel": 1.0773,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_8": {
+   "R": 1.1288,
+   "rel": 1.1872,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_9": {
+   "R": 1.0775,
+   "rel": 1.2628,
+   "keep": false,
+   "covers_1": false
+  },
+  "null_10": {
+   "R": 1.1942,
+   "rel": 1.2309,
+   "keep": true,
+   "covers_1": false
+  }
+ },
+ "power": {
+  "sims": 200,
+  "boot": 500,
+  "passes": 119,
+  "rel_mean": 1.2946250000000001,
+  "note": "M-a は帰無の種 1 の当てはめを固定で使う(印は全体の数 % なので当てはめはほぼ変わらない)"
+ },
+ "verdict": {
+  "null_keep": 1,
+  "null_cover": 8,
+  "power_at_needed_R": 0.595,
+  "needed_R": 1.278,
+  "criteria": {
+   "null_keep_max": 1,
+   "null_cover_min": 8,
+   "power_min": 0.5
+  },
+  "pass": true
+ }
+}
