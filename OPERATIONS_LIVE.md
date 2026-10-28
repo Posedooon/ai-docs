@@ -37,6 +37,7 @@ New-Item -ItemType File logs\live_launcher.stop
 
 - 再開するときは `logs\live_launcher.stop` を消してから起動する。
 - 二重に起動しても、2 つ目はすぐに終わる(`logs\live_launcher.lock` をロックしている)。
+- **Claude の会話から起動し直すときは `Start-ScheduledTask -TaskName keiba-live-launcher`(5 章のタスク)を使う**。会話のシェルは Windows のジョブの中にあり、そこから `Start-Process` で起こした物は Claude アプリの更新・終了で一緒に止まる(2026-10-28 23:38 の更新で launcher・閲覧サーバー・0B41 の backfill が止まった。10/29 00:25 にタスクから起動し直した)。会話の始めにプロセスの有無とポート 8765 を確かめる。
 
 ## 3. 止まったとき
 
@@ -88,7 +89,7 @@ Register-ScheduledTask -TaskName "keiba-live-launcher" -Action $a -Trigger $t -S
 ## 7. JV-Link の時系列オッズの取得(phase130、2026-10-27〜)
 
 - 段 1(過去分 2020-01〜2026-10-26、約 23,000R)は 10/27 に `uv run python scripts/jvodds/fetch.py backfill --from 2020-01-01 --to 2026-10-26` で開始(最初の起動は会話の背景タスクで、止めたときに一緒に終わった。12:50 に `Start-Process` で切り離して再開。ログ `logs/jvodds/backfill_20261027b.log`)。15:35 に間隔 5 秒・一時的な失敗の後回し(90 秒待ち、1 日 3 回)に直して `backfill_20261027c.log` で再開。18:28 に `--interval 3` で 100 件を試し(失敗 0、1 件 約 4.5 秒)、18:37 から `--interval 3` で `backfill_20261027e_3s.log` に続けた(ユーザーの指示。-413 が固まったら 5 秒に戻す)。古い日から順、約 1.5 日。**再開や毎週の実行は必ず切り離したプロセス(Start-Process か別の端末)で行う**。止めるには `data/raw/jravan/odds_ts/STOP` を置く(次のレースの前に止まる)。19:21 に段 3 の試しのため STOP で止め、19:23 に `backfill_20261027f_3s.log` で再開(切り離し、継続中)。**注意: 切り離したプロセスの標準出力はブロック単位で書かれるので、ログは 30 分ほど遅れて見える。生きているかは `data/raw/jravan/odds_ts/` の最新ファイルの時刻か、プロセスの有無で確かめる**(fetch.py は flush 済みなので、遅れは `.venv\Scripts\python.exe` が実体の python を子に起こす経路の疑い。未確認。次回は `uv run` か実体の python で起動して確かめる)。
-- 止まった・落ちたときの再開: `data/raw/jravan/jvlink.lock` が残っていれば、python のプロセスが無いことを確かめてから消し、同じコマンドを打つ(取れたレースは飛ばす。一時的な失敗は 1 日 3 回まで、該当データなしは 1 日 1 回)。
+- 止まった・落ちたときの再開: `data/raw/jravan/jvlink.lock` が残っていれば、python のプロセスが無いことを確かめてから消し、同じコマンドを打つ(取れたレースは飛ばす。一時的な失敗は 1 日 3 回まで、該当データなしは 1 日 1 回)。会話から再開するときは `$env:PYTHONUNBUFFERED = "1"` の後に `Start-Process` で `uv run python scripts/jvodds/fetch.py ...` を起こす(10/29 00:26 の再開ではログが遅れずに出た)。会話から起こした物は Claude アプリの更新で止まる(2 章)。
 - 進み具合: `uv run python scripts/jvodds/fetch.py counts`(件数だけ)。
 - 段 2(毎週): `uv run python scripts/jvodds/fetch.py weekly`(直近 8 日)。タスクの予約(案: 火 22:00 `keiba_jv_odds_weekly`)は登録の前に承認を取る。調教の取得(trial_launcher)と同時には動かない(lock と枠の待ち)。
 - R1(品質の試験、段 1 の後に 1 回): `uv run python scripts/jvodds/r1_check.py` → `reports/phase130_logs/r1.json`。着順・払戻は読まない。
