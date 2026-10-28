@@ -1,0 +1,92 @@
+{
+ "window": {
+  "target": [
+   "2024-01-01",
+   "2026-06-30"
+  ],
+  "history_from": "2023-10-01",
+  "describe": {
+   "start": "2023-10-01",
+   "end": "2026-06-30",
+   "rows": {
+    "races": 41934,
+    "entries": 429302
+   },
+   "min_date": "2023-10-01",
+   "max_date": "2026-06-30",
+   "race_id_sha256": "327eba9d1ac0cbdc8cafc0aeb3c4a19e4df2213bafa08afec7bd1586c2ef59c5"
+  }
+ },
+ "definitions": {
+  "heavy": [
+   "重",
+   "不良"
+  ],
+  "s1_odds_lt": 1.5,
+  "s2_prev_win_margin_ge": 3.0,
+  "trio": [
+   "05524",
+   "05380",
+   "05404"
+  ],
+  "sasakawa_pop_le": 5
+ },
+ "months": 30,
+ "counts": {
+  "2024": {
+   "dirt_races": 13669,
+   "heavy_races": 4051,
+   "s1_all": 3034,
+   "s1_heavy": 918,
+   "s2_all": 3316,
+   "s2_heavy": 967,
+   "s3_all": 910,
+   "s3_heavy": 262,
+   "trio_heavy": 49,
+   "trio_races": 191,
+   "trio_sasakawa_pop_le5": 145
+  },
+  "2025": {
+   "dirt_races": 13401,
+   "heavy_races": 3224,
+   "s1_all": 2987,
+   "s1_heavy": 721,
+   "s2_all": 3124,
+   "s2_heavy": 761,
+   "s3_all": 883,
+   "s3_heavy": 240,
+   "trio_heavy": 39,
+   "trio_races": 208,
+   "trio_sasakawa_pop_le5": 155
+  },
+  "2026": {
+   "dirt_races": 6469,
+   "heavy_races": 1697,
+   "s1_all": 1550,
+   "s1_heavy": 427,
+   "s2_all": 1544,
+   "s2_heavy": 416,
+   "s3_all": 471,
+   "s3_heavy": 131,
+   "trio_heavy": 21,
+   "trio_races": 93,
+   "trio_sasakawa_pop_le5": 73
+  },
+  "total": {
+   "dirt_races": 33539,
+   "heavy_races": 8972,
+   "s1_all": 7571,
+   "s1_heavy": 2066,
+   "s2_all": 7984,
+   "s2_heavy": 2144,
+   "s3_all": 2264,
+   "s3_heavy": 633,
+   "trio_heavy": 109,
+   "trio_races": 492,
+   "trio_sasakawa_pop_le5": 373
+  }
+ },
+ "trio_by_track": {
+  "null": 492
+ }
+}
