@@ -225,3 +225,4 @@ def test_site_card_and_page(monkeypatch, tmp_path):
     page = site_bets.mybets_page(build_site.page, [rec], settled)
     assert "自分の馬券" in page and "90.0%" in page and "race_202605040812.html" in page and "mybets.html" in page
     assert "data-bet=" not in page and "bet_token" not in page  # 一覧のページにはフォームの JS を入れない
+    assert "X-Bet-Token" not in site_bets.BET_JS and "prompt(" not in site_bets.BET_JS  # phase148: 合言葉を聞かない

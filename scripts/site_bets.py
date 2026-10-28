@@ -1,6 +1,6 @@
 """自分の馬券(phase126): レースページのフォームのカードと「自分の馬券」のページ。build_site・site_nar から呼ぶ。
 
-フォームは JS(BET_JS)がカードの data-bet(レース・出走馬・文脈の JSON)から組み立て、/api/bets に合言葉つきで送る。
+フォームは JS(BET_JS)がカードの data-bet(レース・出走馬・文脈の JSON)から組み立て、/api/bets に送る(合言葉は phase148 で外した)。
 サーバーの口は scripts/site_server.py、部品は keiba_ai.user_bets、精算は scripts/bets_settle.py。
 """
 from __future__ import annotations
@@ -56,12 +56,10 @@ CSS = """
 
 BET_JS = r"""<script>
 (function(){
-var API='/api/bets',KEY='bet_token';
-function tok(ask){var t=null;try{t=localStorage.getItem(KEY)}catch(e){}if(!t&&ask){t=prompt('合言葉(config/site_token.txt の値)');if(t){t=t.trim();try{localStorage.setItem(KEY,t)}catch(e){}}}return t}
-function forget(){try{localStorage.removeItem(KEY)}catch(e){}}
-function call(method,body,q){var t=tok(true);if(!t)return Promise.reject(new Error('合言葉が無い'));
- return fetch(API+(q||''),{method:method,headers:{'X-Bet-Token':t,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
- .then(function(r){return r.json().then(function(j){if(r.status===403||r.status===429){forget()}if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j})})}
+var API='/api/bets';
+function call(method,body,q){
+ return fetch(API+(q||''),{method:method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+ .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j})})}
 var N={'単勝':1,'複勝':1,'枠連':2,'馬連':2,'ワイド':2,'馬単':2,'3連複':3,'3連単':3},ORD={'馬単':1,'3連単':1};
 function comb(n,k){var r=1;for(var i=0;i<k;i++)r=r*(n-i)/(i+1);return Math.round(r)}function perm(n,k){var r=1;for(var i=0;i<k;i++)r*=n-i;return r}
 function points(bt,m,sel,ax){var n=N[bt]||1;if(m==='通常')return sel.length===n?1:0;if(m==='ボックス')return sel.length<n?0:(ORD[bt]?perm(sel.length,n):comb(sel.length,n));
