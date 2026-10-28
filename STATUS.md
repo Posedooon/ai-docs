@@ -24,7 +24,7 @@
 
 ## 1. いま動いている物
 
-- 予想の本命: A1(影で v2)。自動運用は `scripts/live_launcher.py` 常駐(OPERATIONS_LIVE.md)。
+- 予想の本命: A1(影で v2)。自動運用は `scripts/live_launcher.py` 常駐(OPERATIONS_LIVE.md)。10/28 23:38 の Claude アプリの更新で会話から起こした常駐が止まり、10/29 00:25 にタスクから起動し直した(会話からはタスクで起こす。OPERATIONS_LIVE 2 章)。
 - 地方の補正: 転入 × シルバーステート −2pt(phase84)。隣の馬番の組 ×1.10(phase93)は **10/29 から外した**(倍率 1.0 の版、10/24〜28 の版は履歴。ユーザーの決定 10/28)。**お試し: 10/24〜10/28 は馬単の規則を止める**(`config/nar_plan_trial.json`、10/29 から自動で戻る。ユーザーの決定 10/28: 戻す。見込みの楽観はモデル側の問題として扱い、延長しない)。
 - 前向きの記録(途中で見ない): 調教の取得の試行(〜11/20)、印の重なり phase105(`data/signals/`)、平場の影 phase107(`data/shadow_special/`)、H028・H029、重賞 H066・H068・H076、H003・H009b、v3 Forward、track_bias。`data/signals/`・`data/shadow_special/` は手元だけ(.gitignore)で**消さない**。
 - サイトの表示だけ(記録・成績なし): 印 +n −m(phase105)、消し候補 R=n(phase117、phase144 で R8・R9 を足した)、上がり好走(phase144)、重賞の 0-0-0-N(phase120)、地方の逃げ候補 3 頭以上の注意(phase125)。重賞は `keiba_graded.db`。
@@ -48,7 +48,7 @@
 
 ## 3. 次に動く日(各 1 回。詳細は issue のマイルストーンと各設計書)
 
-- **回収率に効く物(手を割く)**: 0B41 段 1 → R1 → phase146 さかのぼり → Stage 3 の 1 本、12/28 の v4 look 1、D(phase131)。
+- **回収率に効く物(手を割く)**: **0B41 段 1・R1・phase146 は 10/29 に済み**(phase146 は #2・#3・#4 とも切る、Stage 3 の候補は空。#3・#4 は今夜の指示で足した。`reports/phase146_report.md`)。次は D(phase131 v6.1)の探索 → Stage 3 の 1 本、12/28 の v4 look 1。
 - **日が来たら実行するだけの物**(どう出ても回収率の判断は変わらない。途中は見ない。登録・実行日はそのまま): A1 の判定、H006・track_bias、v3、段 B、H003・H009b、H066〜H076、phase105・107。
 
 - ~~10/29: 地方の見直し~~ **10/28 に全部済み**(`reports/phase94_trial_review.md` 5・6 章: 連番の補正は 10/29 から外す、馬単のお試しは戻す、`--run` 1 回、基準・λ は変えない、phase80 1.3 の地方の値は設計 6.4。判定の色の文言はユーザーの判断で出さない)。
@@ -61,7 +61,7 @@
 - 2027-05-07〜: H003・H009b の Forward は **`scripts/forward_guard.py h003`・`h009b` 経由**(先に台帳に開始の行。直接 `--forward` した結果は判定に使えない。phase134)、その後 phase96・107 の評価(H003 の結果ごとの読み方は oos_ledger の phase134 G3 の行)。
 - 2027-07-31 まで: H035 の保留の見直し。
 - 凍結の解除のとき: 中央へ連番の補正(phase93。組の確率の校正に限る。ワイド・馬連・3連複の回収率では中立 H065・H094)、phase94 4 章の点検。前走が障害 × 芝 +2pt(phase101)は候補から外した(主は −0.7pt、+2.2 は結果を見た後の層。`reports/audit_2026-10-27.md` E9)。
-- 横断の監査(2026-10-27、`reports/audit_2026-10-27.md`)の承認済みの進め方: 表示・文書の修正(済)→ **phase130 JRA-VAN 0B41 時系列オッズの取り込み(実装済み。段 1 = 2020-01〜2026-10-26 の約 23,000R を切り離したプロセスで取得中(18:37 から 3 秒間隔、`logs/jvodds/backfill_20261027e_3s.log`)、DB `keiba_jv_odds.db`。止めるには `data/raw/jravan/odds_ts/STOP` を置く。止まったら OPERATIONS_LIVE 7 章の再開の手順。**段 3 = 発走時刻 RA は試し(10/27 19:21)で過去分が取れず、運用分だけ weekly に足す(phase131 の Forward の主の T と δ の記録)。phase131 の開発の T は 0B41 の最後の中間 + 1 分、Forward の主は RA の発走時刻 − 10 分(設計 v5)**)→ R1 の品質の試験 → phase131 中央の市場土台 D(設計 v5、開発 2021〜2024。取り置きは読まない。影は事後計算。段 1 の後)。段 2 の毎週の予約(火 22:00)は R1 の後に登録の前に確認。**phase132 運用の守り(実装済み、live_launcher の再起動で有効)・phase133 研究方針 v4(research_policy 14 章、`reports/ledger_summary.md`)は済み**。
+- 横断の監査(2026-10-27、`reports/audit_2026-10-27.md`)の承認済みの進め方: 表示・文書の修正(済)→ **phase130 JRA-VAN 0B41 時系列オッズの取り込み(実装済み。段 1 は 10/29 に 23,605/23,607R で完了(2R は 0B41 にデータなし)、DB `keiba_jv_odds.db`。R1 も 10/29 に済み(`reports/phase130_history.md`)。**段 3 = 発走時刻 RA は試し(10/27 19:21)で過去分が取れず、運用分だけ weekly に足す(phase131 の Forward の主の T と δ の記録)。phase131 の開発の T は v6.1 で予定の発走 − 10 分(`reports/phase146_logs/post_times.json`)、Forward の主は RA の発走時刻 − 10 分**)→ R1 の品質の試験(済)→ phase131 中央の市場土台 D(設計 v5、開発 2021〜2024。取り置きは読まない。影は事後計算。段 1 の後)。段 2 の毎週の予約(火 22:00)は R1 の後に登録の前に確認。**phase132 運用の守り(実装済み、live_launcher の再起動で有効)・phase133 研究方針 v4(research_policy 14 章、`reports/ledger_summary.md`)は済み**。
 
 ## 4. 作業の種類ごとに読む文書(これ以外は必要になってから)
 
