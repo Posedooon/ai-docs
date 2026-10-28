@@ -23,7 +23,7 @@ docs/jravan/
 
 # 自動生成のサイトはコミットしない(2026-10-28 ユーザーの決定で基本ページも外した。予想・自分の馬券を ai-docs に送らないため。deep_dive_2026-10-28 3.1)
 viz/site/
-viz/site_new/
+viz/site_new*/
 data/graded_races.json
 
 # 発走前の値の記録(手元だけ。消さない。phase105 印の重なり・phase107 平場の影。2027-03 の α の配分の材料)
