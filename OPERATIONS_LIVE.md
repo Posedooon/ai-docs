@@ -99,6 +99,10 @@ Register-ScheduledTask -TaskName "keiba-live-launcher" -Action $a -Trigger $t -S
 - T3 の `failure_streak:transient`(通信の揺れの連続)は 30 分休んで 1 回だけ自動で再開する(`resume_after_failure` と同じ 1 日 1 回)。途中で止まったら終了コード 4 で launcher の警告に出る。
 - T3 の朝の予想は、予測が読み込むモジュール・凍結のファイル・T3 自身のコード(`scripts/oddscap/`・`odds_capture.py`・`weekend_batch.py`)に未コミットの変更があるときだけ止まる。それ以外の dirty(`config/nar_*.json`・予測に読み込まれない `src/`)は `dirty_other` に記録して続ける。
 - 地方の子(nar_pre・nar_bias)の通信の不調(終了コード 28)はその日だけ止める(前は全体の停止)。2 開催日(2 日以内の別の日)続けば全体を止めて人が確かめる(`logs/live_launcher/net_stop_days.json`)。live の子の通信の再試行は 2 回(10 分)。
+  - **phase147(2026-10-28、launcher の再起動で有効)**: 子は不調の種類(dns = 名前解決の失敗 / conn / timeout)を `logs/live_launcher/net_fail/<子>.json` に書く。dns は待ち 60 秒(約 2 分で諦める)。
+  - **nar_pre の 28 は、その日の停止ではなく、その刻みを飛ばして次の 10 分で取り直す**。dns は回数の上限なし。dns 以外は、その日の累計 3 回でその日を止める。
+  - **dns の 28 は、全体の停止への格上げに数えない**(要求が netkeiba に届かないため)。dns 以外は今までどおり 2 開催日で全体の停止。
+  - サイトの警告「nar_pre は通信の不調で刻みを飛ばしている」が出たら、地方 v4 の入力が欠けている恐れがある(回数は `state_<日>.json` の `net28_skips:nar_pre`)。
 - 中央の 30 分前の版: 窓を過ぎたレースは journal に `missed_window`、発走時刻が 3 回読めなければ `no_post_time` を書く。
 - 夜(21:00〜、一括処理の後)に `odds_capture.py evaluate --date <日>` を子として動かす(区分・紐付け・b1 の判断だけ。回収率・的中は出さない)。
 - 自分の馬券: 取消・除外の馬を含む組は返還、券種の払戻の行が無いレースは未精算(理由つき)、発走の後に記録した行は `late` を付けて回収率から外す(発走時刻はサーバーの手元の記録から)。

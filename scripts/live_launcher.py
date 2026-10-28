@@ -88,6 +88,24 @@ def action(job: str, rc: int) -> str:
 
 NET_STOP_DAYS = DIR / "net_stop_days.json"
 NET_STOP_WINDOW_DAYS = 2  # この日数の中の別の日にも通信の不調(28)があれば「続いた」とみなす
+NET_FAIL_ENV = "KEIBA_NET_FAIL_FILE"  # backfill_nar.NET_FAIL_ENV と同じ(子が通信の不調の種類を書く場所、phase147 N-6)
+NAR_PRE_NET_DAY_LIMIT = 3  # nar_pre の名前解決以外の 28 がその日の累計でこの回数になったらその日は止める(phase147 N-3)
+TICK_SKIP = "tick_skip"  # その刻みを諦めて次の刻みへ(nar_pre の通信の不調、phase147 N-3)
+
+
+def net_fail_path(name: str) -> Path:
+    return DIR / "net_fail" / f"{name}.json"
+
+
+def net_fail_kind_of(name: str, started: datetime) -> str:
+    """子が書いた通信の不調の種類(dns / conn / timeout)。無い・読めない・子の開始より古いときは conn(安全側、phase147 N-6)。"""
+    try:
+        d = json.loads(net_fail_path(name).read_text(encoding="utf-8"))
+        if datetime.fromisoformat(d["at"]) >= started.replace(microsecond=0) and d.get("kind") in ("dns", "conn", "timeout"):
+            return d["kind"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return "conn"
 
 
 def net_stop_escalates(day: str, path: Path | None = None) -> bool:
@@ -281,7 +299,9 @@ class Proc:
         self.out = logfile.open("a", encoding="utf-8")
         self.out.write(f"\n===== {datetime.now(JST).isoformat(timespec='seconds')} {' '.join(args)}\n")
         self.out.flush()
-        env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+        nf = net_fail_path(name)
+        nf.unlink(missing_ok=True)  # 前の回の記録を読み違えない(phase147 N-6)
+        env = {**os.environ, "PYTHONIOENCODING": "utf-8", NET_FAIL_ENV: str(nf)}
         self.p = subprocess.Popen([PY, *args], cwd=ROOT, stdout=self.out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                   env=env, creationflags=CREATE_NO_WINDOW if os.name == "nt" else 0)
         self.pid = self.p.pid
@@ -643,9 +663,19 @@ class Launcher:
         act = action(name, rc)
         if name == "nar_predict" and act == OK and nar_ok_rows(st.day) == 0:
             act = RETRY  # 予想の行が無い(例外で落ちた等)
-        if name in ("nar_pre", "nar_bias") and rc == 28 and net_stop_escalates(st.day):
-            act = ALL_STOP  # 通信の不調が 2 開催日続いた: アクセスの制限の可能性があるので全体を止めて人が確かめる(phase132 O-3)
-        self.say(f"終了 {name}({key}): 終了コード {rc} → {act}")
+        kind = ""
+        if name in ("nar_pre", "nar_bias") and rc == 28:
+            kind = net_fail_kind_of(name, started)
+            if kind != "dns" and net_stop_escalates(st.day):
+                # 名前解決以外の通信の不調が 2 開催日続いた: アクセスの制限の可能性があるので全体を止めて人が確かめる
+                # (phase132 O-3。名前解決の失敗は要求が netkeiba に届かないので数えない、phase147 N-4)
+                act = ALL_STOP
+            elif name == "nar_pre":
+                # その刻みを諦めて次の刻みで取り直す。名前解決以外はその日の累計 3 回で止める(phase147 N-3)
+                st.count(f"net28_skips:{name}")
+                other = st.count(f"net28_other:{name}") if kind != "dns" else st.get(f"net28_other:{name}", 0)
+                act = DAY_STOP if other >= NAR_PRE_NET_DAY_LIMIT else TICK_SKIP
+        self.say(f"終了 {name}({key}): 終了コード {rc}{f'({kind})' if kind else ''} → {act}")
         self.record(name, rc, act)
         if act in (OK, SKIP):
             st.set(f"done:{name}:{key}", True)
@@ -677,8 +707,12 @@ class Launcher:
                 else:
                     wait = 20 if name == "nar_predict" and rc == 12 else 10
                     st.set(f"retry_at:{name}", (self.clock() + timedelta(minutes=wait)).isoformat())
+        elif act == TICK_SKIP:
+            st.set(f"done:{name}:{key}", True)
+            st.set(f"tries:{name}", 0)
+            st.warn(f"{name} は通信の不調で刻みを飛ばしている(地方 v4 の入力が欠ける恐れ。回数は state の net28_skips:{name})")
         elif act == DAY_STOP:
-            self.stop_day(st, name, f"終了コード {rc}")
+            self.stop_day(st, name, f"終了コード {rc}{f'({kind}、名前解決以外がその日 {NAR_PRE_NET_DAY_LIMIT} 回)' if kind and name == 'nar_pre' else ''}")
             if name in ("jra_pre", "jra_morning") and rc == 15:
                 self.stop_day(st, "jra_pre" if name == "jra_morning" else "jra_morning", "中央の予想が続けて失敗した")
             if name == "weekend_batch":

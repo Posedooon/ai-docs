@@ -57,6 +57,9 @@
 ## 7. 実装(2026-10-27、ユーザーの承認「承認」。コミット bcac473 ほか)
 
 - 設計どおり。違い: O-3 は終了コード 28(通信の不調)だけを DAY_STOP にし、0(停止ファイル)・2・5 などは今のまま全体の停止(既存のテストの決まりを保つ)。O-7 は古いログを自動では消さない。
+- **追記(2026-10-28)**: O-3 は phase147 で変えた(`reports/phase147_nar_pre_net_design.md`)。
+  - nar_pre の 28 は、その刻みを飛ばす。dns 以外は 1 日の累計 3 回でその日を止める。
+  - 名前解決の失敗は、格上げに数えない。
 - 発走時刻の出どころが jra_live の行は `post_time_source = jra_live`。T3 の時点の規則(窓・D・1 レース 1 回)は変えていない。
 - テスト: `tests/test_phase132_capture.py`・`tests/test_phase132_live.py`・`tests/test_user_bets.py` の追加分。全体 1,434 件が通る。
 - **反映は live_launcher の再起動の後**(OPERATIONS_LIVE 2 章)。地方の開催の時間帯(〜21:00)を避けて、22:00 以降か朝 6:00 前に再起動する。
