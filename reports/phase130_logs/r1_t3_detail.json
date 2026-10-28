@@ -1,0 +1,64 @@
+{
+ "made_at": "2026-10-29T01:33:08+09:00",
+ "t3_races": 103,
+ "horses_compared": 1396,
+ "agree_nearest": 875,
+ "agree_prev": 783,
+ "agree_next": 312,
+ "agree_prev_or_next": 904,
+ "rate_nearest": 0.6268,
+ "rate_prev_or_next": 0.6476,
+ "which_agrees": {
+  "both": 191,
+  "neither": 492,
+  "prev": 592,
+  "next": 121
+ },
+ "rel_diff_nearest": {
+  "n": 1396,
+  "p50": 0.0035,
+  "p90": 0.0244,
+  "p99": 0.0526,
+  "max": 0.1465
+ },
+ "rel_diff_best_of_prev_next": {
+  "n": 1396,
+  "p50": 0.0031,
+  "p90": 0.0227,
+  "p99": 0.0508,
+  "max": 0.1465
+ },
+ "agree_nearest_by_t3_band": {
+  "0-5": {
+   "compared": 159,
+   "agree": 154,
+   "rate": 0.9686
+  },
+  "10-20": {
+   "compared": 280,
+   "agree": 212,
+   "rate": 0.7571
+  },
+  "20-50": {
+   "compared": 325,
+   "agree": 179,
+   "rate": 0.5508
+  },
+  "5-10": {
+   "compared": 250,
+   "agree": 219,
+   "rate": 0.876
+  },
+  "50-inf": {
+   "compared": 382,
+   "agree": 111,
+   "rate": 0.2906
+  }
+ },
+ "nearest_minus_t3_seconds_hist30": {
+  "-60": 3,
+  "0": 86,
+  "60": 13,
+  "120": 1
+ }
+}
