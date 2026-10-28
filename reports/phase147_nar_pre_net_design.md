@@ -10,13 +10,13 @@
 
 | ID | 物 | 変え方 | ファイル |
 |---|---|---|---|
-| N-1 | 失敗の種類を記録する | `_with_network_retry` で、最後の例外を dns・conn・timeout に分ける。Stop(8) に kind を持たせ、`logs/net_fail_last.json` に {at, kind, host, pid} を書く。**終了コードは 28 のまま**(古い launcher と食い違わない) | `scripts/backfill_nar.py` |
+| N-1 | 失敗の種類を記録する | `_with_network_retry` で、各試行の例外を dns・conn・timeout に分ける(判定の順は dns → conn → timeout)。dns とするのは**全部の試行が dns のときだけ**で、1 回でも conn があれば conn にする。Stop(8) に kind を持たせる。launcher が子ごとに渡す環境変数 `KEIBA_NET_FAIL_FILE` があるときだけ、そこに {at, kind, kinds, pid} を書く(launcher の外の取得は書かない)。**終了コードは 28 のまま**(古い launcher と食い違わない) | `scripts/backfill_nar.py` |
 | N-2 | 名前解決の失敗の待ちを短くする | 常駐の子は、dns のときの待ちを 300 秒から 60 秒(2 回)にする。直列の launcher をふさぐ時間は、10 分から約 2 分に減る。conn・timeout は 5 分のまま | `backfill_nar.py`(`Runner.dns_wait`)、`nar_pre.py`・`nar_bias_live.py`(各 1 行) |
-| N-3 | nar_pre の rc 28 | その刻みを諦めて、次の 10 分の刻みで取り直す。dns は回数の上限を置かない(要求が届かないため)。dns 以外は**連続 3 回**でその日を止める | `scripts/live_launcher.py` の `finish_seq` |
-| N-4 | 全体の停止への格上げ | dns の 28 は `net_stop_days` に数えない(nar_pre・nar_bias とも)。dns 以外は今のまま(2 開催日で ALL_STOP) | 同上 |
+| N-3 | nar_pre の rc 28 | その刻みを諦めて、次の 10 分の刻みで取り直す。dns は回数の上限を置かない(要求が届かないため)。dns 以外は **1 日の累計 3 回**でその日を止める(成功を挟んでも数は戻らない) | `scripts/live_launcher.py` の `finish_seq` |
+| N-4 | 全体の停止への格上げ | dns の 28 は `net_stop_days` に数えない(nar_pre・nar_bias とも)。dns 以外の 28 は、出るたびに今と同じく `net_stop_escalates` を呼ぶ(2 開催日で ALL_STOP) | 同上 |
 | N-5 | 見える化 | nar_pre が刻みを飛ばしたら、その日の状態に回数(`net28_skips:nar_pre`)を書き、警告「v4 の入力が欠ける恐れ」を 1 日 1 回出す | 同上 |
-
-種類は、ファイルの `at` が子の開始より後のときだけ使う。無いか古ければ conn とみなす(安全側)。
+| N-6 | 子ごとの記録ファイル | `Proc` が起動の前に `logs/live_launcher/net_fail/<子の名前>.json` を消し、その場所を環境変数で渡す。launcher は、子の開始より後の `at` を持つ読めるファイルだけを使う。無い・読めない・古いときは conn とみなす(安全側) | `scripts/live_launcher.py` の `Proc` |
+| N-7 | 方針の文書 | `docs/scraping_design.md` 5 章、`OPERATIONS_LIVE.md` の終了コードの節、phase132 の O-3 に、phase147 の行を足す | 文書 |
 
 ## 2. 変えない物
 
@@ -30,10 +30,17 @@
 - conn・timeout: 1 刻みで最大 3 回の要求。連続 3 刻みで止まるので、最大 9 回。今(1 刻みで止まる)より最大 6 回多い。
 - `docs/scraping_design.md` 5 章「ネットワークエラー時は当該ページのみスキップし、バッチ全体は継続」に、今より近づく。
 
-## 4. 古い launcher との関係(再起動まで)
+## 4. 古い launcher との関係と、移る時の扱い
 
-- 子の変更(N-1・N-2)はすぐに効く(子は毎回新しく起動されるため)。古い launcher は 28 を今のまま DAY_STOP にし、`net_fail_last.json` は読まない。したがって、今より悪くはならない。
-- N-3〜N-5 は、launcher の再起動(22:00 以降、ユーザーの許可)で効く。
+- 子の変更(N-1・N-2)はすぐに効く(子は毎回新しく起動されるため)。古い launcher は環境変数を渡さないので、子はファイルを書かない。28 は今のまま DAY_STOP になり、dns の時はそれが 2 分早く来るだけで、今より悪くはならない。
+- N-3〜N-6 は launcher の再起動で効く。再起動は動いているタスクを止めることになるので、**ユーザーの許可を得て、地方の開催の後(22:00 以降)に OPERATIONS_LIVE 2 章の手順で行う**。
+- `logs/live_launcher/net_stop_days.json` は 10/28 の時点で無い(まだ一度も 28 が出ていない)ため、移る時に古い日を読み違える問題は無い。
+
+## 4.1 地方 v4 の Forward との関係
+
+- phase122:42「運用のコードは変えない」は phase122 で作る物の範囲の記述。phase134 G4 の確認(:35)は、Forward 中に「運用で除外の原因を直すこと」だけを許し、上限・期間・量・除外の定義・登録の対象は変えないとしている。この変更は、その許された範囲に入る。
+- 窓(発走 −35〜−15 分)・除外の定義・`nar_v4_forward.py` は変えない。取り直すのは `nar_pre.due()` が窓の中と判定したレースだけで、窓を過ぎたレースは今のまま「skipped」と書く。
+- 変えた日とコミットは oos_ledger 5 章に 1 行書き、counts で前と後を分けられるようにする。
 
 ## 5. テスト(ネットワークなし)
 
@@ -41,9 +48,9 @@
 - 待ち: dns は `dns_wait`、conn は `NET_WAIT`。ファイルに kind が書かれる。終了コードは 8 のまま。
 - launcher(nar_pre):
   - 28(dns)のとき、その刻みは done になり、day_stopped に入らず、net_stop_days にも書かない。
-  - 28(conn)が 3 回連続でその日を止める。成功すると連続の数は 0 に戻る。
-  - conn の 28 が 2 日続くと ALL_STOP。
-  - ファイルが古ければ conn として扱う。
+  - conn・成功・conn・成功・conn で、その日を止める(1 日の累計)。
+  - conn が 1 回ずつ 2 日続くと ALL_STOP。
+  - ファイルが無い・読めない・古いときは、conn として扱う。
 - launcher(nar_bias): 28(dns)はその日の停止になるが、net_stop_days には書かない。
 - 既存の `test_phase132_live.py`・`test_phase59_live.py`・`test_nar_predict.py` を流す。
 
@@ -53,6 +60,12 @@
 - 再起動を忘れると N-3〜N-5 が効かない: STATUS に書く。
 - 1 刻みが dns で 2 分ふさがる間に、ほかの子が遅れる: 今の 10 分より短い。
 
-## 7. レビューの指摘と対応
+## 7. レビューの指摘と対応(reviewer、2026-10-28、v1 → v2)
 
-(レビューの後に記入)
+| # | 指摘 | 対応 |
+|---|---|---|
+| 1 | 最後の例外だけで分けると、conn・conn・dns が dns になる。urllib3 の版で例外の形が違う | 採用。全部の試行が dns のときだけ dns。判定の順は dns → conn → timeout。実際の入れ子(ConnectionError ← MaxRetryError ← NameResolutionError)と、1.x の形(NewConnectionError・getaddrinfo failed)でテストする(N-1) |
+| 2 | 1 つのファイルと `at` だけでは、launcher の外の取得の dns を取り違える | 採用。子ごとのファイルを環境変数で渡し、渡された子だけが書く。起動の前に消す。読めなければ conn(N-6)。venv の python.exe は別のプロセスを起こしうるので、pid の一致は使わない |
+| 3 | 「連続 3 回」は成功で数が戻り、途切れ途切れの制限で止まらない | 採用。1 日の累計 3 回にし、dns 以外の 28 は出るたびに net_stop_escalates を呼ぶ(N-3・N-4) |
+| 4 | 移る時の net_stop_days・再起動の許可・方針の文書 | net_stop_days は 10/28 の時点で無い。再起動はユーザーの許可を得て 22:00 以降。文書は N-7(4 章) |
+| 5 | v4 の Forward への副作用 | G4 の許された範囲(運用の直し)。窓・除外の定義は変えない。oos_ledger 5 章に変えた日とコミットを書く(4.1) |
