@@ -44,6 +44,10 @@ def test_table_file_matches_roi_issues():
     assert round(j["place"]["1"]["roi"] * 100, 1) == 84.2 and round(j["win"]["1"]["roi"] * 100, 1) == 79.8
     assert round(j["place"]["10+"]["roi"] * 100, 1) == 64.5 and round(j["wide12"]["roi"] * 100, 1) == 80.2
     assert j["races_used"] == 12866
+    # phase157: S1 の行。地方は phase156 の F3 77.3%・F4 95.3%(ダートだけ)と同じ値
+    n = t["regions"]["nar"]["s1"]
+    assert n["odds_lt"] == 1.5 and round(n["exacta_234"]["roi"] * 100, 1) == 77.3 and round(n["place"]["roi"] * 100, 1) == 95.3
+    assert round(j["s1"]["place"]["roi"] * 100, 1) == 96.1 and j["s1"]["races"] == 514
 
 
 def test_favorite_and_fav_place():
