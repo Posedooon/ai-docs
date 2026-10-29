@@ -90,6 +90,45 @@ def test_append_load_void_and_settle(tmp_path):
     assert "2026-10-19" in s["week"] and s["bet_type"]["ワイド"]["roi"] == pytest.approx(2240 / 600)
 
 
+def test_phase158_wallet_validate_and_group():
+    """phase158: wallet は paper / real / 無し。無い行は鍵を付けず「区別なし」に数える。"""
+    assert ub.validate(_payload(wallet="paper"))["wallet"] == "paper"
+    assert ub.validate(_payload(wallet="real"))["wallet"] == "real"
+    assert "wallet" not in ub.validate(_payload())
+    with pytest.raises(ub.BetError):
+        ub.validate(_payload(wallet="bank"))
+    a, b, c = ub.validate(_payload(wallet="paper")), ub.validate(_payload(wallet="real")), ub.validate(_payload())
+    s = ub.summarize([a, b, c], {})
+    assert set(s["wallet"]) == {"仮想", "実際に買った", "区別なし"} and s["wallet"]["仮想"]["n"] == 1
+
+
+def test_phase158_verify_stats():
+    """複勝 3 件(100 円・的中 150 円 / 100 円・不的中 / 200 円 × 1 点・的中 2 倍)、ワイド 1 件、late 1 件、実際の財布 1 件は入れない。"""
+    def fuku(unit, wallet="paper", **kw):
+        return ub.validate(_payload(bet_type="複勝", method="通常", nums=[4], unit_yen=unit, wallet=wallet, **kw))
+    r1, r2, r3 = fuku(100), fuku(100), fuku(200)
+    w = ub.validate(_payload(wallet="paper"))  # ワイド BOX 3 点 × 200 円
+    late = {**fuku(100), "late": True}
+    real = fuku(100, wallet="real")
+    hit = [("複勝", "4", 150), ("ワイド", "3-4", 270)]
+    miss = [("複勝", "9", 150), ("ワイド", "1-2", 270)]
+    settled = {r1["id"]: ub.settle(r1, hit), r2["id"]: ub.settle(r2, miss), r3["id"]: ub.settle(r3, [("複勝", "4", 200)]),
+               w["id"]: ub.settle(w, hit), late["id"]: ub.settle(late, hit), real["id"]: ub.settle(real, hit)}
+    v = ub.verify_stats([r1, r2, r3, w, late, real], settled)
+    f = v["複勝"]
+    assert f["n"] == 3 and f["settled"] == 3 and f["points"] == 3 and f["cost"] == 400 and f["payout"] == 150 + 0 + 400
+    roi = 550 / 400
+    assert f["roi"] == pytest.approx(roi)
+    se = ((100 ** 2 * (1.5 - roi) ** 2 + 100 ** 2 * (0 - roi) ** 2 + 200 ** 2 * (2.0 - roi) ** 2) ** 0.5) / 400
+    assert f["se"] == pytest.approx(se) and f["need_points"] is None  # 30 件未満
+    assert v["ワイド"]["settled"] == 1 and v["ワイド"]["points"] == 3 and v["ワイド"]["payout"] == 540 and v["ワイド"]["roi"] == pytest.approx(0.9)
+    many = [fuku(100) for _ in range(30)]
+    st = {r["id"]: ub.settle(r, hit if i % 2 else miss) for i, r in enumerate(many)}
+    m = ub.verify_stats(many, st)["複勝"]
+    assert m["settled"] == 30 and m["points"] == 30 and m["sd_point"] == pytest.approx(m["se"] * 30 ** 0.5)
+    assert m["need_points"] == __import__("math").ceil((m["sd_point"] / ub.TARGET_SE) ** 2) > 0
+
+
 def test_o6_refund_special_and_late():
     """phase132 O-6: 取消の馬を含む組は返還、券種の払戻の行が無ければ未精算、発走後の記録は回収率に入れない。"""
     a = ub.validate(_payload())  # ワイド BOX 3,4,9(3 点、200 円)
@@ -224,5 +263,9 @@ def test_site_card_and_page(monkeypatch, tmp_path):
     import build_site
     page = site_bets.mybets_page(build_site.page, [rec], settled)
     assert "自分の馬券" in page and "90.0%" in page and "race_202605040812.html" in page and "mybets.html" in page
+    assert "財布ごと" in page and "区別なし" in page and "確かめ(仮想の複勝・ワイド)" in page and "まだ少ない" in page  # phase158
+    paper = ub.validate(_payload(bet_type="複勝", method="通常", nums=[3], unit_yen=100, wallet="paper"))
+    page2 = site_bets.mybets_page(build_site.page, [paper], {paper["id"]: ub.settle(paper, [("複勝", "3", 150)])})
+    assert "150.0%" in page2 and ">仮想<" in page2 and "wallet:wallet" in site_bets.BET_JS and "bet_wallet" in site_bets.BET_JS
     assert "data-bet=" not in page and "bet_token" not in page  # 一覧のページにはフォームの JS を入れない
     assert "X-Bet-Token" not in site_bets.BET_JS and "prompt(" not in site_bets.BET_JS  # phase148: 合言葉を聞かない

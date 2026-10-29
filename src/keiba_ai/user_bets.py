@@ -20,6 +20,10 @@ N_OF = {"単勝": 1, "複勝": 1, "枠連": 2, "馬連": 2, "ワイド": 2, "馬
 ORDERED = {"馬単", "3連単"}
 METHODS = ("通常", "ボックス", "流し")
 TAGS = ("判定を信じた", "印", "展開・逃げ候補", "当日の偏り", "オッズが割安", "直感")
+WALLETS = ("paper", "real")  # phase158: 仮想(確かめ用)・実際に買った。無い行は「区別なし」
+WALLET_LABEL = {"paper": "仮想", "real": "実際に買った", None: "区別なし"}
+VERIFY_TYPES = ("複勝", "ワイド")  # 確かめに使う券種(phase156: 多点で SE が小さい)
+TARGET_SE = 0.0275  # 89% と 100% の差 11pt を 4σ で見分ける SE(phase158 1 章)
 MAX_NOTE = 2000
 MAX_UNIT_YEN = 100_000
 MAX_POINTS = 200
@@ -165,11 +169,16 @@ def validate(payload: dict, now: datetime | None = None) -> dict:
     minutes = round((pt - now).total_seconds() / 60) if pt else None
     ctx = payload.get("context") if isinstance(payload.get("context"), dict) else {}
     ctx = {k: _ctx_value(ctx[k]) for k in ("verdict", "pick", "pick_num", "pop", "odds_time") if k in ctx}
+    wallet = payload.get("wallet")
+    if wallet is not None and wallet not in WALLETS:
+        raise BetError("財布(仮想・実際)が不正")
     rec = {"id": uuid.uuid4().hex[:12], "ts": now.strftime("%Y-%m-%d %H:%M:%S"), "rid": rid, "kind": kind,
            "date": day, "track": _text(payload.get("track"), MAX_TRACK), "r": int(rid[10:12]),  # レースの番号は race_id から(送られた値は使わない)
            "bet_type": bt, "method": method, "axis": list(payload.get("axis") or []), "nums": list(payload.get("nums") or []),
            "points": len(combos), "unit_yen": unit, "total_yen": unit * len(combos), "tags": tags, "note": note,
            "post_time": post, "minutes_to_post": minutes, "context": ctx}
+    if wallet is not None:
+        rec["wallet"] = wallet  # 無い行(古い JS)は鍵を付けない(集計では「区別なし」)
     try:
         _dumps(rec).encode("utf-8")
     except (ValueError, UnicodeEncodeError):
@@ -259,12 +268,9 @@ def summarize(recs: list[dict], settled: dict) -> dict:
     """週・券種・理由タグ・中央/地方ごとの購入・払戻・回収率。settled = {id: settle の結果}。未精算は件数だけ数える。
     発走の後に記録した行(late、phase132 O-6)は回収率に入れず件数だけ数える(発走前の判断の記録ではないため)。
     精算の時にサーバーの記録で発走の後と分かった行(settled の late_server、phase149)も同じに扱う。"""
-    def _is_late(r):
-        return bool(r.get("late")) or settled.get(r["id"], {}).get("late_server") is True
-
     def _agg(rows):
-        late = [r for r in rows if _is_late(r)]
-        rows = [r for r in rows if not _is_late(r)]
+        late = [r for r in rows if is_late(r, settled)]
+        rows = [r for r in rows if not is_late(r, settled)]
         done = [r for r in rows if settled.get(r["id"], {}).get("settled")]
         cost = sum(settled[r["id"]].get("cost", r["total_yen"]) for r in done)
         pay = sum(settled[r["id"]]["payout_yen"] for r in done)
@@ -279,11 +285,41 @@ def summarize(recs: list[dict], settled: dict) -> dict:
             return "?"
         return (dt - timedelta(days=dt.weekday())).strftime("%Y-%m-%d")
 
-    groups = {"week": {}, "bet_type": {}, "tag": {}, "kind": {}}
+    groups = {"week": {}, "bet_type": {}, "tag": {}, "kind": {}, "wallet": {}}
     for r in recs:
         groups["week"].setdefault(_week(r.get("date") or ""), []).append(r)
         groups["bet_type"].setdefault(r["bet_type"], []).append(r)
         groups["kind"].setdefault(r.get("kind", "?"), []).append(r)
+        groups["wallet"].setdefault(WALLET_LABEL.get(r.get("wallet"), "区別なし"), []).append(r)
         for t in r.get("tags") or ["(タグなし)"]:
             groups["tag"].setdefault(t, []).append(r)
     return {"all": _agg(recs), **{g: {k: _agg(v) for k, v in sorted(rows.items())} for g, rows in groups.items()}}
+
+
+def is_late(rec: dict, settled: dict) -> bool:
+    """発走の後の記録か(記録の時の late か、精算でサーバーの記録から後と分かった late_server)。"""
+    return bool(rec.get("late")) or settled.get(rec["id"], {}).get("late_server") is True
+
+
+def verify_stats(recs: list[dict], settled: dict, wallet: str = "paper", bet_types: tuple[str, ...] = VERIFY_TYPES,
+                 target_se: float = TARGET_SE) -> dict:
+    """確かめ(phase158): wallet の財布の bet_types の記録を券種ごとに、件数・点数・購入・払戻・回収率・標準誤差(SE)。
+    1 件 = 1 枚の記録、重み = 購入額の比の推定: ROI = Σ払戻 ÷ Σ購入、SE = √Σ(購入_i² (R_i − ROI)²) ÷ Σ購入。
+    確定で発走前の記録だけ。need_points = 観測の 1 点の SD(SE × √点数)から target_se に要る点数(30 件未満は None)。"""
+    out = {}
+    for bt in bet_types:
+        rows = [r for r in recs if r.get("wallet") == wallet and r["bet_type"] == bt and not is_late(r, settled)]
+        done = [(r, settled[r["id"]]) for r in rows if settled.get(r["id"], {}).get("settled") and settled[r["id"]].get("cost", 0) > 0]
+        cost = sum(s["cost"] for _, s in done)
+        pay = sum(s["payout_yen"] for _, s in done)
+        points = sum(s["cost"] // max(r.get("unit_yen") or 100, 100) for r, s in done)
+        roi = se = sd_point = need = None
+        if cost:
+            roi = pay / cost
+            se = math.sqrt(sum(s["cost"] ** 2 * (s["payout_yen"] / s["cost"] - roi) ** 2 for _, s in done)) / cost
+            if len(done) >= 30 and points:
+                sd_point = se * math.sqrt(points)
+                need = math.ceil((sd_point / target_se) ** 2) if sd_point > 0 else 0
+        out[bt] = {"n": len(rows), "settled": len(done), "points": points, "cost": cost, "payout": pay, "roi": roi, "se": se,
+                   "sd_point": sd_point, "need_points": need, "hit": sum(1 for _, s in done if s["hit"])}
+    return out
