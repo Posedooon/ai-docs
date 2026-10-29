@@ -1,0 +1,461 @@
+{
+ "meta": {
+  "made_at": "2026-10-29T10:30:53+09:00",
+  "head": "aeb594d50e6d2584999865d055ab9079cd31ebc6",
+  "script_sha256": "5fb98f25744a40ea6a5b3408791f47d7b527bc53b2b5b8aacd5202ba7b1f0d6c",
+  "date_cap": "2023-09-30",
+  "candidates_sha256": "b8de31bb9eb1e79149bc39a61b564e9b840ab1f25e612da8777343ce04b4a539",
+  "post_times_sha256": "28bda022531116cde4757c9ef19976b26c108a10e36adb2b4d1abbe80078695b",
+  "fingerprints": {
+   "jv_fetch_log_ok": 23605,
+   "hist_races": 9504,
+   "hist_race_ids_sha256": "2691f1159e0bdb6ff186445183dd84eb743926aac118c8e7a26cae0717284ed6",
+   "input_sha256": "bafb1630b3427732413d17962aa6e45c576adda3dbf8d1229c07963b2dba3723",
+   "max_date_read": "2023-09-30"
+  },
+  "phase146_retro_sha256": "7d06bf1e3b6fc9a4018532372e49ff7604ee699f7a9ec66e021fdd58f6fa5b9b",
+  "phase151_blinker_t10_sha256": "32f3c490f53c1c6c4d3cf03d663d2c2b5b6f2aa6a529453603217a7f7faeacdc"
+ },
+ "summary": {
+  "top3_R": 1.0305,
+  "top3_ci95": [
+   0.9676,
+   1.0897
+  ],
+  "control_top3_R": 1.0317,
+  "mark_over_control": {
+   "n_mark": 1111,
+   "n_ctrl": 1845,
+   "ratio": 0.9989,
+   "ci95": [
+    0.9138,
+    1.088
+   ]
+  },
+  "keep": false,
+  "needed_R": 1.233,
+  "result": "窓では市場どおり(P-待機の案、期限 2027-03-31。今の 2 人は確かめていない)",
+  "roi_place": {
+   "n": 1111,
+   "roi": 0.836,
+   "ci95": [
+    0.7816,
+    0.8873
+   ],
+   "roi_without_max": 0.8328
+  },
+  "counts": {
+   "mark": 1111,
+   "ctrl": 1845,
+   "mark_without_control": 257
+  }
+ },
+ "detail": {
+  "market_t10": {
+   "lam2": 0.8813989141094514,
+   "lam3": 0.7733290357919214,
+   "calib_top3": [
+    0.02924669011365294,
+    1.0247447598929005
+   ],
+   "calib_win": [
+    0.12844785450568585,
+    1.0625408816664732
+   ],
+   "n_horses": 125251
+  },
+  "top3": {
+   "mark": {
+    "n": 1111,
+    "days": 284,
+    "actual": 573.0,
+    "expected": 556.027,
+    "R": 1.0305,
+    "ci95": [
+     0.9676,
+     1.0897
+    ]
+   },
+   "control_weighted": {
+    "n": 1845,
+    "days": 284,
+    "actual": 573.650310314491,
+    "expected": 556.027,
+    "R": 1.0317,
+    "ci95": [
+     0.9754,
+     1.0849
+    ]
+   },
+   "mark_over_control": {
+    "n_mark": 1111,
+    "n_ctrl": 1845,
+    "ratio": 0.9989,
+    "ci95": [
+     0.9138,
+     1.088
+    ]
+   },
+   "keep": false,
+   "counts": {
+    "mark": 1111,
+    "ctrl": 1845,
+    "mark_without_control": 257
+   }
+  },
+  "win": {
+   "mark": {
+    "n": 1111,
+    "days": 284,
+    "actual": 231.0,
+    "expected": 213.777,
+    "R": 1.0806,
+    "ci95": [
+     0.9582,
+     1.1991
+    ]
+   },
+   "control_weighted": {
+    "n": 1845,
+    "days": 284,
+    "actual": 242.61927885282503,
+    "expected": 213.777,
+    "R": 1.1349,
+    "ci95": [
+     1.0149,
+     1.2543
+    ]
+   },
+   "mark_over_control": {
+    "n_mark": 1111,
+    "n_ctrl": 1845,
+    "ratio": 0.9521,
+    "ci95": [
+     0.7925,
+     1.1507
+    ]
+   },
+   "keep": false,
+   "counts": {
+    "mark": 1111,
+    "ctrl": 1845,
+    "mark_without_control": 257
+   }
+  },
+  "top3_pop1": {
+   "mark": {
+    "n": 272,
+    "days": 170,
+    "actual": 165.0,
+    "expected": 175.985,
+    "R": 0.9376,
+    "ci95": [
+     0.8448,
+     1.0342
+    ]
+   },
+   "control_weighted": {
+    "n": 362,
+    "days": 170,
+    "actual": 180.03126981836556,
+    "expected": 175.985,
+    "R": 1.023,
+    "ci95": [
+     0.9204,
+     1.1228
+    ]
+   },
+   "mark_over_control": {
+    "n_mark": 272,
+    "n_ctrl": 362,
+    "ratio": 0.9165,
+    "ci95": [
+     0.7914,
+     1.0575
+    ]
+   },
+   "keep": false,
+   "counts": {
+    "mark_without_control": 186,
+    "mark": 272,
+    "ctrl": 362
+   }
+  },
+  "top3_pop2_3": {
+   "mark": {
+    "n": 839,
+    "days": 269,
+    "actual": 408.0,
+    "expected": 380.043,
+    "R": 1.0736,
+    "ci95": [
+     1.0051,
+     1.1435
+    ]
+   },
+   "control_weighted": {
+    "n": 1484,
+    "days": 269,
+    "actual": 393.6190404961254,
+    "expected": 380.043,
+    "R": 1.0357,
+    "ci95": [
+     0.9797,
+     1.091
+    ]
+   },
+   "mark_over_control": {
+    "n_mark": 839,
+    "n_ctrl": 1484,
+    "ratio": 1.0365,
+    "ci95": [
+     0.9369,
+     1.1416
+    ]
+   },
+   "keep": false,
+   "counts": {
+    "mark": 839,
+    "ctrl": 1484,
+    "mark_without_control": 71
+   }
+  },
+  "top3_by_jockey": {
+   "横山和生": {
+    "mark": {
+     "n": 426,
+     "days": 218,
+     "actual": 200.0,
+     "expected": 206.772,
+     "R": 0.9672,
+     "ci95": [
+      0.8641,
+      1.0719
+     ]
+    },
+    "control_weighted": {
+     "n": 721,
+     "days": 218,
+     "actual": 226.40581779646982,
+     "expected": 206.772,
+     "R": 1.095,
+     "ci95": [
+      1.0161,
+      1.1739
+     ]
+    },
+    "mark_over_control": {
+     "n_mark": 426,
+     "n_ctrl": 721,
+     "ratio": 0.8834,
+     "ci95": [
+      0.769,
+      1.0201
+     ]
+    },
+    "keep": false,
+    "counts": {
+     "mark": 426,
+     "ctrl": 721,
+     "mark_without_control": 105
+    }
+   },
+   "岩田望来": {
+    "mark": {
+     "n": 685,
+     "days": 247,
+     "actual": 373.0,
+     "expected": 349.255,
+     "R": 1.068,
+     "ci95": [
+      0.9936,
+      1.1399
+     ]
+    },
+    "control_weighted": {
+     "n": 1129,
+     "days": 247,
+     "actual": 347.24449251802105,
+     "expected": 349.255,
+     "R": 0.9942,
+     "ci95": [
+      0.9306,
+      1.0567
+     ]
+    },
+    "mark_over_control": {
+     "n_mark": 685,
+     "n_ctrl": 1129,
+     "ratio": 1.0742,
+     "ci95": [
+      0.9697,
+      1.1972
+     ]
+    },
+    "keep": false,
+    "counts": {
+     "mark": 685,
+     "ctrl": 1129,
+     "mark_without_control": 152
+    }
+   }
+  },
+  "top3_by_year": {
+   "2021": {
+    "mark": {
+     "n": 388,
+     "days": 104,
+     "actual": 201.0,
+     "expected": 190.143,
+     "R": 1.0571,
+     "ci95": [
+      0.9483,
+      1.1661
+     ]
+    },
+    "control_weighted": {
+     "n": 654,
+     "days": 104,
+     "actual": 201.33860149634333,
+     "expected": 190.143,
+     "R": 1.0589,
+     "ci95": [
+      0.9626,
+      1.1527
+     ]
+    },
+    "mark_over_control": {
+     "n_mark": 388,
+     "n_ctrl": 654,
+     "ratio": 0.9983,
+     "ci95": [
+      0.8644,
+      1.1544
+     ]
+    },
+    "keep": false,
+    "counts": {
+     "mark": 388,
+     "ctrl": 654,
+     "mark_without_control": 97
+    }
+   },
+   "2022": {
+    "mark": {
+     "n": 414,
+     "days": 104,
+     "actual": 216.0,
+     "expected": 210.928,
+     "R": 1.024,
+     "ci95": [
+      0.9284,
+      1.1199
+     ]
+    },
+    "control_weighted": {
+     "n": 684,
+     "days": 104,
+     "actual": 213.8983090890992,
+     "expected": 210.928,
+     "R": 1.0141,
+     "ci95": [
+      0.9337,
+      1.0939
+     ]
+    },
+    "mark_over_control": {
+     "n_mark": 414,
+     "n_ctrl": 684,
+     "ratio": 1.0098,
+     "ci95": [
+      0.8707,
+      1.1668
+     ]
+    },
+    "keep": false,
+    "counts": {
+     "mark_without_control": 89,
+     "mark": 414,
+     "ctrl": 684
+    }
+   },
+   "2023": {
+    "mark": {
+     "n": 309,
+     "days": 76,
+     "actual": 156.0,
+     "expected": 154.956,
+     "R": 1.0067,
+     "ci95": [
+      0.8879,
+      1.1164
+     ]
+    },
+    "control_weighted": {
+     "n": 507,
+     "days": 76,
+     "actual": 158.4133997290484,
+     "expected": 154.956,
+     "R": 1.0223,
+     "ci95": [
+      0.9127,
+      1.1358
+     ]
+    },
+    "mark_over_control": {
+     "n_mark": 309,
+     "n_ctrl": 507,
+     "ratio": 0.9848,
+     "ci95": [
+      0.8383,
+      1.155
+     ]
+    },
+    "keep": false,
+    "counts": {
+     "mark": 309,
+     "ctrl": 507,
+     "mark_without_control": 71
+    }
+   }
+  },
+  "roi_place": {
+   "n": 1111,
+   "roi": 0.836,
+   "ci95": [
+    0.7816,
+    0.8873
+   ],
+   "roi_without_max": 0.8328
+  },
+  "roi_win": {
+   "n": 1111,
+   "roi": 0.8104,
+   "ci95": [
+    0.71,
+    0.9108
+   ],
+   "roi_without_max": 0.8017
+  },
+  "roi_place_by_jockey": {
+   "横山和生": {
+    "n": 426,
+    "roi": 0.781,
+    "ci95": [
+     0.6905,
+     0.8676
+    ],
+    "roi_without_max": 0.773
+   },
+   "岩田望来": {
+    "n": 685,
+    "roi": 0.8702,
+    "ci95": [
+     0.8059,
+     0.935
+    ],
+    "roi_without_max": 0.865
+   }
+  }
+ }
+}
