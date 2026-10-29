@@ -1,4 +1,4 @@
-"""phase152 K2・K3 の合成データのテスト(本物の DB は開かない)。"""
+"""phase153 K2・K3 の合成データのテスト(本物の DB は開かない)。"""
 from __future__ import annotations
 
 import sqlite3
@@ -13,8 +13,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import phase146_retro as pr  # noqa: E402
 import phase151_blinker_t10 as pb  # noqa: E402
-import phase152_k2_sasakawa as k2  # noqa: E402
-import phase152_k3_jockey as k3  # noqa: E402
+import phase153_k2_sasakawa as k2  # noqa: E402
+import phase153_k3_jockey as k3  # noqa: E402
 from db_window import WindowError  # noqa: E402
 from db_window_nar import NAR_LIMIT, load_window_nar  # noqa: E402
 

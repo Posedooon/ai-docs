@@ -1,10 +1,10 @@
-"""phase152 K2(H110): 笹川翼・矢野貴之・御神本訓がそろうレースで、笹川(確定人気 ≤ 5)の 3着内を市場の見込みと比べる下見
-(地方、判定は勘より前の 2023-10〜2024-12、Stage 1)。設計 reports/phase152_k2_k3_design.md v1.1。
+"""phase153 K2(H111): 笹川翼・矢野貴之・御神本訓がそろうレースで、笹川(確定人気 ≤ 5)の 3着内を市場の見込みと比べる下見
+(地方、判定は勘より前の 2023-10〜2024-12、Stage 1)。設計 reports/phase153_k2_k3_design.md v1.1。
 
 使い方(各段 1 回。出力が既にあれば止まる):
-    uv run python scripts/phase152_k2_sasakawa.py counts    # 結果を読まない。candidates.json を作る
-    uv run python scripts/phase152_k2_sasakawa.py dry-run   # 乱数の 3着内で、帰無 10 種と検出力(印の確率 −10pt を 200 回)
-    uv run python scripts/phase152_k2_sasakawa.py run       # 1 回だけ(dry-run の合格・台帳の開始の行が要る)
+    uv run python scripts/phase153_k2_sasakawa.py counts    # 結果を読まない。candidates.json を作る
+    uv run python scripts/phase153_k2_sasakawa.py dry-run   # 乱数の 3着内で、帰無 10 種と検出力(印の確率 −10pt を 200 回)
+    uv run python scripts/phase153_k2_sasakawa.py run       # 1 回だけ(dry-run の合格・台帳の開始の行が要る)
 読み込みは db_window_nar.load_window_nar(〜2026-06-30)。見込みと比べ方は horse_aptitude(phase83 の H041・H042 と同じ)。
 """
 from __future__ import annotations
@@ -30,7 +30,7 @@ from db_window_nar import load_window_nar  # noqa: E402
 from keiba_ai.probabilities import compute_finish_probabilities  # noqa: E402
 from phase146_retro import committed_clean, git, sha256_file  # noqa: E402  小道具だけ(中央の DB は開かない)
 
-LOGS = ROOT / "reports" / "phase152_logs" / "k2"
+LOGS = ROOT / "reports" / "phase153_logs" / "k2"
 CANDS = LOGS / "candidates.json"
 LEDGER = ROOT / "reports" / "oos_ledger.md"
 THIS = Path(__file__).resolve()
@@ -45,7 +45,7 @@ TRIO = {SASAKAWA, YANO, OMIKAMOTO}
 POP_MAX = 5
 YEARS = ("2023", "2024", "2025", "2026")
 TRACK_MIN_MARKS = 30
-SEED = 152
+SEED = 153
 N_BOOT = 2000
 DROP = 0.10
 DRY_SEEDS = tuple(range(1, 11))
@@ -57,8 +57,8 @@ PRE_TABLES = {"races": "race_id, date, track_code, surface, track_condition, con
               "entries": "race_id, horse_id, horse_number, jockey_id, win_odds, popularity"}
 
 CANDIDATES = {
-    "version": "phase152 K2 v1.1",
-    "hypothesis": "H110(ユーザーの勘 K2、ヒアリング 2026-10-29)",
+    "version": "phase153 K2 v1.1",
+    "hypothesis": "H111(ユーザーの勘 K2、ヒアリング 2026-10-29)",
     "window": {"main": list(MAIN), "sub": list(SUB), "loader": "db_window_nar.load_window_nar"},
     "population": "ダート、ばんえい(65)を除く。horse_aptitude.load_races と同じ条件(新馬を除く・単勝のある馬 ≥ 5・horse_id の重複なし)",
     "mark": f"笹川翼 {SASAKAWA} の確定人気 ≤ {POP_MAX} の騎乗で、同じレースに矢野貴之 {YANO}・御神本訓 {OMIKAMOTO} も乗る(単勝のある馬)",

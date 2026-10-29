@@ -1,10 +1,10 @@
-"""phase152 K3(H111): 横山和生・岩田望来の T−10 の 1〜3 番人気の 3着内を T−10 の値段で下見する(中央 2021-01〜2023-09、Stage 1)。
-設計 reports/phase152_k2_k3_design.md。
+"""phase153 K3(H112): 横山和生・岩田望来の T−10 の 1〜3 番人気の 3着内を T−10 の値段で下見する(中央 2021-01〜2023-09、Stage 1)。
+設計 reports/phase153_k2_k3_design.md。
 
 使い方(各段 1 回。出力が既にあれば止まる):
-    uv run python scripts/phase152_k3_jockey.py counts    # 結果を読まない。candidates.json を作る
-    uv run python scripts/phase152_k3_jockey.py dry-run   # 乱数の着順で、帰無 10 種と検出力(印の 3着内を要る R 倍にして 200 回)
-    uv run python scripts/phase152_k3_jockey.py run       # 1 回だけ(dry-run の合格・台帳の開始の行が要る)
+    uv run python scripts/phase153_k3_jockey.py counts    # 結果を読まない。candidates.json を作る
+    uv run python scripts/phase153_k3_jockey.py dry-run   # 乱数の着順で、帰無 10 種と検出力(印の 3着内を要る R 倍にして 200 回)
+    uv run python scripts/phase153_k3_jockey.py run       # 1 回だけ(dry-run の合格・台帳の開始の行が要る)
 部品は phase146_retro(窓・予定の時刻・as_of・M-a・比の区間・要る R)と phase151_blinker_t10(組・重み・比べ・乱数の引き方)。
 """
 from __future__ import annotations
@@ -26,10 +26,10 @@ sys.path.insert(0, str(ROOT / "src"))
 import phase146_retro as pr  # noqa: E402
 import phase151_blinker_t10 as pb  # noqa: E402
 
-LOGS = ROOT / "reports" / "phase152_logs" / "k3"
+LOGS = ROOT / "reports" / "phase153_logs" / "k3"
 CANDS = LOGS / "candidates.json"
 THIS = Path(__file__).resolve()
-SEED = 152
+SEED = 153
 JOCKEYS = {"01140": "横山和生", "01174": "岩田望来"}
 POP_MAX = 3
 DRY_SEEDS = tuple(range(1, 11))
@@ -38,8 +38,8 @@ POWER_BOOT = 500
 DRY_CRITERIA = {"null_keep_max": 1, "null_cover_min": 8, "power_min": 0.5}
 
 CANDIDATES = {
-    "version": "phase152 K3 v1",
-    "hypothesis": "H111(ユーザーの勘 K3、ヒアリング 2026-10-29)",
+    "version": "phase153 K3 v1",
+    "hypothesis": "H112(ユーザーの勘 K3、ヒアリング 2026-10-29)",
     "window": list(pr.WINDOW), "date_cap": pr.DATE_CAP,
     "mark": f"T−10 の単勝オッズの順(同じなら馬番)で 1〜{POP_MAX} 番人気、騎手(出走表の jockey_id)が {JOCKEYS}",
     "group": "同じレース × T−10 の帯(<5・5〜10・10〜20・20〜50・≥50)。印のいる組で、対照が 0 頭の組の印は R と比の両方から外す",
@@ -47,7 +47,7 @@ CANDIDATES = {
     "control_weight": "組ごとに、対照の見込みの合計を印の見込みの合計にそろえる重み(phase151 と同じ)",
     "population": "phase146 と同じ(平地・予定の時刻が 1 つ・T−10 で生きている馬 ≥ 8)",
     "market": "M-a を窓の T−10 で当てはめ(phase146 と同じ手順)",
-    "metric": "3着内の R = Σ3着内 ÷ Σ3着内の見込み。主の比べ = 印の R ÷ 重み付けた対照の R(開催日で組にしたブートストラップ 95%、2,000 回、seed 152)",
+    "metric": "3着内の R = Σ3着内 ÷ Σ3着内の見込み。主の比べ = 印の R ÷ 重み付けた対照の R(開催日で組にしたブートストラップ 95%、2,000 回、seed 153)",
     "keep_rule": "比の 95% 区間の下限 > 1 かつ 印の 3着内の R の下限 > 1",
     "list_rule": "印の 3着内の R の上限 < 要る R なら「複勝で 100% に届く筋なし」。要る R は phase146 の power_gate と同じ式"
                  "(λ = 1 の 3着内の見込みで重み付けた 1 ÷ 複勝の帯の回収率、20 倍未満 0.811・以上 0.674)",
