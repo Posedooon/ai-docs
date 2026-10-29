@@ -38,6 +38,7 @@ MIN_SUM_E3 = 50.0  # 主の印の Σe3 がこれ未満なら主を上位 10% に
 V_BANDS = ((0.0, 0.7), (0.7, 0.8), (0.8, 0.9), (0.9, 1.0), (1.0, math.inf))
 PLACE_FLAGS = ("ok", "cap")
 MIN_RUNNERS = 8  # 出走が 7 頭以下(2着まで)のレースは外す
+MAX_WIN_ODDS = 50.0  # v1.2: T−10 の単勝がこれ以上の馬は印にも対照にもしない(v1.1 の dry-run で検出力不足。結果を読む前の変更)
 ALT_ROI = 1.10  # 検出力の対立: 印の期待回収率
 DRY_SEEDS = tuple(range(1, 11))
 POWER_SIMS = 200
@@ -45,8 +46,9 @@ POWER_BOOT = 500
 DRY_CRITERIA = {"null_keep_max": 1, "null_cover_min": 8, "power_min": 0.5}
 
 CANDIDATES = {
-    "version": "phase152 v1.1",
+    "version": "phase152 v1.2",
     "ledger": "H110",
+    "max_win_odds": f"T−10 の単勝 {MAX_WIN_ODDS} 倍以上の馬は印・対照から外す(v1.1 の dry-run 検出力 0.295 の後、結果を読む前の変更。再試は 1 回だけ)",
     "window": list(pr.WINDOW), "date_cap": pr.DATE_CAP, "fit_year": list(FIT_YEAR),
     "population": "phase146 と同じ(平地・予定の時刻が 1 つ・T−10 で生きている馬 ≥ 8)。複勝の値段(place_low・place_high、印 ok/cap)の無い馬は外す。"
                   "出走が 7 頭以下になったレースは run で外す",
@@ -120,6 +122,9 @@ def race_groups(r: pr.Race, e3: dict[int, float], v: dict[int, float], thr: floa
     c = Counter()
     by_band: dict[int, Group] = {}
     for n in e3:
+        if r.t10[n] >= MAX_WIN_ODDS:
+            c["over_max_win_odds"] += 1
+            continue
         if n not in v:
             c["no_place_price"] += 1
             continue
@@ -285,7 +290,7 @@ def cmd_counts() -> int:
     if out.exists():
         raise SystemExit("counts.json が既にある")
     races, hist, jv, pop, par, e3s, vs = build(dry=True)
-    all_v = [v for d in vs.values() for v in d.values()]
+    all_v = [v for r in pop for n, v in vs[r.rid].items() if r.t10[n] < MAX_WIN_ODDS]
     thr_top = top_threshold(all_v)
     g_main, c_main = make_groups(pop, e3s, vs, V_MAIN)
     sum_e3_main = sum(e3s[g.race.rid][n] for g in g_main for n in g.mark)
@@ -415,7 +420,7 @@ def cmd_run() -> int:
         if runners.get(r.rid, 0) < MIN_RUNNERS:
             continue
         for n, x in vs[r.rid].items():
-            if pays[r.rid].get(n) is not None:
+            if pays[r.rid].get(n) is not None and r.t10[n] < MAX_WIN_ODDS:
                 vb[v_band(x)].append((r.date, pays[r.rid][n], 100.0))
     detail["roi_by_v_band"] = {f"band{k}": pr.ratio_ci(rows, rng2) for k, rows in sorted(vb.items())}
     vs_geo = {r.rid: v_values(r, e3s[r.rid], geo=True) for r in pop}

@@ -52,11 +52,11 @@ def test_race_groups_mark_ctrl_and_no_control():
     v = {1: 1.2, 2: 0.5, 3: 0.95, 4: 1.1, 5: 0.6, 6: 0.3, 7: 1.5}  # 8 は値段なし
     groups, c = pz.race_groups(r, e3, v, 1.0)
     g = {x.band: x for x in groups}
-    # 帯 0(<5): 1 印・2 対照。帯 1(5〜10): 3 は 0.9〜1.0 で印でも対照でもない → 印なし。帯 2(10〜20): 4 印・対照なし → 外す。帯 3(20〜50): 5 対照だけ。帯 4(≥50): 7 印・6 対照
-    assert sorted(g) == [0, 4]
+    # 帯 0(<5): 1 印・2 対照。帯 1(5〜10): 3 は 0.9〜1.0 で印でも対照でもない → 印なし。帯 2(10〜20): 4 印・対照なし → 外す。
+    # 帯 3(20〜50): 5 対照だけ。50 倍以上(6・7・8)は v1.2 で印にも対照にもしない
+    assert sorted(g) == [0]
     assert g[0].mark == [1] and g[0].ctrl == [2]
-    assert g[4].mark == [7] and g[4].ctrl == [6]
-    assert c["mark_without_control"] == 1 and c["no_place_price"] == 1 and c["mark"] == 3
+    assert c["mark_without_control"] == 1 and c["over_max_win_odds"] == 3 and c["no_place_price"] == 0 and c["mark"] == 2
 
 
 def test_weighted_rows_refund_and_under_8():
