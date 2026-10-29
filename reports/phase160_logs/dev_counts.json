@@ -1,0 +1,111 @@
+{
+ "period": [
+  "2021-01-01",
+  "2024-12-31"
+ ],
+ "by_year": {
+  "2021": {
+   "maiden_races": 1152,
+   "runners": 16766,
+   "first": 654,
+   "low_races": 1143,
+   "low_marks": 3401,
+   "ge_1_2_races": 2,
+   "ge_1_3_races": 9,
+   "ge_1_4_races": 30,
+   "ge_1_2_marks": 6,
+   "ge_1_3_marks": 26,
+   "ge_1_4_marks": 86
+  },
+  "2022": {
+   "maiden_races": 1137,
+   "runners": 16393,
+   "first": 691,
+   "low_races": 1125,
+   "low_marks": 3341,
+   "ge_1_2_races": 0,
+   "ge_1_3_races": 12,
+   "ge_1_4_races": 38,
+   "ge_1_2_marks": 0,
+   "ge_1_3_marks": 30,
+   "ge_1_4_marks": 98
+  },
+  "2023": {
+   "maiden_races": 1125,
+   "runners": 16406,
+   "first": 799,
+   "low_races": 1110,
+   "low_marks": 3294,
+   "ge_1_2_races": 4,
+   "ge_1_3_races": 15,
+   "ge_1_4_races": 39,
+   "ge_1_2_marks": 10,
+   "ge_1_3_marks": 40,
+   "ge_1_4_marks": 107
+  },
+  "2024": {
+   "maiden_races": 1122,
+   "runners": 16333,
+   "first": 888,
+   "low_races": 1102,
+   "low_marks": 3261,
+   "ge_1_2_races": 9,
+   "ge_1_3_races": 20,
+   "ge_1_4_races": 54,
+   "ge_1_2_marks": 23,
+   "ge_1_3_marks": 53,
+   "ge_1_4_marks": 148
+  }
+ },
+ "months_ge_1_3": {
+  "2021-03": {
+   "races": 4,
+   "marks": 11
+  },
+  "2021-04": {
+   "races": 5,
+   "marks": 15
+  },
+  "2022-02": {
+   "races": 1,
+   "marks": 3
+  },
+  "2022-03": {
+   "races": 7,
+   "marks": 17
+  },
+  "2022-04": {
+   "races": 3,
+   "marks": 7
+  },
+  "2022-06": {
+   "races": 1,
+   "marks": 3
+  },
+  "2023-03": {
+   "races": 9,
+   "marks": 24
+  },
+  "2023-04": {
+   "races": 5,
+   "marks": 13
+  },
+  "2023-07": {
+   "races": 1,
+   "marks": 3
+  },
+  "2024-02": {
+   "races": 2,
+   "marks": 5
+  },
+  "2024-03": {
+   "races": 10,
+   "marks": 25
+  },
+  "2024-04": {
+   "races": 8,
+   "marks": 23
+  }
+ },
+ "note": "件数だけ(確定人気で代用。着順・払戻・オッズの値は出していない)。初出走 = 2020-01-05 以降の中央の出走が無い馬(地方の歴は 2023-10 より前は照合できない)"
+}

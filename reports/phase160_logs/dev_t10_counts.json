@@ -1,0 +1,207 @@
+{
+ "period": [
+  "2021-01-01",
+  "2024-12-31"
+ ],
+ "reasons": {
+  "no_post": 0,
+  "post_ambiguous": 0,
+  "no_t10": 0,
+  "few_alive": 65
+ },
+ "by_year": {
+  "2021": {
+   "races": 1152,
+   "marks_all": 3420,
+   "ge_1_2_races": 2,
+   "ge_1_3_races": 7,
+   "ge_1_4_races": 30,
+   "ge_1_5_races": 43,
+   "mass_ge_0.30_races": 7,
+   "mass_ge_0.20_races": 19,
+   "mass_ge_0.15_races": 37,
+   "mass_ge_0.10_races": 62,
+   "ge_1_2_marks": 6,
+   "ge_1_3_marks": 20,
+   "ge_1_4_marks": 84,
+   "ge_1_5_marks": 121,
+   "mass_ge_0.30_marks": 14,
+   "mass_ge_0.20_marks": 41,
+   "mass_ge_0.15_marks": 85,
+   "mass_ge_0.10_marks": 154
+  },
+  "2022": {
+   "races": 1137,
+   "marks_all": 3362,
+   "ge_1_2_races": 0,
+   "ge_1_3_races": 9,
+   "ge_1_4_races": 38,
+   "ge_1_5_races": 50,
+   "mass_ge_0.30_races": 8,
+   "mass_ge_0.20_races": 26,
+   "mass_ge_0.15_races": 40,
+   "mass_ge_0.10_races": 70,
+   "ge_1_2_marks": 0,
+   "ge_1_3_marks": 22,
+   "ge_1_4_marks": 97,
+   "ge_1_5_marks": 131,
+   "mass_ge_0.30_marks": 16,
+   "mass_ge_0.20_marks": 52,
+   "mass_ge_0.15_marks": 86,
+   "mass_ge_0.10_marks": 164
+  },
+  "2023": {
+   "races": 1125,
+   "marks_all": 3328,
+   "ge_1_2_races": 4,
+   "ge_1_3_races": 10,
+   "ge_1_4_races": 39,
+   "ge_1_5_races": 54,
+   "mass_ge_0.30_races": 9,
+   "mass_ge_0.20_races": 25,
+   "mass_ge_0.15_races": 40,
+   "mass_ge_0.10_races": 82,
+   "ge_1_2_marks": 9,
+   "ge_1_3_marks": 24,
+   "ge_1_4_marks": 104,
+   "ge_1_5_marks": 149,
+   "mass_ge_0.30_marks": 17,
+   "mass_ge_0.20_marks": 51,
+   "mass_ge_0.15_marks": 84,
+   "mass_ge_0.10_marks": 201
+  },
+  "2024": {
+   "races": 1122,
+   "marks_all": 3303,
+   "ge_1_2_races": 9,
+   "ge_1_3_races": 17,
+   "ge_1_4_races": 54,
+   "ge_1_5_races": 72,
+   "mass_ge_0.30_races": 11,
+   "mass_ge_0.20_races": 30,
+   "mass_ge_0.15_races": 50,
+   "mass_ge_0.10_races": 93,
+   "ge_1_2_marks": 22,
+   "ge_1_3_marks": 43,
+   "ge_1_4_marks": 145,
+   "ge_1_5_marks": 195,
+   "mass_ge_0.30_marks": 21,
+   "mass_ge_0.20_marks": 63,
+   "mass_ge_0.15_marks": 108,
+   "mass_ge_0.10_marks": 222
+  }
+ },
+ "months_ge_1_4": {
+  "2021-02": {
+   "races": 6,
+   "marks": 15,
+   "days": 3
+  },
+  "2021-03": {
+   "races": 10,
+   "marks": 27,
+   "days": 5
+  },
+  "2021-04": {
+   "races": 10,
+   "marks": 30,
+   "days": 6
+  },
+  "2021-05": {
+   "races": 1,
+   "marks": 3,
+   "days": 1
+  },
+  "2021-06": {
+   "races": 2,
+   "marks": 6,
+   "days": 2
+  },
+  "2021-07": {
+   "races": 1,
+   "marks": 3,
+   "days": 1
+  },
+  "2022-02": {
+   "races": 5,
+   "marks": 12,
+   "days": 2
+  },
+  "2022-03": {
+   "races": 16,
+   "marks": 39,
+   "days": 7
+  },
+  "2022-04": {
+   "races": 14,
+   "marks": 38,
+   "days": 8
+  },
+  "2022-05": {
+   "races": 1,
+   "marks": 2,
+   "days": 1
+  },
+  "2022-06": {
+   "races": 2,
+   "marks": 6,
+   "days": 2
+  },
+  "2023-02": {
+   "races": 2,
+   "marks": 5,
+   "days": 2
+  },
+  "2023-03": {
+   "races": 17,
+   "marks": 44,
+   "days": 8
+  },
+  "2023-04": {
+   "races": 15,
+   "marks": 41,
+   "days": 7
+  },
+  "2023-05": {
+   "races": 4,
+   "marks": 11,
+   "days": 3
+  },
+  "2023-07": {
+   "races": 1,
+   "marks": 3,
+   "days": 1
+  },
+  "2024-02": {
+   "races": 10,
+   "marks": 28,
+   "days": 4
+  },
+  "2024-03": {
+   "races": 23,
+   "marks": 59,
+   "days": 8
+  },
+  "2024-04": {
+   "races": 13,
+   "marks": 35,
+   "days": 6
+  },
+  "2024-05": {
+   "races": 3,
+   "marks": 8,
+   "days": 3
+  },
+  "2024-06": {
+   "races": 4,
+   "marks": 12,
+   "days": 3
+  },
+  "2024-07": {
+   "races": 1,
+   "marks": 3,
+   "days": 1
+  }
+ },
+ "note": "件数だけ(T−10 の人気で印。着順・払戻は読まない。オッズの値は出していない)"
+}
