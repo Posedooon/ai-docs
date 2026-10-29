@@ -1,0 +1,371 @@
+{
+ "meta": {
+  "made_at": "2026-10-29T11:10:43+09:00",
+  "head": "90c8119cd68371b09155f0d1ba7e18b60cdb99cb",
+  "script_sha256": "719722c9186fd5adaf31b2692704f58953aa3c7ea9352f369adc62baa8d10a82",
+  "date_cap": "2023-09-30",
+  "candidates_sha256": "98529db63f1bf0be1d1da44f469b2ec697fa0e20b05f385b750a4b5c2ad3981a",
+  "post_times_sha256": "28bda022531116cde4757c9ef19976b26c108a10e36adb2b4d1abbe80078695b",
+  "fingerprints": {
+   "jv_fetch_log_ok": 23605,
+   "hist_races": 9504,
+   "hist_race_ids_sha256": "2691f1159e0bdb6ff186445183dd84eb743926aac118c8e7a26cae0717284ed6",
+   "input_sha256": "bafb1630b3427732413d17962aa6e45c576adda3dbf8d1229c07963b2dba3723",
+   "max_date_read": "2023-09-30"
+  },
+  "place_fingerprint": "0f56cb64d0ed20790e93d95bb3af7e4038e7b752c2f02c5ae11ca6e9579d1ad0",
+  "phase146_retro_sha256": "7d06bf1e3b6fc9a4018532372e49ff7604ee699f7a9ec66e021fdd58f6fa5b9b"
+ },
+ "summary": {
+  "main_rule": "v>=1.0",
+  "roi": 0.9138,
+  "roi_ci95": [
+   0.77,
+   1.0739
+  ],
+  "control_roi": 0.7651,
+  "mark_over_control": {
+   "n_mark": 643,
+   "n_ctrl": 1463,
+   "ratio": 1.1944,
+   "ci95": [
+    0.9779,
+    1.4585
+   ]
+  },
+  "keep": false,
+  "result": "切る(P-終了)",
+  "counts": {
+   "refunded": 2,
+   "mark": 643,
+   "ctrl": 1463,
+   "mark_without_control": 1
+  },
+  "roi_without_max": 0.8834,
+  "dry_run": {
+   "null_keep": 1,
+   "null_cover": 9,
+   "null_roi_mean": 0.8382,
+   "alt_factor": 1.312288989895375,
+   "power_at_alt": 0.7,
+   "criteria": {
+    "null_keep_max": 1,
+    "null_cover_min": 8,
+    "power_min": 0.5
+   },
+   "pass": true
+  }
+ },
+ "detail": {
+  "market_2020": {
+   "lam2": 0.8879955024734549,
+   "lam3": 0.7382318476280054,
+   "calib_top3": [
+    0.016381887886265056,
+    1.0116744576523198
+   ],
+   "calib_win": [
+    0.03673718476924573,
+    1.016026352279979
+   ],
+   "n_horses": 46201,
+   "n_races_2020": 3277
+  },
+  "market_window": {
+   "lam2": 0.8813989141094514,
+   "lam3": 0.7733290357919214,
+   "calib_top3": [
+    0.02924669011365294,
+    1.0247447598929005
+   ],
+   "calib_win": [
+    0.12844785450568585,
+    1.0625408816664732
+   ],
+   "n_horses": 125251
+  },
+  "top3_R_2020_ma": {
+   "mark": {
+    "n": 643,
+    "days": 245,
+    "actual": 193.0,
+    "expected": 219.479,
+    "R": 0.8794,
+    "ci95": [
+     0.7981,
+     0.9694
+    ]
+   },
+   "control": {
+    "n": 1463,
+    "days": 245,
+    "actual": 235.7354561931221,
+    "expected": 219.479,
+    "R": 1.0741,
+    "ci95": [
+     0.9877,
+     1.1561
+    ]
+   }
+  },
+  "top3_R_window_ma": {
+   "mark": {
+    "n": 643,
+    "days": 245,
+    "actual": 193.0,
+    "expected": 220.984,
+    "R": 0.8734,
+    "ci95": [
+     0.7847,
+     0.959
+    ]
+   },
+   "control": {
+    "n": 1463,
+    "days": 245,
+    "actual": 235.67109939069883,
+    "expected": 220.984,
+    "R": 1.0665,
+    "ci95": [
+     0.98,
+     1.1527
+    ]
+   }
+  },
+  "by_year": {
+   "2021": {
+    "n": 235,
+    "days": 89,
+    "actual": 19080.0,
+    "expected": 23500.0,
+    "R": 0.8119,
+    "ci95": [
+     0.6013,
+     1.0775
+    ]
+   },
+   "2022": {
+    "n": 233,
+    "days": 90,
+    "actual": 24290.0,
+    "expected": 23300.0,
+    "R": 1.0425,
+    "ci95": [
+     0.8027,
+     1.3372
+    ]
+   },
+   "2023": {
+    "n": 175,
+    "days": 66,
+    "actual": 15390.0,
+    "expected": 17500.0,
+    "R": 0.8794,
+    "ci95": [
+     0.6153,
+     1.1737
+    ]
+   }
+  },
+  "by_win_band": {
+   "0": {
+    "n": 179,
+    "days": 132,
+    "actual": 18360.0,
+    "expected": 17900.0,
+    "R": 1.0257,
+    "ci95": [
+     0.8894,
+     1.1671
+    ]
+   },
+   "1": {
+    "n": 207,
+    "days": 144,
+    "actual": 18600.0,
+    "expected": 20700.0,
+    "R": 0.8986,
+    "ci95": [
+     0.6981,
+     1.0928
+    ]
+   },
+   "2": {
+    "n": 121,
+    "days": 98,
+    "actual": 7310.0,
+    "expected": 12100.0,
+    "R": 0.6041,
+    "ci95": [
+     0.3305,
+     0.9251
+    ]
+   },
+   "3": {
+    "n": 136,
+    "days": 103,
+    "actual": 14490.0,
+    "expected": 13600.0,
+    "R": 1.0654,
+    "ci95": [
+     0.4901,
+     1.7536
+    ]
+   },
+   "4": {
+    "n": 0
+   }
+  },
+  "roi_by_v_band": {
+   "band0": {
+    "n": 60538,
+    "days": 294,
+    "actual": 4620380.0,
+    "expected": 6053800.0,
+    "R": 0.7632,
+    "ci95": [
+     0.7505,
+     0.7762
+    ]
+   },
+   "band1": {
+    "n": 16348,
+    "days": 294,
+    "actual": 1325200.0,
+    "expected": 1634800.0,
+    "R": 0.8106,
+    "ci95": [
+     0.7881,
+     0.8329
+    ]
+   },
+   "band2": {
+    "n": 7657,
+    "days": 294,
+    "actual": 632300.0,
+    "expected": 765700.0,
+    "R": 0.8258,
+    "ci95": [
+     0.7998,
+     0.8515
+    ]
+   },
+   "band3": {
+    "n": 3408,
+    "days": 294,
+    "actual": 292570.0,
+    "expected": 340800.0,
+    "R": 0.8585,
+    "ci95": [
+     0.8206,
+     0.9006
+    ]
+   },
+   "band4": {
+    "n": 868,
+    "days": 268,
+    "actual": 78520.0,
+    "expected": 86800.0,
+    "R": 0.9046,
+    "ci95": [
+     0.79,
+     1.0384
+    ]
+   }
+  },
+  "geo_mean_marks": {
+   "mark": {
+    "n": 5591,
+    "days": 294,
+    "actual": 480400.0,
+    "expected": 559100.0,
+    "R": 0.8592,
+    "ci95": [
+     0.8074,
+     0.9081
+    ]
+   },
+   "control_weighted": {
+    "n": 9796,
+    "days": 294,
+    "actual": 443645.91303299414,
+    "expected": 588130.151,
+    "R": 0.7543,
+    "ci95": [
+     0.7156,
+     0.7972
+    ]
+   },
+   "mark_over_control": {
+    "n_mark": 5591,
+    "n_ctrl": 9796,
+    "ratio": 1.1391,
+    "ci95": [
+     1.0503,
+     1.2326
+    ]
+   },
+   "keep": false,
+   "counts": {
+    "refunded": 31,
+    "mark": 5591,
+    "ctrl": 9796,
+    "mark_without_control": 8
+   },
+   "roi_without_max": 0.8533
+  },
+  "top10_marks": {
+   "mark": {
+    "n": 5841,
+    "days": 294,
+    "actual": 499480.0,
+    "expected": 584100.0,
+    "R": 0.8551,
+    "ci95": [
+     0.8191,
+     0.8925
+    ]
+   },
+   "control_weighted": {
+    "n": 10522,
+    "days": 294,
+    "actual": 513505.8068093423,
+    "expected": 659184.072,
+    "R": 0.779,
+    "ci95": [
+     0.7558,
+     0.8023
+    ]
+   },
+   "mark_over_control": {
+    "n_mark": 5841,
+    "n_ctrl": 10522,
+    "ratio": 1.0977,
+    "ci95": [
+     1.0332,
+     1.1675
+    ]
+   },
+   "keep": false,
+   "counts": {
+    "refunded": 35,
+    "mark": 5841,
+    "ctrl": 10522,
+    "race_under_8_runners": 1,
+    "mark_without_control": 7
+   },
+   "roi_without_max": 0.8494
+  },
+  "win_roi": {
+   "n": 643,
+   "days": 245,
+   "actual": 75900.0,
+   "expected": 64300.0,
+   "R": 1.1804,
+   "ci95": [
+    0.8148,
+    1.6313
+   ]
+  }
+ }
+}
