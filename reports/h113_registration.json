@@ -1,0 +1,57 @@
+{
+ "note": "phase160 H113 の前向きの記録の登録。この後に変えない(変えるなら設計の変更としてユーザーの承認と台帳の行)",
+ "registered_at": "2026-10-29T18:22:16+09:00",
+ "head": "fcb9a79bf7b1c6a503deee380d90d946b0acdf1e",
+ "python": "3.12.10",
+ "modules": {
+  "scripts/h113_forward.py": "d21e79caa5b5860accd85c25d724c859c1ae4e4555825207f4b0ac5dce02c818",
+  "scripts/jvodds/__init__.py": "ace97e524160cd4b22b7d793c9edf1e6616ee8d0696d00d85ade6372063277b8",
+  "scripts/jvodds/db.py": "4054ff8902f32307c22d57b9818c37e8167a842b65829ec61d3d64dba61667b7"
+ },
+ "fixed_files": {
+  "uv.lock": "b4820a03182b4d57ee242c4076074a5ccf4d244a985aae60ea1603107ba4ef48"
+ },
+ "anchor": {
+  "period": [
+   "2026-10-03",
+   "2026-10-26"
+  ],
+  "sha": "03152aa5e336e7595bcbfbd9ef0ef9759c63a7ec22d6c70a0d10a1f530562d6e",
+  "races": 56,
+  "missing_share": 0.0,
+  "high_races": 0,
+  "low_races": 56,
+  "strict_races": 0,
+  "high_marks": 0,
+  "low_marks": 168,
+  "strict_marks": 0,
+  "t3_available": 27,
+  "reasons": {
+   "no_post": 0,
+   "post_ambiguous": 0,
+   "no_t10": 0,
+   "few_alive": 3,
+   "no_hid": 0
+  }
+ },
+ "spec": {
+  "share_min": 0.25,
+  "share_strict": 0.3333333333333333,
+  "top_k": 3,
+  "min_alive": 8,
+  "window_minutes": 5,
+  "t_minus": 10,
+  "n_target": 250,
+  "max_months": 18,
+  "n_boot": 10000,
+  "seed": 0,
+  "unit_yen": 100,
+  "max_missing_share": 0.05,
+  "max_no_payout_share": 0.01,
+  "main": "印(初出走馬の頭数の割合 ≥ 1/4 の未勝利戦の既走の T−10 人気 1〜3)の複勝の回収率の点と、印 − 対照(割合 < 1/4)の差。開催日のブロックのブートストラップ 95%",
+  "keep_rule": "残すのは、印の回収率の点 ≥ 1.00 かつ 差の 95% 区間の下限 > 0 の両方のときだけ。届かなければ「今回のデータからは差を確認できない」",
+  "secondary": "割合 ≥ 1/3 の版、人気 1・2・3 ごと、単勝、T3(JRA 公式の T−10)で人気を作り直したときの印の一致(件数)。票の割合は記録だけ。副から新しい仮説は立てない",
+  "start": "2026-10-30",
+  "max_end": "2028-04-29"
+ }
+}
