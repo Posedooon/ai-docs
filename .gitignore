@@ -33,3 +33,6 @@ data/shadow_special/
 # 自分の馬券の記録と合言葉(phase126。手元だけ。消さない)
 data/bets/
 config/site_token.txt
+
+# 自分の読みの記録と答え合わせ(phase154。手元だけ。消さない)
+data/reads/

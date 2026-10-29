@@ -11,6 +11,7 @@ phase149: 攻撃を想定した守り(reports/phase149_bets_api_hardening_design
 - Host は 127.0.0.1・localhost・[::1]・*.ts.net だけ(421。DNS リバインディング)。
 - 取り消しは、まだ取り消されていない・精算前の記録だけ(400)。GET は rid が要る(全件を一度に返さない)。
 - 1 回の送受信の時間切れ、同時の接続の上限、例外は 1 行だけログに出す、ドットファイル・ディレクトリの一覧・まぎらわしいパスは 404。
+phase154: 読みのボタンの口(/api/reads)。守り・本文の上限・数える枠は /api/bets と同じ物を使う(枠は共有)。書き込みは data/reads/reads.jsonl に追記だけ。
 使い方: python scripts/site_server.py [ポート]   (live_launcher が常駐の子として起動する)
 """
 from __future__ import annotations
@@ -32,8 +33,11 @@ from urllib.parse import parse_qs, unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "viz" / "site"
 BETS = ROOT / "data" / "bets" / "bets.jsonl"
+READS = ROOT / "data" / "reads" / "reads.jsonl"
 MAX_BODY = 8 * 1024
 API = "/api/bets"
+READS_API = "/api/reads"  # phase154
+APIS = (API, READS_API)
 JST = timezone(timedelta(hours=9))
 POST_MIN_SEC = 2.0  # 送り主ごとの、追記できた POST の間隔の下限
 POST_DAY_LIMIT = 300  # 送り主ごとの、1 日(JST)に追記する行の上限(取り消しの行も数える)
@@ -119,6 +123,7 @@ class Limiter:
 
 class NoCacheHandler(SimpleHTTPRequestHandler):
     bets_path: Path = BETS
+    reads_path: Path = READS
     limiter: Limiter = Limiter()
     timeout = TIMEOUT_SEC
     server_version = "site"
@@ -171,8 +176,8 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
             self.send_header("Content-Security-Policy", "frame-ancestors 'self'")  # 展開の srcdoc の iframe があるので 'self'
         super().end_headers()
 
-    def log_message(self, fmt, *args):  # API の行は出さない(考察を残さない)。ほかも 300 文字まで
-        if getattr(self, "path", "").startswith(API):
+    def log_message(self, fmt, *args):  # API の行は出さない(考察・読みを残さない)。ほかも 300 文字まで
+        if getattr(self, "path", "").startswith(APIS):
             return
         super().log_message("%s", (fmt % args)[:300])
 
@@ -198,7 +203,8 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if not self._host_ok():
             return
-        if urlsplit(self.path).path != API:
+        path = urlsplit(self.path).path
+        if path not in APIS:
             return super().do_GET()
         self._api = True
         from keiba_ai import user_bets
@@ -206,6 +212,10 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         rid = (q.get("rid") or [""])[0]
         if not re.fullmatch(r"[0-9]{12}", rid):
             self._json(400, {"error": "rid(12 桁)が要る"})
+            return
+        if path == READS_API:  # そのレースの最後の読み(カードを開いたときに出す)
+            from keiba_ai import user_reads
+            self._json(200, {"read": user_reads.last(self.reads_path, rid)})
             return
         recs = user_bets.load(self.bets_path, rid)
         settled = _settled(self.bets_path.parent / "settled.json")
@@ -244,7 +254,8 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if not self._host_ok():
             return
-        if urlsplit(self.path).path != API:
+        path = urlsplit(self.path).path
+        if path not in APIS:
             self.send_error(404)
             return
         self._api = True
@@ -278,22 +289,26 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
             return
         try:
             with self._write_lock:
-                if isinstance(payload, dict) and payload.get("void_of"):
-                    rec = user_bets.void_record(payload["void_of"])
+                if path == READS_API:  # 読み(phase154)。user_reads.ReadError は BetError の子なので下で 400 になる
+                    from keiba_ai import user_reads
+                    now = datetime.now(JST)
+                    rec, dest = mark_late(user_reads.validate(payload, now), now), self.reads_path
+                elif isinstance(payload, dict) and payload.get("void_of"):
+                    rec, dest = user_bets.void_record(payload["void_of"]), self.bets_path
                     void_target_check(self.bets_path, rec["void_of"])
                 else:
                     now = datetime.now(user_bets.JST)
-                    rec = mark_late(user_bets.validate(payload, now), now)
-                user_bets.append(self.bets_path, rec)
+                    rec, dest = mark_late(user_bets.validate(payload, now), now), self.bets_path
+                user_bets.append(dest, rec)
                 self.limiter.done(key)
         except user_bets.BetError as exc:
             self._json(400, {"error": str(exc)})
             return
         except Exception as exc:  # noqa: BLE001 - 想定外の値でも接続を切らずに 1 行だけ残す
-            sys.stderr.write(f"[{datetime.now(JST):%Y-%m-%d %H:%M:%S}] /api/bets の POST で例外: {type(exc).__name__}\n")
+            sys.stderr.write(f"[{datetime.now(JST):%Y-%m-%d %H:%M:%S}] {path} の POST で例外: {type(exc).__name__}\n")
             self._json(500, {"error": "記録できなかった"})
             return
-        self._json(200, {"ok": True, "bet": rec})
+        self._json(200, {"ok": True, "read" if path == READS_API else "bet": rec})
 
 
 def void_target_check(bets_path: Path, bet_id: str) -> None:
@@ -384,8 +399,12 @@ class Server(ThreadingHTTPServer):
 
 
 def make_server(port: int, directory: Path = SITE, bets_path: Path = BETS, post_min_sec: float = POST_MIN_SEC,
-                post_day_limit: int = POST_DAY_LIMIT, post_day_total: int = POST_DAY_TOTAL, max_conn: int = MAX_CONN) -> Server:
-    handler = type("Handler", (NoCacheHandler,), {"bets_path": bets_path, "limiter": Limiter(post_min_sec, post_day_limit, post_day_total)})
+                post_day_limit: int = POST_DAY_LIMIT, post_day_total: int = POST_DAY_TOTAL, max_conn: int = MAX_CONN,
+                reads_path: Path | None = None) -> Server:
+    """reads_path を渡さなければ bets_path の隣(…/reads/reads.jsonl。本物は data/reads。テストの一時の置き場所が本物に書かないため)。"""
+    reads_path = reads_path or bets_path.parent.parent / "reads" / "reads.jsonl"
+    handler = type("Handler", (NoCacheHandler,), {"bets_path": bets_path, "reads_path": reads_path,
+                                                  "limiter": Limiter(post_min_sec, post_day_limit, post_day_total)})
     return Server(("127.0.0.1", port), partial(handler, directory=str(directory)), max_conn=max_conn)
 
 

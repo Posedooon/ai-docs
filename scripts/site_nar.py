@@ -559,6 +559,7 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
     # 並びは中央にそろえる: 買い目 → 印 / 分析マーク → 展開 → 全頭 → 払戻 → 暫定版の注意 → 補足・履歴
     # (phase106 5。2026-10-26 に買い目を見出しのすぐ下へ、暫定版の注意を下へ)
     return page(f"{r['track']}{r['race_number']}R(地方)", head + glance_html(r, conn, jd) + bets_section(jd, res, r) + user_bet_card(r, res, jd)
+                + user_read_card(r, res)
                 + f"<div class='hero solo' style='margin-top:14px'>{marks_card(r)}</div>"
                 + pace + table + payout_section(res, r["horses"]) + f"<div style='margin-top:14px'>{warn_fold()}</div>"
                 + f"<div class='two'>{_meta_card(r)}{history_card(conn, r)}</div>")
@@ -640,22 +641,46 @@ def _nav_item(r: dict | None) -> dict | None:
     return {"rid": r["race_id"], "r": r["race_number"]} if r else None
 
 
+def _card_horses(r: dict) -> list[dict]:
+    """自分の馬券・読みのカードの出走馬 [{num, frame, name, scratched}](馬番の順)。"""
+    horses = [{"num": h.get("horse_number"), "frame": h.get("post_position"), "name": h.get("horse_name") or "", "scratched": bool(h.get("scratched"))}
+              for h in r["horses"]]
+    horses.sort(key=lambda h: h["num"] or 99)
+    return horses
+
+
+def _card_post(r: dict) -> str | None:
+    """カードの発走時刻("YYYY-MM-DD HH:MM")。予想の記録の時刻、無ければ出馬表の文字。"""
+    pt = r.get("post_time") or ""
+    return pt[:16].replace("T", " ") if len(pt) >= 16 else (f"{r['race_date']} {r['race'].get('post_time_text')}" if r["race"].get("post_time_text") else None)
+
+
+def _results_done(res: dict | None) -> bool:
+    return bool(res and (res.get("full") or res.get("cancelled")))
+
+
 def user_bet_card(r: dict, res: dict | None, jd: dict | None) -> str:
     """自分の馬券のカード(phase126、中央の build_site.user_bet_card と同じ形)。正式な結果の前はフォーム。作れなければ空。"""
     bs = _bs()
     if getattr(bs, "site_bets", None) is None:
         return ""
     try:
-        horses = [{"num": h.get("horse_number"), "frame": h.get("post_position"), "name": h.get("horse_name") or "", "scratched": bool(h.get("scratched"))}
-                  for h in r["horses"]]
-        horses.sort(key=lambda h: h["num"] or 99)
-        pt = r.get("post_time") or ""
-        post = pt[:16].replace("T", " ") if len(pt) >= 16 else (f"{r['race_date']} {r['race'].get('post_time_text')}" if r["race"].get("post_time_text") else None)
         top = max((h for h in r["horses"] if h.get("top3") is not None), key=lambda h: h["top3"], default=None)
-        ctx = {"rid": r["race_id"], "kind": "nar", "date": r["race_date"], "track": r["track"], "r": r["race_number"], "post_time": post,
+        ctx = {"rid": r["race_id"], "kind": "nar", "date": r["race_date"], "track": r["track"], "r": r["race_number"], "post_time": _card_post(r),
                "context": {"verdict": (jd or {}).get("verdict"), "pick": (top or {}).get("horse_name"), "pick_num": (top or {}).get("horse_number")}}
-        done = bool(res and (res.get("full") or res.get("cancelled")))
-        return bs.site_bets.card_for(ctx, horses, open_form=not done)
+        return bs.site_bets.card_for(ctx, _card_horses(r), open_form=not _results_done(res))
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def user_read_card(r: dict, res: dict | None) -> str:
+    """読みのカード(phase154、中央の build_site.user_read_card と同じ形)。正式な結果の前だけ出す。作れなければ空。"""
+    bs = _bs()
+    if getattr(bs, "site_reads", None) is None:
+        return ""
+    try:
+        ctx = {"rid": r["race_id"], "kind": "nar", "date": r["race_date"], "post_time": _card_post(r)}
+        return bs.site_reads.card_for(ctx, _card_horses(r), open_form=not _results_done(res))
     except Exception:  # noqa: BLE001
         return ""
 

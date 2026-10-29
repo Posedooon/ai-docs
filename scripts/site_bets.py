@@ -174,8 +174,8 @@ def _agg_table(title: str, rows: dict) -> str:
             f"<th>購入</th><th>払戻</th><th>回収率</th><th>損益</th><th>的中率</th></tr>{trs}</table></div></details>")
 
 
-def mybets_page(page_fn, recs: list[dict], settled: dict) -> str:
-    """「自分の馬券」のページ。page_fn = build_site.page。"""
+def mybets_page(page_fn, recs: list[dict], settled: dict, reads: str = "") -> str:
+    """「自分の馬券」のページ。page_fn = build_site.page。reads = 読みの答え合わせの節(phase154、site_reads.section_html)。"""
     s = user_bets.summarize(recs, settled)
     a = s["all"]
     roi = "—" if a["roi"] is None else f"{a['roi'] * 100:.1f}%"
@@ -188,7 +188,7 @@ def mybets_page(page_fn, recs: list[dict], settled: dict) -> str:
     weeks = dict(sorted(s["week"].items(), reverse=True))
     body = ("<div class='heading'><div><h1>自分の馬券</h1><div class='muted'>記録した買い目の成績(発走前オッズに対する自分の判断の記録)</div></div></div>"
             + top + note + _agg_table("週ごと(月曜はじまり)", weeks) + _agg_table("券種ごと", s["bet_type"])
-            + _agg_table("理由タグごと(1 件に複数のタグがあれば各タグに数える)", s["tag"]) + _agg_table("中央・地方", s["kind"])
+            + _agg_table("理由タグごと(1 件に複数のタグがあれば各タグに数える)", s["tag"]) + _agg_table("中央・地方", s["kind"]) + reads
             + "<section class='panel' style='margin-top:14px'><div class='ph'><div><h2>最近の記録(新しい順、100 件まで)</h2></div></div><div class='body'>"
             + list_html(sorted(recs, key=lambda r: r.get("ts") or "", reverse=True)[:100], settled, with_race=True) + "</div></section>")
     return page_fn("自分の馬券", body, active="bets")

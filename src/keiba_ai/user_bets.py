@@ -53,6 +53,23 @@ def _day(s) -> str:
     return s
 
 
+def parse_time(s) -> datetime | None:
+    """発走時刻の文字列を JST の時刻に。"YYYY-MM-DD HH:MM"(地方のカード)と ISO の "2026-10-25T09:40:00+09:00"(中央の記録)の両方。
+    ISO として読めなければ先頭 16 文字だけを読む(末尾の余計な文字は捨てる。phase149)。時刻の無い物・読めない物は None
+    (phase154 7 章: 中央の記録の post_time・minutes_to_post が空になっていた)。"""
+    if not isinstance(s, str) or len(s.strip()) < 16:
+        return None
+    s = s.strip()
+    try:
+        t = datetime.fromisoformat(s)
+    except ValueError:
+        try:
+            t = datetime.strptime(s[:16].replace("T", " "), "%Y-%m-%d %H:%M")
+        except ValueError:
+            return None
+    return t.replace(tzinfo=JST) if t.tzinfo is None else t.astimezone(JST)
+
+
 def _nums(xs, name: str, lo: int = 1, hi: int = 18) -> list[int]:
     if not isinstance(xs, list):
         raise BetError(f"{name}が一覧でない")
@@ -143,17 +160,9 @@ def validate(payload: dict, now: datetime | None = None) -> dict:
     if not isinstance(note, str) or len(note) > MAX_NOTE:
         raise BetError(f"考察は {MAX_NOTE} 文字まで")
     note = _text(note, MAX_NOTE)
-    post = payload.get("post_time")  # "YYYY-MM-DD HH:MM"(無ければ None)
-    minutes = None
-    if isinstance(post, str) and len(post) >= 16:
-        try:
-            pt = datetime.strptime(post[:16], "%Y-%m-%d %H:%M").replace(tzinfo=JST)
-            minutes = round((pt - now).total_seconds() / 60)
-            post = post[:16]
-        except ValueError:
-            post = None
-    else:
-        post = None
+    pt = parse_time(payload.get("post_time"))  # 地方は "YYYY-MM-DD HH:MM"、中央は ISO(無ければ None)
+    post = pt.strftime("%Y-%m-%d %H:%M") if pt else None
+    minutes = round((pt - now).total_seconds() / 60) if pt else None
     ctx = payload.get("context") if isinstance(payload.get("context"), dict) else {}
     ctx = {k: _ctx_value(ctx[k]) for k in ("verdict", "pick", "pick_num", "pop", "odds_time") if k in ctx}
     rec = {"id": uuid.uuid4().hex[:12], "ts": now.strftime("%Y-%m-%d %H:%M:%S"), "rid": rid, "kind": kind,

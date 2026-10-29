@@ -256,6 +256,12 @@ try:  # 自分の馬券(phase126)。読めなくてもサイトは作る
     BET_JS = site_bets.BET_JS
 except Exception:  # noqa: BLE001
     site_bets, BET_JS = None, ""
+try:  # 読みのボタン(phase154)。読めなくてもサイトは作る
+    import site_reads
+    CSS += site_reads.CSS
+    READ_JS = site_reads.READ_JS
+except Exception:  # noqa: BLE001
+    site_reads, READ_JS = None, ""
 try:  # 直前の 1 画面(phase128)。読めなくてもサイトは作る
     import site_soon
     CSS += site_soon.CSS
@@ -280,12 +286,13 @@ def page(title: str, body: str, freshness: str = "", nav: str | None = None, act
     sub = f"<div class='links' style='margin:10px 0 0'>{nav}</div>" if nav else ""  # 地方のページの地方用のリンク(phase51 12章 中8d)
     bnav = "".join(bottom_nav_item(key, label, href, key == active) for key, label, href in BOTTOM_NAV)
     bet_js = BET_JS if "data-bet=" in body else ""  # 自分の馬券のフォームがあるページだけ(phase126)
+    read_js = READ_JS if "data-read=" in body else ""  # 読みのカードがあるページだけ(phase154)
     next_js = NEXT_JS if ("data-post=" in body or "class='rtime'" in body) else ""  # 一覧のページだけ「あと n 分」(phase129 1b)
     return f"""<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>{e(title)}</title><style>{CSS}</style></head><body><div class="wrap">
 <header class="top"><a class="brand" href="index.html"><span class="logo">K</span><span>KEIBA LAB<small>RACE ANALYSIS CONSOLE</small></span></a>
 <nav class="nav">{tabs}</nav>{built}</header>{sub}
-<main class="page">{body}</main></div><nav class="bnav" aria-label="ページ">{bnav}</nav>{SORT_JS}{bet_js}{next_js}</body></html>"""
+<main class="page">{body}</main></div><nav class="bnav" aria-label="ページ">{bnav}</nav>{SORT_JS}{bet_js}{read_js}{next_js}</body></html>"""
 
 
 def bottom_nav_item(key: str, label: str, href: str, active: bool) -> str:
@@ -885,6 +892,8 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
             site_bets.CACHE = site_bets.load_all()
         except Exception:  # noqa: BLE001
             site_bets.CACHE = ([], {})
+    if site_reads is not None:  # 読みの答え合わせ(phase154)を 1 回だけ読む
+        site_reads.CACHE = site_reads.load_settled()
     posts: dict[str, dict] = {}
     rows_all = []
     for rid in rids:
@@ -962,7 +971,8 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         (out / "soon.html").write_text(soon_page_html(by_date.get(today, []), nar_cards, now), encoding="utf-8")
     if site_bets is not None:  # 自分の馬券(phase126)
         try:
-            (out / "mybets.html").write_text(site_bets.mybets_page(page, *site_bets.CACHE), encoding="utf-8")
+            reads = site_reads.section_html() if site_reads is not None else ""  # 読みの答え合わせ(phase154)
+            (out / "mybets.html").write_text(site_bets.mybets_page(page, *site_bets.CACHE, reads=reads), encoding="utf-8")
         except Exception as exc:  # noqa: BLE001
             (out / "mybets.html").write_text(page("自分の馬券", f"<div class='card warn'>作れませんでした: {e(f'{type(exc).__name__}: {exc}')}</div>",
                                                  active="bets"), encoding="utf-8")
@@ -1713,6 +1723,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         body.append(f"<details class='card' style='margin-top:14px'><summary>押さえ・穴目(買い目B・参考)</summary>{inner}</details>"
                     if raw_b else f"<div style='margin-top:14px'>{planb}</div>")
     body.append(user_bet_card(row, p1 or p2, odds))  # 自分の馬券(phase126)
+    body.append(user_read_card(row))  # 読み(phase154)
     body.append(f"<div style='margin-top:14px'>{hero}</div>")
     # 予想の根拠(理由と詳しい分析)
     why = []
@@ -1780,18 +1791,25 @@ BIAS_FROM = "2026-10-10"  # phase39: 前向きの判定の期間の始まり
 EXTRA_DB = ROOT / "keiba_extra.db"
 
 
+def _card_horses(row) -> list[dict]:
+    """自分の馬券・読みのカードの出走馬 [{num, frame, name, scratched}](馬番の順)。"""
+    m, res = row["meta"], row["res"]
+    horses = []
+    for name, hm in m["horses"].items():
+        v = res["by_name"].get(name)
+        num, frame = (v["num"], v.get("frame")) if v and v.get("num") else (hm.get("num"), hm.get("frame"))
+        horses.append({"num": num, "frame": frame, "name": name, "scratched": bool(v and v.get("scratched"))})
+    horses.sort(key=lambda h: h["num"] or 99)
+    return horses
+
+
 def user_bet_card(row, probs: dict, odds: dict) -> str:
     """自分の馬券のカード(phase126)。発走前(結果の取り込み前)はフォーム、後は記録だけ。作れなければ空。"""
     if site_bets is None:
         return ""
     try:
         m, res = row["meta"], row["res"]
-        horses = []
-        for name, hm in m["horses"].items():
-            v = res["by_name"].get(name)
-            num, frame = (v["num"], v.get("frame")) if v and v.get("num") else (hm.get("num"), hm.get("frame"))
-            horses.append({"num": num, "frame": frame, "name": name, "scratched": bool(v and v.get("scratched"))})
-        horses.sort(key=lambda h: h["num"] or 99)
+        horses = _card_horses(row)
         a1 = row["a1"][0] if row.get("a1") else None
         order = ordered_probs(probs) if probs else []
         pick = order[0][1]["name"] if order else None
@@ -1800,6 +1818,17 @@ def user_bet_card(row, probs: dict, odds: dict) -> str:
                            "pick_num": m["horses"].get(pick, {}).get("num") if pick else None,
                            "odds_time": odds_time(a1, row["date"]) if a1 and odds else None}}
         return site_bets.card_for(ctx, horses, open_form=not res["done"])
+    except Exception:  # noqa: BLE001 - 参考の表示でサイトを止めない
+        return ""
+
+
+def user_read_card(row) -> str:
+    """読みのカード(phase154)。結果の取り込みの前だけ出す。作れなければ空。"""
+    if site_reads is None:
+        return ""
+    try:
+        ctx = {"rid": row["rid"], "kind": "jra", "date": row["date"], "post_time": row.get("post_time")}
+        return site_reads.card_for(ctx, _card_horses(row), open_form=not row["res"]["done"])
     except Exception:  # noqa: BLE001 - 参考の表示でサイトを止めない
         return ""
 
