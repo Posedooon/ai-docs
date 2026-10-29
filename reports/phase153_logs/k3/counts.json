@@ -1,0 +1,54 @@
+{
+ "meta": {
+  "made_at": "2026-10-29T10:26:50+09:00",
+  "head": "5532e975718485315dec30f499dce1b0abca01cd",
+  "script_sha256": "5fb98f25744a40ea6a5b3408791f47d7b527bc53b2b5b8aacd5202ba7b1f0d6c",
+  "date_cap": "2023-09-30",
+  "candidates_sha256": "b8de31bb9eb1e79149bc39a61b564e9b840ab1f25e612da8777343ce04b4a539",
+  "post_times_sha256": "28bda022531116cde4757c9ef19976b26c108a10e36adb2b4d1abbe80078695b",
+  "fingerprints": {
+   "jv_fetch_log_ok": 23605,
+   "hist_races": 9504,
+   "hist_race_ids_sha256": "2691f1159e0bdb6ff186445183dd84eb743926aac118c8e7a26cae0717284ed6",
+   "input_sha256": "bafb1630b3427732413d17962aa6e45c576adda3dbf8d1229c07963b2dba3723",
+   "max_date_read": "2023-09-30"
+  },
+  "phase146_retro_sha256": "7d06bf1e3b6fc9a4018532372e49ff7604ee699f7a9ec66e021fdd58f6fa5b9b",
+  "phase151_blinker_t10_sha256": "32f3c490f53c1c6c4d3cf03d663d2c2b5b6f2aa6a529453603217a7f7faeacdc"
+ },
+ "classes": {
+  "mark": 1368,
+  "k3_rank_gt3": 2465
+ },
+ "marks_by_year": {
+  "2021": 485,
+  "2022": 503,
+  "2023": 380
+ },
+ "marks_by_jockey": {
+  "横山和生": 531,
+  "岩田望来": 837
+ },
+ "marks_with_control": 1111,
+ "marks_without_control": 257,
+ "controls": 1847,
+ "marks_by_band": {
+  "band0_ctrl": 595,
+  "band0_no_ctrl": 188,
+  "band1_ctrl": 488,
+  "band1_no_ctrl": 66,
+  "band2_ctrl": 28,
+  "band2_no_ctrl": 3
+ },
+ "power_gate_analytic": {
+  "n": 1111,
+  "sum_e": 587.38,
+  "needed_R": 1.233,
+  "power": 1.0,
+  "pass": true,
+  "forward_years_at_needed_R": 0.14,
+  "forward_years_at_half_effect": 0.57
+ },
+ "needed_R": 1.233,
+ "marks_sha256": "ae32d2fcbf8c15652a173568ac50ce8e06fe0e2e8b4583cb030bc29e7e922335"
+}
