@@ -73,6 +73,69 @@ def is_empty(rec: dict) -> bool:
     return not rec.get("shape") and not rec.get("upset") and not rec.get("horses")
 
 
+# ---- 見返しのタグ(phase159) ----
+REVIEW_HORSE = ("持ったまま",)
+
+
+def validate_review(payload: dict, now: datetime | None = None) -> dict:
+    """結果の後のタグ(phase159): shape(見た形、前残り / 差し / null)と horses({馬番: 持ったまま})。決まった語だけ、余計な項目は捨てる。
+    late は付けない(結果の後に付けるのが前提)。"""
+    if not isinstance(payload, dict):
+        raise ReadError("JSON がオブジェクトでない")
+    base = validate({**payload, "upset": None, "horses": {}}, now)  # rid・kind・date の検査は読みと同じ
+    horses = payload.get("horses") or {}
+    if not isinstance(horses, dict) or len(horses) > MAX_NUM:
+        raise ReadError("馬ごとのタグが不正")
+    marks = {}
+    for k, v in horses.items():
+        if not isinstance(k, str) or not re.fullmatch(r"[1-9][0-9]?", k) or int(k) > MAX_NUM:
+            raise ReadError(f"馬番は 1〜{MAX_NUM}")
+        w = _word(v, REVIEW_HORSE, "馬ごとのタグ")
+        if w:
+            marks[k] = w
+    return {"id": base["id"], "ts": base["ts"], "rid": base["rid"], "kind": base["kind"], "date": base["date"], "shape": base["shape"],
+            "horses": dict(sorted(marks.items(), key=lambda kv: int(kv[0])))}
+
+
+def is_empty_review(rec: dict) -> bool:
+    return not rec.get("shape") and not rec.get("horses")
+
+
+def last_reviews(reviews: list[dict]) -> dict[str, dict]:
+    """レースごとの最後の 1 行(取り消しの行は除く)。"""
+    last: dict[str, dict] = {}
+    for r in reviews:
+        if is_empty_review(r):
+            last.pop(r["rid"], None)
+        else:
+            last[r["rid"]] = r
+    return last
+
+
+def review_summary(reviews: list[dict], reads_settled: dict | None) -> dict:
+    """見返しのタグの集計(phase159 1 章): 中央・地方ごとに、レース数・前残り / 差しの数・持ったままの頭数、
+    見た形と自動の判定(reads の settled の shape.actual)の一致、見た形と事前の読み(shape.read)の一致。"""
+    races = (reads_settled or {}).get("races") or {}
+    out: dict[str, dict] = {}
+    for rid, r in last_reviews(reviews).items():
+        k = out.setdefault(r.get("kind") or "?", {"races": 0, "shape": {s: 0 for s in SHAPES}, "held": 0,
+                                                   "auto": {"n": 0, "agree": 0}, "pre": {"n": 0, "agree": 0}})
+        k["races"] += 1
+        k["held"] += len(r.get("horses") or {})
+        seen = r.get("shape")
+        if not seen:
+            continue
+        k["shape"][seen] += 1
+        sh = (races.get(rid) or {}).get("shape") or {}
+        if sh.get("actual"):
+            k["auto"]["n"] += 1
+            k["auto"]["agree"] += sh["actual"] == seen
+        if sh.get("read"):
+            k["pre"]["n"] += 1
+            k["pre"]["agree"] += sh["read"] == seen
+    return out
+
+
 append = user_bets.append  # 書き方は購入の記録と同じ(先に 1 行を作ってから追記)
 
 

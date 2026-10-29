@@ -37,7 +37,8 @@ READS = ROOT / "data" / "reads" / "reads.jsonl"
 MAX_BODY = 8 * 1024
 API = "/api/bets"
 READS_API = "/api/reads"  # phase154
-APIS = (API, READS_API)
+REVIEW_API = "/api/review"  # phase159: 結果の後の見返しのタグ(reads.jsonl の隣の review.jsonl)
+APIS = (API, READS_API, REVIEW_API)
 JST = timezone(timedelta(hours=9))
 POST_MIN_SEC = 2.0  # 送り主ごとの、追記できた POST の間隔の下限
 POST_DAY_LIMIT = 300  # 送り主ごとの、1 日(JST)に追記する行の上限(取り消しの行も数える)
@@ -124,6 +125,7 @@ class Limiter:
 class NoCacheHandler(SimpleHTTPRequestHandler):
     bets_path: Path = BETS
     reads_path: Path = READS
+    review_path: Path = READS.with_name("review.jsonl")  # phase159
     limiter: Limiter = Limiter()
     timeout = TIMEOUT_SEC
     server_version = "site"
@@ -217,6 +219,10 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
             from keiba_ai import user_reads
             self._json(200, {"read": user_reads.last(self.reads_path, rid)})
             return
+        if path == REVIEW_API:  # そのレースの最後の見返しのタグ(phase159)
+            from keiba_ai import user_reads
+            self._json(200, {"review": user_reads.last(self.review_path, rid)})
+            return
         recs = user_bets.load(self.bets_path, rid)
         settled = _settled(self.bets_path.parent / "settled.json")
         self._json(200, {"bets": [{**r, "result": settled.get(r["id"])} for r in recs], "tags": list(user_bets.TAGS)})
@@ -293,6 +299,9 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
                     from keiba_ai import user_reads
                     now = datetime.now(JST)
                     rec, dest = mark_late(user_reads.validate(payload, now), now), self.reads_path
+                elif path == REVIEW_API:  # 見返しのタグ(phase159)。結果の後に付けるので late は付けない
+                    from keiba_ai import user_reads
+                    rec, dest = user_reads.validate_review(payload, datetime.now(JST)), self.review_path
                 elif isinstance(payload, dict) and payload.get("void_of"):
                     rec, dest = user_bets.void_record(payload["void_of"]), self.bets_path
                     void_target_check(self.bets_path, rec["void_of"])
@@ -308,7 +317,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
             sys.stderr.write(f"[{datetime.now(JST):%Y-%m-%d %H:%M:%S}] {path} の POST で例外: {type(exc).__name__}\n")
             self._json(500, {"error": "記録できなかった"})
             return
-        self._json(200, {"ok": True, "read" if path == READS_API else "bet": rec})
+        self._json(200, {"ok": True, {READS_API: "read", REVIEW_API: "review"}.get(path, "bet"): rec})
 
 
 def void_target_check(bets_path: Path, bet_id: str) -> None:
@@ -404,6 +413,7 @@ def make_server(port: int, directory: Path = SITE, bets_path: Path = BETS, post_
     """reads_path を渡さなければ bets_path の隣(…/reads/reads.jsonl。本物は data/reads。テストの一時の置き場所が本物に書かないため)。"""
     reads_path = reads_path or bets_path.parent.parent / "reads" / "reads.jsonl"
     handler = type("Handler", (NoCacheHandler,), {"bets_path": bets_path, "reads_path": reads_path,
+                                                  "review_path": reads_path.with_name("review.jsonl"),  # phase159: 読みの隣
                                                   "limiter": Limiter(post_min_sec, post_day_limit, post_day_total)})
     return Server(("127.0.0.1", port), partial(handler, directory=str(directory)), max_conn=max_conn)
 

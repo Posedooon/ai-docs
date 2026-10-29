@@ -287,6 +287,7 @@ def page(title: str, body: str, freshness: str = "", nav: str | None = None, act
     bnav = "".join(bottom_nav_item(key, label, href, key == active) for key, label, href in BOTTOM_NAV)
     bet_js = BET_JS if "data-bet=" in body else ""  # 自分の馬券のフォームがあるページだけ(phase126)
     read_js = READ_JS if "data-read=" in body else ""  # 読みのカードがあるページだけ(phase154)
+    read_js += (site_reads.REVIEW_JS if site_reads is not None and "data-review=" in body else "")  # 見返しのカード(phase159)
     next_js = NEXT_JS if ("data-post=" in body or "class='rtime'" in body) else ""  # 一覧のページだけ「あと n 分」(phase129 1b)
     return f"""<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>{e(title)}</title><style>{CSS}</style></head><body><div class="wrap">

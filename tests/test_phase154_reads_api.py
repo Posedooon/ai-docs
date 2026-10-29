@@ -123,7 +123,8 @@ def test_card_and_page_js():
     ctx = {"rid": RID, "kind": "jra", "date": "2026-10-25", "post_time": "2026-10-25 15:45"}
     html = site_reads.card_for(ctx, HORSES, open_form=True)
     assert "data-read=" in html and "2026-10-25T15:45:00+09:00" in html and "mybets.html#reads" in html and "アア" in html
-    assert site_reads.card_for(ctx, HORSES, open_form=False) == ""  # 結果の取り込みの後は出さない
+    after = site_reads.card_for(ctx, HORSES, open_form=False)  # 結果の取り込みの後は「見返し」のカード(phase159)
+    assert "data-read=" not in after and "data-review=" in after
     iso = site_reads.card_for({**ctx, "post_time": "2026-10-25T15:45:00+09:00"}, HORSES, open_form=True)
     assert "2026-10-25T15:45:00+09:00" in iso
     import build_site
@@ -144,4 +145,4 @@ def test_mybets_section():
     assert "発走後の記録 1 件" in sec and "結果待ち 1 レース" in sec and "2026-10-19" in sec
     page = site_bets.mybets_page(build_site.page, [], {}, reads=sec)
     assert "読みの答え合わせ" in page and "data-read=" not in page and "data-bet=" not in page and "/api/reads" not in page
-    assert "読みの記録はまだ無い" in site_reads.section_html({})
+    assert "読みの記録はまだ無い" in site_reads.section_html({}, reviews=[])

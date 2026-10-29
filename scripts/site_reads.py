@@ -77,11 +77,58 @@ document.querySelectorAll('[data-read]').forEach(function(root){try{render(root,
 </script>"""
 
 
+REVIEW_JS = r"""<script>
+(function(){
+var API='/api/review';
+function call(method,body,q){
+ return fetch(API+(q||''),{method:method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+ .then(function(r){return r.text().then(function(t){var j={};try{j=JSON.parse(t)}catch(e){}if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j})})}
+function h(tag,attrs,kids){var el=document.createElement(tag);for(var k in attrs||{}){if(k==='text')el.textContent=attrs[k];else el.setAttribute(k,attrs[k])}(kids||[]).forEach(function(c){el.appendChild(c)});return el}
+function render(root,d){
+ var st={shape:null,horses:{}},btns=[],msg=h('div',{class:'bet-msg'}),saved=h('div',{class:'rd-saved'});
+ function pill(text,on){var b=h('button',{type:'button',class:'rd-b',text:text});b.addEventListener('click',on);btns.push(b);return b}
+ function draw(){btns.forEach(function(b){b.classList.toggle('on',b._h?st.horses[b._h]===b._v:st.shape===b._v)})}
+ var row=h('div',{class:'rd-row'},[h('span',{class:'rd-l',text:'見た形'})]);
+ ['前残り','差し'].forEach(function(v){var b=pill(v,function(){st.shape=st.shape===v?null:v;draw()});b._v=v;row.appendChild(b)});
+ var list=h('div',{class:'rd-list'});
+ d.horses.forEach(function(x){if(x.scratched)return;var n=String(x.num),c=d.waku[x.frame]||['#293642','#d8e1e6'];
+  var r=h('div',{class:'rd-h'},[h('span',{class:'w',text:n,style:'background:'+c[0]+';color:'+c[1]}),h('span',{class:'rd-n',text:x.name||''})]);
+  var b=pill('持ったまま',function(){if(st.horses[n])delete st.horses[n];else st.horses[n]='持ったまま';draw()});b._h=n;b._v='持ったまま';r.appendChild(b);
+  list.appendChild(r)});
+ function show(r){if(!r){saved.textContent='';return}var empty=!r.shape&&!Object.keys(r.horses||{}).length;
+  saved.textContent=(empty?'取り消しを記録済み':'記録済み')+'('+String(r.ts||'').slice(5,16)+')'}
+ var go=h('button',{type:'button',class:'bet-btn',text:'この見返しを記録する'});
+ go.addEventListener('click',function(){go.disabled=true;msg.className='bet-msg';msg.textContent='送信中…';
+  call('POST',{rid:d.rid,kind:d.kind,date:d.date,shape:st.shape,horses:st.horses})
+  .then(function(j){msg.textContent='記録した';show(j.review);go.disabled=false})
+  .catch(function(x){msg.className='bet-msg err';msg.textContent=x.message;go.disabled=false})});
+ var note=h('p',{class:'note',text:'映像を見返して付ける。押し直すと外れる。全部を外して記録すると取り消し。同じレースは最後の記録だけを使う'});
+ root.querySelector('.rv-slot').appendChild(h('div',{},[row,list,go,msg,saved,note]));
+ call('GET',null,'?rid='+d.rid).then(function(j){var r=j.review;if(r){st.shape=r.shape||null;st.horses=r.horses||{};draw()}show(r)}).catch(function(){});
+}
+document.querySelectorAll('[data-review]').forEach(function(root){try{render(root,JSON.parse(root.getAttribute('data-review')))}catch(e){}});
+})();
+</script>"""
+
+
+def review_card(ctx: dict, horses: list[dict]) -> str:
+    """結果の後の「見返し」のカード(phase159)。見た形(前残り / 差し)と馬ごとの「持ったまま」。"""
+    data = {"rid": ctx["rid"], "kind": ctx["kind"], "date": ctx.get("date"),
+            "horses": [{"num": h.get("num"), "frame": h.get("frame"), "name": h.get("name") or "", "scratched": bool(h.get("scratched"))}
+                       for h in horses if h.get("num")],
+            "waku": {str(k): list(v) for k, v in site_bets.WAKU.items()}}
+    return ("<section class='panel' style='margin-top:14px'><div class='ph'><div><h2>見返し</h2>"
+            "<p>結果の後に映像を見返して、見た形(前残り / 差し)と「持ったまま」の馬を記録する(記述だけ)</p></div>"
+            "<a href='mybets.html#review' class='tag'>集計 →</a></div>"
+            f"<div class='body' data-review='{e(json.dumps(data, ensure_ascii=False))}'><div class='rv-slot'></div>"
+            "<noscript><p class='note'>記録には JavaScript が要る</p></noscript></div></section>")
+
+
 def card(ctx: dict, horses: list[dict], open_form: bool) -> str:
     """レース詳細の「読み」のカード(購入の記録のカードの下)。ctx = rid・kind・date・post_time。horses = [{num, frame, name, scratched}]。
-    open_form = 結果の取り込みの前。後はカードを出さない(設計 6 章)。"""
+    open_form = 結果の取り込みの前。後は「見返し」のカード(phase159)に替わる。"""
     if not open_form:
-        return ""
+        return review_card(ctx, horses)
     pt = user_bets.parse_time(ctx.get("post_time"))
     data = {"rid": ctx["rid"], "kind": ctx["kind"], "date": ctx.get("date"), "post_time": pt.isoformat() if pt else None,
             "horses": [{"num": h.get("num"), "frame": h.get("frame"), "name": h.get("name") or "", "scratched": bool(h.get("scratched"))}
@@ -141,10 +188,43 @@ def _week_table(weeks: dict) -> str:
             f"<table style='min-width:560px'><tr><th>週</th>{head}</tr>{trs}</table></div></details>")
 
 
-def section_html(settled: dict | None = None) -> str:
-    """「自分の馬券」のページの「読みの答え合わせ」の節(設計 5 章)。settled を渡さなければ CACHE(無ければ読む)。"""
+REVIEWS = ROOT / "data" / "reads" / "review.jsonl"
+
+
+def review_section(settled: dict, reviews: list[dict] | None = None) -> str:
+    """「見返しのタグ」の節(phase159 1 章)。reviews を渡さなければ REVIEWS を読む(無ければ空)。"""
     try:
-        s = user_reads.summarize(settled if settled is not None else (CACHE if CACHE is not None else load_settled()))
+        if reviews is None:
+            reviews = user_reads.load(REVIEWS)
+        s = user_reads.review_summary(reviews, settled)
+        blocks = []
+        for kind in ("jra", "nar"):
+            k = s.get(kind)
+            if not k:
+                continue
+            rows = [("見返したレース", f"{k['races']}{_few(k['races'])}", ""),
+                    ("見た形", f"前残り {k['shape']['前残り']} · 差し {k['shape']['差し']}", ""),
+                    ("持ったまま", f"{k['held']} 頭", ""),
+                    ("見た形と自動の判定(4 角の位置)の一致", f"{k['auto']['agree']}/{k['auto']['n']}{_few(k['auto']['n'])}", _pct(k["auto"]["agree"], k["auto"]["n"])),
+                    ("見た形と事前の読みの一致", f"{k['pre']['agree']}/{k['pre']['n']}{_few(k['pre']['n'])}", _pct(k["pre"]["agree"], k["pre"]["n"]))]
+            trs = "".join(f"<tr><td>{e(a)}</td><td class='num'>{b}</td><td class='num'>{c}</td></tr>" for a, b, c in rows)
+            blocks.append(f"<h3 style='margin:14px 0 4px'>{KIND_NAME[kind]}</h3><div class='tablewrap'><table style='min-width:420px'>"
+                          f"<tr><th></th><th>件数</th><th>割合</th></tr>{trs}</table></div>")
+        body = "".join(blocks) or "<p class='note'>見返しのタグはまだ無い(結果の後のレース詳細の「見返し」のカードから記録する)</p>"
+    except Exception as exc:  # noqa: BLE001 - 参考の表示でページを止めない
+        body = f"<div class='card warn'>見返しのタグを集計できませんでした: {e(type(exc).__name__)}</div>"
+    note = ("<p class='note'>結果の後に映像を見返して付けたタグ(見た人の判断。記述だけで、確かめた結果ではない)。自動の判定は読みの答え合わせと同じ 4 角の位置、"
+            "事前の読みは同じレースの発走前の「読み」。どちらも、その判定・読みがあるレースだけ。「持ったまま」は抜けた馬の線の材料の候補(使い道は後で決める)。</p>")
+    return (f"<section class='panel' id='review' style='margin-top:14px'><div class='ph'><div><h2>見返しのタグ</h2>"
+            f"<p>結果の後のレース詳細の「見返し」のカードで記録した、見た形と「持ったまま」</p></div></div><div class='body'>{note}{body}</div></section>")
+
+
+def section_html(settled: dict | None = None, reviews: list[dict] | None = None) -> str:
+    """「自分の馬券」のページの「読みの答え合わせ」の節(設計 5 章)と、その下の「見返しのタグ」の節(phase159)。
+    settled を渡さなければ CACHE(無ければ読む)。"""
+    settled = settled if settled is not None else (CACHE if CACHE is not None else load_settled())
+    try:
+        s = user_reads.summarize(settled)
         blocks = []
         for kind in ("jra", "nar"):
             k = s.get(kind)
@@ -161,4 +241,4 @@ def section_html(settled: dict | None = None) -> str:
             "市場の見込みは確定の単勝からの参考の値(読んだ時点のオッズではない)。各 30 件未満は「まだ少ない」。</p>")
     return (f"<section class='panel' id='reads' style='margin-top:14px'><div class='ph'><div><h2>読みの答え合わせ</h2>"
             f"<p>レース詳細の「読み」のカードで記録した、来る・飛ぶ / 前残り・差し / 荒れる・固い</p></div></div>"
-            f"<div class='body'>{note}{body}</div></section>")
+            f"<div class='body'>{note}{body}</div></section>" + review_section(settled, reviews))
