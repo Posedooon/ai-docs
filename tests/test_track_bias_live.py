@@ -137,7 +137,7 @@ def test_site_section_only_pre_post_and_period(tmp_path):
     c.commit()
     rec = bs.load_bias_live("r1", db)
     assert rec["favored"] == "内"  # 発走後(16:00)の記録は使わない
-    assert "内が来ている" in bs.bias_live_section(rec, "2026-10-10")
+    assert "内有利" in bs.bias_live_section(rec, "2026-10-10")  # phase161 の札
     assert bs.bias_live_section(rec, "2026-10-04") == ""  # 期間より前は出さない
     assert "発走前の記録なし" in bs.bias_live_section(bs.load_bias_live("r2", db), "2026-10-11")
     assert bs.load_bias_live("r1", tmp_path / "none.db") is None

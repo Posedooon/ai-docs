@@ -185,7 +185,7 @@ def test_bias_page_latest_record_per_track(tmp_path):
     rows = bs.bias_rows(db, None)
     assert len(rows) == 2 and next(r for r in rows if r["name"] == "東京")["lean"] == "外"
     t = _text(bs.trends_page("", None, None, db))
-    assert "東京 ダート外が来ている 強" in t and "前の 5 レースから" in t and "京都 芝確定したレースがまだ無かった" in t
+    assert "外有利" in t and "5R から" in t and "京都 芝確定したレースがまだ無かった" in t  # phase161 の札
     assert "データなし" in _text(bs.trends_page("", None, None, tmp_path / "none.db"))
 
 

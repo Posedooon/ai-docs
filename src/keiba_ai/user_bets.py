@@ -87,11 +87,14 @@ def _nums(xs, name: str, lo: int = 1, hi: int = 18) -> list[int]:
     return out
 
 
-def expand(bet_type: str, method: str, nums: list[int], axis: list[int] | None = None) -> list[tuple[int, ...]]:
+def expand(bet_type: str, method: str, nums: list[int], axis: list[int] | None = None, multi: bool = False) -> list[tuple[int, ...]]:
     """買い目を組の一覧に展開する。通常 = nums をそのまま 1 組(馬単・3連単は押した順)。
-    ボックス = nums から N 頭の組(馬単・3連単は順列)。流し = axis(1 頭、3連系は 1〜2 頭)を固定して nums から残りを選ぶ(順序のある券種は軸が先頭から)。"""
+    ボックス = nums から N 頭の組(馬単・3連単は順列)。流し = axis(1 頭、3連系は 1〜2 頭)を固定して nums から残りを選ぶ(順序のある券種は軸が先頭から)。
+    multi(phase161、流し × 馬単・3連単だけ)= 軸と相手の組の全部の並び(点数 = C(相手, k) × n!)。"""
     if bet_type not in N_OF:
         raise BetError("券種が不正")
+    if multi and (method != "流し" or bet_type not in ORDERED):
+        raise BetError("マルチは馬単・3連単の流しだけ")
     n = N_OF[bet_type]
     hi = 8 if bet_type == "枠連" else 18
     nums = _nums(nums, "馬番", hi=hi)
@@ -123,6 +126,10 @@ def expand(bet_type: str, method: str, nums: list[int], axis: list[int] | None =
         if len(nums) < k:
             raise BetError(f"相手は {k} 頭以上を選ぶ")
         out = []
+        if multi:
+            for rest in combinations(sorted(nums), k):
+                out.extend(permutations(tuple(axis) + rest, n))
+            return [tuple(c) for c in out]
         for rest in (permutations(nums, k) if bet_type in ORDERED else combinations(sorted(nums), k)):
             out.append(tuple(axis) + tuple(rest) if bet_type in ORDERED else tuple(sorted(axis + list(rest))))
         return out
@@ -150,7 +157,10 @@ def validate(payload: dict, now: datetime | None = None) -> dict:
     bt, method = payload.get("bet_type"), payload.get("method", "通常")
     if method not in METHODS:
         raise BetError("方式が不正")
-    combos = expand(bt, method, payload.get("nums") or [], payload.get("axis") or [])
+    multi = payload.get("multi", False)
+    if not isinstance(multi, bool):
+        raise BetError("マルチの指定が不正")
+    combos = expand(bt, method, payload.get("nums") or [], payload.get("axis") or [], multi)
     if len(combos) > MAX_POINTS:
         raise BetError(f"点数が {MAX_POINTS} を超える")
     unit = payload.get("unit_yen")
@@ -177,6 +187,8 @@ def validate(payload: dict, now: datetime | None = None) -> dict:
            "bet_type": bt, "method": method, "axis": list(payload.get("axis") or []), "nums": list(payload.get("nums") or []),
            "points": len(combos), "unit_yen": unit, "total_yen": unit * len(combos), "tags": tags, "note": note,
            "post_time": post, "minutes_to_post": minutes, "context": ctx}
+    if multi:
+        rec["multi"] = True  # phase161。無い行は今まで通り(マルチではない)
     if wallet is not None:
         rec["wallet"] = wallet  # 無い行(古い JS)は鍵を付けない(集計では「区別なし」)
     try:
@@ -243,7 +255,7 @@ def settle(rec: dict, payouts: list[tuple[str, str, int]], scratched: set[int] |
     結果: hit(的中の組の数)・payout_yen(払戻の合計)・cost(購入額)・profit・refund_yen(返還)。
     payouts が空なら settled=False(未確定)。取消・除外の馬を含む組は返還(購入額から除き、払戻にも数えない。phase132 O-6)。
     その券種の払戻の行が 1 つも無いレース(発売なし・特払いなど)は settled=False と理由(不的中に数えない)。枠連は枠番なので返還は判定しない。"""
-    combos = expand(rec["bet_type"], rec["method"], rec["nums"], rec.get("axis") or [])
+    combos = expand(rec["bet_type"], rec["method"], rec["nums"], rec.get("axis") or [], bool(rec.get("multi")))
     unit = rec["unit_yen"]
     if not payouts:
         return {"settled": False, "hit": 0, "payout_yen": 0, "cost": rec["total_yen"], "profit": None, "hits": [], "refund_yen": 0}

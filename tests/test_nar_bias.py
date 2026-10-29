@@ -263,7 +263,9 @@ def test_compute_excludes_newcomer(tmp_path, monkeypatch):
 def test_bias_section_by_stage():
     base = {"computed_at": "2026-10-10T17:00:00+09:00", "b_day": -0.05, "n_prior": 3, "lean": "内", "strong": 1, "excluded": None}
     s = site_nar.bias_section({**base, "stage": "summary", "horses_json": None})
-    assert "内寄り" in s and "参考・未検証" in s and "有利" not in s and "確率(勝率・3着内率)には入れていない" in s
+    # phase161: 文は札「内有利」(ユーザーの要望 10/30)。説明は隠すだけで残す(class ex)
+    assert "bb in strong" in s and "内有利" in s and "3R から" in s and "+0.05" not in s and "-0.050" not in s
+    assert "class='note ex'>中央では" in s and "確率(勝率・3着内率)には入れていない" in s
     f = site_nar.bias_section({**base, "stage": "full", "horses_json": json.dumps([{"number": 1, "side": "有利", "delta_pt": 1.2}])})
     assert "有利" in f and "+1.2pt" in f
     assert site_nar.bias_section({**base, "stage": "hidden"}) == "" and site_nar.bias_section(None) == ""

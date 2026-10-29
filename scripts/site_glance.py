@@ -19,6 +19,6 @@ def glance_card(it: dict | None, helpers: dict) -> str:
     fn = it.get("front_n")
     front = ("逃げ候補 確認できない" if fn is None else f"<span class='tag warn'>逃げ候補 {fn}頭</span>"
              if fn >= site_soon.FRONT_MANY else f"逃げ候補 {fn}頭")
-    rows.append(("展開", f"{front}<span class='note' style='margin-left:8px'>偏り</span> {e(it['bias'])}"))
+    rows.append(("展開", f"{front}<span style='margin-left:8px'>{site_soon.bias_html(it)}</span>"))
     body = "".join(f"<div class='glance-row'><span class='lbl'>{e(lbl)}</span><span>{val}</span></div>" for lbl, val in rows)
-    return f"<div class='card glance'>{body}<p class='note'>{e(site_soon.NOTE)}</p></div>"
+    return f"<div class='card glance'>{body}<p class='note ex'>{e(site_soon.NOTE)}</p></div>"  # 説明は隠す(phase161)

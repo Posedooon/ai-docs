@@ -81,5 +81,5 @@ def weekly_table(records: list[dict], market: bool = False) -> str:
                  + (f"開発期間の市場の平均は {fav * 100:.1f}%(確定の人気・確定オッズ、config/market_band_roi.json)。" if fav is not None else ""))
     return (f"<table style='min-width:{900 if market else 700}px'><tr><th class='l'>週(月曜〜)</th><th>対象R</th><th>購入</th><th>払戻</th><th>総合の回収率</th>"
             f"<th>単勝</th><th>複勝</th><th>馬連</th><th>的中率</th><th>累積の回収率</th>{mh}</tr>" + "".join(trs) + "</table>"
-            "<p class='note' style='margin:6px 14px'>参考。週ごとの値は件数が少なく大きく揺れる(向きの目安として読む)。累積は古い週からの総合の払戻 ÷ 購入。"
+            "<p class='note ex' style='margin:6px 14px'>参考。週ごとの値は件数が少なく大きく揺れる(向きの目安として読む)。累積は古い週からの総合の払戻 ÷ 購入。"
             f"事前登録の主指標ではない。印ごとの回収率は、印の記録を結果と突き合わせる時期(2027-03 以降)まで出さない。{mnote}</p>")

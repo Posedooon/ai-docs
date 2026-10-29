@@ -114,7 +114,7 @@ def section_html(rows: list[dict], a1_top: str | None, esc, has_bias: bool, has_
     extra = f"<p class='note'>{esc('・'.join(miss))}が無いので、その材料は使っていない</p>" if miss else ""
     same = "(◎ は A1 と同じ)" if a1_top and rows[0]["key"] == a1_top else "(◎ が A1 と違う)"
     return (f"<section class='info' style='margin-top:14px'><h3>重賞特化予想(試験){esc(same)}</h3>{''.join(lines)}{extra}"
-            f"<p class='note'>{esc(NOTE)}</p></section>")
+            f"<p class='note ex'>{esc(NOTE)}</p></section>")
 
 
 def sha256_file(p: Path) -> str:

@@ -33,6 +33,24 @@ def test_expand_counts_and_keys():
     assert ub.combo_key((4, 9, 3)) == "4-9-3"
 
 
+def test_expand_multi_phase161():
+    assert sorted(ub.expand("馬単", "流し", [2, 3, 4], axis=[1], multi=True)) == sorted(
+        [(1, 2), (2, 1), (1, 3), (3, 1), (1, 4), (4, 1)])
+    assert len(ub.expand("3連単", "流し", [2, 3, 4, 5, 6], axis=[1], multi=True)) == 60
+    c = ub.expand("3連単", "流し", [3, 4, 5, 6], axis=[1, 2], multi=True)
+    assert len(c) == 24 and len(set(c)) == 24 and (3, 2, 1) in c
+    for args in (("馬連", "流し", [2, 3], [1]), ("馬単", "ボックス", [1, 2], []), ("馬単", "通常", [1, 2], [])):
+        with pytest.raises(ub.BetError):
+            ub.expand(*args, multi=True)
+    rec = ub.validate(_payload(bet_type="馬単", method="流し", axis=[1], nums=[2, 3], multi=True))
+    assert rec["multi"] is True and rec["points"] == 4
+    assert "multi" not in ub.validate(_payload())
+    with pytest.raises(ub.BetError):
+        ub.validate(_payload(bet_type="馬単", method="流し", axis=[1], nums=[2, 3], multi="yes"))
+    hit = ub.settle(rec, [("馬単", "3-1", 1500)])
+    assert hit["settled"] and hit["hit"] == 1 and hit["payout_yen"] == 1500 * rec["unit_yen"] // 100
+
+
 @pytest.mark.parametrize("args", [
     ("馬連", "通常", [1]), ("馬連", "通常", [1, 1]), ("単勝", "ボックス", [1, 2]), ("3連複", "流し", [2, 3]),  # 軸なし
     ("馬連", "流し", [2, 3], [1, 4]), ("枠連", "通常", [1, 9]), ("馬連", "通常", [1, 2], [1]), ("馬連", "フォーメーション", [1, 2]),

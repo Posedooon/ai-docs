@@ -191,4 +191,4 @@ def section_html(trial: dict | None, probs: dict, esc) -> str:
     if trial.get("db_jockey"):
         notes.append("騎手は結果の記録(予測の時点の記録が無い)")
     extra = f"<p class='note'>{esc('・'.join(notes))}</p>" if notes else ""
-    return head + lines + extra + f"<p class='note'>{esc(NOTE)}</p>"
+    return head + lines + extra + f"<p class='note ex'>{esc(NOTE)}</p>"

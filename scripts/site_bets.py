@@ -62,11 +62,11 @@ function call(method,body,q){
  .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j})})}
 var N={'単勝':1,'複勝':1,'枠連':2,'馬連':2,'ワイド':2,'馬単':2,'3連複':3,'3連単':3},ORD={'馬単':1,'3連単':1};
 function comb(n,k){var r=1;for(var i=0;i<k;i++)r=r*(n-i)/(i+1);return Math.round(r)}function perm(n,k){var r=1;for(var i=0;i<k;i++)r*=n-i;return r}
-function points(bt,m,sel,ax){var n=N[bt]||1;if(m==='通常')return sel.length===n?1:0;if(m==='ボックス')return sel.length<n?0:(ORD[bt]?perm(sel.length,n):comb(sel.length,n));
- var k=n-ax.length;if(ax.length<1||ax.length>n-1||sel.length<k)return 0;return ORD[bt]?perm(sel.length,k):comb(sel.length,k)}
+function points(bt,m,sel,ax,mu){var n=N[bt]||1;if(m==='通常')return sel.length===n?1:0;if(m==='ボックス')return sel.length<n?0:(ORD[bt]?perm(sel.length,n):comb(sel.length,n));
+ var k=n-ax.length;if(ax.length<1||ax.length>n-1||sel.length<k)return 0;if(mu&&ORD[bt])return comb(sel.length,k)*perm(n,n);return ORD[bt]?perm(sel.length,k):comb(sel.length,k)}
 function h(tag,attrs,kids){var el=document.createElement(tag);for(var k in attrs||{}){if(k==='text')el.textContent=attrs[k];else if(k==='html')el.innerHTML=attrs[k];else el.setAttribute(k,attrs[k])}(kids||[]).forEach(function(c){el.appendChild(c)});return el}
 function fmt(n){return (n||0).toLocaleString('ja-JP')}
-function combo(b){var sep=ORD[b.bet_type]?' → ':' - ';if(b.method==='通常')return b.nums.join(sep);if(b.method==='ボックス')return 'BOX '+b.nums.join(',');return '軸 '+b.axis.join(',')+' → '+b.nums.join(',')}
+function combo(b){var sep=ORD[b.bet_type]?' → ':' - ';if(b.method==='通常')return b.nums.join(sep);if(b.method==='ボックス')return 'BOX '+b.nums.join(',');return '軸 '+b.axis.join(',')+' → '+b.nums.join(',')+(b.multi?' マルチ':'')}
 var WL={paper:'仮想',real:'実'};
 function wtag(b){var t=WL[b.wallet];return t?h('span',{class:'tag '+(b.wallet==='real'?'hit':'miss'),text:t,style:'margin-right:4px'}):document.createTextNode('')}
 function getWallet(){try{var w=localStorage.getItem('bet_wallet');return w==='real'?'real':'paper'}catch(e){return 'paper'}}
@@ -78,6 +78,8 @@ function render(root,data){
  var mt=h('select',{},['通常','ボックス','流し'].map(function(t){return h('option',{value:t,text:t})}));
  var unit=h('input',{type:'number',min:'100',step:'100',value:'100',style:'width:90px'});
  var sum=h('span',{class:'bet-sum'}),modeBtn=h('button',{type:'button',class:'bet-h',text:'軸を選ぶ',style:'display:none;min-width:80px'});
+ var mlt=h('input',{type:'checkbox'}),mltL=h('label',{style:'display:none;white-space:nowrap'},[mlt,document.createTextNode(' マルチ')]);
+ function isMulti(){return mt.value==='流し'&&!!ORD[bt.value]&&mlt.checked}
  var grid=h('div',{class:'bet-grid'});
  function isFrame(){return bt.value==='枠連'}
  function items(){if(isFrame()){var fs={};d.horses.forEach(function(x){if(x.frame&&!x.scratched)fs[x.frame]=1});return Object.keys(fs).map(function(f){return {num:+f,frame:+f,name:'',scratched:false}})}return d.horses}
@@ -88,16 +90,16 @@ function render(root,data){
   b.addEventListener('click',function(){var n=x.num;if(mt.value==='流し'&&mode==='axis'){ax=ax.indexOf(n)>=0?ax.filter(function(v){return v!==n}):ax.concat([n]);sel=sel.filter(function(v){return v!==n})}
    else{sel=sel.indexOf(n)>=0?sel.filter(function(v){return v!==n}):sel.concat([n]);ax=ax.filter(function(v){return v!==n})}
    if(mt.value==='通常'&&sel.length>N[bt.value])sel=sel.slice(-N[bt.value]);drawGrid();upd()});grid.appendChild(b)})}
- function upd(){var p=points(bt.value,mt.value,sel,ax),u=parseInt(unit.value||'0',10);sum.textContent=p?(p+'点 × '+fmt(u)+'円 = '+fmt(p*u)+'円'):'組を選んでください';
-  modeBtn.style.display=mt.value==='流し'?'':'none';modeBtn.textContent=mode==='axis'?'軸を選んでいる(押すと相手へ)':'相手を選んでいる(押すと軸へ)';if(mt.value!=='流し'){ax=[];mode='sel'}
+ function upd(){var p=points(bt.value,mt.value,sel,ax,isMulti()),u=parseInt(unit.value||'0',10);sum.textContent=p?(p+'点 × '+fmt(u)+'円 = '+fmt(p*u)+'円'):'組を選んでください';
+  modeBtn.style.display=mt.value==='流し'?'':'none';mltL.style.display=mt.value==='流し'&&ORD[bt.value]?'':'none';modeBtn.textContent=mode==='axis'?'軸を選んでいる(押すと相手へ)':'相手を選んでいる(押すと軸へ)';if(mt.value!=='流し'){ax=[];mode='sel'}
   btnGo.disabled=!p}
  var tags=h('div',{class:'bet-tags'},d.tags.map(function(t){var cb=h('input',{type:'checkbox',value:t});return h('label',{},[cb,document.createTextNode(' '+t)])}));
  var note=h('textarea',{placeholder:'自分の考察(なぜこの買い目か)'});
  var btnGo=h('button',{type:'button',class:'bet-btn',text:'この買い目を記録する'});
- var form=h('div',{class:'bet-form'},[h('div',{class:'bet-row'},[h('span',{text:'財布'})].concat(wBtns)),h('div',{class:'bet-row'},[h('span',{text:'券種'}),bt,h('span',{text:'方式'}),mt,modeBtn]),grid,
+ var form=h('div',{class:'bet-form'},[h('div',{class:'bet-row'},[h('span',{text:'財布'})].concat(wBtns)),h('div',{class:'bet-row'},[h('span',{text:'券種'}),bt,h('span',{text:'方式'}),mt,modeBtn,mltL]),grid,
   h('div',{class:'bet-row'},[h('span',{text:'1点'}),unit,h('span',{text:'円'}),sum]),tags,note,btnGo,msg]);
  bt.addEventListener('change',function(){sel=[];ax=[];drawGrid();upd()});mt.addEventListener('change',function(){sel=[];ax=[];mode='sel';drawGrid();upd()});
- unit.addEventListener('input',upd);modeBtn.addEventListener('click',function(){mode=mode==='axis'?'sel':'axis';upd()});
+ unit.addEventListener('input',upd);mlt.addEventListener('change',upd);modeBtn.addEventListener('click',function(){mode=mode==='axis'?'sel':'axis';upd()});
  var list=root.querySelector('.bet-list');
  function drawList(bets){if(!list)return;if(!bets.length){list.innerHTML='<p class="note">このレースの記録はまだ無い</p>';return}
   var t=h('table',{},[h('tr',{},['券種','買い目','点数','金額','理由','結果',''].map(function(x){return h('th',{text:x})}))]);
@@ -108,7 +110,7 @@ function render(root,data){
    t.appendChild(tr)});list.innerHTML='';list.appendChild(t)}
  function refresh(){return call('GET',null,'?rid='+d.rid).then(function(j){drawList(j.bets)}).catch(function(x){msg.className='bet-msg err';msg.textContent=x.message})}
  btnGo.addEventListener('click',function(){var body={rid:d.rid,kind:d.kind,date:d.date,track:d.track,r:d.r,post_time:d.post_time,wallet:wallet,bet_type:bt.value,method:mt.value,
-   nums:sel.slice(),axis:ax.slice(),unit_yen:parseInt(unit.value||'0',10),tags:[].map.call(tags.querySelectorAll('input:checked'),function(c){return c.value}),note:note.value,context:d.context};
+   nums:sel.slice(),axis:ax.slice(),multi:isMulti(),unit_yen:parseInt(unit.value||'0',10),tags:[].map.call(tags.querySelectorAll('input:checked'),function(c){return c.value}),note:note.value,context:d.context};
   btnGo.disabled=true;msg.className='bet-msg';msg.textContent='送信中…';
   call('POST',body).then(function(){msg.textContent='記録した';sel=[];ax=[];note.value='';drawGrid();upd();return refresh()}).catch(function(x){msg.className='bet-msg err';msg.textContent=x.message;btnGo.disabled=false})});
  if(d.open){root.querySelector('.bet-formslot').appendChild(form);drawGrid();upd()}
@@ -133,7 +135,8 @@ def _combo_text(b: dict) -> str:
         return sep.join(str(x) for x in b["nums"])
     if b["method"] == "ボックス":
         return "BOX " + ",".join(str(x) for x in b["nums"])
-    return "軸 " + ",".join(str(x) for x in b.get("axis") or []) + " → " + ",".join(str(x) for x in b["nums"])
+    return ("軸 " + ",".join(str(x) for x in b.get("axis") or []) + " → " + ",".join(str(x) for x in b["nums"])
+            + (" マルチ" if b.get("multi") else ""))
 
 
 def _wallet_tag(b: dict) -> str:
@@ -203,7 +206,7 @@ def verify_section(recs: list[dict], settled: dict) -> str:
         trs.append(f"<tr><td>{e(bt)}</td><td class='num'>{a['n']}</td><td class='num'>{a['settled']}</td><td class='num'>{a['points']:,}</td>"
                    f"<td class='num'>{a['cost']:,}円</td><td class='num'>{a['payout']:,}円</td><td class='num'><b>{pct(a['roi'])}</b></td>"
                    f"<td class='num'>{pct(a['se'], 2)}</td><td class='num'>{band}</td><td>{need}</td></tr>")
-    note = (f"<p class='note'>仮想の財布(フォームで「仮想(確かめ)」を選んだ記録)の複勝・ワイドだけ。確定で発走前の記録。1 件 = 1 枚の記録、重み = 購入額の比の推定で、"
+    note = (f"<p class='note ex'>仮想の財布(フォームで「仮想(確かめ)」を選んだ記録)の複勝・ワイドだけ。確定で発走前の記録。1 件 = 1 枚の記録、重み = 購入額の比の推定で、"
             f"同じレース・同じ日の相関は SE に入らない。目安: 市場の平均 89% と 100% の差 11pt を 4σ で見分けるには SE {user_bets.TARGET_SE * 100:.2f}% 以下。"
             "phase156 の 1 点の SD では、複勝 1 番人気(0.54)で約 390 点、抜けた馬の複勝(0.32)で約 140 点。帯で変わるので「要る点数」は観測の SD から出す(30 件以上)。"
             "実際に買った分(馬単の手応え)は上の表で見る。回収率の判断には使わない(半年では向きが分からない)。</p>")
@@ -222,7 +225,7 @@ def mybets_page(page_fn, recs: list[dict], settled: dict, reads: str = "") -> st
     top = (f"<div class='stats'><div class='stat'><label>回収率(確定分)</label><strong{' class=plain' if (a['roi'] or 0) < 1 else ''}>{roi}</strong>"
            f"<small>購入 {a['cost']:,}円 · 払戻 {a['payout']:,}円 · 損益 {a['profit']:+,}円</small></div>"
            f"<div class='stat'><label>記録</label><strong class='plain'>{a['n']}</strong><small>確定 {a['settled']} 件 · 的中率 {hit_rate}</small></div></div>")
-    note = ("<p class='note'>自分がフォームで記録した買い目の集計。財布は「仮想(確かめ用)」と「実際に買った」を分けて記録する(phase158)。評価は確定の払戻。回収率は件数が少ないうちは大きく揺れる。"
+    note = ("<p class='note ex'>自分がフォームで記録した買い目の集計。財布は「仮想(確かめ用)」と「実際に買った」を分けて記録する(phase158)。評価は確定の払戻。回収率は件数が少ないうちは大きく揺れる。"
             "判定・印・モデルの回収率は「成績」のページ。</p>")
     weeks = dict(sorted(s["week"].items(), reverse=True))
     body = ("<div class='heading'><div><h1>自分の馬券</h1><div class='muted'>記録した買い目の成績(発走前オッズに対する自分の判断の記録)</div></div></div>"

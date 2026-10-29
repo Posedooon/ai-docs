@@ -477,7 +477,7 @@ def section_html(info: Info | None, names: dict, esc) -> str:
     if info is None:
         return ""
     head = f"<section class='info' style='margin-top:14px'><h3>重賞の傾向(参考・{esc(info.grade)})</h3>"
-    foot = f"<p class='note'>{esc(NOTE)}</p></section>"
+    foot = f"<p class='note ex'>{esc(NOTE)}</p></section>"
     if not info.runs:
         extra = f"(場・面・距離の違う回 {len(info.other)} 回)" if info.other else ""
         return head + f"<p>今年と同じ条件の過去の回がない{esc(extra)}</p>" + foot
@@ -514,5 +514,5 @@ def section_html(info: Info | None, names: dict, esc) -> str:
         import graded_candidates as gc
         parts.append("<p style='margin-top:8px'><b>重賞の候補(試験)</b></p>" + "".join(
             f"<div>{esc(names.get(h, h))} {' '.join(gc.tag_html(c, esc) for c in cs)}</div>" for h, cs in info.cands.items())
-            + f"<p class='note'>{esc(gc.CAND_NOTE)}。2027-03 に前向きの記録をまとめて見る</p>")
+            + f"<p class='note ex'>{esc(gc.CAND_NOTE)}。2027-03 に前向きの記録をまとめて見る</p>")
     return head + "".join(parts) + foot

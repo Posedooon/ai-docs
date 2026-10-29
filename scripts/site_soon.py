@@ -104,6 +104,7 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
         bias = "同じ日・同じ芝ダの確定がまだ無い"
     else:
         bias = f"{bias_rec.get('favored') or '—'}が来ている" + ("(強)" if bias_rec.get("strong") else "") + f"・{bias_rec['n_prior']}R から"
+    side = bias_rec.get("favored") if bias_rec and not bias_rec.get("excluded") and bias_rec.get("b_day") is not None else None
     s1 = None  # 抜けた馬(phase157): 予想の時点の発売中オッズ(名前がキー)
     key_of = {v["name"]: k for k, v in probs.items()}
     num_of_name = lambda nm: nf(m, res, key_of.get(nm), nm)[0] if nm in key_of else None  # noqa: E731
@@ -115,7 +116,31 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
     return {"kind": "jra", "rid": row["rid"], "href": f"race_{row['rid']}.html", "post_time": (row.get("post_time") or "")[:16] or None,
             "track": row["track"], "r": row["r"], "name": m.get("name") or "", "signal": helpers["signal_tag"](p), "top": top,
             "dangers": dangers, "ups": ups, "front_n": front_count(replay), "bias": bias,
+            "bias_side": side, "bias_strong": bool(side and bias_rec.get("strong")), "bias_n": bias_rec.get("n_prior") if side else None,
             "pop_at": helpers["odds_time"](p, row["date"]) if odds else None, "s1": s1}
+
+
+_LANE_X = {"内": 1, "中": 11, "外": 21}
+
+
+def bias_badge(side: str | None, strong: bool = False, n: int | None = None, title: str = "") -> str:
+    """当日の偏りの札(phase161): 内・中・外の 3 本の帯の図で有利な側を塗り、「内有利 / 外有利」。値は出さない。
+    side = 記録の lean / favored("内" / "外")。それ以外(記録なし・対象外・確定がまだ無い・0)は灰色の「偏り —」。"""
+    lit = side if side in ("内", "外") else None
+    rects = "".join(f"<rect x='{x}' y='1' width='8' height='14' rx='2' fill='currentColor' opacity='{1 if k == lit else 0.22}'/>"
+                    for k, x in _LANE_X.items())
+    svg = f"<svg viewBox='0 0 30 16' width='26' height='14' aria-hidden='true'>{rects}</svg>"
+    tt = f" title='{e(title)}'" if title else ""
+    if not lit:
+        return f"<span class='bb none'{tt}>{svg}偏り —</span>"
+    cls = ("in" if lit == "内" else "out") + (" strong" if strong else "")
+    return (f"<span class='bb {cls}'{tt}>{svg}{lit}有利" + ("<b>強</b>" if strong else "")
+            + (f"<small>{int(n)}R から</small>" if n else "") + "</span>")
+
+
+def bias_html(it: dict) -> str:
+    """item の偏りの札。古い item(bias_side が無い)は札の灰色に、文字を title に。"""
+    return bias_badge(it.get("bias_side"), bool(it.get("bias_strong")), it.get("bias_n"), it.get("bias") or "")
 
 
 def _chip(num, frame, helpers) -> str:
@@ -165,7 +190,7 @@ def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
             + (f"<div><span class='lbl'>{S1_LABEL}</span>{s1_line(it, helpers)}</div>" if it.get("s1") else "")
             + f"<div><span class='lbl'>危ない人気馬</span>{dang}</div>"
             f"<div><span class='lbl'>上がり好走</span>{ups}</div>"
-            f"<div><span class='lbl'>展開</span>{front}<span class='lbl' style='margin-left:12px'>偏り</span>{e(it['bias'])}</div></div></a>")
+            f"<div><span class='lbl'>展開</span>{front}<span style='margin-left:12px'>{bias_html(it)}</span></div></div></a>")
 
 
 CSS = """
@@ -191,7 +216,7 @@ def soon_page(page_fn, items: list[dict], now: datetime, helpers: dict) -> str:
     near = [it for it in upcoming if (minutes_to(it["post_time"], now) or 0) <= SOON_MIN]
     later = [it for it in upcoming if it not in near]
     body = ("<div class='heading'><div><h1>直前</h1><div class='muted'>これから発走するレースを発走の順に。買い目の記録はレースのページで</div></div></div>"
-            f"<p class='note'>{e(NOTE)} 作成 {now.strftime('%H:%M')}。</p>"
+            f"<p class='note'><span class='ex'>{e(NOTE)} </span>作成 {now.strftime('%H:%M')}</p>"
             + s1_section(upcoming, helpers)
             + "".join(card_html(it, helpers) for it in near)
             + "<p class='empty' id='soon-none'" + ("" if not near else " hidden") + ">90 分以内に発走するレースはない</p>"

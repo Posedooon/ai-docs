@@ -104,9 +104,9 @@ def section(info, names: dict, esc, special: dict | None = None) -> str:
         except Exception:  # noqa: BLE001 - 参考の表示
             pass
     parts.append("<details><summary>この欄について</summary>"
-                 f"<p class='note'>{esc(gt.NOTE)}</p><p class='note'>★ = {esc(gc.CAND_NOTE)}</p>"
-                 + (f"<p class='note'>{esc(_fade_note())}</p>" if fade and fade.get("rules") else "")
-                 + (f"<p class='note'>{esc(_special_note())}</p>" if special else "") + "</details>")
+                 f"<p class='note ex'>{esc(gt.NOTE)}</p><p class='note ex'>★ = {esc(gc.CAND_NOTE)}</p>"
+                 + (f"<p class='note ex'>{esc(_fade_note())}</p>" if fade and fade.get("rules") else "")
+                 + (f"<p class='note ex'>{esc(_special_note())}</p>" if special else "") + "</details>")
     parts.append("</section>")
     return "".join(parts)
 

@@ -67,7 +67,7 @@ function render(root,d){
   .then(function(j){msg.textContent='記録した';show(j.read);go.disabled=false})
   .catch(function(x){msg.className='bet-msg err';msg.textContent=x.message;go.disabled=false})});
  var late=d.post_time&&Date.now()>=Date.parse(d.post_time);
- var note=h('p',{class:'note',text:late?'発走後なので答え合わせに入りません(記録はできる)':'押し直すと外れる。全部を外して記録すると、このレースの読みの取り消し。同じレースは発走前の最後の記録だけを使う'});
+ var note=h('p',{class:late?'note':'note ex',text:late?'発走後なので答え合わせに入りません(記録はできる)':'押し直すと解除。全部を外して記録すると、このレースの読みの取り消し。同じレースは発走前の最後の記録だけを使う'});
  root.querySelector('.rd-slot').appendChild(h('div',{},[seg('レースの形','shape',['前残り','差し']),seg('荒れ具合','upset',['荒れる','固い']),list,go,msg,saved,note]));
  draw();
  call('GET',null,'?rid='+d.rid).then(function(j){var r=j.read;if(r){st.shape=r.shape||null;st.upset=r.upset||null;st.horses=r.horses||{};draw()}show(r)}).catch(function(){});
@@ -102,7 +102,7 @@ function render(root,d){
   call('POST',{rid:d.rid,kind:d.kind,date:d.date,shape:st.shape,horses:st.horses})
   .then(function(j){msg.textContent='記録した';show(j.review);go.disabled=false})
   .catch(function(x){msg.className='bet-msg err';msg.textContent=x.message;go.disabled=false})});
- var note=h('p',{class:'note',text:'映像を見返して付ける。押し直すと外れる。全部を外して記録すると取り消し。同じレースは最後の記録だけを使う'});
+ var note=h('p',{class:'note ex',text:'映像を見返して付ける。押し直すと解除。全部を外して記録すると取り消し。同じレースは最後の記録だけを使う'});
  root.querySelector('.rv-slot').appendChild(h('div',{},[row,list,go,msg,saved,note]));
  call('GET',null,'?rid='+d.rid).then(function(j){var r=j.review;if(r){st.shape=r.shape||null;st.horses=r.horses||{};draw()}show(r)}).catch(function(){});
 }
@@ -213,7 +213,7 @@ def review_section(settled: dict, reviews: list[dict] | None = None) -> str:
         body = "".join(blocks) or "<p class='note'>見返しのタグはまだ無い(結果の後のレース詳細の「見返し」のカードから記録する)</p>"
     except Exception as exc:  # noqa: BLE001 - 参考の表示でページを止めない
         body = f"<div class='card warn'>見返しのタグを集計できませんでした: {e(type(exc).__name__)}</div>"
-    note = ("<p class='note'>結果の後に映像を見返して付けたタグ(見た人の判断。記述だけで、確かめた結果ではない)。自動の判定は読みの答え合わせと同じ 4 角の位置、"
+    note = ("<p class='note ex'>結果の後に映像を見返して付けたタグ(見た人の判断。記述だけで、確かめた結果ではない)。自動の判定は読みの答え合わせと同じ 4 角の位置、"
             "事前の読みは同じレースの発走前の「読み」。どちらも、その判定・読みがあるレースだけ。「持ったまま」は抜けた馬の線の材料の候補(使い道は後で決める)。</p>")
     return (f"<section class='panel' id='review' style='margin-top:14px'><div class='ph'><div><h2>見返しのタグ</h2>"
             f"<p>結果の後のレース詳細の「見返し」のカードで記録した、見た形と「持ったまま」</p></div></div><div class='body'>{note}{body}</div></section>")
@@ -236,7 +236,7 @@ def section_html(settled: dict | None = None, reviews: list[dict] | None = None)
         body = "".join(blocks) or "<p class='note'>読みの記録はまだ無い(レース詳細の「読み」のカードから記録する)</p>"
     except Exception as exc:  # noqa: BLE001 - 参考の表示でページを止めない
         body = f"<div class='card warn'>読みの答え合わせを作れませんでした: {e(type(exc).__name__)}</div>"
-    note = ("<p class='note'>自分の読みの記録の答え合わせ(記述だけで、確かめた結果ではない)。同じレースは発走前の最後の記録だけを使う。"
+    note = ("<p class='note ex'>自分の読みの記録の答え合わせ(記述だけで、確かめた結果ではない)。同じレースは発走前の最後の記録だけを使う。"
             "来る・飛ぶ = 3着内か、前残り・差し = 3着内の 3 頭の 4 角の位置の平均と全馬の平均の差、荒れる・固い = 確定の 1 番人気が 3着内か。"
             "市場の見込みは確定の単勝からの参考の値(読んだ時点のオッズではない)。各 30 件未満は「まだ少ない」。</p>")
     return (f"<section class='panel' id='reads' style='margin-top:14px'><div class='ph'><div><h2>読みの答え合わせ</h2>"
