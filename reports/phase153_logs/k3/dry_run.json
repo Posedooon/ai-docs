@@ -1,0 +1,107 @@
+{
+ "meta": {
+  "made_at": "2026-10-29T10:29:53+09:00",
+  "head": "2598046264e8bce07004f311f3dd7d633f6f4301",
+  "script_sha256": "5fb98f25744a40ea6a5b3408791f47d7b527bc53b2b5b8aacd5202ba7b1f0d6c",
+  "date_cap": "2023-09-30",
+  "candidates_sha256": "b8de31bb9eb1e79149bc39a61b564e9b840ab1f25e612da8777343ce04b4a539",
+  "post_times_sha256": "28bda022531116cde4757c9ef19976b26c108a10e36adb2b4d1abbe80078695b",
+  "fingerprints": {
+   "jv_fetch_log_ok": 23605,
+   "hist_races": 9504,
+   "hist_race_ids_sha256": "2691f1159e0bdb6ff186445183dd84eb743926aac118c8e7a26cae0717284ed6",
+   "input_sha256": "bafb1630b3427732413d17962aa6e45c576adda3dbf8d1229c07963b2dba3723",
+   "max_date_read": "2023-09-30"
+  },
+  "dry_run": true,
+  "marks_sha256": "ae32d2fcbf8c15652a173568ac50ce8e06fe0e2e8b4583cb030bc29e7e922335",
+  "phase146_retro_sha256": "7d06bf1e3b6fc9a4018532372e49ff7604ee699f7a9ec66e021fdd58f6fa5b9b",
+  "phase151_blinker_t10_sha256": "32f3c490f53c1c6c4d3cf03d663d2c2b5b6f2aa6a529453603217a7f7faeacdc"
+ },
+ "runs": {
+  "null_1": {
+   "R": 1.0172,
+   "rel": 1.0717,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_2": {
+   "R": 0.9662,
+   "rel": 0.9533,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_3": {
+   "R": 0.9987,
+   "rel": 1.0068,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_4": {
+   "R": 1.0276,
+   "rel": 0.9528,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_5": {
+   "R": 1.0193,
+   "rel": 1.0116,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_6": {
+   "R": 0.9725,
+   "rel": 0.9868,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_7": {
+   "R": 1.0089,
+   "rel": 1.027,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_8": {
+   "R": 0.9777,
+   "rel": 1.0029,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_9": {
+   "R": 1.0206,
+   "rel": 1.0206,
+   "keep": false,
+   "covers_1": true
+  },
+  "null_10": {
+   "R": 0.9861,
+   "rel": 0.9813,
+   "keep": false,
+   "covers_1": true
+  }
+ },
+ "power": {
+  "sims": 200,
+  "boot": 500,
+  "passes": 200,
+  "rel_mean": 1.290323,
+  "note": "M-a は帰無の種 1 の当てはめを固定で使う(phase151 と同じ)"
+ },
+ "verdict": {
+  "null_keep": 0,
+  "null_cover": 10,
+  "power_at_needed_R": 1.0,
+  "needed_R": 1.233,
+  "boost": {
+   "factor": 1.5419276980683208,
+   "ratio": 1.2330000011624707,
+   "reached": true
+  },
+  "criteria": {
+   "null_keep_max": 1,
+   "null_cover_min": 8,
+   "power_min": 0.5
+  },
+  "pass": true
+ }
+}
