@@ -12,6 +12,8 @@ import site_stats
 
 TABLE = Path(__file__).resolve().parents[1] / "config" / "market_band_roi.json"
 NO_POP = "人気を確認できない"
+S1_ODDS = 1.5  # phase157: 抜けた馬 = 最も低い単勝がこれ未満(market_band_roi.S1_ODDS と同じ値)
+S1_RIVALS = 3  # 相手 = 次にオッズの低い 3 頭(2・3・4 番人気)
 _cache: dict = {}
 
 
@@ -47,6 +49,25 @@ def base_text(pop: int | None, region: str, table: dict | None = None) -> str:
         return f"◎{pop}番人気(表なし)"
     w, p = (r.get("win") or {}).get(b) or {}, (r.get("place") or {}).get(b) or {}
     return f"◎{pop}番人気の回収率 単{_pct(w.get('roi'))}・複{_pct(p.get('roi'))}"  # 375px で 1 行(約 18 字)。市場の平均・確定であることは注記に
+
+
+def s1_text(region: str, table: dict | None = None) -> str:
+    """抜けた馬のレースの土台の行(phase157)。"""
+    t = table if table is not None else load()
+    s = (((t or {}).get("regions") or {}).get(region) or {}).get("s1") or {}
+    if not s:
+        return "土台 表なし"
+    return f"土台 馬単 抜けた馬→2〜4番人気 {_pct((s.get('exacta_234') or {}).get('roi'))}・抜けた馬の複勝 {_pct((s.get('place') or {}).get('roi'))}"
+
+
+def standout(odds: dict, num_of=None) -> tuple | None:
+    """抜けた馬(phase157): odds = {キー: 単勝}。最も低いオッズが S1_ODDS 未満なら (キー, [相手のキー …S1_RIVALS 頭])、無ければ None。
+    同じオッズは馬番(num_of(キー)、無ければキー)の小さい順。オッズの無い馬は数えない。"""
+    num_of = num_of or (lambda k: int(k) if str(k).isdigit() else 10**9)
+    ks = sorted((k for k, v in odds.items() if isinstance(v, (int, float)) and v > 0), key=lambda k: (odds[k], num_of(k), str(k)))
+    if not ks or odds[ks[0]] >= S1_ODDS:
+        return None
+    return ks[0], ks[1:1 + S1_RIVALS]
 
 
 def favorite(pop_by_key: dict) -> str | None:

@@ -4,6 +4,8 @@
   ばんえい(場 65)は除く。人気 = 確定の人気(entries.popularity)、払戻 = 確定の配当。1 点 100 円。
 - 除外: 出走(着順・オッズ・人気のある馬)5 頭未満、1 ÷ オッズの和 < 1.05、単勝か複勝の払戻の行が無い(roi_issues_2026-10-28 と同じ)。
 - 区間は開催日のまとまりの 95%(デルタ法)。物差し: 1 番人気の複勝、1・2 番人気のワイド 1 点(同じ人気は馬番の小さい順)。
+- phase157: S1(抜けた馬 = 1 番人気の確定単勝 < 1.5)のレースの土台: 馬単 抜けた馬 → 2・3・4 番人気 3 点(馬単の払戻の行が無い・4 頭未満は外す)、
+  抜けた馬の複勝 1 点。窓・除外は他の行と同じ(地方は芝も含むので phase156 のダートだけの値とわずかにずれ得る)。
 - DB は読み取り専用。常駐が書き込む地方の DB は月ごとの短い問い合わせに分ける。
 
 使い方: uv run python scripts/market_band_roi.py [--out config/market_band_roi.json]
@@ -30,6 +32,8 @@ REGIONS = {
 }
 MIN_STARTERS = 5
 MIN_OVERROUND = 1.05
+S1_ODDS = 1.5  # 抜けた馬 = 1 番人気の確定単勝がこれ未満(phase156 と同じ値)
+S1_RIVALS = 3  # 相手 = 2・3・4 番人気
 
 
 def band_of(pop: int | None) -> str | None:
@@ -50,7 +54,8 @@ def months(d0: str, d1: str):
 
 def race_contrib(rows: list[tuple], pay: dict) -> dict | None:
     """1 レース分。rows = [(馬番, 着順, 単勝オッズ, 人気)]、pay = {券種: {組番: 払戻}}。対象外なら None。
-    返り値 {"bands": {帯: [点数, 単勝の払戻, 単勝の的中, 複勝の払戻, 複勝の的中]}, "fav_place": 払戻, "wide12": 払戻 か None}。"""
+    返り値 {"bands": {帯: [点数, 単勝の払戻, 単勝の的中, 複勝の払戻, 複勝の的中]}, "fav_place": 払戻, "wide12": 払戻 か None,
+    "s1_place": 抜けた馬の複勝の払戻 か None(S1 でない), "s1_exacta_234": 馬単 3 点の払戻の合計 か None(S1 でない・馬単なし・4 頭未満)}。"""
     st = [r for r in rows if r[1] is not None and r[1] > 0 and r[2] and r[2] > 0 and r[3] is not None and 0 < r[3] < 99]
     if len(st) < MIN_STARTERS or sum(1.0 / r[2] for r in st) < MIN_OVERROUND:
         return None
@@ -68,8 +73,15 @@ def race_contrib(rows: list[tuple], pay: dict) -> dict | None:
     st.sort(key=lambda r: (r[3], r[0]))
     a, b = st[0][0], st[1][0]
     wide = pay.get("ワイド")
+    s1_place = s1_ex = None
+    if st[0][2] < S1_ODDS:  # phase157: 抜けた馬
+        s1_place = pay["複勝"].get(str(a), 0) or 0
+        ex = pay.get("馬単")
+        if ex is not None and len(st) >= 1 + S1_RIVALS:
+            s1_ex = sum(ex.get(f"{a}-{s[0]}", 0) or 0 for s in st[1:1 + S1_RIVALS])
     return {"bands": bands, "fav_place": pay["複勝"].get(str(a), 0) or 0,
-            "wide12": None if wide is None else (wide.get("-".join(str(x) for x in sorted((a, b))), 0) or 0)}
+            "wide12": None if wide is None else (wide.get("-".join(str(x) for x in sorted((a, b))), 0) or 0),
+            "s1_place": s1_place, "s1_exacta_234": s1_ex}
 
 
 def summarize(by_day: dict) -> dict:
@@ -96,7 +108,8 @@ def tally(cfg: dict, pause: float = 0.2) -> dict:
     conn = sqlite3.connect(f"file:{Path(cfg['db']).as_posix()}?mode=ro", uri=True, timeout=5)
     cell = lambda: defaultdict(lambda: [0, 0, 0, 0])  # noqa: E731  日付 → [購入, 払戻, 点数, 的中]
     win, place = defaultdict(cell), defaultdict(cell)
-    mk = {"fav_place": cell(), "wide12": cell()}
+    mk = {"fav_place": cell(), "wide12": cell(), "s1_place": cell(), "s1_exacta_234": cell()}
+    s1_races = 0
     used = skipped = 0
     max_date = None
     skip = tuple(cfg["skip_tracks"])
@@ -114,7 +127,7 @@ def tally(cfg: dict, pause: float = 0.2) -> dict:
         pay = defaultdict(lambda: defaultdict(dict))
         for rid, bt, comb, yen in conn.execute(
                 "SELECT p.race_id, p.bet_type, p.combination, p.payout_yen FROM payouts p JOIN races r ON r.race_id = p.race_id"
-                " WHERE r.date BETWEEN ? AND ? AND p.bet_type IN ('単勝', '複勝', 'ワイド')", (d0, d1)):
+                " WHERE r.date BETWEEN ? AND ? AND p.bet_type IN ('単勝', '複勝', 'ワイド', '馬単')", (d0, d1)):
             if rid in races:
                 pay[rid][bt][comb] = (pay[rid][bt].get(comb, 0) or 0) + (yen or 0)  # 同着は足す
         for rid, rows in ent.items():
@@ -132,18 +145,20 @@ def tally(cfg: dict, pause: float = 0.2) -> dict:
                     v[1] += yen
                     v[2] += n
                     v[3] += hit
-            for key in ("fav_place", "wide12"):
+            s1_races += int(c["s1_place"] is not None)
+            for key, pts in (("fav_place", 1), ("wide12", 1), ("s1_place", 1), ("s1_exacta_234", S1_RIVALS)):
                 if c[key] is not None:
                     v = mk[key][d]
-                    v[0] += 100
+                    v[0] += 100 * pts
                     v[1] += c[key]
-                    v[2] += 1
+                    v[2] += pts
                     v[3] += int(c[key] > 0)
         time.sleep(pause)
     conn.close()
     return {"period": {"from": cfg["from"], "to": cfg["to"], "max_date": max_date}, "races_used": used, "races_skipped": skipped,
             "win": {b: summarize(win[b]) for b, _lo, _hi in BANDS}, "place": {b: summarize(place[b]) for b, _lo, _hi in BANDS},
-            "fav_place": summarize(mk["fav_place"]), "wide12": summarize(mk["wide12"])}
+            "fav_place": summarize(mk["fav_place"]), "wide12": summarize(mk["wide12"]),
+            "s1": {"odds_lt": S1_ODDS, "races": s1_races, "place": summarize(mk["s1_place"]), "exacta_234": summarize(mk["s1_exacta_234"])}}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -151,12 +166,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args(argv)
     t0 = time.time()
-    out = {"phase": "phase145", "made_at": datetime.now().isoformat(timespec="seconds"),
+    out = {"phase": "phase145+157", "made_at": datetime.now().isoformat(timespec="seconds"),
            "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
            "definition": {"popularity": "確定の人気(entries.popularity)", "odds": "確定オッズ・確定の配当", "unit_yen": 100,
                           "bands": [b for b, _lo, _hi in BANDS],
                           "exclude": f"出走 {MIN_STARTERS} 頭未満・1/オッズの和 < {MIN_OVERROUND}・単勝か複勝の払戻なし",
                           "fav_place": "1 番人気の複勝 1 点", "wide12": "1・2 番人気のワイド 1 点(同じ人気は馬番の小さい順)",
+                          "s1": f"抜けた馬 = 1 番人気の確定単勝 < {S1_ODDS} のレース(phase157)。exacta_234 = 馬単 抜けた馬 → 2・3・4 番人気 3 点"
+                                f"(馬単の払戻の行が無い・{1 + S1_RIVALS} 頭未満は外す)、place = 抜けた馬の複勝 1 点",
                           "ci": "開催日のまとまりの 95%(デルタ法)", "note": "市場の平均。買い目の回収率でも見込みでもない"},
            "regions": {}}
     for region, cfg in REGIONS.items():
@@ -172,6 +189,7 @@ def main(argv: list[str] | None = None) -> int:
         for kind in ("win", "place"):
             print(" ", kind, " ".join(f"{b}:{v['roi']}" for b, v in r[kind].items()))
         print("  fav_place", r["fav_place"]["roi"], "wide12", r["wide12"]["roi"])
+        print("  s1 races", r["s1"]["races"], "place", r["s1"]["place"]["roi"], "exacta_234", r["s1"]["exacta_234"]["roi"])
     return 0
 
 

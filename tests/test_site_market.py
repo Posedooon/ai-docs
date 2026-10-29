@@ -23,6 +23,19 @@ def test_band_and_base_text():
     assert site_market.base_text(2, "nar", TABLE) == "◎2番人気(表なし)"
 
 
+def test_s1_text_and_standout():
+    t = {"regions": {"nar": {"s1": {"exacta_234": {"roi": 0.773}, "place": {"roi": 0.953}}}}}
+    assert site_market.s1_text("nar", t) == "土台 馬単 抜けた馬→2〜4番人気 77%・抜けた馬の複勝 95%"
+    assert site_market.s1_text("jra", t) == "土台 表なし"
+    # 地方(馬番がキー): 同じオッズは馬番の小さい順、相手は次の 3 頭、オッズの無い馬は数えない
+    assert site_market.standout({7: 1.4, 3: 1.4, 1: 5.0, 2: 3.0, 9: 20.0, 4: None}) == (3, [7, 2, 1])
+    assert site_market.standout({7: 1.5, 3: 2.0}) is None and site_market.standout({}) is None
+    assert site_market.standout({7: 1.2, 3: 2.0}) == (7, [3])  # 相手が 3 頭に満たなくても出す
+    # 中央(名前がキー): num_of で馬番を渡す
+    nums = {"アア": 5, "イイ": 2, "ウウ": 8}
+    assert site_market.standout({"アア": 1.3, "イイ": 1.3, "ウウ": 4.0}, num_of=lambda k: nums[k]) == ("イイ", ["アア", "ウウ"])
+
+
 def test_table_file_matches_roi_issues():
     """作った表の中央の値が roi_issues_2026-10-28 の計算(roi_out.txt)と一致する。"""
     t = site_market.load()
@@ -51,6 +64,12 @@ def test_race_contrib_and_months():
     c = mb.race_contrib(rows, pay)
     assert c["bands"]["1"] == [1, 200, 1, 110, 1] and c["bands"]["4-5"] == [2, 0, 0, 0, 0] and "6-9" not in c["bands"]
     assert c["fav_place"] == 110 and c["wide12"] == 250
+    assert c["s1_place"] is None and c["s1_exacta_234"] is None  # 1 番人気 2.0 倍は抜けた馬でない
+    s1 = [(1, 1, 1.4, 1), *rows[1:]]
+    ex = {"1-2": 300, "1-5": 900}
+    c1 = mb.race_contrib(s1, {**pay, "馬単": ex})
+    assert c1["s1_place"] == 110 and c1["s1_exacta_234"] == 300  # 1→2 だけ的中(1→5 は 4 番人気でない)
+    assert mb.race_contrib(s1, pay)["s1_exacta_234"] is None and mb.race_contrib(s1, pay)["s1_place"] == 110  # 馬単の行なし
     assert mb.race_contrib(rows[:4], pay) is None  # 5 頭未満
     assert mb.race_contrib(rows, {"単勝": {}}) is None  # 複勝の払戻なし
     assert mb.race_contrib(rows, {"単勝": {}, "複勝": {}})["wide12"] is None  # ワイドの行なし

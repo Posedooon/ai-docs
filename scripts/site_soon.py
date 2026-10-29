@@ -3,6 +3,7 @@
 材料(1 レース = item): kind・rid・href・post_time("YYYY-MM-DD HH:MM")・track・r・name・signal(判定の HTML)・
 top({num, frame, name, top3, pop})・dangers([HTML])・ups・front_n・bias(文字)・pop_at。
 「土台」(phase145)= ◎の人気帯の市場の平均の回収率(site_market)。「A1 が強気」の行は phase145 で外した(回収率が最も低い帯、監査 E1)。
+s1(phase157)= 抜けた馬(単勝 1.5 倍未満)と相手(次にオッズの低い 3 頭)。市場の人気だけで決める。節とカードの 1 行に出す(表示だけ)。
 """
 from __future__ import annotations
 
@@ -25,7 +26,10 @@ NOTE = ("参考。「土台」は◎の人気帯の市場の平均の回収率(�
         "買い目の回収率でも見込みでもない。どの人気帯も 100% を下回る(負けの大きさは 100 円 − 土台の %)。◎の人気は、中央は予想の時点の発売中オッズ"
         "(最大で約 1 時間前)、地方は発走 60 分前より後に取った最後の出馬表で、確定の人気とずれることがある。"
         "危ない人気馬・上がり好走(前走 3着内で上がり 3 位以内)・逃げ候補・当日の偏りは効果が未確認で、確率・判定・買い目には入っていない。"
+        "「抜けた馬」は単勝 1.5 倍未満の馬がいるレースを市場の人気だけで並べた物(相手 = 次にオッズの低い 3 頭)。その土台も開発期間の市場の平均"
+        "(確定オッズで切った帯)で、買う時点では帯の中身が入れ替わる。買い目ではない。"
         "買い目の記録は各レースのページで。")
+S1_LABEL = "抜けた馬"
 
 
 def e(s) -> str:
@@ -100,10 +104,18 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
         bias = "同じ日・同じ芝ダの確定がまだ無い"
     else:
         bias = f"{bias_rec.get('favored') or '—'}が来ている" + ("(強)" if bias_rec.get("strong") else "") + f"・{bias_rec['n_prior']}R から"
+    s1 = None  # 抜けた馬(phase157): 予想の時点の発売中オッズ(名前がキー)
+    key_of = {v["name"]: k for k, v in probs.items()}
+    num_of_name = lambda nm: nf(m, res, key_of.get(nm), nm)[0] if nm in key_of else None  # noqa: E731
+    st = site_market.standout(odds, num_of=lambda nm: num_of_name(nm) or 10**9)
+    if st:
+        hh = lambda nm: (*nf(m, res, key_of.get(nm), nm), nm)  # noqa: E731  (馬番, 枠, 名前)
+        n0, f0, _ = hh(st[0])
+        s1 = {"num": n0, "frame": f0, "name": st[0], "odds": odds[st[0]], "rivals": [hh(nm) for nm in st[1]]}
     return {"kind": "jra", "rid": row["rid"], "href": f"race_{row['rid']}.html", "post_time": (row.get("post_time") or "")[:16] or None,
             "track": row["track"], "r": row["r"], "name": m.get("name") or "", "signal": helpers["signal_tag"](p), "top": top,
             "dangers": dangers, "ups": ups, "front_n": front_count(replay), "bias": bias,
-            "pop_at": helpers["odds_time"](p, row["date"]) if odds else None}
+            "pop_at": helpers["odds_time"](p, row["date"]) if odds else None, "s1": s1}
 
 
 def _chip(num, frame, helpers) -> str:
@@ -113,6 +125,27 @@ def _chip(num, frame, helpers) -> str:
 def base_html(it: dict) -> str:
     """「土台」の行の中身(phase145)。"""
     return e(site_market.base_text((it.get("top") or {}).get("pop"), "nar" if it.get("kind") == "nar" else "jra"))
+
+
+def s1_line(it: dict, helpers: dict) -> str:
+    """抜けた馬の 1 行の中身(カード・節で共通)。s1 が無ければ空。"""
+    s = it.get("s1")
+    if not s:
+        return ""
+    riv = "・".join(_chip(n, f, helpers) for n, f, _nm in s["rivals"]) or "—"
+    return f"{_chip(s['num'], s['frame'], helpers)} <b>{e(s['name'])}</b> <span class='note'>{s['odds']:.1f}倍</span> → 相手 {riv}"
+
+
+def s1_section(items: list[dict], helpers: dict) -> str:
+    """直前の画面の節「抜けた馬のレース」(phase157)。items = これから発走するレース(発走順)。"""
+    rows = [it for it in items if it.get("s1")]
+    regions = sorted({it["kind"] for it in items}, key=lambda k: k != "jra")
+    base = " / ".join(f"{'中央' if k == 'jra' else '地方'} {e(site_market.s1_text('nar' if k == 'nar' else 'jra'))}" for k in regions)
+    body = "".join(f"<a class='s1row' href='{it['href']}' data-post='{e(it['post_time'] or '')}'><b class='soon-t'>{e((it['post_time'] or '')[11:16] or '—')}</b> "
+                   f"<b>{e(it['track'])} {it['r']}R</b> {s1_line(it, helpers)}</a>" for it in rows)
+    return (f"<div class='card s1'><div class='s1-h'><b>{S1_LABEL}(単勝 {site_market.S1_ODDS} 倍未満)のレース</b>"
+            f"<span class='note'>{base or '土台 表なし'}</span></div>{body}"
+            + ("" if rows else f"<p class='empty'>{S1_LABEL}のレースはない</p>") + "</div>")
 
 
 def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
@@ -128,7 +161,9 @@ def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
             f"<div class='soon-h'><b class='soon-t'>{e(time_txt)}</b><span class='soon-left'></span><b>{e(it['track'])} {it['r']}R</b>"
             f"<span class='note'>{e(it['name'])}</span>{it['signal']}<span class='tag'>{'中央' if it['kind'] == 'jra' else '地方'}</span></div>"
             f"<div class='soon-b'><div>◎ {_chip(t['num'], t['frame'], helpers)} <b>{e(t['name'])}</b> <span class='note'>3着内 {pct(t['top3'])}{e(pop)}</span></div>"
-            f"<div><span class='lbl'>{BASE_LABEL}</span>{base_html(it)}</div><div><span class='lbl'>危ない人気馬</span>{dang}</div>"
+            f"<div><span class='lbl'>{BASE_LABEL}</span>{base_html(it)}</div>"
+            + (f"<div><span class='lbl'>{S1_LABEL}</span>{s1_line(it, helpers)}</div>" if it.get("s1") else "")
+            + f"<div><span class='lbl'>危ない人気馬</span>{dang}</div>"
             f"<div><span class='lbl'>上がり好走</span>{ups}</div>"
             f"<div><span class='lbl'>展開</span>{front}<span class='lbl' style='margin-left:12px'>偏り</span>{e(it['bias'])}</div></div></a>")
 
@@ -137,11 +172,13 @@ CSS = """
 .soon{display:block;text-decoration:none;color:var(--txt);background:linear-gradient(145deg,#18242e,#111922);border:1px solid var(--line);border-radius:13px;padding:10px 12px;margin:0 0 10px}
 .soon-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px}.soon-t{font-size:16px;color:var(--lime)}.soon-left{font-size:11px;color:var(--muted)}
 .soon-b{display:grid;gap:3px;margin-top:6px;font-size:12px}.soon-b .lbl{display:inline-block;min-width:7em;color:var(--muted);font-size:11px}
+.card.s1{padding:10px 12px}.s1-h{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:13px;margin-bottom:4px}
+.s1row{display:block;text-decoration:none;color:var(--txt);font-size:12px;padding:5px 0;border-top:1px solid #ffffff0c}.s1row .soon-t{font-size:13px;margin-right:6px}
 """
 
 JS = """<script>
 (function(){var now=new Date();var y=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(now).replace(',','');
-document.querySelectorAll('.soon[data-post]').forEach(function(a){var p=a.dataset.post;if(!p)return;var d=new Date(p.replace(' ','T')+':00+09:00');var m=Math.round((d-now)/60000);
+document.querySelectorAll('.soon[data-post],.s1row[data-post]').forEach(function(a){var p=a.dataset.post;if(!p)return;var d=new Date(p.replace(' ','T')+':00+09:00');var m=Math.round((d-now)/60000);
 var s=a.querySelector('.soon-left');if(m<0){a.hidden=true}else if(s){s.textContent='あと '+m+' 分'}});
 var n=document.querySelectorAll('.soon:not([hidden])').length;var el=document.getElementById('soon-none');if(el)el.hidden=n>0})();
 </script>"""
@@ -155,6 +192,7 @@ def soon_page(page_fn, items: list[dict], now: datetime, helpers: dict) -> str:
     later = [it for it in upcoming if it not in near]
     body = ("<div class='heading'><div><h1>直前</h1><div class='muted'>これから発走するレースを発走の順に。買い目の記録はレースのページで</div></div></div>"
             f"<p class='note'>{e(NOTE)} 作成 {now.strftime('%H:%M')}。</p>"
+            + s1_section(upcoming, helpers)
             + "".join(card_html(it, helpers) for it in near)
             + "<p class='empty' id='soon-none'" + ("" if not near else " hidden") + ">90 分以内に発走するレースはない</p>"
             + (f"<details class='more'><summary>それより後のレース({len(later)})</summary>" + "".join(card_html(it, helpers) for it in later) + "</details>"

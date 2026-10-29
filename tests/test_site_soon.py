@@ -50,3 +50,25 @@ def test_jra_item_and_page():
     assert "<span class='lbl'>土台</span>◎1番人気の回収率 単" in html and "◎2番人気の回収率" in html  # 中央・地方
     assert "A1 が強気" not in html and "×1.4" not in html
     assert site_soon.jra_item({**_row(), "a1": None}, None, [], h) is None
+    # 抜けた馬(phase157): 1 番人気 2.0 倍なので無し。節は出るが行は無い
+    assert it["s1"] is None and "抜けた馬(単勝 1.5 倍未満)のレース" in html and "抜けた馬のレースはない" in html
+    assert "<span class='lbl'>抜けた馬</span>" not in html
+
+
+def test_s1_section_and_card_row():
+    h = build_site.soon_helpers()
+    row = _row()
+    row["a1"][0]["odds_json"] = '{"アア": 1.3, "イイ": 6.0, "ウウ": 8.0}'
+    it = site_soon.jra_item(row, None, [], h)
+    assert it["s1"]["num"] == 1 and it["s1"]["name"] == "アア" and it["s1"]["odds"] == 1.3
+    assert [r[0] for r in it["s1"]["rivals"]] == [5, 8]
+    nar = {"kind": "nar", "rid": "202644102511", "href": "nar_race_202644102511.html", "post_time": "2026-10-25 14:50", "track": "大井", "r": 11,
+           "name": "", "signal": "", "top": {"num": 7, "frame": 6, "name": "エエ", "top3": 0.55, "pop": 2}, "dangers": [], "front_n": 1,
+           "bias": "記録なし", "pop_at": None, "s1": {"num": 2, "frame": 2, "name": "オオ", "odds": 1.2, "rivals": [(7, 6, "エエ"), (4, 4, "カカ"), (9, 7, "キキ")]}}
+    html = site_soon.soon_page(build_site.page, [nar, it, {**it, "post_time": "2026-10-25 13:00"}], NOW, h)
+    assert "class='card s1'" in html and "中央 土台" in html and "地方 土台" in html  # 土台の値の有無は表のファイル次第(test_site_market)
+    assert html.count("class='s1row'") == 2  # 発走の過ぎた 13:00 は入れない
+    assert html.index("14:30</b> <b>東京 11R") < html.index("14:50</b> <b>大井 11R")  # 発走順
+    assert "<b>オオ</b> <span class='note'>1.2倍</span> → 相手" in html and "<span class='lbl'>抜けた馬</span>" in html
+    assert html.count("<span class='lbl'>抜けた馬</span>") == 2  # カードの行(中央・地方)
+    assert "抜けた馬のレースはない" not in html

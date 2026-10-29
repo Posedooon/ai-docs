@@ -155,8 +155,8 @@ def _html(body) -> str:
         return body.decode("utf-8", "replace")
 
 
-def nar_popularity(conn, rid: str, post_time: str | None) -> tuple[dict, str | None]:
-    """({馬番: 人気}, 取得の時刻)。発走の 60 分前〜発走の間に取った最後の出馬表だけ(朝の予想オッズは使わない)。"""
+def nar_live_odds(conn, rid: str, post_time: str | None) -> tuple[dict, str | None]:
+    """({馬番: 単勝オッズ}, 取得の時刻)。発走の 60 分前〜発走の間に取った最後の出馬表だけ(朝の予想オッズは使わない)。phase157 で分けた。"""
     if conn is None or not post_time:
         return {}, None
     try:
@@ -170,8 +170,13 @@ def nar_popularity(conn, rid: str, post_time: str | None) -> tuple[dict, str | N
         return {}, None
     from keiba_ai import nar_shutuba_extra as ex
     parsed = ex.parse(_html(row[1]))
-    odds = {n: v["odds"] for n, v in parsed.items() if v.get("odds")}
-    return popularity(odds), row[0]
+    return {n: v["odds"] for n, v in parsed.items() if v.get("odds")}, row[0]
+
+
+def nar_popularity(conn, rid: str, post_time: str | None) -> tuple[dict, str | None]:
+    """({馬番: 人気}, 取得の時刻)。nar_live_odds の人気。"""
+    odds, at = nar_live_odds(conn, rid, post_time)
+    return popularity(odds), at
 
 
 def nar_prev_pos4(conn, horse_ids: list[str], date: str, jra_runs: dict | None = None) -> dict:
@@ -279,12 +284,13 @@ def load_jra_runs(rows: list[dict]) -> dict:
 
 
 def nar(r: dict, conn, jra_runs: dict | None = None) -> dict:
-    """{"by_num": {馬番: [Signal]}, "info": {馬番: {...}}, "pop_at", "s": {馬番: S の pt か None}}。
-    s は表示だけ(phase136)。記録(record)には info・by_num だけを渡すので、記録の中身は変わらない。"""
+    """{"by_num": {馬番: [Signal]}, "info": {馬番: {...}}, "pop_at", "s": {馬番: S の pt か None}, "odds": {馬番: 単勝}}。
+    s・odds は表示だけ(phase136・phase157)。記録(record)には info・by_num だけを渡すので、記録の中身は変わらない。"""
     act = [h for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
     rank = (r.get("formation") or {}).get("rank3") or {}
     rank = {int(k): v for k, v in rank.items()}
-    pop, pop_at = nar_popularity(conn, r["race_id"], r.get("post_time"))
+    odds, pop_at = nar_live_odds(conn, r["race_id"], r.get("post_time"))
+    pop = popularity(odds)
     prev = nar_prev_pos4(conn, [h.get("horse_id") for h in act], r["race_date"], jra_runs)
     try:
         detail = nar_prev_detail(conn, [h.get("horse_id") for h in act], r["race_date"], jra_runs)
@@ -306,7 +312,7 @@ def nar(r: dict, conn, jra_runs: dict | None = None) -> dict:
         by_num[num] = sigs
         info[num] = {"num": num, "pop": pop.get(num), "grp": grp, "prev4": prev4, "top3": h.get("top3")}
         s_by[num] = s_value(s_signals(grp, detail.get(h.get("horse_id")), pop.get(num), n_front), coef)
-    return {"by_num": by_num, "info": info, "pop_at": pop_at, "s": s_by}
+    return {"by_num": by_num, "info": info, "pop_at": pop_at, "s": s_by, "odds": odds}
 
 
 # ---- 表示 -----------------------------------------------------------------------------------

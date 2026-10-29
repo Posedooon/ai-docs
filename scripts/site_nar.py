@@ -912,11 +912,19 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
         else:
             bias = f"{b.get('lean') or '—'}寄り" + ("(強)" if b.get("strong") else "") + f"・{b['n_prior']}R から"
         n_front = (r.get("formation") or {}).get("n_front")
+        import site_market
+        s1 = None  # 抜けた馬(phase157): 直前の出馬表の単勝で 1.5 倍未満の馬と、次にオッズの低い 3 頭
+        st = site_market.standout((r.get("signals") or {}).get("odds") or {})
+        if st:
+            by_num = {int(h["horse_number"]): h for h in r["horses"] if h.get("horse_number")}
+            hh = lambda n: (n, by_num.get(int(n), {}).get("post_position"), by_num.get(int(n), {}).get("horse_name") or "")  # noqa: E731
+            s1 = {"num": st[0], "frame": hh(st[0])[1], "name": hh(st[0])[2], "odds": r["signals"]["odds"][st[0]], "rivals": [hh(n) for n in st[1]]}
         return {"kind": "nar", "rid": r["race_id"], "href": f"nar_race_{r['race_id']}.html", "post_time": post, "track": r["track"],
                 "r": r["race_number"], "name": r["race"].get("race_name") or "", "signal": signal(jd),
                 "top": {"num": top.get("horse_number"), "frame": top.get("post_position"), "name": top.get("horse_name"),
                         "top3": top.get("top3"), "pop": pop_of.get(top.get("horse_number"))},
-                "dangers": dangers, "ups": ups, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None}
+                "dangers": dangers, "ups": ups, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None,
+                "s1": s1}
     except Exception:  # noqa: BLE001
         return None
 
