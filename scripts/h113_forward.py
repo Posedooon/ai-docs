@@ -49,8 +49,12 @@ POST_RE = re.compile(r"(\d{1,2}):(\d{2})発走")
 ALIVE_FLAGS = ("ok", "cap")
 INGEST_LAG_DAYS = 3
 DEV = ("2021-01-01", "2024-12-31")
+JV_LOCK = ROOT / "data" / "raw" / "jravan" / "jvlink.lock"  # scripts/jvodds/fetch.py の LOCK と同じ
+JV_TASKS = ("keiba_jv_odds_weekly", "keiba_jv_odds_backfill")  # 0B41 を書く Windows のタスク(動いていれば開かない)
 SPEC = {"share_min": 0.25, "share_strict": 1 / 3, "top_k": 3, "min_alive": 8, "window_minutes": 5, "t_minus": 10,
         "n_target": 250, "max_months": 18, "n_boot": 10_000, "seed": 0, "unit_yen": 100,
+        "max_missing_share": 0.05,  # 月の未勝利戦のうち予定の発走・T−10 が欠けた割合がこれを超えたら固めない(reviewer 4)
+        "max_no_payout_share": 0.01,  # look で、走ったのに複勝の払戻の行が無い印の割合がこれを超えたら止める(reviewer 3)
         "main": "印(初出走馬の頭数の割合 ≥ 1/4 の未勝利戦の既走の T−10 人気 1〜3)の複勝の回収率の点と、印 − 対照(割合 < 1/4)の差。開催日のブロックのブートストラップ 95%",
         "keep_rule": "残すのは、印の回収率の点 ≥ 1.00 かつ 差の 95% 区間の下限 > 0 の両方のときだけ。届かなければ「今回のデータからは差を確認できない」",
         "secondary": "割合 ≥ 1/3 の版、人気 1・2・3 ごと、単勝、T3(JRA 公式の T−10)で人気を作り直したときの印の一致(件数)。票の割合は記録だけ。副から新しい仮説は立てない"}
@@ -93,6 +97,17 @@ def month_periods(start: str, end: str) -> list[tuple[str, tuple[str, str]]]:
 
 def ro(path: Path) -> sqlite3.Connection:
     return sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+
+
+def check_jv_free() -> None:
+    """0B41 の取得(週次・一括)が動いていれば keiba_jv_odds.db を開かない(mode=ro でも取得が locked で落ちた記録がある。reviewer 1)。"""
+    if JV_LOCK.exists():
+        raise SystemExit(f"JV-Link の lock がある({JV_LOCK})。取得中なので keiba_jv_odds.db は開かない")
+    if sys.platform == "win32":
+        for t in JV_TASKS:
+            r = subprocess.run(["schtasks", "/Query", "/TN", t, "/FO", "CSV", "/NH"], capture_output=True, text=True)
+            if r.returncode == 0 and "Running" in r.stdout:
+                raise SystemExit(f"Windows のタスク {t} が動いている。終わってから")
 
 
 def is_maiden(conditions: str | None, race_name: str | None, surface: str | None) -> bool:
@@ -203,7 +218,8 @@ def collect(period: tuple[str, str], with_t3: bool = True, dev_posts: dict | Non
         races = maiden_races(main, lo, hi)
         posts = post_times(main, sorted(races))
         main.close()
-    recs, reasons = [], {"no_post": 0, "post_ambiguous": 0, "no_t10": 0, "few_alive": 0}
+    recs, reasons = [], {"no_post": 0, "post_ambiguous": 0, "no_t10": 0, "few_alive": 0, "no_hid": 0}
+    check_jv_free()
     jv = jdb.connect_ro()
     by_day: dict[str, list[dict]] = {}
     for rid in sorted(races):
@@ -228,7 +244,10 @@ def collect(period: tuple[str, str], with_t3: bool = True, dev_posts: dict | Non
             if len(odds) < SPEC["min_alive"]:
                 reasons["few_alive"] += 1
                 continue
-            first = {n for n in odds if r["runners"].get(n) and r["runners"][n] not in prior}
+            if any(not r["runners"].get(n) for n in odds):
+                reasons["no_hid"] += 1  # 生きている馬に出走表の horse_id が無い → 初出走の判定ができないので除外(reviewer 2)
+                continue
+            first = {n for n in odds if r["runners"][n] not in prior}
             share = len(first) / len(odds)
             inv = {n: 1.0 / o for n, o in odds.items()}
             mass = sum(inv[n] for n in first) / sum(inv.values())  # 初出走馬の T−10 の票の割合(記述・副)
@@ -276,9 +295,16 @@ def dev_t10_counts(period: tuple[str, str] = DEV) -> dict:
     return out
 
 
+def missing_share(recs: list[dict], reasons: dict) -> float:
+    """未勝利戦のうち、予定の発走か T−10 が欠けた割合(few_alive・no_hid は欠けではない)。"""
+    total = len(recs) + sum(reasons.values())
+    return (reasons["no_post"] + reasons["post_ambiguous"] + reasons["no_t10"]) / total if total else 0.0
+
+
 def tally(recs: list[dict], reasons: dict) -> dict:
     g = {"high": [r for r in recs if r["group"] == "high"], "low": [r for r in recs if r["group"] == "low"]}
-    return {"races": len(recs), "high_races": len(g["high"]), "low_races": len(g["low"]), "strict_races": sum(r["strict"] for r in recs),
+    return {"races": len(recs), "missing_share": round(missing_share(recs, reasons), 4),
+            "high_races": len(g["high"]), "low_races": len(g["low"]), "strict_races": sum(r["strict"] for r in recs),
             "high_marks": sum(len(r["marks"]) for r in g["high"]), "low_marks": sum(len(r["marks"]) for r in g["low"]),
             "strict_marks": sum(len(r["marks"]) for r in recs if r["strict"]), "t3_available": sum(1 for r in recs if r.get("t3_marks")),
             "reasons": reasons}
@@ -293,6 +319,7 @@ def jv_coverage(period: tuple[str, str]) -> dict:
     main = ro(MAIN_DB)
     rids = [r for (r,) in main.execute("SELECT race_id FROM races WHERE date BETWEEN ? AND ?", period) if len(r) == 12 and r[4:6] in JRA_TRACKS]
     main.close()
+    check_jv_free()
     jv = jdb.connect_ro()
     ok = {r for (r,) in jv.execute("SELECT DISTINCT race_id FROM fetch_log WHERE ok=1")}
     jv.close()
@@ -455,9 +482,13 @@ def run_counts(dry: tuple[str, str] | None = None, now=lambda: datetime.now(JST)
             break
         cov = jv_coverage((lo, hi))
         if cov["missing"]:
-            waiting[m] = cov  # 0B41 の週次が追いついていない月は固めない(次の counts で)
+            waiting[m] = {"jv": cov}  # 0B41 の週次が追いついていない月は固めない(次の counts で)
             break
         recs, reasons, s = _record((lo, hi))
+        if missing_share(recs, reasons) > SPEC["max_missing_share"]:
+            waiting[m] = {"jv": cov, "missing_share": round(missing_share(recs, reasons), 4), "reasons": reasons,
+                          "note": "予定の発走か T−10 の欠けが多いので固めない。結果ページの取り込みを確かめてから(残るなら設計の変更として相談)"}
+            break
         LOG.mkdir(parents=True, exist_ok=True)
         (LOG / f"records_{m}.jsonl").write_bytes(dumps_records(recs))
         man["months"][m] = {"period": [lo, hi], "sha": s, "made_at": now().isoformat(timespec="seconds"), "head": head(), "jv": cov, **tally(recs, reasons)}
@@ -502,13 +533,16 @@ def rebase(now=lambda: datetime.now(JST)) -> dict:
 def payout_rows(recs: list[dict], which: str = "複勝", marks_key: str = "marks") -> tuple[list[tuple[str, int, float, float]], dict]:
     """(開催日, 人気, 投じた円, 払戻の円)。T−10 の後の取消(着順も確定単勝も無い)は返還 = 買わなかった扱い。"""
     main = ro(MAIN_DB)
-    rows, status = [], {"bets": 0, "refunded": 0, "no_payout_row": 0}
+    rows, status = [], {"bets": 0, "refunded": 0, "no_result": 0, "no_payout_row": 0}
     for r in recs:
         pay = {str(c): (y or 0) for c, y in main.execute("SELECT combination, payout_yen FROM payouts WHERE race_id=? AND bet_type=?", (r["rid"], which))}
         ran = {int(n) for n, fin, odds in main.execute("SELECT horse_number, finish_position, win_odds FROM entries WHERE race_id=?", (r["rid"],))
                if n and (fin is not None or odds is not None)}
         if not ran:
-            status["no_payout_row"] += len(r.get(marks_key) or [])
+            status["no_result"] += len(r.get(marks_key) or [])
+            continue
+        if not pay:
+            status["no_payout_row"] += len(r.get(marks_key) or [])  # 走ったのに払戻の行が無い → 0 円に数えず除外(reviewer 3)
             continue
         for n in r.get(marks_key) or []:
             if n not in ran:
@@ -572,6 +606,10 @@ def run_look(now=lambda: datetime.now(JST)) -> dict:
     nb, sd = SPEC["n_boot"], SPEC["seed"]
     m_rows, m_status = payout_rows(high)
     c_rows, c_status = payout_rows(low)
+    for name, st in (("印", m_status), ("対照", c_status)):
+        n = st["bets"] + st["no_payout_row"] + st["no_result"]
+        if n and (st["no_payout_row"] + st["no_result"]) / n > SPEC["max_no_payout_share"]:
+            raise SystemExit(f"{name}: 走ったのに複勝の払戻の行が無い(か結果が無い)頭が {st} で上限 {SPEC['max_no_payout_share']} を超える。取り込みを確かめてから(look は書いていない)")
     out = {"made_at": now().isoformat(timespec="seconds"), "head": head(), "end": man["end"], "races": len(recs), "high_races": len(high), "low_races": len(low),
            "status": {"mark": m_status, "ctrl": c_status},
            "main": roi_stats(m_rows, c_rows, nb, sd), "keep_rule": SPEC["keep_rule"],

@@ -59,6 +59,14 @@ def test_roi_stats_keep_rule():
     assert h.roi_stats([], ctrl, 10, 0) == {"n_mark": 0, "n_ctrl": 4}
 
 
+def test_missing_share_counts_only_post_and_t10():
+    recs = [{"group": "low"}] * 18
+    reasons = {"no_post": 1, "post_ambiguous": 0, "no_t10": 1, "few_alive": 5, "no_hid": 0}
+    assert h.missing_share(recs, reasons) == 2 / 25
+    assert h.missing_share([], {k: 0 for k in reasons}) == 0.0
+    assert h.SPEC["max_missing_share"] == 0.05 and h.SPEC["max_no_payout_share"] == 0.01
+
+
 def test_dumps_records_is_deterministic():
     recs = [{"b": 1, "a": [2, 1]}, {"rid": "x"}]
     assert h.dumps_records(recs) == h.dumps_records(list(recs))
