@@ -1,0 +1,147 @@
+{
+ "phase": "phase156",
+ "made_at": "2026-10-29T12:48:49",
+ "script_sha256": "711db45981ca1d39730b141757877272247257bc78fbade837fc65025ce5d291",
+ "window": {
+  "start": "2024-01-01",
+  "end": "2026-06-30",
+  "rows": {
+   "races": 37871,
+   "entries": 387677,
+   "payouts": 445668
+  },
+  "min_date": "2024-01-01",
+  "max_date": "2026-06-30",
+  "race_id_sha256": "457a26414bafef3acdf62051db6e7032556ad35648a792e3ec703e938761f83f"
+ },
+ "counts": {
+  "dirt_races": 33539,
+  "used": 33334,
+  "skipped": 205,
+  "no_exacta": 0,
+  "s1": 7524
+ },
+ "months": 6,
+ "paths": 10000,
+ "seed": 156,
+ "forms": {
+  "F1_place_fav": {
+   "label": "複勝 1 番人気 1 点(全レース)",
+   "races": 33334,
+   "n": 33334,
+   "hit_rate": 0.7569,
+   "roi": 0.8919,
+   "lo": 0.8861,
+   "hi": 0.8977,
+   "sd_R_per_race": 0.537,
+   "races_for_80v100": 45,
+   "pool_sha256": "2f4098dbe5b0541249a3ac75172d26c15d04103e6cc92e03e3272388f87f12a8"
+  },
+  "F2_exacta_fav_234": {
+   "label": "馬単 1 番人気 → 2・3・4 番人気 3 点(全レース)",
+   "races": 33334,
+   "n": 100002,
+   "hit_rate": 0.1079,
+   "roi": 0.768,
+   "lo": 0.7522,
+   "hi": 0.7837,
+   "sd_R_per_race": 1.45,
+   "races_for_80v100": 326,
+   "pool_sha256": "ca1d38f3ab13d5ab8656a6bbec48ec67dc1914601f1cda4acb2a96f368b15872"
+  },
+  "F3_exacta_s1_234": {
+   "label": "馬単 抜けた馬(1 番人気の単勝 < 1.5)→ 2・3・4 番人気 3 点(S1 のレース)",
+   "races": 7524,
+   "n": 22572,
+   "hit_rate": 0.1712,
+   "roi": 0.7734,
+   "lo": 0.7517,
+   "hi": 0.7951,
+   "sd_R_per_race": 0.99,
+   "races_for_80v100": 152,
+   "pool_sha256": "2bfdd998aa618547c93b7fc8f4f1efc5644218dc8296a7b25446b9d4bf5b16f7"
+  },
+  "F4_place_s1": {
+   "label": "複勝 抜けた馬 1 点(S1 のレース)",
+   "races": 7524,
+   "n": 7524,
+   "hit_rate": 0.9044,
+   "roi": 0.9532,
+   "lo": 0.9462,
+   "hi": 0.9602,
+   "sd_R_per_race": 0.322,
+   "races_for_80v100": 16,
+   "pool_sha256": "d047b48171a236252136ad5da31314a4869d5a79b326f5e5bdc8e5f555c61b46"
+  }
+ },
+ "plans": {
+  "A_exacta_s1_100": {
+   "form": "F3_exacta_s1_234",
+   "points_per_race": 3,
+   "yen_per_point": 100,
+   "races_per_month": 33,
+   "stake_per_month": 9900,
+   "stake_6m": 59400,
+   "final_pl_p5": -20190.5,
+   "final_pl_p50": -13510.0,
+   "final_pl_p95": -6479.500000000007,
+   "max_drawdown_p50": 14550.0,
+   "max_drawdown_p95": 20850.0,
+   "p_final_ge_0": 0.0012,
+   "bankroll_needed_yen": 21000,
+   "roi_6m_mean": 0.7734265151515152,
+   "roi_6m_sd": 0.06985422798199122
+  },
+  "A2_exacta_s1_300": {
+   "form": "F3_exacta_s1_234",
+   "points_per_race": 3,
+   "yen_per_point": 300,
+   "races_per_month": 11,
+   "stake_per_month": 9900,
+   "stake_6m": 59400,
+   "final_pl_p5": -25020.0,
+   "final_pl_p50": -13725.0,
+   "final_pl_p95": -1230.0,
+   "max_drawdown_p50": 16260.0,
+   "max_drawdown_p95": 26220.0,
+   "p_final_ge_0": 0.0366,
+   "bankroll_needed_yen": 27000,
+   "roi_6m_mean": 0.7730573232323232,
+   "roi_6m_sd": 0.12325358385667509
+  },
+  "B_place_fav_100x100": {
+   "form": "F1_place_fav",
+   "points_per_race": 1,
+   "yen_per_point": 100,
+   "races_per_month": 100,
+   "stake_per_month": 10000,
+   "stake_6m": 60000,
+   "final_pl_p5": -8650.0,
+   "final_pl_p50": -6460.0,
+   "final_pl_p95": -4370.0,
+   "max_drawdown_p50": 6650.0,
+   "max_drawdown_p95": 8800.0,
+   "p_final_ge_0": 0.0,
+   "bankroll_needed_yen": 9000,
+   "roi_6m_mean": 0.8919868666666665,
+   "roi_6m_sd": 0.021780897715505974
+  },
+  "C_exacta_fav_100": {
+   "form": "F2_exacta_fav_234",
+   "points_per_race": 3,
+   "yen_per_point": 100,
+   "races_per_month": 33,
+   "stake_per_month": 9900,
+   "stake_6m": 59400,
+   "final_pl_p5": -23430.5,
+   "final_pl_p50": -14070.0,
+   "final_pl_p95": -3319.5000000000073,
+   "max_drawdown_p50": 16110.0,
+   "max_drawdown_p95": 24600.0,
+   "p_final_ge_0": 0.0175,
+   "bankroll_needed_yen": 25000,
+   "roi_6m_mean": 0.767298265993266,
+   "roi_6m_sd": 0.10392451930497693
+  }
+ }
+}
