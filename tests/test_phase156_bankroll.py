@@ -16,7 +16,14 @@ PAY = {"単勝": {"3": 140}, "複勝": {"3": 110, "5": 150, "7": 200},
 
 def test_race_forms_s1():
     c = race_forms(ROWS, PAY)
-    assert c == {"F1_place_fav": 110, "F2_exacta_fav_234": 520, "F4_place_s1": 110, "F3_exacta_s1_234": 520}
+    assert c == {"F1_place_fav": 110, "F2_exacta_fav_234": 520, "F4_place_s1": 110, "F3_exacta_s1_234": 520,
+                 "F5_exacta_234_s1": 0, "F6_exacta_s1_multi": 520}
+
+
+def test_race_forms_s1_reverse():
+    pay = dict(PAY, **{"馬単": {"1-3": 900}})  # 3 番人気の 1 番が 1 着、抜けた馬が 2 着
+    c = race_forms(ROWS, pay)
+    assert (c["F3_exacta_s1_234"], c["F5_exacta_234_s1"], c["F6_exacta_s1_multi"]) == (0, 900, 900)
 
 
 def test_race_forms_not_s1_and_no_exacta():

@@ -35,14 +35,19 @@ FORMS = {
     "F2_exacta_fav_234": "馬単 1 番人気 → 2・3・4 番人気 3 点(全レース)",
     "F3_exacta_s1_234": "馬単 抜けた馬(1 番人気の単勝 < 1.5)→ 2・3・4 番人気 3 点(S1 のレース)",
     "F4_place_s1": "複勝 抜けた馬 1 点(S1 のレース)",
+    "F5_exacta_234_s1": "馬単 2・3・4 番人気 → 抜けた馬 3 点(S1 のレース、裏)",
+    "F6_exacta_s1_multi": "馬単 抜けた馬 ⇄ 2・3・4 番人気 マルチ 6 点(S1 のレース)",
 }
-POINTS = {"F1_place_fav": 1, "F2_exacta_fav_234": 3, "F3_exacta_s1_234": 3, "F4_place_s1": 1}
+POINTS = {"F1_place_fav": 1, "F2_exacta_fav_234": 3, "F3_exacta_s1_234": 3, "F4_place_s1": 1,
+          "F5_exacta_234_s1": 3, "F6_exacta_s1_multi": 6}
 # (名前, 形, 1 点の円, 月のレース数)。月の掛け金は 1 万円前後
 PLANS = [
     ("A_exacta_s1_100", "F3_exacta_s1_234", 100, 33),
     ("A2_exacta_s1_300", "F3_exacta_s1_234", 300, 11),
     ("B_place_fav_100x100", "F1_place_fav", 100, 100),
     ("C_exacta_fav_100", "F2_exacta_fav_234", 100, 33),
+    ("D_exacta_234_s1_100", "F5_exacta_234_s1", 100, 33),  # v1.1 裏
+    ("E_exacta_s1_multi_100", "F6_exacta_s1_multi", 100, 16),  # v1.1 マルチ(600 円/R)
 ]
 MONTHS, PATHS, SEED = 6, 10_000, 156
 Z_80V100 = 1.6449 + 0.8416  # 片側 5%・検出力 80%
@@ -67,6 +72,8 @@ def race_forms(rows: list[tuple], pay: dict) -> dict[str, int] | None:
         out["F4_place_s1"] = place
         if "F2_exacta_fav_234" in out:
             out["F3_exacta_s1_234"] = out["F2_exacta_fav_234"]
+            out["F5_exacta_234_s1"] = sum(ex.get(f"{s[0]}-{fav[0]}", 0) or 0 for s in st[1:4])
+            out["F6_exacta_s1_multi"] = out["F3_exacta_s1_234"] + out["F5_exacta_234_s1"]
     return out
 
 
