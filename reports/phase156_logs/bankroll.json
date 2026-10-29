@@ -1,7 +1,7 @@
 {
  "phase": "phase156",
- "made_at": "2026-10-29T12:48:49",
- "script_sha256": "711db45981ca1d39730b141757877272247257bc78fbade837fc65025ce5d291",
+ "made_at": "2026-10-29T13:12:08",
+ "script_sha256": "22f5bc2321ef017fe954ece2e295f660d5c433edbc0a1b79ea926367e51b811a",
  "window": {
   "start": "2024-01-01",
   "end": "2026-06-30",
@@ -72,6 +72,30 @@
    "sd_R_per_race": 0.322,
    "races_for_80v100": 16,
    "pool_sha256": "d047b48171a236252136ad5da31314a4869d5a79b326f5e5bdc8e5f555c61b46"
+  },
+  "F5_exacta_234_s1": {
+   "label": "馬単 2・3・4 番人気 → 抜けた馬 3 点(S1 のレース、裏)",
+   "races": 7524,
+   "n": 22572,
+   "hit_rate": 0.0423,
+   "roi": 0.6591,
+   "lo": 0.6099,
+   "hi": 0.7082,
+   "sd_R_per_race": 2.239,
+   "races_for_80v100": 775,
+   "pool_sha256": "34d034c4c60ca280fcb183b2c69f7746cb602b3fff6ab83771751822f78770ee"
+  },
+  "F6_exacta_s1_multi": {
+   "label": "馬単 抜けた馬 ⇄ 2・3・4 番人気 マルチ 6 点(S1 のレース)",
+   "races": 7524,
+   "n": 45144,
+   "hit_rate": 0.1067,
+   "roi": 0.7162,
+   "lo": 0.6915,
+   "hi": 0.741,
+   "sd_R_per_race": 1.115,
+   "races_for_80v100": 193,
+   "pool_sha256": "347b1b196e866dd183caa333244a8b54598defab780ab4e01b88bad355557826"
   }
  },
  "plans": {
@@ -142,6 +166,40 @@
    "bankroll_needed_yen": 25000,
    "roi_6m_mean": 0.767298265993266,
    "roi_6m_sd": 0.10392451930497693
+  },
+  "D_exacta_234_s1_100": {
+   "form": "F5_exacta_234_s1",
+   "points_per_race": 3,
+   "yen_per_point": 100,
+   "races_per_month": 33,
+   "stake_per_month": 9900,
+   "stake_6m": 59400,
+   "final_pl_p5": -34890.5,
+   "final_pl_p50": -21080.0,
+   "final_pl_p95": -3720.0,
+   "max_drawdown_p50": 24370.0,
+   "max_drawdown_p95": 36440.49999999999,
+   "p_final_ge_0": 0.0248,
+   "bankroll_needed_yen": 37000,
+   "roi_6m_mean": 0.6566542760942761,
+   "roi_6m_sd": 0.16053263419252722
+  },
+  "E_exacta_s1_multi_100": {
+   "form": "F6_exacta_s1_multi",
+   "points_per_race": 6,
+   "yen_per_point": 100,
+   "races_per_month": 16,
+   "stake_per_month": 9600,
+   "stake_6m": 57600,
+   "final_pl_p5": -26420.5,
+   "final_pl_p50": -16860.0,
+   "final_pl_p95": -4919.500000000007,
+   "max_drawdown_p50": 18680.0,
+   "max_drawdown_p95": 27140.0,
+   "p_final_ge_0": 0.0128,
+   "bankroll_needed_yen": 28000,
+   "roi_6m_mean": 0.7151099131944444,
+   "roi_6m_sd": 0.1137286748104403
   }
  }
 }
