@@ -144,3 +144,10 @@ flowchart TD
 - 置き場: 生のレコード `data/raw/jravan/odds_ts/YYYYMMDD/`(git 除外)、DB `keiba_jv_odds.db`(odds_ts・fetch_log、追記のみ、UPDATE/DELETE はトリガーで拒む)。
 - 発走前の値と読めるのは「データ区分 1(中間)かつ 発表時刻 ≤ 判断時刻」だけ(`scripts/jvodds/db.as_of`)。確定(区分 4)は別の区分として持つ。
 - 設計 `reports/phase130_jvlink_odds_ts_design.md`。段 0 で 2020-01 まで取れることを確認(§10)。
+
+### 9.1 時系列オッズ 馬連 0B42(phase155、2026-10-29)
+
+- 同じ JV-Link の速報系 `JVRTOpen("0B42", key)`。取り方・排他・枠の待ちは 0B41 と同じ(5 秒間隔、lock はレースごとに取って放す)。止めるには `data/raw/jravan/umaren_ts/STOP`。空きが 10 GB を切ると自分で止まる。
+- 置き場: 生 `data/raw/jravan/umaren_ts/YYYYMMDD/*.txt.gz`(取り込み後に gzip、sha256 を読み戻して確認)、DB は **別ファイル `keiba_jv_umaren.db`**(umaren_ts・fetch_log・race_thin・meta、追記のみ)。DB には区分 1 をそのレースの最後の中間 − 60 分以降だけ入れる(間引き。全時点は gz)。
+- 発走前の値は `scripts/jvodds/db_umaren.as_of_umaren`(区分 1 かつ 発表 ≤ 判断の時点。保持の起点より前は None)。特殊値はオッズ NULL + flag。
+- 設計 `reports/phase155_jv_0b42_design.md`。段 0 で 2020-01-05 まで取れることを確認(§2.1)。

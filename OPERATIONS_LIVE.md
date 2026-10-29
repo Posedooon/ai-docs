@@ -93,6 +93,7 @@ Register-ScheduledTask -TaskName "keiba-live-launcher" -Action $a -Trigger $t -S
 - 進み具合: `uv run python scripts/jvodds/fetch.py counts`(件数だけ)。
 - 段 2(毎週): `uv run python scripts/jvodds/fetch.py weekly`(直近 8 日)。タスクの予約(案: 火 22:00 `keiba_jv_odds_weekly`)は登録の前に承認を取る。調教の取得(trial_launcher)と同時には動かない(lock と枠の待ち)。
 - R1(品質の試験、段 1 の後に 1 回): `uv run python scripts/jvodds/r1_check.py` → `reports/phase130_logs/r1.json`。着順・払戻は読まない。
+- **0B42 馬連の時系列(phase155、2026-10-29〜)**: 別の DB `keiba_jv_umaren.db`・生は `data/raw/jravan/umaren_ts/`(取り込み後に gz)。段 1 は `uv run python scripts/jvodds/fetch_o2.py backfill --from 2020-01-01 --to 2026-10-26`(古い日から、5 秒、約 36 時間。切り離したプロセスで。ログ `logs/jvodds/umaren_backfill_<日付>.log`)。止めるには `data/raw/jravan/umaren_ts/STOP`。空きが 10 GB を切ると自分で STOP を置いて止まる(STOP を消してから再開)。lock はレースごとに取って放す。再開は同じコマンド(取れたレースは飛ばす)。進み具合 `fetch_o2.py counts`。段 2 は `fetch_o2.py weekly`(0B41 の weekly と一緒に予約の相談)。取得中は `keiba_jv_umaren.db` を開かない(0B41 の DB は読んでよい)。
 
 ## 8. 運用の守りの変更(phase132、2026-10-27。**live_launcher の再起動で有効**)
 
