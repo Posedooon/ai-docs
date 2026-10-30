@@ -151,3 +151,9 @@ flowchart TD
 - 置き場: 生 `data/raw/jravan/umaren_ts/YYYYMMDD/*.txt.gz`(取り込み後に gzip、sha256 を読み戻して確認)、DB は **別ファイル `keiba_jv_umaren.db`**(umaren_ts・fetch_log・race_thin・meta、追記のみ)。DB には区分 1 をそのレースの最後の中間 − 60 分以降だけ入れる(間引き。全時点は gz)。
 - 発走前の値は `scripts/jvodds/db_umaren.as_of_umaren`(区分 1 かつ 発表 ≤ 判断の時点。保持の起点より前は None)。特殊値はオッズ NULL + flag。
 - 設計 `reports/phase155_jv_0b42_design.md`。段 0 で 2020-01-05 まで取れることを確認(§2.1)。
+
+### 9.2 蓄積系 RACE(中央 2012〜2019 の成績・払戻・確定オッズ、phase163、2026-10-30)
+
+- 同じ JV-Link の蓄積系 `JVOpen("RACE", "YYYYMMDDhhmmss-YYYYMMDDhhmmss", option 1)`(fromtime の「開始-終了」で範囲を切る。JV-Link 仕様 18 頁)。32bit PowerShell、`scripts/training/jv_fetch.ps1` の形(設定を変えるメソッドは呼ばない)。1 回の JVOpen でサーバーがまとめて送るので間隔の概念は無い。lock は 0B41・0B42・調教と共有、開催日の昼と調教の枠は避ける。
+- 取るのは 3 回だけ(各回ユーザーの承認): 試し 2012-01 の 1 か月(戻り値と件数だけ)、R の一致のテスト用 2021〜2024(`keiba_jv_hist_dev.db`)、本番 2012-01〜2019-12(`keiba_jv_hist.db`)。残す行は RA・SE・HR・O1(確定)だけ。
+- 本番は **事前登録の後**にだけ取る(research_policy 14.9)。設計 `reports/phase163_past_block_design.md` 2 章。
