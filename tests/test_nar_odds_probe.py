@@ -126,6 +126,15 @@ def test_plan_skips_past_and_started_and_caps():
     assert len(nop.plan(races, t0, set(), 1)) == 1
 
 
+def test_allow_request_blocks_extras_and_counts_only_origin():
+    assert nop.allow_request("https://nar.netkeiba.com/odds/ajax_get_odds.html?x=1", "xhr") == (True, True)
+    assert nop.allow_request("https://nar.netkeiba.com/odds/index.html", "document") == (True, True)
+    assert nop.allow_request("https://cdnv2.netkeiba.com/img.nar/common/js/race/odds_tanfuku.js", "script") == (True, False)
+    assert nop.allow_request("https://cdnv2.netkeiba.com/img.nar/common/css/race_pc_new.css", "stylesheet") == (False, False)
+    assert nop.allow_request("https://nar.netkeiba.com/api/api_post_social_cart.html", "xhr") == (False, False)
+    assert nop.allow_request("https://www.googletagmanager.com/gtm.js", "script") == (False, False)
+
+
 def test_wait_nar_pre_quiet(tmp_path):
     p = tmp_path / "budget_2026-10-30.json"
     p.write_text("{}", encoding="utf-8")

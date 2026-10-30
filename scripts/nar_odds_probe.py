@@ -45,13 +45,16 @@ MIN_GAP = 10.0  # 自分のページの間の秒
 NAR_PRE_QUIET = 10.0  # nar_pre の取得の記録がこの秒以内に更新されていたら待つ
 MAX_RACES_DAY = 30
 MAX_PAGES_DAY = 90
-MAX_REQUESTS_DAY = 500  # 描画の中の要求も数える
+MAX_REQUESTS_DAY = 300  # 描画の中の要求も数える。CDN(cdnv2.netkeiba.com の固定のファイル)は数えず別に記録(v1.2)
+CDN_HOSTS = ("cdnv2.netkeiba.com", "ajax.googleapis.com")
+# 表示に要らない要求(段 0 の 10/30 の実測で、単勝の表は ajax_get_odds だけで描かれる): 会員・広告・検索・カート
+_SKIP_PATHS = ("api_get_my_race", "api_post_social_cart", "ajax_gnavi_search", "monthly_goods_link", "ad_gam")
 TARGET_PAIRS = 30
 LATE_LIMIT = timedelta(minutes=4)  # 予定の時刻をこれ以上過ぎた組は取らない(記録だけ)
 NET_RETRIES = 2
 NET_WAIT = 30.0
 MATCH_TOL = 0.1  # 前後の範囲 ±0.1(表示の丸め、設計 2 章)
-_BLOCKED_TYPES = frozenset({"image", "font", "media"})
+_BLOCKED_TYPES = frozenset({"image", "font", "media", "stylesheet"})
 log = logging.getLogger("nar_odds_probe")
 
 
@@ -154,17 +157,23 @@ def wait_nar_pre_quiet(day: str, sleep=time.sleep, clock=time.time, log_dir: Pat
         waited += step
 
 
-def render_counting(url: str, user_agent: str, wait_seconds: float = 5.0, timeout_ms: float = 20000) -> tuple[int | None, str, int]:
-    """オッズのページを描画する(odds_fetcher._render_with_playwright と同じ遮断と待ち)。通した要求の数も返す。"""
+def allow_request(url: str, resource_type: str) -> tuple[bool, bool]:
+    """(通すか, 上限に数えるか)。netkeiba と jQuery の CDN だけ通す。画像・フォント・スタイル・表示に要らない要求は遮断。
+    CDN の固定のファイルは通すが上限には数えない(v1.2)。"""
     from urllib.parse import urlsplit
+    h = (urlsplit(url).hostname or "").lower()
+    if resource_type in _BLOCKED_TYPES or any(s in url for s in _SKIP_PATHS):
+        return False, False
+    if not any(h == s or h.endswith("." + s) for s in ("netkeiba.com", "ajax.googleapis.com")):
+        return False, False
+    return True, h not in CDN_HOSTS
 
+
+def render_counting(url: str, user_agent: str, wait_seconds: float = 5.0, timeout_ms: float = 20000) -> tuple[int | None, str, int]:
+    """オッズのページを描画する(odds_fetcher._render_with_playwright と同じ待ち)。上限に数える要求(CDN 以外)の数も返す。"""
     from playwright.sync_api import sync_playwright
 
     allowed = [0]
-
-    def host_ok(u: str) -> bool:
-        h = (urlsplit(u).hostname or "").lower()
-        return any(h == s or h.endswith("." + s) for s in ("netkeiba.com", "ajax.googleapis.com"))
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -172,11 +181,12 @@ def render_counting(url: str, user_agent: str, wait_seconds: float = 5.0, timeou
             page = browser.new_page(user_agent=user_agent)
 
             def route(r):
-                if r.request.resource_type in _BLOCKED_TYPES or not host_ok(r.request.url):
+                ok, count = allow_request(r.request.url, r.request.resource_type)
+                if not ok:
                     r.abort()
-                else:
-                    allowed[0] += 1
-                    r.continue_()
+                    return
+                allowed[0] += count
+                r.continue_()
             page.route("**/*", route)
             resp = page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
             page.wait_for_timeout(int(wait_seconds * 1000))
