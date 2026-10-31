@@ -41,9 +41,11 @@ def _int(t: str) -> int | None:
 def _key(rec: bytes) -> tuple[str, str]:
     """(race_id, race_date)。位置 12〜27(1 始まり)の 開催年・月日・場・回・日・R。"""
     year, mmdd, jj, kk, hh, rr = _s(rec, 11, 15), _s(rec, 15, 19), _s(rec, 19, 21), _s(rec, 21, 23), _s(rec, 23, 25), _s(rec, 25, 27)
-    for name, v in (("開催年", year), ("月日", mmdd), ("場", jj), ("回", kk), ("日", hh), ("R", rr)):
+    for name, v in (("開催年", year), ("月日", mmdd), ("回", kk), ("日", hh), ("R", rr)):
         if not v.isdigit():
             raise ParseError(f"{name} に数字以外: {v!r}")
+    if not (jj.isascii() and jj.isalnum()):  # 海外(区分 B)の場コードは英字 + 数字(A0〜)。中央・地方は数字
+        raise ParseError(f"場 に英数字以外: {jj!r}")
     return f"{year}{jj}{kk}{hh}{rr}", f"{year}-{mmdd[:2]}-{mmdd[2:]}"
 
 

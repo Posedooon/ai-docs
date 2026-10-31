@@ -1,9 +1,11 @@
-"""TARGET の手元の SE_DATA(JV-Data の生の RA・SE・HR)を既存の raw の形に写して取り込む(phase163 設計 §8 D8〜D13)。
+"""TARGET の手元の SE_DATA・ES_DATA(JV-Data の生の RA・SE・HR)を既存の raw の形に写して取り込む(phase163 設計 §8 D8〜D13)。
 
 使い方(各 1 回。実行の直前にユーザーの明示の承認が要る):
   python scripts/jvhist/target_src.py form   D11: 2012・2013(ブロックの外)→ keiba_jv_hist_form.db。形の検査(件数・bad=0 だけ)
   python scripts/jvhist/target_src.py dev    D12: 2021〜2024 → keiba_jv_hist_dev.db(match_check・h116_dev_effect の入力)
   python scripts/jvhist/target_src.py main   D13: 登録の時の写し(data/raw/jravan/target_snapshot)から 2012〜2019 → keiba_jv_hist.db
+  --part se|es|all  se = SE_DATA(SR=RA・SU=SE・SH=HR、中央の成績版)、es = ES_DATA(LR=RA・LU=SE の区分 A 地方、FS = 区分 B 海外。
+                    中央馬の馬柱としての地方・海外の走。R4 と「前走が地方なら R2・R3 は判定しない」に要る)。既定 all
   --no-load  写すだけ(load は後で scripts/jvhist/load.py)
   --force    TFJV.EXE の実行中でも始める(普段は使わない)
 
@@ -28,13 +30,14 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 SRC = Path(r"C:\TFJV\SE_DATA")
+SRC_ES = Path(r"C:\TFJV\ES_DATA")
 SNAPSHOT = ROOT / "data" / "raw" / "jravan" / "target_snapshot"
 RAW_DIR = ROOT / "data" / "raw" / "jravan" / "race_hist"
 LOG = ROOT / "reports" / "phase163_logs"
 REG = LOG / "registration.json"
 LEDGER = ROOT / "reports" / "oos_ledger.md"
 LEDGER_MARK = "phase163 過去ブロックの登録の行"
-PREFIXES = ("SR", "SU", "SH")  # RA・SE・HR
+PARTS = {"se": ("SR", "SU", "SH"), "es": ("LR", "FS", "LU")}  # 部 → 接頭辞(RA → SE の順)
 KEEP_TYPES = {b"RA", b"SE", b"HR"}
 BLOCK_YEARS = range(2014, 2020)
 SNAPSHOT_YEARS = tuple(range(2012, 2020))
@@ -49,6 +52,10 @@ def _rel(p: Path) -> str:
     return str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)
 
 
+def part_src(part: str) -> Path:
+    return SRC if part == "se" else SRC_ES
+
+
 def target_running(run=subprocess.run) -> bool | None:
     """TARGET(TFJV.EXE)が動いているか(読み取りだけ、止めない)。確かめられなければ None。"""
     try:
@@ -58,13 +65,13 @@ def target_running(run=subprocess.run) -> bool | None:
     return "TFJV.EXE" in (out or "").upper()
 
 
-def year_files(base: Path, year: int) -> list[Path]:
+def year_files(base: Path, year: int, prefixes: tuple[str, ...] = PARTS["se"]) -> list[Path]:
     d = base / str(year)
     if not d.is_dir():
         raise SystemExit(f"{year} のフォルダが無い: {d}")
-    files = sorted((p for pre in PREFIXES for p in d.glob(f"{pre}*.DAT")), key=lambda p: (PREFIXES.index(p.name[:2]), p.name))  # RA → SE → HR
+    files = sorted((p for pre in prefixes for p in d.glob(f"{pre}*.DAT")), key=lambda p: (prefixes.index(p.name[:2]), p.name))
     if not files:
-        raise SystemExit(f"{year} に SR/SU/SH が無い: {d}")
+        raise SystemExit(f"{year} に {'/'.join(prefixes)} が無い: {d}")
     return files
 
 
@@ -76,7 +83,7 @@ def file_meta(p: Path, data: bytes | None = None) -> dict:
 
 
 def convert(files: list[Path], out: Path) -> dict:
-    """SR/SU/SH の行を `ファイル名<TAB>レコード`(CRLF 抜き)に写す。空白行は捨てる。読めない行があれば出力を消して止まる。"""
+    """行を `ファイル名<TAB>レコード`(CRLF 抜き)に写す。空白行は捨てる。読めない行があれば出力を消して止まる。"""
     if out.exists():
         raise SystemExit(f"写しが既にある(上書きしない): {out}")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -104,30 +111,33 @@ def convert(files: list[Path], out: Path) -> dict:
                     continue
                 w.write(f.name.encode("ascii") + b"\t" + line + b"\n")
                 st["records"] += 1
-                by_type[line[:2].decode("ascii")] += 1
+                by_type[line[:3].decode("ascii", "replace")] += 1  # 種別 + 区分(RA7・SEA …)
     if bad:
         out.unlink()
         raise SystemExit(f"読めない行が {len(bad)} 行(最初の 3 つ: {bad[:3]})。写しを消して止める")
     return {"sources": srcs, **{k: st[k] for k in ("lines", "empty", "blank", "records")}, "by_type": dict(by_type)}
 
 
-def snapshot(years: tuple[int, ...] = SNAPSHOT_YEARS, src: Path | None = None, dst: Path | None = None) -> dict:
-    """登録の時の写し(D13): 年のフォルダの SR/SU/SH をバイトのまま写し、sha256 とサイズだけを返す(読み解き・件数は出さない)。"""
-    src, dst = src or SRC, dst or SNAPSHOT
+def snapshot(years: tuple[int, ...] = SNAPSHOT_YEARS, srcs: dict[str, Path] | None = None, dst: Path | None = None) -> dict:
+    """登録の時の写し(D13): 両方の部の年のフォルダをバイトのまま写し、sha256 とサイズだけを返す(読み解き・件数は出さない)。"""
+    srcs = srcs or {p: part_src(p) for p in PARTS}
+    dst = dst or SNAPSHOT
     if dst.exists():
         raise SystemExit(f"写しの置き場が既にある(登録は 1 回): {dst}")
-    out: dict = {"dir": _rel(dst), "copied_at": datetime.now().astimezone().isoformat(timespec="seconds"), "years": {}, "n_files": 0}
-    for y in years:
-        files = year_files(src, y)
-        (dst / str(y)).mkdir(parents=True)
-        ys = {}
-        for f in files:
-            to = dst / str(y) / f.name
-            shutil.copy2(f, to)
-            data = to.read_bytes()
-            ys[f.name] = {"sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
-        out["years"][str(y)] = ys
-        out["n_files"] += len(ys)
+    out: dict = {"dir": _rel(dst), "copied_at": datetime.now().astimezone().isoformat(timespec="seconds"), "parts": {}, "n_files": 0}
+    for part, src in srcs.items():
+        out["parts"][part] = {}
+        for y in years:
+            files = year_files(src, y, PARTS[part])
+            (dst / part / str(y)).mkdir(parents=True)
+            ys = {}
+            for f in files:
+                to = dst / part / str(y) / f.name
+                shutil.copy2(f, to)
+                data = to.read_bytes()
+                ys[f.name] = {"sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
+            out["parts"][part][str(y)] = ys
+            out["n_files"] += len(ys)
     return out
 
 
@@ -149,24 +159,26 @@ def registered_for_main() -> list[str]:
     return missing
 
 
-def run(mode: str, do_load: bool = True, force: bool = False, now=datetime.now, run_proc=subprocess.run) -> dict:
+def run(mode: str, parts: tuple[str, ...] = ("se", "es"), do_load: bool = True, force: bool = False, now=datetime.now,
+        run_proc=subprocess.run) -> dict:
     m = MODES[mode]
     if m["from_snapshot"]:
         miss = registered_for_main()
         if miss:
             raise SystemExit("登録が済んでいないので main は始めない: " + "、".join(miss))
-        base = SNAPSHOT
+        bases = {p: SNAPSHOT / p for p in parts}
     else:
         if any(y in BLOCK_YEARS for y in m["years"]):
             raise SystemExit(f"{mode} がブロックの年に掛かっている(設計の誤り)")
-        base = SRC
+        bases = {p: part_src(p) for p in parts}
         tr = target_running(run_proc)
         if tr is not False and not force:
             raise SystemExit("TARGET(TFJV.EXE)が動いている(か確かめられない)ので始めない(--force で無視)")
     stamp = now().strftime("%Y%m%d%H%M%S")
     summary = LOG / f"target_{mode}_{stamp}.json"
     LOG.mkdir(parents=True, exist_ok=True)
-    out: dict = {"mode": mode, "source": _rel(base), "started": now().isoformat(timespec="seconds"), "years": []}
+    out: dict = {"mode": mode, "parts": list(parts), "sources": {p: _rel(b) for p, b in bases.items()},
+                 "started": now().isoformat(timespec="seconds"), "years": []}
 
     def save():
         summary.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -177,12 +189,13 @@ def run(mode: str, do_load: bool = True, force: bool = False, now=datetime.now, 
         conn = L.connect(ROOT / m["db"])
     try:
         for y in m["years"]:
-            raw = RAW_DIR / f"{mode}_target_{y}.txt"
-            entry = {"year": y, "raw": _rel(raw), **convert(year_files(base, y), raw)}
-            if conn is not None:
-                entry["load"] = L.load_file(conn, raw, f"{y}-01-01", f"{y}-12-31")
-            out["years"].append(entry)
-            save()
+            for part in parts:
+                raw = RAW_DIR / (f"{mode}_target_{y}.txt" if part == "se" else f"{mode}_target_{y}_{part}.txt")
+                entry = {"year": y, "part": part, "raw": _rel(raw), **convert(year_files(bases[part], y, PARTS[part]), raw)}
+                if conn is not None:
+                    entry["load"] = L.load_file(conn, raw, f"{y}-01-01", f"{y}-12-31")
+                out["years"].append(entry)
+                save()
         if conn is not None:
             out["counts"] = L.counts(conn)
             out["bad_total"] = sum(e["load"].get("bad", 0) for e in out["years"])  # load の Counter は 0 の鍵を持たない
@@ -198,10 +211,12 @@ def run(mode: str, do_load: bool = True, force: bool = False, now=datetime.now, 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("mode", choices=tuple(MODES))
+    ap.add_argument("--part", choices=("se", "es", "all"), default="all")
     ap.add_argument("--no-load", action="store_true")
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args(argv)
-    out = run(a.mode, do_load=not a.no_load, force=a.force)
+    parts = tuple(PARTS) if a.part == "all" else (a.part,)
+    out = run(a.mode, parts=parts, do_load=not a.no_load, force=a.force)
     print(json.dumps({k: v for k, v in out.items() if k != "years"} | {"years": [
         {k: v for k, v in e.items() if k != "sources"} for e in out["years"]]}, ensure_ascii=False, indent=1))
     return 0

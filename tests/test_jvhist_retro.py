@@ -208,11 +208,14 @@ def test_mix_list_reads_only_race_ids(tmp_path, monkeypatch):
 
 def test_register_refuses_when_block_db_exists(env, monkeypatch):
     from jvhist import target_src as TS
-    src = env / "SE_DATA"
-    for y in TS.SNAPSHOT_YEARS:  # 登録の時の写しの元(合成。1 年 1 ファイル)
+    src, src_es = env / "SE_DATA", env / "ES_DATA"
+    for y in TS.SNAPSHOT_YEARS:  # 登録の時の写しの元(合成。部ごとに 1 年 1 ファイル)
         (src / str(y)).mkdir(parents=True)
         (src / str(y) / f"SR{y}11.DAT").write_bytes(ra(date=f"{y}0110") + b"\r\n")
+        (src_es / str(y)).mkdir(parents=True)
+        (src_es / str(y) / f"LR{y}0136.DAT").write_bytes(ra(kind="A", date=f"{y}0105", jj="42") + b"\r\n")
     monkeypatch.setattr(TS, "SRC", src)
+    monkeypatch.setattr(TS, "SRC_ES", src_es)
     monkeypatch.setattr(TS, "SNAPSHOT", env / "snap")
     monkeypatch.setattr(rc, "mix_list", lambda: {"race_ids": [], "n": 0, "sha": "0", "by_db": {}, "block": list(rc.BLOCK)})
     monkeypatch.setattr(rc, "jv_cache_listing", lambda: {"exists": False})
@@ -223,7 +226,8 @@ def test_register_refuses_when_block_db_exists(env, monkeypatch):
     reg = rc.register("final", {"x": 1})
     assert reg["version"] == "final" and reg["block"] == list(rc.BLOCK) and rc.REG.exists() and (rc.LOG / "mix_race_ids.txt").exists()
     snap = json.loads(rc.REG.read_text(encoding="utf-8"))["target_snapshot"]  # 写しは登録の直後、sha とサイズだけ
-    assert snap["n_files"] == 8 and set(snap["years"]) == {str(y) for y in TS.SNAPSHOT_YEARS} and (env / "snap" / "2015" / "SR201511.DAT").exists()
-    assert set(snap["years"]["2015"]["SR201511.DAT"]) == {"sha256", "size"}
+    assert snap["n_files"] == 16 and set(snap["parts"]["se"]) == {str(y) for y in TS.SNAPSHOT_YEARS}
+    assert (env / "snap" / "se" / "2015" / "SR201511.DAT").exists() and (env / "snap" / "es" / "2015" / "LR20150136.DAT").exists()
+    assert set(snap["parts"]["se"]["2015"]["SR201511.DAT"]) == {"sha256", "size"}
     with pytest.raises(SystemExit, match="登録は 1 回"):
         rc.register("final", {})

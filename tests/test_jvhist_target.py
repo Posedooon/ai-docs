@@ -1,4 +1,4 @@
-"""phase163 §8: TARGET の手元の SE_DATA の写し・守り・登録の時の写し(合成のファイルだけ。C:\\TFJV は触らない)。"""
+"""phase163 §8: TARGET の手元の SE_DATA・ES_DATA の写し・守り・登録の時の写し(合成のファイルだけ。C:\\TFJV は触らない)。"""
 import json
 import sys
 from datetime import datetime
@@ -16,22 +16,29 @@ from test_jvhist import hr, ra, se  # noqa: E402
 CRLF = b"\r\n"
 
 
-def _target(tmp_path: Path, year: int = 2021, extra_su: bytes = b"") -> Path:
-    """TARGET の形: SE_DATA/YYYY/SR*.DAT(RA)・SU*.DAT(SE、空白行つき)・SH*.DAT(HR)。行は CRLF。"""
-    d = tmp_path / "SE_DATA" / str(year)
-    d.mkdir(parents=True)
+def _target(tmp_path: Path, year: int = 2021) -> tuple[Path, Path]:
+    """TARGET の形: SE_DATA/YYYY/SR*(RA)・SU*(SE、空白行つき)・SH*(HR)、ES_DATA/YYYY/LR*(RA 区分 A)・LU*(SE 区分 A)・FS*(区分 B)。行は CRLF。"""
     y = str(year)
+    d = tmp_path / "SE_DATA" / y
+    d.mkdir(parents=True)
     (d / f"SR{y}11.DAT").write_bytes(ra(date=y + "0110") + CRLF)
     (d / f"SU{y}11.DAT").write_bytes(se(date=y + "0110") + CRLF + b" " * 553 + CRLF + CRLF
-                                     + se(date=y + "0110", num="07", hid="2018100001", fin="02") + CRLF + extra_su)
+                                     + se(date=y + "0110", num="07", hid="2018100001", fin="02") + CRLF)
     (d / f"SH{y}11.DAT").write_bytes(hr(date=y + "0110") + CRLF)
-    return tmp_path / "SE_DATA"
+    e = tmp_path / "ES_DATA" / y
+    e.mkdir(parents=True)
+    (e / f"LR{y}0136.DAT").write_bytes(ra(kind="A", date=y + "0105", jj="42", rr="01") + CRLF)
+    (e / f"LU{y}0136.DAT").write_bytes(se(kind="A", date=y + "0105", jj="42", rr="01", hid="2018100001") + CRLF)
+    (e / f"FSR{y}.DAT").write_bytes(ra(kind="B", date=y + "0106", jj="A2", rr="01") + CRLF)
+    return tmp_path / "SE_DATA", tmp_path / "ES_DATA"
 
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
+    src, src_es = _target(tmp_path)
     monkeypatch.setattr(TS, "ROOT", tmp_path)
-    monkeypatch.setattr(TS, "SRC", _target(tmp_path))
+    monkeypatch.setattr(TS, "SRC", src)
+    monkeypatch.setattr(TS, "SRC_ES", src_es)
     monkeypatch.setattr(TS, "SNAPSHOT", tmp_path / "snap")
     monkeypatch.setattr(TS, "RAW_DIR", tmp_path / "raw")
     monkeypatch.setattr(TS, "LOG", tmp_path / "log")
@@ -53,17 +60,29 @@ def test_records_accept_data_length_and_crlf():
 
 def test_convert_and_load(env):
     out = TS.run("dev", now=lambda: datetime(2026, 11, 1, 10, 0))
-    y = out["years"][0]
-    assert y["records"] == 4 and y["blank"] == 1 and y["empty"] == 1 and y["by_type"] == {"RA": 1, "SE": 2, "HR": 1}
+    assert [(e["year"], e["part"]) for e in out["years"]] == [(2021, "se"), (2021, "es")]
+    y, es = out["years"]
+    assert y["records"] == 4 and y["blank"] == 1 and y["empty"] == 1 and y["by_type"] == {"RA7": 1, "SE7": 2, "HR2": 1}
     assert [s["name"] for s in y["sources"]] == ["SR202111.DAT", "SU202111.DAT", "SH202111.DAT"] and len(y["sources"][0]["sha256"]) == 64
+    assert es["by_type"] == {"RAA": 1, "RAB": 1, "SEA": 1} and es["raw"].endswith("dev_target_2021_es.txt")
     raw = env / "raw" / "dev_target_2021.txt"
     lines = raw.read_bytes().split(b"\n")
     assert lines[0].startswith(b"SR202111.DAT\tRA7") and len(lines[0].split(b"\t", 1)[1]) == R.RA_LEN
-    assert y["load"].get("bad", 0) == 0 and y["load"]["kept"] == 4 and out["bad_total"] == 0
-    assert out["counts"]["races"] == 1 and out["counts"]["runs"] == 2 and out["counts"]["payout_races"] == 1
+    assert y["load"].get("bad", 0) == 0 and y["load"]["kept"] == 4 and es["load"]["kept"] == 3 and out["bad_total"] == 0
+    c = out["counts"]
+    assert c["races"] == 3 and c["runs"] == 3 and c["payout_races"] == 1 and c["runs_by_kind"] == {"7": 2, "A": 1}
+    assert c["flat_jra_by_year"] == {"2021": 1}
     assert (env / "log" / "target_dev_20261101100000.json").exists()
     with pytest.raises(SystemExit, match="上書きしない"):
         TS.run("dev", now=lambda: datetime(2026, 11, 1, 11, 0))
+    with pytest.raises(SystemExit, match="上書きしない"):
+        TS.run("dev", parts=("es",), now=lambda: datetime(2026, 11, 1, 12, 0))
+
+
+def test_part_es_alone_adds_to_existing_db(env):
+    TS.run("dev", parts=("se",), now=lambda: datetime(2026, 11, 1, 10, 0))
+    out = TS.run("dev", parts=("es",), now=lambda: datetime(2026, 11, 1, 11, 0))
+    assert out["parts"] == ["es"] and out["counts"]["runs_by_kind"] == {"7": 2, "A": 1} and out["counts"]["races"] == 3
 
 
 def test_convert_stops_on_unreadable_line(env):
@@ -90,10 +109,12 @@ def test_guards(env, monkeypatch):
 
 def test_snapshot_copies_bytes_and_returns_sha_only(env):
     snap = TS.snapshot(years=(2021,))
-    assert snap["n_files"] == 3 and set(snap["years"]["2021"]) == {"SR202111.DAT", "SU202111.DAT", "SH202111.DAT"}
-    meta = snap["years"]["2021"]["SR202111.DAT"]
+    assert snap["n_files"] == 6 and set(snap["parts"]) == {"se", "es"}
+    assert set(snap["parts"]["se"]["2021"]) == {"SR202111.DAT", "SU202111.DAT", "SH202111.DAT"}
+    assert set(snap["parts"]["es"]["2021"]) == {"LR20210136.DAT", "LU20210136.DAT", "FSR2021.DAT"}
+    meta = snap["parts"]["se"]["2021"]["SR202111.DAT"]
     assert set(meta) == {"sha256", "size"} and meta["size"] == R.RA_LEN + 2
-    assert (env / "snap" / "2021" / "SU202111.DAT").read_bytes() == (env / "SE_DATA" / "2021" / "SU202111.DAT").read_bytes()
+    assert (env / "snap" / "se" / "2021" / "SU202111.DAT").read_bytes() == (env / "SE_DATA" / "2021" / "SU202111.DAT").read_bytes()
     with pytest.raises(SystemExit, match="登録は 1 回"):
         TS.snapshot(years=(2021,))
     # main は写しからだけ(registration.json に target_snapshot と台帳の行が要る)
@@ -101,7 +122,7 @@ def test_snapshot_copies_bytes_and_returns_sha_only(env):
     (env / "log" / "registration.json").write_text(json.dumps({"target_snapshot": snap}), encoding="utf-8")
     (env / "ledger.md").write_text("phase163 過去ブロックの登録の行\n", encoding="utf-8")
     out = TS.run("main")
-    assert out["source"] == "snap" and out["counts"]["races"] == 1
+    assert out["sources"] == {"se": "snap\\se", "es": "snap\\es"} and out["counts"]["races"] == 3
     conn = L.connect_ro(env / "main.db")
-    assert conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 2
+    assert conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 3
     conn.close()

@@ -1,0 +1,49 @@
+{
+ "made_at": "2026-10-31T19:28:16+09:00",
+ "head": "bef816cee9a9c88d24a111da866943ed847a2cee",
+ "period": [
+  "2021-01-01",
+  "2024-12-31"
+ ],
+ "rules_sha": "5b83f2164418e295b07d4e16cb81315d1ab0e875955435c034166879abd390f3",
+ "runners_dev": 175720,
+ "runners_old": 167740,
+ "runners_missing_in_dev": 7747,
+ "jv_prev_local_or_overseas": 3586,
+ "jv_no_prev": 9175,
+ "R": {
+  "R2": {
+   "old_bool_jv_none": 10618,
+   "both_none": 3603,
+   "agree_false": 143787,
+   "agree_true": 1969,
+   "old_none_jv_bool": 12,
+   "disagree_old_false": 2,
+   "disagree_old_true": 2,
+   "both_bool": 145760,
+   "disagree_share": 0.0
+  },
+  "R3": {
+   "both_none": 5001,
+   "old_bool_jv_none": 8029,
+   "agree_true": 32136,
+   "agree_false": 80339,
+   "old_none_jv_bool": 34347,
+   "disagree_old_false": 106,
+   "disagree_old_true": 35,
+   "both_bool": 112616,
+   "disagree_share": 0.0013
+  },
+  "R4": {
+   "old_bool_jv_none": 6019,
+   "both_none": 3156,
+   "agree_false": 126120,
+   "old_none_jv_bool": 426,
+   "disagree_old_true": 1918,
+   "agree_true": 22354,
+   "both_bool": 150392,
+   "disagree_share": 0.0128
+  }
+ },
+ "note": "既存の R1 は隊列の予想なので比べない。地方 DB は読んでいない(JV の前走の区分で数える)"
+}
