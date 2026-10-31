@@ -385,7 +385,8 @@ def race_meta(conn, rid: str, viz: Path, meta_dir: Path | None = None) -> dict:
             try:
                 d = json.loads(m.group(1))
                 r = d.get("race", {})
-                meta.update(name=r.get("name"), course=(r.get("course") or "") + (f"({r['direction']})" if r.get("direction") else ""),
+                rc = r.get("course") if re.search(r"\d", r.get("course") or "") else None  # 距離の無い "m" は欠け(10/31 の表記の変更)
+                meta.update(name=r.get("name"), course=(rc + (f"({r['direction']})" if r.get("direction") else "")) if rc else None,
                             conditions=r.get("conditions"), head_count=r.get("head_count"), replay=f"../{f.name}", replay_html=text,
                             course_variant=(d.get("course") or {}).get("variant"))  # 内回り/外回り(コース図の判定、起伏の表示に使う)
                 for h in d.get("horses", []):

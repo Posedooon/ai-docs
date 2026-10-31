@@ -49,6 +49,13 @@ def test_parse_annotation_variants():
     s = cm.parse_annotation("芝1000m (直線 A)")
     assert s["straight"]
     assert cm.parse_annotation("障芝3000m (芝 外)") is None
+    # 2026-10-31 からの括弧なしの表記
+    n = cm.parse_annotation(cm.racedata01_from_html(
+        '<div class="RaceData01">\n14:55発走 /<!-- <span class="Turf"> --><span> 芝1600m</span> 右 外 B\n\n'
+        '/ <span>予報</span><span class="Item03"> 良</span>\n</div>'))
+    assert (n["surface"], n["distance"], n["outer"], n["letter"], n["direction"]) == ("芝", 1600, True, "B", "右")
+    assert cm.parse_annotation("芝1000m 直線 A / 予報 良")["straight"]
+    assert cm.parse_annotation("ダ1200m 右 / 予報 良")["letter"] is None
 
 
 def test_select_layout_rules():

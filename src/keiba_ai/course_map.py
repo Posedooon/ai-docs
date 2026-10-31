@@ -16,7 +16,8 @@ from pathlib import Path
 COURSE_MASTER_PATH = Path(__file__).resolve().parents[2] / "config" / "course_master.json"
 LENGTH_M = 2.4  # 1馬身の一般的な目安(m)
 CORNER_FRACS = {"1": 0.25, "2": 0.75, "3": 0.25, "4": 0.75}  # 半円のうちの位置(目安)
-_ANNOTATION = re.compile(r"(芝|ダート|ダ)(\d+)m\s*\(([^)]*)\)")
+# 括弧つき "芝1800m (右 外 A)"、または 2026-10-31 からの括弧なし "芝1600m 左 B /"(次の / まで)
+_ANNOTATION = re.compile(r"(芝|ダート|ダ)(\d+)m\s*(?:\(([^)]*)\)|([^/(]*))")
 
 
 def load_master(path: Path = COURSE_MASTER_PATH) -> dict | None:
@@ -36,7 +37,7 @@ def parse_annotation(racedata01_text: str | None) -> dict | None:
     m = _ANNOTATION.search(text)
     if m is None:
         return None
-    inner = re.sub(r"\s+", " ", m.group(3)).strip()
+    inner = re.sub(r"\s+", " ", m.group(3) if m.group(3) is not None else m.group(4)).strip()
     tokens = inner.split(" ")
     letter = next((t for t in tokens if t in ("A", "B", "C", "D")), None)
     return {

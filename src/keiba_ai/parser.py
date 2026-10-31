@@ -35,7 +35,8 @@ _RACE_DATA_PATTERN = re.compile(
 # **重要**: ダート戦は「ダート」ではなく省略形「ダ」で表示される(例: "09:45発走 / ダ1200m (右)
 # / 天候:雨 / 馬場:重")。これを見落とすと全ダートレースでsurface/distance_m/directionが
 # 常にNoneになる(2026-10-01、実データ診断で発見・修正)。
-_REAL_SURFACE_PATTERN = re.compile(r"(?P<surface>芝|ダート|ダ)(?P<distance>\d+)m\s*\((?P<direction>[右左直線])")
+# 2026-10-31 から出馬表は括弧なし("14:55発走 / 芝1600m 左 B / 予報 良")。括弧は有っても無くても読む。
+_REAL_SURFACE_PATTERN = re.compile(r"(?P<surface>芝|ダート|ダ)(?P<distance>\d+)m\s*[\(（]?\s*(?P<direction>[右左直])")
 # 実サイトの省略形「ダ」はDB格納時に正式表記「ダート」へ正規化する(芝/ダートの2値に統一)。
 _REAL_SURFACE_NORMALIZATION: dict[str, str] = {"ダ": "ダート"}
 _REAL_WEATHER_PATTERN = re.compile(r"天候[:：]\s*(?P<weather>\S+?)(?:\s|/|$)")

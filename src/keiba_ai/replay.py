@@ -88,7 +88,7 @@ def build_replay_data(conn: sqlite3.Connection, race_id: str) -> dict:
     return {
         "race": {
             "id": race_id, "name": race.get("race_name"), "date": race.get("date"),
-            "course": f"{race.get('surface') or ''}{race.get('distance_m') or ''}m", "direction": race.get("direction"),
+            "course": _course_text(race), "direction": race.get("direction"),
             "going": race.get("track_condition"), "weather": race.get("weather"), "conditions": race.get("conditions"),
             "head_count": len(entries),
         },
@@ -125,6 +125,11 @@ def relative_gaps(values: dict, n: int) -> dict:
     if hi - lo < 1e-12:
         return {k: 0.0 for k in values}
     return {k: round((v - lo) / (hi - lo) * width, 3) for k, v in values.items()}
+
+
+def _course_text(race: dict) -> str:
+    """"芝1600m" など。距離が読めないときは空(以前は "m" だけになり、サイトが別の出所で補えなかった)。"""
+    return f"{race.get('surface') or ''}{race['distance_m']}m" if race.get("distance_m") else ""
 
 
 def build_prediction_replay_data(result: dict, prediction) -> dict:
@@ -232,7 +237,7 @@ def build_prediction_replay_data(result: dict, prediction) -> dict:
         "mode": "prediction",
         "eyebrow": "展開予想 · 試作",
         "race": {"id": race.get("race_id"), "name": race.get("race_name"), "date": race.get("date"),
-                 "course": f"{race.get('surface') or ''}{race.get('distance_m') or ''}m", "direction": race.get("direction"),
+                 "course": _course_text(race), "direction": race.get("direction"),
                  "going": race.get("track_condition"), "weather": race.get("weather"), "conditions": race.get("conditions"),
                  "head_count": len(keys)},
         "corner_labels": ["3コーナー(予想)", "4コーナー(予想)"],
