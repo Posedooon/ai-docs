@@ -34,7 +34,7 @@ S1_ODDS = 1.5
 T_MINUS_MIN, WINDOW_MIN = 10, 5  # H113 D2 と同じ
 VERSIONS = ("final", "t10")
 MODULES = ("scripts/jvhist/records.py", "scripts/jvhist/load.py", "scripts/jvhist/rules.py", "scripts/jvhist/retro_common.py",
-           "scripts/h115_s1_floor.py", "scripts/h116_danger_retro.py", "scripts/h113_forward.py", "scripts/jvodds/db.py")
+           "scripts/jvhist/target_src.py", "scripts/h115_s1_floor.py", "scripts/h116_danger_retro.py", "scripts/h113_forward.py", "scripts/jvodds/db.py")
 FIXED_FILES = ("uv.lock", "reports/phase163_past_block_design.md")
 MIX_DBS = (("keiba_graded.db", ("horse_runs", "horse_runs_ext")), ("keiba_training_hist.db", None), ("keiba_extra.db", None))
 JV_CACHE = Path(r"C:\ProgramData\JRA-VAN\Data Lab")
@@ -270,6 +270,10 @@ def register(version: str, spec: dict, now=lambda: datetime.now(JST)) -> dict:
     d = dirty(list(MODULES) + list(FIXED_FILES))
     if d:
         raise SystemExit(f"未コミットの変更がある: {d}")
+    from jvhist import target_src as TS
+    free = TS.snapshot_free()
+    if free:
+        raise SystemExit("写しの置き場が空でない: " + "、".join(free))
     mix = mix_list()
     reg = {"note": "phase163 過去ブロック(中央 2014-06-07〜2019-12-28)の H115・H116 の登録。この後に変えない",
            "registered_at": now().isoformat(timespec="seconds"), "head": head(), "python": platform.python_version(),
@@ -277,6 +281,9 @@ def register(version: str, spec: dict, now=lambda: datetime.now(JST)) -> dict:
            "mix": {k: v for k, v in mix.items() if k != "race_ids"}, "jv_cache": jv_cache_listing(), "spec": spec}
     LOG.mkdir(parents=True, exist_ok=True)
     (LOG / "mix_race_ids.txt").write_text("\n".join(mix["race_ids"]) + ("\n" if mix["race_ids"] else ""), encoding="utf-8")
+    REG.write_text(json.dumps(reg, ensure_ascii=False, indent=1), encoding="utf-8")
+    # 設計 §8 D13: 登録の直後に 2012〜2019 の SR/SU/SH を開かずに写し、sha256 とサイズだけを登録に書く。main はこの写しからだけ
+    reg["target_snapshot"] = TS.snapshot()
     REG.write_text(json.dumps(reg, ensure_ascii=False, indent=1), encoding="utf-8")
     return reg
 

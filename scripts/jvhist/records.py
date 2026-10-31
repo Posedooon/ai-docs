@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-RA_LEN, SE_LEN, HR_LEN = 1272, 555, 719
+RA_LEN, SE_LEN, HR_LEN = 1270, 553, 717  # データ長(仕様のレコード長 1272・555・719 から末尾の CRLF 2 バイトを除いた物。設計 §8 D10)
 RACE_KINDS = {"1": "出走馬名表", "2": "出馬表", "3": "速報3着", "4": "速報5着", "5": "速報全着", "6": "速報通過順", "7": "成績",
               "A": "地方", "B": "海外", "9": "中止", "0": "削除"}
 KIND_RANK = {"0": -1, "9": 0, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "A": 7, "B": 7, "7": 8}  # 同じレースは大きい方を残す
@@ -58,6 +58,11 @@ def record_type(rec: bytes) -> str:
     return rec[:2].decode("ascii", "replace")
 
 
+def body(rec: bytes) -> bytes:
+    """末尾の CRLF(仕様のレコード区切り)があれば落とす。fetch_race.ps1・split_line・target_src は落とした形を渡す。"""
+    return rec[:-2] if rec.endswith(b"\r\n") else rec
+
+
 @dataclass(frozen=True)
 class RA:
     race_id: str
@@ -104,6 +109,7 @@ def surface_of(track: str, type_code: str) -> tuple[str | None, bool]:
 
 
 def parse_ra(rec: bytes) -> RA:
+    rec = body(rec)
     if len(rec) != RA_LEN:
         raise ParseError(f"RA の長さが {RA_LEN} でない(長さ {len(rec)})")
     if record_type(rec) != "RA":
@@ -173,6 +179,7 @@ def _tdiff(t: str) -> float | None:
 
 
 def parse_se(rec: bytes) -> SE:
+    rec = body(rec)
     if len(rec) != SE_LEN:
         raise ParseError(f"SE の長さが {SE_LEN} でない(長さ {len(rec)})")
     if record_type(rec) != "SE":
@@ -236,6 +243,7 @@ def _combo(raw: str, width: int, ordered: bool) -> str | None:
 
 
 def parse_hr(rec: bytes) -> HR:
+    rec = body(rec)
     if len(rec) != HR_LEN:
         raise ParseError(f"HR の長さが {HR_LEN} でない(長さ {len(rec)})")
     if record_type(rec) != "HR":

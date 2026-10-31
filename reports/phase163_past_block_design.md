@@ -51,6 +51,7 @@
 - 台帳: `reports/hypothesis_registry.md`(H115・H116)、`reports/oos_ledger.md`(過去ブロックの総量・用途・counts・run の開始の行)、STATUS 0・2・3 章。
 - 新規(**10/30 に実装済み、テスト 22 本は合成のレコードだけ**): `scripts/jvhist/fetch_race.ps1`(蓄積系、範囲つき、-CountOnly)・`scripts/jvhist/fetch.py`(trial / dev / main の起こし方と守り。main は registration.json と台帳の行が無ければ始めない)・`scripts/jvhist/records.py`(RA/SE/HR の読み取り)・`scripts/jvhist/load.py`(→ `keiba_jv_hist*.db`。範囲の外の行は捨てる、JV のファイルごとに 1 トランザクション)・`scripts/jvhist/rules.py`(R2〜R4 の JV 版 + 列の許可リスト `check_sql`)・`scripts/jvhist/retro_common.py`(対象レース・人気の版・記録・混入の列挙・登録)・`scripts/jvhist/retro_io.py`(counts / run の守り)・`scripts/jvhist/match_check.py`(D5'')・`scripts/h116_dev_effect.py`(1 回)・`scripts/h115_s1_floor.py`・`scripts/h116_danger_retro.py`(counts / run、`--dry` は dev DB)・`tests/test_jvhist.py`・`tests/test_jvhist_retro.py`。登録は `retro_common.register()`(`reports/phase163_logs/registration.json`、HIST_DB があれば拒む)。n_target(H115 400・H116 2,500)は仮で v1.2 で固定。
 - 変えない: 凍結、H113・H114・他の Forward、phase116/121 のコード、`jvodds/fetch.py` の経路(backfill の期間の引数を広げるだけ)。
+- **v1.2(10/31 実装済み、§8)**: `scripts/jvhist/target_src.py`(form / dev / main の写し・守り・load。登録の時の写し `snapshot()`)、`records.py` の長さをデータ長に(D10)、`retro_common.register()` が写しを呼び MODULES に target_src を足した、`tests/test_jvhist_target.py`(5 本)と register のテスト。テスト 27 本(合成だけ)通過。
 
 ## 5. 手順
 

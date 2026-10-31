@@ -1,5 +1,8 @@
 """蓄積系 RACE の取得(fetch_race.ps1 の起こし方と守り。phase163 設計 D5・D5'・D5''・D7)。
 
+**2026-10-31 §8: 経路は TARGET の手元のファイル(scripts/jvhist/target_src.py)に替えた。この fetch は JV-Link の予備(option 4)で、
+fromtime は「提供された時刻」なので option 1 では過去のレースは取れない(D5''-結果)。**
+
 使い方(各 1 回。実行の直前にユーザーの明示の承認が要る):
   python scripts/jvhist/fetch.py trial            D5':  2012-01 の 1 か月を CountOnly(戻り値・readcount・downloadcount だけ)
   python scripts/jvhist/fetch.py dev              D5'': 2021-01-01〜2024-12-31 → data/raw/jravan/race_hist/dev_*.txt → keiba_jv_hist_dev.db
