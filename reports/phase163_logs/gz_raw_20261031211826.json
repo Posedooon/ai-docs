@@ -1,0 +1,16 @@
+{
+ "dir": "C:\\Users\\kudou\\競馬AI\\data\\raw\\jravan\\odds_ts",
+ "min_age_min": 60.0,
+ "dry": false,
+ "files": 23680,
+ "gzipped": 23606,
+ "already_gz": 0,
+ "skipped_young": 74,
+ "bytes_before": 3625229505,
+ "bytes_after": 634917420,
+ "error": null,
+ "started": "2026-10-31T21:10:39+09:00",
+ "ended": "2026-10-31T21:18:26+09:00",
+ "mb_before": 3625.2,
+ "mb_after": 634.9
+}

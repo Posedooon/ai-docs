@@ -1,0 +1,16 @@
+{
+ "dir": "C:\\Users\\kudou\\競馬AI\\data\\raw\\jravan\\race_hist",
+ "min_age_min": 0.0,
+ "dry": false,
+ "files": 28,
+ "gzipped": 28,
+ "already_gz": 0,
+ "skipped_young": 0,
+ "bytes_before": 779468434,
+ "bytes_after": 99781383,
+ "error": null,
+ "started": "2026-10-31T21:18:27+09:00",
+ "ended": "2026-10-31T21:18:41+09:00",
+ "mb_before": 779.5,
+ "mb_after": 99.8
+}

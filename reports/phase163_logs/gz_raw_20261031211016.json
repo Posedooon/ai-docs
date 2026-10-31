@@ -1,0 +1,16 @@
+{
+ "dir": "C:\\Users\\kudou\\競馬AI\\data\\raw\\jravan\\phase49_verify",
+ "min_age_min": 60.0,
+ "dry": true,
+ "files": 2,
+ "gzipped": 0,
+ "already_gz": 0,
+ "skipped_young": 0,
+ "bytes_before": 71402966,
+ "bytes_after": 0,
+ "error": null,
+ "started": "2026-10-31T21:10:16+09:00",
+ "ended": "2026-10-31T21:10:16+09:00",
+ "mb_before": 71.4,
+ "mb_after": 0.0
+}
