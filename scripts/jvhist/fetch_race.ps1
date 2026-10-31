@@ -1,4 +1,4 @@
-# phase163: JV-Link 蓄積系 RACE を範囲つきで 1 回取り、RA・SE・HR・O1 の生のレコードだけをファイルに保存する(設計 D5・D5'・D5'')。
+﻿# phase163: JV-Link 蓄積系 RACE を範囲つきで 1 回取り、RA・SE・HR・O1 の生のレコードだけをファイルに保存する(設計 D5・D5'・D5'')。
 # 32bit の PowerShell で実行する(JV-Link は 32bit の COM)。scripts/training/jv_fetch.ps1 と同じ作法。
 # - 設定を変えるメソッド(JVSetUIProperties・JVSetServiceKey・JVSetSavePath・JVSetSaveFlag)・JVFiledelete は呼ばない。
 # - FromTime は "開始-終了"(YYYYMMDDhhmmss-YYYYMMDDhhmmss)。JV-Link 仕様 18 頁: 範囲の外のファイルは落ちてこない。

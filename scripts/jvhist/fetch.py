@@ -72,9 +72,10 @@ def run_ps(ft: str, raw: Path, summary: Path, option: int, count_only: bool, run
            "-FromTime", ft, "-RawPath", str(raw), "-SummaryPath", str(summary), "-Option", str(option)]
     if count_only:
         cmd.append("-CountOnly")
-    run(cmd, capture_output=True, text=True, timeout=6 * 3600)
+    r = run(cmd, capture_output=True, timeout=6 * 3600)
     if not summary.exists():
-        return {"exception": "summary が無い(PowerShell が落ちた)"}
+        err = (getattr(r, "stderr", b"") or b"")[:2000]
+        return {"exception": "summary が無い(PowerShell が落ちた)", "stderr": err.decode("utf-8", "replace") if isinstance(err, bytes) else str(err)}
     return json.loads(summary.read_text(encoding="utf-8"))
 
 
