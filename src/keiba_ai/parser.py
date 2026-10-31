@@ -41,6 +41,7 @@ _REAL_SURFACE_PATTERN = re.compile(r"(?P<surface>芝|ダート|ダ)(?P<distance>
 _REAL_SURFACE_NORMALIZATION: dict[str, str] = {"ダ": "ダート"}
 _REAL_WEATHER_PATTERN = re.compile(r"天候[:：]\s*(?P<weather>\S+?)(?:\s|/|$)")
 _REAL_CONDITION_PATTERN = re.compile(r"馬場[:：]\s*(?P<condition>\S+?)\s*$")
+_REAL_CONDITION_NEW_PATTERN = re.compile(r"/\s*(?:予報\s*)?(?P<condition>不良|稍重|良|重|稍|不)\s*(?:/|$)")
 _REAL_HEAD_COUNT_PATTERN = re.compile(r"(?P<head_count>\d+)頭")
 # netkeibaは馬場状態を1文字に省略表示することがある(稍重→稍、不良→不 等)
 _TRACK_CONDITION_EXPANSION: dict[str, str] = {"稍": "稍重", "不": "不良"}
@@ -271,8 +272,16 @@ def _fill_race_header_from_real_site(race: dict[str, object], soup: BeautifulSou
         weather_match = _REAL_WEATHER_PATTERN.search(text)
         if weather_match:
             race["weather"] = weather_match.group("weather")
+        elif "予報" not in text:
+            # 2026-10-31 からの結果のページ: 天候はアイコンの title だけ。出馬表の「予報」の天候は読まない
+            icon = data01.find(class_=re.compile(r"Icon_Weather"))
+            title = (icon.get("title") or icon.get("aria-label")) if icon is not None else None
+            if title:
+                race["weather"] = title.strip()
+                weather_match = True
 
-        condition_match = _REAL_CONDITION_PATTERN.search(text)
+        # 旧 "馬場:良"、2026-10-31 からの "/ 良 /"(結果)・"/ 予報 良 /"(出馬表。予報も馬場として使う、ユーザー 10/31)
+        condition_match = _REAL_CONDITION_PATTERN.search(text) or _REAL_CONDITION_NEW_PATTERN.search(text)
         if condition_match:
             condition = condition_match.group("condition")
             race["track_condition"] = _TRACK_CONDITION_EXPANSION.get(condition, condition)

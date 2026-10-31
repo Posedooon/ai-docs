@@ -118,8 +118,8 @@ def test_parse_race_result_real_site_dirt_race_surface_is_recognized():
 
 
 def test_parse_real_site_racedata01_without_parentheses():
-    """2026-10-31 からの出馬表の表記(括弧なし・天候はアイコン・「予報」)。芝/ダ・距離・回りは読み、
-    天候と馬場は「予報」なので読まない(確認できない扱いのまま)。"""
+    """2026-10-31 からの出馬表の表記(括弧なし・天候はアイコン・「予報」)。芝/ダ・距離・回りと、
+    予報の馬場は読む(ユーザー 10/31)。予報の天候は読まない。"""
     html = """
     <html><body>
       <div class="RaceName">テスト戦</div>
@@ -134,9 +134,30 @@ def test_parse_real_site_racedata01_without_parentheses():
     """
     race = parser.parse_shutuba(html, race_id="R010")["race"]
     assert (race["surface"], race["distance_m"], race["direction"]) == ("芝", 1600, "左")
-    assert race["weather"] is None and race["track_condition"] is None
-    dirt = parser.parse_shutuba(html.replace("芝1600m</span> 左 B", "ダ1400m</span> 左"), race_id="R011")["race"]
-    assert (dirt["surface"], dirt["distance_m"], dirt["direction"]) == ("ダート", 1400, "左")
+    assert race["weather"] is None and race["track_condition"] == "良"
+    dirt = parser.parse_shutuba(html.replace("芝1600m</span> 左 B", "ダ1400m</span> 左").replace("> 良<", "> 稍<"),
+                                race_id="R011")["race"]
+    assert (dirt["surface"], dirt["distance_m"], dirt["direction"], dirt["track_condition"]) == ("ダート", 1400, "左", "稍重")
+
+
+def test_parse_real_site_result_page_new_format():
+    """2026-10-31 からの結果のページ: 天候はアイコンの title、馬場は「/ 良 /」。"""
+    html = """
+    <html><body>
+      <div class="RaceName">テスト戦</div>
+      <div class="RaceData01">
+      09:50発走 /<!-- <span class="Turf"> --><span> ダ1600m</span> 左
+
+      / <span class="Icon_Weather02 Icon_W01" role="img" aria-label="晴" title="晴"></span>
+      <span class="Item04"> 不</span>
+      <span class="Item05">/ 直線：弱横風</span>
+      </div>
+      <div class="RaceData02">4回東京9日目 2歳未勝利 16頭</div>
+    </body></html>
+    """
+    race = parser.parse_race_result(html, race_id="R012")["race"]
+    assert (race["surface"], race["distance_m"], race["direction"]) == ("ダート", 1600, "左")
+    assert (race["weather"], race["track_condition"]) == ("晴", "不良")
 
 
 # --- parse_shutuba(出馬表、発走前) -----------------------------------------
