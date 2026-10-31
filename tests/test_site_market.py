@@ -27,6 +27,12 @@ def test_s1_text_and_standout():
     t = {"regions": {"nar": {"s1": {"exacta_234": {"roi": 0.773}, "place": {"roi": 0.953}}}}}
     assert site_market.s1_text("nar", t) == "土台 馬単 抜けた馬→2〜4番人気 77%・抜けた馬の複勝 95%"
     assert site_market.s1_text("jra", t) == "土台 表なし"
+    # phase171: 中央だけ T−10 の馬連 3 点を足す。表が無い・値が無いときは今のまま
+    tj = {"regions": {"jra": {"s1": {"exacta_234": {"roi": 0.886}, "place": {"roi": 0.961}}}}}
+    u = {"s1": {"umaren_3": {"roi": 0.802}}}
+    assert site_market.s1_text("jra", tj, u) == "土台 馬単 抜けた馬→2〜4番人気 89%・抜けた馬の複勝 96%・馬連 抜けた馬−2〜4番人気(T−10)80%"
+    assert site_market.s1_text("jra", tj, {}) == "土台 馬単 抜けた馬→2〜4番人気 89%・抜けた馬の複勝 96%"
+    assert site_market.s1_text("nar", t, u) == "土台 馬単 抜けた馬→2〜4番人気 77%・抜けた馬の複勝 95%"
     # 地方(馬番がキー): 同じオッズは馬番の小さい順、相手は次の 3 頭、オッズの無い馬は数えない
     assert site_market.standout({7: 1.4, 3: 1.4, 1: 5.0, 2: 3.0, 9: 20.0, 4: None}) == (3, [7, 2, 1])
     assert site_market.standout({7: 1.5, 3: 2.0}) is None and site_market.standout({}) is None
