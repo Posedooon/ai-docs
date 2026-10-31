@@ -29,7 +29,8 @@
 
 ## 1. いま動いている物
 
-- **phase162(10/30〜)地方の出馬表のオッズの遅れの試し**: `scripts/nar_odds_probe.py run` を 10/30 09:2x にアプリのターミナルで起動(30 組で終わり、最長 3 開催日。止まったら同じコマンドで続き)。終わったら `report` → 設計 2 章の判定(`reports/phase162_nar_odds_lag_design.md`)。`logs/odds_probe.stop` があれば制限の疑いで止まった印。
+- **phase163 dev の取得**: アプリのターミナル(タブ「phase163 dev fetch」)で 10/31 17:35 に `fetch.py dev` が始まる(Start-Sleep 待ち)。終わったら match_check → h116_dev_effect(0 章の順)。
+- phase162 地方の出馬表のオッズの遅れの試しは 10/31 に終わり: 30/30 一致で「遅れていない」、表示の材料は替えない(`reports/phase162_nar_odds_lag_report.md`)。
 
 - 予想の本命: A1(影で v2)。自動運用は `scripts/live_launcher.py` 常駐(OPERATIONS_LIVE.md)。10/28 23:38 の Claude アプリの更新で会話から起こした常駐が止まり、10/29 00:25 にタスクから起動し直した(会話からはタスクで起こす。OPERATIONS_LIVE 2 章)。
 - 地方の補正: 転入 × シルバーステート −2pt(phase84)。隣の馬番の組 ×1.10(phase93)は **10/29 から外した**(倍率 1.0 の版、10/24〜28 の版は履歴。ユーザーの決定 10/28)。**お試し: 10/24〜10/28 は馬単の規則を止める**(`config/nar_plan_trial.json`、10/29 から自動で戻る。ユーザーの決定 10/28: 戻す。見込みの楽観はモデル側の問題として扱い、延長しない)。
