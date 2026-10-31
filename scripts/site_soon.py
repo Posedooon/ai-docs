@@ -5,6 +5,7 @@ top({num, frame, name, top3, pop})・dangers([HTML])・ups・front_n・bias(文�
 「A1 が強気」の行は phase145 で外した(回収率が最も低い帯、監査 E1)。その後の「土台」(◎の人気帯の市場の平均の回収率)の行も
 2026-10-31 にユーザーの指示で外した(意味が伝わらない)。
 s1(phase157)= 抜けた馬(単勝 1.5 倍未満)と相手(次にオッズの低い 3 頭)。市場の人気だけで決める。節とカードの 1 行に出す(表示だけ)。
+mb(phase179)= 万馬券の見込み(site_manbaken.chance)。節「万馬券になりやすいレース」とレース詳細のサマリに出す(カードには出さない)。
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from keiba_ai.pace import FRONT_THRESHOLD  # noqa: E402  phase135(閾値を 1 か所に)
 
+import site_manbaken  # noqa: E402  phase179(万馬券の見込み)
 import site_market  # noqa: E402  phase157(抜けた馬)
 
 SOON_MIN = 90  # これより先のレースは折りたたみ
@@ -115,7 +117,8 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
             "track": row["track"], "r": row["r"], "name": m.get("name") or "", "signal": helpers["signal_tag"](p), "top": top,
             "dangers": dangers, "ups": ups, "front_n": front_count(replay), "bias": bias,
             "bias_side": side, "bias_strong": bool(side and bias_rec.get("strong")), "bias_n": bias_rec.get("n_prior") if side else None,
-            "pop_at": helpers["odds_time"](p, row["date"]) if odds else None, "s1": s1}
+            "pop_at": helpers["odds_time"](p, row["date"]) if odds else None, "s1": s1,
+            "mb": site_manbaken.chance(list(odds.values()), "jra") if odds else None}
 
 
 _LANE_X = {"内": 1, "中": 11, "外": 21}
@@ -207,6 +210,7 @@ def soon_page(page_fn, items: list[dict], now: datetime, helpers: dict) -> str:
     body = ("<div class='heading'><div><h1>直前</h1><div class='muted'>これから発走するレースを発走の順に。買い目の記録はレースのページで</div></div></div>"
             f"<p class='note'><span class='ex'>{e(NOTE)} </span>作成 {now.strftime('%H:%M')}</p>"
             + s1_section(upcoming, helpers)
+            + site_manbaken.section_html(upcoming)
             + "".join(card_html(it, helpers) for it in near)
             + "<p class='empty' id='soon-none'" + ("" if not near else " hidden") + ">90 分以内に発走するレースはない</p>"
             + (f"<details class='more'><summary>それより後のレース({len(later)})</summary>" + "".join(card_html(it, helpers) for it in later) + "</details>"

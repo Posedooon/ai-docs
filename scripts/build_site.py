@@ -2497,7 +2497,7 @@ def glance_html(row) -> str:
         import site_glance
         it = site_soon.jra_item({**row, "post_hoc": False}, load_bias_live(row["rid"]), replay_horses(row["meta"]), soon_helpers())
         if it and row.get("post_hoc"):
-            it = {**it, "top": {**it["top"], "pop": None}, "pop_at": None}
+            it = {**it, "top": {**it["top"], "pop": None}, "pop_at": None, "mb": None}  # 万馬券の見込みも出さない(phase179)
         return site_glance.glance_card(it, soon_helpers())
     except Exception:  # noqa: BLE001 - 参考の表示
         return ""

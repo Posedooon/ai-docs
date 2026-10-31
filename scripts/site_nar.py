@@ -962,9 +962,16 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
                         "top3": top.get("top3"), "pop": pop_of.get(top.get("horse_number"))},
                 "dangers": dangers, "ups": ups, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None,
                 "bias_side": b_side, "bias_strong": bool(b_side and b.get("strong")), "bias_n": b.get("n_prior") if b_side else None,
-                "s1": s1}
+                "s1": s1, "mb": mb_of(r)}
     except Exception:  # noqa: BLE001
         return None
+
+
+def mb_of(r: dict) -> dict | None:
+    """万馬券の見込み(phase179、表示だけ): 直前の出馬表の単勝(signals.odds)から。作れなければ None。"""
+    import site_manbaken
+    odds = [v for v in ((r.get("signals") or {}).get("odds") or {}).values() if isinstance(v, (int, float))]
+    return site_manbaken.chance(odds, "nar") if odds else None
 
 
 def glance_html(r: dict, conn, jd: dict | None) -> str:
@@ -973,6 +980,8 @@ def glance_html(r: dict, conn, jd: dict | None) -> str:
         import site_glance
         top = next((h for h in r["horses"] if h.get("top3_max")), None)
         it = soon_item({**r, "post_hoc": False}, conn, jd, top)
+        if it and r.get("post_hoc"):
+            it = {**it, "mb": None}  # 発走後に作った予想には万馬券の見込みを出さない(phase179)
         return site_glance.glance_card(it, _bs().soon_helpers())
     except Exception:  # noqa: BLE001
         return ""
