@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import json  # noqa: E402
 
 import phase109_prev_decompose as p109  # noqa: E402
+import phase114_nar_transfer as p114  # noqa: E402
 import phase116_payout_explore as p116  # noqa: E402
 import phase141_buried_three as p141  # noqa: E402
 import site_fade as sf  # noqa: E402
@@ -156,6 +157,29 @@ def test_nar_up_and_r8_rules(monkeypatch):
     assert out[2]["up"] is False  # 前走 3 着・上がり 39.9 は 4 位
     assert out[2]["R"]["R8"] is None  # 前々走 2023-09-01 は地方 DB の始まりより前 → 外す(phase141 レビュー重大1)
     assert "上がり好走" in sf.tag_html(out[1], lambda s: s) and sf.up_keys(out) == [1]
+
+
+def test_nar_transfer_tag_h088(monkeypatch):
+    """phase178: 中央の最後が 5 番人気以内で地方 1〜3 走目 → 札。地方の人気では絞らない。"""
+    jra = {"a": [("2026-08-01", 3, "1勝")], "b": [("2026-08-01", 6, "1勝")], "c": [("2026-03-01", 2, "未勝利")],
+           "e": [("2023-09-01", 1, "未勝利")]}
+    hist = {"c": [("2026-05-01", "J"), ("2026-06-01", "J"), ("2026-07-01", "J")], "e": [("2026-09-01", "J")]}
+    monkeypatch.setattr(sf, "nar_history", lambda conn, ids, date: ({}, hist, jra))
+    r = {"race_date": "2026-10-20", "formation": {},
+         "horses": [{"horse_number": i, "horse_id": h} for i, h in ((1, "a"), (2, "b"), (3, "c"), (4, "d"), (5, "e"))]}
+    sig = {"info": {1: {"pop": 6}, 2: {"pop": 1}, 3: {"pop": 1}, 4: {"pop": 2}, 5: {"pop": 1}}}
+    out = sf.nar(r, None, sig)
+    assert out[1]["transfer"] is True  # 中央 3 番人気・地方 1 走目(地方では 6 番人気でも付ける)
+    assert out[2]["transfer"] is False  # 中央 6 番人気
+    assert out[3]["transfer"] is None  # 地方 4 走目
+    assert out[4]["transfer"] is None  # 転入馬でない
+    assert out[5]["transfer"] is None  # 中央の最後が 2023-10 より前(数えきれない)
+    for num, hid in ((1, "a"), (2, "b"), (3, "c")):
+        ti = p114.transfer_info(r["race_date"], jra[hid], [x[0] for x in hist.get(hid, [])])
+        assert out[num]["transfer"] == p114.j_main(ti, sig["info"][num]["pop"])
+    assert sf.TRANSFER_LABEL in sf.tag_html(out[1], lambda s: s) and "tag warn" in sf.tag_html(out[1], lambda s: s)
+    assert sf.TRANSFER_LABEL not in sf.tag_html(out[2], lambda s: s)
+    assert out[1]["R"]["R5"] is True  # 消し候補の R5 は変えない
 
 
 def test_soon_card_shows_up_row():

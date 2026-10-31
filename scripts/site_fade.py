@@ -3,6 +3,7 @@
 - 消し候補 = 発走前の人気が 1〜3 番人気で、危険度 R' ≥ 2 の馬。R の材料と定義は phase116(scripts/phase116_payout_explore.r_flags)をそのまま使い、
   phase144 で地方 R8 = 休み明け 2 走目(H104)・中央 R9 = モデルも 1 位の 1〜2 番人気(H105)を足した(phase143 の R' と同じ形)。
 - 上がり好走(H103、phase144): 前走 3着内で上がり 3 位以内。印を出すだけ。
+- 転入の札(H088、phase178): 中央の最後が 5 番人気以内で、地方に移って 3 走目まで(phase114.j_main)。地方だけ。印を出すだけ。
 - 予想の確率・判定・買い目・記録は変えない。成績はサイトに出さない。材料はすべて前走までの情報(当日の着順・オッズは使わない)。
 """
 from __future__ import annotations
@@ -34,6 +35,10 @@ NOTE = ("消し候補(探索、phase116・117・143): 1〜3 番人気で、過�
         "印には phase143 で足した材料(地方の休み明け2走目・中央のモデルも1位の人気馬)を含む。予想・判定・買い目には使っていない")
 UP_NOTE = ("上がり好走(探索、phase141・144): 前走 3着内で上がり 3 位以内。開発期間の探索では、市場の見込みにもモデルの見込みにも対して"
            "3着内が多かった(中央 +2.8pt・地方 +4.3pt)。回収率は確かめていない。予想・判定・買い目には使っていない")
+TRANSFER_LABEL = "人気ほど走らない(転入)"
+TRANSFER_NOTE = ("中央の最後のレースで 5 番人気以内だった馬が、地方に移って 3 走目まで。地方の 2024-01〜2026-06(2,502 走)では、"
+                 "オッズから見込める 3着内より 3.4pt 少なかった。初めての地方のレースの分を抜くと 2.6pt に縮み、2026 年は逆の向き。"
+                 "回収率は確かめていない。予想・買い目には使っていない")
 
 
 # ---- 判定(テストあり) ------------------------------------------------------------------------
@@ -110,9 +115,10 @@ def pv_from_prev(prev_date: str, date: str, fin, passing, margin, dist) -> tuple
     return pv111, pv110, gap
 
 
-def entry(flags: dict, names, pop: int | None, up: bool | None = None) -> dict:
+def entry(flags: dict, names, pop: int | None, up: bool | None = None, transfer: bool | None = None) -> dict:
     s = p116.r_sum(flags, names)
-    return {"R": flags, "sum": s, "pop": pop, "fade": is_fade(pop, s), "hits": [k for k in names if flags.get(k)], "up": up}
+    return {"R": flags, "sum": s, "pop": pop, "fade": is_fade(pop, s), "hits": [k for k in names if flags.get(k)], "up": up,
+            "transfer": transfer}
 
 
 # ---- 中央 ------------------------------------------------------------------------------------
@@ -239,7 +245,8 @@ def nar(r: dict, conn, sig: dict | None) -> dict | None:
         flags = p116.r_flags(front, n_front, pv111, pv110, gap, ti, sire, True)
         run_dates = sorted({x[0] for x in nar_runs} | set(jra_dates))
         flags["R8"] = p141.j_rest2(run_dates, r["race_date"], NAR_FROM)
-        out[num] = entry(flags, NAMES_NAR, info.get("pop"), up)
+        transfer = p114.j_main(ti, info.get("pop") or 0)  # H088(phase178)。地方の人気では絞らない
+        out[num] = entry(flags, NAMES_NAR, info.get("pop"), up, transfer)
     return out
 
 
@@ -251,6 +258,8 @@ def tag_html(en: dict | None, esc) -> str:
     if en.get("fade"):
         title = NOTE + "。当たった印: " + "、".join(LABELS.get(k, k) for k in en["hits"])
         out.append(f"<span class='tag warn' title='{esc(title)}'>消し候補 R={en['sum']}(探索)</span>")
+    if en.get("transfer"):
+        out.append(f"<span class='tag warn' title='{esc(TRANSFER_NOTE)}'>{TRANSFER_LABEL}</span>")
     if en.get("up"):
         out.append(f"<span class='tag' title='{esc(UP_NOTE)}'>上がり好走(探索)</span>")
     return " ".join(out)

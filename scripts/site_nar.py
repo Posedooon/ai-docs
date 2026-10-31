@@ -919,6 +919,10 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
             if en and en.get("fade"):
                 nm = next((h.get("horse_name") for h in r["horses"] if h.get("horse_number") == int(num)), "")
                 dangers.append(f"消し候補 R={en['sum']}: {num} {bs.e(nm or '')}")
+        for num, en in (r.get("fade") or {}).items():  # 転入の札(H088、phase178)。直前の画面は 1〜3 番人気だけ
+            if en and en.get("transfer") and pop_of.get(int(num), 99) <= 3:
+                nm = next((h.get("horse_name") for h in r["horses"] if h.get("horse_number") == int(num)), "")
+                dangers.append(f"人気ほど走らない(転入): {num} {bs.e(nm or '')}")
         ups = []
         for num, en in (r.get("fade") or {}).items():  # 上がり好走(H103、phase144)
             if en and en.get("up"):
