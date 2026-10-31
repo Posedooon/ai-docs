@@ -1,0 +1,74 @@
+{
+ "made_at": "2026-10-31T21:25:12+09:00",
+ "head": "b7e311f28403ed928655fd4acf64be48568c6cb9",
+ "version": "final",
+ "period": [
+  "2021-01-01",
+  "2024-12-31"
+ ],
+ "dry": true,
+ "records_sha": "762e9902d32e2d278d9bd7411763d5fd336913bebf5cb3569de3bf426c95760a",
+ "s1_races": 577,
+ "marks": 571,
+ "ctrl": 6,
+ "target_races": 12799,
+ "missing": 1,
+ "missing_share": 0.0001,
+ "reasons": {
+  "no_runners": 0,
+  "few_runners": 1,
+  "no_odds": 0,
+  "no_post": 0,
+  "no_t10": 0,
+  "t10_outside_window": 0
+ },
+ "by_year": {
+  "2021": {
+   "s1": 109,
+   "marks": 109,
+   "ctrl": 0
+  },
+  "2022": {
+   "s1": 164,
+   "marks": 162,
+   "ctrl": 2
+  },
+  "2023": {
+   "s1": 128,
+   "marks": 127,
+   "ctrl": 1
+  },
+  "2024": {
+   "s1": 176,
+   "marks": 173,
+   "ctrl": 3
+  }
+ },
+ "by_rsum": {
+  "0": 511,
+  "1": 60,
+  "2": 6,
+  "3": 0
+ },
+ "gate": {
+  "n_ok": true,
+  "missing_ok": true,
+  "pass": true
+ },
+ "spec": {
+  "n_target": 400,
+  "max_missing_share": 0.05,
+  "alpha_one_sided": 0.025,
+  "n_boot": 10000,
+  "seed": 0,
+  "unit_yen": 100,
+  "s1_odds": 1.5,
+  "mark": "S1 の 1 番人気で R ≤ 1(R2〜R4 の JV 版)",
+  "ctrl": "S1 の 1 番人気で R ≥ 2",
+  "keep_rule": "印の複勝の回収率の点 ≥ 1.00 かつ 印 − 対照 の差の 95% 区間の下限 > 0(M = 1.00)",
+  "axis2": "印の回収率の 95% 区間の上限 < 1.00 なら「100% は今回のデータで排除できた」、下限 > 1.00 なら「100% より良い」",
+  "n_expected": 700,
+  "note": "v1.3 で固定(2026-10-31、設計 §9): n_target 400 は判定の下限(割れば判定しない)、見込み 700(2021〜24 の S1 514 → 5.5 年)"
+ },
+ "note": "件数だけ。着順・払戻は読んでいない"
+}

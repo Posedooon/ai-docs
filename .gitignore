@@ -22,6 +22,8 @@ docs/jravan/
 *.db-journal
 *.db-wal
 *.db-shm
+# phase163 の dry-run の records(dev、0.8〜20 MB。counts_dry.json だけ残す)
+reports/phase163_logs/*/records_dry.jsonl
 
 # 自動生成のサイトはコミットしない(2026-10-28 ユーザーの決定で基本ページも外した。予想・自分の馬券を ai-docs に送らないため。deep_dive_2026-10-28 3.1)
 viz/site/
