@@ -103,7 +103,8 @@ def test_replay_is_embedded_when_available(db, tmp_path):
     build_site.build(db, out, tmp_path)
     race = (out / "race_202605040107.html").read_text(encoding="utf-8")
     assert "<iframe" in race and "srcdoc=" in race and "埋め込み特別" in race and "騎手A" in race
-    assert "../predict_202605040107.html" in race  # 別ページで開く相対リンク
+    assert "predict_202605040107.html" not in race and "別のページで大きく開く" not in race  # 別ページのリンクは外した(10/31)
+    assert "ResizeObserver" in race and "ontoggle=" in race  # 高さは中身に合わせ続ける(閉じたまま読まれて潰れない)
 
 
 def test_review_fixes_reason_skip_bet_odds_date_and_hits(tmp_path):
