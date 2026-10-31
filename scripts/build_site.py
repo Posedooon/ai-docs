@@ -2052,9 +2052,12 @@ def central_hana(conn, rows_all: list, today: str) -> None:
                   if n and ((f is not None) if done else (not nums or int(n) in nums))]
             by_date.setdefault(row["date"], {})[row["rid"]] = {"horses": hs, "dist": row.get("distance")}
             by_id[row["rid"]] = row
+        from keiba_ai import formation_prob
+        fcfg = formation_prob.load_config()
         for d, races in by_date.items():
-            for rid, p in hana.day_probs(conn, races, d, False, cfg).items():
-                by_id[rid]["hana"] = p
+            for rid, p in formation_prob.day_probs(conn, races, d, False, fcfg, cfg).items():  # ハナと位置の流れ(phase168)を同時に
+                by_id[rid]["hana"] = p["hana"]
+                by_id[rid]["fprob"] = {k: v for k, v in p.items() if k != "hana"}
     except (sqlite3.Error, ValueError, KeyError, TypeError):
         return
 
@@ -2068,7 +2071,42 @@ def hana_line(hana_p: dict | None, frames: dict, nar: bool) -> str:
     if not top:
         return ""
     chips = "".join(f"{num_chip(n, frames.get(n))}<span class='note'>{p:.0%}</span>" for n, p in top)
-    return f"<div class='grp' title='{e(hana.note(nar))}'><b>ハナ</b>{chips}</div>"
+    from keiba_ai import formation_prob
+    label, _nums = formation_prob.contest_label(hana_p)  # ハナ争い(phase168、15% 以上の頭数)
+    return (f"<div class='grp' title='{e(hana.note(nar))}'><b>ハナ</b>{chips}"
+            f"<span class='note' title='ハナの確率 {formation_prob.CONTEST_FLOOR:.0%} 以上の頭数で分けた呼び名'>({e(label)})</span></div>")
+
+
+def fprob_text(fprob: dict | None, num: int) -> str:
+    """「3角 前62/中30/後8% → 4角 前48/中40/後12%」(phase168、表示だけ)。無ければ空。"""
+    from keiba_ai import formation_prob
+    parts = []
+    for point in formation_prob.POINTS:
+        g = (fprob or {}).get(point, {}).get(num)
+        if g:
+            parts.append(formation_prob.POINT_LABELS[point] + " "
+                         + "/".join(f"{n}{p * 100:.0f}" for n, p in zip(formation_prob.GROUPS, g)) + "%")
+    return " → ".join(parts)
+
+
+def flow_lines(fprob: dict | None, hana_p: dict | None, frames: dict, focus: list[int] | None, nar: bool) -> str:
+    """流れの行: ハナの上位 3 頭と focus(◎)について「③ 3角 前85% → 4角 前70%」(phase168、表示だけ)。"""
+    if not fprob or not any(fprob.get(p) for p in ("p3", "p4")):
+        return ""
+    from keiba_ai import formation_prob, hana
+    nums = [n for n, _p in hana.top_line(hana_p or {})]
+    for n in focus or []:
+        if n and n not in nums:
+            nums.append(n)
+    rows = []
+    for n in nums:
+        t = fprob_text(fprob, n)
+        if t:
+            rows.append(f"<div class='grp'>{num_chip(n, frames.get(n))}<span class='note'>{e(t)}</span></div>")
+    if not rows:
+        return ""
+    return (f"<div class='grp' title='{e(formation_prob.note(nar))}'><b>流れ</b><span class='note'>前・中・後になる割合(見込み)</span></div>"
+            + "".join(rows))
 
 
 def elevation_section(region: str, tcode: str | None, surface: str | None, variant: str | None = None,
@@ -2087,8 +2125,10 @@ def elevation_section(region: str, tcode: str | None, surface: str | None, varia
 
 def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front: int | None = None,
                      front_warn: str | None = None, popular: set[int] | None = None,
-                     hana_p: dict | None = None, nar: bool = False) -> str:
+                     hana_p: dict | None = None, nar: bool = False, fprob: dict | None = None,
+                     focus: list[int] | None = None) -> str:
     """予想の隊列(3コーナー)の前・中・後の馬番の行。図の下に置く(中央・地方で共通)。
+    fprob(位置の流れの見込み、phase168)があれば末尾に「流れ」の行。focus は流れに必ず出す馬番(◎)。
     n_front があれば先頭に「逃げ候補 n頭」(地方、phase88 の記述: 多いほど前の馬が来ない傾向。判定ではない)。
     front_warn(注の文)があれば逃げ候補の数を注意の色にし、「前」の行の popular の馬番に「人気」のタグ(phase125、表示だけ)。
     hana_p(馬番: 確率)があれば「ハナ」の行(phase137、表示だけ。逃げ候補の頭数とは別の量)。"""
@@ -2112,6 +2152,7 @@ def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front
         lines.append(f"<div class='grp'><b>{g}</b>{chips or '—'}</div>")
     if nopos:
         lines.append(f"<div class='grp'><b class='note'>不明</b>{''.join(num_chip(x, frames.get(x)) for x in nopos)}</div>")
+    lines.append(flow_lines(fprob, hana_p, frames, focus, nar))
     return "<div style='margin:8px 2px 0'>" + "".join(lines) + "</div>"
 
 
@@ -2132,8 +2173,10 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
     groups = ""
     if known:
         rank = {h["num"]: h["corners"][0] for h in known}
+        top_name = honmei(probs)[1]["name"] if probs else None  # ◎ は流れの行に必ず出す(phase168)
+        focus = [h["num"] for h in hs if top_name and h.get("name") == top_name]
         groups = formation_groups(rank, n, frames, [h["num"] for h in hs if h not in known],
-                                  hana_p=row.get("hana"))  # 図の下に置く
+                                  hana_p=row.get("hana"), fprob=row.get("fprob"), focus=focus)  # 図の下に置く
         nige = sum(1 for h in known if h.get("style") == "逃げ")
         notes.append(f"<p class='note ex'>脚質が「逃げ」の予想 {nige}頭。前・中・後は予想の3角の順位を頭数で3等分した区分。</p>")
         if acc:
@@ -2161,17 +2204,22 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
     parts.append(bsec or "<h4>当日の内外の偏り</h4><p>データなし(当日の偏りの記録が無い)</p>")
     parts.append("<details class='more'><summary>ペースと隊列の予想の注記</summary>" + "".join(notes) + "</details>")
     # 馬ごとに並べる(判定はしない)
-    if known or side:
+    fprob = row.get("fprob") or {}
+    if known or side or fprob:
         rows = []
         for num in sorted(set(frames) | set(side)):
             h = next((x for x in hs if x["num"] == num), {})
             pos = (f"{pos_group(h['corners'][0], n)}(3角 {h['corners'][0]}番手)" if h in known else "位置データなし") if h else "—"
+            ft = fprob_text(fprob, num)
             rows.append(f"<div class='grp'>{num_chip(num, frames.get(num))}<span>{e(names.get(num, ''))}</span>"
                         f"<span class='note'>予想位置 {e(pos)}{' · ' + e(h['style']) if h.get('style') else ''}"
-                        f"{' · 当日の偏りで' + e(SIDE_LABEL.get(side[num], side[num])) if num in side else ''}</span></div>")
+                        f"{' · 当日の偏りで' + e(SIDE_LABEL.get(side[num], side[num])) if num in side else ''}"
+                        f"{' · ' + e(ft) if ft else ''}</span></div>")
         parts.append("<details class='more'><summary>馬ごとに並べる</summary>" + "".join(rows)
                      + "<p class='note ex'>位置の予想と内外の偏りを並べただけ。合わせた有利・不利は判定していない(未検証)。"
-                     "内が有利でも外の枠から内に入れるとは限らない。</p></details>")
+                     "内が有利でも外の枠から内に入れるとは限らない。"
+                     + ("前・中・後の割合は位置の流れの見込み(phase168)。土台は直近 5 走(365 日)の位置で、予想の隊列の順位"
+                        "(騎手・枠の補正つき)とは少し違うことがある。" if fprob else "") + "</p></details>")
     stale = ""
     if m["data_top3"] and probs:
         _k, top = honmei(probs)

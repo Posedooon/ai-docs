@@ -72,6 +72,22 @@ def test_race_point_probs_respects_show():
     assert g.shape == (2, 3)
 
 
+def test_site_parts():
+    import build_site as bs
+    frames = {1: 1, 2: 1, 3: 2}
+    fprob = {"p3": {1: (0.62, 0.30, 0.08), 3: (0.1, 0.3, 0.6)}, "p4": {1: (0.48, 0.40, 0.12)}}
+    assert bs.fprob_text(fprob, 1) == "3角 前62/中30/後8% → 4角 前48/中40/後12%"
+    assert bs.fprob_text(fprob, 3) == "3角 前10/中30/後60%"
+    assert bs.fprob_text(fprob, 2) == "" and bs.fprob_text(None, 1) == ""
+    hl = bs.hana_line({1: 0.5, 2: 0.2, 3: 0.1}, frames, False)
+    assert "(2 頭で争う)" in hl and "50%" in hl
+    fl = bs.flow_lines(fprob, {1: 0.5, 2: 0.2, 3: 0.1}, frames, [3], False)
+    assert "流れ" in fl and "前62/中30/後8%" in fl and "前10/中30/後60%" in fl
+    assert bs.flow_lines({}, {1: 0.5}, frames, None, False) == ""
+    g = bs.formation_groups({1: 1, 2: 2, 3: 3}, 3, frames, [], hana_p={1: 0.5, 2: 0.2, 3: 0.1}, fprob=fprob, focus=[3])
+    assert "流れ" in g and "単騎の見込み" not in g and "(2 頭で争う)" in g
+
+
 def test_fit_script_parts():
     import phase168_formation_fit as m
     race = {"rid": "r1", "n": 6, "exp3": np.array([0.1, 0.5, 0.9, 0.3, 0.7, 0.2]), "expl": np.array([0.9, 0.5, 0.1, 0.3, 0.7, 0.2]),

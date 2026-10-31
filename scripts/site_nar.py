@@ -329,9 +329,12 @@ def attach_hana(rows: list[dict], conn, today: str | None) -> None:
                   for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
             by_date.setdefault(r["race_date"], {})[r["race_id"]] = {"horses": hs, "dist": r["race"].get("distance_m")}
             by_id[r["race_id"]] = r
+        from keiba_ai import formation_prob
+        fcfg = formation_prob.load_config()
         for d, races in by_date.items():
-            for rid, p in hana.day_probs(conn, races, d, True, cfg).items():
-                by_id[rid]["hana"] = p
+            for rid, p in formation_prob.day_probs(conn, races, d, True, fcfg, cfg).items():  # ハナと位置の流れ(phase168)を同時に
+                by_id[rid]["hana"] = p["hana"]
+                by_id[rid]["fprob"] = {k: v for k, v in p.items() if k != "hana"}
     except (sqlite3.Error, ValueError, KeyError, TypeError):
         return
 
@@ -427,7 +430,21 @@ def formation_lines(r: dict, act: list[dict]) -> str:
     if not rank:
         return ""
     acc = formation_acc()
-    return ("<p class='note ex'>前・中・後は予想の3角の順位を頭数で3等分した区分。作りは中央の展開予想と同じ"
+    fprob = r.get("fprob") or {}
+    horses = ""
+    if fprob:  # 馬ごとの位置の流れの見込み(phase168、表示だけ)
+        rows = []
+        for h in sorted(act, key=lambda x: rank.get(int(x["horse_number"]), 99)):
+            num = int(h["horse_number"])
+            t = bs.fprob_text(fprob, num)
+            if t:
+                rows.append(f"<div class='grp'>{bs.num_chip(num, h.get('post_position'))}<span>{bs.e(h.get('horse_name') or '')}</span>"
+                            f"<span class='note'>{bs.e(t)}</span></div>")
+        if rows:
+            horses = ("<details class='more'><summary>馬ごとの前・中・後の割合</summary>" + "".join(rows)
+                      + "<p class='note ex'>位置の流れの見込み(phase168)。土台は直近 5 走(365 日)の位置で、予想の隊列の順位"
+                        "(騎手・枠の補正つき)とは少し違うことがある。</p></details>")
+    return (horses + "<p class='note ex'>前・中・後は予想の3角の順位を頭数で3等分した区分。作りは中央の展開予想と同じ"
               "(過去5走の位置・騎手の前付け・場と距離ごとの枠の傾き。地方の走が無い転入馬は中央の走)。確率・判定・買い目には入れていない。"
             + (f"精度(実測、{bs.e(acc['basis'])}): 3角の順位相関 {acc['rho3']:.2f}、4角 {acc['rho4']:.2f}、先頭の的中 {acc['lead']:.0%}。"
                if acc else "") + "</p>")
@@ -478,7 +495,8 @@ def bias_figure(r: dict, b: dict | None, conn=None) -> str:
     groups = bs.formation_groups(rank, len(rank), frames, sorted(x for x in frames if x not in rank),
                                  (r.get("formation") or {}).get("n_front"),
                                  front_warn=FRONT_NOTE if many else None, popular=popular_nums(r) if many else None,
-                                 hana_p=r.get("hana"), nar=True)
+                                 hana_p=r.get("hana"), nar=True, fprob=r.get("fprob"),
+                                 focus=[int(max(act, key=lambda h: h.get("top3") or 0)["horse_number"])])  # ◎ = 3着内率が最大の馬
     return bs.bias_diagram(nums, frames, rank, len(rank) or len(nums), [x for x in bhs if x.get("number") in nums], lean, strong,
                            lane_only=not rank, surface=surface, direction=direction, footer=groups)
 
