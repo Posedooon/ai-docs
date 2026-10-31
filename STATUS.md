@@ -30,7 +30,7 @@
 ## 4. 触ってはいけない物
 
 - `reports/model_freeze.json` の main・display 区分のコードと config(ハッシュが変わると predict が止まる)、`src/keiba_ai/cli.py`。
-- 取り置き 2026-01〜09(過去走として読むだけ)。事前登録・台帳・oos_ledger の既存の行(追記のみ)。
+- 取り置き 中央 2026-01〜09・地方 2026-07〜09(過去走として読むだけ。research_policy 14.7)。事前登録・台帳・oos_ledger の既存の行(追記のみ)。
 - 登録の固定の対象: `reports/` の `v3_forward_registration.json`・`nar_v4_registration.json`・`h106_registration.json`・`h113_registration.json`・`phase163_logs/registration.json`、phase95・96・78 段 B・H003・H009b のハッシュ。
 
 ## 5. 進行中・相談待ち
