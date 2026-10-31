@@ -1,0 +1,65 @@
+{
+ "made_at": "2026-10-31T10:39:49+09:00",
+ "races_ok": 23605,
+ "races_by_kind": {
+  "1": 23605,
+  "2": 617,
+  "3": 23605,
+  "4": 23605
+ },
+ "flags_kind1_rows": {
+  "cap": 1,
+  "no_vote": 292,
+  "ok": 25094925,
+  "scratched_after": 54251,
+  "scratched_before": 29604
+ },
+ "mid_points_kept": {
+  "n_races": 23605,
+  "min": 8,
+  "median": 12,
+  "max": 14
+ },
+ "last_mid_vs_0b41_minutes(0B41 − 0B42、正なら 0B42 が早く終わる)": {
+  "n": 23605,
+  "p05": 0.0,
+  "median": 0.0,
+  "p95": 0.0,
+  "early_more_than_5min": 0
+ },
+ "payout_check": {
+  "until": "2024-12-31",
+  "races_in_scope": 17276,
+  "checked": 17276,
+  "match": 17248,
+  "mismatch": 28,
+  "match_share": 0.9984,
+  "mismatch_diff_yen": {
+   "n": 47,
+   "max_abs": 16080
+  },
+  "by_year": {
+   "2020": {
+    "match": 3446,
+    "mismatch": 8
+   },
+   "2021": {
+    "match": 3452,
+    "mismatch": 4
+   },
+   "2022": {
+    "match": 3450,
+    "mismatch": 6
+   },
+   "2023": {
+    "match": 3453,
+    "mismatch": 3
+   },
+   "2024": {
+    "match": 3447,
+    "mismatch": 7
+   }
+  }
+ },
+ "note": "件数と一致率だけ。payouts の馬連の行(的中の組)だけを読み、着順・他の券種は読んでいない。2024-12-31 以前だけ照合"
+}
