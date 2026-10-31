@@ -9,4 +9,6 @@
 - 19:41 h116_dev_effect: 印 468、−9.46pt [−13.6, −5.3]、見込み n 650 で検出力 74%(caf06ad)。
 - 20:0x v1.3 §9 の固定、SPEC、登録スクリプト、台帳 2.5、仮説台帳 H115・H116(dd2a7ee)。
 - **20:08:33 登録**(`scripts/h115_h116_register.py --version t10 --confirm 登録する`、ユーザーの決定「登録する」): `reports/phase163_logs/registration.json`、HEAD dd2a7ee、Python 3.12.10、版 t10、モジュール 9 本 + uv.lock + 設計書の sha、混入 13,958(`mix_race_ids.txt`)、写し `data/raw/jravan/target_snapshot/{se,es}/2012〜2019` 3,150 ファイル(sha256 とサイズだけ。開いていない)。
-- 次(各 1 回・承認つき): `target_src.py main` → counts → 0B41 backfill 2014-06-07〜2019-12-28 → counts → 台帳に run の開始の行 → run(H115・H116 各 1 回)→ 結果の行。
+- **20:42 main**(`target_src.py main`、写しから、ユーザーの承認、42 秒、`reports/phase163_logs/target_main_20261031204238.json`): `keiba_jv_hist.db`(207MB)に 2012〜2019 の中央 27,628R(平地 3,321・3,324・3,326・3,326・3,326・3,329・3,328・3,325)・SE 395,861、地方 A 23,148R・239,266 行、海外 B 370R・915 行。bad 0、読めない行 0、runs の無いレース 0、払戻の無い中央のレース 0。着順・払戻の値は読んでいない(件数だけ)。
+- 0B41 backfill の準備: `scripts/jvodds/fetch.py list_races` が keiba_jv_hist.db(中央の成績版だけ)からも race_id・date を列挙するように広げた(設計 §4「backfill の期間の引数を広げるだけ」の範囲)。
+- 次(各 1 回・承認つき): 0B41 backfill 2014-06-07〜2019-12-28(Windows のタスクから)→ counts → 0B41 backfill 2014-06-07〜2019-12-28 → counts → 台帳に run の開始の行 → run(H115・H116 各 1 回)→ 結果の行。

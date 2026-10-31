@@ -36,6 +36,7 @@ PS32 = r"C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe"
 PS_SCRIPT = ROOT / "scripts" / "jvodds" / "jv_rt_fetch.ps1"
 MAIN_DB = ROOT / "keiba.db"
 HIST_DB = ROOT / "keiba_hist.db"  # 2020-01〜2023-09 の中央(races の race_id・date だけ読む)
+JV_HIST_DB = ROOT / "keiba_jv_hist.db"  # phase163 の過去ブロック 2012〜2019(JV-Data の RA。race_id・date だけ読む。設計 D6「race_id は D5 の RA から列挙」)
 INTERVAL_SEC = 5.0  # 3 秒では -413(サーバーの一時的な失敗)が時間帯で固まって出た(2026-10-27 12:50〜14:30)。負荷に配慮して広げた
 TRAINING_SLOTS = ("08:00", "11:00", "14:00", "18:00", "23:30")  # scripts/training/trial_launcher.SLOTS
 SLOT_GUARD_MIN = 15
@@ -57,13 +58,15 @@ def sha256_file(p: Path) -> str:
 
 # ---- レースの一覧(keiba.db は races の race_id・date だけ読む。着順・払戻は開かない)----
 def list_races(d_from: str, d_to: str) -> list[tuple[str, str]]:
-    """期間の中央のレース(古い日から)。keiba.db と keiba_hist.db の races の race_id・date だけを読む(着順・払戻は開かない)。"""
+    """期間の中央のレース(古い日から)。keiba.db・keiba_hist.db・keiba_jv_hist.db(phase163、中央の成績版だけ)の races の
+    race_id・date だけを読む(着順・払戻は開かない)。"""
     seen: dict[str, str] = {}
-    for db in (HIST_DB, MAIN_DB):
+    for db in (HIST_DB, MAIN_DB, JV_HIST_DB):
         if not db.exists():
             continue
         conn = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
-        for r, d in conn.execute("SELECT race_id, date FROM races WHERE date BETWEEN ? AND ?", (d_from, d_to)):
+        sql = "SELECT race_id, date FROM races WHERE date BETWEEN ? AND ?" + (" AND kind NOT IN ('A','B')" if db == JV_HIST_DB else "")
+        for r, d in conn.execute(sql, (d_from, d_to)):
             if len(r) == 12 and r[4:6] in JRA_TRACKS:
                 seen.setdefault(r, d)
         conn.close()
