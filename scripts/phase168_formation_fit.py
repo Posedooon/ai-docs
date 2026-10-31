@@ -30,6 +30,8 @@ OUT = ROOT / "config" / "formation_prob.json"
 PLAN = h137.PLAN  # 期間は phase137 と同じ
 TAU_GRID = tuple(float(x) for x in np.geomspace(0.02, 1.0, 20))
 B_GRID = (-1.0, -0.5, 0.0, 0.5, 1.0)
+DELTA_GRID = (-2.0, -1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5, 2.0)  # phase170: ぶれの幅 κ_i = exp(δ·(0.5 − exp))
+PHASE = "168"  # main の --phase。170 なら座標の探索(fit_coord)で δ も当てはめる
 FIT_DRAWS, EVAL_DRAWS = 200, fp.N_DRAWS
 MIN_HEADS = 6  # 頭数 5 以下は区分が粗いので当てはめ・評価から除く(件数は記録)
 BANDS = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0000001)
@@ -120,20 +122,22 @@ def soft_groups(ranks: np.ndarray, n: int) -> np.ndarray:
 
 
 def race_group_probs(race: dict, point: str, tau: float, b: float, draws: int, hp: np.ndarray | None,
-                     leader: bool) -> np.ndarray:
+                     leader: bool, delta: float = 0.0) -> np.ndarray:
     exp = race["exp3"] if point == "p3" else race["expl"]
     rng = np.random.default_rng(fp.race_seed(race["rid"]))
     s = fp.scores(exp, race["nohist"], tau, b)
-    return fp.group_probs(fp.sample_ranks(s, draws, rng, hp if (leader and point == "p3") else None))
+    return fp.group_probs(fp.sample_ranks(s, draws, rng, hp if (leader and point == "p3") else None,
+                                          fp.noise_scale(exp, delta)))
 
 
-def logloss(races: list[dict], point: str, tau: float, b: float, draws: int, hps: list, leader: bool) -> float:
+def logloss(races: list[dict], point: str, tau: float, b: float, draws: int, hps: list, leader: bool,
+            delta: float = 0.0) -> float:
     tot = cnt = 0
     for race, hp in zip(races, hps):
         rk = race["r3"] if point == "p3" else race["r4"]
         if rk is None:
             continue
-        g = race_group_probs(race, point, tau, b, draws, hp, leader)
+        g = race_group_probs(race, point, tau, b, draws, hp, leader, delta)
         tot -= (soft_groups(rk, race["n"]) * np.log(np.maximum(g, P_FLOOR))).sum()  # 分数の正解との交差エントロピー
         cnt += len(rk)
     return tot / max(cnt, 1)
@@ -145,8 +149,30 @@ def fit_grid(races: list[dict], point: str, hps: list, leader: bool, b_grid=B_GR
         for b in b_grid:
             ll = logloss(races, point, tau, b, FIT_DRAWS, hps, leader)
             if best is None or ll < best["logloss"]:
-                best = {"tau": tau, "b": b, "logloss": ll}
+                best = {"tau": tau, "b": b, "delta": 0.0, "logloss": ll}
     return best
+
+
+def fit_coord(races: list[dict], point: str, hps: list, leader: bool) -> dict:
+    """phase170 の座標の探索(設計 2 章): (1) δ=0 で τ×b → (2) δ → (3) τ → (4) b。各段は交差エントロピーが最小の点。"""
+    cur = fit_grid(races, point, hps, leader)
+    steps = [("start", dict(cur))]
+
+    def sweep(name: str, grid, key: str) -> None:
+        nonlocal cur
+        best = dict(cur)
+        for v in grid:
+            trial = {**cur, key: v}
+            trial["logloss"] = logloss(races, point, trial["tau"], trial["b"], FIT_DRAWS, hps, leader, trial["delta"])
+            if trial["logloss"] < best["logloss"]:
+                best = trial
+        cur = best
+        steps.append((name, dict(cur)))
+
+    sweep("delta", DELTA_GRID, "delta")
+    sweep("tau", TAU_GRID, "tau")
+    sweep("b", B_GRID, "b")
+    return {**cur, "steps": steps}
 
 
 def _spearman(a: np.ndarray, b: np.ndarray) -> float | None:
@@ -158,7 +184,7 @@ def _spearman(a: np.ndarray, b: np.ndarray) -> float | None:
     return r if np.isfinite(r) else None
 
 
-def evaluate(races: list[dict], point: str, tau: float, b: float, hps: list, leader: bool) -> dict:
+def evaluate(races: list[dict], point: str, tau: float, b: float, hps: list, leader: bool, delta: float = 0.0) -> dict:
     """試しの期間の評価(2,000 回)。対数損失・帯・順位相関・頭数の帯。"""
     gs, ys, rhos, by_heads = [], [], [], defaultdict(lambda: [0.0, 0])
     for race, hp in zip(races, hps):
@@ -168,7 +194,7 @@ def evaluate(races: list[dict], point: str, tau: float, b: float, hps: list, lea
         exp = race["exp3"] if point == "p3" else race["expl"]
         rng = np.random.default_rng(fp.race_seed(race["rid"]))
         ranks = fp.sample_ranks(fp.scores(exp, race["nohist"], tau, b), EVAL_DRAWS, rng,
-                                hp if (leader and point == "p3") else None)
+                                hp if (leader and point == "p3") else None, fp.noise_scale(exp, delta))
         g = fp.group_probs(ranks)
         y = soft_groups(rk, race["n"])  # (頭数, 3) の分数の正解(phase169)
         gs.append(g)
@@ -251,10 +277,11 @@ def run_circuit(key: str, h137_fit: dict) -> dict:
     te_hp = [hana_probs(r, hc["trial"]["coef"], hc["trial"]["p0"]) for r in te["races"]]
     out = {"plan": pl, "skipped": {"trial_fit": tr["skipped"], "trial_test": te["skipped"]},
            "trial": {"fit_races": len(tr["races"]), "test_races": len(te["races"])}, "points": {}}
+    fitter = fit_coord if PHASE == "170" else fit_grid
     for point in fp.POINTS:
-        best = fit_grid(tr["races"], point, tr_hp, leader=True)
+        best = fitter(tr["races"], point, tr_hp, leader=True)
         a0 = fit_grid(tr["races"], point, tr_hp, leader=False, b_grid=(0.0,))
-        m = evaluate(te["races"], point, best["tau"], best["b"], te_hp, leader=True)
+        m = evaluate(te["races"], point, best["tau"], best["b"], te_hp, leader=True, delta=best["delta"])
         m0 = evaluate(te["races"], point, a0["tau"], 0.0, te_hp, leader=False)
         out["points"][point] = {"fit": best, "A0_fit": a0, "test": m, "A0_test": m0, "criteria": criteria(m, m0)}
     out["contest_test"] = contest_stats(te["races"], te_hp)  # 記録だけ
@@ -262,14 +289,15 @@ def run_circuit(key: str, h137_fit: dict) -> dict:
     fi_hp = [hana_probs(r, hc["final"]["coef"], hc["final"]["p0"]) for r in fi["races"]]
     out["final"] = {"races": len(fi["races"]), "skipped": fi["skipped"], "points": {}}
     for point in fp.POINTS:
-        out["final"]["points"][point] = fit_grid(fi["races"], point, fi_hp, leader=True)
+        out["final"]["points"][point] = fitter(fi["races"], point, fi_hp, leader=True)
     return out
 
 
 def main() -> None:
-    global LOG
+    global LOG, PHASE
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     phase = sys.argv[sys.argv.index("--phase") + 1] if "--phase" in sys.argv else "168"
+    PHASE = phase
     LOG = ROOT / "reports" / f"phase{phase}_logs"
     LOG.mkdir(exist_ok=True)
     if cmd == "counts":
@@ -284,7 +312,8 @@ def main() -> None:
         raise SystemExit("fit.json が既にある(run は 1 回だけ)。")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     h137_fit = json.loads((ROOT / "reports" / "phase137_logs" / "fit.json").read_text(encoding="utf-8"))
-    res = {"head": head, "phase": phase, "tau_grid": list(TAU_GRID), "b_grid": list(B_GRID), "fit_draws": FIT_DRAWS,
+    res = {"head": head, "phase": phase, "tau_grid": list(TAU_GRID), "b_grid": list(B_GRID),
+           "delta_grid": list(DELTA_GRID) if phase == "170" else [0.0], "fit_draws": FIT_DRAWS,
            "eval_draws": EVAL_DRAWS, "min_heads": MIN_HEADS, "contest_floor": fp.CONTEST_FLOOR,
            "notes": ["3 角の先頭はハナのモデル(最初のコーナーで先頭)の確率で引く(近似)。試しはハナの trial の係数、本番は final の係数。",
                      "3 角と 4 角は独立に引く。対数損失の床は 1e-3。",
@@ -299,7 +328,7 @@ def main() -> None:
         for point in fp.POINTS:
             f = res[key]["final"]["points"][point]
             t = res[key]["points"][point]
-            part[point] = {"show": t["criteria"]["show"], "tau": f["tau"], "b": f["b"],
+            part[point] = {"show": t["criteria"]["show"], "tau": f["tau"], "b": f["b"], "delta": f.get("delta", 0.0),
                            "test": {"period": list(PLAN[key]["trial_test"]), "logloss": t["test"]["logloss"],
                                     "A0_logloss": t["A0_test"]["logloss"], "rho_mean": t["test"]["rho_mean"]}}
         cfg[key] = part

@@ -104,6 +104,39 @@ def test_soft_groups_ties():
     assert np.allclose(y3[0], [0.5, 0.5, 0.0]) and abs(y3[:, 0].sum() - 2) < 1e-9
 
 
+def test_noise_scale_delta():
+    exp = np.array([0.1, 0.5, 0.9])
+    assert np.allclose(fp.noise_scale(exp, 0.0), 1.0)  # δ=0 は一律
+    k = fp.noise_scale(exp, 1.0)
+    assert k[0] > k[1] == 1.0 > k[2]  # δ>0: 前寄りの馬ほどぶれが大きい、履歴なし(0.5)は 1
+    # δ=0 の抽選は scale なしと同じ(同じ種)
+    s = fp.scores(exp, np.zeros(3), 0.3, 0.0)
+    a = fp.sample_ranks(s, 200, np.random.default_rng(5))
+    b = fp.sample_ranks(s, 200, np.random.default_rng(5), scale=fp.noise_scale(exp, 0.0))
+    assert np.array_equal(a, b)
+    # δ>0 で、他の馬が中立(exp 0.5、κ=1)なら前寄りの馬の「前」が減り「後」が増える(位置は動かず幅だけ広がる)
+    e6 = np.array([0.1, 0.5, 0.5, 0.5, 0.5, 0.5])
+    s6 = fp.scores(e6, np.zeros(6), 0.2, 0.0)
+    g0 = fp.group_probs(fp.sample_ranks(s6, 4000, np.random.default_rng(0), scale=fp.noise_scale(e6, 0.0)))
+    g1 = fp.group_probs(fp.sample_ranks(s6, 4000, np.random.default_rng(0), scale=fp.noise_scale(e6, 2.0)))
+    assert g1[0, 0] < g0[0, 0] and g1[0, 2] > g0[0, 2]
+
+
+def test_fit_coord_shape():
+    import phase168_formation_fit as m
+    race = {"rid": "r1", "n": 6, "exp3": np.array([0.1, 0.5, 0.9, 0.3, 0.7, 0.2]), "expl": np.array([0.9, 0.5, 0.1, 0.3, 0.7, 0.2]),
+            "nohist": np.zeros(6), "r3": np.array([1, 3, 6, 2, 5, 4]), "r4": np.array([6, 4, 1, 3, 5, 2])}
+    hp = np.full(6, 1 / 6)
+    m.TAU_GRID, m.B_GRID, m.DELTA_GRID = (0.1, 0.3), (0.0, 0.5), (-1.0, 0.0, 1.0)
+    try:
+        r = m.fit_coord([race], "p3", [hp], leader=True)
+    finally:
+        m.TAU_GRID = tuple(float(x) for x in np.geomspace(0.02, 1.0, 20))
+        m.B_GRID, m.DELTA_GRID = (-1.0, -0.5, 0.0, 0.5, 1.0), (-2.0, -1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5, 2.0)
+    assert {"tau", "b", "delta", "logloss", "steps"} <= set(r) and [s[0] for s in r["steps"]] == ["start", "delta", "tau", "b"]
+    assert r["logloss"] <= r["steps"][0][1]["logloss"]  # 座標の探索で悪くならない
+
+
 def test_fit_script_parts():
     import phase168_formation_fit as m
     race = {"rid": "r1", "n": 6, "exp3": np.array([0.1, 0.5, 0.9, 0.3, 0.7, 0.2]), "expl": np.array([0.9, 0.5, 0.1, 0.3, 0.7, 0.2]),

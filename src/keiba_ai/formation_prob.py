@@ -53,10 +53,19 @@ def scores(exp: np.ndarray, nohist: np.ndarray, tau: float, b: float) -> np.ndar
     return -exp / tau + b * nohist
 
 
-def sample_ranks(s: np.ndarray, n_draws: int, rng, leader_p: np.ndarray | None = None) -> np.ndarray:
-    """(n_draws, 頭数) の順位(1 = 先頭)。leader_p があれば先頭をその確率で引いてから残りを並べる。"""
+def noise_scale(exp: np.ndarray, delta: float) -> np.ndarray:
+    """ぶれの幅 κ_i = exp(δ·(0.5 − exp))(phase170)。δ > 0 で前寄りの馬ほどぶれが大きく、後寄りの馬ほど小さい。δ = 0 で一律 1。
+    得点の位置は変えず、Gumbel のノイズに掛ける(得点の τ を馬ごとに変えると位置が動いてしまう)。"""
+    return np.exp(delta * (0.5 - exp))
+
+
+def sample_ranks(s: np.ndarray, n_draws: int, rng, leader_p: np.ndarray | None = None,
+                 scale: np.ndarray | None = None) -> np.ndarray:
+    """(n_draws, 頭数) の順位(1 = 先頭)。leader_p があれば先頭をその確率で引いてから残りを並べる。
+    scale(馬ごとのぶれの幅)があれば Gumbel のノイズに掛ける。"""
     h = len(s)
-    z = s[None, :] + rng.gumbel(size=(n_draws, h))
+    g = rng.gumbel(size=(n_draws, h))
+    z = s[None, :] + (g * scale[None, :] if scale is not None else g)
     if leader_p is not None:
         lead = rng.choice(h, size=n_draws, p=leader_p / leader_p.sum())
         z[np.arange(n_draws), lead] = np.inf
@@ -99,7 +108,8 @@ def race_point_probs(exp: np.ndarray, nohist: np.ndarray, part: dict, point: str
     if not p or not p.get("show"):
         return None
     s = scores(exp, nohist, float(p["tau"]), float(p["b"]))
-    return group_probs(sample_ranks(s, n_draws, rng, leader_p if point == "p3" else None))
+    return group_probs(sample_ranks(s, n_draws, rng, leader_p if point == "p3" else None,
+                                    noise_scale(exp, float(p.get("delta", 0.0)))))
 
 
 def day_probs(conn: sqlite3.Connection, races: dict[str, dict], date: str, nar: bool,
