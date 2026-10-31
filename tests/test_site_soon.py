@@ -33,7 +33,7 @@ def _row(post="2026-10-25 14:30"):
 
 
 def test_jra_item_and_page():
-    h = {**build_site.soon_helpers(), "drz": None}  # 本物の keiba_odds.db を読まない(phase164)
+    h = build_site.soon_helpers()
     it = site_soon.jra_item(_row(), {"excluded": None, "b_day": 0.1, "favored": "内", "strong": 1, "n_prior": 3}, [{"num": i, "corners": [i, i]} for i in range(1, 9)], h)  # 8 頭: 順位 1・2 が ≤ 0.25
     assert it["top"]["num"] == 1 and it["top"]["pop"] == 1 and it["post_time"] == "2026-10-25 14:30"
     assert "values" not in it  # 「A1 が強気」は phase145 で外した
@@ -56,7 +56,7 @@ def test_jra_item_and_page():
 
 
 def test_s1_section_and_card_row():
-    h = {**build_site.soon_helpers(), "drz": None}  # 本物の keiba_odds.db を読まない(phase164)
+    h = build_site.soon_helpers()
     row = _row()
     row["a1"][0]["odds_json"] = '{"アア": 1.3, "イイ": 6.0, "ウウ": 8.0}'
     it = site_soon.jra_item(row, None, [], h)

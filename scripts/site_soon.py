@@ -4,7 +4,6 @@
 top({num, frame, name, top3, pop})・dangers([HTML])・ups・front_n・bias(文字)・pop_at。
 「土台」(phase145)= ◎の人気帯の市場の平均の回収率(site_market)。「A1 が強気」の行は phase145 で外した(回収率が最も低い帯、監査 E1)。
 s1(phase157)= 抜けた馬(単勝 1.5 倍未満)と相手(次にオッズの低い 3 頭)。市場の人気だけで決める。節とカードの 1 行に出す(表示だけ)。
-drz(phase164)= 複勝の傾き(H110 の印、site_drz)。中央の T3 の T−10 の値段だけで決める。カードの 1 行に出す(表示だけ)。
 """
 from __future__ import annotations
 
@@ -29,12 +28,8 @@ NOTE = ("参考。「土台」は◎の人気帯の市場の平均の回収率(�
         "危ない人気馬・上がり好走(前走 3着内で上がり 3 位以内)・逃げ候補・当日の偏りは効果が未確認で、確率・判定・買い目には入っていない。"
         "「抜けた馬」は単勝 1.5 倍未満の馬がいるレースを市場の人気だけで並べた物(相手 = 次にオッズの低い 3 頭)。その土台も開発期間の市場の平均"
         "(確定オッズで切った帯)で、買う時点では帯の中身が入れ替わる。買い目ではない。"
-        "「複勝の傾き」(中央)は発走約 10 分前の単勝から見た 3着内の見込み × 複勝の最低オッズ(v)が 1 以上で、単勝 50 倍未満の馬。"
-        "単勝が買われすぎている向きで、買うなら単勝より複勝(中央 2021-01〜2023-09 で印の複勝の回収率 91.4%、同じ単勝の帯の比べた馬 76.5%。"
-        "今回のデータからは差を確認できず、100% にも届いていない)。"
         "買い目の記録は各レースのページで。")
 S1_LABEL = "抜けた馬"
-DRZ_LABEL = "複勝の傾き"  # phase164(H110 の印、表示だけ)
 
 
 def e(s) -> str:
@@ -118,20 +113,11 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
         hh = lambda nm: (*nf(m, res, key_of.get(nm), nm), nm)  # noqa: E731  (馬番, 枠, 名前)
         n0, f0, _ = hh(st[0])
         s1 = {"num": n0, "frame": f0, "name": st[0], "odds": odds[st[0]], "rivals": [hh(nm) for nm in st[1]]}
-    drz = None  # 複勝の傾き(phase164): T3 の T−10 の値段だけで決める(予想の時点のオッズは使わない)
-    d = helpers["drz"](row["rid"]) if helpers.get("drz") else None
-    if d is not None:
-        by_num = {}
-        for k, v in probs.items():
-            num, fr = nf(m, res, k, v["name"])
-            if num is not None:
-                by_num[int(num)] = (fr, v["name"])
-        drz = {"status": d["status"], "marks": [(mk["num"], *by_num.get(mk["num"], (None, "?")), mk["v"]) for mk in d["marks"]]}
     return {"kind": "jra", "rid": row["rid"], "href": f"race_{row['rid']}.html", "post_time": (row.get("post_time") or "")[:16] or None,
             "track": row["track"], "r": row["r"], "name": m.get("name") or "", "signal": helpers["signal_tag"](p), "top": top,
             "dangers": dangers, "ups": ups, "front_n": front_count(replay), "bias": bias,
             "bias_side": side, "bias_strong": bool(side and bias_rec.get("strong")), "bias_n": bias_rec.get("n_prior") if side else None,
-            "pop_at": helpers["odds_time"](p, row["date"]) if odds else None, "s1": s1, "drz": drz}
+            "pop_at": helpers["odds_time"](p, row["date"]) if odds else None, "s1": s1}
 
 
 _LANE_X = {"内": 1, "中": 11, "外": 21}
@@ -187,18 +173,6 @@ def s1_section(items: list[dict], helpers: dict) -> str:
             + ("" if rows else f"<p class='empty'>{S1_LABEL}のレースはない</p>") + "</div>")
 
 
-def drz_line(it: dict, helpers: dict) -> str:
-    """複勝の傾きの行の中身(phase164)。drz が無い(中央でない・読めない)なら空。"""
-    d = it.get("drz")
-    if not d:
-        return ""
-    if d["status"] == "before":
-        return "<span class='note'>発走 10 分前から</span>"
-    if not d["marks"]:
-        return "該当なし"
-    return "、".join(f"{_chip(n, f, helpers)} {e(nm)} <span class='note'>v {v:.2f}</span>" for n, f, nm, v in d["marks"]) + " <span class='note'>(未確認)</span>"
-
-
 def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
     pct = helpers["pct"]
     t = it["top"]
@@ -214,7 +188,6 @@ def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
             f"<div class='soon-b'><div>◎ {_chip(t['num'], t['frame'], helpers)} <b>{e(t['name'])}</b> <span class='note'>3着内 {pct(t['top3'])}{e(pop)}</span></div>"
             f"<div><span class='lbl'>{BASE_LABEL}</span>{base_html(it)}</div>"
             + (f"<div><span class='lbl'>{S1_LABEL}</span>{s1_line(it, helpers)}</div>" if it.get("s1") else "")
-            + (f"<div><span class='lbl'>{DRZ_LABEL}</span>{drz_line(it, helpers)}</div>" if it.get("drz") else "")
             + f"<div><span class='lbl'>危ない人気馬</span>{dang}</div>"
             f"<div><span class='lbl'>上がり好走</span>{ups}</div>"
             f"<div><span class='lbl'>展開</span>{front}<span style='margin-left:12px'>{bias_html(it)}</span></div></div></a>")

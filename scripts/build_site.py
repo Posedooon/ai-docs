@@ -2267,13 +2267,8 @@ def soon_helpers() -> dict:
     global SOON_HELPERS
     if SOON_HELPERS is None:
         import site_signals
-        try:  # 複勝の傾き(phase164、表示だけ)。読めなければ出さない
-            import site_drz
-            drz = site_drz.for_race
-        except Exception:  # noqa: BLE001
-            drz = None
         SOON_HELPERS = {"signal_tag": signal_tag, "num_frame": num_frame, "popularity": popularity, "ordered_probs": ordered_probs,
-                        "count": site_signals.count, "odds_time": odds_time, "num_chip": num_chip, "pct": pct, "drz": drz}
+                        "count": site_signals.count, "odds_time": odds_time, "num_chip": num_chip, "pct": pct}
     return SOON_HELPERS
 
 
@@ -2284,7 +2279,7 @@ def glance_html(row) -> str:
         return ""
     try:
         import site_glance
-        it = site_soon.jra_item({**row, "post_hoc": False}, load_bias_live(row["rid"]), replay_horses(row["meta"]), {**soon_helpers(), "drz": None})
+        it = site_soon.jra_item({**row, "post_hoc": False}, load_bias_live(row["rid"]), replay_horses(row["meta"]), soon_helpers())
         if it and row.get("post_hoc"):
             it = {**it, "top": {**it["top"], "pop": None}, "pop_at": None}
         return site_glance.glance_card(it, soon_helpers())
