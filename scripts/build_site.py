@@ -2249,7 +2249,8 @@ def anim_html(row) -> str | None:
     hs = [h for h in d.get("horses") or [] if h.get("finish") is not None or h.get("corners")]
     if len(hs) < 2 or any(h.get("num") not in simp or not h.get("win") for h in hs):
         return None
-    d["sim_link"] = {"rho_c": cfg["rho_c"], "rho_f": cfg["rho_f"], "horses": {str(h["num"]): simp[h["num"]] for h in hs}}
+    d["sim_link"] = {"rho_c": cfg["rho_c"], "rho_f": cfg["rho_f"], "keep_lead": cfg.get("keep_lead", 0.0),
+                     "horses": {str(h["num"]): simp[h["num"]] for h in hs}}
     c = d.get("course") or {}
     if c.get("kind") == "loop":
         ents = course_elevation.entries(course_elevation.load(), "jra", row.get("tcode"), row.get("surface"),

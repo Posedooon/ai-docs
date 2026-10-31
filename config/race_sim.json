@@ -1,9 +1,10 @@
 {
- "source": "reports/phase172_logs/fit.json",
- "head": "ebaeebc105bcfa8ee98611b3842be51dfdc8cb29",
+ "source": "reports/phase175_logs/fit.json",
+ "head": "01107e13e5a4da6db58f262f26e46c33305801b3",
  "jra": {
   "rho_c": 0.99,
-  "rho_f": 0.55,
+  "rho_f": 0.6,
+  "keep_lead": 0.85,
   "fit": [
    "2021-01-01",
    "2021-12-31"

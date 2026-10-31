@@ -151,5 +151,7 @@ def test_anim_html_adds_sim_and_falls_back():
     out = build_site.anim_html(row)
     assert out is not None
     d = json.loads(build_site._DATA.search(out).group(1))
-    assert set(d["sim_link"]["horses"]) == {"1", "2"} and d["sim_link"]["rho_c"] == race_sim.load_config()["jra"]["rho_c"]
+    cfg = race_sim.load_config()["jra"]
+    assert set(d["sim_link"]["horses"]) == {"1", "2"} and d["sim_link"]["rho_c"] == cfg["rho_c"]
+    assert d["sim_link"]["keep_lead"] == cfg.get("keep_lead", 0.0)
     assert build_site.anim_html({**row, "simp": {1: p}}) is None

@@ -880,7 +880,9 @@ function simDraw() {
     return { h, lead: Math.log(Math.max(p.hana, 1e-300)) + gumbelOf(zh), v3: p.s3 + p.k3 * gumbelOf(z3),
              v4: p.s4 + p.k4 * gumbelOf(z4), vf: Math.log(Math.max(h.win || 0, 1e-12)) + gumbelOf(zf) };
   });
-  rows.reduce((a, b) => (b.lead > a.lead ? b : a)).v3 = Infinity;   // ハナの馬は 3角で先頭
+  const leader = rows.reduce((a, b) => (b.lead > a.lead ? b : a));
+  leader.v3 = Infinity;   // ハナの馬は 3角で先頭
+  if (Math.random() < (LINK.keep_lead || 0)) leader.v4 = Infinity;   // その馬は確率 keep_lead で 4角でも先頭(phase175)
   const rank = key => new Map([...rows].sort((a, b) => b[key] - a[key] || a.h.num - b.h.num).map((r, k) => [r.h.num, k + 1]));
   return { r3: rank("v3"), r4: rank("v4"), rf: rank("vf") };
 }
@@ -953,10 +955,15 @@ function simInit() {
   document.getElementById("sim2-again").addEventListener("click", () => simShow(true));
   document.getElementById("sim2-back").addEventListener("click", simBack);
   document.getElementById("sim2-many").addEventListener("click", () => simMany(1000));
+  const KEEP = LINK.keep_lead || 0;
   const notes = [
     "回すたびに結果が変わります。下の「再生」でこの回の動きを見られます。",
-    "ハナと 3角・4角の並びは各馬の直近 5 走の位置から、ゴールの順は勝率から、くじで引いています。何度も回すと、3角・4角で前・中・後になる割合と勝つ割合は、表示中の見込み(勝率)に近づきます。",
-    "地点と地点のつながり(3角で前の馬は 4角でも前にいやすい、4角で前の馬は勝ちやすい)は、2021 年の中央のレースの順位の似かたに合わせた目安です。ハナの馬が 4角でも前に残るかは、つなげていません(各馬の位置の見込みだけ)。",
+    KEEP > 0
+      ? "ハナと 3角・4角の並びは各馬の直近 5 走の位置から、ゴールの順は勝率から、くじで引いています。何度も回すと、3角で前・中・後になる割合と勝つ割合は、表示中の見込み(勝率)に近づきます。4角は、ハナの馬が先頭を保つ分だけ、表示の見込みより少し前寄りになります。"
+      : "ハナと 3角・4角の並びは各馬の直近 5 走の位置から、ゴールの順は勝率から、くじで引いています。何度も回すと、3角・4角で前・中・後になる割合と勝つ割合は、表示中の見込み(勝率)に近づきます。",
+    KEEP > 0
+      ? "地点と地点のつながり(3角で前の馬は 4角でも前にいやすい、4角で前の馬は勝ちやすい)と、3角の先頭の馬が 4角でも先頭を保つ割合は、2021 年の中央のレースの実際に合わせた目安です。"
+      : "地点と地点のつながり(3角で前の馬は 4角でも前にいやすい、4角で前の馬は勝ちやすい)は、2021 年の中央のレースの順位の似かたに合わせた目安です。ハナの馬が 4角でも前に残るかは、つなげていません(各馬の位置の見込みだけ)。",
     "上の「馬場」で選んだ馬場の勝率でゴールの順を引きます(切り替えると引き直します)。3角・4角の位置は馬場では変わりません。",
     "3着以内の回数は勝率から引いた値で、予想の表の 3着内率とは少し違います。ペース(速い・遅い)の違いは入っていません。",
     "通常予想の印・推奨買い目・見送り判断は、このシミュレーションでは変わりません。",
