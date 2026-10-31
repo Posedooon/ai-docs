@@ -1,4 +1,5 @@
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -182,6 +183,20 @@ svg.course { width: 100%; height: auto; display: block; background: #0b1411; bor
 .sim2-many th, .sim2-many td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sim2-many th:first-child, .sim2-many td:first-child { text-align: left; }
 .sim2-many th { color: var(--muted); font-weight: 500; }
+.sim2-res .disc, .sim2-many .disc { display: inline-grid; vertical-align: middle; flex: none; }
+.sim2-many .nm { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sim2-many .nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
+.sim2-many caption { caption-side: top; text-align: left; color: var(--muted); font-size: 12px; padding: 0 0 4px; }
+.sim2-many table:not(.all) tr.rest { display: none; }
+.sim2-many .more-btn { margin-top: 6px; background: none; border: 0; color: var(--accent); font-family: var(--font-body); font-size: 13px; cursor: pointer; padding: 4px 0; }
+@media (max-width: 560px) {
+  .sim2 { padding: 10px; gap: 8px; }
+  .sim2-btns .ctl, .sim2-btns .ctl.primary { flex: 1 1 auto; padding: 6px 8px; font-size: 13px; min-width: 0; }
+  .sim2-res { gap: 4px 12px; font-size: 13px; }
+  .sim2-many table { font-size: 12.5px; }
+  .sim2-many th, .sim2-many td { padding: 4px 4px; }
+  .phase-name { font-size: 26px; }
+}
 .sim2 details { color: var(--muted); font-size: 12.5px; }
 .sim2 details summary { cursor: pointer; }
 .course .slope { fill: none; opacity: .9; }
@@ -448,7 +463,7 @@ function render() {
 
   const near = Math.round(pos);
   const cp = checkpoints[near];
-  document.getElementById("phase-name").textContent = simSaved2 ? cp.label.replace("(予想)", "(この回)") : cp.label;
+  document.getElementById("phase-name").textContent = simSaved2 ? cp.label.replace("(予想)", "") : cp.label;  // 「この回」は下の注記に出る
   document.getElementById("phase-note").textContent = cp.note;
   const leaders = horses.filter(h => cp.ranks.get(h.num) === 1);
   document.getElementById("leader").innerHTML = leaders.length
@@ -905,7 +920,7 @@ function simShow(autoplay) {
   const lead = byNum.get(at(dr.r3, 1));
   document.getElementById("sim2-sub").textContent = [`${simCount}回目`, simCondText(), "予想でも結果でもありません"].filter(Boolean).join(" · ");
   document.getElementById("sim2-res").innerHTML =
-    [1, 2, 3].map(k => { const h = byNum.get(at(dr.rf, k)); return `<span class="pl"><b>${k}着</b>${discHTML(h)} ${h.name}</span>`; }).join("")
+    [1, 2, 3].map(k => { const h = byNum.get(at(dr.rf, k)); return `<span class="pl"><b>${k}着</b>${discHTML(h)}${h.name}</span>`; }).join("")
     + `<span class="pl" style="color:var(--muted)">3角の先頭 ${discHTML(lead)} ${lead.name}</span>`;
   if (autoplay) play();
 }
@@ -920,8 +935,17 @@ function simMany(n) {
     dr.rf.forEach((r, num) => { if (r === 1) wins.set(num, wins.get(num) + 1); if (r <= 3) top3.set(num, top3.get(num) + 1); });
   }
   const list = [...horses].sort((a, b) => wins.get(b.num) - wins.get(a.num) || top3.get(b.num) - top3.get(a.num) || a.num - b.num);
-  document.getElementById("sim2-many-out").innerHTML = `<table><thead><tr><th>${n.toLocaleString()}回の集計${SCN ? "(" + simCondText() + ")" : ""}</th><th>1着</th><th>3着以内</th><th>勝率(表示中)</th></tr></thead><tbody>${
-    list.map(h => `<tr><td>${discHTML(h)} ${h.name}</td><td>${wins.get(h.num)}回</td><td>${top3.get(h.num)}回</td><td>${h.win != null ? (h.win * 100).toFixed(1) + "%" : "—"}</td></tr>`).join("")}</tbody></table>`;
+  const SHOW = 6;   // 上位だけ先に出す(スマホで縦に長くならないように)。残りはボタンで
+  const out = document.getElementById("sim2-many-out");
+  out.innerHTML = `<table><caption>${n.toLocaleString()}回の集計${SCN ? " · " + simCondText() : ""}</caption>`
+    + `<thead><tr><th>馬</th><th>1着</th><th>3着内</th><th>勝率</th></tr></thead><tbody>${
+    list.map((h, i) => `<tr${i >= SHOW ? ' class="rest"' : ""}><td><span class="nm">${discHTML(h)}<span>${h.name}</span></span></td><td>${wins.get(h.num)}回</td><td>${top3.get(h.num)}回</td><td>${h.win != null ? (h.win * 100).toFixed(1) + "%" : "—"}</td></tr>`).join("")}</tbody></table>`
+    + (list.length > SHOW ? `<button type="button" class="more-btn">残り ${list.length - SHOW} 頭も見る</button>` : "");
+  const more = out.querySelector(".more-btn");
+  if (more) more.addEventListener("click", () => {
+    const all = out.querySelector("table").classList.toggle("all");
+    more.textContent = all ? "上位だけにする" : `残り ${list.length - SHOW} 頭も見る`;
+  });
 }
 function simInit() {
   if (!LINK || MODE !== "prediction" || I3 < 0 || I4 < 0 || horses.some(h => !LINK.horses[String(h.num)])) return;
