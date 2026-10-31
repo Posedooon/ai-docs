@@ -55,6 +55,29 @@ def test_rho_raises_rank_correlation():
     assert f(hi, 1, 2) > f(lo, 1, 2) + 0.05
 
 
+def test_keep_lead_only_changes_4c():
+    """phase175: keep_lead は 4 角の順位だけを変える(3 角・ゴールは同じ乱数で完全に一致、0 なら 4 角も一致)。"""
+    hp, s3, k3, s4, k4, sf, _w = _race(seed=13)
+    base = race_sim.sample(hp, s3, k3, s4, k4, sf, 0.9, 0.5, 2000, np.random.default_rng(4))
+    zero = race_sim.sample(hp, s3, k3, s4, k4, sf, 0.9, 0.5, 2000, np.random.default_rng(4), keep_lead=0.0)
+    kept = race_sim.sample(hp, s3, k3, s4, k4, sf, 0.9, 0.5, 2000, np.random.default_rng(4), keep_lead=0.7)
+    for x, y in zip(base, zero):
+        assert (x == y).all()
+    assert (kept[0] == base[0]).all() and (kept[2] == base[2]).all()
+    assert not (kept[1] == base[1]).all()
+
+
+def test_keep_lead_rate():
+    """3 角の先頭が 4 角でも先頭の割合 = π + (1 − π)·(つながないときの割合)。π = 1 なら必ず保つ。"""
+    hp, s3, k3, s4, k4, sf, _w = _race(seed=17)
+    n = 20000
+    keep = lambda r: (r[1][np.arange(n), np.argmin(r[0], axis=1)] == 1).mean()  # noqa: E731
+    p0 = keep(race_sim.sample(hp, s3, k3, s4, k4, sf, 0.9, 0.5, n, np.random.default_rng(5)))
+    p6 = keep(race_sim.sample(hp, s3, k3, s4, k4, sf, 0.9, 0.5, n, np.random.default_rng(5), keep_lead=0.6))
+    assert keep(race_sim.sample(hp, s3, k3, s4, k4, sf, 0.9, 0.5, n, np.random.default_rng(5), keep_lead=1.0)) == 1.0
+    assert abs(p6 - (0.6 + 0.4 * p0)) < 0.015
+
+
 def test_avg_ranks_and_spearman_with_ties():
     assert list(race_sim.avg_ranks(np.array([1, 1, 3, 4]))) == [1.5, 1.5, 3.0, 4.0]
     assert abs(race_sim.spearman([1, 2, 3, 4], [1, 2, 3, 4]) - 1.0) < 1e-12
