@@ -1,7 +1,7 @@
 """展開のシミュレーションの 1 回分の引き方(phase172、表示だけ)。設計 reports/phase172_race_sim_design.md。
 
 - 各地点の周辺は今の見込みのまま: ハナ(phase137)、3 角・4 角(phase170 の得点 s と ぶれの幅 κ)、ゴール(勝率の Plackett–Luce)。
-- 地点の間のつながりは、各馬の Gumbel を正規のコピュラでつなぐ((z_H + z_3)/√2 → z_4 は ρ_c、z_4 → z_F は ρ_f)。
+- 地点の間のつながりは、各馬の Gumbel を正規のコピュラでつなぐ(z_3 → z_4 は ρ_c、z_4 → z_F は ρ_f。z_H は独立)。
   U = Φ(z)、G = −ln(−ln U) なので、各地点の Gumbel の周辺は変わらない。
 - サイトの引き方は replay_template.html の simDraw(同じ式)。確率・判定・買い目には使わない。
 """
@@ -27,14 +27,15 @@ def load_config(path: Path = CONFIG) -> dict | None:
 
 def linked_gumbels(n_draws: int, h: int, rho_c: float, rho_f: float, rng) -> tuple[np.ndarray, ...]:
     """(G_H, G_3, G_4, G_F) それぞれ (n_draws, 頭数) の標準 Gumbel。地点の間だけ相関がある(馬どうしは独立)。
-    z_H と z_3 は独立(3 角はハナの馬を先頭に置くので、つなぐと 3 角の周辺が変わる)。4 角へは w = (z_H + z_3)/√2 から
-    ρ_c でつなぐ(ハナの馬が 4 角でも前に残りやすい)。w は馬ごとに独立の標準正規なので、4 角・ゴールの周辺は変わらない。"""
+    z_H と z_3 は独立(3 角はハナの馬を先頭に置くので、つなぐと 3 角の周辺が変わる)。4 角へは z_3 から ρ_c でつなぐ
+    (v1.1。v1 の (z_H + z_3)/√2 では 3 角, 4 角の順位の似かたが実際に届かなかった)。z_4・z_F は馬ごとに独立の標準正規なので、
+    4 角・ゴールの周辺は変わらない。"""
     def step(z, rho):
         return rho * z + np.sqrt(1.0 - rho * rho) * rng.standard_normal(z.shape)
 
     zh = rng.standard_normal((n_draws, h))
     z3 = rng.standard_normal((n_draws, h))
-    z4 = step((zh + z3) / np.sqrt(2.0), rho_c)
+    z4 = step(z3, rho_c)
     zf = step(z4, rho_f)
     return tuple(-np.log(-np.log(np.clip(ndtr(z), U_EPS, 1.0 - U_EPS))) for z in (zh, z3, z4, zf))
 

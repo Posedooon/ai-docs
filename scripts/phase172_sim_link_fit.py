@@ -26,7 +26,7 @@ import phase168_formation_fit as f168  # noqa: E402
 LOG = ROOT / "reports" / "phase172_logs"
 OUT = race_sim.CONFIG
 HIST, START, END = "2020-01-01", "2021-01-01", "2021-12-31"
-GRID = tuple(round(x, 2) for x in np.arange(0.0, 0.951, 0.05))
+GRID = tuple(round(x, 2) for x in np.arange(0.0, 0.951, 0.05)) + (0.97, 0.99)  # v1.1 で 0.97・0.99 を足した(v1 は 0.95 が端)
 DRAWS = 100
 
 
