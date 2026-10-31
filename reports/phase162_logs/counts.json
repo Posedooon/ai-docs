@@ -1,0 +1,45 @@
+{
+ "made_at": "2026-10-31T17:07:06+09:00",
+ "head": "487b47b46ad5836bad2d9dd8a42ba19e2049ad82",
+ "period": [
+  "2025-01-01",
+  "2026-09-30"
+ ],
+ "records_sha": "25de2286540edef7dee3cc4c1a7a9ce4a47752d1fd88aee848a659a2611e6cff",
+ "races": 2087,
+ "missing_share": 0.0,
+ "high_races": 91,
+ "low_races": 1996,
+ "strict_races": 35,
+ "high_marks": 249,
+ "low_marks": 5900,
+ "strict_marks": 91,
+ "t3_available": 0,
+ "reasons": {
+  "no_post": 0,
+  "post_ambiguous": 0,
+  "no_t10": 0,
+  "few_alive": 38,
+  "no_hid": 0
+ },
+ "by_year": {
+  "2025": {
+   "high_races": 45,
+   "high_marks": 119,
+   "low_races": 1102,
+   "low_marks": 3260
+  },
+  "2026": {
+   "high_races": 46,
+   "high_marks": 130,
+   "low_races": 894,
+   "low_marks": 2640
+  }
+ },
+ "gate": {
+  "n_ok": false,
+  "missing_ok": true,
+  "pass": false
+ },
+ "note": "件数だけ。着順・払戻は読んでいない"
+}
