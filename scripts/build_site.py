@@ -2101,11 +2101,20 @@ def central_hana(conn, rows_all: list, today: str) -> None:
             done = any(x[3] is not None for x in ents)
             hs = [{"horse_number": int(n), "horse_id": h, "jockey_id": j} for n, h, j, f in ents
                   if n and ((f is not None) if done else (not nums or int(n) in nums))]
-            by_date.setdefault(row["date"], {})[row["rid"]] = {"horses": hs, "dist": row.get("distance")}
+            cond = conn.execute("select track_condition, race_name, conditions from races where race_id=?", (row["rid"],)).fetchone()
+            by_date.setdefault(row["date"], {})[row["rid"]] = {
+                "horses": hs, "dist": row.get("distance"), "track_code": row["rid"][4:6], "surface": row.get("surface"),
+                "going": cond[0] if cond else None, "race_name": cond[1] if cond else None, "conditions": cond[2] if cond else None}
             by_id[row["rid"]] = row
-        from keiba_ai import formation_prob
+        from keiba_ai import formation_prob, pace_prob
         fcfg = formation_prob.load_config()
+        pcfg = pace_prob.load_config()
         for d, races in by_date.items():
+            try:  # ペースの見込み(phase173、表示だけ。show=false なら空)
+                for rid, p in pace_prob.day_probs(conn, races, d, pcfg, cfg).items():
+                    by_id[rid]["pace"] = p
+            except (sqlite3.Error, ValueError, KeyError, TypeError):
+                pass
             simp: dict = {}  # 展開のシミュレーションの材料(phase172)
             for rid, p in formation_prob.day_probs(conn, races, d, False, fcfg, cfg, params_out=simp).items():  # ハナと位置の流れ(phase168)を同時に
                 by_id[rid]["hana"] = p["hana"]
@@ -2128,6 +2137,15 @@ def hana_line(hana_p: dict | None, frames: dict, nar: bool) -> str:
     label, _nums = formation_prob.contest_label(hana_p)  # ハナ争い(phase168、15% 以上の頭数)
     return (f"<div class='grp' title='{e(hana.note(nar))}'><b>ハナ</b>{chips}"
             f"<span class='note' title='ハナの確率 {formation_prob.CONTEST_FLOOR:.0%} 以上の頭数で分けた呼び名'>({e(label)})</span></div>")
+
+
+def pace_line(pace_p: tuple | None) -> str:
+    """「ペース 速め 45% · 平均 35% · 遅め 20%」の行(phase173、表示だけ)。"""
+    if not pace_p:
+        return ""
+    from keiba_ai import pace_prob
+    return (f"<div class='grp' title='{e(pace_prob.note())}'><b>ペース</b><span class='note'>{e(pace_prob.line_text(pace_p))}"
+            "(このコース・距離・クラス・馬場のいつもと比べて)</span></div>")
 
 
 def fprob_text(fprob: dict | None, num: int) -> str:
@@ -2179,8 +2197,9 @@ def elevation_section(region: str, tcode: str | None, surface: str | None, varia
 def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front: int | None = None,
                      front_warn: str | None = None, popular: set[int] | None = None,
                      hana_p: dict | None = None, nar: bool = False, fprob: dict | None = None,
-                     focus: list[int] | None = None) -> str:
+                     focus: list[int] | None = None, pace_p: tuple | None = None) -> str:
     """予想の隊列(3コーナー)の前・中・後の馬番の行。図の下に置く(中央・地方で共通)。
+    pace_p(速め・平均・遅めの確率、phase173)があればハナの行の次に「ペース」の行。
     fprob(位置の流れの見込み、phase168)があれば末尾に「流れ」の行。focus は流れに必ず出す馬番(◎)。
     n_front があれば先頭に「逃げ候補 n頭」(地方、phase88 の記述: 多いほど前の馬が来ない傾向。判定ではない)。
     front_warn(注の文)があれば逃げ候補の数を注意の色にし、「前」の行の popular の馬番に「人気」のタグ(phase125、表示だけ)。
@@ -2197,6 +2216,9 @@ def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front
     hl = hana_line(hana_p, frames, nar)
     if hl:
         lines.append(hl)
+    pl = pace_line(pace_p)
+    if pl:
+        lines.append(pl)
     pop_tag = f"<span class='tag warn' title='{e(front_warn or '')}'>人気</span>"
     for g in POS_GROUPS:
         nums = sorted((x for x in rank if pos_group(rank[x], n) == g), key=lambda x: rank[x])
@@ -2248,8 +2270,12 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
     known = [h for h in hs if h.get("corners") and not h.get("no_position")]
     n = len(hs)
     # ペース・逃げの数・隊列の精度の注記は折りたたみの中(phase106 4)。図と当日の偏りの要約は外に出す
-    notes = [f"<p><b>想定ペース</b>: 確認できない(自動の予想は実際のペースとの相関 {acc['pace_corr']:.2f} で精度が足りないため出さない)</p>"
-             if acc else "<p><b>想定ペース</b>: 確認できない</p>"]
+    if row.get("pace"):  # phase173 のペースの見込み(基準を満たした系だけ)は図の下の「ペース」の行
+        from keiba_ai import pace_prob
+        notes = [f"<p><b>想定ペース</b>: 図の下の「ペース」の行。{e(pace_prob.note())}</p>"]
+    else:
+        notes = [f"<p><b>想定ペース</b>: 確認できない(自動の予想は実際のペースとの相関 {acc['pace_corr']:.2f} で精度が足りないため出さない)</p>"
+                 if acc else "<p><b>想定ペース</b>: 確認できない</p>"]
     parts = []
     frames = {h["num"]: h.get("frame") for h in hs}
     names = {h["num"]: h.get("name") or "" for h in hs}
@@ -2259,7 +2285,8 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
         top_name = honmei(probs)[1]["name"] if probs else None  # ◎ は流れの行に必ず出す(phase168)
         focus = [h["num"] for h in hs if top_name and h.get("name") == top_name]
         groups = formation_groups(rank, n, frames, [h["num"] for h in hs if h not in known],
-                                  hana_p=row.get("hana"), fprob=row.get("fprob"), focus=focus)  # 図の下に置く
+                                  hana_p=row.get("hana"), fprob=row.get("fprob"), focus=focus,
+                                  pace_p=row.get("pace"))  # 図の下に置く
         nige = sum(1 for h in known if h.get("style") == "逃げ")
         notes.append(f"<p class='note ex'>脚質が「逃げ」の予想 {nige}頭。前・中・後は予想の3角の順位を頭数で3等分した区分。</p>")
         if acc:
