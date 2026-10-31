@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 ELEVATION_PATH = Path(__file__).resolve().parents[2] / "config" / "course_elevation.json"
@@ -103,3 +104,110 @@ def lines(region: str, track_code: str | None, surface: str | None, variant: str
     data = load() if data is None else data
     return [(f"{label}: " if label else "") + summary(ent)
             for label, ent in entries(data, region, track_code, surface, variant, distance, master)]
+
+
+# --- 近似図の上の坂の帯(phase172 設計 付録 A)。位置は 1 周の中の「ゴールまでの残り距離」(m) ---
+
+def _regions(lap: float, s: float) -> dict[str, tuple[float, float]]:
+    """近似図(course_map: 直線 S の楕円、ゴールの直後が 1 角)の範囲 (大, 小)。"""
+    t = (lap - 2 * s) / 2
+    return {"1角": (lap, 2 * s + 1.5 * t), "2角": (2 * s + 1.5 * t, 2 * s + t), "向正面": (2 * s + t, s + t),
+            "3角": (s + t, s + 0.5 * t), "4角": (s + 0.5 * t, s), "直線": (s, 0.0)}
+
+
+_PREV = {"1角": "直線", "2角": "1角", "向正面": "2角", "3角": "向正面", "4角": "3角", "直線": "4角"}
+_CORNERS = ("1角", "2角", "3角", "4角")
+
+
+def _norm(tok: str) -> str:
+    tok = tok.strip()
+    return tok + "角" if tok in ("1", "2", "3", "4") else tok
+
+
+def _point(tok: str, reg: dict, lap: float, start: bool) -> float | None:
+    """区間の端の言葉 → 残り距離。start は「X〜Y」の X の側。"""
+    tok = _norm(tok)
+    m = re.fullmatch(r"残り(\d+)m", tok)
+    if m:
+        return float(m.group(1))
+    if tok == "ゴール":
+        return lap if start else 0.0
+    m = re.fullmatch(r"(向正面|直線)の(半ば|入口)", tok)
+    if m:
+        hi, lo = reg[m.group(1)]
+        return (hi + lo) / 2 if m.group(2) == "半ば" else hi
+    if tok in reg:
+        hi, lo = reg[tok]
+        if start:
+            return hi
+        return lo if tok in _CORNERS else (hi + lo) / 2  # 終わりが向正面・直線ならその半ば
+    return None
+
+
+def _span(where: str, reg: dict, lap: float, s: float) -> tuple[float, float] | None:
+    where = where.strip()
+    if where == "全体":
+        return lap, 0.0
+    if where == "ゴール前":
+        return s / 3, 0.0
+    if where == "直線に入ってすぐ":
+        return s, 0.75 * s
+    m = re.fullmatch(r"残り(\d+)m付近", where)
+    if m:
+        v = float(m.group(1))
+        return v + 50, max(0.0, v - 50)
+    m = re.fullmatch(r"(.+)の手前", where)
+    if m and _norm(m.group(1)) in _PREV:
+        hi, lo = reg[_PREV[_norm(m.group(1))]]
+        return lo + (hi - lo) / 4, lo
+    if "〜" in where:
+        a, b = where.split("〜", 1)
+        hi, lo = _point(a, reg, lap, True), _point(b, reg, lap, False)
+        return None if hi is None or lo is None else (hi, lo)
+    tok = _norm(where)
+    return reg.get(tok)
+
+
+def slope_kind(slope: str | None) -> str:
+    s = slope or ""
+    if "上り" in s:
+        return "up"
+    if "下り" in s:
+        return "down"
+    if "平坦" in s:
+        return "flat"
+    return "other"
+
+
+def bands(ent: dict | None, lap: float | None, straight: float | None) -> list[dict]:
+    """[{"hi", "lo", "kind": up/down/other, "label", "approx"}]。平坦・置けない区間は出さない。
+    from_goal の数値がある端はそれを使い、言葉から置いた端があれば approx。"""
+    if not ent or not lap or not straight or lap - 2 * straight <= 0:
+        return []
+    reg = _regions(float(lap), float(straight))
+    out = []
+    for seg in ent.get("profile") or []:
+        kind = slope_kind(seg.get("slope"))
+        if kind == "flat":
+            continue
+        span = _span(seg.get("where") or "", reg, float(lap), float(straight))
+        fg = seg.get("from_goal") or [None, None]
+        if span is None and (fg[0] is None or fg[1] is None):
+            continue
+        hi, lo = span if span is not None else (None, None)
+        exact = [False, False]
+        if fg[0] is not None:
+            hi, exact[0] = float(fg[0]), True
+        if fg[1] is not None:
+            lo, exact[1] = float(fg[1]), True
+        hi, lo = min(float(lap), hi), max(0.0, lo)
+        if hi <= lo:
+            continue
+        label = re.sub(r"[(（].*?[)）]", "", seg.get("slope") or "").strip() or "起伏"  # 括弧の補足を外す
+        if kind == "other":
+            label = "起伏"
+        if seg.get("m") is not None:
+            label += f" {'約' if seg.get('approx') else ''}{_num(seg['m'])}m"
+        out.append({"hi": round(hi, 1), "lo": round(lo, 1), "kind": kind, "label": label, "where": seg.get("where"),
+                    "approx": not all(exact)})
+    return out

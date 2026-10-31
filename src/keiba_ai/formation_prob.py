@@ -112,10 +112,21 @@ def race_point_probs(exp: np.ndarray, nohist: np.ndarray, part: dict, point: str
                                     noise_scale(exp, float(p.get("delta", 0.0)))))
 
 
+def point_params(exp: np.ndarray, nohist: np.ndarray, part: dict, point: str) -> tuple[np.ndarray, np.ndarray] | None:
+    """1 地点の (得点 s, ぶれの幅 κ)。その地点を表示しない設定なら None(phase172 のシミュレーションの材料)。"""
+    p = (part or {}).get(point)
+    if not p or not p.get("show"):
+        return None
+    return scores(exp, nohist, float(p["tau"]), float(p["b"])), noise_scale(exp, float(p.get("delta", 0.0)))
+
+
 def day_probs(conn: sqlite3.Connection, races: dict[str, dict], date: str, nar: bool,
-              cfg: dict | None = None, hana_cfg: dict | None = None, n_draws: int = N_DRAWS) -> dict[str, dict]:
+              cfg: dict | None = None, hana_cfg: dict | None = None, n_draws: int = N_DRAWS,
+              params_out: dict | None = None) -> dict[str, dict]:
     """同じ日のレースをまとめて(履歴は 1 回だけ読む)。races は hana.day_probs と同じ形。
-    返り値 {race_id: {"hana": {馬番: 確率}, "p3": {馬番: (前, 中, 後)}, "p4": {...}}}。ハナの係数が無い系は空。"""
+    返り値 {race_id: {"hana": {馬番: 確率}, "p3": {馬番: (前, 中, 後)}, "p4": {...}}}。ハナの係数が無い系は空。
+    params_out があれば {race_id: {馬番: {"hana", "s3", "k3", "s4", "k4"}}} を入れる(phase172、3 角・4 角とも表示する系だけ)。
+    確率の値と乱数の使い方は変えない。"""
     hana_cfg = hana_cfg if hana_cfg is not None else hana.load_config()
     hpart = (hana_cfg or {}).get("nar" if nar else "jra")
     if not hpart or not hpart.get("show"):
@@ -143,6 +154,12 @@ def day_probs(conn: sqlite3.Connection, races: dict[str, dict], date: str, nar: 
         hp = hana.softmax_probs(rows, hpart["coef"])
         nums = [int(h["horse_number"]) for h in hs]
         res = {"hana": dict(zip(nums, hp))}
+        if params_out is not None:
+            p3 = point_params(np.array(e3), np.array(nh), fpart, "p3")
+            p4 = point_params(np.array(el), np.array(nh), fpart, "p4")
+            if p3 is not None and p4 is not None:
+                params_out[rid] = {n: {"hana": float(hp[i]), "s3": float(p3[0][i]), "k3": float(p3[1][i]),
+                                       "s4": float(p4[0][i]), "k4": float(p4[1][i])} for i, n in enumerate(nums)}
         rng = np.random.default_rng(race_seed(rid))
         for point, exp in (("p3", np.array(e3)), ("p4", np.array(el))):
             g = race_point_probs(exp, np.array(nh), fpart, point, rng, np.array(hp), n_draws)
