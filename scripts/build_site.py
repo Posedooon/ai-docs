@@ -2450,7 +2450,7 @@ def nar_roi_section(recs: list) -> str:
     return panel("地方の回収率・的中率(参考)", "地方の判定が買い・少額のレース。中央とは合計しない", "",
                  note + f"<div class='tablewrap'>{_roi_rows(site_stats.aggregate(rec))}</div>"
                  f"<div class='body'><h3>競馬場別(総合)</h3></div><div class='tablewrap'>{_sub_table(by_track, '競馬場')}</div>"
-                 f"<div class='body'><h3>週ごと(総合・参考)</h3></div><div class='tablewrap'>{weekly_html(rec, market=True)}</div>"  # phase127・145
+                 f"<div class='body'><h3>週ごと(総合・参考)</h3></div><div class='tablewrap'>{weekly_html(rec)}</div>"  # phase127。物差しの列(phase145)は 10/31 にユーザーの指示で外した
                  f"<details class='more' style='margin:0 13px'><summary>全レース(見送りを含む)</summary>"
                  f"<div class='tablewrap'>{_roi_rows(site_stats.aggregate(recs))}</div></details>", " style='margin-top:14px'")
 
