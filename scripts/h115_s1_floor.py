@@ -28,7 +28,7 @@ SPEC = {"n_target": 400, "max_missing_share": 0.05, "alpha_one_sided": 0.025, "n
         "s1_odds": rc.S1_ODDS, "mark": "S1 の 1 番人気で R ≤ 1(R2〜R4 の JV 版)", "ctrl": "S1 の 1 番人気で R ≥ 2",
         "keep_rule": "印の複勝の回収率の点 ≥ 1.00 かつ 印 − 対照 の差の 95% 区間の下限 > 0(M = 1.00)",
         "axis2": "印の回収率の 95% 区間の上限 < 1.00 なら「100% は今回のデータで排除できた」、下限 > 1.00 なら「100% より良い」",
-        "note": "v1.2 で固定(n_target は 0B42 の後の下調べで決める)"}
+        "n_expected": 700, "note": "v1.3 で固定(2026-10-31、設計 §9): n_target 400 は判定の下限(割れば判定しない)、見込み 700(2021〜24 の S1 514 → 5.5 年)"}
 
 
 def mark_records(recs: list[dict]) -> list[dict]:

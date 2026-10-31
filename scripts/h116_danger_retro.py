@@ -27,10 +27,10 @@ from jvhist import retro_common as rc  # noqa: E402
 from jvhist import retro_io as io  # noqa: E402
 
 NAME = "h116"
-SPEC = {"n_target": 2500, "max_missing_share": 0.05, "alpha_one_sided": 0.025, "n_boot": 10_000, "seed": 0, "M_pt": -1.5, "top_k": 3,
+SPEC = {"n_target": 400, "max_missing_share": 0.05, "alpha_one_sided": 0.025, "n_boot": 10_000, "seed": 0, "M_pt": -1.5, "top_k": 3,
         "mark": "1〜3 番人気で R ≥ 2(R2〜R4 の JV 版)", "ctrl": "1〜3 番人気で R ≤ 1",
         "keep_rule": "差(印 − 対照)の 95% 区間の上限 < 0 かつ 点 ≤ −1.5pt",
-        "note": "v1.2 で固定(n_target は h116_dev_effect の検出力で決める)"}
+        "n_expected": 650, "note": "v1.3 で固定(2026-10-31、設計 §9 D15): n_target 400 は判定の下限、見込み 650(dev 4 年 468 → 5.5 年)。半分の効果 −4.7pt の検出力 74%(n 650)"}
 
 
 def mark_records(recs: list[dict]) -> list[dict]:
