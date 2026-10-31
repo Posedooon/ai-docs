@@ -1,9 +1,11 @@
 """phase168 位置の流れの見込み: τ・b の当てはめ、試しの評価(基準は設計 3 章に固定)、本番の当てはめ。
 
-  uv run python scripts/phase168_formation_fit.py counts   # 件数だけ(結果は読まない)
-  uv run python scripts/phase168_formation_fit.py run      # 1 回。reports/phase168_logs/fit.json と config/formation_prob.json
+  uv run python scripts/phase168_formation_fit.py counts [--phase 169]   # 件数だけ(結果は読まない)
+  uv run python scripts/phase168_formation_fit.py run [--phase 169]      # 1 回。reports/phase<N>_logs/fit.json と config/formation_prob.json
 
 通過順位だけを読む(着順は「走った馬」の判定にだけ使い、値は読まない)。
+phase169(設計 reports/phase169_formation_ties_design.md): 正解を同着の塊の中で等分する(soft_groups)。phase168 の fit.json は
+同着を考えない正解(actual_groups)で作った記録で、そのまま残す。
 """
 from __future__ import annotations
 
@@ -23,7 +25,7 @@ from keiba_ai import formation_prob as fp  # noqa: E402
 from keiba_ai import hana  # noqa: E402
 import phase137_hana_fit as h137  # noqa: E402
 
-LOG = ROOT / "reports" / "phase168_logs"
+LOG = ROOT / "reports" / "phase168_logs"  # main の --phase で切り替える
 OUT = ROOT / "config" / "formation_prob.json"
 PLAN = h137.PLAN  # 期間は phase137 と同じ
 TAU_GRID = tuple(float(x) for x in np.geomspace(0.02, 1.0, 20))
@@ -96,7 +98,25 @@ def hana_probs(race: dict, coef: dict, p0: float) -> np.ndarray:
 
 
 def actual_groups(ranks: np.ndarray, n: int) -> np.ndarray:
+    """phase168 の正解(同着を考えない)。記録のため残す。"""
     return np.array([fp.group_index(int(r), n) for r in ranks])
+
+
+def soft_groups(ranks: np.ndarray, n: int) -> np.ndarray:
+    """phase169 の正解 (頭数, 3): 同着の塊(順位 r が m 頭)は真の順位 r〜r+m−1 のどれかとして一様に扱い、
+    各区分に入る順位の数 ÷ m。同着が無ければ 0/1。各レースの合計は定員(前 k・後 k)に一致する。"""
+    k_front, k_back = fp.group_bounds(n)
+    counts = {}
+    for r in ranks:
+        counts[int(r)] = counts.get(int(r), 0) + 1
+    out = np.zeros((len(ranks), 3))
+    for i, r in enumerate(ranks):
+        r, m = int(r), counts[int(r)]
+        true = range(r, r + m)
+        out[i, 0] = sum(1 for t in true if t <= k_front) / m
+        out[i, 2] = sum(1 for t in true if t >= k_back) / m
+        out[i, 1] = 1.0 - out[i, 0] - out[i, 2]
+    return out
 
 
 def race_group_probs(race: dict, point: str, tau: float, b: float, draws: int, hp: np.ndarray | None,
@@ -114,8 +134,7 @@ def logloss(races: list[dict], point: str, tau: float, b: float, draws: int, hps
         if rk is None:
             continue
         g = race_group_probs(race, point, tau, b, draws, hp, leader)
-        p = np.maximum(g[np.arange(len(rk)), actual_groups(rk, race["n"])], P_FLOOR)
-        tot -= np.log(p).sum()
+        tot -= (soft_groups(rk, race["n"]) * np.log(np.maximum(g, P_FLOOR))).sum()  # 分数の正解との交差エントロピー
         cnt += len(rk)
     return tot / max(cnt, 1)
 
@@ -131,11 +150,12 @@ def fit_grid(races: list[dict], point: str, hps: list, leader: bool, b_grid=B_GR
 
 
 def _spearman(a: np.ndarray, b: np.ndarray) -> float | None:
+    """同着は平均順位(scipy の spearmanr)。"""
+    from scipy.stats import spearmanr
     if len(a) < 3 or np.std(a) == 0 or np.std(b) == 0:
         return None
-    ra = np.argsort(np.argsort(a))
-    rb = np.argsort(np.argsort(b))
-    return float(np.corrcoef(ra, rb)[0, 1])
+    r = float(spearmanr(a, b).statistic)
+    return r if np.isfinite(r) else None
 
 
 def evaluate(races: list[dict], point: str, tau: float, b: float, hps: list, leader: bool) -> dict:
@@ -150,19 +170,19 @@ def evaluate(races: list[dict], point: str, tau: float, b: float, hps: list, lea
         ranks = fp.sample_ranks(fp.scores(exp, race["nohist"], tau, b), EVAL_DRAWS, rng,
                                 hp if (leader and point == "p3") else None)
         g = fp.group_probs(ranks)
-        y = actual_groups(rk, race["n"])
+        y = soft_groups(rk, race["n"])  # (頭数, 3) の分数の正解(phase169)
         gs.append(g)
         ys.append(y)
         rho = _spearman(ranks.mean(axis=0), rk.astype(float))
         if rho is not None:
             rhos.append(rho)
-        ll = -np.log(np.maximum(g[np.arange(len(y)), y], P_FLOOR)).sum()
+        ll = -(y * np.log(np.maximum(g, P_FLOOR))).sum()
         for lo, hi, name in HEAD_BANDS:
             if lo <= race["n"] <= hi:
                 by_heads[name][0] += ll
                 by_heads[name][1] += len(y)
-    G, Y = np.vstack(gs), np.concatenate(ys)
-    out = {"races": len(gs), "horses": int(len(Y)), "logloss": float(-np.log(np.maximum(G[np.arange(len(Y)), Y], P_FLOOR)).mean()),
+    G, Y = np.vstack(gs), np.vstack(ys)
+    out = {"races": len(gs), "horses": int(len(Y)), "logloss": float(-(Y * np.log(np.maximum(G, P_FLOOR))).sum() / len(Y)),
            "uniform_logloss": float(np.log(3)), "rho_mean": float(np.mean(rhos)) if rhos else None,
            "by_heads": {k: {"logloss": v[0] / v[1], "horses": v[1]} for k, v in by_heads.items()}, "bands": {}}
     for gi, gname in enumerate(fp.GROUPS):
@@ -170,9 +190,9 @@ def evaluate(races: list[dict], point: str, tau: float, b: float, hps: list, lea
         for lo, hi in zip(BANDS[:-1], BANDS[1:]):
             k = (G[:, gi] >= lo) & (G[:, gi] < hi)
             n = int(k.sum())
-            act = (Y[k] == gi)
             rows.append({"band": f"{lo:.1f}-{min(hi, 1.0):.1f}", "n": n, "pred": float(G[k, gi].mean()) if n else None,
-                         "actual": float(act.mean()) if n else None, "ratio": float(act.sum() / G[k, gi].sum()) if n else None})
+                         "actual": float(Y[k, gi].mean()) if n else None,
+                         "ratio": float(Y[k, gi].sum() / G[k, gi].sum()) if n else None})
         out["bands"][gname] = rows
     return out
 
@@ -247,7 +267,10 @@ def run_circuit(key: str, h137_fit: dict) -> dict:
 
 
 def main() -> None:
+    global LOG
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    phase = sys.argv[sys.argv.index("--phase") + 1] if "--phase" in sys.argv else "168"
+    LOG = ROOT / "reports" / f"phase{phase}_logs"
     LOG.mkdir(exist_ok=True)
     if cmd == "counts":
         c = counts()
@@ -261,15 +284,16 @@ def main() -> None:
         raise SystemExit("fit.json が既にある(run は 1 回だけ)。")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     h137_fit = json.loads((ROOT / "reports" / "phase137_logs" / "fit.json").read_text(encoding="utf-8"))
-    res = {"head": head, "tau_grid": list(TAU_GRID), "b_grid": list(B_GRID), "fit_draws": FIT_DRAWS, "eval_draws": EVAL_DRAWS,
-           "min_heads": MIN_HEADS, "contest_floor": fp.CONTEST_FLOOR,
+    res = {"head": head, "phase": phase, "tau_grid": list(TAU_GRID), "b_grid": list(B_GRID), "fit_draws": FIT_DRAWS,
+           "eval_draws": EVAL_DRAWS, "min_heads": MIN_HEADS, "contest_floor": fp.CONTEST_FLOOR,
            "notes": ["3 角の先頭はハナのモデル(最初のコーナーで先頭)の確率で引く(近似)。試しはハナの trial の係数、本番は final の係数。",
-                     "3 角と 4 角は独立に引く。対数損失の床は 1e-3。"]}
+                     "3 角と 4 角は独立に引く。対数損失の床は 1e-3。",
+                     "正解は同着の塊の中で等分した分数(phase169、soft_groups)。"]}
     for key in ("jra", "nar"):
         res[key] = run_circuit(key, h137_fit)
         print(key, json.dumps({p: v["criteria"] for p, v in res[key]["points"].items()}, ensure_ascii=False))
     (LOG / "fit.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
-    cfg = {"source": "reports/phase168_logs/fit.json", "head": head, "contest_floor": fp.CONTEST_FLOOR}
+    cfg = {"source": f"reports/phase{phase}_logs/fit.json", "head": head, "contest_floor": fp.CONTEST_FLOOR}
     for key in ("jra", "nar"):
         part = {"fit": list(PLAN[key]["final"])}
         for point in fp.POINTS:

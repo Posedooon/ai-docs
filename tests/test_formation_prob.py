@@ -88,6 +88,22 @@ def test_site_parts():
     assert "流れ" in g and "単騎の見込み" not in g and "(2 頭で争う)" in g
 
 
+def test_soft_groups_ties():
+    import phase168_formation_fit as m
+    # 10 頭(前 1〜3、後 8〜10)、3 位に 2 頭の同着 → 真の順位は 3・4 なので 2 頭とも 前 0.5・中 0.5
+    y = m.soft_groups(np.array([1, 2, 3, 3, 5, 6, 7, 8, 9, 10]), 10)
+    assert np.allclose(y[2], [0.5, 0.5, 0.0]) and np.allclose(y[3], [0.5, 0.5, 0.0])
+    assert np.allclose(y[0], [1, 0, 0]) and np.allclose(y[9], [0, 0, 1])
+    assert np.allclose(y.sum(axis=1), 1.0) and abs(y[:, 0].sum() - 3) < 1e-9 and abs(y[:, 2].sum() - 3) < 1e-9
+    # 同着なしなら actual_groups と同じ 0/1
+    rk = np.array([4, 1, 6, 2, 5, 3])
+    y2 = m.soft_groups(rk, 6)
+    assert np.array_equal(y2.argmax(axis=1), m.actual_groups(rk, 6)) and set(np.unique(y2)) <= {0.0, 1.0}
+    # 1 位に 4 頭の同着(6 頭、前 1〜2、後 5〜6): 真の順位 1〜4 → 前 0.5・中 0.5
+    y3 = m.soft_groups(np.array([1, 1, 1, 1, 5, 6]), 6)
+    assert np.allclose(y3[0], [0.5, 0.5, 0.0]) and abs(y3[:, 0].sum() - 2) < 1e-9
+
+
 def test_fit_script_parts():
     import phase168_formation_fit as m
     race = {"rid": "r1", "n": 6, "exp3": np.array([0.1, 0.5, 0.9, 0.3, 0.7, 0.2]), "expl": np.array([0.9, 0.5, 0.1, 0.3, 0.7, 0.2]),

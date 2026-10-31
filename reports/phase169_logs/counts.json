@@ -1,0 +1,96 @@
+{
+ "jra": {
+  "plan": {
+   "hist": "2020-01-01",
+   "trial_fit": [
+    "2021-01-01",
+    "2023-12-31"
+   ],
+   "trial_test": [
+    "2024-01-01",
+    "2024-12-31"
+   ],
+   "final": [
+    "2021-01-01",
+    "2024-12-31"
+   ]
+  },
+  "trial_fit": {
+   "races": 9929,
+   "horses": 136761,
+   "races_p3": 9883,
+   "skipped": {
+    "no_target": 41,
+    "small": 19,
+    "no_p3": 46
+   }
+  },
+  "trial_test": {
+   "races": 3304,
+   "horses": 45182,
+   "races_p3": 3288,
+   "skipped": {
+    "no_target": 16,
+    "small": 7,
+    "no_p3": 16
+   }
+  },
+  "final": {
+   "races": 13233,
+   "horses": 181943,
+   "races_p3": 13171,
+   "skipped": {
+    "no_target": 57,
+    "small": 26,
+    "no_p3": 62
+   }
+  }
+ },
+ "nar": {
+  "plan": {
+   "hist": "2023-10-01",
+   "trial_fit": [
+    "2024-01-01",
+    "2025-06-30"
+   ],
+   "trial_test": [
+    "2025-07-01",
+    "2026-06-30"
+   ],
+   "final": [
+    "2024-01-01",
+    "2026-06-30"
+   ]
+  },
+  "trial_fit": {
+   "races": 19013,
+   "horses": 194378,
+   "races_p3": 18792,
+   "skipped": {
+    "no_target": 854,
+    "small": 202,
+    "no_p3": 221
+   }
+  },
+  "trial_test": {
+   "races": 11723,
+   "horses": 120460,
+   "races_p3": 11588,
+   "skipped": {
+    "no_target": 1662,
+    "small": 121,
+    "no_p3": 135
+   }
+  },
+  "final": {
+   "races": 30736,
+   "horses": 314838,
+   "races_p3": 30380,
+   "skipped": {
+    "no_target": 2516,
+    "small": 323,
+    "no_p3": 356
+   }
+  }
+ }
+}
