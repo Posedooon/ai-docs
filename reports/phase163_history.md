@@ -1,0 +1,12 @@
+# phase163 history(設計 v1.3 は登録で固定。以後の経緯・結果はここと台帳に書く)
+
+## 2026-10-31
+
+- 17:35 JV-Link `fetch.py dev` は -1。fromtime は「提供された時刻」で、option 1 には提供 2025 以降の差分しか無い(設計 D5''-結果)。
+- 17:5x TARGET の手元 `C:\TFJV\SE_DATA`(RA・SE・HR 成績版、1954〜2026)を見つけ、経路を替える案 → reviewer 4 件 → v1.2 §8(コミット 0d1bec1)。
+- 18:xx 部品 `scripts/jvhist/target_src.py`、records.py の長さをデータ長に、登録の直後の写し(d6ef98e)。
+- 19:04 form(2012・2013)通過(8c015bb)。19:23〜19:28 dev と match_check。ES_DATA が地方・海外の走と分かり D8 を訂正して読む対象に(0800108)。
+- 19:41 h116_dev_effect: 印 468、−9.46pt [−13.6, −5.3]、見込み n 650 で検出力 74%(caf06ad)。
+- 20:0x v1.3 §9 の固定、SPEC、登録スクリプト、台帳 2.5、仮説台帳 H115・H116(dd2a7ee)。
+- **20:08:33 登録**(`scripts/h115_h116_register.py --version t10 --confirm 登録する`、ユーザーの決定「登録する」): `reports/phase163_logs/registration.json`、HEAD dd2a7ee、Python 3.12.10、版 t10、モジュール 9 本 + uv.lock + 設計書の sha、混入 13,958(`mix_race_ids.txt`)、写し `data/raw/jravan/target_snapshot/{se,es}/2012〜2019` 3,150 ファイル(sha256 とサイズだけ。開いていない)。
+- 次(各 1 回・承認つき): `target_src.py main` → counts → 0B41 backfill 2014-06-07〜2019-12-28 → counts → 台帳に run の開始の行 → run(H115・H116 各 1 回)→ 結果の行。
