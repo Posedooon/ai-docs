@@ -187,6 +187,8 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .mpick .stats{grid-template-columns:repeat(2,minmax(0,180px));margin:14px 0 6px}
 .ref-line{margin:12px 0 0;padding-top:10px;border-top:1px solid #ffffff12}.ref-line .eyebrow{margin-right:6px}
 .hero.solo{grid-template-columns:minmax(0,1fr)}
+.cmpline{padding:12px 16px}.cmp-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:5px 0}.cmp-row+.cmp-row{border-top:1px solid #ffffff12}
+.cmp-marks{display:flex;flex-wrap:wrap;gap:2px 10px}
 .hero.solo .mpick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 32px;align-items:center}
 .signal.adj{background:#83c9ff1b;color:var(--blue)}.signal.danger{background:#ff858a1a;color:var(--red)}
 .fbar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:10px 13px;scrollbar-width:none}
@@ -1252,7 +1254,7 @@ def honmei_result(row) -> str:
 
 
 def day_page(date: str, rows: list, rules, fresh) -> str:
-    body = [heading("RACE DAY", f"{e(date)} の予想", "本命の予想は A1(v2 は比較用)。判定は記録された値をそのまま表示(<a href='results.html#guide'>見方</a>)。")]
+    body = [heading("RACE DAY", f"{e(date)} の予想", "本命の予想は予想1 = A1(予想2 = v2 は比較用。レース詳細で切り替え)。判定は記録された値をそのまま表示(<a href='results.html#guide'>見方</a>)。")]
     # この日の買い・少額のまとめ
     buys = [r for r in rows if r["a1"] and r["a1"][0]["verdict"] in ("買い", "少額")]
     if buys:
@@ -1277,7 +1279,7 @@ def day_page(date: str, rows: list, rules, fresh) -> str:
             v2h = honmei(json.loads(r["v2"][0]["probs_json"]))[1]["name"] if r["v2"] else None
             # 2026-10-18: 「本命が違う」のタグと、カードの結果の行と重なる ◎の着順(honmei_result)は出さない
             extra = [f"<span class='note'>{e(short_reason(a1p, m, rules.get('A1')))}</span>" if a1p else "",
-                     f"<span class='note'>v2の本命 {e(v2h or '—')}</span>"]
+                     f"<span class='note'>予想2(v2)の本命 {e(v2h or '—')}</span>"]
             cards.append(race_row(r, "", extra))  # 表をやめてカード(phase74 3章 2)
         body.append(f"<h2>{e(TRACKS.get(tcode, tcode))}</h2><div class='card' style='padding:0 12px'><div class='races' style='padding:0'>"
                     f"{''.join(cards)}</div></div>")
@@ -1712,6 +1714,33 @@ def review_info(row) -> str:
             + mark_bets_section(row) + "</section>")
 
 
+MODEL_LABELS = (("a1", "予想1", "A1・本命"), ("v2", "予想2", "v2・比較用"))
+
+# レース詳細の予想1・予想2 の切り替え(2026-10-31)。スクリプトが無ければ両方が縦に出る
+MODEL_JS = """<script>
+(function(){var bs=document.querySelectorAll('.filter[data-model-tab]');if(!bs.length)return;
+function show(a){bs.forEach(function(b){b.classList.toggle('active',b.dataset.modelTab===a)});
+document.querySelectorAll('[data-model]').forEach(function(x){x.hidden=x.dataset.model!==a})}
+bs.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.modelTab)})});show('a1')})();
+</script>"""
+
+
+def model_compare_line(row) -> str:
+    """予想1(A1)と予想2(v2)の ◎○▲ と判定を 1 行ずつ並べる(表示だけ)。どちらかが無ければ出さない。"""
+    m, res = row["meta"], row["res"]
+    if not (row["a1"] and row["v2"]):
+        return ""
+    lines = []
+    for key, no, label in MODEL_LABELS:
+        p = row[key][0]
+        top = ordered_probs(json.loads(p["probs_json"]))[:3]
+        marks = "".join(f"<span><b class='mark'>{MARKS[i]}</b>{num_chip(*num_frame(m, res, k, v['name']))} {e(v['name'])}</span>"
+                        for i, (k, v) in enumerate(top))
+        lines.append(f"<div class='cmp-row'><b>{no}</b><span class='note'>{label}</span>{signal_tag(p)}"
+                     f"<span class='cmp-marks'>{marks}</span></div>")
+    return f"<section class='info cmpline' style='margin-top:14px'>{''.join(lines)}</section>"
+
+
 def race_page(row, rules, prev_r, next_r, fresh) -> str:
     """レースのページ(モックの「レース詳細」に準拠。phase62 10章)。並びは UI 仕様 4.1 の順:
     本命・注目馬 / 分析マーク → 本線の買い目 → 押さえ・穴目 → 予想の根拠 / 結果 → 全頭の一覧(オッズ)→ 補足 / 予想の履歴。"""
@@ -1731,28 +1760,38 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
     adj = json.loads(a1[0]["jockey_adj_json"]) if a1 and "jockey_adj_json" in a1[0].keys() and a1[0]["jockey_adj_json"] else None
     adj_keys = {x["horse"] for x in adj["applied"]} if adj else set()
     ref_line = reference_empty(row, adj)
-    hero = (f"<div class='hero solo'>{pick_card(row, p1, adj_keys, ref_line)}</div>" if ref_line
-            else f"<div class='hero'>{pick_card(row, p1, adj_keys)}{reference_card(row, p1, adj)}</div>")
-    # 買い目を見出しのすぐ下に、本命・注目馬はその後(2026-10-26)
-    if a1:
-        p = a1[0]
-        body.append(main_bets_panel(p, p1, m, res))
-        raw_b = p["plan_b_json"] if "plan_b_json" in p.keys() else None
-        planb = plan_b_section(p, p1, m, res)
-        inner = planb.replace("<div class='card ", "<div style='margin-top:10px' class='", 1)
-        body.append(f"<details class='card' style='margin-top:14px'><summary>押さえ・穴目(買い目B・参考)</summary>{inner}</details>"
-                    if raw_b else f"<div style='margin-top:14px'>{planb}</div>")
-    body.append(f"<div style='margin-top:14px'>{hero}</div>")
-    # 予想の根拠(理由と詳しい分析)
-    why = []
-    if a1:
-        p = a1[0]
-        why.append(f"<p><b>判定(A1)</b> {verdict_tag(p)} {e(reason_text(p, m, rules.get('A1')))}</p>")
-        if v2:
-            why.append(f"<p>v2(比較用): {verdict_tag(v2[0])} {e(reason_text(v2[0], m, rules.get('v2')))}</p>")
-    if not why:
-        why.append("<p>A1 の予想なし</p>")
-    body.append(f"<section class='info' style='margin-top:14px'><h3>予想の根拠</h3>{''.join(why)}</section>")
+    heroes = {"a1": (f"<div class='hero solo'>{pick_card(row, p1, adj_keys, ref_line)}</div>" if ref_line
+                     else f"<div class='hero'>{pick_card(row, p1, adj_keys)}{reference_card(row, p1, adj)}</div>"),
+              "v2": f"<div class='hero solo'>{pick_card(row, p2, set())}</div>"}  # 分析マーク・騎手補正は A1 の側だけ
+    # 予想1(A1)・予想2(v2)の切り替え(2026-10-31、表示だけ)。中身の並びは今までと同じ:
+    # 買い目を見出しのすぐ下に、本命・注目馬はその後(2026-10-26)→ 予想の根拠
+    panes = {}
+    for key, prof, rec, probs in (("a1", "A1", a1, p1), ("v2", "v2", v2, p2)):
+        if not rec and key == "v2":
+            continue
+        part = []
+        if rec:
+            p = rec[0]
+            part.append(main_bets_panel(p, probs, m, res))
+            raw_b = p["plan_b_json"] if "plan_b_json" in p.keys() else None
+            planb = plan_b_section(p, probs, m, res)
+            inner = planb.replace("<div class='card ", "<div style='margin-top:10px' class='", 1)
+            part.append(f"<details class='card' style='margin-top:14px'><summary>押さえ・穴目(買い目B・参考)</summary>{inner}</details>"
+                        if raw_b else f"<div style='margin-top:14px'>{planb}</div>")
+        part.append(f"<div style='margin-top:14px'>{heroes[key]}</div>")
+        why = (f"<p><b>判定({prof})</b> {verdict_tag(rec[0])} {e(reason_text(rec[0], m, rules.get(prof)))}</p>" if rec
+               else "<p>A1 の予想なし</p>")
+        part.append(f"<section class='info' style='margin-top:14px'><h3>予想の根拠</h3>{why}</section>")  # 理由と詳しい分析
+        panes[key] = "".join(part)
+    if "v2" in panes:
+        body.append(model_compare_line(row))
+        body.append("<div class='seg' role='group' aria-label='予想1・予想2' style='padding:14px 0 0'>"
+                    "<button class='filter active' data-model-tab='a1'>予想1 A1(本命)</button>"
+                    "<button class='filter' data-model-tab='v2'>予想2 v2(比較用)</button></div>"
+                    f"<div data-model='a1' style='margin-top:10px'>{panes['a1']}</div>"
+                    f"<div data-model='v2' style='margin-top:10px'>{panes['v2']}</div>{MODEL_JS}")
+    else:
+        body.append(panes["a1"])
     body.append(pace_bias_section(row, p1 or p2, load_bias_live(row["rid"])))  # 展開とバイアス(phase74 4章 段階 A)
     body.append(graded_section(row.get("graded"), p1 or p2 or {}))  # 重賞の傾向(参考、phase81)・重賞特化予想(試験、phase96)
     # 全頭の一覧(確率・オッズ・人気・着順)。スマホ向けの2段の行と、並べ替えできる表(折りたたみ)
@@ -1768,7 +1807,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                 + (f" <span class='tag warn' title='{e(DANGER_TITLE)}'>危険な人気馬</span>" if k in danger else "")
                 + trial_tags(row.get("trial"), k) + graded_tags(row.get("graded"), k) + jump_tags(row.get("jump"), k)
                 + signal_tags(row.get("signals"), k) + fade_tags(row.get("fade"), k))
-        ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"v2 {pct(q['top3'])}" if q else "",
+        ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"予想2 {pct(q['top3'])}" if q else "",
                e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
         rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and p1 else "", num, frame, f"<b>{e(v['name'])}</b>{tags}",
                               m["horses"].get(v["name"], {}).get("jockey") or "", pct(v.get("top3")), "推定3着内率", ext,
@@ -1792,11 +1831,11 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                    f"<td data-v='{odds_rank.get(v['name'], 99)}'>{e(pop)}</td><td data-v='{fin_v}'>{e(fin_txt)}</td></tr>")
     table = ("<div class='tablewrap'><table class='wide' data-sortable><tr><th data-k='0'>印</th><th data-k='1'>枠</th>"
              "<th class='l' data-k='2'>馬番 / 馬名</th><th>騎手</th><th data-k='4'>推定勝率</th><th data-k='5'>連対率</th>"
-             "<th data-k='6'>推定3着内率</th><th data-k='7'>v2 3着内率</th>"
+             "<th data-k='6'>推定3着内率</th><th data-k='7'>予想2 3着内率</th>"
              f"<th data-k='8'>人気{'(' + e(odds_time(a1[0], row['date'])) + ')' if odds else ''}</th><th data-k='9'>着順</th></tr>"
              f"{''.join(trs)}</table></div>")
     hl = f"<div class='body' style='padding:4px 13px'>{''.join(rows_hl)}</div>"
-    body.append(panel("全頭の予測一覧", "推定3着内率の順。左端は着順。2段目は勝率・連対率・v2・人気", HL_SORT,
+    body.append(panel("全頭の予測一覧", "推定3着内率(予想1)の順。左端は着順。2段目は勝率・連対率・予想2(v2)・人気", HL_SORT,
                       hl + f"<details class='more' style='margin:0 13px'><summary>表で見る(見出しを押すと並べ替え)</summary>{table}</details>",
                       " style='margin-top:14px'"))
     # 自分の馬券・読みは予想(全頭の一覧・展開)を見てから書くので、その下に(phase161)

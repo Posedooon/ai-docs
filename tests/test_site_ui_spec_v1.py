@@ -204,6 +204,29 @@ def test_race_page_order_waku_and_nav_edges(tmp_path):
     assert "◎" in first and "☆" in first
 
 
+def test_race_page_model_tabs(tmp_path):
+    """予想1(A1)・予想2(v2)の比べの行と切り替え(2026-10-31)。v2 が無いレースは今までどおり。"""
+    path, conn = _db(tmp_path)
+    rid, solo_rid = "202605040101", "202605040102"
+    record_prediction(conn, {"race_id": rid, "date": "2026-10-11"}, _pred(rid, "h1"), "a1:general", True, flag="same_day")
+    record_prediction(conn, {"race_id": rid, "date": "2026-10-11"},
+                      _pred(rid, "h3", bets=(("馬連", ("h3", "h5")),), verdict="見送り"), "v2", False, flag="same_day")
+    record_prediction(conn, {"race_id": solo_rid, "date": "2026-10-11"}, _pred(solo_rid, "h2"), "a1:general", True, flag="same_day")
+    for r in (rid, solo_rid):
+        _entries(conn, r, [(f"h{i}", None, None) for i in range(1, 7)])
+    conn.commit()
+    conn.close()
+    out = _build(path, tmp_path)
+    page = (out / f"race_{rid}.html").read_text(encoding="utf-8")
+    assert "data-model-tab='a1'" in page and "data-model-tab='v2'" in page and "class='info cmpline'" in page
+    assert "判定(A1)" in page and "判定(v2)" in page and "予想2 3着内率" in page
+    order = [page.index(s) for s in ("class='info cmpline'", "本線の買い目", "本命・注目馬", "分析マーク", "予想の根拠", "全頭の予測一覧")]
+    assert order == sorted(order)
+    assert page.index("<div data-model='a1'") < page.index("<div data-model='v2'") < page.index("全頭の予測一覧")
+    solo = (out / f"race_{solo_rid}.html").read_text(encoding="utf-8")
+    assert "data-model-tab='" not in solo and "class='info cmpline'" not in solo and "本線の買い目" in solo
+
+
 def test_external_urls_only_on_race_pages(tmp_path):
     from keiba_ai import cli, nar
 
