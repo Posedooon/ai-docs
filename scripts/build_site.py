@@ -973,8 +973,6 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
             prev_r = rows[i - 1] if i > 0 and rows[i - 1]["tcode"] == row["tcode"] else None
             next_r = rows[i + 1] if i + 1 < len(rows) and rows[i + 1]["tcode"] == row["tcode"] else None
             (out / f"race_{row['rid']}.html").write_text(race_page(row, rules, prev_r, next_r, fresh), encoding="utf-8")
-            if row.get("anim_html"):  # 展開のシミュレーションつきのアニメーション(phase172)を別のページでも開けるように
-                (out / f"anim_{row['rid']}.html").write_text(row["anim_html"], encoding="utf-8")
         (out / f"day_{date.replace('-', '')}.html").write_text(day_page(date, rows, rules, fresh), encoding="utf-8")
     # 地方(phase51 6章): 例外は受け止めて中央の生成は続ける(地方の一覧ページにエラーを出す)。トップの地方の一覧のため先に作る
     try:
@@ -2316,15 +2314,22 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
             row["anim_html"] = anim_html(row)
         except (ValueError, TypeError, KeyError, OSError):  # 材料の形が想定外なら今までのページのまま(サイト全体は止めない)
             row["anim_html"] = None
-        page, link = (row["anim_html"], f"anim_{row['rid']}.html") if row["anim_html"] else (m["replay_html"], m["replay"])
         title = "展開のシミュレーション(1 回ごとに変わる)" if row["anim_html"] else "展開予想のアニメーション(試作)"
-        parts.append(f"<details class='more'><summary>{title}{stale}</summary><div class='card' style='padding:0;overflow:hidden'>"
-                     f"<iframe title='展開予想' srcdoc=\"{html.escape(page, quote=True)}\" "
-                     "style='width:100%;height:900px;border:0;display:block' loading='lazy' "
-                     "onload=\"try{this.style.height=(this.contentDocument.documentElement.scrollHeight+8)+'px'}catch(err){}\"></iframe></div>"
-                     f"<p><a href='{e(link)}'>別のページで大きく開く</a></p></details>")
+        parts.append(anim_details(title + stale, row["anim_html"] or m["replay_html"]))
     return (f"<section class='info pb' style='margin-top:14px'><h3>展開とバイアス(参考)</h3>{''.join(parts)}"
             "<p class='note ex'>A1 の確率・判定・買い目には使っていない。</p></section>")
+
+
+def anim_details(summary_html: str, page: str) -> str:
+    """展開のアニメーションの折りたたみ(iframe の srcdoc)。高さは中身に合わせ続ける: 閉じたまま読み込まれると
+    高さ 0 で潰れていた(PC、10/31)。開いたとき・1,000 回の表が出たときも測り直す。"""
+    return (f"<details class='more' ontoggle=\"var f=this.querySelector('iframe');if(this.open&&f&&f._fit)f._fit()\">"
+            f"<summary>{summary_html}</summary><div class='card' style='padding:0;overflow:hidden'>"
+            f"<iframe title='展開予想' srcdoc=\"{html.escape(page, quote=True)}\" "
+            "style='width:100%;height:900px;border:0;display:block' loading='lazy' "
+            "onload=\"var f=this;f._fit=function(){try{var h=Math.ceil(f.contentDocument.documentElement.getBoundingClientRect().height);"
+            "if(h>0)f.style.height=(h+4)+'px'}catch(err){}};f._fit();"
+            "try{new f.contentWindow.ResizeObserver(f._fit).observe(f.contentDocument.documentElement)}catch(err){}\"></iframe></div></details>")
 
 
 # 過去データ(2020-04〜2023-09)での事前に固定した確かめ直しの結果(phase25 D 中8、reports/phase25_logs/hist_recheck.json)
