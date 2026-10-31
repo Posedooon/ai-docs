@@ -20,6 +20,8 @@ keiba_extra.db
 # JRA-VAN の仕様書(JRA-VAN の文書。git・ai-docs に入れない)
 docs/jravan/
 *.db-journal
+*.db-wal
+*.db-shm
 
 # 自動生成のサイトはコミットしない(2026-10-28 ユーザーの決定で基本ページも外した。予想・自分の馬券を ai-docs に送らないため。deep_dive_2026-10-28 3.1)
 viz/site/
