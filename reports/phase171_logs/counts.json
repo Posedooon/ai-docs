@@ -1,0 +1,25 @@
+{
+ "made_at": "2026-10-31T17:49:27+09:00",
+ "head": "b70847b27f0dcb8db25a03a494402d7c8898b4b2",
+ "script_sha256": "f92ebeb874f9537ec4bd5b47735ac5dbf77b508b78bcb904ea246607b65bcc56",
+ "date_cap": "2023-09-30",
+ "candidates_sha256": "b77c3f10b3d6dea0f9d3c4bc1e3e2bccd5a993ed26955add844d165a73c5a6fb",
+ "post_times_sha256": "28bda022531116cde4757c9ef19976b26c108a10e36adb2b4d1abbe80078695b",
+ "period": [
+  "2020-01-05",
+  "2023-09-30"
+ ],
+ "races": 12960,
+ "with_t10": 12958,
+ "missing_share": 0.0002,
+ "reasons": {
+  "not_fetched": 2
+ },
+ "s1_races": 753,
+ "pairs": 1195302,
+ "input_sha256": "611bb97b039d730e68ce34e1d359e25d5513e34c6c775df095a1d9fd8775efd8",
+ "note": "件数だけ。着順・払戻は読んでいない",
+ "gate": {
+  "missing_ok": true
+ }
+}
