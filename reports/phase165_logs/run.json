@@ -1,0 +1,209 @@
+{
+ "meta": {
+  "made_at": "2026-10-31T11:45:57+09:00",
+  "head": "a31ed972e533344188c2325a5cfdda000164b002",
+  "script_sha256": "468775f8babb55dee56198e75fd2db9f1e8c5bc10e4f05747f2e0e067a0b4151",
+  "window": [
+   "2023-10-01",
+   "2024-12-31"
+  ],
+  "phase146_retro_sha256": "7d06bf1e3b6fc9a4018532372e49ff7604ee699f7a9ec66e021fdd58f6fa5b9b",
+  "phase152_sha256": "719722c9186fd5adaf31b2692704f58953aa3c7ea9352f369adc62baa8d10a82",
+  "candidates_sha256": "98529db63f1bf0be1d1da44f469b2ec697fa0e20b05f385b750a4b5c2ad3981a",
+  "post_times_sha256": "28bda022531116cde4757c9ef19976b26c108a10e36adb2b4d1abbe80078695b",
+  "fingerprints": {
+   "races_in_window": 4318,
+   "pop_races": 4048,
+   "input_sha256": "b1080c9430f5b2c78b470d6298f03967dd96b0152b73872ac5fcc4dcad695ff7",
+   "place_sha256": "f191649bec67aba46cb588eeefb5e742014f455de61df88f279b2d6d9209b99c",
+   "max_date_read": "2024-12-28",
+   "fav_horses_with_price": 7186,
+   "fav_marks": 144
+  }
+ },
+ "summary": {
+  "fav_marks_place_roi": {
+   "n": 143,
+   "days": 87,
+   "actual": 11750.0,
+   "expected": 14300.0,
+   "R": 0.8217,
+   "ci95": [
+    0.7158,
+    0.9343
+   ]
+  },
+  "a_fav_not_marked_place_roi": {
+   "n": 7017,
+   "days": 133,
+   "actual": 588620.0,
+   "expected": 701700.0,
+   "R": 0.8388,
+   "ci95": [
+    0.8251,
+    0.8529
+   ]
+  },
+  "verdict": {
+   "lift": false,
+   "top_bands": false,
+   "over_weighted": true,
+   "go": false
+  },
+  "ref_fav_all_place_roi": {
+   "n": 7160,
+   "days": 133,
+   "actual": 600370.0,
+   "expected": 716000.0,
+   "R": 0.8385,
+   "ci95": [
+    0.8249,
+    0.8518
+   ]
+  },
+  "fav_marks_over_weighted_control": {
+   "n_mark": 70,
+   "n_ctrl": 86,
+   "ratio": 1.0843,
+   "ci95": [
+    0.7717,
+    1.5464
+   ]
+  },
+  "fav_weighted_control_roi": {
+   "n": 86,
+   "days": 53,
+   "actual": 6349.546868780168,
+   "expected": 8280.575,
+   "R": 0.7668,
+   "ci95": [
+    0.5882,
+    0.9422
+   ]
+  }
+ },
+ "detail": {
+  "fav_v_bands": {
+   "band0": {
+    "n": 1009,
+    "days": 133,
+    "actual": 84590.0,
+    "expected": 100900.0,
+    "R": 0.8384,
+    "ci95": [
+     0.7901,
+     0.8853
+    ]
+   },
+   "band1": {
+    "n": 2785,
+    "days": 133,
+    "actual": 228880.0,
+    "expected": 278500.0,
+    "R": 0.8218,
+    "ci95": [
+     0.7961,
+     0.8482
+    ]
+   },
+   "band2": {
+    "n": 2099,
+    "days": 133,
+    "actual": 174830.0,
+    "expected": 209900.0,
+    "R": 0.8329,
+    "ci95": [
+     0.8057,
+     0.8604
+    ]
+   },
+   "band3": {
+    "n": 1124,
+    "days": 133,
+    "actual": 100320.0,
+    "expected": 112400.0,
+    "R": 0.8925,
+    "ci95": [
+     0.8574,
+     0.9275
+    ]
+   },
+   "band4": {
+    "n": 143,
+    "days": 87,
+    "actual": 11750.0,
+    "expected": 14300.0,
+    "R": 0.8217,
+    "ci95": [
+     0.7105,
+     0.9341
+    ]
+   }
+  },
+  "h110_all_bands": {
+   "mark": {
+    "n": 259,
+    "days": 106,
+    "actual": 18920.0,
+    "expected": 25900.0,
+    "R": 0.7305,
+    "ci95": [
+     0.554,
+     0.9195
+    ]
+   },
+   "control_weighted": {
+    "n": 584,
+    "days": 106,
+    "actual": 23482.00081363508,
+    "expected": 27595.74,
+    "R": 0.8509,
+    "ci95": [
+     0.709,
+     1.0166
+    ]
+   },
+   "mark_over_control": {
+    "n_mark": 259,
+    "n_ctrl": 584,
+    "ratio": 0.8585,
+    "ci95": [
+     0.5988,
+     1.1967
+    ]
+   },
+   "keep": false,
+   "counts": {
+    "refunded": 1,
+    "mark": 259,
+    "ctrl": 584
+   },
+   "roi_without_max": 0.695
+  },
+  "fav_top3_R": {
+   "mark": {
+    "n": 70,
+    "days": 53,
+    "actual": 39.0,
+    "expected": 46.184,
+    "R": 0.8445,
+    "ci95": [
+     0.7014,
+     1.0003
+    ]
+   },
+   "control": {
+    "n": 86,
+    "days": 53,
+    "actual": 44.36108934139384,
+    "expected": 46.184,
+    "R": 0.9605,
+    "ci95": [
+     0.7452,
+     1.1795
+    ]
+   }
+  },
+  "fav_roi_without_max": 0.7814
+ }
+}
