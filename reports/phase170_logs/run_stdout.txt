@@ -1,0 +1,3 @@
+﻿jra {"p3": {"c1_logloss_lt_A0": true, "c2_front_back_bands_in_085_115": true, "show": true}, "p4": {"c1_logloss_lt_A0": true, "c2_front_back_bands_in_085_115": true, "show": true}}
+nar {"p3": {"c1_logloss_lt_A0": true, "c2_front_back_bands_in_085_115": true, "show": true}, "p4": {"c1_logloss_lt_A0": true, "c2_front_back_bands_in_085_115": true, "show": true}}
+→ C:\Users\kudou\競馬AI\config\formation_prob.json
