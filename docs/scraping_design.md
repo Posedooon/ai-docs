@@ -154,6 +154,7 @@ flowchart TD
 
 ### 9.2 蓄積系 RACE(中央 2012〜2019 の成績・払戻・確定オッズ、phase163、2026-10-30)
 
-- 同じ JV-Link の蓄積系 `JVOpen("RACE", "YYYYMMDDhhmmss-YYYYMMDDhhmmss", option 1)`(fromtime の「開始-終了」で範囲を切る。JV-Link 仕様 18 頁)。32bit PowerShell、`scripts/training/jv_fetch.ps1` の形(設定を変えるメソッドは呼ばない)。1 回の JVOpen でサーバーがまとめて送るので間隔の概念は無い。lock は 0B41・0B42・調教と共有、開催日の昼と調教の枠は避ける。
+- **2026-10-31 改訂(phase163 §8)**: JV-Link の fromtime は「提供された時刻」(仕様 17〜18 頁)で、option 1 には提供 2025 以降の差分しか無く、過去のレースは option 4(セットアップ。-301 が続く・範囲が効かず全史が落ちる)でしか取れない。**経路は TARGET frontier の手元 `C:\TFJV\SE_DATA\YYYY\`(JV-Data の生の RA・SE・HR、確定版)を読むだけに替えた**(書かない・TARGET を止めない・TFJV.EXE の実行中は始めない・サーバーには行かない)。option 4 は予備。
+- (旧)同じ JV-Link の蓄積系 `JVOpen("RACE", "YYYYMMDDhhmmss-YYYYMMDDhhmmss", option 1)`(fromtime の「開始-終了」で範囲を切る。JV-Link 仕様 18 頁)。32bit PowerShell、`scripts/training/jv_fetch.ps1` の形(設定を変えるメソッドは呼ばない)。1 回の JVOpen でサーバーがまとめて送るので間隔の概念は無い。lock は 0B41・0B42・調教と共有、開催日の昼と調教の枠は避ける。
 - 取るのは 3 回だけ(各回ユーザーの承認): 試し 2012-01 の 1 か月(戻り値と件数だけ)、R の一致のテスト用 2021〜2024(`keiba_jv_hist_dev.db`)、本番 2012-01〜2019-12(`keiba_jv_hist.db`)。残す行は RA・SE・HR・O1(確定)だけ。
 - 本番は **事前登録の後**にだけ取る(research_policy 14.9)。設計 `reports/phase163_past_block_design.md` 2 章。

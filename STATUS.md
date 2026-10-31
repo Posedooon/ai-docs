@@ -29,7 +29,7 @@
 
 ## 1. いま動いている物
 
-- **phase163 dev の取得は 10/31 17:35 に -1(該当データなし)で終わった**。fromtime は「提供された時刻」で、option 1 には 2025 以降の提供分しか無く、2021〜2024 のレースは取れない(午前の読み違え)。**代わりの経路: TARGET の手元 `C:\TFJV\SE_DATA\YYYY\`(RA・SE・HR の生、1954〜2026、確定版、年で切れる)を読む案を設計 D5''-結果に書いた(未承認・reviewer 待ち)**。あわせて `records.py` の長さの検査(CRLF 込み)と ps1・split_line(CRLF 落とし)の食い違いの直しが要る。
+- **phase163 dev の取得は 10/31 17:35 に -1(該当データなし)で終わった**。fromtime は「提供された時刻」で、option 1 には 2025 以降の提供分しか無く、2021〜2024 のレースは取れない(午前の読み違え)。**代わりの経路: TARGET の手元 `C:\TFJV\SE_DATA\YYYY\`(RA・SE・HR の生、1954〜2026、確定版、年で切れる)を読む。設計 v1.2 §8(D8〜D14、reviewer 4 件の反映済み、10/31)**。順序: records.py の長さの直し → 2012・2013 の形の検査(`keiba_jv_hist_form.db`、counts だけ)→ dev 2021〜2024 → match_check → h116_dev_effect → v1.3 → 登録 + 2012〜2019 の写し(sha だけ)→ main は写しから。**実装はユーザーの承認待ち**。
 - phase162 地方の出馬表のオッズの遅れの試しは 10/31 に終わり: 30/30 一致で「遅れていない」、表示の材料は替えない(`reports/phase162_nar_odds_lag_report.md`)。
 
 - 予想の本命: A1(影で v2)。自動運用は `scripts/live_launcher.py` 常駐(OPERATIONS_LIVE.md)。10/28 23:38 の Claude アプリの更新で会話から起こした常駐が止まり、10/29 00:25 にタスクから起動し直した(会話からはタスクで起こす。OPERATIONS_LIVE 2 章)。
