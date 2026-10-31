@@ -1,0 +1,34 @@
+{
+ "meta": {
+  "made_at": "2026-10-31T11:45:30+09:00",
+  "head": "a96abd37f9470e90c256896902a7125e24d3c197",
+  "script_sha256": "468775f8babb55dee56198e75fd2db9f1e8c5bc10e4f05747f2e0e067a0b4151",
+  "window": [
+   "2023-10-01",
+   "2024-12-31"
+  ],
+  "phase146_retro_sha256": "7d06bf1e3b6fc9a4018532372e49ff7604ee699f7a9ec66e021fdd58f6fa5b9b",
+  "phase152_sha256": "719722c9186fd5adaf31b2692704f58953aa3c7ea9352f369adc62baa8d10a82",
+  "candidates_sha256": "98529db63f1bf0be1d1da44f469b2ec697fa0e20b05f385b750a4b5c2ad3981a",
+  "post_times_sha256": "28bda022531116cde4757c9ef19976b26c108a10e36adb2b4d1abbe80078695b"
+ },
+ "fingerprints": {
+  "races_in_window": 4318,
+  "pop_races": 4048,
+  "input_sha256": "b1080c9430f5b2c78b470d6298f03967dd96b0152b73872ac5fcc4dcad695ff7",
+  "place_sha256": "f191649bec67aba46cb588eeefb5e742014f455de61df88f279b2d6d9209b99c",
+  "max_date_read": "2024-12-28",
+  "fav_horses_with_price": 7186,
+  "fav_marks": 144
+ },
+ "flat_races_with_post": 4160,
+ "flat_races_without_t10": 0,
+ "all_marks_lt50": 341,
+ "fav_v_bands": {
+  "band0": 1012,
+  "band1": 2793,
+  "band2": 2110,
+  "band3": 1127,
+  "band4": 144
+ }
+}
