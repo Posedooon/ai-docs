@@ -1,4 +1,4 @@
-"""phase145 「土台」と物差し(site_market・market_band_roi)のテスト。合成のデータだけ(表のファイルは読まない物を主に)。"""
+"""phase145 物差しと市場の平均の表(site_market・market_band_roi)のテスト。合成のデータだけ(表のファイルは読まない物を主に)。"""
 import sys
 from pathlib import Path
 
@@ -9,30 +9,13 @@ import site_market  # noqa: E402
 import site_stats  # noqa: E402
 import site_weekly  # noqa: E402
 
-TABLE = {"regions": {"jra": {"win": {"1": {"roi": 0.798}, "10+": {"roi": 0.639}}, "place": {"1": {"roi": 0.842}, "10+": {"roi": 0.645}}}}}
-
-
-def test_band_and_base_text():
+def test_band():
     assert [site_market.band(p) for p in (1, 2, 3, 4, 5, 6, 9, 10, 18)] == ["1", "2", "3", "4-5", "4-5", "6-9", "6-9", "10+", "10+"]
     assert site_market.band(None) is None and site_market.band(0) is None
-    assert site_market.base_text(1, "jra", TABLE) == "◎1番人気の回収率 単80%・複84%"
-    assert site_market.base_text(12, "jra", TABLE) == "◎12番人気の回収率 単64%・複64%"
-    assert site_market.base_text(4, "jra", TABLE) == "◎4番人気の回収率 単—・複—"  # 帯が表に無い
-    assert site_market.base_text(None, "jra", TABLE) == site_market.NO_POP
-    assert site_market.base_text(None, "nar", TABLE) == site_market.NO_POP + "(直前の出馬表なし)"
-    assert site_market.base_text(2, "nar", TABLE) == "◎2番人気(表なし)"
+    assert not hasattr(site_market, "base_text") and not hasattr(site_market, "s1_text")  # 「土台」の表示は 10/31 に外した
 
 
-def test_s1_text_and_standout():
-    t = {"regions": {"nar": {"s1": {"exacta_234": {"roi": 0.773}, "place": {"roi": 0.953}}}}}
-    assert site_market.s1_text("nar", t) == "土台 馬単 抜けた馬→2〜4番人気 77%・抜けた馬の複勝 95%"
-    assert site_market.s1_text("jra", t) == "土台 表なし"
-    # phase171: 中央だけ T−10 の馬連 3 点を足す。表が無い・値が無いときは今のまま
-    tj = {"regions": {"jra": {"s1": {"exacta_234": {"roi": 0.886}, "place": {"roi": 0.961}}}}}
-    u = {"s1": {"umaren_3": {"roi": 0.802}}}
-    assert site_market.s1_text("jra", tj, u) == "土台 馬単 抜けた馬→2〜4番人気 89%・抜けた馬の複勝 96%・馬連 抜けた馬−2〜4番人気(T−10)80%"
-    assert site_market.s1_text("jra", tj, {}) == "土台 馬単 抜けた馬→2〜4番人気 89%・抜けた馬の複勝 96%"
-    assert site_market.s1_text("nar", t, u) == "土台 馬単 抜けた馬→2〜4番人気 77%・抜けた馬の複勝 95%"
+def test_standout():
     # 地方(馬番がキー): 同じオッズは馬番の小さい順、相手は次の 3 頭、オッズの無い馬は数えない
     assert site_market.standout({7: 1.4, 3: 1.4, 1: 5.0, 2: 3.0, 9: 20.0, 4: None}) == (3, [7, 2, 1])
     assert site_market.standout({7: 1.5, 3: 2.0}) is None and site_market.standout({}) is None

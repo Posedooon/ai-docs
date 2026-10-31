@@ -2,7 +2,8 @@
 
 材料(1 レース = item): kind・rid・href・post_time("YYYY-MM-DD HH:MM")・track・r・name・signal(判定の HTML)・
 top({num, frame, name, top3, pop})・dangers([HTML])・ups・front_n・bias(文字)・pop_at。
-「土台」(phase145)= ◎の人気帯の市場の平均の回収率(site_market)。「A1 が強気」の行は phase145 で外した(回収率が最も低い帯、監査 E1)。
+「A1 が強気」の行は phase145 で外した(回収率が最も低い帯、監査 E1)。その後の「土台」(◎の人気帯の市場の平均の回収率)の行も
+2026-10-31 にユーザーの指示で外した(意味が伝わらない)。
 s1(phase157)= 抜けた馬(単勝 1.5 倍未満)と相手(次にオッズの低い 3 頭)。市場の人気だけで決める。節とカードの 1 行に出す(表示だけ)。
 """
 from __future__ import annotations
@@ -16,18 +17,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from keiba_ai.pace import FRONT_THRESHOLD  # noqa: E402  phase135(閾値を 1 か所に)
 
-import site_market  # noqa: E402  phase145(土台)
+import site_market  # noqa: E402  phase157(抜けた馬)
 
 SOON_MIN = 90  # これより先のレースは折りたたみ
-BASE_LABEL = "土台"  # phase145: ◎の人気帯の市場の平均の回収率
 FRONT_POS = FRONT_THRESHOLD  # 逃げ候補 = 予想の3角の順位 ÷ 頭数 ≤ 0.25(phase88 と同じ。pace の値を読む、phase135)
 FRONT_MANY = 3
-NOTE = ("参考。「土台」は◎の人気帯の市場の平均の回収率(開発期間に確定の人気・確定オッズで数えた。中央 2020-01〜2023-09・地方 2024-01〜2026-06)で、"
-        "買い目の回収率でも見込みでもない。どの人気帯も 100% を下回る(負けの大きさは 100 円 − 土台の %)。◎の人気は、中央は予想の時点の発売中オッズ"
-        "(最大で約 1 時間前)、地方は発走 60 分前より後に取った最後の出馬表で、確定の人気とずれることがある。"
+NOTE = ("参考。◎の人気は、中央は予想の時点の発売中オッズ(最大で約 1 時間前)、地方は発走 60 分前より後に取った最後の出馬表で、"
+        "確定の人気とずれることがある。"
         "危ない人気馬・上がり好走(前走 3着内で上がり 3 位以内)・逃げ候補・当日の偏りは効果が未確認で、確率・判定・買い目には入っていない。"
-        "「抜けた馬」は単勝 1.5 倍未満の馬がいるレースを市場の人気だけで並べた物(相手 = 次にオッズの低い 3 頭)。その土台も開発期間の市場の平均"
-        "(確定オッズで切った帯)で、買う時点では帯の中身が入れ替わる。買い目ではない。"
+        "「抜けた馬」は単勝 1.5 倍未満の馬がいるレースを市場の人気だけで並べた物(相手 = 次にオッズの低い 3 頭)。買い目ではない。"
         "買い目の記録は各レースのページで。")
 S1_LABEL = "抜けた馬"
 
@@ -147,11 +145,6 @@ def _chip(num, frame, helpers) -> str:
     return helpers["num_chip"](num, frame) if helpers.get("num_chip") else e(num)
 
 
-def base_html(it: dict) -> str:
-    """「土台」の行の中身(phase145)。"""
-    return e(site_market.base_text((it.get("top") or {}).get("pop"), "nar" if it.get("kind") == "nar" else "jra"))
-
-
 def s1_line(it: dict, helpers: dict) -> str:
     """抜けた馬の 1 行の中身(カード・節で共通)。s1 が無ければ空。"""
     s = it.get("s1")
@@ -164,12 +157,9 @@ def s1_line(it: dict, helpers: dict) -> str:
 def s1_section(items: list[dict], helpers: dict) -> str:
     """直前の画面の節「抜けた馬のレース」(phase157)。items = これから発走するレース(発走順)。"""
     rows = [it for it in items if it.get("s1")]
-    regions = sorted({it["kind"] for it in items}, key=lambda k: k != "jra")
-    base = " / ".join(f"{'中央' if k == 'jra' else '地方'} {e(site_market.s1_text('nar' if k == 'nar' else 'jra'))}" for k in regions)
     body = "".join(f"<a class='s1row' href='{it['href']}' data-post='{e(it['post_time'] or '')}'><b class='soon-t'>{e((it['post_time'] or '')[11:16] or '—')}</b> "
                    f"<b>{e(it['track'])} {it['r']}R</b> {s1_line(it, helpers)}</a>" for it in rows)
-    return (f"<div class='card s1'><div class='s1-h'><b>{S1_LABEL}(単勝 {site_market.S1_ODDS} 倍未満)のレース</b>"
-            f"<span class='note'>{base or '土台 表なし'}</span></div>{body}"
+    return (f"<div class='card s1'><div class='s1-h'><b>{S1_LABEL}(単勝 {site_market.S1_ODDS} 倍未満)のレース</b></div>{body}"
             + ("" if rows else f"<p class='empty'>{S1_LABEL}のレースはない</p>") + "</div>")
 
 
@@ -186,7 +176,6 @@ def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
             f"<div class='soon-h'><b class='soon-t'>{e(time_txt)}</b><span class='soon-left'></span><b>{e(it['track'])} {it['r']}R</b>"
             f"<span class='note'>{e(it['name'])}</span>{it['signal']}<span class='tag'>{'中央' if it['kind'] == 'jra' else '地方'}</span></div>"
             f"<div class='soon-b'><div>◎ {_chip(t['num'], t['frame'], helpers)} <b>{e(t['name'])}</b> <span class='note'>3着内 {pct(t['top3'])}{e(pop)}</span></div>"
-            f"<div><span class='lbl'>{BASE_LABEL}</span>{base_html(it)}</div>"
             + (f"<div><span class='lbl'>{S1_LABEL}</span>{s1_line(it, helpers)}</div>" if it.get("s1") else "")
             + f"<div><span class='lbl'>危ない人気馬</span>{dang}</div>"
             f"<div><span class='lbl'>上がり好走</span>{ups}</div>"

@@ -1,7 +1,7 @@
-"""phase145: 「土台」(◎の人気帯の市場の平均の回収率)と物差し(1 番人気の複勝)。表示・参考の集計だけ。
+"""phase145: 物差し(1 番人気の複勝)と抜けた馬の選び方(phase157)。表示・参考の集計だけ。
 
 表は config/market_band_roi.json(scripts/market_band_roi.py が作る。開発期間・確定オッズの市場の平均)。
-買い目の回収率でも見込みでもない。予想・確率・判定・買い目には入れない。
+「土台」(◎の人気帯の市場の平均の回収率)の表示は 2026-10-31 にユーザーの指示で外した(表は記録として残す)。
 """
 from __future__ import annotations
 
@@ -11,7 +11,6 @@ from pathlib import Path
 import site_stats
 
 TABLE = Path(__file__).resolve().parents[1] / "config" / "market_band_roi.json"
-UMAREN_TABLE = TABLE.with_name("market_umaren_roi.json")  # phase171(scripts/umaren_band_roi.py、T−10 の馬連・中央だけ)
 NO_POP = "人気を確認できない"
 S1_ODDS = 1.5  # phase157: 抜けた馬 = 最も低い単勝がこれ未満(market_band_roi.S1_ODDS と同じ値)
 S1_RIVALS = 3  # 相手 = 次にオッズの低い 3 頭(2・3・4 番人気)
@@ -33,35 +32,6 @@ def band(pop: int | None) -> str | None:
     if not isinstance(pop, int) or pop < 1:
         return None
     return "1" if pop == 1 else "2" if pop == 2 else "3" if pop == 3 else "4-5" if pop <= 5 else "6-9" if pop <= 9 else "10+"
-
-
-def _pct(x) -> str:
-    return "—" if x is None else f"{x * 100:.0f}%"
-
-
-def base_text(pop: int | None, region: str, table: dict | None = None) -> str:
-    """直前の画面・3 行サマリの「土台」の行の文字(HTML を含まない)。"""
-    t = table if table is not None else load()
-    r = ((t or {}).get("regions") or {}).get(region)
-    b = band(pop)
-    if b is None:
-        return NO_POP + ("(直前の出馬表なし)" if region == "nar" else "")
-    if not r:
-        return f"◎{pop}番人気(表なし)"
-    w, p = (r.get("win") or {}).get(b) or {}, (r.get("place") or {}).get(b) or {}
-    return f"◎{pop}番人気の回収率 単{_pct(w.get('roi'))}・複{_pct(p.get('roi'))}"  # 375px で 1 行(約 18 字)。市場の平均・確定であることは注記に
-
-
-def s1_text(region: str, table: dict | None = None, umaren: dict | None = None) -> str:
-    """抜けた馬のレースの土台の行(phase157)。中央は T−10 の馬連 3 点の土台(phase171、表があるときだけ)を足す。"""
-    t = table if table is not None else load()
-    s = (((t or {}).get("regions") or {}).get(region) or {}).get("s1") or {}
-    if not s:
-        return "土台 表なし"
-    out = f"土台 馬単 抜けた馬→2〜4番人気 {_pct((s.get('exacta_234') or {}).get('roi'))}・抜けた馬の複勝 {_pct((s.get('place') or {}).get('roi'))}"
-    u = umaren if umaren is not None else load(UMAREN_TABLE)
-    roi = (((u or {}).get("s1") or {}).get("umaren_3") or {}).get("roi") if region == "jra" else None
-    return out + (f"・馬連 抜けた馬−2〜4番人気(T−10){_pct(roi)}" if roi is not None else "")
 
 
 def standout(odds: dict, num_of=None) -> tuple | None:

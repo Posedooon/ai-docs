@@ -2269,7 +2269,7 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
         parts.append("<details class='more'><summary>馬ごとに並べる</summary>" + "".join(rows)
                      + "<p class='note ex'>位置の予想と内外の偏りを並べただけ。合わせた有利・不利は判定していない(未検証)。"
                      "内が有利でも外の枠から内に入れるとは限らない。"
-                     + ("前・中・後の割合は位置の流れの見込み(phase168)。土台は直近 5 走(365 日)の位置で、予想の隊列の順位"
+                     + ("前・中・後の割合は位置の流れの見込み(phase168)。材料は直近 5 走(365 日)の位置で、予想の隊列の順位"
                         "(騎手・枠の補正つき)とは少し違うことがある。" if fprob else "") + "</p></details>")
     stale = ""
     if m["data_top3"] and probs:

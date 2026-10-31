@@ -47,7 +47,7 @@ def test_jra_item_and_page():
     assert html.index("東京 11R") < html.index("それより後のレース(1)") < html.index("大井 11R")  # 90 分以内が上、後は折りたたみ
     assert "13:00" not in html.split("soon-none")[0] or "data-post='2026-10-25 13:00'" not in html  # 発走の過ぎたレースは出さない
     assert "逃げ候補 4頭" in html and "soon.html" in html and "data-post='2026-10-25 14:30'" in html
-    assert "<span class='lbl'>土台</span>◎1番人気の回収率 単" in html and "◎2番人気の回収率" in html  # 中央・地方
+    assert "土台" not in html and "回収率" not in html  # 「土台」の行は 10/31 に外した(中央・地方)
     assert "A1 が強気" not in html and "×1.4" not in html
     assert site_soon.jra_item({**_row(), "a1": None}, None, [], h) is None
     # 抜けた馬(phase157): 1 番人気 2.0 倍なので無し。節は出るが行は無い
@@ -66,7 +66,7 @@ def test_s1_section_and_card_row():
            "name": "", "signal": "", "top": {"num": 7, "frame": 6, "name": "エエ", "top3": 0.55, "pop": 2}, "dangers": [], "front_n": 1,
            "bias": "記録なし", "pop_at": None, "s1": {"num": 2, "frame": 2, "name": "オオ", "odds": 1.2, "rivals": [(7, 6, "エエ"), (4, 4, "カカ"), (9, 7, "キキ")]}}
     html = site_soon.soon_page(build_site.page, [nar, it, {**it, "post_time": "2026-10-25 13:00"}], NOW, h)
-    assert "class='card s1'" in html and "中央 土台" in html and "地方 土台" in html  # 土台の値の有無は表のファイル次第(test_site_market)
+    assert "class='card s1'" in html and "土台" not in html
     assert html.count("class='s1row'") == 2  # 発走の過ぎた 13:00 は入れない
     assert html.index("14:30</b> <b>東京 11R") < html.index("14:50</b> <b>大井 11R")  # 発走順
     assert "<b>オオ</b> <span class='note'>1.2倍</span> → 相手" in html and "<span class='lbl'>抜けた馬</span>" in html
