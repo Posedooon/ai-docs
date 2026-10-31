@@ -138,9 +138,9 @@ def _point(tok: str, reg: dict, lap: float, start: bool) -> float | None:
         return (hi + lo) / 2 if m.group(2) == "半ば" else hi
     if tok in reg:
         hi, lo = reg[tok]
-        if start:
-            return hi
-        return lo if tok in _CORNERS else (hi + lo) / 2  # 終わりが向正面・直線ならその半ば
+        if tok in _CORNERS:
+            return (hi + lo) / 2  # コーナーは端に使うとき真ん中(「〜3角」「3角〜」が重ならずにつながる)
+        return hi if start else (hi + lo) / 2  # 終わりが向正面・直線ならその半ば
     return None
 
 

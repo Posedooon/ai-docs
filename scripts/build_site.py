@@ -973,6 +973,8 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
             prev_r = rows[i - 1] if i > 0 and rows[i - 1]["tcode"] == row["tcode"] else None
             next_r = rows[i + 1] if i + 1 < len(rows) and rows[i + 1]["tcode"] == row["tcode"] else None
             (out / f"race_{row['rid']}.html").write_text(race_page(row, rules, prev_r, next_r, fresh), encoding="utf-8")
+            if row.get("anim_html"):  # 展開のシミュレーションつきのアニメーション(phase172)を別のページでも開けるように
+                (out / f"anim_{row['rid']}.html").write_text(row["anim_html"], encoding="utf-8")
         (out / f"day_{date.replace('-', '')}.html").write_text(day_page(date, rows, rules, fresh), encoding="utf-8")
     # 地方(phase51 6章): 例外は受け止めて中央の生成は続ける(地方の一覧ページにエラーを出す)。トップの地方の一覧のため先に作る
     try:
@@ -2106,9 +2108,11 @@ def central_hana(conn, rows_all: list, today: str) -> None:
         from keiba_ai import formation_prob
         fcfg = formation_prob.load_config()
         for d, races in by_date.items():
-            for rid, p in formation_prob.day_probs(conn, races, d, False, fcfg, cfg).items():  # ハナと位置の流れ(phase168)を同時に
+            simp: dict = {}  # 展開のシミュレーションの材料(phase172)
+            for rid, p in formation_prob.day_probs(conn, races, d, False, fcfg, cfg, params_out=simp).items():  # ハナと位置の流れ(phase168)を同時に
                 by_id[rid]["hana"] = p["hana"]
                 by_id[rid]["fprob"] = {k: v for k, v in p.items() if k != "hana"}
+                by_id[rid]["simp"] = simp.get(rid)
     except (sqlite3.Error, ValueError, KeyError, TypeError):
         return
 
@@ -2207,6 +2211,36 @@ def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front
     return "<div style='margin:8px 2px 0'>" + "".join(lines) + "</div>"
 
 
+def anim_html(row) -> str | None:
+    """展開予想のページ(predict_*.html)の DATA に、展開のシミュレーションの材料と起伏の帯を足し、今のテンプレートで描き直す
+    (phase172、表示だけ)。全頭の材料(ハナ・3 角・4 角の得点)と勝率がそろわなければ None(今までのページのまま)。"""
+    from keiba_ai import course_elevation, race_sim, replay
+    cfg = (race_sim.load_config() or {}).get("jra")
+    simp = row.get("simp") or {}
+    mm = _DATA.search(row["meta"].get("replay_html") or "")
+    if not cfg or not simp or not mm:
+        return None
+    try:
+        d = json.loads(mm.group(1))
+    except (ValueError, TypeError):
+        return None
+    if d.get("mode") != "prediction":
+        return None
+    hs = [h for h in d.get("horses") or [] if h.get("finish") is not None or h.get("corners")]
+    if len(hs) < 2 or any(h.get("num") not in simp or not h.get("win") for h in hs):
+        return None
+    d["sim_link"] = {"rho_c": cfg["rho_c"], "rho_f": cfg["rho_f"], "horses": {str(h["num"]): simp[h["num"]] for h in hs}}
+    c = d.get("course") or {}
+    if c.get("kind") == "loop":
+        ents = course_elevation.entries(course_elevation.load(), "jra", row.get("tcode"), row.get("surface"),
+                                        c.get("variant"), c.get("distance"))
+        if len(ents) == 1:
+            ent = ents[0][1]
+            d["elevation"] = {"rise_m": ent.get("rise_m"), "flat": bool(ent.get("flat")),
+                              "bands": course_elevation.bands(ent, c.get("lap"), c.get("straight"))}
+    return replay.render_html(d)
+
+
 def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
     """展開とバイアス(phase74 4章 段階 A)。既存の値を並べるだけ: 展開予想の隊列(予想の3角の順位・脚質)と
     当日の内外の偏り(phase39 の記録)。合わせた有利・不利の判定はしない(未検証、9.2 Q3)。ペースは出さない(phase8 3.2)。"""
@@ -2278,11 +2312,17 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
         if d is None or abs(d - top["top3"]) > 0.005:
             stale = " <span class='tag warn'>別の時点の予想</span>"
     if m["replay"] and m["replay_html"]:
-        parts.append(f"<details class='more'><summary>展開予想のアニメーション(試作){stale}</summary><div class='card' style='padding:0;overflow:hidden'>"
-                     f"<iframe title='展開予想' srcdoc=\"{html.escape(m['replay_html'], quote=True)}\" "
+        try:
+            row["anim_html"] = anim_html(row)
+        except (ValueError, TypeError, KeyError, OSError):  # 材料の形が想定外なら今までのページのまま(サイト全体は止めない)
+            row["anim_html"] = None
+        page, link = (row["anim_html"], f"anim_{row['rid']}.html") if row["anim_html"] else (m["replay_html"], m["replay"])
+        title = "展開のシミュレーション(1 回ごとに変わる)" if row["anim_html"] else "展開予想のアニメーション(試作)"
+        parts.append(f"<details class='more'><summary>{title}{stale}</summary><div class='card' style='padding:0;overflow:hidden'>"
+                     f"<iframe title='展開予想' srcdoc=\"{html.escape(page, quote=True)}\" "
                      "style='width:100%;height:900px;border:0;display:block' loading='lazy' "
                      "onload=\"try{this.style.height=(this.contentDocument.documentElement.scrollHeight+8)+'px'}catch(err){}\"></iframe></div>"
-                     f"<p><a href='{e(m['replay'])}'>別のページで大きく開く</a></p></details>")
+                     f"<p><a href='{e(link)}'>別のページで大きく開く</a></p></details>")
     return (f"<section class='info pb' style='margin-top:14px'><h3>展開とバイアス(参考)</h3>{''.join(parts)}"
             "<p class='note ex'>A1 の確率・判定・買い目には使っていない。</p></section>")
 

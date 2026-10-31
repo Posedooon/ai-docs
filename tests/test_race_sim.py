@@ -73,8 +73,8 @@ def test_bands_words():
     ]}
     b = ce.bands(ent, lap, s)
     assert [x["kind"] for x in b] == ["down", "down", "up", "other"]
-    assert (b[0]["hi"], b[0]["lo"]) == (s + t, s) and b[0]["label"] == "ゆるい下り 約1.6m" and b[0]["approx"]
-    assert (b[1]["hi"], b[1]["lo"]) == (s + 0.5 * t, s / 2)
+    assert (b[0]["hi"], b[0]["lo"]) == (s + 0.75 * t, s + 0.25 * t) and b[0]["label"] == "ゆるい下り 約1.6m" and b[0]["approx"]
+    assert (b[1]["hi"], b[1]["lo"]) == (s + 0.25 * t, s / 2)
     assert (b[2]["hi"], b[2]["lo"]) == (180.0, 70.0) and not b[2]["approx"] and b[2]["label"] == "急な上り 2.2m"
     assert b[3]["label"] == "起伏"
 
@@ -104,3 +104,29 @@ def test_bands_cover_all_jra_profiles():
                 if got != want:
                     missed.append((code, key, v, got, want))
     assert not missed, missed
+
+
+def test_bands_chain_without_overlap():
+    """「向正面の半ば〜3角 上り」→「3角〜4角 下り」(京都)のように続く区間は重ならない。"""
+    ent = {"profile": [{"where": "向正面の半ば〜3角", "slope": "上り"}, {"where": "3角〜4角", "slope": "一気の下り"}]}
+    a, b = ce.bands(ent, 1894.3, 403.7)
+    assert a["lo"] == b["hi"]
+
+
+def test_anim_html_adds_sim_and_falls_back():
+    """build_site.anim_html: 全頭の材料と勝率がそろえば sim_link つきで描き直す。1 頭でも欠ければ None(今までのページ)。"""
+    import json
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_site
+    from keiba_ai import replay
+    data = {"mode": "prediction", "race": {"name": "テスト", "head_count": 2}, "corner_labels": ["3コーナー(予想)", "4コーナー(予想)"],
+            "corner_spacing": 1.2, "horses": [{"num": 1, "name": "A", "win": 0.6, "corners": [1, 1], "finish": 1},
+                                               {"num": 2, "name": "B", "win": 0.4, "corners": [2, 2], "finish": 2}], "course": None}
+    page = replay.render_html(data)
+    p = {"hana": 0.5, "s3": 0.0, "k3": 1.0, "s4": 0.0, "k4": 1.0}
+    row = {"meta": {"replay_html": page}, "simp": {1: p, 2: p}, "tcode": "05", "surface": "芝"}
+    out = build_site.anim_html(row)
+    assert out is not None
+    d = json.loads(build_site._DATA.search(out).group(1))
+    assert set(d["sim_link"]["horses"]) == {"1", "2"} and d["sim_link"]["rho_c"] == race_sim.load_config()["jra"]["rho_c"]
+    assert build_site.anim_html({**row, "simp": {1: p}}) is None

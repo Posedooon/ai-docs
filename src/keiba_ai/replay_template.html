@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>__TITLE__</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -166,6 +167,31 @@ svg.course { width: 100%; height: auto; display: block; background: #0b1411; bor
 .scn-note b { color: var(--ink); font-weight: 500; }
 .notes { color: var(--muted); font-size: 12.5px; display: grid; gap: 4px; max-width: 75ch; }
 .notes strong { color: var(--ink); font-weight: 500; }
+/* 展開のシミュレーション(phase172) */
+.sim2 { background: var(--panel); border: 1px solid rgba(240,178,60,.5); border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; min-width: 0; }
+.sim2[hidden] { display: none; }
+.sim2-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 15px; }
+.sim2-head small { color: var(--muted); font-size: 12.5px; }
+.sim2-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.sim2-res { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 14px; }
+.sim2-res .disc, .sim2-many .disc { position: static; transform: none; width: 24px; height: 24px; font-size: 13px; }
+.sim2-res .pl { display: inline-flex; align-items: center; gap: 6px; }
+.sim2-res .pl b { font-family: var(--font-display); font-size: 18px; color: var(--accent); }
+.sim2-many { overflow-x: auto; }
+.sim2-many table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.sim2-many th, .sim2-many td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sim2-many th:first-child, .sim2-many td:first-child { text-align: left; }
+.sim2-many th { color: var(--muted); font-weight: 500; }
+.sim2 details { color: var(--muted); font-size: 12.5px; }
+.sim2 details summary { cursor: pointer; }
+.course .slope { fill: none; opacity: .9; }
+.course .slope-up { stroke: #e0703c; }
+.course .slope-down { stroke: #4a9be0; }
+.course .slope-other { stroke: #b9a36a; }
+.course .slope-lbl-up { fill: #f0a07c; }
+.course .slope-lbl-down { fill: #8cc2f0; }
+.course .slope-lbl-other { fill: #d8c79a; }
+.slope-now-up { color: #f0a07c; } .slope-now-down { color: #8cc2f0; } .slope-now-other { color: #d8c79a; }
 @media (prefers-reduced-motion: reduce) { .disc { transition: none; } }
 </style>
 
@@ -180,6 +206,18 @@ svg.course { width: 100%; height: auto; display: block; background: #0b1411; bor
     <div class="scn-row"><span class="scn-label">ペース</span><div class="seg" id="seg-pace" role="group" aria-label="ペース"></div></div>
     <div class="scn-row"><span class="scn-label">馬場</span><div class="seg" id="seg-going" role="group" aria-label="馬場"></div></div>
     <div class="scn-note" id="scn-note" aria-live="polite"></div>
+  </section>
+
+  <section class="sim2" id="sim2" aria-label="展開のシミュレーション" hidden>
+    <div class="sim2-head"><b>展開のシミュレーション</b><small id="sim2-sub"></small></div>
+    <div class="sim2-btns">
+      <button class="ctl primary" id="sim2-again" type="button">もう一回(別の試行)</button>
+      <button class="ctl" id="sim2-back" type="button">予想の並びに戻す</button>
+      <button class="ctl" id="sim2-many" type="button">まとめて 1,000 回</button>
+    </div>
+    <div class="sim2-res" id="sim2-res" aria-live="polite"></div>
+    <div class="sim2-many" id="sim2-many-out"></div>
+    <div class="scn-note" id="sim2-note"></div>
   </section>
 
   <div class="layout">
@@ -410,11 +448,11 @@ function render() {
 
   const near = Math.round(pos);
   const cp = checkpoints[near];
-  document.getElementById("phase-name").textContent = cp.label;
+  document.getElementById("phase-name").textContent = simSaved2 ? cp.label.replace("(予想)", "(この回)") : cp.label;
   document.getElementById("phase-note").textContent = cp.note;
   const leaders = horses.filter(h => cp.ranks.get(h.num) === 1);
   document.getElementById("leader").innerHTML = leaders.length
-    ? `${near === checkpoints.length - 1 ? (MODE === "prediction" ? "予想1位" : "1着") : (MODE === "prediction" ? "予想先頭" : "先頭")} ` + leaders.map(h => discHTML(h) + ` ${h.name}`).join(" ")
+    ? `${near === checkpoints.length - 1 ? (simSaved2 ? "この回の1着" : MODE === "prediction" ? "予想1位" : "1着") : (simSaved2 ? "この回の先頭" : MODE === "prediction" ? "予想先頭" : "先頭")} ` + leaders.map(h => discHTML(h) + ` ${h.name}`).join(" ")
     : "";
   document.querySelectorAll(".mark").forEach((m, k) => m.setAttribute("aria-current", k === near ? "step" : "false"));
   document.getElementById("scrub").value = Math.round(pos / (checkpoints.length - 1) * 1000);
@@ -432,8 +470,8 @@ function renderOrder(k) {
   const cp = checkpoints[k], prev = k > 0 ? checkpoints[k - 1] : null;
   const isGoal = k === checkpoints.length - 1;
   const pred = MODE === "prediction";
-  document.getElementById("order-title").textContent = isGoal ? (pred ? "予想着順" : "着順")
-    : cp.isStart ? "スタート(ゲート順)" : `${cp.label}の${pred ? "予想" : ""}通過順`;
+  document.getElementById("order-title").textContent = isGoal ? (simSaved2 ? "この回の着順" : pred ? "予想着順" : "着順")
+    : cp.isStart ? "スタート(ゲート順)" : `${cp.label.replace("(予想)", "")}の${simSaved2 ? "この回の" : pred ? "予想" : ""}通過順`;
   document.getElementById("order-sub").textContent = isGoal
     ? (pred ? (SCN && !scnIsBase() ? "勝率 · 3着内率 · 通常予想からの増減" : "勝率 · 3着内率") : "着差 · 上がり3F")
     : (prev ? "前の地点からの変化" : "");
@@ -531,7 +569,7 @@ function setupCourse() {
   computeCourseLanes();
   // スタート(全馬横一線)は除いて決める。スタート付近だけは段の間隔を縮めて走路に収める
   TRACK_W = Math.max(28, 3 + Math.max(1, ...courseLanes.filter((_l, k) => !checkpoints[k].isStart).map(l => l.n)) * LANE_SEP);
-  const pad = TRACK_W + 70;
+  const pad = TRACK_W + (((DATA.elevation || {}).bands || []).length ? 130 : 70);  // 坂の名前の分だけ余白を広げる(phase172)
   geo.box = COURSE.kind === "loop"
     ? [-(S / 2 + r) - pad, -r - pad, S + 2 * r + 2 * pad, 2 * r + 2 * pad]
     : [-COURSE.length - 40, -60, COURSE.length + 80, 140];
@@ -551,6 +589,13 @@ function setupCourse() {
     el("line", { x1: -COURSE.length, y1: TRACK_W / 2, x2: 0, y2: TRACK_W / 2, class: surf, "stroke-width": TRACK_W });
     el("line", { x1: -COURSE.length, y1: 0, x2: 0, y2: 0, class: "rail", "stroke-width": 1.2 });
   }
+  // 坂の帯(phase172): 公式の説明の上り・下りの区間を走路の外側に色で描く(位置は目安)
+  const slopeBands = (DATA.elevation && COURSE.kind === "loop") ? DATA.elevation.bands || [] : [];
+  slopeBands.forEach(b => {
+    const steps = Math.max(2, Math.ceil((b.hi - b.lo) / 15)), d = [], o = TRACK_W + 5;
+    for (let s = 0; s <= steps; s++) { const p = geo.at(b.hi - (b.hi - b.lo) * s / steps); d.push(`${s ? "L" : "M"} ${p.x + p.nx * o} ${p.y + p.ny * o}`); }
+    el("path", { d: d.join(" "), class: `slope slope-${b.kind}`, "stroke-width": 7 });
+  });
   const across = (rem, cls, w) => { const p = geo.at(rem); return el("line", { x1: p.x, y1: p.y, x2: p.x + p.nx * TRACK_W, y2: p.y + p.ny * TRACK_W, class: cls, "stroke-width": w, "vector-effect": "non-scaling-stroke" }); };
   // 文字は画面上で一定の大きさ(px)にする(拡大しても大きくならない)。size は px、off は px 相当
   const label = (rem, text, cls, off = -16, size = 15) => { const t = el("text", { class: cls, "text-anchor": "middle", "dominant-baseline": "central" }); t.textContent = text; courseLabels.push({ t, rem, off, size }); return t; };
@@ -558,6 +603,7 @@ function setupCourse() {
   Object.entries(COURSE.corner_rems || {}).forEach(([c, rem]) => label(rem, `${c}コーナー`, "lbl", -42, 13));
   [1000, 600, 200].filter(m => m < COURSE.distance).forEach(m => { across(m, "tick", 1); label(m, `残り${m}m`, "lbl", 12, 11); });
   if (COURSE.show_start) { across(COURSE.distance, "start", 2.5); label(COURSE.distance, "スタート", "lbl", 16, 13); }
+  slopeBands.forEach(b => label((b.hi + b.lo) / 2, b.label, `lbl slope-lbl-${b.kind}`, 34, 11));
   // 全体表示: 馬群のいる範囲(先頭〜最後方)を走路上の帯で示す
   geo.pack = el("path", { class: "pack", fill: "none", "stroke-linecap": "round" });
   const gDots = el("g", {});
@@ -634,7 +680,12 @@ function renderCourse(i, f) {
   // 先頭が手前に来るよう、後ろの馬から順に描く
   const parent = courseDots.get(horses[0].num).parentNode;
   [...pts].sort((a, b) => (B.gaps.get(b[0].num) ?? 0) - (B.gaps.get(a[0].num) ?? 0)).forEach(([h]) => parent.appendChild(courseDots.get(h.num)));
-  document.getElementById("remain").textContent = `先頭 残り ${Math.max(0, Math.round(remLead)).toLocaleString()}m(近似図上)`;
+  // 先頭のいる地点の坂(phase172)。帯は 1 周の中の残り距離なので、周回を外して探す
+  const L = COURSE.lap || 0, dLead = L ? ((remLead % L) + L) % L : remLead;
+  const here = ((DATA.elevation || {}).bands || []).find(b => (dLead <= b.hi && dLead > b.lo) || (b.hi >= L && dLead === 0));
+  const remainEl = document.getElementById("remain");
+  remainEl.textContent = `先頭 残り ${Math.max(0, Math.round(remLead)).toLocaleString()}m(近似図上)`;
+  if (here && remLead > 0) remainEl.insertAdjacentHTML("beforeend", ` · <b class="slope-now-${here.kind}">${here.label.replace(/ .*/, "")}</b>`);
 }
 function setView(v) {
   view = v;
@@ -679,6 +730,7 @@ function exitExample() {
 function playExample(t) {
   const ex = SIM.types[t].example;
   if (!ex) return;
+  simRestore();
   exitExample();
   const i3 = simIdx3(), goal = checkpoints[checkpoints.length - 1];
   simSaved = { r3: checkpoints[i3].ranks, g3: checkpoints[i3].gaps, rg: goal.ranks, gg: goal.gaps, win: new Map(horses.map(h => [h.num, h.win])) };
@@ -756,6 +808,7 @@ function runsText(h) {
   return n != null ? ` · ${scnGoing}${n}走` : "";
 }
 function applyScenario() {
+  simRestore();                  // シミュレーションの 1 回分の表示中なら予想の並びに戻す(phase172)
   if (simSaved) exitExample();   // 一例の再生中にペース・馬場を切り替えたら通常の予想に戻す
   const p = SCN.probs[`${scnGoing}|${scnPace}`], b = SCN.probs["base|none"];
   horses.forEach(h => { h.win = p.win[h.num]; h.top3 = p.top3[h.num]; h.diff = scnIsBase() ? null : p.top3[h.num] - b.top3[h.num]; });
@@ -788,6 +841,99 @@ function renderScnUI() {
   notes.push("通常予想の印・推奨買い目・見送り判断は、この切り替えでは変わりません。");
   document.getElementById("scn-note").innerHTML = notes.map(n => `<div>${n}</div>`).join("");
 }
+// --- 展開のシミュレーション(phase172)。開くたび・ボタンのたびに 3角・4角・ゴールの並びを引き直す ---
+// 引き方は src/keiba_ai/race_sim.py の sample と同じ式(ハナ → 3角の先頭、3角 → 4角 → ゴールは各馬のぶれをつなぐ)
+var simSaved2 = null;          // 1 回分の表示中は、元の(予想の)並びを保存
+let simCount = 0;
+const LINK = DATA.sim_link || null;
+const I3 = checkpoints.findIndex(cp => cp.label.startsWith("3コーナー"));
+const I4 = checkpoints.findIndex(cp => cp.label.startsWith("4コーナー"));
+function randn() { let u = 0, v = 0; while (u === 0) u = Math.random(); while (v === 0) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function ndtr(x) {  // 標準正規の分布関数(erf の近似、誤差 1.5e-7)
+  const z = Math.abs(x) / Math.SQRT2, t = 1 / (1 + 0.3275911 * z);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
+  return x >= 0 ? (1 + y) / 2 : (1 - y) / 2;
+}
+function gumbelOf(z) { const u = Math.min(1 - 1e-12, Math.max(1e-12, ndtr(z))); return -Math.log(-Math.log(u)); }
+function simDraw() {
+  const rc = LINK.rho_c, rf = LINK.rho_f;
+  const rows = horses.map(h => {
+    const p = LINK.horses[String(h.num)], zh = randn(), z3 = randn();
+    const z4 = rc * z3 + Math.sqrt(1 - rc * rc) * randn(), zf = rf * z4 + Math.sqrt(1 - rf * rf) * randn();
+    return { h, lead: Math.log(Math.max(p.hana, 1e-300)) + gumbelOf(zh), v3: p.s3 + p.k3 * gumbelOf(z3),
+             v4: p.s4 + p.k4 * gumbelOf(z4), vf: Math.log(Math.max(h.win || 0, 1e-12)) + gumbelOf(zf) };
+  });
+  rows.reduce((a, b) => (b.lead > a.lead ? b : a)).v3 = Infinity;   // ハナの馬は 3角で先頭
+  const rank = key => new Map([...rows].sort((a, b) => b[key] - a[key] || a.h.num - b.h.num).map((r, k) => [r.h.num, k + 1]));
+  return { r3: rank("v3"), r4: rank("v4"), rf: rank("vf") };
+}
+function simMarks() {  // タイムラインの地点の名前: この回の表示中は「(予想)」を外す
+  document.querySelectorAll(".mark").forEach((m, k) => { m.textContent = simSaved2 ? checkpoints[k].label.replace("(予想)", "") : checkpoints[k].label; });
+}
+function simRestore() {
+  if (!simSaved2) return;
+  simSaved2.forEach((s, k) => Object.assign(checkpoints[k], s));
+  simSaved2 = null;
+  simMarks();
+  document.getElementById("sim2-sub").textContent = "予想の並びを表示中";
+  document.getElementById("sim2-res").innerHTML = "";
+}
+function simApply(dr) {
+  if (!simSaved2) simSaved2 = checkpoints.map(cp => ({ ranks: cp.ranks, gaps: cp.gaps, note: cp.note }));
+  [[I3, dr.r3], [I4, dr.r4], [checkpoints.length - 1, dr.rf]].forEach(([k, r]) => {
+    const cp = checkpoints[k];
+    cp.ranks = r;
+    cp.gaps = new Map([...r].map(([n, x]) => [n, (x - 1) * DATA.corner_spacing]));
+    cp.note = "シミュレーションのこの回の並び · 間隔は順位から作った目安";
+  });
+}
+function simShow(autoplay) {
+  const dr = simDraw();
+  simApply(dr);
+  simMarks();
+  simCount++;
+  computeLayouts(); lastOrderIndex = -1; stop(); pos = 0; render();
+  const byNum = new Map(horses.map(h => [h.num, h]));
+  const at = (r, k) => [...r].find(([_n, x]) => x === k)[0];
+  const lead = byNum.get(at(dr.r3, 1));
+  document.getElementById("sim2-sub").textContent = `${simCount}回目 · 予想でも結果でもありません`;
+  document.getElementById("sim2-res").innerHTML =
+    [1, 2, 3].map(k => { const h = byNum.get(at(dr.rf, k)); return `<span class="pl"><b>${k}着</b>${discHTML(h)} ${h.name}</span>`; }).join("")
+    + `<span class="pl" style="color:var(--muted)">3角の先頭 ${discHTML(lead)} ${lead.name}</span>`;
+  if (autoplay) play();
+}
+function simBack() {
+  simRestore();
+  computeLayouts(); lastOrderIndex = -1; stop(); pos = 0; render();
+}
+function simMany(n) {
+  const wins = new Map(horses.map(h => [h.num, 0])), top3 = new Map(horses.map(h => [h.num, 0]));
+  for (let i = 0; i < n; i++) {
+    const dr = simDraw();
+    dr.rf.forEach((r, num) => { if (r === 1) wins.set(num, wins.get(num) + 1); if (r <= 3) top3.set(num, top3.get(num) + 1); });
+  }
+  const list = [...horses].sort((a, b) => wins.get(b.num) - wins.get(a.num) || top3.get(b.num) - top3.get(a.num) || a.num - b.num);
+  document.getElementById("sim2-many-out").innerHTML = `<table><thead><tr><th>${n.toLocaleString()}回の集計</th><th>1着</th><th>3着以内</th><th>勝率(表示中)</th></tr></thead><tbody>${
+    list.map(h => `<tr><td>${discHTML(h)} ${h.name}</td><td>${wins.get(h.num)}回</td><td>${top3.get(h.num)}回</td><td>${h.win != null ? (h.win * 100).toFixed(1) + "%" : "—"}</td></tr>`).join("")}</tbody></table>`;
+}
+function simInit() {
+  if (!LINK || MODE !== "prediction" || I3 < 0 || I4 < 0 || horses.some(h => !LINK.horses[String(h.num)])) return;
+  document.getElementById("sim2").hidden = false;
+  document.getElementById("sim2-again").addEventListener("click", () => simShow(true));
+  document.getElementById("sim2-back").addEventListener("click", simBack);
+  document.getElementById("sim2-many").addEventListener("click", () => simMany(1000));
+  const notes = [
+    "回すたびに結果が変わります。下の「再生」でこの回の動きを見られます。",
+    "ハナと 3角・4角の並びは各馬の直近 5 走の位置から、ゴールの順は勝率から、くじで引いています。何度も回すと、3角・4角で前・中・後になる割合と勝つ割合は、表示中の見込み(勝率)に近づきます。",
+    "地点と地点のつながり(3角で前の馬は 4角でも前にいやすい、4角で前の馬は勝ちやすい)は、2021 年の中央のレースの順位の似かたに合わせた目安です。ハナの馬が 4角でも前に残るかは、つなげていません(各馬の位置の見込みだけ)。",
+    "3着以内の回数は勝率から引いた値で、予想の表の 3着内率とは少し違います。ペース(速い・遅い)の違いは入っていません。",
+    "通常予想の印・推奨買い目・見送り判断は、このシミュレーションでは変わりません。",
+  ];
+  if (DATA.elevation && (DATA.elevation.bands || []).length) notes.push("コース図の外側の色の帯は坂です(橙 = 上り、青 = 下り、黄土 = 起伏)。区間は JRA 公式のコースの説明から置いた目安で、数値のある所だけ実際の距離です。" + (DATA.elevation.rise_m != null ? `コース全体の高低差は ${DATA.elevation.rise_m}m(公式の表)。` : ""));
+  document.getElementById("sim2-note").innerHTML = `<details><summary>このシミュレーションについて</summary>${notes.map(t => `<div>${t}</div>`).join("")}</details>`;
+  simShow(false);
+}
+
 renderSim();
 if (SCN && MODE === "prediction") {
   document.getElementById("scn").hidden = false;
@@ -796,4 +942,5 @@ if (SCN && MODE === "prediction") {
   computeLayouts();
   render();
 }
+simInit();
 </script>
