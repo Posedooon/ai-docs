@@ -79,10 +79,13 @@ def run_ps(ft: str, raw: Path, summary: Path, option: int, count_only: bool, run
     return json.loads(summary.read_text(encoding="utf-8"))
 
 
-def fetch(mode: str, option: int = 1, force: bool = False, now=datetime.now, run=subprocess.run, do_load: bool = True) -> dict:
+def fetch(mode: str, option: int = 1, force: bool = False, now=datetime.now, run=subprocess.run, do_load: bool = True,
+          fromtime_override: str | None = None) -> dict:
     m = MODES[mode]
     if option not in (1, 4):
         raise SystemExit("option は 1 か 4")
+    if fromtime_override is not None and not (mode == "trial" and m["count_only"]):
+        raise SystemExit("fromtime の上書きは trial(CountOnly)だけ")
     if mode == "main":
         miss = registered()
         if miss:
@@ -96,7 +99,7 @@ def fetch(mode: str, option: int = 1, force: bool = False, now=datetime.now, run
     summary = LOG / f"fetch_{mode}_{stamp}.json"
     with Lock():
         wait_for_training_slot()
-        s = run_ps(fromtime(m["from"], m["to"]), raw, summary, option, m["count_only"], run=run)
+        s = run_ps(fromtime_override or fromtime(m["from"], m["to"]), raw, summary, option, m["count_only"], run=run)
     out = {"mode": mode, "raw": _rel(raw) if raw.exists() else None, "summary": _rel(summary), "jv": s}
     if m["db"] and do_load and raw.exists() and s.get("read_rc") == 0 and not s.get("exception"):
         from jvhist import load as L
@@ -113,8 +116,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--option", type=int, default=1)
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--no-load", action="store_true", help="取るだけ(load は後で scripts/jvhist/load.py)")
+    ap.add_argument("--fromtime", default=None, help="trial だけ: fromtime の上書き(YYYYMMDDhhmmss か 開始-終了。件数だけ見る)")
     a = ap.parse_args(argv)
-    out = fetch(a.mode, a.option, a.force, do_load=not a.no_load)
+    out = fetch(a.mode, a.option, a.force, do_load=not a.no_load, fromtime_override=a.fromtime)
     print(json.dumps(out, ensure_ascii=False, indent=1))
     return 0
 

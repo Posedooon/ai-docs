@@ -30,7 +30,7 @@ $j = $null
 $w = $null
 try {
     if ([IntPtr]::Size -ne 4) { throw "32bit の PowerShell で実行してください" }
-    if ($FromTime -notmatch '^\d{14}-\d{14}$') { throw "FromTime は YYYYMMDDhhmmss-YYYYMMDDhhmmss の形" }
+    if ($FromTime -notmatch '^\d{14}(-\d{14})?$') { throw "FromTime は YYYYMMDDhhmmss か YYYYMMDDhhmmss-YYYYMMDDhhmmss の形" }
     if (Test-Path $RawPath) { throw "生のファイルが既にある(上書きしない): $RawPath" }
     $j = New-Object -ComObject JVDTLab.JVLink
     $s.init_rc = $j.JVInit("UNKNOWN")
