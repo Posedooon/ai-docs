@@ -1,0 +1,159 @@
+{
+ "db": "keiba_jv_hist_dev.db",
+ "period": [
+  "2021-01-01",
+  "2023-12-31"
+ ],
+ "n_races": 9989,
+ "n_runs": 137856,
+ "m003": 0.0032,
+ "benter_nats": 0.0464,
+ "bands": {
+  "A_odds20": {
+   "roi_band": 0.658,
+   "r": 1.8237,
+   "n_band_horses": 75436,
+   "band_per_race": 7.55,
+   "b_band_mean": 0.089,
+   "rows": [
+    {
+     "s": 0.01,
+     "kl_nats_per_race": 0.000242,
+     "x_m003": 0.08,
+     "bets_per_year": 251,
+     "kl_r1.7": 0.00018,
+     "kl_r2.0": 0.000344
+    },
+    {
+     "s": 0.02,
+     "kl_nats_per_race": 0.000486,
+     "x_m003": 0.15,
+     "bets_per_year": 503,
+     "kl_r1.7": 0.000361,
+     "kl_r2.0": 0.000689
+    },
+    {
+     "s": 0.05,
+     "kl_nats_per_race": 0.001219,
+     "x_m003": 0.38,
+     "bets_per_year": 1257,
+     "kl_r1.7": 0.000905,
+     "kl_r2.0": 0.00173
+    },
+    {
+     "s": 0.1,
+     "kl_nats_per_race": 0.002453,
+     "x_m003": 0.77,
+     "bets_per_year": 2515,
+     "kl_r1.7": 0.001821,
+     "kl_r2.0": 0.003484
+    },
+    {
+     "s": 0.2,
+     "kl_nats_per_race": 0.004972,
+     "x_m003": 1.55,
+     "bets_per_year": 5029,
+     "kl_r1.7": 0.00369,
+     "kl_r2.0": 0.007066
+    },
+    {
+     "s": 0.5,
+     "kl_nats_per_race": 0.012957,
+     "x_m003": 4.05,
+     "bets_per_year": 12573,
+     "kl_r1.7": 0.009603,
+     "kl_r2.0": 0.018446
+    },
+    {
+     "s": 1.0,
+     "kl_nats_per_race": 0.027924,
+     "x_m003": 8.73,
+     "bets_per_year": 25145,
+     "kl_r1.7": 0.020645,
+     "kl_r2.0": 0.039893
+    }
+   ],
+   "caps": {
+    "m003": {
+     "s": 0.1299,
+     "bets_per_year": 3267
+    },
+    "benter": null
+   },
+   "reading_at_5pct": "総量からは閉じられない"
+  },
+  "B_pop10": {
+   "roi_band": 0.6417,
+   "r": 1.87,
+   "n_band_horses": 48762,
+   "band_per_race": 4.88,
+   "b_band_mean": 0.0362,
+   "rows": [
+    {
+     "s": 0.01,
+     "kl_nats_per_race": 0.000109,
+     "x_m003": 0.03,
+     "bets_per_year": 163,
+     "kl_r1.7": 7.3e-05,
+     "kl_r2.0": 0.00014
+    },
+    {
+     "s": 0.02,
+     "kl_nats_per_race": 0.000218,
+     "x_m003": 0.07,
+     "bets_per_year": 325,
+     "kl_r1.7": 0.000147,
+     "kl_r2.0": 0.00028
+    },
+    {
+     "s": 0.05,
+     "kl_nats_per_race": 0.000546,
+     "x_m003": 0.17,
+     "bets_per_year": 813,
+     "kl_r1.7": 0.000367,
+     "kl_r2.0": 0.000702
+    },
+    {
+     "s": 0.1,
+     "kl_nats_per_race": 0.001097,
+     "x_m003": 0.34,
+     "bets_per_year": 1625,
+     "kl_r1.7": 0.000737,
+     "kl_r2.0": 0.00141
+    },
+    {
+     "s": 0.2,
+     "kl_nats_per_race": 0.00221,
+     "x_m003": 0.69,
+     "bets_per_year": 3251,
+     "kl_r1.7": 0.001485,
+     "kl_r2.0": 0.002842
+    },
+    {
+     "s": 0.5,
+     "kl_nats_per_race": 0.005653,
+     "x_m003": 1.77,
+     "bets_per_year": 8127,
+     "kl_r1.7": 0.003796,
+     "kl_r2.0": 0.007275
+    },
+    {
+     "s": 1.0,
+     "kl_nats_per_race": 0.011774,
+     "x_m003": 3.68,
+     "bets_per_year": 16254,
+     "kl_r1.7": 0.007892,
+     "kl_r2.0": 0.015172
+    }
+   ],
+   "caps": {
+    "m003": {
+     "s": 0.2877,
+     "bets_per_year": 4676
+    },
+    "benter": null
+   },
+   "reading_at_5pct": "総量からは閉じられない"
+  }
+ }
+}
