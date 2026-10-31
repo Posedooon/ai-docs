@@ -1,0 +1,51 @@
+{
+ "window": {
+  "start": "2020-01-01",
+  "end": "2024-12-31",
+  "rows": {
+   "races": 17278,
+   "entries": 238176
+  },
+  "min_date": "2020-01-05",
+  "max_date": "2024-12-28",
+  "race_id_sha256": "1819b226d580a7d35df434900979a3598574c8df0ee6800e681abe714df42d3a"
+ },
+ "ra_files": {
+  "dev_target_2021.txt.gz": "b37fcf179b19ab913b33c7532f5d5a7ebb60df3235499c6f8f961b9879948c76",
+  "dev_target_2022.txt.gz": "5406b51eb94e2c4f247519a0b6ac839f3a2686887da2431d8066c8faf9f9ab6b",
+  "dev_target_2023.txt.gz": "a985e3119276449c9c9159a4bf7c59cfdfc1fd6d8c597b86a6cbc1da0799aa13",
+  "dev_target_2024.txt.gz": "9f7ea846d8c04184b826dbcafa00a4e28c063320ecb56adcc0f6a3abe1dd464f"
+ },
+ "ra_races_with_f3": 13316,
+ "by_year": {
+  "2021": {
+   "races": 3329,
+   "heads_ok": 3326,
+   "with_f3": 3326,
+   "going_blank": 0,
+   "short1c": 1181
+  },
+  "2022": {
+   "races": 3331,
+   "heads_ok": 3325,
+   "with_f3": 3325,
+   "going_blank": 0,
+   "short1c": 1197
+  },
+  "2023": {
+   "races": 3329,
+   "heads_ok": 3319,
+   "with_f3": 3319,
+   "going_blank": 0,
+   "short1c": 1153
+  },
+  "2024": {
+   "races": 3327,
+   "heads_ok": 3320,
+   "with_f3": 3320,
+   "going_blank": 0,
+   "short1c": 1205
+  }
+ },
+ "head": "836bf480618e17f216704463fa2e9859f17a2431"
+}
