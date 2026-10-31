@@ -70,6 +70,15 @@ def test_section_and_glance(monkeypatch):
     assert "race_a.html" in sec and "race_b.html" not in sec
 
 
+def test_nar_mb_of(monkeypatch):
+    import site_nar
+    monkeypatch.setattr(sm, "load", lambda path=None: TAB)
+    r = {"signals": {"odds": {str(i + 1): o for i, o in enumerate(ODDS)}}}
+    mb = site_nar.mb_of(r)
+    assert mb["line"] == 10000 and mb["3連単"] > sm.chance(ODDS, "jra", TAB)["3連単"]  # 線が低いほど超えやすい
+    assert site_nar.mb_of({"signals": {}}) is None and site_nar.mb_of({}) is None
+
+
 def test_jra_item_has_mb(monkeypatch):
     from test_site_soon import _row
     monkeypatch.setattr(sm, "load", lambda path=None: TAB)
