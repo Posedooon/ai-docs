@@ -376,7 +376,7 @@ def race_meta(conn, rid: str, viz: Path, meta_dir: Path | None = None) -> dict:
     """DATA(展開アニメーション)からはレース名・コース・条件・頭数・馬番・枠・騎手(と古さの確認用の3着内率)だけを読む。
     なければ races テーブル。馬番・枠・騎手は entries からも補う(事実データ)。"""
     meta = {"name": None, "course": None, "conditions": None, "head_count": None, "horses": {}, "replay": None,
-            "replay_html": None, "data_top3": {}}
+            "replay_html": None, "data_top3": {}, "course_variant": None}
     f = viz / f"predict_{rid}.html"
     if f.exists():
         text = f.read_text(encoding="utf-8")
@@ -386,7 +386,8 @@ def race_meta(conn, rid: str, viz: Path, meta_dir: Path | None = None) -> dict:
                 d = json.loads(m.group(1))
                 r = d.get("race", {})
                 meta.update(name=r.get("name"), course=(r.get("course") or "") + (f"({r['direction']})" if r.get("direction") else ""),
-                            conditions=r.get("conditions"), head_count=r.get("head_count"), replay=f"../{f.name}", replay_html=text)
+                            conditions=r.get("conditions"), head_count=r.get("head_count"), replay=f"../{f.name}", replay_html=text,
+                            course_variant=(d.get("course") or {}).get("variant"))  # 内回り/外回り(コース図の判定、起伏の表示に使う)
                 for h in d.get("horses", []):
                     meta["horses"][h.get("name")] = {"num": h.get("num"), "frame": h.get("frame"), "jockey": h.get("jockey")}
                     meta["data_top3"][h.get("name")] = h.get("top3")
@@ -2069,6 +2070,20 @@ def hana_line(hana_p: dict | None, frames: dict, nar: bool) -> str:
     return f"<div class='grp' title='{e(hana.note(nar))}'><b>ハナ</b>{chips}</div>"
 
 
+def elevation_section(region: str, tcode: str | None, surface: str | None, variant: str | None = None,
+                      distance: int | None = None) -> str:
+    """コースの起伏(phase167、表示だけ)。公式の表の高低差と本文の坂の区間。データが無い場・障害は出さない。"""
+    from keiba_ai import course_elevation
+    from keiba_ai.course_map import load_master
+    texts = course_elevation.lines(region, tcode, surface, variant, distance, master=load_master())
+    if not texts:
+        return ""
+    src = "JRA のコース紹介" if region == "jra" else "地方競馬情報サイトのコース一覧"
+    return ("<h4>コースの起伏</h4>" + "".join(f"<p>{e(t)}</p>" for t in texts)
+            + f"<p class='note ex'>{src}の表と説明から(2026-10-31 取得)。区間はゴールから一周する順(スタートの位置からではない)。断面図は使っていないので、"
+            "細かな高さの変化は表していない。予想の確率・判定には入っていない。</p>")
+
+
 def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front: int | None = None,
                      front_warn: str | None = None, popular: set[int] | None = None,
                      hana_p: dict | None = None, nar: bool = False) -> str:
@@ -2138,6 +2153,9 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
                            surface=row.get("surface"), direction=row.get("direction"), footer=groups)
     if diagram:
         parts.insert(0, diagram)
+    jump = "障害" in nfkc(m.get("conditions")) or "障" in (m.get("course") or "")[:2]
+    parts.append(elevation_section("jra", row.get("tcode"), None if jump else row.get("surface"), m.get("course_variant"),
+                                   row.get("distance")))
     bsec = bias_live_section(bias, row["date"])
     parts.append(bsec or "<h4>当日の内外の偏り</h4><p>データなし(当日の偏りの記録が無い)</p>")
     parts.append("<details class='more'><summary>ペースと隊列の予想の注記</summary>" + "".join(notes) + "</details>")

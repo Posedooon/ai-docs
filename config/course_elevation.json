@@ -1,0 +1,121 @@
+{
+ "source": {
+  "jra": "JRA コース紹介 https://www.jra.go.jp/facilities/race/<場>/course/index.html(本文のコースデータ表と起伏の説明。高低断面図は使っていない)",
+  "nar": "地方競馬情報サイト コース一覧 https://www.keiba.go.jp/guide/course/(各場のデータ表)"
+ },
+ "retrieved": "2026-10-31",
+ "record": "reports/phase167_logs/elevation_source.md",
+ "note": "rise_m はコース全体の高低差(公式の表)。profile は本文の起伏の説明を言い換えた区間(走る順)で、m は区間の高低差、from_goal はゴールまでの残り距離(m)。本文に数値が無い所は null。flat は公式の表が「平坦」。",
+ "jra": {
+  "01": {"name": "札幌",
+         "turf": {"single": {"rise_m": 0.7, "profile": [{"where": "全体", "slope": "ほぼ平坦"}]}},
+         "dirt": {"rise_m": 0.9, "profile": [{"where": "全体", "slope": "ほぼ平坦"}]}},
+  "02": {"name": "函館",
+         "turf": {"single": {"rise_m": 3.5, "profile": [
+           {"where": "ゴール〜2角", "slope": "ゆるい下り"},
+           {"where": "2角〜4角", "slope": "長い上り(3〜4角が丘)"},
+           {"where": "4角〜直線", "slope": "なだらかな下り"}]}},
+         "dirt": {"rise_m": 3.5, "profile": [
+           {"where": "ゴール〜2角", "slope": "ゆるい下り"},
+           {"where": "2角〜4角", "slope": "長い上り(3〜4角が丘)"},
+           {"where": "4角〜直線", "slope": "なだらかな下り"}],
+           "profile_note": "本文は芝・ダートを分けずに説明"}},
+  "03": {"name": "福島",
+         "turf": {"single": {"rise_m": 1.9, "profile": [
+           {"where": "ゴール〜2角", "slope": "下り", "m": 1.7},
+           {"where": "向正面", "slope": "上り", "m": 1.3},
+           {"where": "4角〜直線", "slope": "ゆるい下り", "from_goal": [null, 170]},
+           {"where": "ゴール前", "slope": "上り", "m": 1.2, "from_goal": [170, 50]}]}},
+         "dirt": {"rise_m": 2.1, "profile": [
+           {"where": "ゴール〜2角", "slope": "下り"},
+           {"where": "向正面", "slope": "上り"},
+           {"where": "4角〜直線", "slope": "ゆるい下り"},
+           {"where": "ゴール前", "slope": "上り"}],
+           "profile_note": "本文は「芝とほぼ同じ構成」(数値なし)"}},
+  "04": {"name": "新潟",
+         "turf": {"inner": {"rise_m": 0.8, "profile": []},
+                  "outer": {"rise_m": 2.2, "profile": [{"where": "3〜4角", "slope": "ゆるい下り", "m": 1.6, "approx": true}]}},
+         "dirt": {"rise_m": 0.6, "profile": []}},
+  "05": {"name": "東京",
+         "turf": {"single": {"rise_m": 2.7, "profile": [
+           {"where": "1角〜向正面の半ば", "slope": "長い下り", "m": 1.9},
+           {"where": "3角の手前", "slope": "上り", "m": 1.5},
+           {"where": "3角〜4角", "slope": "下り"},
+           {"where": "4角の手前", "slope": "わずかな上り"},
+           {"where": "直線", "slope": "上り", "m": 2.0, "approx": true, "from_goal": [460, 300]}]}},
+         "dirt": {"rise_m": 2.5, "profile": [
+           {"where": "向正面", "slope": "坂"},
+           {"where": "直線", "slope": "上り", "m": 2.4}],
+           "profile_note": "本文は「芝と同じ構成」"}},
+  "06": {"name": "中山",
+         "turf": {"inner": {"rise_m": 5.3, "profile": [
+                    {"where": "ゴール〜1角", "slope": "上り(2角の手前が最も高い)"},
+                    {"where": "2角〜直線の半ば", "slope": "長い下り"},
+                    {"where": "ゴール前", "slope": "急な上り", "m": 2.2, "from_goal": [180, 70]}]},
+                  "outer": {"rise_m": 5.3, "profile": [
+                    {"where": "ゴール〜1角", "slope": "上り(2角の手前が最も高い)"},
+                    {"where": "2角〜直線の半ば", "slope": "長い下り"},
+                    {"where": "ゴール前", "slope": "急な上り", "m": 2.2, "from_goal": [180, 70]}]}},
+         "dirt": {"rise_m": 4.5, "profile": [
+           {"where": "ゴール〜1角", "slope": "上り"},
+           {"where": "2角〜直線の半ば", "slope": "長い下り"},
+           {"where": "ゴール前", "slope": "急な上り(高低差は芝と同様)"}],
+           "profile_note": "本文は「芝とほぼ同じ構成」"}},
+  "07": {"name": "中京",
+         "turf": {"single": {"rise_m": 3.5, "profile": [
+           {"where": "ゴール〜向正面の半ば", "slope": "なだらかな上り"},
+           {"where": "向正面の半ば〜直線の入口", "slope": "なだらかな下り"},
+           {"where": "直線に入ってすぐ", "slope": "急な上り(坂の後ゴールまで200m余り)", "m": 2.0, "approx": true}]}},
+         "dirt": {"rise_m": 3.4, "profile": [
+           {"where": "ゴール〜向正面の半ば", "slope": "なだらかな上り"},
+           {"where": "向正面の半ば〜直線の入口", "slope": "なだらかな下り"},
+           {"where": "直線に入ってすぐ", "slope": "上り"}],
+           "profile_note": "本文は芝・ダートを分けずに説明(数値は芝)"}},
+  "08": {"name": "京都",
+         "turf": {"inner": {"rise_m": 3.1, "profile": []},
+                  "outer": {"rise_m": 4.3, "profile": [
+                    {"where": "向正面の半ば〜3角", "slope": "上り(頂上付近は残り800m)"},
+                    {"where": "3角〜4角", "slope": "一気の下り"},
+                    {"where": "直線", "slope": "ほぼ平坦"}]}},
+         "dirt": {"rise_m": 3.0, "profile": [
+           {"where": "3角", "slope": "丘"},
+           {"where": "3角〜4角", "slope": "下り"},
+           {"where": "直線", "slope": "平坦"}]}},
+  "09": {"name": "阪神",
+         "turf": {"inner": {"rise_m": 1.9, "profile": [
+                    {"where": "残り800m〜直線の半ば", "slope": "ゆるい下り", "from_goal": [800, null]},
+                    {"where": "ゴール前", "slope": "急な上り(勾配1.5%)", "m": 1.8}]},
+                  "outer": {"rise_m": 2.4, "profile": [
+                    {"where": "残り600m〜直線の半ば", "slope": "ゆるい下り", "from_goal": [600, null]},
+                    {"where": "ゴール前", "slope": "急な上り(勾配1.5%)", "m": 1.8}]}},
+         "dirt": {"rise_m": 1.6, "profile": [
+           {"where": "残り900m〜直線", "slope": "ゆるい下り", "from_goal": [900, null]},
+           {"where": "残り200m付近", "slope": "上り", "m": 1.6}]}},
+  "10": {"name": "小倉",
+         "turf": {"single": {"rise_m": 3.0, "profile": [
+           {"where": "ゴール〜2角", "slope": "ゆるい上り(2角が丘)"},
+           {"where": "2角〜向正面", "slope": "下り"},
+           {"where": "3角の手前", "slope": "わずかな上り"},
+           {"where": "3角〜4角", "slope": "下り"},
+           {"where": "直線", "slope": "平坦"}]}},
+         "dirt": {"rise_m": 2.9, "profile": [
+           {"where": "2角〜4角", "slope": "下り(2角が丘)"},
+           {"where": "残り400m〜直線", "slope": "ゆるい上り", "m": 0.6, "from_goal": [400, null]}]}}
+ },
+ "nar": {
+  "30": {"name": "門別", "dirt": {"rise_m": 1.54}},
+  "35": {"name": "盛岡", "turf": {"rise_m": 4.6}, "dirt": {"rise_m": 4.4}},
+  "36": {"name": "水沢", "dirt": {"flat": true}},
+  "42": {"name": "浦和", "dirt": {"flat": true}},
+  "43": {"name": "船橋", "dirt": {"flat": true}},
+  "44": {"name": "大井", "dirt": {"flat": true}},
+  "45": {"name": "川崎", "dirt": {"flat": true}},
+  "46": {"name": "金沢", "dirt": {"flat": true}},
+  "47": {"name": "笠松", "dirt": {"rise_m": 1.92}},
+  "48": {"name": "名古屋", "dirt": {"flat": true}},
+  "50": {"name": "園田", "dirt": {"rise_m": 1.23, "profile": [{"where": "向正面〜3角", "slope": "上り", "m": 1.2}]}},
+  "51": {"name": "姫路", "dirt": {"flat": true}},
+  "54": {"name": "高知", "dirt": {"rise_m": 1.58}},
+  "55": {"name": "佐賀", "dirt": {"rise_m": 1.0, "profile": [{"where": "全体", "slope": "ほとんど平坦"}]}}
+ }
+}
