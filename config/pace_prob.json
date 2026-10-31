@@ -1,6 +1,6 @@
 {
  "jra": {
-  "show": false,
+  "show": true,
   "fit": [
    "2021-01-01",
    "2024-12-31"
@@ -809,6 +809,7 @@
    ]
   },
   "head": "1aaf89b8cce1d3d0ccccb84ea4333b271f74d1fa",
-  "source": "reports/phase173_logs/fit.json"
+  "source": "reports/phase173_logs/fit.json",
+  "show_by": "ユーザーの決定 2026-11-01「基準 2・3 は合格だし、ペースも出そう」(基準 1 の相関の下限 0.093 は 0.10 に届かず。設計 8 章)"
  }
 }
