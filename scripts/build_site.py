@@ -2148,6 +2148,29 @@ def pace_line(pace_p: tuple | None) -> str:
             "(このコース・距離・クラス・馬場のいつもと比べて)</span></div>")
 
 
+def favor_lines(pace_p: tuple | None, fprob: dict | None, surface: str | None, frames: dict) -> str:
+    """「向き」の行(phase176、表示だけ): ペースの場合ごとの前・後ろの差(過去の実際)と、今回の見込みで向く馬(門を満たしたときだけ)。"""
+    if not pace_p:
+        return ""
+    from keiba_ai import flow_favor
+    cfg = flow_favor.load_config()
+    tab = flow_favor.surface_table(cfg, surface)
+    if not tab:
+        return ""
+    part = cfg["jra"]
+    fit = part.get("fit") or ["?", "?"]
+    where = f"中央の{flow_favor.SURFACE_LABEL[flow_favor.surface_key(surface)]} {fit[0][:4]}〜{fit[1][:4]}"
+    out = [f"<div class='grp' title='{e(flow_favor.note(cfg))}'><b>向き</b><span class='note'>{e(flow_favor.case_text(tab))}"
+           f"(見込みより 3着内に来た差、{e(where)})</span></div>"]
+    p4 = (fprob or {}).get("p4") or {}
+    if part.get("show_favored") and p4:
+        fav = flow_favor.favored(flow_favor.favor(p4, pace_p, tab), float(part.get("min_v", 0.005)))
+        chips = "".join(num_chip(n, frames.get(n)) + f"<span class='note'>{e(flow_favor.pt(v))}</span>" for n, v in fav)
+        out.append("<div class='grp'><b></b><span class='note'>今回の見込みで向く</span>"
+                   + (chips or "<span class='note'>目立って向く馬はいない</span>") + "</div>")
+    return "".join(out)
+
+
 def fprob_text(fprob: dict | None, num: int) -> str:
     """「3角 前62/中30/後8% → 4角 前48/中40/後12%」(phase168、表示だけ)。無ければ空。"""
     from keiba_ai import formation_prob
@@ -2197,9 +2220,9 @@ def elevation_section(region: str, tcode: str | None, surface: str | None, varia
 def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front: int | None = None,
                      front_warn: str | None = None, popular: set[int] | None = None,
                      hana_p: dict | None = None, nar: bool = False, fprob: dict | None = None,
-                     focus: list[int] | None = None, pace_p: tuple | None = None) -> str:
+                     focus: list[int] | None = None, pace_p: tuple | None = None, surface: str | None = None) -> str:
     """予想の隊列(3コーナー)の前・中・後の馬番の行。図の下に置く(中央・地方で共通)。
-    pace_p(速め・平均・遅めの確率、phase173)があればハナの行の次に「ペース」の行。
+    pace_p(速め・平均・遅めの確率、phase173)があればハナの行の次に「ペース」の行、その次に「向き」の行(phase176、surface の表)。
     fprob(位置の流れの見込み、phase168)があれば末尾に「流れ」の行。focus は流れに必ず出す馬番(◎)。
     n_front があれば先頭に「逃げ候補 n頭」(地方、phase88 の記述: 多いほど前の馬が来ない傾向。判定ではない)。
     front_warn(注の文)があれば逃げ候補の数を注意の色にし、「前」の行の popular の馬番に「人気」のタグ(phase125、表示だけ)。
@@ -2219,6 +2242,7 @@ def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front
     pl = pace_line(pace_p)
     if pl:
         lines.append(pl)
+        lines.append(favor_lines(pace_p, fprob, surface, frames))
     pop_tag = f"<span class='tag warn' title='{e(front_warn or '')}'>人気</span>"
     for g in POS_GROUPS:
         nums = sorted((x for x in rank if pos_group(rank[x], n) == g), key=lambda x: rank[x])
@@ -2287,7 +2311,7 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
         focus = [h["num"] for h in hs if top_name and h.get("name") == top_name]
         groups = formation_groups(rank, n, frames, [h["num"] for h in hs if h not in known],
                                   hana_p=row.get("hana"), fprob=row.get("fprob"), focus=focus,
-                                  pace_p=row.get("pace"))  # 図の下に置く
+                                  pace_p=row.get("pace"), surface=row.get("surface"))  # 図の下に置く
         nige = sum(1 for h in known if h.get("style") == "逃げ")
         notes.append(f"<p class='note ex'>脚質が「逃げ」の予想 {nige}頭。前・中・後は予想の3角の順位を頭数で3等分した区分。</p>")
         if acc:
