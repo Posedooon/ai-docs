@@ -55,7 +55,7 @@
   },
   "keiba_ai.parser": {
    "file": "src/keiba_ai/parser.py",
-   "sha256": "b318b99df91cbb0e429f73388a062f9018fd2dc32a63121d6953fd130b2da119"
+   "sha256": "edfb5dba3b197cfc5e360bf060137d35f685349efe386ea392aac3bf57b08402"
   },
   "keiba_ai.pipeline": {
    "file": "src/keiba_ai/pipeline.py",
@@ -87,6 +87,7 @@
   }
  },
  "notes": [
-  "2026-10-09 照合: 入口は cli.predict_race(朝の予想は weekend_batch と同じ引数: auto_fetch_odds=False・batch_race_date・model_v2 adopted=False)。この引数では odds_fetcher・jra_odds・fetcher(JRA・netkeiba の取得)は読まれない(predict_race の中の遅延の import は auto_fetch_odds が真のときだけ)。simulation・scenario_model の分岐は scenarios=False・simulate=False で通らないが scenario は読み込まれる(一覧に含む)。設定のファイル(config/calibration.json・betting_rules.json・model_v2.json など)は model_freeze の main で照合する(freeze_ok)。tracking・weekend_batch は記録の側で、予測の値には入らない。"
+  "2026-10-09 照合: 入口は cli.predict_race(朝の予想は weekend_batch と同じ引数: auto_fetch_odds=False・batch_race_date・model_v2 adopted=False)。この引数では odds_fetcher・jra_odds・fetcher(JRA・netkeiba の取得)は読まれない(predict_race の中の遅延の import は auto_fetch_odds が真のときだけ)。simulation・scenario_model の分岐は scenarios=False・simulate=False で通らないが scenario は読み込まれる(一覧に含む)。設定のファイル(config/calibration.json・betting_rules.json・model_v2.json など)は model_freeze の main で照合する(freeze_ok)。tracking・weekend_batch は記録の側で、予測の値には入らない。",
+  "2026-11-01 作り直し(ユーザーの許可「パーサーを治しただけなので予想には問題ないだろう。作り直して」): 10/31 13:58 の 2d3dfdb(netkeiba の新表記の天候・馬場を読む、出馬表の予報の馬場も使う)で src/keiba_ai/parser.py が変わり、基準とずれた。今のコードで probe し直した。10/31 までの朝の予想の記録は前の parser(10/31 の 24 件は直しの前で基準と一致)。"
  ]
 }
