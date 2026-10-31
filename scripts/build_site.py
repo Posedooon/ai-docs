@@ -1748,7 +1748,6 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
     a1, v2 = row["a1"], row["v2"]
     p1 = json.loads(a1[0]["probs_json"]) if a1 else {}
     p2 = json.loads(v2[0]["probs_json"]) if v2 else {}
-    name_v2 = {v["name"]: v for v in p2.values()}
     odds = json.loads(a1[0]["odds_json"]) if a1 and a1[0]["odds_json"] else {}
     post = f"{e(row['post_time'][11:16])} 発走" if row.get("post_time") else ""
     sub = " · ".join(x for x in (e(m["course"] or ""), e(str(m["head_count"]) + "頭") if m["head_count"] else "", post) if x)  # 条件の全文は補足へ(phase106 4)
@@ -1789,55 +1788,68 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                     "<button class='filter active' data-model-tab='a1'>予想1 A1(本命)</button>"
                     "<button class='filter' data-model-tab='v2'>予想2 v2(比較用)</button></div>"
                     f"<div data-model='a1' style='margin-top:10px'>{panes['a1']}</div>"
-                    f"<div data-model='v2' style='margin-top:10px'>{panes['v2']}</div>{MODEL_JS}")
+                    f"<div data-model='v2' style='margin-top:10px'>{panes['v2']}</div>")
     else:
         body.append(panes["a1"])
     body.append(pace_bias_section(row, p1 or p2, load_bias_live(row["rid"])))  # 展開とバイアス(phase74 4章 段階 A)
     body.append(graded_section(row.get("graded"), p1 or p2 or {}))  # 重賞の傾向(参考、phase81)・重賞特化予想(試験、phase96)
     # 全頭の一覧(確率・オッズ・人気・着順)。スマホ向けの2段の行と、並べ替えできる表(折りたたみ)
-    order = ordered_probs(p1 or p2)
     odds_rank = popularity(odds)  # 同じオッズは同じ順位(危険な人気馬の判定と合わせる)
     danger = row.get("danger") or {}
-    trs, rows_hl = [], []
-    for i, (k, v) in enumerate(order):
-        num, frame = num_frame(m, res, k, v["name"])
-        fin = finish_of(res, k, v["name"]) if res["done"] else None
-        q = name_v2.get(v["name"])
-        tags = ((" <span class='tag blue'>騎手補正</span>" if k in adj_keys else "")
-                + (f" <span class='tag warn' title='{e(DANGER_TITLE)}'>危険な人気馬</span>" if k in danger else "")
-                + trial_tags(row.get("trial"), k) + graded_tags(row.get("graded"), k) + jump_tags(row.get("jump"), k)
-                + signal_tags(row.get("signals"), k) + fade_tags(row.get("fade"), k))
-        ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"予想2 {pct(q['top3'])}" if q else "",
-               e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
-        rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and p1 else "", num, frame, f"<b>{e(v['name'])}</b>{tags}",
-                              m["horses"].get(v["name"], {}).get("jockey") or "", pct(v.get("top3")), "推定3着内率", ext,
-                              "top" if i == 0 and p1 else "", fin=fin_badge(fin["finish"]) if fin else ""))  # 着順は左端のバッジ(2026-10-18)
-        # 並べ替えできる表(今までと同じ列。枠は表の列、馬番は数字)
-        hm = m["horses"].get(v["name"], {})
-        num = horse_num(m, res, k, v["name"])
-        fin_txt, fin_v = ("—", 99) if fin is None else (("取消など", 98) if fin["finish"] is None else (f"{fin['finish']}着", fin["finish"]))
-        pop = f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})" if v["name"] in odds else "—"
-        frame = hm.get("frame")
-        trs.append(f"<tr><td class='mark' data-v='{i}'>{MARKS[i] if i < len(MARKS) and p1 else ''}</td>"
-                   f"<td data-v='{frame or 99}'>{waku(frame) or '—'}</td>"
-                   f"<td class='l{' hi' if i == 0 and p1 else ''}' data-v='{num or 99}'><b>{e(str(num or '—'))}</b> {e(v['name'])}"
-                   f"{' <span class=\"tag blue\" title=\"騎手補正の対象(参考)\">騎手補正</span>' if k in adj_keys else ''}"
-                   f"{' <span class=\"tag warn\" title=\"' + e(DANGER_TITLE) + '\">危険な人気馬</span>' if k in danger else ''}</td>"
-                   f"<td>{e(hm.get('jockey') or '')}</td>"
-                   f"<td data-v='{-(v.get('win') or 0)}'>{pct(v.get('win'))}</td>"
-                   f"<td data-v='{-(v.get('top2') or 0)}'>{pct(v.get('top2'))}</td>"
-                   f"<td data-v='{-(v.get('top3') or 0)}'><b>{pct(v.get('top3'))}</b><div class='bar' style='width:{min(100, (v.get('top3') or 0) * 100):.0f}%'></div></td>"
-                   f"<td data-v='{-(q['top3'] if q else 0)}'>{pct(q['top3']) if q else '—'}</td>"
-                   f"<td data-v='{odds_rank.get(v['name'], 99)}'>{e(pop)}</td><td data-v='{fin_v}'>{e(fin_txt)}</td></tr>")
-    table = ("<div class='tablewrap'><table class='wide' data-sortable><tr><th data-k='0'>印</th><th data-k='1'>枠</th>"
-             "<th class='l' data-k='2'>馬番 / 馬名</th><th>騎手</th><th data-k='4'>推定勝率</th><th data-k='5'>連対率</th>"
-             "<th data-k='6'>推定3着内率</th><th data-k='7'>予想2 3着内率</th>"
-             f"<th data-k='8'>人気{'(' + e(odds_time(a1[0], row['date'])) + ')' if odds else ''}</th><th data-k='9'>着順</th></tr>"
-             f"{''.join(trs)}</table></div>")
-    hl = f"<div class='body' style='padding:4px 13px'>{''.join(rows_hl)}</div>"
-    body.append(panel("全頭の予測一覧", "推定3着内率(予想1)の順。左端は着順。2段目は勝率・連対率・予想2(v2)・人気", HL_SORT,
-                      hl + f"<details class='more' style='margin:0 13px'><summary>表で見る(見出しを押すと並べ替え)</summary>{table}</details>",
-                      " style='margin-top:14px'"))
+
+    def all_horses(probs, other, no, other_no, marked, adj_on):
+        """全頭の予測一覧を 1 つの予想の順で作る。other はもう片方の予想(2段目と表の列に 3着内率と印、2026-10-31)。"""
+        other_rank = {v["name"]: j for j, (_, v) in enumerate(ordered_probs(other))}
+        name_other = {v["name"]: v for v in other.values()}
+        trs, rows_hl = [], []
+        for i, (k, v) in enumerate(ordered_probs(probs)):
+            num, frame = num_frame(m, res, k, v["name"])
+            fin = finish_of(res, k, v["name"]) if res["done"] else None
+            q, j = name_other.get(v["name"]), other_rank.get(v["name"])
+            q_mark = (MARKS[j] if j < len(MARKS) else f"{j + 1}位") if j is not None else ""
+            tags = ((" <span class='tag blue'>騎手補正</span>" if adj_on and k in adj_keys else "")
+                    + (f" <span class='tag warn' title='{e(DANGER_TITLE)}'>危険な人気馬</span>" if k in danger else "")
+                    + trial_tags(row.get("trial"), k) + graded_tags(row.get("graded"), k) + jump_tags(row.get("jump"), k)
+                    + signal_tags(row.get("signals"), k) + fade_tags(row.get("fade"), k))
+            ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"{other_no} {q_mark} {pct(q['top3'])}" if q else "",
+                   e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
+            rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and marked else "", num, frame, f"<b>{e(v['name'])}</b>{tags}",
+                                  m["horses"].get(v["name"], {}).get("jockey") or "", pct(v.get("top3")), "推定3着内率", ext,
+                                  "top" if i == 0 and marked else "", fin=fin_badge(fin["finish"]) if fin else ""))  # 着順は左端のバッジ(2026-10-18)
+            # 並べ替えできる表(今までと同じ列。枠は表の列、馬番は数字)
+            hm = m["horses"].get(v["name"], {})
+            num = horse_num(m, res, k, v["name"])
+            fin_txt, fin_v = ("—", 99) if fin is None else (("取消など", 98) if fin["finish"] is None else (f"{fin['finish']}着", fin["finish"]))
+            pop = f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})" if v["name"] in odds else "—"
+            frame = hm.get("frame")
+            trs.append(f"<tr><td class='mark' data-v='{i}'>{MARKS[i] if i < len(MARKS) and marked else ''}</td>"
+                       f"<td data-v='{frame or 99}'>{waku(frame) or '—'}</td>"
+                       f"<td class='l{' hi' if i == 0 and marked else ''}' data-v='{num or 99}'><b>{e(str(num or '—'))}</b> {e(v['name'])}"
+                       f"{' <span class=\"tag blue\" title=\"騎手補正の対象(参考)\">騎手補正</span>' if adj_on and k in adj_keys else ''}"
+                       f"{' <span class=\"tag warn\" title=\"' + e(DANGER_TITLE) + '\">危険な人気馬</span>' if k in danger else ''}</td>"
+                       f"<td>{e(hm.get('jockey') or '')}</td>"
+                       f"<td data-v='{-(v.get('win') or 0)}'>{pct(v.get('win'))}</td>"
+                       f"<td data-v='{-(v.get('top2') or 0)}'>{pct(v.get('top2'))}</td>"
+                       f"<td data-v='{-(v.get('top3') or 0)}'><b>{pct(v.get('top3'))}</b><div class='bar' style='width:{min(100, (v.get('top3') or 0) * 100):.0f}%'></div></td>"
+                       f"<td data-v='{-(q['top3'] if q else 0)}'>{(q_mark + ' ') if q else ''}{pct(q['top3']) if q else '—'}</td>"
+                       f"<td data-v='{odds_rank.get(v['name'], 99)}'>{e(pop)}</td><td data-v='{fin_v}'>{e(fin_txt)}</td></tr>")
+        table = ("<div class='tablewrap'><table class='wide' data-sortable><tr><th data-k='0'>印</th><th data-k='1'>枠</th>"
+                 "<th class='l' data-k='2'>馬番 / 馬名</th><th>騎手</th><th data-k='4'>推定勝率</th><th data-k='5'>連対率</th>"
+                 f"<th data-k='6'>推定3着内率</th><th data-k='7'>{other_no} 3着内率</th>"
+                 f"<th data-k='8'>人気{'(' + e(odds_time(a1[0], row['date'])) + ')' if odds else ''}</th><th data-k='9'>着順</th></tr>"
+                 f"{''.join(trs)}</table></div>")
+        hl = f"<div class='body' style='padding:4px 13px'>{''.join(rows_hl)}</div>"
+        return panel("全頭の予測一覧", f"推定3着内率({no})の順。左端は着順。2段目は勝率・連対率・{other_no}の印と 3着内率・人気", HL_SORT,
+                     hl + f"<details class='more' style='margin:0 13px'><summary>表で見る(見出しを押すと並べ替え)</summary>{table}</details>",
+                     " style='margin-top:14px'")
+
+    if "v2" in panes and p1:  # 上の予想1・予想2 のタブで入れ替える(2026-10-31。騎手補正の印は A1 の側だけ)
+        body.append(f"<div data-model='a1'>{all_horses(p1, p2, '予想1', '予想2', True, True)}</div>"
+                    f"<div data-model='v2'>{all_horses(p2, p1, '予想2', '予想1(A1)', True, False)}</div>")
+    else:
+        body.append(all_horses(p1 or p2, p2 if p1 else {}, "予想1" if p1 else "予想2", "予想2", bool(p1), True))
+    if "v2" in panes:
+        body.append(MODEL_JS)  # タブのスクリプトは一覧の後(上の買い目と下の一覧の両方を入れ替える)
     # 自分の馬券・読みは予想(全頭の一覧・展開)を見てから書くので、その下に(phase161)
     body.append(user_bet_card(row, p1 or p2, odds))  # 自分の馬券(phase126)
     body.append(user_read_card(row))  # 読み(phase154)

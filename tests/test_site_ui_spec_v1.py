@@ -223,8 +223,14 @@ def test_race_page_model_tabs(tmp_path):
     order = [page.index(s) for s in ("class='info cmpline'", "本線の買い目", "本命・注目馬", "分析マーク", "予想の根拠", "全頭の予測一覧")]
     assert order == sorted(order)
     assert page.index("<div data-model='a1'") < page.index("<div data-model='v2'") < page.index("全頭の予測一覧")
+    # 全頭の予測一覧もタブで入れ替える(予想1 の順と予想2 の順の 2 つ。スクリプトは一覧の後)
+    assert page.count("全頭の予測一覧") == 2 and "推定3着内率(予想1)の順" in page and "推定3着内率(予想2)の順" in page
+    assert "予想1(A1) 3着内率" in page
+    assert page.rindex("<div data-model='v2'") < page.index("推定3着内率(予想2)の順")
+    assert page.rindex("全頭の予測一覧") < page.index("<script>\n(function(){var bs=document.querySelectorAll('.filter[data-model-tab]')")
     solo = (out / f"race_{solo_rid}.html").read_text(encoding="utf-8")
     assert "data-model-tab='" not in solo and "class='info cmpline'" not in solo and "本線の買い目" in solo
+    assert solo.count("全頭の予測一覧") == 1 and "推定3着内率(予想1)の順" in solo
 
 
 def test_external_urls_only_on_race_pages(tmp_path):
