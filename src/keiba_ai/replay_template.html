@@ -808,7 +808,8 @@ function runsText(h) {
   return n != null ? ` · ${scnGoing}${n}走` : "";
 }
 function applyScenario() {
-  simRestore();                  // シミュレーションの 1 回分の表示中なら予想の並びに戻す(phase172)
+  const wasSim = !!simSaved2;    // シミュレーションの 1 回分の表示中なら、選んだ馬場の勝率で引き直す(phase172)
+  simRestore();
   if (simSaved) exitExample();   // 一例の再生中にペース・馬場を切り替えたら通常の予想に戻す
   const p = SCN.probs[`${scnGoing}|${scnPace}`], b = SCN.probs["base|none"];
   horses.forEach(h => { h.win = p.win[h.num]; h.top3 = p.top3[h.num]; h.diff = scnIsBase() ? null : p.top3[h.num] - b.top3[h.num]; });
@@ -817,6 +818,7 @@ function applyScenario() {
     goal.ranks.set(h.num, i + 1); goal.gaps.set(h.num, i * DATA.corner_spacing);
   });
   computeLayouts(); lastOrderIndex = -1; render(); renderScnUI();
+  if (wasSim) simShow(false);
 }
 function segButton(label, pressed, disabled, onClick) {
   const b = document.createElement("button");
@@ -870,6 +872,11 @@ function simDraw() {
 function simMarks() {  // タイムラインの地点の名前: この回の表示中は「(予想)」を外す
   document.querySelectorAll(".mark").forEach((m, k) => { m.textContent = simSaved2 ? checkpoints[k].label.replace("(予想)", "") : checkpoints[k].label; });
 }
+function simCondText() {  // どの馬場(とペース)の勝率で引いているか
+  if (!SCN) return "";
+  const g = scnGoing === "base" ? "馬場なし(未発表)" : `馬場 ${scnGoing}${scnGoing === SCN.announced_going ? "(発表)" : ""}`;
+  return g + (scnPace !== "none" ? ` · ペース ${PACE_LABEL[scnPace]}` : "") + "で計算";
+}
 function simRestore() {
   if (!simSaved2) return;
   simSaved2.forEach((s, k) => Object.assign(checkpoints[k], s));
@@ -896,7 +903,7 @@ function simShow(autoplay) {
   const byNum = new Map(horses.map(h => [h.num, h]));
   const at = (r, k) => [...r].find(([_n, x]) => x === k)[0];
   const lead = byNum.get(at(dr.r3, 1));
-  document.getElementById("sim2-sub").textContent = `${simCount}回目 · 予想でも結果でもありません`;
+  document.getElementById("sim2-sub").textContent = [`${simCount}回目`, simCondText(), "予想でも結果でもありません"].filter(Boolean).join(" · ");
   document.getElementById("sim2-res").innerHTML =
     [1, 2, 3].map(k => { const h = byNum.get(at(dr.rf, k)); return `<span class="pl"><b>${k}着</b>${discHTML(h)} ${h.name}</span>`; }).join("")
     + `<span class="pl" style="color:var(--muted)">3角の先頭 ${discHTML(lead)} ${lead.name}</span>`;
@@ -913,7 +920,7 @@ function simMany(n) {
     dr.rf.forEach((r, num) => { if (r === 1) wins.set(num, wins.get(num) + 1); if (r <= 3) top3.set(num, top3.get(num) + 1); });
   }
   const list = [...horses].sort((a, b) => wins.get(b.num) - wins.get(a.num) || top3.get(b.num) - top3.get(a.num) || a.num - b.num);
-  document.getElementById("sim2-many-out").innerHTML = `<table><thead><tr><th>${n.toLocaleString()}回の集計</th><th>1着</th><th>3着以内</th><th>勝率(表示中)</th></tr></thead><tbody>${
+  document.getElementById("sim2-many-out").innerHTML = `<table><thead><tr><th>${n.toLocaleString()}回の集計${SCN ? "(" + simCondText() + ")" : ""}</th><th>1着</th><th>3着以内</th><th>勝率(表示中)</th></tr></thead><tbody>${
     list.map(h => `<tr><td>${discHTML(h)} ${h.name}</td><td>${wins.get(h.num)}回</td><td>${top3.get(h.num)}回</td><td>${h.win != null ? (h.win * 100).toFixed(1) + "%" : "—"}</td></tr>`).join("")}</tbody></table>`;
 }
 function simInit() {
@@ -926,6 +933,7 @@ function simInit() {
     "回すたびに結果が変わります。下の「再生」でこの回の動きを見られます。",
     "ハナと 3角・4角の並びは各馬の直近 5 走の位置から、ゴールの順は勝率から、くじで引いています。何度も回すと、3角・4角で前・中・後になる割合と勝つ割合は、表示中の見込み(勝率)に近づきます。",
     "地点と地点のつながり(3角で前の馬は 4角でも前にいやすい、4角で前の馬は勝ちやすい)は、2021 年の中央のレースの順位の似かたに合わせた目安です。ハナの馬が 4角でも前に残るかは、つなげていません(各馬の位置の見込みだけ)。",
+    "上の「馬場」で選んだ馬場の勝率でゴールの順を引きます(切り替えると引き直します)。3角・4角の位置は馬場では変わりません。",
     "3着以内の回数は勝率から引いた値で、予想の表の 3着内率とは少し違います。ペース(速い・遅い)の違いは入っていません。",
     "通常予想の印・推奨買い目・見送り判断は、このシミュレーションでは変わりません。",
   ];
