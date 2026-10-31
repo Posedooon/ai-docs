@@ -22,6 +22,8 @@ def test_favor_and_favored():
     assert abs(v[2] - (0.5 * 0.019 + 0.3 * -0.002 + 0.2 * -0.008)) < 1e-12
     assert ff.favored(v, 0.005) == [(2, v[2])]
     assert ff.favored({1: 0.01, 2: 0.01, 3: 0.02}, 0.005) == [(3, 0.02), (1, 0.01)]
+    assert ff.favored({1: 0.0008, 2: -0.0001, 3: 0.0003}, None) == [(1, 0.0008), (3, 0.0003)]  # 閾値なし(11/01)
+    assert ff.pt(0.0008, 2) == "+0.08pt"
 
 
 def test_texts():
@@ -51,3 +53,7 @@ def test_site_lines(monkeypatch):
     html = build_site.favor_lines((0.5, 0.3, 0.2), {"p4": {1: (1.0, 0.0, 0.0), 2: (0.0, 0.0, 1.0)}}, "芝", {})
     assert "速めなら 前 −1.2pt・後ろ +1.9pt" in html and "中央の芝 2021〜2024" in html and "今回の見込みで向く" in html
     assert build_site.favor_lines(None, {}, "芝", {}) == "" and build_site.favor_lines((0.3, 0.4, 0.3), {}, "ダート", {}) == ""
+    monkeypatch.setattr(ff, "load_config", lambda path=ff.CONFIG: {"jra": {"table": {"芝": TAB}, "fit": ["2021-01-01", "2024-12-31"],
+                                                                           "show_favored": True, "min_v": None}})
+    html = build_site.favor_lines((0.3, 0.4, 0.3), {"p4": {1: (0.4, 0.3, 0.3), 2: (0.3, 0.3, 0.4), 3: (0.2, 0.5, 0.3)}}, "芝", {})
+    assert html.count("pt</span>") == 2 and "目立って向く馬はいない" not in html  # 閾値なしでいつも上位 2 頭

@@ -2164,8 +2164,9 @@ def favor_lines(pace_p: tuple | None, fprob: dict | None, surface: str | None, f
            f"(見込みより 3着内に来た差、{e(where)})</span></div>"]
     p4 = (fprob or {}).get("p4") or {}
     if part.get("show_favored") and p4:
-        fav = flow_favor.favored(flow_favor.favor(p4, pace_p, tab), float(part.get("min_v", 0.005)))
-        chips = "".join(num_chip(n, frames.get(n)) + f"<span class='note'>{e(flow_favor.pt(v))}</span>" for n, v in fav)
+        mv = part.get("min_v")
+        fav = flow_favor.favored(flow_favor.favor(p4, pace_p, tab), None if mv is None else float(mv))
+        chips = "".join(num_chip(n, frames.get(n)) + f"<span class='note'>{e(flow_favor.pt(v, 2))}</span>" for n, v in fav)
         out.append("<div class='grp'><b></b><span class='note'>今回の見込みで向く</span>"
                    + (chips or "<span class='note'>目立って向く馬はいない</span>") + "</div>")
     return "".join(out)

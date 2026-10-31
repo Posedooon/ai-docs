@@ -40,14 +40,14 @@ def favor(p4: dict[int, tuple], pace_p: tuple, table: dict) -> dict[int, float]:
             for num, g in p4.items()}
 
 
-def favored(v: dict[int, float], min_v: float, k: int = 2) -> list[tuple[int, float]]:
-    """v が min_v 以上の上位 k 頭(同じ値は馬番の小さい方)。"""
-    return sorted(((n, x) for n, x in v.items() if x >= min_v), key=lambda t: (-t[1], t[0]))[:k]
+def favored(v: dict[int, float], min_v: float | None, k: int = 2) -> list[tuple[int, float]]:
+    """v が min_v 以上の上位 k 頭(同じ値は馬番の小さい方)。min_v が None なら閾値なしでいつも上位 k 頭(11/01 ユーザーの決定)。"""
+    return sorted(((n, x) for n, x in v.items() if min_v is None or x >= min_v), key=lambda t: (-t[1], t[0]))[:k]
 
 
-def pt(x: float) -> str:
-    """0.019 → 「+1.9pt」、−0.012 → 「−1.2pt」。"""
-    return f"{'+' if x >= 0 else '−'}{abs(x) * 100:.1f}pt"
+def pt(x: float, digits: int = 1) -> str:
+    """0.019 → 「+1.9pt」、−0.012 → 「−1.2pt」。向く馬の値はごく小さいので digits = 2(0.0008 → 「+0.08pt」)。"""
+    return f"{'+' if x >= 0 else '−'}{abs(x) * 100:.{digits}f}pt"
 
 
 def case_text(table: dict) -> str:
