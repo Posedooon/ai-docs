@@ -30,6 +30,7 @@ class Run:
     third: float  # 3 角(通過順の後ろから 2 つ目。1 つだけならそれ)
     led: bool  # 最初のコーナーで 1 番手
     dist: int | None
+    last: float = 0.5  # 最後のコーナー(通過順の最後の値。phase168 の 4 角の土台。ハナの特徴には使わない)
 
 
 def passing_values(passing: str | None) -> list[int]:
@@ -46,7 +47,7 @@ def parse_run(date: str, passing: str | None, heads: int | None, dist) -> Run | 
         return min(1.0, max(0.0, (p - 1) / (heads - 1)))
 
     return Run(date, rel(vals[0]), rel(vals[-2] if len(vals) >= 2 else vals[0]), vals[0] == 1,
-               int(dist) if dist else None)
+               int(dist) if dist else None, rel(vals[-1]))
 
 
 def days_before(date: str, n: int) -> str:

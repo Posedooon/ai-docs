@@ -1,0 +1,86 @@
+"""phase168 位置の流れの見込み: 得点の向き・確率の合計・ハナの段・種の再現・区分の一致・当てはめの部品。"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from keiba_ai import formation_prob as fp  # noqa: E402
+from keiba_ai import hana  # noqa: E402
+
+
+def test_run_last_and_base_values():
+    r = hana.parse_run("2026-01-01", "3-5-9", 9, 1600)
+    assert r.first == 2 / 8 and r.third == 4 / 8 and r.last == 1.0
+    assert fp.base_values([]) == (0.5, 0.5, 1.0)
+    e3, el, nh = fp.base_values([r, hana.parse_run("2026-01-02", "1-1", 9, 1600)])
+    assert abs(e3 - (0.5 + 0.0) / 2) < 1e-9 and abs(el - (1.0 + 0.0) / 2) < 1e-9 and nh == 0.0
+
+
+def test_group_index_matches_site():
+    import build_site as bs
+    for n in range(2, 19):
+        for rank in range(1, n + 1):
+            assert fp.GROUPS[fp.group_index(rank, n)] == bs.pos_group(rank, n)
+
+
+def test_scores_direction_and_probs_sum():
+    exp = np.array([0.1, 0.5, 0.9, 0.3, 0.7, 0.2])
+    nh = np.zeros(6)
+    rng = np.random.default_rng(0)
+    g = fp.group_probs(fp.sample_ranks(fp.scores(exp, nh, 0.1, 0.0), 2000, rng))
+    assert np.allclose(g.sum(axis=1), 1.0)
+    assert g[0, 0] > g[1, 0] > g[2, 0]  # exp が小さいほど前
+    k, _ = fp.group_bounds(6)
+    assert abs(g[:, 0].sum() - k) < 1e-9  # 各回に前の馬はちょうど k 頭
+
+
+def test_leader_stage_matches_hana():
+    exp = np.array([0.5] * 8)
+    hp = np.array([0.5, 0.2, 0.1, 0.05, 0.05, 0.04, 0.03, 0.03])
+    rng = np.random.default_rng(1)
+    ranks = fp.sample_ranks(fp.scores(exp, np.zeros(8), 0.3, 0.0), 4000, rng, leader_p=hp)
+    lead_rate = (ranks == 1).mean(axis=0)
+    assert np.abs(lead_rate - hp).max() < 0.03
+
+
+def test_seed_reproducible_and_nohist_bias():
+    exp = np.array([0.3, 0.3, 0.5])
+    nh = np.array([0.0, 1.0, 0.0])
+    a = fp.group_probs(fp.sample_ranks(fp.scores(exp, nh, 0.2, 1.0), 500, np.random.default_rng(fp.race_seed("x"))))
+    b = fp.group_probs(fp.sample_ranks(fp.scores(exp, nh, 0.2, 1.0), 500, np.random.default_rng(fp.race_seed("x"))))
+    assert np.array_equal(a, b)
+    assert a[1, 0] > a[0, 0]  # b > 0 なら履歴の無い馬は前に寄る
+
+
+def test_contest_label():
+    assert fp.contest_label({1: 0.5, 2: 0.1}) == ("単騎の見込み", [1])
+    assert fp.contest_label({1: 0.3, 2: 0.2, 3: 0.15}) == ("3 頭で争う", [1, 2, 3])
+    assert fp.contest_label({1: 0.1, 2: 0.1}) == ("混戦", [])
+
+
+def test_race_point_probs_respects_show():
+    part = {"p3": {"show": False, "tau": 0.2, "b": 0.0}, "p4": {"show": True, "tau": 0.2, "b": 0.0}}
+    rng = np.random.default_rng(0)
+    assert fp.race_point_probs(np.array([0.2, 0.8]), np.zeros(2), part, "p3", rng, None, 100) is None
+    g = fp.race_point_probs(np.array([0.2, 0.8]), np.zeros(2), part, "p4", rng, None, 100)
+    assert g.shape == (2, 3)
+
+
+def test_fit_script_parts():
+    import phase168_formation_fit as m
+    race = {"rid": "r1", "n": 6, "exp3": np.array([0.1, 0.5, 0.9, 0.3, 0.7, 0.2]), "expl": np.array([0.9, 0.5, 0.1, 0.3, 0.7, 0.2]),
+            "nohist": np.zeros(6), "r3": np.array([1, 3, 6, 2, 5, 4]), "r4": np.array([6, 4, 1, 3, 5, 2])}
+    hp = np.full(6, 1 / 6)
+    ll3 = m.logloss([race], "p3", 0.1, 0.0, 200, [hp], leader=True)
+    ll4 = m.logloss([race], "p4", 0.1, 0.0, 200, [hp], leader=True)
+    assert ll3 < np.log(3) and ll4 < np.log(3)
+    ev = m.evaluate([race] * 3, "p3", 0.1, 0.0, [hp] * 3, leader=True)
+    assert ev["races"] == 3 and ev["horses"] == 18 and set(ev["bands"]) == {"前", "中", "後"}
+    a0 = {"logloss": 2.0}
+    assert m.criteria(ev, a0)["c1_logloss_lt_A0"]
