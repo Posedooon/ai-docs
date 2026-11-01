@@ -1,4 +1,4 @@
-"""phase179 万馬券の見込み(表示だけ。表示名は「高配当期待」、3連複 1 万円以上だけ)。合成のデータだけ。"""
+"""phase179 万馬券の見込み(表示だけ。表示名は「高配当期待」、3連複 1 万円以上を大・中・小で)。合成のデータだけ。"""
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -12,8 +12,8 @@ import site_manbaken as sm  # noqa: E402
 import site_soon  # noqa: E402
 
 ODDS = [2.1, 4.5, 6.0, 9.8, 15.0, 22.0, 40.0, 75.0]
-REG = {"line_yen": 10000, "3連複": {"w": [2.1, 1.4, -0.4], "rate_fit": 0.33, "scale": 0.5, "hot_p": 0.55}}
-TAB = {"show": True, "section_top": 0.1, "regions": {"jra": REG, "nar": {**REG, "3連複": {**REG["3連複"], "hot_p": 0.27}}}}
+REG = {"line_yen": 10000, "3連複": {"w": [2.1, 1.4, -0.4], "rate_fit": 0.33, "scale": 0.5, "cuts_fit": [0.25, 0.4]}}
+TAB = {"show": True, "regions": {"jra": REG, "nar": {**REG, "3連複": {**REG["3連複"], "cuts_fit": [0.09, 0.16]}}}}
 
 
 def test_harville_sums_to_one_and_line_is_monotone():
@@ -34,32 +34,37 @@ def test_harville_sums_to_one_and_line_is_monotone():
 def test_chance_and_line():
     assert sm.chance(ODDS, "jra", {**TAB, "show": False}) is None and sm.chance(ODDS, "xx", TAB) is None
     old = {"show": True, "regions": {"jra": {"line_yen": 50000, "3連単": REG["3連複"]}}}
-    assert sm.chance(ODDS, "jra", old) is None  # 表の券種が違う(作り直す前の表)なら出さない
+    assert sm.chance(ODDS, "jra", old) is None  # 表の券種か境が無い(作り直す前の表)なら出さない
+    nocut = {"show": True, "regions": {"jra": {**REG, "3連複": {k: v for k, v in REG["3連複"].items() if k != "cuts_fit"}}}}
+    assert sm.chance(ODDS, "jra", nocut) is None
     mb = sm.chance(ODDS, "jra", TAB)
-    assert 0 < mb["3連複"] < 1 and mb["line"] == 10000 and "3連単" not in mb
-    assert mb["hot"] == (mb["3連複"] >= 0.55)
+    p = mb["3連複"]
+    assert 0 < p < 1 and mb["line"] == 10000 and mb["level"] == ("大" if p >= 0.4 else "中" if p >= 0.25 else "小")
+    assert mb["hot"] == (mb["level"] == "大")
     html = sm.line_html(mb)
-    assert "3連複 1万円以上" in html and "普段" not in html and "3連単" not in html and "買い目ではない" in html
-    assert sm.line_html(None) == "" and sm.yen_text(12500) == "12,500円"
+    assert f"<b>{mb['level']}</b>" in html and "%</b>" not in html and "普段" not in html and "大 40% 以上・小 25% 未満" in html
+    assert "買い目ではない" in html and sm.line_html(None) == ""
     flat = sm.chance([10.0] * 16, "jra", TAB)  # 横並びの 16 頭は人気の偏った 8 頭より万馬券になりやすい
-    assert flat["3連複"] > mb["3連複"]
+    assert flat["3連複"] > p and flat["level"] == "大"
+    chalk = sm.chance([1.3, 5.0, 8.0, 20.0, 40.0, 60.0], "jra", TAB)  # 1 番人気が抜けた少頭数は小
+    assert chalk["level"] == "小" and not chalk["hot"]
 
 
 def test_section_and_glance(monkeypatch):
-    hot = {"3連複": 0.6, "base": {"3連複": 0.33}, "line": 10000, "hot": True}
-    cold = {**hot, "3連複": 0.3, "hot": False}
+    hot = {"3連複": 0.6, "level": "大", "cuts": [0.25, 0.4], "line": 10000, "hot": True}
+    cold = {**hot, "3連複": 0.3, "level": "中", "hot": False}
     items = [{"href": "race_a.html", "post_time": "2026-11-01 15:40", "track": "東京", "r": 11, "mb": hot},
              {"href": "race_b.html", "post_time": "2026-11-01 15:50", "track": "京都", "r": 12, "mb": cold},
              {"href": "race_c.html", "post_time": "2026-11-01 16:00", "track": "福島", "r": 1, "mb": None}]
     html = sm.section_html(items, TAB)
-    assert "高配当期待のレース" in html and "3連複の見込みが過去のレースの上位 1 割" in html and "中央 55% 以上・地方 27% 以上" in html
-    assert "東京 11R" in html and "京都" not in html and "福島" not in html and "万馬券" not in html and "普段" not in html
+    assert "高配当期待のレース" in html and "高配当期待が「大」のレース" in html and "<b>大</b>" in html
+    assert "東京 11R" in html and "京都" not in html and "福島" not in html and "万馬券" not in html and "60%" not in html
     assert "該当なし" in sm.section_html(items[1:], TAB) and sm.section_html(items, {**TAB, "show": False}) == ""
     h = build_site.soon_helpers()
     it = {"kind": "nar", "top": {"pop": 3}, "dangers": [], "front_n": 1, "bias": "記録なし", "pop_at": None}
     assert site_glance.glance_card(it, h).count("glance-row") == 2  # mb が無ければ今までどおり 2 行
     g = site_glance.glance_card({**it, "mb": hot}, h)
-    assert g.count("glance-row") == 3 and ">高配当期待<" in g and "60%" in g
+    assert g.count("glance-row") == 3 and ">高配当期待<" in g and "<b>大</b>" in g and "60%" not in g
     # 直前の画面: これから発走するレースの節に出る
     monkeypatch.setattr(sm, "load", lambda path=None: TAB)
     now = datetime(2026, 11, 1, 15, 0, tzinfo=timezone(timedelta(hours=9)))
@@ -75,7 +80,9 @@ def test_nar_mb_of(monkeypatch):
     monkeypatch.setattr(sm, "load", lambda path=None: TAB)
     r = {"signals": {"odds": {str(i + 1): o for i, o in enumerate(ODDS)}}}
     mb = site_nar.mb_of(r)
-    assert mb["line"] == 10000 and abs(mb["3連複"] - sm.chance(ODDS, "jra", TAB)["3連複"]) < 1e-12  # 同じ線・同じ係数
+    jra = sm.chance(ODDS, "jra", TAB)
+    assert mb["line"] == 10000 and abs(mb["3連複"] - jra["3連複"]) < 1e-12  # 同じ線・同じ係数
+    assert mb["cuts"] == [0.09, 0.16] and sm.LEVELS.index(mb["level"]) > sm.LEVELS.index(jra["level"])  # 地方は境が低い
     assert site_nar.mb_of({"signals": {}}) is None and site_nar.mb_of({}) is None
 
 

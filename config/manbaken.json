@@ -1,10 +1,14 @@
 {
  "phase": "phase179",
- "made_at": "2026-11-01T11:47:28",
- "script_sha256": "c7526f985b64e4fe2073c3649e233b6c7949c4d50fd688b6e8900533ab6e0235",
- "site_manbaken_sha256": "cad08b88b7292cced7f6a0d603047cd20d10ed15e738c7bb5bb35355764b7f9f",
+ "made_at": "2026-11-01T12:30:42",
+ "script_sha256": "e96ba11fd45cf04b3c07aae9f789dab9d413887e8a39e72c5d0fc5a7d692cb54",
+ "site_manbaken_sha256": "909dca419c87631bdf9110bebdac13778f289dbd1187fede709c07005b422296",
  "show": true,
- "section_top": 0.1,
+ "levels": [
+  "小",
+  "中",
+  "大"
+ ],
  "definition": {
   "quantity": "3連複の払戻(100 円あたり)が線以上になる確率",
   "line_yen": {
@@ -67,8 +71,6 @@
      0.0717,
      0.6125
     ],
-    "hot_p": 0.5657,
-    "hot_share_check": 0.0779,
     "bins_check": [
      {
       "n": 514,
@@ -177,8 +179,6 @@
      0.0297,
      0.3314
     ],
-    "hot_p": 0.2733,
-    "hot_share_check": 0.0919,
     "bins_check": [
      {
       "n": 1288,
@@ -246,5 +246,5 @@
    }
   }
  },
- "seconds": 36.6
+ "seconds": 38.1
 }

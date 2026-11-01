@@ -1,9 +1,10 @@
 """万馬券の見込み(phase179、万馬券見つける君。表示だけ。サイトの表示名は「高配当期待」)。
 
-単勝のオッズだけから、3連複の払戻が 1 万円以上になる確率を出す(11/01 のユーザーの決定。3連単・普段の割合は出さない)。
+単勝のオッズだけから、3連複の払戻が 1 万円以上になる確率を出し、画面には大・中・小だけを出す(11/01 のユーザーの決定。
+% と 3連単・普段の割合は出さない)。
 1/オッズを和 1 に直して Harville で組の確率 → 推定の配当 100 ×(1 − 控除)÷ 組の確率が線を超える度合いで重みをつけた
-組の確率の和 S(score)→ config/manbaken.json の係数で校正(p = σ(a + b·logit S + c·log 頭数))。係数・scale・節の線 hot_p は
-scripts/manbaken_fit.py が作る。
+組の確率の和 S(score)→ config/manbaken.json の係数で校正(p = σ(a + b·logit S + c·log 頭数))→ 当てはめの期間を 3 等分した
+境 cuts_fit で小・中・大。係数・scale・境は scripts/manbaken_fit.py が作る。
 買い目・判定・集計には使わない。
 """
 from __future__ import annotations
@@ -22,7 +23,8 @@ KEEP = {"3連複": 0.75}  # 推定の配当に使う払戻率(1 − 控除)。�
 LINE_YEN = {"jra": 10000, "nar": 10000}  # 100 円あたりの線(11/01 ユーザーの決定「3連複配当 1 万以上」)
 MIN_HORSES = 5
 LABEL = "高配当期待"  # 11/01 ユーザーの決定(「万馬券」から変えた)
-TITLE = "単勝のオッズだけから計算した目安(過去のレースで見込みどおりに当たるかを確かめた値)。買い目ではない"
+LEVELS = ("小", "中", "大")
+TITLE = "3連複の払戻が 1 万円以上になる見込みを、単勝のオッズだけから計算し、過去のレースを 3 等分した境で大・中・小に分けた目安。買い目ではない"
 _cache: dict = {}
 
 
@@ -94,21 +96,20 @@ def calibrate(w: list[float], s: float, n: int) -> float:
 
 
 def chance(odds: list[float], region: str, table: dict | None = None) -> dict | None:
-    """見込み {"3連複": p, "base": {券種: 普段の割合}, "line": 円, "hot": bool}。表が無い・出さない・5 頭未満・表の券種が
-    違うときは None。hot = 見込みが当てはめの期間の上位 section_top(hot_p 以上)。base は持つが画面には出さない。"""
+    """見込み {"3連複": p, "level": 小・中・大, "cuts": 境, "line": 円, "hot": 大か}。表が無い・出さない・5 頭未満・表の
+    券種か境が無いときは None。画面に出すのは level だけ。"""
     tab = table if table is not None else load()
     reg = ((tab or {}).get("regions") or {}).get(region)
-    if not tab or not tab.get("show") or not reg or any(bt not in reg for bt in BET_TYPES):
+    bt = BET_TYPES[0]
+    if not tab or not tab.get("show") or not reg or "cuts_fit" not in (reg.get(bt) or {}):
         return None
-    raw = raw_scores(odds, reg["line_yen"], {bt: reg[bt].get("scale", 0.0) for bt in BET_TYPES})
+    raw = raw_scores(odds, reg["line_yen"], {bt: reg[bt].get("scale", 0.0)})
     if raw is None:
         return None
-    out = {"line": reg["line_yen"], "base": {}}
-    for bt in BET_TYPES:
-        out[bt] = calibrate(reg[bt]["w"], raw[bt], raw["n"])
-        out["base"][bt] = reg[bt]["rate_fit"]
-    out["hot"] = out[BET_TYPES[0]] >= reg[BET_TYPES[0]]["hot_p"]
-    return out
+    p = calibrate(reg[bt]["w"], raw[bt], raw["n"])
+    cuts = reg[bt]["cuts_fit"]
+    level = LEVELS[sum(p >= c for c in cuts)]
+    return {bt: p, "level": level, "cuts": cuts, "line": reg["line_yen"], "hot": level == LEVELS[-1]}
 
 
 def yen_text(y: int) -> str:
@@ -120,12 +121,11 @@ def pct(x: float) -> str:
 
 
 def line_html(mb: dict | None) -> str:
-    """「3連複 1万円以上 42%」。mb が無ければ空。"""
+    """「大」「中」「小」だけ(title に境)。mb が無ければ空。"""
     if not mb:
         return ""
-    y = yen_text(mb["line"])
-    parts = [f"{bt} {y}以上 <b>{pct(mb[bt])}</b>" for bt in BET_TYPES]
-    return f"<span title='{e(TITLE)}'>" + "・".join(parts) + "</span>"
+    c0, c1 = mb["cuts"]
+    return f"<span title='{e(TITLE)}(大 {pct(c1)} 以上・小 {pct(c0)} 未満)'><b>{e(mb['level'])}</b></span>"
 
 
 def section_html(items: list[dict], table: dict | None = None) -> str:
@@ -133,15 +133,10 @@ def section_html(items: list[dict], table: dict | None = None) -> str:
     tab = table if table is not None else load()
     if not tab or not tab.get("show"):
         return ""
-    bt = BET_TYPES[0]
-    top = tab.get("section_top", 0.1)
-    regs = {k: v for k, v in (tab.get("regions") or {}).items() if bt in v}
-    lines = "・".join(f"{name} {pct(regs[k][bt]['hot_p'])} 以上" for k, name in (("jra", "中央"), ("nar", "地方")) if k in regs)
     rows = [it for it in items if (it.get("mb") or {}).get("hot")]
     body = "".join(f"<a class='s1row' href='{e(it['href'])}' data-post='{e(it['post_time'] or '')}'><b class='soon-t'>{e((it['post_time'] or '')[11:16] or '—')}</b> "
                    f"<b>{e(it['track'])} {it['r']}R</b> {line_html(it['mb'])}</a>" for it in rows)
-    head = (f"<b>{LABEL}のレース</b><span class='note'>{bt}の見込みが過去のレースの上位 {round(top * 10):g} 割"
-            + (f"({lines})" if lines else "") + "</span>")
+    head = f"<b>{LABEL}のレース</b><span class='note'>{LABEL}が「{LEVELS[-1]}」のレース</span>"
     return (f"<div class='card s1'><div class='s1-h'>{head}</div>{body}"
             + ("" if rows else "<p class='empty'>該当なし</p>")
             + f"<p class='note ex'>{e(TITLE)}。</p></div>")

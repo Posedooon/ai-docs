@@ -6,8 +6,8 @@
 - S の計算は site_manbaken.combo_probs・score(サイトと同じ 1 か所)。校正は p = σ(a + b·logit S + c·log 頭数) を当てはめの期間で最尤。
   score の scale は SCALES から当てはめの期間の対数損失で 1 つ選ぶ(確かめの期間は選ぶのに使わない)。
 - 確かめ: 5 帯の実績 ÷ 見込み、対数損失(普段の割合 = 当てはめの期間の割合との比較)。
-- 直前の画面の節の線 hot_p: 当てはめの期間の見込みの上位 SECTION_TOP の境(確かめの期間で節に入る割合を hot_share_check に)。
-- 3 等分の境 cuts_fit(当てはめの期間の見込みの 1/3・2/3)と、確かめの期間のその 3 帯の実績 thirds_check(大中小の表示の相談用)。
+- 大・中・小の境 cuts_fit(当てはめの期間の見込みの 1/3・2/3)と、確かめの期間のその 3 帯の実績 thirds_check。
+  直前の画面の節は「大」のレース。
 - DB は読み取り専用。常駐が書き込む地方の DB は月ごとの短い問い合わせに分ける。
 
 使い方: uv run python scripts/manbaken_fit.py [--out config/manbaken.json] [--show]
@@ -35,7 +35,6 @@ REGIONS = {
     "jra": {"db": ROOT / "keiba_hist.db", "fit": ("2020-01-01", "2022-12-31"), "check": ("2023-01-01", "2023-09-30"), "skip_tracks": ()},
     "nar": {"db": ROOT / "keiba_nar.db", "fit": ("2024-01-01", "2025-12-31"), "check": ("2026-01-01", "2026-06-30"), "skip_tracks": ("65",)},
 }
-SECTION_TOP = 0.1  # 直前の画面の節: 3連単の見込みが当てはめの期間の上位この割合
 BINS = 5
 SCALES = (0.0, 0.25, 0.5, 0.75, 1.0)  # site_manbaken.score の scale の候補。当てはめの期間の対数損失で 1 つ選ぶ(確かめの期間は使わない)
 
@@ -137,13 +136,11 @@ def region_table(region: str, cfg: dict) -> dict:
         p = predict(w, design(chk, bt, k))
         base = float(y_fit.mean())
         p_fit = predict(w, design(fit, bt, k))
-        hot_p = float(np.quantile(p_fit, 1 - SECTION_TOP))  # 節の線・3 等分の境は当てはめの期間だけで決める
-        cuts = [round(float(np.quantile(p_fit, q)), 4) for q in (1 / 3, 2 / 3)]
+        cuts = [round(float(np.quantile(p_fit, q)), 4) for q in (1 / 3, 2 / 3)]  # 境は当てはめの期間だけで決める
         tab[bt] = {"scale": sc, "w": [round(float(v), 6) for v in w], "logloss_fit_by_scale": {str(c[2]): round(c[0], 5) for c in cand},
                    "rate_fit": round(base, 4), "rate_check": round(float(y_chk.mean()), 4),
                    "logloss_base": round(logloss(y_chk, np.full(len(chk), base)), 5), "logloss_model": round(logloss(y_chk, p), 5),
                    "p_5_95": [round(float(np.percentile(p, 5)), 4), round(float(np.percentile(p, 95)), 4)],
-                   "hot_p": round(hot_p, 4), "hot_share_check": round(float(np.mean(p >= hot_p)), 4),
                    "bins_check": bins(y_chk, p), "cuts_fit": cuts, "thirds_check": thirds(y_chk, p, cuts)}
     return tab
 
@@ -157,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
     out = {"phase": "phase179", "made_at": datetime.now().isoformat(timespec="seconds"),
            "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
            "site_manbaken_sha256": hashlib.sha256(Path(sm.__file__).read_bytes()).hexdigest(),
-           "show": bool(a.show), "section_top": SECTION_TOP,
+           "show": bool(a.show), "levels": list(sm.LEVELS),
            "definition": {"quantity": f"{'・'.join(sm.BET_TYPES)}の払戻(100 円あたり)が線以上になる確率", "line_yen": sm.LINE_YEN,
                           "keep": sm.KEEP, "scales": list(SCALES),
                           "model": "p = σ(a + b·logit S + c·log 頭数)、S = Σ Harville の組の確率 × σ(log(推定の配当 ÷ 線) ÷ scale)(scale 0 は線で切る)",
@@ -173,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
         for bt in sm.BET_TYPES:
             t = r[bt]
             print(f"  {bt} scale {t['scale']} rate {t['rate_fit']}/{t['rate_check']} ll {t['logloss_base']}->{t['logloss_model']} "
-                  f"ratio {[b['ratio'] for b in t['bins_check']]} hot_p {t['hot_p']} share {t['hot_share_check']}")
+                  f"ratio {[b['ratio'] for b in t['bins_check']]}")
             print(f"  cuts {t['cuts_fit']} thirds {[(b.get('n'), b.get('pred'), b.get('act')) for b in t['thirds_check']]}")
     return 0
 
