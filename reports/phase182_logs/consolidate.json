@@ -1,0 +1,1045 @@
+{
+ "phase": "phase182 v1.1",
+ "made_at": "2026-11-01T14:39:29",
+ "script_sha256": "cd5ec59d9bdd69b161750424efae6d6711e613f840e13723dfaad1b7882e7855",
+ "window": {
+  "from": "2026-01-01",
+  "to": "2026-06-30",
+  "rows": 6462,
+  "max_row_date": "2026-06-30"
+ },
+ "g_date": "2026-11-01",
+ "races_used": 6429,
+ "races_skipped": 33,
+ "forms": {
+  "as_is": "買い目A そのまま",
+  "axis_win": "軸の単勝 1 点",
+  "axis_place": "軸の複勝 1 点",
+  "axis_win_place": "軸の単勝・複勝 各 1 点",
+  "all_place": "買い目に出る馬全部の複勝(各 1 点)",
+  "axis_place_same_yen": "軸の複勝を買い目A と同じ点数(同じ金額)"
+ },
+ "bands": {
+  "all": {
+   "forms": {
+    "as_is": {
+     "races": 6429,
+     "race_hit_rate": 0.4739,
+     "roi": 0.7549,
+     "lo": 0.7227,
+     "hi": 0.7871,
+     "sd_R_per_race": 1.181,
+     "hit_payout_mean": 429,
+     "hit_payout_median": 340,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win": {
+     "races": 6429,
+     "race_hit_rate": 0.3945,
+     "roi": 0.7843,
+     "lo": 0.7524,
+     "hi": 0.8161,
+     "sd_R_per_race": 1.268,
+     "hit_payout_mean": 199,
+     "hit_payout_median": 160,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place": {
+     "races": 6429,
+     "race_hit_rate": 0.6976,
+     "roi": 0.8525,
+     "lo": 0.8385,
+     "hi": 0.8665,
+     "sd_R_per_race": 0.631,
+     "hit_payout_mean": 122,
+     "hit_payout_median": 110,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win_place": {
+     "races": 6429,
+     "race_hit_rate": 0.6976,
+     "roi": 0.8184,
+     "lo": 0.7991,
+     "hi": 0.8376,
+     "sd_R_per_race": 0.828,
+     "hit_payout_mean": 235,
+     "hit_payout_median": 220,
+     "excluded_no_payout_rows": 0
+    },
+    "all_place": {
+     "races": 6429,
+     "race_hit_rate": 0.9452,
+     "roi": 0.808,
+     "lo": 0.7978,
+     "hi": 0.8181,
+     "sd_R_per_race": 0.403,
+     "hit_payout_mean": 237,
+     "hit_payout_median": 220,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place_same_yen": {
+     "races": 6429,
+     "race_hit_rate": 0.6976,
+     "roi": 0.8451,
+     "lo": 0.8294,
+     "hi": 0.8608,
+     "sd_R_per_race": 0.631,
+     "hit_payout_mean": 326,
+     "hit_payout_median": 280,
+     "excluded_no_payout_rows": 0
+    }
+   },
+   "diff_vs_as_is": {
+    "axis_win": {
+     "diff": 0.0294,
+     "lo": -0.012,
+     "hi": 0.0709,
+     "days": 180
+    },
+    "axis_place": {
+     "diff": 0.0976,
+     "lo": 0.0663,
+     "hi": 0.129,
+     "days": 180
+    },
+    "axis_win_place": {
+     "diff": 0.0635,
+     "lo": 0.0301,
+     "hi": 0.0969,
+     "days": 180
+    },
+    "all_place": {
+     "diff": 0.0531,
+     "lo": 0.024,
+     "hi": 0.0822,
+     "days": 180
+    },
+    "axis_place_same_yen": {
+     "diff": 0.0902,
+     "lo": 0.0601,
+     "hi": 0.1204,
+     "days": 180
+    }
+   }
+  },
+  "<1.5": {
+   "forms": {
+    "as_is": {
+     "races": 1548,
+     "race_hit_rate": 0.5149,
+     "roi": 0.7659,
+     "lo": 0.7132,
+     "hi": 0.8187,
+     "sd_R_per_race": 1.095,
+     "hit_payout_mean": 361,
+     "hit_payout_median": 310,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win": {
+     "races": 1548,
+     "race_hit_rate": 0.6479,
+     "roi": 0.8346,
+     "lo": 0.7986,
+     "hi": 0.8707,
+     "sd_R_per_race": 0.767,
+     "hit_payout_mean": 129,
+     "hit_payout_median": 120,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place": {
+     "races": 1548,
+     "race_hit_rate": 0.8727,
+     "roi": 0.9275,
+     "lo": 0.9094,
+     "hi": 0.9455,
+     "sd_R_per_race": 0.379,
+     "hit_payout_mean": 106,
+     "hit_payout_median": 100,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win_place": {
+     "races": 1548,
+     "race_hit_rate": 0.8727,
+     "roi": 0.881,
+     "lo": 0.8584,
+     "hi": 0.9037,
+     "sd_R_per_race": 0.492,
+     "hit_payout_mean": 202,
+     "hit_payout_median": 220,
+     "excluded_no_payout_rows": 0
+    },
+    "all_place": {
+     "races": 1548,
+     "race_hit_rate": 0.9767,
+     "roi": 0.8068,
+     "lo": 0.7881,
+     "hi": 0.8255,
+     "sd_R_per_race": 0.361,
+     "hit_payout_mean": 200,
+     "hit_payout_median": 210,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place_same_yen": {
+     "races": 1548,
+     "race_hit_rate": 0.8727,
+     "roi": 0.9216,
+     "lo": 0.9008,
+     "hi": 0.9424,
+     "sd_R_per_race": 0.379,
+     "hit_payout_mean": 257,
+     "hit_payout_median": 200,
+     "excluded_no_payout_rows": 0
+    }
+   },
+   "diff_vs_as_is": {
+    "axis_win": {
+     "diff": 0.0687,
+     "lo": 0.0117,
+     "hi": 0.1257,
+     "days": 180
+    },
+    "axis_place": {
+     "diff": 0.1615,
+     "lo": 0.1105,
+     "hi": 0.2125,
+     "days": 180
+    },
+    "axis_win_place": {
+     "diff": 0.1151,
+     "lo": 0.0639,
+     "hi": 0.1663,
+     "days": 180
+    },
+    "all_place": {
+     "diff": 0.0409,
+     "lo": -0.0037,
+     "hi": 0.0854,
+     "days": 180
+    },
+    "axis_place_same_yen": {
+     "diff": 0.1557,
+     "lo": 0.1037,
+     "hi": 0.2077,
+     "days": 180
+    }
+   }
+  },
+  "1.5-2.0": {
+   "forms": {
+    "as_is": {
+     "races": 2129,
+     "race_hit_rate": 0.5157,
+     "roi": 0.7889,
+     "lo": 0.7254,
+     "hi": 0.8523,
+     "sd_R_per_race": 1.227,
+     "hit_payout_mean": 405,
+     "hit_payout_median": 310,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win": {
+     "races": 2129,
+     "race_hit_rate": 0.4044,
+     "roi": 0.8166,
+     "lo": 0.7601,
+     "hi": 0.8732,
+     "sd_R_per_race": 1.225,
+     "hit_payout_mean": 202,
+     "hit_payout_median": 170,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place": {
+     "races": 2129,
+     "race_hit_rate": 0.7374,
+     "roi": 0.8817,
+     "lo": 0.8578,
+     "hi": 0.9056,
+     "sd_R_per_race": 0.593,
+     "hit_payout_mean": 120,
+     "hit_payout_median": 110,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win_place": {
+     "races": 2129,
+     "race_hit_rate": 0.7374,
+     "roi": 0.8492,
+     "lo": 0.8156,
+     "hi": 0.8827,
+     "sd_R_per_race": 0.788,
+     "hit_payout_mean": 230,
+     "hit_payout_median": 260,
+     "excluded_no_payout_rows": 0
+    },
+    "all_place": {
+     "races": 2129,
+     "race_hit_rate": 0.953,
+     "roi": 0.8205,
+     "lo": 0.8009,
+     "hi": 0.84,
+     "sd_R_per_race": 0.403,
+     "hit_payout_mean": 230,
+     "hit_payout_median": 220,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place_same_yen": {
+     "races": 2129,
+     "race_hit_rate": 0.7374,
+     "roi": 0.8775,
+     "lo": 0.8512,
+     "hi": 0.9038,
+     "sd_R_per_race": 0.593,
+     "hit_payout_mean": 315,
+     "hit_payout_median": 280,
+     "excluded_no_payout_rows": 0
+    }
+   },
+   "diff_vs_as_is": {
+    "axis_win": {
+     "diff": 0.0278,
+     "lo": -0.0528,
+     "hi": 0.1083,
+     "days": 180
+    },
+    "axis_place": {
+     "diff": 0.0929,
+     "lo": 0.035,
+     "hi": 0.1508,
+     "days": 180
+    },
+    "axis_win_place": {
+     "diff": 0.0603,
+     "lo": -0.0042,
+     "hi": 0.1248,
+     "days": 180
+    },
+    "all_place": {
+     "diff": 0.0316,
+     "lo": -0.0245,
+     "hi": 0.0876,
+     "days": 180
+    },
+    "axis_place_same_yen": {
+     "diff": 0.0886,
+     "lo": 0.0334,
+     "hi": 0.1439,
+     "days": 180
+    }
+   }
+  },
+  "2.0-3.0": {
+   "forms": {
+    "as_is": {
+     "races": 2205,
+     "race_hit_rate": 0.4454,
+     "roi": 0.7348,
+     "lo": 0.6789,
+     "hi": 0.7907,
+     "sd_R_per_race": 1.163,
+     "hit_payout_mean": 477,
+     "hit_payout_median": 370,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win": {
+     "races": 2205,
+     "race_hit_rate": 0.2671,
+     "roi": 0.7638,
+     "lo": 0.7019,
+     "hi": 0.8257,
+     "sd_R_per_race": 1.505,
+     "hit_payout_mean": 286,
+     "hit_payout_median": 240,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place": {
+     "races": 2205,
+     "race_hit_rate": 0.6009,
+     "roi": 0.8059,
+     "lo": 0.7786,
+     "hi": 0.8332,
+     "sd_R_per_race": 0.724,
+     "hit_payout_mean": 134,
+     "hit_payout_median": 130,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win_place": {
+     "races": 2205,
+     "race_hit_rate": 0.6009,
+     "roi": 0.7849,
+     "lo": 0.7472,
+     "hi": 0.8225,
+     "sd_R_per_race": 0.981,
+     "hit_payout_mean": 261,
+     "hit_payout_median": 170,
+     "excluded_no_payout_rows": 0
+    },
+    "all_place": {
+     "races": 2205,
+     "race_hit_rate": 0.9379,
+     "roi": 0.8106,
+     "lo": 0.7943,
+     "hi": 0.8268,
+     "sd_R_per_race": 0.41,
+     "hit_payout_mean": 258,
+     "hit_payout_median": 240,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place_same_yen": {
+     "races": 2205,
+     "race_hit_rate": 0.6009,
+     "roi": 0.802,
+     "lo": 0.7721,
+     "hi": 0.8318,
+     "sd_R_per_race": 0.724,
+     "hit_payout_mean": 386,
+     "hit_payout_median": 330,
+     "excluded_no_payout_rows": 0
+    }
+   },
+   "diff_vs_as_is": {
+    "axis_win": {
+     "diff": 0.029,
+     "lo": -0.0481,
+     "hi": 0.1062,
+     "days": 180
+    },
+    "axis_place": {
+     "diff": 0.0711,
+     "lo": 0.0172,
+     "hi": 0.125,
+     "days": 180
+    },
+    "axis_win_place": {
+     "diff": 0.0501,
+     "lo": -0.0096,
+     "hi": 0.1097,
+     "days": 180
+    },
+    "all_place": {
+     "diff": 0.0758,
+     "lo": 0.0262,
+     "hi": 0.1253,
+     "days": 180
+    },
+    "axis_place_same_yen": {
+     "diff": 0.0672,
+     "lo": 0.014,
+     "hi": 0.1203,
+     "days": 180
+    }
+   }
+  },
+  "3.0+": {
+   "forms": {
+    "as_is": {
+     "races": 547,
+     "race_hit_rate": 0.3108,
+     "roi": 0.6863,
+     "lo": 0.5701,
+     "hi": 0.8025,
+     "sd_R_per_race": 1.292,
+     "hit_payout_mean": 622,
+     "hit_payout_median": 485,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win": {
+     "races": 547,
+     "race_hit_rate": 0.1517,
+     "roi": 0.5982,
+     "lo": 0.4778,
+     "hi": 0.7185,
+     "sd_R_per_race": 1.486,
+     "hit_payout_mean": 394,
+     "hit_payout_median": 350,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place": {
+     "races": 547,
+     "race_hit_rate": 0.4369,
+     "roi": 0.7144,
+     "lo": 0.6432,
+     "hi": 0.7857,
+     "sd_R_per_race": 0.86,
+     "hit_payout_mean": 164,
+     "hit_payout_median": 150,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win_place": {
+     "races": 547,
+     "race_hit_rate": 0.4369,
+     "roi": 0.6563,
+     "lo": 0.5749,
+     "hi": 0.7377,
+     "sd_R_per_race": 1.018,
+     "hit_payout_mean": 300,
+     "hit_payout_median": 180,
+     "excluded_no_payout_rows": 0
+    },
+    "all_place": {
+     "races": 547,
+     "race_hit_rate": 0.8556,
+     "roi": 0.7605,
+     "lo": 0.7233,
+     "hi": 0.7977,
+     "sd_R_per_race": 0.476,
+     "hit_payout_mean": 288,
+     "hit_payout_median": 270,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place_same_yen": {
+     "races": 547,
+     "race_hit_rate": 0.4369,
+     "roi": 0.7182,
+     "lo": 0.6405,
+     "hi": 0.7959,
+     "sd_R_per_race": 0.86,
+     "hit_payout_mean": 463,
+     "hit_payout_median": 380,
+     "excluded_no_payout_rows": 0
+    }
+   },
+   "diff_vs_as_is": {
+    "axis_win": {
+     "diff": -0.0881,
+     "lo": -0.2372,
+     "hi": 0.0609,
+     "days": 165
+    },
+    "axis_place": {
+     "diff": 0.0281,
+     "lo": -0.0653,
+     "hi": 0.1216,
+     "days": 165
+    },
+    "axis_win_place": {
+     "diff": -0.03,
+     "lo": -0.141,
+     "hi": 0.081,
+     "days": 165
+    },
+    "all_place": {
+     "diff": 0.0742,
+     "lo": -0.0282,
+     "hi": 0.1766,
+     "days": 165
+    },
+    "axis_place_same_yen": {
+     "diff": 0.0319,
+     "lo": -0.0588,
+     "hi": 0.1225,
+     "days": 165
+    }
+   }
+  },
+  "rule:default": {
+   "forms": {
+    "as_is": {
+     "races": 1049,
+     "race_hit_rate": 0.3356,
+     "roi": 0.7044,
+     "lo": 0.6248,
+     "hi": 0.7841,
+     "sd_R_per_race": 1.322,
+     "hit_payout_mean": 420,
+     "hit_payout_median": 340,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win": {
+     "races": 1049,
+     "race_hit_rate": 0.2345,
+     "roi": 0.7304,
+     "lo": 0.6211,
+     "hi": 0.8398,
+     "sd_R_per_race": 1.744,
+     "hit_payout_mean": 311,
+     "hit_payout_median": 250,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place": {
+     "races": 1049,
+     "race_hit_rate": 0.5405,
+     "roi": 0.8163,
+     "lo": 0.7642,
+     "hi": 0.8684,
+     "sd_R_per_race": 0.871,
+     "hit_payout_mean": 151,
+     "hit_payout_median": 140,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win_place": {
+     "races": 1049,
+     "race_hit_rate": 0.5405,
+     "roi": 0.7734,
+     "lo": 0.7023,
+     "hi": 0.8444,
+     "sd_R_per_race": 1.154,
+     "hit_payout_mean": 286,
+     "hit_payout_median": 200,
+     "excluded_no_payout_rows": 0
+    },
+    "all_place": {
+     "races": 1049,
+     "race_hit_rate": 0.899,
+     "roi": 0.7848,
+     "lo": 0.7534,
+     "hi": 0.8162,
+     "sd_R_per_race": 0.509,
+     "hit_payout_mean": 262,
+     "hit_payout_median": 240,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place_same_yen": {
+     "races": 1049,
+     "race_hit_rate": 0.5405,
+     "roi": 0.8163,
+     "lo": 0.7642,
+     "hi": 0.8684,
+     "sd_R_per_race": 0.871,
+     "hit_payout_mean": 302,
+     "hit_payout_median": 280,
+     "excluded_no_payout_rows": 0
+    }
+   },
+   "diff_vs_as_is": {
+    "axis_win": {
+     "diff": 0.026,
+     "lo": -0.0955,
+     "hi": 0.1474,
+     "days": 175
+    },
+    "axis_place": {
+     "diff": 0.1119,
+     "lo": 0.0444,
+     "hi": 0.1793,
+     "days": 175
+    },
+    "axis_win_place": {
+     "diff": 0.0689,
+     "lo": -0.0169,
+     "hi": 0.1547,
+     "days": 175
+    },
+    "all_place": {
+     "diff": 0.0804,
+     "lo": 0.0118,
+     "hi": 0.149,
+     "days": 175
+    },
+    "axis_place_same_yen": {
+     "diff": 0.1119,
+     "lo": 0.0444,
+     "hi": 0.1793,
+     "days": 175
+    }
+   }
+  },
+  "rule:exacta": {
+   "forms": {
+    "as_is": {
+     "races": 1679,
+     "race_hit_rate": 0.3264,
+     "roi": 0.7696,
+     "lo": 0.7071,
+     "hi": 0.8321,
+     "sd_R_per_race": 1.433,
+     "hit_payout_mean": 472,
+     "hit_payout_median": 410,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win": {
+     "races": 1679,
+     "race_hit_rate": 0.5438,
+     "roi": 0.8131,
+     "lo": 0.7757,
+     "hi": 0.8505,
+     "sd_R_per_race": 0.863,
+     "hit_payout_mean": 150,
+     "hit_payout_median": 130,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place": {
+     "races": 1679,
+     "race_hit_rate": 0.8213,
+     "roi": 0.8992,
+     "lo": 0.8792,
+     "hi": 0.9192,
+     "sd_R_per_race": 0.449,
+     "hit_payout_mean": 109,
+     "hit_payout_median": 100,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win_place": {
+     "races": 1679,
+     "race_hit_rate": 0.8213,
+     "roi": 0.8562,
+     "lo": 0.8317,
+     "hi": 0.8806,
+     "sd_R_per_race": 0.567,
+     "hit_payout_mean": 208,
+     "hit_payout_median": 210,
+     "excluded_no_payout_rows": 0
+    },
+    "all_place": {
+     "races": 1679,
+     "race_hit_rate": 0.9571,
+     "roi": 0.8632,
+     "lo": 0.8464,
+     "hi": 0.8799,
+     "sd_R_per_race": 0.35,
+     "hit_payout_mean": 180,
+     "hit_payout_median": 200,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place_same_yen": {
+     "races": 1679,
+     "race_hit_rate": 0.8213,
+     "roi": 0.8992,
+     "lo": 0.8792,
+     "hi": 0.9192,
+     "sd_R_per_race": 0.449,
+     "hit_payout_mean": 219,
+     "hit_payout_median": 200,
+     "excluded_no_payout_rows": 0
+    }
+   },
+   "diff_vs_as_is": {
+    "axis_win": {
+     "diff": 0.0435,
+     "lo": -0.0174,
+     "hi": 0.1044,
+     "days": 180
+    },
+    "axis_place": {
+     "diff": 0.1296,
+     "lo": 0.0664,
+     "hi": 0.1928,
+     "days": 180
+    },
+    "axis_win_place": {
+     "diff": 0.0866,
+     "lo": 0.027,
+     "hi": 0.1462,
+     "days": 180
+    },
+    "all_place": {
+     "diff": 0.0936,
+     "lo": 0.0372,
+     "hi": 0.1499,
+     "days": 180
+    },
+    "axis_place_same_yen": {
+     "diff": 0.1296,
+     "lo": 0.0664,
+     "hi": 0.1928,
+     "days": 180
+    }
+   }
+  },
+  "rule:place_wide": {
+   "forms": {
+    "as_is": {
+     "races": 2210,
+     "race_hit_rate": 0.6941,
+     "roi": 0.767,
+     "lo": 0.736,
+     "hi": 0.7981,
+     "sd_R_per_race": 0.719,
+     "hit_payout_mean": 332,
+     "hit_payout_median": 310,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win": {
+     "races": 2210,
+     "race_hit_rate": 0.3855,
+     "roi": 0.7903,
+     "lo": 0.7416,
+     "hi": 0.839,
+     "sd_R_per_race": 1.219,
+     "hit_payout_mean": 205,
+     "hit_payout_median": 170,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place": {
+     "races": 2210,
+     "race_hit_rate": 0.6932,
+     "roi": 0.8429,
+     "lo": 0.8182,
+     "hi": 0.8676,
+     "sd_R_per_race": 0.603,
+     "hit_payout_mean": 122,
+     "hit_payout_median": 110,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win_place": {
+     "races": 2210,
+     "race_hit_rate": 0.6932,
+     "roi": 0.8166,
+     "lo": 0.7844,
+     "hi": 0.8487,
+     "sd_R_per_race": 0.795,
+     "hit_payout_mean": 236,
+     "hit_payout_median": 220,
+     "excluded_no_payout_rows": 0
+    },
+    "all_place": {
+     "races": 2210,
+     "race_hit_rate": 0.9502,
+     "roi": 0.7867,
+     "lo": 0.7698,
+     "hi": 0.8036,
+     "sd_R_per_race": 0.389,
+     "hit_payout_mean": 248,
+     "hit_payout_median": 240,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place_same_yen": {
+     "races": 2210,
+     "race_hit_rate": 0.6932,
+     "roi": 0.8429,
+     "lo": 0.8182,
+     "hi": 0.8676,
+     "sd_R_per_race": 0.603,
+     "hit_payout_mean": 365,
+     "hit_payout_median": 330,
+     "excluded_no_payout_rows": 0
+    }
+   },
+   "diff_vs_as_is": {
+    "axis_win": {
+     "diff": 0.0232,
+     "lo": -0.0237,
+     "hi": 0.0701,
+     "days": 180
+    },
+    "axis_place": {
+     "diff": 0.0759,
+     "lo": 0.0567,
+     "hi": 0.095,
+     "days": 180
+    },
+    "axis_win_place": {
+     "diff": 0.0495,
+     "lo": 0.0208,
+     "hi": 0.0783,
+     "days": 180
+    },
+    "all_place": {
+     "diff": 0.0197,
+     "lo": -0.0037,
+     "hi": 0.043,
+     "days": 180
+    },
+    "axis_place_same_yen": {
+     "diff": 0.0759,
+     "lo": 0.0567,
+     "hi": 0.095,
+     "days": 180
+    }
+   }
+  },
+  "rule:quinella": {
+   "forms": {
+    "as_is": {
+     "races": 929,
+     "race_hit_rate": 0.4413,
+     "roi": 0.739,
+     "lo": 0.667,
+     "hi": 0.8111,
+     "sd_R_per_race": 1.08,
+     "hit_payout_mean": 335,
+     "hit_payout_median": 280,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win": {
+     "races": 929,
+     "race_hit_rate": 0.4047,
+     "roi": 0.8286,
+     "lo": 0.7434,
+     "hi": 0.9138,
+     "sd_R_per_race": 1.234,
+     "hit_payout_mean": 205,
+     "hit_payout_median": 170,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place": {
+     "races": 929,
+     "race_hit_rate": 0.7287,
+     "roi": 0.8605,
+     "lo": 0.8279,
+     "hi": 0.8931,
+     "sd_R_per_race": 0.576,
+     "hit_payout_mean": 118,
+     "hit_payout_median": 110,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win_place": {
+     "races": 929,
+     "race_hit_rate": 0.7287,
+     "roi": 0.8446,
+     "lo": 0.792,
+     "hi": 0.8971,
+     "sd_R_per_race": 0.79,
+     "hit_payout_mean": 232,
+     "hit_payout_median": 220,
+     "excluded_no_payout_rows": 0
+    },
+    "all_place": {
+     "races": 929,
+     "race_hit_rate": 0.9322,
+     "roi": 0.8505,
+     "lo": 0.8253,
+     "hi": 0.8756,
+     "sd_R_per_race": 0.398,
+     "hit_payout_mean": 182,
+     "hit_payout_median": 190,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place_same_yen": {
+     "races": 929,
+     "race_hit_rate": 0.7287,
+     "roi": 0.8605,
+     "lo": 0.8279,
+     "hi": 0.8931,
+     "sd_R_per_race": 0.576,
+     "hit_payout_mean": 236,
+     "hit_payout_median": 220,
+     "excluded_no_payout_rows": 0
+    }
+   },
+   "diff_vs_as_is": {
+    "axis_win": {
+     "diff": 0.0896,
+     "lo": -0.0101,
+     "hi": 0.1893,
+     "days": 177
+    },
+    "axis_place": {
+     "diff": 0.1215,
+     "lo": 0.0529,
+     "hi": 0.1901,
+     "days": 177
+    },
+    "axis_win_place": {
+     "diff": 0.1055,
+     "lo": 0.0286,
+     "hi": 0.1825,
+     "days": 177
+    },
+    "all_place": {
+     "diff": 0.1115,
+     "lo": 0.0518,
+     "hi": 0.1711,
+     "days": 177
+    },
+    "axis_place_same_yen": {
+     "diff": 0.1215,
+     "lo": 0.0529,
+     "hi": 0.1901,
+     "days": 177
+    }
+   }
+  },
+  "rule:trio": {
+   "forms": {
+    "as_is": {
+     "races": 562,
+     "race_hit_rate": 0.3612,
+     "roi": 0.7563,
+     "lo": 0.6201,
+     "hi": 0.8925,
+     "sd_R_per_race": 1.608,
+     "hit_payout_mean": 1256,
+     "hit_payout_median": 900,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win": {
+     "races": 562,
+     "race_hit_rate": 0.2651,
+     "roi": 0.7016,
+     "lo": 0.5817,
+     "hi": 0.8215,
+     "sd_R_per_race": 1.449,
+     "hit_payout_mean": 265,
+     "hit_payout_median": 220,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place": {
+     "races": 562,
+     "race_hit_rate": 0.5872,
+     "roi": 0.805,
+     "lo": 0.7445,
+     "hi": 0.8654,
+     "sd_R_per_race": 0.74,
+     "hit_payout_mean": 137,
+     "hit_payout_median": 130,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_win_place": {
+     "races": 562,
+     "race_hit_rate": 0.5872,
+     "roi": 0.7533,
+     "lo": 0.6783,
+     "hi": 0.8283,
+     "sd_R_per_race": 0.93,
+     "hit_payout_mean": 257,
+     "hit_payout_median": 200,
+     "excluded_no_payout_rows": 0
+    },
+    "all_place": {
+     "races": 562,
+     "race_hit_rate": 0.9982,
+     "roi": 0.7899,
+     "lo": 0.7579,
+     "hi": 0.8219,
+     "sd_R_per_race": 0.374,
+     "hit_payout_mean": 396,
+     "hit_payout_median": 380,
+     "excluded_no_payout_rows": 0
+    },
+    "axis_place_same_yen": {
+     "races": 562,
+     "race_hit_rate": 0.5872,
+     "roi": 0.805,
+     "lo": 0.7445,
+     "hi": 0.8654,
+     "sd_R_per_race": 0.74,
+     "hit_payout_mean": 823,
+     "hit_payout_median": 780,
+     "excluded_no_payout_rows": 0
+    }
+   },
+   "diff_vs_as_is": {
+    "axis_win": {
+     "diff": -0.0547,
+     "lo": -0.2173,
+     "hi": 0.1079,
+     "days": 169
+    },
+    "axis_place": {
+     "diff": 0.0487,
+     "lo": -0.0775,
+     "hi": 0.1749,
+     "days": 169
+    },
+    "axis_win_place": {
+     "diff": -0.003,
+     "lo": -0.1364,
+     "hi": 0.1304,
+     "days": 169
+    },
+    "all_place": {
+     "diff": 0.0336,
+     "lo": -0.0904,
+     "hi": 0.1575,
+     "days": 169
+    },
+    "axis_place_same_yen": {
+     "diff": 0.0487,
+     "lo": -0.0775,
+     "hi": 0.1749,
+     "days": 169
+    }
+   }
+  }
+ },
+ "seconds": 53.2
+}
