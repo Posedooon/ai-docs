@@ -18,7 +18,7 @@
 ## 2. いま動いている物
 
 - 自動運用 `scripts/live_launcher.py`(Windows のタスクから起こす。OPERATIONS_LIVE.md)。閲覧は Funnel → 8765。0B41・0B42 の週次は火 22:00 のタスク。
-- **phase163 は 11/2 01:39 に run 済み**(H115 残さない・100% は排除、H116 残す規則を満たした −9.37pt)。残りは H116 の表示の書き方の相談(サイトの消し候補は R1・R9 を含む数え方で H116 と違う。`reports/phase163_history.md`)。records.jsonl は手元だけ(消さない)。
+- **phase163 は 11/2 01:39 に run 済み**(H115 残さない・100% は排除、H116 残す規則を満たした −9.37pt)。H116 の形(1〜3 番人気で R2〜R4 のうち 2 つ以上)の馬だけ、消し候補の札に「2014〜19年で来にくい」を足した(11/02、次の build_site から。出たかを確かめる)。records.jsonl は手元だけ(消さない)。
 - 前向きの記録(途中で見ない): H106・H113・H096(v4)・v3・H003・H009b・H028・H029・H066〜H076・phase105・107・track_bias・phase183。`data/signals/`・`data/shadow_special/`・`data/place_trial/` は消さない。
 - 予想の本命は A1(影で v2)。
 

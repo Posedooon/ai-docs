@@ -75,6 +75,26 @@ def test_central_r9_and_up():
     assert "上がり好走" not in sf.tag_html(out["h1"], lambda s: s)
 
 
+def test_central_h116_checked_label():
+    """phase163 H116(11/02): 中央の 1〜3 番人気で R2・R3・R4 のうち 2 つ以上の馬だけ「2014〜19年で来にくい」。R1・R9 で届いた消し候補は(探索)のまま。"""
+    row = {"date": "2026-10-20"}
+    sig = {"info": {"h1": {"pop": 1, "grp": "前"}, "h2": {"pop": 2, "grp": "中"}, "h3": {"pop": 4, "grp": "前"}}}
+    out = sf.central(row, _Gidx(), sig, conns=[])
+    # h1: R2・R4(+ R1)→ H116 の形。h2: R3 だけ。h3: 4 番人気
+    assert out["h1"]["checked"] is True and out["h2"]["checked"] is False and out["h3"]["checked"] is False
+    t = sf.tag_html(out["h1"], lambda s: s)
+    assert f"消し候補 R=3({sf.CHECK_LABEL})</span>" in t and sf.CHECK_NOTE in t and "(探索)</span>" not in t
+    assert out["h1"]["reason"] == f"消し候補 R=3({sf.CHECK_LABEL})" and out["h2"]["reason"] == "消し候補 R=1"
+    # R1 + R2 + R9 の 1 番人気: 消し候補だが R2〜R4 は 1 つ → 付けない
+    en = sf.entry({"R1": True, "R2": True, "R3": False, "R4": False, "R9": True}, sf.NAMES_JRA, 1)
+    en["checked"] = sf.past_checked(en["R"], 1)
+    assert en["fade"] and not en["checked"] and "(探索)</span>" in sf.tag_html(en, lambda s: s) and sf.CHECK_NOTE not in sf.tag_html(en, lambda s: s)
+    assert sf.past_checked({"R2": True, "R3": True}, 3) and sf.past_checked({"R3": True, "R4": True}, 1)
+    assert not sf.past_checked({"R2": True, "R3": True}, 4) and not sf.past_checked({"R2": True, "R4": True}, None)
+    assert not sf.past_checked({"R2": True, "R3": None, "R4": False}, 1)
+    assert sf.fade_reason({"sum": 2}) == "消し候補 R=2"  # 地方の entry(checked が無い)
+
+
 def test_r9_and_model_top_rules():
     assert sf.r9_flag(1, "a", "a") is True and sf.r9_flag(2, "a", "a") is True
     assert sf.r9_flag(3, "a", "a") is False and sf.r9_flag(1, "a", "b") is False

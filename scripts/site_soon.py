@@ -27,6 +27,7 @@ FRONT_MANY = 3
 NOTE = ("参考。◎の人気は、中央は予想の時点の発売中オッズ(最大で約 1 時間前)、地方は発走 60 分前より後に取った最後の出馬表で、"
         "確定の人気とずれることがある。"
         "危ない人気馬・上がり好走(前走 3着内で上がり 3 位以内)・逃げ候補・当日の偏りは効果が未確認で、確率・判定・買い目には入っていない。"
+        "「2014〜19年で来にくい」と付いた人気馬だけは、3着以内に来にくいことを過去の 1 回の確認で確かめた(儲かるかは未確認)。"
         "「抜けた馬」は単勝 1.5 倍未満の馬がいるレースを市場の人気だけで並べた物(相手 = 次にオッズの低い 3 頭)。買い目ではない。"
         "買い目の記録は各レースのページで。")
 S1_LABEL = "抜けた馬"
@@ -97,7 +98,7 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
     fade = row.get("fade") or {}
     for k, en in fade.items():
         if en and en.get("fade") and k in probs:
-            add(k, f"消し候補 R={en['sum']}")
+            add(k, en.get("reason") or f"消し候補 R={en['sum']}")  # reason は中央だけ(H116 の形なら「2014〜19年で来にくい」を添える)
     ups = []
     for k, en in fade.items():  # 上がり好走(H103、phase144)
         if en and en.get("up") and k in probs:

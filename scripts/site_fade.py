@@ -39,11 +39,28 @@ TRANSFER_LABEL = "人気ほど走らない(転入)"
 TRANSFER_NOTE = ("中央の最後のレースで 5 番人気以内だった馬が、地方に移って 3 走目まで。地方の 2024-01〜2026-06(2,502 走)では、"
                  "オッズから見込める 3着内より 3.4pt 少なかった。初めての地方のレースの分を抜くと 2.6pt に縮み、2026 年は逆の向き。"
                  "回収率は確かめていない。予想・買い目には使っていない")
+# phase163 H116(2026-11-02 に残す規則を満たした)の組み合わせ: 中央の 1〜3 番人気で R2・R3・R4 のうち 2 つ以上。
+# サイトの消し候補(R1・R9 も足す)の一部だけに付ける(11/02 ユーザーの決定「1」= 当てはまる馬にだけ一言足す)。
+CHECK_KEYS = ("R2", "R3", "R4")
+CHECK_LABEL = "2014〜19年で来にくい"
+CHECK_NOTE = ("この馬は前走逃げ勝ち・前走大敗・休み明け90日以上のうち 2 つ以上が重なる。この組み合わせの 1〜3 番人気は、"
+              "2014〜2019 年の中央のレース(527 走)で、オッズから見込めるより 3着以内に来る割合が約 9 ポイント低かった"
+              "(結果を見る前に決めた基準で 1 回だけ確かめた)。儲かるかは確かめていない。予想・判定・買い目には使っていない")
 
 
 # ---- 判定(テストあり) ------------------------------------------------------------------------
 def is_fade(pop: int | None, r_sum: int) -> bool:
     return pop is not None and pop <= MAX_POP and r_sum >= MIN_R
+
+
+def past_checked(flags: dict, pop: int | None) -> bool:
+    """H116 の印の形(中央): 1〜3 番人気で R2・R3・R4 のうち 2 つ以上。"""
+    return pop is not None and pop <= MAX_POP and sum(1 for k in CHECK_KEYS if flags.get(k)) >= 2
+
+
+def fade_reason(en: dict) -> str:
+    """危ない人気馬の行の理由の 1 語(site_soon)。H116 の形なら「2014〜19年で来にくい」を添える。"""
+    return f"消し候補 R={en['sum']}" + (f"({CHECK_LABEL})" if en.get("checked") else "")
 
 
 def up_good(fin, l3f_rank: int | None) -> bool | None:
@@ -159,6 +176,8 @@ def central(row: dict, gidx, sig: dict | None, conns=None) -> dict | None:
         flags = p116.r_flags(front, 0, pv111, pv110, gap, None, None, False)
         flags["R9"] = r9_flag(info.get("pop"), k, top)
         out[k] = entry(flags, NAMES_JRA, info.get("pop"), up)
+        out[k]["checked"] = past_checked(flags, info.get("pop"))  # H116(phase163)。中央だけ
+        out[k]["reason"] = fade_reason(out[k])
     return out
 
 
@@ -257,7 +276,9 @@ def tag_html(en: dict | None, esc) -> str:
     out = []
     if en.get("fade"):
         title = NOTE + "。当たった印: " + "、".join(LABELS.get(k, k) for k in en["hits"])
-        out.append(f"<span class='tag warn' title='{esc(title)}'>消し候補 R={en['sum']}(探索)</span>")
+        if en.get("checked"):
+            title += "。" + CHECK_NOTE
+        out.append(f"<span class='tag warn' title='{esc(title)}'>消し候補 R={en['sum']}({CHECK_LABEL if en.get('checked') else '探索'})</span>")
     if en.get("transfer"):
         out.append(f"<span class='tag warn' title='{esc(TRANSFER_NOTE)}'>{TRANSFER_LABEL}</span>")
     if en.get("up"):

@@ -40,6 +40,10 @@ def test_jra_item_and_page():
     assert len(it["dangers"]) == 2  # 馬ごとに 1 つにまとめる(phase180)、人気の順
     assert ">1</span> アア<small>1番人気・消し候補 R=2・印 −1</small>" in it["dangers"][0]  # 印は同じ系統を 1 つに数える
     assert ">5</span> イイ<small>2番人気・芝ダ替わり</small>" in it["dangers"][1]
+    row = _row()  # phase163 H116: 中央の reason があればそれを出す
+    row["fade"] = {"h1": {"fade": True, "sum": 3, "checked": True, "reason": "消し候補 R=3(2014〜19年で来にくい)"}}
+    it2 = site_soon.jra_item(row, None, [], h)
+    assert "1番人気・消し候補 R=3(2014〜19年で来にくい)・印 −1</small>" in it2["dangers"][0]
     assert "<span class='dgs'>" in site_soon.dangers_html(it) and site_soon.dangers_html({"dangers": []}) == "該当なし"
     assert it["front_n"] == 2 and it["bias"] == "内が来ている(強)・3R から"
     nar = {"kind": "nar", "rid": "202644102511", "href": "nar_race_202644102511.html", "post_time": "2026-10-25 16:30", "track": "大井", "r": 11,
