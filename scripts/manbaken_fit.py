@@ -2,11 +2,12 @@
 
 - 中央 keiba_hist.db: 当てはめ 2020-01〜2022-12、確かめ 2023-01〜09。地方 keiba_nar.db(ばんえい 65 を除く): 当てはめ 2024-01〜2025-12、
   確かめ 2026-01〜06。上限は market_band_roi.LIMITS と同じ(取り置き・使い切り・Forward を読まない)。確定オッズ・確定の配当。
-- 除外: 出走(着順・オッズのある馬)5 頭未満、1 ÷ オッズの和 < 1.05、3連単の払戻の行が無い(3連複は 11/01 に外した)。
+- 除外: 出走(着順・オッズのある馬)5 頭未満、1 ÷ オッズの和 < 1.05、券種(site_manbaken.BET_TYPES、11/01 から 3連複だけ)の払戻の行が無い。
 - S の計算は site_manbaken.combo_probs・score(サイトと同じ 1 か所)。校正は p = σ(a + b·logit S + c·log 頭数) を当てはめの期間で最尤。
   score の scale は SCALES から当てはめの期間の対数損失で 1 つ選ぶ(確かめの期間は選ぶのに使わない)。
 - 確かめ: 5 帯の実績 ÷ 見込み、対数損失(普段の割合 = 当てはめの期間の割合との比較)。
 - 直前の画面の節の線 hot_p: 当てはめの期間の見込みの上位 SECTION_TOP の境(確かめの期間で節に入る割合を hot_share_check に)。
+- 3 等分の境 cuts_fit(当てはめの期間の見込みの 1/3・2/3)と、確かめの期間のその 3 帯の実績 thirds_check(大中小の表示の相談用)。
 - DB は読み取り専用。常駐が書き込む地方の DB は月ごとの短い問い合わせに分ける。
 
 使い方: uv run python scripts/manbaken_fit.py [--out config/manbaken.json] [--show]
@@ -98,12 +99,19 @@ def logloss(y: np.ndarray, p: np.ndarray) -> float:
     return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
 
 
+def summary(y: np.ndarray, p: np.ndarray) -> dict:
+    return {"n": int(len(y)), "events": int(y.sum()), "pred": round(float(p.mean()), 4),
+            "act": round(float(y.mean()), 4), "ratio": round(float(y.mean() / p.mean()), 3)}
+
+
 def bins(y: np.ndarray, p: np.ndarray) -> list[dict]:
-    out = []
-    for ch in np.array_split(np.argsort(p), BINS):
-        out.append({"n": int(len(ch)), "events": int(y[ch].sum()), "pred": round(float(p[ch].mean()), 4),
-                    "act": round(float(y[ch].mean()), 4), "ratio": round(float(y[ch].mean() / p[ch].mean()), 3)})
-    return out
+    return [summary(y[ch], p[ch]) for ch in np.array_split(np.argsort(p), BINS)]
+
+
+def thirds(y: np.ndarray, p: np.ndarray, cuts: list[float]) -> list[dict]:
+    """境 cuts(2 つ)で分けた 3 帯(小・中・大)の実績。"""
+    k = np.searchsorted(cuts, p, side="right")
+    return [summary(y[k == i], p[k == i]) if (k == i).any() else {"n": 0} for i in range(3)]
 
 
 def region_table(region: str, cfg: dict) -> dict:
@@ -128,13 +136,15 @@ def region_table(region: str, cfg: dict) -> dict:
         ll_fit, k, sc, w = min(cand, key=lambda c: c[0])
         p = predict(w, design(chk, bt, k))
         base = float(y_fit.mean())
-        hot_p = float(np.quantile(predict(w, design(fit, bt, k)), 1 - SECTION_TOP))  # 節の線は当てはめの期間だけで決める
+        p_fit = predict(w, design(fit, bt, k))
+        hot_p = float(np.quantile(p_fit, 1 - SECTION_TOP))  # 節の線・3 等分の境は当てはめの期間だけで決める
+        cuts = [round(float(np.quantile(p_fit, q)), 4) for q in (1 / 3, 2 / 3)]
         tab[bt] = {"scale": sc, "w": [round(float(v), 6) for v in w], "logloss_fit_by_scale": {str(c[2]): round(c[0], 5) for c in cand},
                    "rate_fit": round(base, 4), "rate_check": round(float(y_chk.mean()), 4),
                    "logloss_base": round(logloss(y_chk, np.full(len(chk), base)), 5), "logloss_model": round(logloss(y_chk, p), 5),
                    "p_5_95": [round(float(np.percentile(p, 5)), 4), round(float(np.percentile(p, 95)), 4)],
                    "hot_p": round(hot_p, 4), "hot_share_check": round(float(np.mean(p >= hot_p)), 4),
-                   "bins_check": bins(y_chk, p)}
+                   "bins_check": bins(y_chk, p), "cuts_fit": cuts, "thirds_check": thirds(y_chk, p, cuts)}
     return tab
 
 
@@ -148,10 +158,10 @@ def main(argv: list[str] | None = None) -> int:
            "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
            "site_manbaken_sha256": hashlib.sha256(Path(sm.__file__).read_bytes()).hexdigest(),
            "show": bool(a.show), "section_top": SECTION_TOP,
-           "definition": {"quantity": "3連単の払戻(100 円あたり)が線以上になる確率", "line_yen": sm.LINE_YEN,
+           "definition": {"quantity": f"{'・'.join(sm.BET_TYPES)}の払戻(100 円あたり)が線以上になる確率", "line_yen": sm.LINE_YEN,
                           "keep": sm.KEEP, "scales": list(SCALES),
                           "model": "p = σ(a + b·logit S + c·log 頭数)、S = Σ Harville の組の確率 × σ(log(推定の配当 ÷ 線) ÷ scale)(scale 0 は線で切る)",
-                          "odds": "確定オッズ・確定の配当", "exclude": f"出走 {sm.MIN_HORSES} 頭未満・1/オッズの和 < {market_band_roi.MIN_OVERROUND}・3連単の払戻なし",
+                          "odds": "確定オッズ・確定の配当", "exclude": f"出走 {sm.MIN_HORSES} 頭未満・1/オッズの和 < {market_band_roi.MIN_OVERROUND}・{'・'.join(sm.BET_TYPES)}の払戻なし",
                           "note": "表示だけ。買い目・判定・集計には使わない"},
            "regions": {}}
     for region, cfg in REGIONS.items():
@@ -164,6 +174,7 @@ def main(argv: list[str] | None = None) -> int:
             t = r[bt]
             print(f"  {bt} scale {t['scale']} rate {t['rate_fit']}/{t['rate_check']} ll {t['logloss_base']}->{t['logloss_model']} "
                   f"ratio {[b['ratio'] for b in t['bins_check']]} hot_p {t['hot_p']} share {t['hot_share_check']}")
+            print(f"  cuts {t['cuts_fit']} thirds {[(b.get('n'), b.get('pred'), b.get('act')) for b in t['thirds_check']]}")
     return 0
 
 
