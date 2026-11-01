@@ -138,7 +138,7 @@
 | 160 | phase160_fresh_maiden_forward_design.md | H113 中央の「固い」(初出走馬が 1/4 以上の未勝利戦の既走 T−10 人気 1〜3 の複勝)の Forward | 10/29 登録、2026-10-30〜印 250 頭の月末・最長 2028-04-29。月ごとに counts |
 | 161 | phase161_site_feedback_design.md | サイトを使った感想 5 点の反映(表示と購入の記録の方式) | 設計 v1(10/30)。中身は設計書 |
 | 162 | phase162_h114_retro_design.md / phase162_nar_odds_lag_design.md / phase162_nar_odds_lag_report.md | H114(別の判定)と、地方の出馬表のオッズの遅れの試し(番号が重なった) | H114 は counts で印 249 頭、門に届かず判定せず閉じた(10/31)。遅れの試しは 30/30 一致で遅れていない |
-| 163 | phase163_past_block_design.md / phase163_history.md | 過去ブロック 中央 2014-06-07〜2019-12-28 に H115・H116(TARGET の手元のファイル) | 10/31 登録、main の取り込み済み。0B41 backfill → counts → run(history) |
+| 163 | phase163_past_block_design.md / phase163_history.md | 過去ブロック 中央 2014-06-07〜2019-12-28 に H115・H116(TARGET の手元のファイル) | 11/02 run 済み(各 1 回)。H115 残さない: S1 の 1 番人気で R ≤ 1 の複勝 94.5% [92.1, 96.7]、100% は排除。H116 残す規則を満たした: 1〜3 番人気で R ≥ 2 の 3着内は見込みより −9.37pt [−13.54, −5.16]。回収率は確かめていない。表示の書き換えは相談(history) |
 | 164・165 | phase164_drz_soon_design.md / phase165_drz_fav_design.md | H110 の札を直前の画面に出す / 中央 2023-10〜2024-12 で 1 回見る | 繰り返されず、10/31 に札を外した |
 | 166 | phase166_record_first_policy_design.md | 研究方針 v5「記録第一(表示が登録)」 | 10/31 確定(research_policy 15 章)。灰色の棚の解放は A5 |
 | 167 | phase167_course_elevation_design.md | 展開予測の改善: コースの起伏(高低差・坂の区間)の表示と、位置の流れ・ペース・誰に向くかの計画 | 段 1 実装済み(10/31、JRA 10 場・地方 14 場の公式の本文)。段 2〜4 は計画だけ |
