@@ -81,11 +81,15 @@ def test_site_parts():
     assert bs.fprob_text(fprob, 2) == "" and bs.fprob_text(None, 1) == ""
     hl = bs.hana_line({1: 0.5, 2: 0.2, 3: 0.1}, frames, False)
     assert "(2 頭で争う)" in hl and "50%" in hl
+    assert bs.flow_short(fprob, 1) == "3角 前62% → 4角 前48%" and bs.flow_short(fprob, 3) == "3角 後60%"
     fl = bs.flow_lines(fprob, {1: 0.5, 2: 0.2, 3: 0.1}, frames, [3], False)
-    assert "流れ" in fl and "前62/中30/後8%" in fl and "前10/中30/後60%" in fl
+    assert fl.count("<b>流れ</b>") == 1 and "3角 前62% → 4角 前48%" in fl and "3角 後60%" in fl
+    assert "前62/中30/後8%" not in fl  # 全部の割合は「数字の見方」へ(phase180)
     assert bs.flow_lines({}, {1: 0.5}, frames, None, False) == ""
     g = bs.formation_groups({1: 1, 2: 2, 3: 3}, 3, frames, [], hana_p={1: 0.5, 2: 0.2, 3: 0.1}, fprob=fprob, focus=[3])
     assert "流れ" in g and "単騎の見込み" not in g and "(2 頭で争う)" in g
+    assert "数字の見方" in g and "前62/中30/後8%" in g and "前10/中30/後60%" in g
+    assert "数字の見方" not in bs.formation_groups({1: 1, 2: 2}, 2, frames, [])  # 説明する数字が無ければ折りたたみも無し
 
 
 def test_soft_groups_ties():

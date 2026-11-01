@@ -1,7 +1,7 @@
 """直前の 1 画面(phase128): 今日のこれから発走するレースを、発走の順に 1 枚ずつのカードで。既存の部品を並べるだけ。
 
 材料(1 レース = item): kind・rid・href・post_time("YYYY-MM-DD HH:MM")・track・r・name・signal(判定の HTML)・
-top({num, frame, name, top3, pop})・dangers([HTML])・ups・front_n・bias(文字)・pop_at。
+top({num, frame, name, top3, pop})・dangers([HTML]、馬ごとに 1 つ、phase180)・ups・front_n・bias(文字)・pop_at。
 「A1 が強気」の行は phase145 で外した(回収率が最も低い帯、監査 E1)。その後の「土台」(◎の人気帯の市場の平均の回収率)の行も
 2026-10-31 にユーザーの指示で外した(意味が伝わらない)。
 s1(phase157)= 抜けた馬(単勝 1.5 倍未満)と相手(次にオッズの低い 3 頭)。市場の人気だけで決める。節とカードの 1 行に出す(表示だけ)。
@@ -46,6 +46,26 @@ def front_count(replay: list[dict]) -> int | None:
     return sum(1 for h in known if h["corners"][0] / n <= FRONT_POS)
 
 
+def add_danger(acc: dict, key, num, frame, name, pop, why: str) -> None:
+    """危ない人気馬の理由を馬ごとに集める(phase180、11/01 ユーザーの指示「まとめて出して」)。"""
+    d = acc.setdefault(key, {"num": num, "frame": frame, "name": name, "pop": pop, "why": []})
+    if why not in d["why"]:
+        d["why"].append(why)
+
+
+def danger_rows(acc: dict, helpers: dict) -> list[str]:
+    """馬ごとに 1 つ「⑩ アヴレディール 2番人気・芝ダ替わり・印 −1」。人気の順(分からない馬は後)、同じなら馬番の順。"""
+    out = []
+    for d in sorted(acc.values(), key=lambda d: (d["pop"] or 99, d["num"] or 99)):
+        sub = ([f"{d['pop']}番人気"] if d["pop"] else []) + d["why"]
+        out.append(f"<span class='dg'>{_chip(d['num'], d['frame'], helpers)} {e(d['name'])}<small>{e('・'.join(sub))}</small></span>")
+    return out
+
+
+def dangers_html(it: dict) -> str:
+    return f"<span class='dgs'>{''.join(it['dangers'])}</span>" if it["dangers"] else "該当なし"
+
+
 def minutes_to(post_time: str | None, now: datetime) -> int | None:
     if not post_time or len(post_time) < 16:
         return None
@@ -72,12 +92,12 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
     k0, v0 = helpers["ordered_probs"](probs)[0]
     num0, fr0 = nf(m, res, k0, v0["name"])
     top = {"num": num0, "frame": fr0, "name": v0["name"], "top3": v0.get("top3"), "pop": pop.get(v0["name"])}
-    dangers = []
+    dacc: dict = {}  # 危ない人気馬は馬ごとにまとめる(phase180)
+    add = lambda k, why: add_danger(dacc, k, *nf(m, res, k, probs[k]["name"]), probs[k]["name"], pop.get(probs[k]["name"]), why)  # noqa: E731
     fade = row.get("fade") or {}
     for k, en in fade.items():
         if en and en.get("fade") and k in probs:
-            num, fr = nf(m, res, k, probs[k]["name"])
-            dangers.append(f"消し候補 R={en['sum']}: {num or '?'} {e(probs[k]['name'])}")
+            add(k, f"消し候補 R={en['sum']}")
     ups = []
     for k, en in fade.items():  # 上がり好走(H103、phase144)
         if en and en.get("up") and k in probs:
@@ -85,15 +105,14 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
             ups.append((num, fr, probs[k]["name"]))
     for k in (row.get("danger") or {}):
         if k in probs:
-            num, _ = nf(m, res, k, probs[k]["name"])
-            dangers.append(f"危険な人気馬: {num or '?'} {e(probs[k]['name'])}")
+            add(k, "芝ダ替わり")  # 危険な人気馬(phase34)= 芝⇔ダート替わりの 1〜5 番人気
     sig = row.get("signals") or {}
     for k, sigs in (sig.get("by_key") or {}).items():
         if k in probs and pop.get(probs[k]["name"], 99) <= 3 and sigs:
             plus, minus = helpers["count"](sigs)
             if minus:
-                num, _ = nf(m, res, k, probs[k]["name"])
-                dangers.append(f"印 −{minus}: {num or '?'} {e(probs[k]['name'])}({pop[probs[k]['name']]}番人気)")
+                add(k, f"印 −{minus}")
+    dangers = danger_rows(dacc, helpers)
     if bias_rec is None:
         bias = "記録なし"
     elif not bias_rec:
@@ -169,7 +188,7 @@ def s1_section(items: list[dict], helpers: dict) -> str:
 def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
     pct = helpers["pct"]
     t = it["top"]
-    dang ="、".join(it["dangers"]) if it["dangers"] else "該当なし"
+    dang = dangers_html(it)
     ups = ("、".join(f"{_chip(n, f, helpers)} {e(nm)}" for n, f, nm in it["ups"]) if it.get("ups") else "該当なし")
     fn = it.get("front_n")
     front = ("確認できない" if fn is None else f"<span class='tag warn'>逃げ候補 {fn}頭</span>" if fn >= FRONT_MANY else f"逃げ候補 {fn}頭")
@@ -189,6 +208,7 @@ CSS = """
 .soon{display:block;text-decoration:none;color:var(--txt);background:linear-gradient(145deg,#18242e,#111922);border:1px solid var(--line);border-radius:13px;padding:10px 12px;margin:0 0 10px}
 .soon-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px}.soon-t{font-size:16px;color:var(--lime)}.soon-left{font-size:11px;color:var(--muted)}
 .soon-b{display:grid;gap:3px;margin-top:6px;font-size:12px}.soon-b .lbl{display:inline-block;min-width:7em;color:var(--muted);font-size:11px}
+.dgs{display:grid;gap:4px}.dg small{margin-left:6px;color:var(--muted);font-size:11px}
 .card.s1{padding:10px 12px}.s1-h{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:13px;margin-bottom:4px}
 .s1row{display:block;text-decoration:none;color:var(--txt);font-size:12px;padding:5px 0;border-top:1px solid #ffffff0c}.s1row .soon-t{font-size:13px;margin-right:6px}
 """

@@ -155,3 +155,23 @@ def test_anim_html_adds_sim_and_falls_back():
     assert set(d["sim_link"]["horses"]) == {"1", "2"} and d["sim_link"]["rho_c"] == cfg["rho_c"]
     assert d["sim_link"]["keep_lead"] == cfg.get("keep_lead", 0.0)
     assert build_site.anim_html({**row, "simp": {1: p}}) is None
+
+
+def test_pre_race_horses(tmp_path):
+    """phase180: 結果の取り込みの前(entries が空)は、予想の probs(キー = horse_id)と出馬表の事実(meta)の馬番・騎手を名前で合わせる。"""
+    import json
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_site
+    from keiba_ai import replay
+    probs = {"h1": {"name": "A"}, "h2": {"name": "B"}, "h9": {"name": "Z"}}
+    (tmp_path / "R1.json").write_text(json.dumps({"horses": [{"name": "A", "num": 3, "jockey_id": "j1"},
+                                                             {"name": "B", "num": 5, "jockey_id": None}]}), encoding="utf-8")
+    page = replay.render_html({"mode": "prediction", "race": {"name": "テスト", "going": "稍重"}, "horses": [], "course": None})
+    row = {"rid": "R1", "a1": ({"probs_json": json.dumps(probs)}, "auto"), "v2": None,
+           "meta": {"horses": {"A": {}, "B": {}}, "replay_html": page}}  # Z は展開予想にいない(取消)
+    assert build_site.pre_race_horses(row, tmp_path) == [{"horse_number": 3, "horse_id": "h1", "jockey_id": "j1"},
+                                                         {"horse_number": 5, "horse_id": "h2", "jockey_id": None}]
+    assert build_site.replay_race(row["meta"])["going"] == "稍重"
+    assert build_site.pre_race_horses({**row, "meta": {"horses": {"A": {}, "B": {}, "Z": {}}}}, tmp_path) == []  # 馬番の分からない馬がいれば出さない
+    assert build_site.pre_race_horses({**row, "rid": "R2"}, tmp_path) == []  # meta が無い
+    assert build_site.pre_race_horses({**row, "a1": None}, tmp_path) == []

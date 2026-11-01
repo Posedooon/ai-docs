@@ -914,15 +914,18 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
         import site_signals
         info = (r.get("signals") or {}).get("info") or {}
         pop_of = {int(k): v["pop"] for k, v in info.items() if (v or {}).get("pop") is not None}
-        dangers = []
+        import site_soon
+        by_num = {int(h["horse_number"]): h for h in r["horses"] if h.get("horse_number")}
+        dacc: dict = {}  # 危ない人気馬は馬ごとにまとめる(phase180)
+        add = lambda num, why: site_soon.add_danger(  # noqa: E731
+            dacc, int(num), int(num), by_num.get(int(num), {}).get("post_position"), by_num.get(int(num), {}).get("horse_name") or "",
+            pop_of.get(int(num)), why)
         for num, en in (r.get("fade") or {}).items():
             if en and en.get("fade"):
-                nm = next((h.get("horse_name") for h in r["horses"] if h.get("horse_number") == int(num)), "")
-                dangers.append(f"消し候補 R={en['sum']}: {num} {bs.e(nm or '')}")
+                add(num, f"消し候補 R={en['sum']}")
         for num, en in (r.get("fade") or {}).items():  # 転入の札(H088、phase178)。直前の画面は 1〜3 番人気だけ
             if en and en.get("transfer") and pop_of.get(int(num), 99) <= 3:
-                nm = next((h.get("horse_name") for h in r["horses"] if h.get("horse_number") == int(num)), "")
-                dangers.append(f"人気ほど走らない(転入): {num} {bs.e(nm or '')}")
+                add(num, "人気ほど走らない(転入)")
         ups = []
         for num, en in (r.get("fade") or {}).items():  # 上がり好走(H103、phase144)
             if en and en.get("up"):
@@ -932,11 +935,11 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
             if sigs and pop_of.get(int(num), 99) <= 3:
                 _plus, minus = site_signals.count(sigs)
                 if minus:
-                    nm = next((h.get("horse_name") for h in r["horses"] if h.get("horse_number") == int(num)), "")
-                    dangers.append(f"印 −{minus}: {num} {bs.e(nm or '')}({pop_of[int(num)]}番人気)")
+                    add(num, f"印 −{minus}")
         for h in r["horses"]:
             if h.get("lore_adj") and pop_of.get(h.get("horse_number"), 99) <= 3:
-                dangers.append(f"転入の補正: {h.get('horse_number')} {bs.e(h.get('horse_name') or '')}")
+                add(h["horse_number"], "転入の補正")
+        dangers = site_soon.danger_rows(dacc, bs.soon_helpers())
         b = load_bias(conn, r) if conn is not None else None
         if b is None or b.get("stage") == "hidden":
             bias = "記録なし"

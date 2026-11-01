@@ -15,7 +15,7 @@ def glance_card(it: dict | None, helpers: dict) -> str:
     """カード 1 枚の HTML。it が None なら空文字(カードを出さない)。"""
     if not it:
         return ""
-    rows = [("危ない人気馬", "、".join(it["dangers"]) if it["dangers"] else "該当なし")]
+    rows = [("危ない人気馬", site_soon.dangers_html(it))]  # 馬ごとに 1 行(phase180)
     fn = it.get("front_n")
     front = ("逃げ候補 確認できない" if fn is None else f"<span class='tag warn'>逃げ候補 {fn}頭</span>"
              if fn >= site_soon.FRONT_MANY else f"逃げ候補 {fn}頭")

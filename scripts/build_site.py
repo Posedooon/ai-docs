@@ -166,7 +166,7 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .hl-name small{display:block;color:var(--muted);font-size:11px;font-weight:500}.hl-val{grid-area:val;text-align:right;font-weight:900;white-space:nowrap}
 .hl-val small{display:block;color:var(--muted);font-size:10px;font-weight:500}.hl-ext{grid-area:ext;color:var(--muted);font-size:11px;display:flex;flex-wrap:wrap;gap:2px 10px}
 .hl-row.top .hl-val{color:var(--lime)}.hl-row.off{opacity:.55}.pb h4{font-size:12px;margin:12px 0 4px;color:var(--muted)}.pb .grp{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;margin:4px 0}
-.pb .grp b{min-width:2.5em}
+.pb .grp b{min-width:3.5em}.shape-ex{margin:4px 0 0}.shape-ex>summary{padding:8px 0;min-height:36px;font-size:12px}.shape-ex p.note{margin:4px 0}
 /* 2026-10-18: 着順のバッジ(1 着 金・2 着 銀・3 着 銅・ほか 灰)、一覧のカードの結果の行、印の買い目のカード */
 .fin{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}.fin.f3{color:var(--txt);font-weight:900}.fin.fx{color:var(--muted)}
 .hl-row.hasfin{grid-template-columns:34px 20px 28px minmax(0,1fr) auto;grid-template-areas:"fin mark chip name val" ". . . ext ext"}.hl-fin{grid-area:fin;text-align:center}
@@ -1962,6 +1962,16 @@ def replay_horses(m: dict) -> list[dict]:
         return []
 
 
+def replay_race(m: dict) -> dict:
+    """展開予想のページの DATA の race(出馬表の馬場・天候など)。無ければ空。"""
+    mm = _DATA.search(m.get("replay_html") or "")
+    try:
+        r = json.loads(mm.group(1)).get("race") if mm else None
+    except (ValueError, TypeError):
+        return {}
+    return r if isinstance(r, dict) else {}
+
+
 def pos_group(rank: int, n: int) -> str:
     """予想の3角の順位を頭数で3等分した前・中・後(表示の区分だけ。予想の値は変えない)。"""
     k = max(1, round(n / 3))
@@ -2081,9 +2091,36 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
 HANA_DAYS = 7  # ハナの見込みを計算するのは今日の 7 日前より後のレースだけ(phase137)
 
 
+def pre_race_horses(row, meta_dir: Path | None = None) -> list[dict]:
+    """結果の取り込みの前(中央の entries はまだ空)の走る馬(phase180)。馬の ID は表示する予想の probs のキー、
+    馬番・騎手は自動の予想が残した出馬表の事実(jra_live.write_meta)から名前で突き合わせる。展開予想にいない馬は除く。
+    meta が無い、または名前の合わない馬がいれば空(全頭そろわない材料では出さない)。"""
+    p = (row.get("a1") or row.get("v2") or (None,))[0]
+    mf = (meta_dir or JRA_LIVE_DIR / "meta") / f"{row['rid']}.json"
+    if not p or not p["probs_json"] or not mf.exists():
+        return []
+    try:
+        by_name = {h.get("name"): h for h in json.loads(mf.read_text(encoding="utf-8")).get("horses") or []}
+        probs = json.loads(p["probs_json"])
+    except (OSError, ValueError):
+        return []
+    shown = set(row["meta"].get("horses") or {})  # 展開予想・出馬表の馬名
+    out = []
+    for k, v in probs.items():
+        if shown and v.get("name") not in shown:
+            continue
+        h = by_name.get(v.get("name")) or {}
+        if not h.get("num"):
+            return []
+        out.append({"horse_number": int(h["num"]), "horse_id": k, "jockey_id": h.get("jockey_id")})
+    return out
+
+
 def central_hana(conn, rows_all: list, today: str) -> None:
     """中央のハナの見込み(phase137、表示だけ)を row["hana"] = {馬番: 確率} に。障害は出さない。
-    走る馬 = 結果があれば着順のある馬、無ければ展開予想の馬(取消を除く)。DB は開催日ごとに 1 回だけ読む。"""
+    走る馬 = 結果があれば着順のある馬、無ければ展開予想の馬(取消を除く)。DB は開催日ごとに 1 回だけ読む。
+    結果の取り込みの前は entries に馬がいないので、予想と出馬表の事実から(pre_race_horses、phase180)。
+    馬場・レース名・条件も races に無ければ展開予想のページの出馬表の値。"""
     for row in rows_all:
         row["hana"] = {}
     try:
@@ -2100,11 +2137,13 @@ def central_hana(conn, rows_all: list, today: str) -> None:
                                 (row["rid"],)).fetchall()
             done = any(x[3] is not None for x in ents)
             hs = [{"horse_number": int(n), "horse_id": h, "jockey_id": j} for n, h, j, f in ents
-                  if n and ((f is not None) if done else (not nums or int(n) in nums))]
+                  if n and ((f is not None) if done else (not nums or int(n) in nums))] if ents else pre_race_horses(row)
             cond = conn.execute("select track_condition, race_name, conditions from races where race_id=?", (row["rid"],)).fetchone()
+            if not cond:
+                cond = (replay_race(row["meta"]).get("going"), row["meta"].get("name"), row["meta"].get("conditions"))
             by_date.setdefault(row["date"], {})[row["rid"]] = {
                 "horses": hs, "dist": row.get("distance"), "track_code": row["rid"][4:6], "surface": row.get("surface"),
-                "going": cond[0] if cond else None, "race_name": cond[1] if cond else None, "conditions": cond[2] if cond else None}
+                "going": cond[0], "race_name": cond[1], "conditions": cond[2]}
             by_id[row["rid"]] = row
         from keiba_ai import formation_prob, pace_prob
         fcfg = formation_prob.load_config()
@@ -2140,36 +2179,42 @@ def hana_line(hana_p: dict | None, frames: dict, nar: bool) -> str:
 
 
 def pace_line(pace_p: tuple | None) -> str:
-    """「ペース 速め 45% · 平均 35% · 遅め 20%」の行(phase173、表示だけ)。"""
+    """「ペース 速め 45% · 平均 35% · 遅め 20%」の行(phase173、表示だけ)。何と比べた値かは「数字の見方」へ(phase180)。"""
     if not pace_p:
         return ""
     from keiba_ai import pace_prob
-    return (f"<div class='grp' title='{e(pace_prob.note())}'><b>ペース</b><span class='note'>{e(pace_prob.line_text(pace_p))}"
-            "(このコース・距離・クラス・馬場のいつもと比べて)</span></div>")
+    return (f"<div class='grp' title='{e(pace_prob.note())}'><b>ペース</b>"
+            f"<span class='note'>{e(pace_prob.line_text(pace_p))}</span></div>")
 
 
-def favor_lines(pace_p: tuple | None, fprob: dict | None, surface: str | None, frames: dict) -> str:
-    """「向き」の行(phase176、表示だけ): ペースの場合ごとの前・後ろの差(過去の実際)と、今回の見込みで向く馬(門を満たしたときだけ)。"""
-    if not pace_p:
-        return ""
+def favor_table(surface: str | None) -> tuple[dict, dict, str] | None:
+    """向きの表(phase176): (config の jra, その芝ダの表, 「中央のダート 2021〜2024」)。表が無ければ None。"""
     from keiba_ai import flow_favor
     cfg = flow_favor.load_config()
     tab = flow_favor.surface_table(cfg, surface)
     if not tab:
-        return ""
+        return None
     part = cfg["jra"]
     fit = part.get("fit") or ["?", "?"]
-    where = f"中央の{flow_favor.SURFACE_LABEL[flow_favor.surface_key(surface)]} {fit[0][:4]}〜{fit[1][:4]}"
-    out = [f"<div class='grp' title='{e(flow_favor.note(cfg))}'><b>向き</b><span class='note'>{e(flow_favor.case_text(tab))}"
-           f"(見込みより 3着内に来た差、{e(where)})</span></div>"]
+    return part, tab, f"中央の{flow_favor.SURFACE_LABEL[flow_favor.surface_key(surface)]} {fit[0][:4]}〜{fit[1][:4]}"
+
+
+def favor_lines(pace_p: tuple | None, fprob: dict | None, surface: str | None, frames: dict) -> str:
+    """「向く馬」の行(phase176、表示だけ): 今回の見込みで向く馬(上位 2 頭と値)。ペースの場合ごとの前・後ろの差(過去の実際)は
+    「数字の見方」へ(phase180、11/01 ユーザーの指示「文字の説明がごちゃつきすぎ」)。"""
+    if not pace_p:
+        return ""
+    from keiba_ai import flow_favor
+    ft = favor_table(surface)
     p4 = (fprob or {}).get("p4") or {}
-    if part.get("show_favored") and p4:
-        mv = part.get("min_v")
-        fav = flow_favor.favored(flow_favor.favor(p4, pace_p, tab), None if mv is None else float(mv))
-        chips = "".join(num_chip(n, frames.get(n)) + f"<span class='note'>{e(flow_favor.pt(v, 2))}</span>" for n, v in fav)
-        out.append("<div class='grp'><b></b><span class='note'>今回の見込みで向く</span>"
-                   + (chips or "<span class='note'>目立って向く馬はいない</span>") + "</div>")
-    return "".join(out)
+    if not ft or not ft[0].get("show_favored") or not p4:
+        return ""
+    part, tab, _where = ft
+    mv = part.get("min_v")
+    fav = flow_favor.favored(flow_favor.favor(p4, pace_p, tab), None if mv is None else float(mv))
+    chips = "".join(num_chip(n, frames.get(n)) + f"<span class='note'>{e(flow_favor.pt(v, 2))}</span>" for n, v in fav)
+    return (f"<div class='grp' title='{e(flow_favor.note())}'><b>向く馬</b>"
+            + (chips or "<span class='note'>目立って向く馬はいない</span>") + "</div>")
 
 
 def fprob_text(fprob: dict | None, num: int) -> str:
@@ -2184,24 +2229,66 @@ def fprob_text(fprob: dict | None, num: int) -> str:
     return " → ".join(parts)
 
 
+def flow_short(fprob: dict | None, num: int) -> str:
+    """「3角 前84% → 4角 前73%」: 各地点でいちばんありそうな位置とその割合(phase180)。無ければ空。"""
+    from keiba_ai import formation_prob
+    parts = []
+    for point in formation_prob.POINTS:
+        g = (fprob or {}).get(point, {}).get(num)
+        if g:
+            i = max(range(len(g)), key=lambda j: g[j])
+            parts.append(f"{formation_prob.POINT_LABELS[point]} {formation_prob.GROUPS[i]}{g[i] * 100:.0f}%")
+    return " → ".join(parts)
+
+
+def flow_nums(hana_p: dict | None, focus: list[int] | None) -> list[int]:
+    """流れの行に出す馬: ハナの上位 3 頭と focus(◎)。"""
+    from keiba_ai import hana
+    nums = [n for n, _p in hana.top_line(hana_p or {})]
+    return nums + [n for n in focus or [] if n and n not in nums]
+
+
 def flow_lines(fprob: dict | None, hana_p: dict | None, frames: dict, focus: list[int] | None, nar: bool) -> str:
-    """流れの行: ハナの上位 3 頭と focus(◎)について「③ 3角 前85% → 4角 前70%」(phase168、表示だけ)。"""
+    """流れの行: ハナの上位 3 頭と focus(◎)について「③ 3角 前85% → 4角 前70%」(phase168、表示だけ)。
+    各地点はいちばんありそうな位置だけ。前・中・後の全部の割合は「数字の見方」へ(phase180)。"""
     if not fprob or not any(fprob.get(p) for p in ("p3", "p4")):
         return ""
-    from keiba_ai import formation_prob, hana
-    nums = [n for n, _p in hana.top_line(hana_p or {})]
-    for n in focus or []:
-        if n and n not in nums:
-            nums.append(n)
+    from keiba_ai import formation_prob
     rows = []
-    for n in nums:
-        t = fprob_text(fprob, n)
+    for n in flow_nums(hana_p, focus):
+        t = flow_short(fprob, n)
         if t:
-            rows.append(f"<div class='grp'>{num_chip(n, frames.get(n))}<span class='note'>{e(t)}</span></div>")
-    if not rows:
+            lbl = "" if rows else "流れ"
+            rows.append(f"<div class='grp' title='{e(formation_prob.note(nar))}'><b>{lbl}</b>"
+                        f"{num_chip(n, frames.get(n))}<span class='note'>{e(t)}</span></div>")
+    return "".join(rows)
+
+
+def shape_notes(hana_p: dict | None, pace_p: tuple | None, fprob: dict | None, surface: str | None,
+                frames: dict, focus: list[int] | None) -> str:
+    """展開の数字の説明を 1 つの折りたたみに(phase180、11/01 ユーザーの指示「文字の説明がごちゃつきすぎ」)。
+    ペースの比べる相手・向きの過去の実際・流れの前・中・後の全部の割合。出す数字が無ければ空。"""
+    from keiba_ai import flow_favor
+    ps = []
+    if hana_p:
+        ps.append("ハナ: 最初のコーナーで先頭に立つ確率(上位 3 頭)。")
+    if pace_p:
+        ps.append("ペース: 前半の速さが、このコース・距離・クラス・馬場のいつもと比べて速め・平均・遅めになる確率。")
+        ft = favor_table(surface)
+        if ft:
+            ps.append(f"向く馬: ペースと位置の見込みから、3着内に来やすくなる差が大きい 2 頭。過去の実際({ft[2]})は "
+                      f"{flow_favor.case_text(ft[1])}(見込みより 3着内に来た差)。")
+    ps.append("前・中・後: 予想の 3角の順位を頭数で 3 等分。")
+    rows = [(n, fprob_text(fprob, n)) for n in flow_nums(hana_p, focus)] if fprob else []
+    rows = [(n, t) for n, t in rows if t]
+    if rows:
+        ps.append("流れ: 3角・4角でいちばんありそうな位置とその割合。前・中・後の全部の割合は次のとおり。")
+    if not (hana_p or pace_p or rows):
         return ""
-    return (f"<div class='grp' title='{e(formation_prob.note(nar))}'><b>流れ</b><span class='note'>前・中・後になる割合(見込み)</span></div>"
-            + "".join(rows))
+    body = "".join(f"<p class='note'>{e(t)}</p>" for t in ps)
+    body += "".join(f"<div class='grp'>{num_chip(n, frames.get(n))}<span class='note'>{e(t)}</span></div>" for n, t in rows)
+    return (f"<details class='more shape-ex'><summary>数字の見方</summary>{body}"
+            "<p class='note'>どれも見込みで、予想の確率・判定・買い目には入っていない。</p></details>")
 
 
 def elevation_section(region: str, tcode: str | None, surface: str | None, variant: str | None = None,
@@ -2223,8 +2310,9 @@ def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front
                      hana_p: dict | None = None, nar: bool = False, fprob: dict | None = None,
                      focus: list[int] | None = None, pace_p: tuple | None = None, surface: str | None = None) -> str:
     """予想の隊列(3コーナー)の前・中・後の馬番の行。図の下に置く(中央・地方で共通)。
-    pace_p(速め・平均・遅めの確率、phase173)があればハナの行の次に「ペース」の行、その次に「向き」の行(phase176、surface の表)。
+    pace_p(速め・平均・遅めの確率、phase173)があればハナの行の次に「ペース」の行、その次に「向く馬」の行(phase176、surface の表)。
     fprob(位置の流れの見込み、phase168)があれば末尾に「流れ」の行。focus は流れに必ず出す馬番(◎)。
+    説明の文と細かい割合は最後の「数字の見方」の折りたたみ(phase180)。
     n_front があれば先頭に「逃げ候補 n頭」(地方、phase88 の記述: 多いほど前の馬が来ない傾向。判定ではない)。
     front_warn(注の文)があれば逃げ候補の数を注意の色にし、「前」の行の popular の馬番に「人気」のタグ(phase125、表示だけ)。
     hana_p(馬番: 確率)があれば「ハナ」の行(phase137、表示だけ。逃げ候補の頭数とは別の量)。"""
@@ -2253,6 +2341,7 @@ def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front
     if nopos:
         lines.append(f"<div class='grp'><b class='note'>不明</b>{''.join(num_chip(x, frames.get(x)) for x in nopos)}</div>")
     lines.append(flow_lines(fprob, hana_p, frames, focus, nar))
+    lines.append(shape_notes(hana_p, pace_p, fprob, surface, frames, focus))  # 説明は折りたたみに(phase180)
     return "<div style='margin:8px 2px 0'>" + "".join(lines) + "</div>"
 
 

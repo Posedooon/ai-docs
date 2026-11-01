@@ -51,7 +51,9 @@ def test_site_lines(monkeypatch):
     monkeypatch.setattr(ff, "load_config", lambda path=ff.CONFIG: {"jra": {"table": {"芝": TAB}, "fit": ["2021-01-01", "2024-12-31"],
                                                                            "show_favored": True, "min_v": 0.005}})
     html = build_site.favor_lines((0.5, 0.3, 0.2), {"p4": {1: (1.0, 0.0, 0.0), 2: (0.0, 0.0, 1.0)}}, "芝", {})
-    assert "速めなら 前 −1.2pt・後ろ +1.9pt" in html and "中央の芝 2021〜2024" in html and "今回の見込みで向く" in html
+    assert "<b>向く馬</b>" in html and "速めなら" not in html  # 過去の実際の差は「数字の見方」へ(phase180)
+    ex = build_site.shape_notes(None, (0.5, 0.3, 0.2), None, "芝", {}, None)
+    assert "速めなら 前 −1.2pt・後ろ +1.9pt" in ex and "中央の芝 2021〜2024" in ex and "数字の見方" in ex
     assert build_site.favor_lines(None, {}, "芝", {}) == "" and build_site.favor_lines((0.3, 0.4, 0.3), {}, "ダート", {}) == ""
     monkeypatch.setattr(ff, "load_config", lambda path=ff.CONFIG: {"jra": {"table": {"芝": TAB}, "fit": ["2021-01-01", "2024-12-31"],
                                                                            "show_favored": True, "min_v": None}})

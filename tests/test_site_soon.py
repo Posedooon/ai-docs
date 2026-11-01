@@ -37,8 +37,10 @@ def test_jra_item_and_page():
     it = site_soon.jra_item(_row(), {"excluded": None, "b_day": 0.1, "favored": "内", "strong": 1, "n_prior": 3}, [{"num": i, "corners": [i, i]} for i in range(1, 9)], h)  # 8 頭: 順位 1・2 が ≤ 0.25
     assert it["top"]["num"] == 1 and it["top"]["pop"] == 1 and it["post_time"] == "2026-10-25 14:30"
     assert "values" not in it  # 「A1 が強気」は phase145 で外した
-    assert any("消し候補 R=2: 1 アア" in d for d in it["dangers"]) and any("危険な人気馬: 5 イイ" in d for d in it["dangers"])
-    assert any("印 −1: 1 アア(1番人気)" in d for d in it["dangers"])  # 同じ系統は 1 つに数える
+    assert len(it["dangers"]) == 2  # 馬ごとに 1 つにまとめる(phase180)、人気の順
+    assert ">1</span> アア<small>1番人気・消し候補 R=2・印 −1</small>" in it["dangers"][0]  # 印は同じ系統を 1 つに数える
+    assert ">5</span> イイ<small>2番人気・芝ダ替わり</small>" in it["dangers"][1]
+    assert "<span class='dgs'>" in site_soon.dangers_html(it) and site_soon.dangers_html({"dangers": []}) == "該当なし"
     assert it["front_n"] == 2 and it["bias"] == "内が来ている(強)・3R から"
     nar = {"kind": "nar", "rid": "202644102511", "href": "nar_race_202644102511.html", "post_time": "2026-10-25 16:30", "track": "大井", "r": 11,
            "name": "", "signal": "<span class='signal buy'>買い判定 地方B</span>", "top": {"num": 7, "frame": 6, "name": "エエ", "top3": 0.55, "pop": 2},
