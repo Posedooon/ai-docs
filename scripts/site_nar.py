@@ -357,6 +357,25 @@ def attach_signals(rows: list[dict], conn) -> None:
             r["signals"] = None
 
 
+def record_place_trial(r: dict) -> None:
+    """phase183 の前向きの記録(◎ の複勝 1 点と買い目A)。発走前に作った予想だけ。記録できなくてもサイトは作る。"""
+    try:
+        if r.get("post_hoc") or r["status"] not in ("ok", "ok_stale"):
+            return
+        from keiba_ai import nar_display as nd
+        import site_place_trial
+        jd = judgement(r)
+        ms = nd.marks(r["horses"])
+        if jd is None or not ms:
+            return
+        info = (r.get("signals") or {}).get("info") or {}
+        pop = {str(k): v["pop"] for k, v in info.items() if (v or {}).get("pop") is not None}
+        site_place_trial.record(r["race_id"], r["race_date"], r.get("post_time"), r.get("predicted_at"), jd["verdict"],
+                                ms[0][1].get("horse_number"), jd["bets"], jd.get("rule_key"), pop)
+    except Exception:  # noqa: BLE001 - 記録だけ
+        pass
+
+
 def attach_fade(rows: list[dict], conn) -> None:
     """消し候補(表示だけ、phase117)を r["fade"] に付ける。作れなくてもサイトは作る。"""
     for r in rows:
@@ -1031,6 +1050,7 @@ def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
             rec = stats_record(r, conn, today)
             if rec is not None:
                 roi.append(rec)
+            record_place_trial(r)
         (out / f"nar_day_{d.replace('-', '')}.html").write_text(day_page(d, rs, conn), encoding="utf-8")
     (out / "nar_index.html").write_text(index_page(by_date), encoding="utf-8")
     (out / "nar_guide.html").write_text(guide_page(), encoding="utf-8")
