@@ -2003,12 +2003,10 @@ def lane_c(numbers: list[int]) -> dict[int, float]:
 
 
 def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses: list[dict], favored: str | None,
-                 strong: bool, lane_only: bool = False, surface: str | None = None, direction: str | None = None,
-                 footer: str = "") -> str:
+                 strong: bool, lane_only: bool = False, surface: str | None = None, footer: str = "") -> str:
     """展開とバイアスの図(2026-10-22、ユーザーの依頼。netkeiba の展開図のように見て分かる形)。
     横 = 予想の3角の位置、縦 = 馬番の順で分けた内・中・外(実際の進路ではない)。帯の色 = 当日の偏りの有利・中・不利。
-    内ラチは上。進行方向は回りに合わせる(右回り = 右へ・先頭が右、左回り = 左へ・先頭が左。直線と不明は右へ。
-    2026-10-22 ユーザーの指摘で向きを入れ替えた)。
+    内ラチは上。先頭はいつも右(2026-11-01 ユーザーの指示で、回りによる左右の入れ替えと「先頭が右」などの表記をやめた)。
     帯は芝が緑、ダートが茶(不明は緑)。lane_only = True(隊列の予想が無いとき)は、帯の中に馬番の順で横に並べるだけ。
     値は既存の記録を並べるだけで、新しい判定はしない。"""
     if not nums:
@@ -2016,7 +2014,6 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
     dirt = surface == "ダート"
     fills = LANE_FILL_DIRT if dirt else LANE_FILL
     plain, ink = LANE_PLAIN["ダート" if dirt else "芝"], LANE_INK["ダート" if dirt else "芝"]
-    to_left = direction == "左" and not lane_only
     W, H, L, R, T = 360, 210, 46, 14, 22
     band_h = (H - T - 18) / 3
     cmap = {h["number"]: h for h in bias_horses}
@@ -2030,13 +2027,11 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
     # 幅は 640px まで(PC 幅で図が画面を占めないように、2026-10-26)
     out = [f"<svg viewBox='0 0 {W} {H}' role='img' aria-label='展開とバイアスの図' style='width:100%;max-width:640px;height:auto;display:block;"
            f"margin:0 auto;border-radius:8px;background:{LANE_RAIL}'>"]
-    turn = {"左": "左回り", "右": "右回り", "直": "直線"}.get(direction or "", "")
-    head = ("横の位置に意味はない" if lane_only else
-            (f"{turn} ← 進行方向(先頭が左)" if to_left else f"{turn + ' ' if turn else ''}進行方向 →(先頭が右)"))
     out.append(f"<rect x='0' y='0' width='{W}' height='{T}' fill='{LANE_RAIL}'/>"
                f"<line x1='0' y1='{T}' x2='{W}' y2='{T}' stroke='#ffffffaa' stroke-width='3' stroke-dasharray='2 6'/>"
-               f"<text x='{W - R}' y='{T - 7}' font-size='10' text-anchor='end' fill='{LANE_RAIL_INK}'>{head}</text>"
-               f"<text x='6' y='{T - 7}' font-size='10' fill='{LANE_RAIL_INK}'>内ラチ</text>")
+               + (f"<text x='{W - R}' y='{T - 7}' font-size='10' text-anchor='end' fill='{LANE_RAIL_INK}'>横の位置に意味はない</text>"
+                  if lane_only else "")
+               + f"<text x='6' y='{T - 7}' font-size='10' fill='{LANE_RAIL_INK}'>内ラチ</text>")
     for i, (name, _lo, _hi) in enumerate(LANE_ORDER):
         y0 = T + i * band_h
         side = lane_side.get(name)
@@ -2049,10 +2044,7 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
                    + (f"<text x='8' y='{y0 + band_h / 2 + 11:.1f}' font-size='10' fill='{ink}'>{label}</text>" if label else ""))
     out.append(f"<rect x='0' y='{T + 3 * band_h:.1f}' width='{W}' height='{H - T - 3 * band_h:.1f}' fill='{LANE_RAIL}'/>"
                f"<text x='6' y='{H - 5}' font-size='10' fill='{LANE_RAIL_INK}'>外</text>")
-    unknown = [] if lane_only else sorted(x for x in nums if x not in rank)
     x0, x1 = L + 14, W - R - 10
-    if to_left and unknown:
-        x1 -= 14  # 右端を予想の無い馬の列に空ける
     lane_x = {}
     if lane_only:
         for _name, lo, hi in LANE_ORDER:
@@ -2062,9 +2054,8 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
     xy = {}
     for x in nums:
         cy = T + (c_of[x] + 0.5) * 3 * band_h
-        xy[x] = (lane_x[x] if lane_only else
-                 ((x0 + (rank[x] - 1) / max(n - 1, 1) * (x1 - x0)) if to_left else (x1 - (rank[x] - 1) / max(n - 1, 1) * (x1 - x0)))
-                 if x in rank else (W - 12 if to_left else L - 2), min(max(cy, T + 10), T + 3 * band_h - 10))
+        xy[x] = (lane_x[x] if lane_only else (x1 - (rank[x] - 1) / max(n - 1, 1) * (x1 - x0)) if x in rank else L - 2,
+                 min(max(cy, T + 10), T + 3 * band_h - 10))
     # 隣の馬番(出走馬の順)で 2 頭とも予想で前の組を線でつなぐ(phase92・93: 隣の組は一緒に 3着内に来やすい。表示だけ)
     if not lane_only:
         srt = sorted(nums)
@@ -2419,7 +2410,7 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
     fr_all = {**{h["num"]: h.get("frame") for h in (m.get("horses") or {}).values() if h.get("num")}, **{k: v for k, v in frames.items() if v}}
     diagram = bias_diagram(nums, fr_all, {h["num"]: h["corners"][0] for h in known}, n or len(nums), bhs,
                            bias.get("favored") if side else None, bool(bias.get("strong")) if side else False,
-                           surface=row.get("surface"), direction=row.get("direction"), footer=groups)
+                           surface=row.get("surface"), footer=groups)
     if diagram:
         parts.insert(0, diagram)
     jump = "障害" in nfkc(m.get("conditions")) or "障" in (m.get("course") or "")[:2]

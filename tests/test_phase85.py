@@ -67,14 +67,15 @@ def test_formation_acc_threshold(tmp_path):
     assert site_nar.formation_acc(p) is not None
 
 
-def test_diagram_direction_and_surface_colors():
+def test_diagram_surface_colors_and_no_direction_labels():
     import build_site as bs
     args = ([1, 2, 3], {1: 1, 2: 2, 3: 3}, {1: 1, 2: 2}, 2, [], None, False)
-    right = bs.bias_diagram(*args, surface="ダート", direction="右")
-    left = bs.bias_diagram(*args, surface="芝", direction="左")
-    assert "右回り 進行方向 →(先頭が右)" in right and bs.LANE_PLAIN["ダート"] in right  # 色は定数で見る(2026-10-26 暗い配色)
-    assert "左回り ← 進行方向(先頭が左)" in left and bs.LANE_PLAIN["芝"] in left
-    assert bs.LANE_PLAIN["ダート"] not in left
+    dirt = bs.bias_diagram(*args, surface="ダート")
+    turf = bs.bias_diagram(*args, surface="芝")
+    assert bs.LANE_PLAIN["ダート"] in dirt and bs.LANE_PLAIN["芝"] in turf  # 色は定数で見る(2026-10-26 暗い配色)
+    assert bs.LANE_PLAIN["ダート"] not in turf
+    for svg in (dirt, turf):  # 回り・進行方向・先頭の向きの表記は出さない(2026-11-01)
+        assert not any(w in svg for w in ("回り", "進行方向", "先頭", "←", "→"))
     assert bs.course_direction("芝1600m(右 外)") == "右" and bs.course_direction("ダ1200m") is None
 
 
@@ -97,7 +98,7 @@ def test_bias_figure_uses_rank_when_present():
     assert "横の位置に意味はない" in site_nar.bias_figure(r, None)
     r["formation"] = {"rank3": {3: 1, 1: 2}}
     svg = site_nar.bias_figure(r, None)
-    assert "進行方向" in svg and "stroke-dasharray='2 2'" in svg  # 2 番は予想なし(点線)
+    assert "進行方向" not in svg and "stroke-dasharray='2 2'" in svg  # 2 番は予想なし(点線)
     assert "<b>前</b>" in svg and "<b>前</b>" not in site_nar.formation_lines(r, r["horses"])  # 前・中・後は図の下
     assert "逃げ候補" not in svg  # n_front が無ければ出さない
     r["formation"]["n_front"] = 2

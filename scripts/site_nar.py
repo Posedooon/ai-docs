@@ -509,7 +509,7 @@ def bias_figure(r: dict, b: dict | None, conn=None) -> str:
     nums = [int(h["horse_number"]) for h in act]
     frames = {int(h["horse_number"]): h.get("post_position") for h in act}
     rank = (r.get("formation") or {}).get("rank3") or {}
-    surface, direction = course_info(conn, r, b)
+    surface = course_info(conn, r, b)[0]
     many = front_many(r)
     groups = bs.formation_groups(rank, len(rank), frames, sorted(x for x in frames if x not in rank),
                                  (r.get("formation") or {}).get("n_front"),
@@ -517,7 +517,7 @@ def bias_figure(r: dict, b: dict | None, conn=None) -> str:
                                  hana_p=r.get("hana"), nar=True, fprob=r.get("fprob"),
                                  focus=[int(max(act, key=lambda h: h.get("top3") or 0)["horse_number"])])  # ◎ = 3着内率が最大の馬
     return bs.bias_diagram(nums, frames, rank, len(rank) or len(nums), [x for x in bhs if x.get("number") in nums], lean, strong,
-                           lane_only=not rank, surface=surface, direction=direction, footer=groups)
+                           lane_only=not rank, surface=surface, footer=groups)
 
 
 def lore_tag(a: dict, h: dict) -> str:
