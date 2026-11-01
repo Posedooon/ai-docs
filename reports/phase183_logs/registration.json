@@ -1,0 +1,19 @@
+{
+ "note": "phase183 の登録。この後に変えない(変えるなら設計の変更としてユーザーの承認と台帳の行)",
+ "registered_at": "2026-11-01T15:15:08+09:00",
+ "head": "92b403672f2da6c36e86d296453979e902916033",
+ "start_date": "2026-11-02",
+ "end_limit": "2027-04-30",
+ "n_target": 2000,
+ "level": 0.9875,
+ "verdicts": [
+  "買い",
+  "少額"
+ ],
+ "t_minus_minutes": 10,
+ "rule": "同じレースの ◎ の複勝の回収率 − 買い目A の回収率(確定の払戻)の両側 98.75% 区間(開催日のまとまり・デルタ法)の下限 > 0",
+ "modules": {
+  "scripts/site_place_trial.py": "1554310f334b878adb90b70b106ddf9a1cca31b73d05a5b6a77c8ad6eb9f0479",
+  "scripts/nar_place_trial.py": "adbaaf169d9672561ae23516dbaed6127aa904831762d03aa687857b230db468"
+ }
+}

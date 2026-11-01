@@ -13,25 +13,26 @@
 - 調教の取得の試行: `data/raw/jravan/daily/status.json`(〜11/21。止まっていたら伝える)。ログの最後の行のハッシュを週 1 回 `reports/phase50_logs/log_head.txt` へ(次は 11/7 ごろ)。
 - K1(H106): 終わった月が `reports/phase150_logs/records_manifest.json` に無ければ `uv run python scripts/k1_forward.py counts`(月末の 3 日後から)→ oos_ledger 5 章に 1 行 → コミット。
 - H113: 同じく `reports/phase160_logs/records_manifest.json` を見て `uv run python scripts/h113_forward.py counts`(火 22:00〜24:00 と 0B41 のタスクの実行中は避ける)→ 台帳 → コミット。
+- phase183(地方の ◎ の複勝 対 買い目A、R4): `uv run python scripts/nar_place_trial.py counts`(件数・抜けの率だけ)。記録の抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に「phase183 look の開始」の行 → コミット → `look`(1 回)。
 
 ## 2. いま動いている物
 
 - 自動運用 `scripts/live_launcher.py`(Windows のタスクから起こす。OPERATIONS_LIVE.md)。閲覧は Funnel → 8765。0B41・0B42 の週次は火 22:00 のタスク。
 - **phase163 の 0B41 backfill 2014-06〜2019**(タスク `keiba_jv_odds_backfill`、ログ `logs/jvodds/odds_backfill_task.log`、11/2 未明に終わる見込み)。取得中は `keiba_jv_odds.db` を開かない。終わったら `scripts/jvodds/gz_raw.py data/raw/jravan/odds_ts` → H115・H116 の counts → 台帳に run の開始の行 → run(各 1 回、承認つき。`reports/phase163_history.md`)。
-- 前向きの記録(途中で見ない): H106・H113・H096(v4)・v3・H003・H009b・H028・H029・H066〜H076・phase105・107・track_bias。`data/signals/`・`data/shadow_special/` は消さない。
+- 前向きの記録(途中で見ない): H106・H113・H096(v4)・v3・H003・H009b・H028・H029・H066〜H076・phase105・107・track_bias・phase183。`data/signals/`・`data/shadow_special/`・`data/place_trial/` は消さない。
 - 予想の本命は A1(影で v2)。
 
 ## 3. 次に動く日(各 1 回)
 
 - 11/21〜 調教 `trial_report.py`(確認の後)→ phase76。11/28〜 A1 の判定 `confirm_report.py --judge` → phase80 の中央の値・phase89。
-- 12/28〜 v4 look 1(先に台帳)。12/29〜 `track_bias_check --forward`。
+- 12/28〜 v4 look 1(先に台帳)。12/29〜 `track_bias_check --forward`。2027-01 中旬の見込み phase183 look(2,000 に届いた後)。
 - 2027-01-15〜 H028・H029。2027-03 α(issue #47)・3/31〜 段 B・phase95。2027-04 v3 Forward・危険度 1 本の相談。2027-05-07〜 H003・H009b は `forward_guard.py` 経由。
 
 ## 4. 触ってはいけない物
 
 - `reports/model_freeze.json` の main・display 区分のコードと config(ハッシュが変わると predict が止まる)、`src/keiba_ai/cli.py`。
 - 取り置き 中央 2026-01〜09・地方 2026-07〜09(過去走として読むだけ。research_policy 14.7)。事前登録・台帳・oos_ledger の既存の行(追記のみ)。
-- 登録の固定の対象: `reports/` の `v3_forward_registration.json`・`nar_v4_registration.json`・`h106_registration.json`・`h113_registration.json`・`phase163_logs/registration.json`、phase95・96・78 段 B・H003・H009b のハッシュ。
+- 登録の固定の対象: `reports/` の `v3_forward_registration.json`・`nar_v4_registration.json`・`h106_registration.json`・`h113_registration.json`・`phase163_logs/registration.json`・`phase183_logs/registration.json`(と `scripts/site_place_trial.py`・`nar_place_trial.py`)、phase95・96・78 段 B・H003・H009b のハッシュ。
 
 ## 5. 進行中・相談待ち
 
@@ -40,6 +41,7 @@
 - 灰色の棚の残りは 11/01 に済み: 4 章の食い違い 2 件を直した、c は phase178「人気ほど走らない(転入)」の札(地方、次の build_site から)。
 - phase180(11/01): 中央の発走前のレースに展開の見込み(ハナ〜シミュレーション)が出ていなかったのを直した(予想と出馬表の事実から)。展開の欄の説明は「数字の見方」に畳み、危ない人気馬は馬ごとに 1 行。
 - **phase181**(11/01、設計 `reports/phase181_ceiling_leak_design.md`): B1 リークのテストは済み。A 上限の物差し・B2 日付の点検は 11/2(月)18 時以降、jvlink.lock が無く H115・H116 の run と重ならない時に `scripts/phase181_ceiling.py --counts` → 台帳 6 章に開始の行(「phase181」と counts の input_sha256 の先頭 16 桁)→ コミット → `--run` → `scripts/phase181_date_check.py` → 報告。
+- phase182(11/01、記述): 地方は複勝だけが抜ける(89%)、買い目A を ◎ の複勝に集約で +9.8pt(中央 +4.4)。→ phase183 で地方だけ R4 の前向きの比べを登録(11/02〜、2,000 レース)。
 - phase179 万馬券の見込み(万馬券見つける君、表示だけ)は 11/01 に実装、同日に表示名「高配当期待」・3連複 1 万円以上の見込みの大・中・小だけに。レース詳細のサマリと直前の画面の節、次の build_site から(出たかを確かめる)。「前走 持ったまま」の表示は 11/01 に外した。
 
 ## 6. 作業の種類ごとに読む文書
