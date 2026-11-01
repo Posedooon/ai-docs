@@ -293,7 +293,7 @@ def model_part() -> dict:
     lam2, lam3 = nd.model_lambdas()
     accs = defaultdict(lambda: {**{f"plan_{k}": Acc() for k in PLANS}, **{f: Acc() for f in FORMS}})
     diffs = defaultdict(lambda: {k: Diff() for k in PLANS if k != "as_is"})
-    rules = defaultdict(lambda: defaultdict(lambda: [0, 0, 0, 0]))  # 規則 → [レース, 点数, 払戻, 的中](そのまま)
+    rules = defaultdict(lambda: [0, 0, 0, 0])  # 規則 → [レース, 点数, 払戻, 的中](そのまま)
     by_type = defaultdict(lambda: [0, 0, 0])  # そのままの買い目A の券種 → [点数, 払戻, 的中の点]
     moved = defaultdict(int)
     n_used = n_skip = 0
