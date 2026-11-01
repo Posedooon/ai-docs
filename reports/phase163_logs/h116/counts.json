@@ -1,0 +1,82 @@
+{
+ "made_at": "2026-11-02T00:37:43+09:00",
+ "head": "1695bcb68e88945ecfc782249bef8499669820d1",
+ "version": "t10",
+ "period": [
+  "2014-06-07",
+  "2019-12-28"
+ ],
+ "dry": false,
+ "records_sha": "bf6b09df040975a5e06c4ed9c90073cb04838c639435134054ccc1d07db987c6",
+ "races": 17839,
+ "marks": 527,
+ "ctrl": 52990,
+ "missing": 0,
+ "missing_share": 0.0,
+ "reasons": {
+  "no_runners": 0,
+  "few_runners": 0,
+  "no_odds": 0,
+  "no_post": 0,
+  "no_t10": 0,
+  "t10_outside_window": 0
+ },
+ "by_year": {
+  "2014": {
+   "races": 1847,
+   "marks": 40,
+   "ctrl": 5501
+  },
+  "2015": {
+   "races": 3200,
+   "marks": 89,
+   "ctrl": 9511
+  },
+  "2016": {
+   "races": 3198,
+   "marks": 97,
+   "ctrl": 9497
+  },
+  "2017": {
+   "races": 3201,
+   "marks": 89,
+   "ctrl": 9514
+  },
+  "2018": {
+   "races": 3197,
+   "marks": 98,
+   "ctrl": 9493
+  },
+  "2019": {
+   "races": 3196,
+   "marks": 114,
+   "ctrl": 9474
+  }
+ },
+ "by_material": {
+  "R2": 180,
+  "R3": 347,
+  "R4": 527
+ },
+ "gate": {
+  "n_ok": true,
+  "missing_ok": true,
+  "pass": true
+ },
+ "spec": {
+  "n_target": 400,
+  "max_missing_share": 0.05,
+  "alpha_one_sided": 0.025,
+  "n_boot": 10000,
+  "seed": 0,
+  "M_pt": -1.5,
+  "top_k": 3,
+  "mark": "1〜3 番人気で R ≥ 2(R2〜R4 の JV 版)",
+  "ctrl": "1〜3 番人気で R ≤ 1",
+  "keep_rule": "差(印 − 対照)の 95% 区間の上限 < 0 かつ 点 ≤ −1.5pt",
+  "n_expected": 650,
+  "note": "v1.3 で固定(2026-10-31、設計 §9 D15): n_target 400 は判定の下限、見込み 650(dev 4 年 468 → 5.5 年)。半分の効果 −4.7pt の検出力 74%(n 650)"
+ },
+ "note": "件数だけ。着順・払戻は読んでいない",
+ "registration_head": "dd2a7eed7d42f52ad8276d9050fae863d2ba3c66"
+}

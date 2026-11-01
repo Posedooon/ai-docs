@@ -18,7 +18,7 @@
 ## 2. いま動いている物
 
 - 自動運用 `scripts/live_launcher.py`(Windows のタスクから起こす。OPERATIONS_LIVE.md)。閲覧は Funnel → 8765。0B41・0B42 の週次は火 22:00 のタスク。
-- **phase163 の 0B41 backfill 2014-06〜2019**(タスク `keiba_jv_odds_backfill`、ログ `logs/jvodds/odds_backfill_task.log`、11/2 未明に終わる見込み)。取得中は `keiba_jv_odds.db` を開かない。終わったら `scripts/jvodds/gz_raw.py data/raw/jravan/odds_ts` → H115・H116 の counts → 台帳に run の開始の行 → run(各 1 回、承認つき。`reports/phase163_history.md`)。
+- **phase163**: 0B41 backfill(19,259R)・gz・H115・H116 の counts は 11/2 00:37 に済み(両方とも門を通過、欠け 0)。次は台帳に run の開始の行 → run(各 1 回、ユーザーの確認。`reports/phase163_history.md`)。records.jsonl は手元だけ(消さない)。
 - 前向きの記録(途中で見ない): H106・H113・H096(v4)・v3・H003・H009b・H028・H029・H066〜H076・phase105・107・track_bias・phase183。`data/signals/`・`data/shadow_special/`・`data/place_trial/` は消さない。
 - 予想の本命は A1(影で v2)。
 
