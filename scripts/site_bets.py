@@ -231,7 +231,7 @@ def mybets_page(page_fn, recs: list[dict], settled: dict, reads: str = "") -> st
     body = ("<div class='heading'><div><h1>自分の馬券</h1><div class='muted'>記録した買い目の成績(発走前オッズに対する自分の判断の記録)</div></div></div>"
             + top + note + _agg_table("財布ごと(仮想・実際に買った)", s["wallet"]) + verify_section(recs, settled)
             + _agg_table("週ごと(月曜はじまり)", weeks) + _agg_table("券種ごと", s["bet_type"])
-            + _agg_table("理由タグごと(1 件に複数のタグがあれば各タグに数える)", s["tag"]) + _agg_table("中央・地方", s["kind"]) + reads
+            + _agg_table("理由タグごと(1 件に複数のタグがあれば各タグに数える)", s["tag"]) + _agg_table("中央・地方", {{"jra": "中央", "nar": "地方"}.get(k, k): v for k, v in s["kind"].items()}) + reads
             + "<section class='panel' style='margin-top:14px'><div class='ph'><div><h2>最近の記録(新しい順、100 件まで)</h2></div></div><div class='body'>"
             + list_html(sorted(recs, key=lambda r: r.get("ts") or "", reverse=True)[:100], settled, with_race=True) + "</div></section>")
     return page_fn("自分の馬券", body, active="bets")
