@@ -161,7 +161,8 @@ td:first-child:not(.l),td.num,.card.scroll td.num{white-space:nowrap}/* 券種�
 .sec{font-size:13px;margin:14px 4px 2px;color:var(--lime)}.sec.plain{color:var(--txt)}
 details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:44px;color:var(--muted);font-weight:800;list-style:none}details.more>summary::before{content:"▸ ";color:var(--muted)}details.more[open]>summary::before{content:"▾ "}
 .alert{display:flex;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid #ffffff0c;color:var(--txt);text-decoration:none;font-size:12px;flex-wrap:wrap}
-.hl-row{display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto;grid-template-areas:"mark chip name val" ". . ext ext";gap:2px 8px;align-items:center;padding:10px 4px;border-bottom:1px solid #ffffff0c}
+.hl-row{display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto;grid-template-areas:"mark chip name val" "tags tags tags tags" ". . ext ext";gap:2px 8px;align-items:center;padding:10px 4px;border-bottom:1px solid #ffffff0c}
+.hl-tags{grid-area:tags;display:flex;flex-wrap:wrap;gap:4px;min-width:0;margin:2px 0}/* 2026-11-03: 札は馬名の横の細い列でなく横幅いっぱいの行に(スマホで 1 頭が画面の半分になっていた) */
 .hl-row:last-child{border:0}.hl-row>.mark{grid-area:mark;text-align:center}.hl-chip{grid-area:chip}.hl-name{grid-area:name;min-width:0;overflow-wrap:anywhere}
 .hl-name small{display:block;color:var(--muted);font-size:11px;font-weight:500}.hl-val{grid-area:val;text-align:right;font-weight:900;white-space:nowrap}
 .hl-val small{display:block;color:var(--muted);font-size:10px;font-weight:500}.hl-ext{grid-area:ext;color:var(--muted);font-size:11px;display:flex;flex-wrap:wrap;gap:2px 10px}
@@ -169,7 +170,7 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .pb .grp b{min-width:3.5em}.shape-ex{margin:4px 0 0}.shape-ex>summary{padding:8px 0;min-height:36px;font-size:12px}.shape-ex p.note{margin:4px 0}
 /* 2026-10-18: 着順のバッジ(1 着 金・2 着 銀・3 着 銅・ほか 灰)、一覧のカードの結果の行、印の買い目のカード */
 .fin{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}.fin.f3{color:var(--txt);font-weight:900}.fin.fx{color:var(--muted)}
-.hl-row.hasfin{grid-template-columns:34px 20px 28px minmax(0,1fr) auto;grid-template-areas:"fin mark chip name val" ". . . ext ext"}.hl-fin{grid-area:fin;text-align:center}
+.hl-row.hasfin{grid-template-columns:34px 20px 28px minmax(0,1fr) auto;grid-template-areas:"fin mark chip name val" ". tags tags tags tags" ". . . ext ext"}.hl-fin{grid-area:fin;text-align:center}
 .rc-res{grid-area:res;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px}.rc-res .lbl{color:var(--muted)}.rc-res .pl{display:inline-flex;align-items:center;gap:3px}
 /* 2026-10-22(Issue #18・#20): ◎の着順を目立たせる。荒れ・大荒れのタグ(◎の3着内率の目安) */
 .rc-res .hon{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;background:#c5f36b12;border:1px solid #c5f36b33}.rc-res .hon .fin{font-size:14px}
@@ -204,7 +205,8 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .rc-top .rno{font-size:16px}.rc-pick{font-size:14px}.race b{font-size:13px}.rc-res{font-size:13px}
 .top{position:sticky;top:0;z-index:30;background:#0b1117f0;backdrop-filter:blur(8px)}
 @media(min-width:801px){.grid>aside.pick{top:92px}}
-@media(max-width:800px){.grid>aside.pick{order:-1}.stats .stat strong{font-size:22px}}
+@media(max-width:800px){.grid>aside.pick{order:-1}.stats .stat strong{font-size:22px}
+summary{padding:10px 0}}/* 2026-11-03: 折りたたみの見出しが高さ 20px で押しにくかった(.more・.shape-ex は自分の余白のまま) */
 .race[data-rec="1"]{border-left:4px solid transparent;padding-left:10px}
 .race[data-rec="1"][data-state="的中"]{border-left-color:var(--lime)}.race[data-rec="1"][data-state="不的中"]{border-left-color:#4a5864}
 .race[data-rec="1"][data-state="結果待ち"]{border-left-color:var(--blue)}
@@ -582,15 +584,18 @@ def fin_badge(finish) -> str:
     return f"<span class='{cls}'>{finish}着</span>"
 
 
-def hl_row(mark: str, num, frame, name_html: str, sub: str, val: str, val_label: str, ext: list, cls: str = "", fin: str = "") -> str:
+def hl_row(mark: str, num, frame, name_html: str, sub: str, val: str, val_label: str, ext: list, cls: str = "", fin: str = "",
+           tags: str = "") -> str:
     """全馬の一覧の1行(phase74 3章 3。表をやめてスマホで2段)。1段目 印・馬番の箱・馬名・主な値、2段目 補足の値。
-    name_html・ext は呼ぶ側でエスケープ済みの HTML、sub・val_label は文字。fin(着順のバッジの HTML)を渡すと左端に出す(2026-10-18)。"""
+    name_html・ext・tags は呼ぶ側でエスケープ済みの HTML、sub・val_label は文字。fin(着順のバッジの HTML)を渡すと左端に出す(2026-10-18)。
+    tags(札)は 1 段目と 2 段目の間の横幅いっぱいの行に出す(2026-11-03)。"""
     cls = (cls + " hasfin").strip() if fin else cls
     fin_html = f"<span class='hl-fin'>{fin}</span>" if fin else ""
     return (f"<div class='hl-row{' ' + cls if cls else ''}'>{fin_html}<b class='mark'>{e(mark)}</b><span class='hl-chip'>{num_chip(num, frame)}</span>"
             f"<div class='hl-name'>{name_html}{f'<small>{e(sub)}</small>' if sub else ''}</div>"
             f"<div class='hl-val'>{val}<small>{e(val_label)}</small></div>"
-            f"<div class='hl-ext'>{''.join(f'<span>{x}</span>' for x in ext if x)}</div></div>")
+            + (f"<div class='hl-tags'>{tags}</div>" if tags.strip() else "")
+            + f"<div class='hl-ext'>{''.join(f'<span>{x}</span>' for x in ext if x)}</div></div>")
 
 
 def combo_html(items: list, sep: str = " - ") -> str:
@@ -1813,9 +1818,9 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                     + signal_tags(row.get("signals"), k) + fade_tags(row.get("fade"), k))
             ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"{other_no} {q_mark} {pct(q['top3'])}" if q else "",
                    e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
-            rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and marked else "", num, frame, f"<b>{e(v['name'])}</b>{tags}",
+            rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and marked else "", num, frame, f"<b>{e(v['name'])}</b>",
                                   m["horses"].get(v["name"], {}).get("jockey") or "", pct(v.get("top3")), "推定3着内率", ext,
-                                  "top" if i == 0 and marked else "", fin=fin_badge(fin["finish"]) if fin else ""))  # 着順は左端のバッジ(2026-10-18)
+                                  "top" if i == 0 and marked else "", fin=fin_badge(fin["finish"]) if fin else "", tags=tags))  # 着順は左端のバッジ(2026-10-18)
             # 並べ替えできる表(今までと同じ列。枠は表の列、馬番は数字)
             hm = m["horses"].get(v["name"], {})
             num = horse_num(m, res, k, v["name"])

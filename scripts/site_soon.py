@@ -205,11 +205,12 @@ def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
             f"<div><span class='lbl'>展開</span>{front}<span style='margin-left:12px'>{bias_html(it)}</span></div></div></a>")
 
 
+# 2026-11-03: スマホで小さかった文字を一段大きく(本文 12→13px、注記 11→12px)、「あと N 分」を目立たせる
 CSS = """
 .soon{display:block;text-decoration:none;color:var(--txt);background:linear-gradient(145deg,#18242e,#111922);border:1px solid var(--line);border-radius:13px;padding:10px 12px;margin:0 0 10px}
-.soon-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px}.soon-t{font-size:16px;color:var(--lime)}.soon-left{font-size:11px;color:var(--muted)}
-.soon-b{display:grid;gap:3px;margin-top:6px;font-size:12px}.soon-b .lbl{display:inline-block;min-width:7em;color:var(--muted);font-size:11px}
-.dgs{display:grid;gap:4px}.dg small{margin-left:6px;color:var(--muted);font-size:11px}
+.soon-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px}.soon-t{font-size:17px;color:var(--lime)}.soon-left{font-size:13px;font-weight:800;color:var(--txt)}
+.soon-b{display:grid;gap:4px;margin-top:6px;font-size:13px}.soon-b .lbl{display:inline-block;min-width:7em;color:var(--muted);font-size:12px}
+.dgs{display:grid;gap:4px}.dg small{margin-left:6px;color:var(--muted);font-size:12px}
 .card.s1{padding:10px 12px}.s1-h{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:13px;margin-bottom:4px}
 .s1row{display:block;text-decoration:none;color:var(--txt);font-size:12px;padding:5px 0;border-top:1px solid #ffffff0c}.s1row .soon-t{font-size:13px;margin-right:6px}
 """
