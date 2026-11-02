@@ -1,0 +1,83 @@
+{
+ "made_at": "2026-11-02T21:41:47+09:00",
+ "commit": "850b6a168100756d69daef97f27f0f8e97e8cac2",
+ "quiet_check": {
+  "checked_at": "2026-11-02T21:41:47+09:00",
+  "night_of": "2026-11-02",
+  "race_days_checked": [
+   "2026-11-02"
+  ]
+ },
+ "columns_read": "races(race_id, date)・entries(horse_id, race_id)・predictions(race_id, race_date, predicted_at, pre_race_flag)",
+ "dbs": {
+  "keiba_hist": {
+   "races": {
+    "counts": {
+     "races": 12960
+    },
+    "examples": {}
+   },
+   "double_runs": {
+    "count": 0,
+    "examples": []
+   },
+   "predictions": {
+    "counts": {},
+    "examples": {}
+   }
+  },
+  "keiba": {
+   "races": {
+    "counts": {
+     "races": 10695,
+     "jra_day_number_date_goes_back": 12
+    },
+    "examples": {
+     "jra_day_number_date_goes_back": [
+      "202508010401",
+      "202508010402",
+      "202508010403",
+      "202508010404",
+      "202508010405",
+      "202508010406",
+      "202508010407",
+      "202508010408",
+      "202508010409",
+      "202508010410",
+      "202508010411",
+      "202508010412"
+     ]
+    }
+   },
+   "double_runs": {
+    "count": 0,
+    "examples": []
+   },
+   "predictions": {
+    "counts": {
+     "rows": 1524
+    },
+    "examples": {}
+   }
+  },
+  "keiba_nar": {
+   "races": {
+    "counts": {
+     "races": 47459,
+     "nar_mmdd_checked": 47459,
+     "nar_mmdd_match": 47459,
+     "nar_mmdd_match_share": 1.0
+    },
+    "examples": {}
+   },
+   "double_runs": {
+    "count": 0,
+    "examples": []
+   },
+   "predictions": {
+    "counts": {},
+    "examples": {}
+   }
+  }
+ }
+}
