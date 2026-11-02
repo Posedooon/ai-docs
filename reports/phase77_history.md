@@ -5,7 +5,7 @@
 |---|---|---|
 | v1・v2 | a4f5f11 | Stage 1 の設計。v2 で reviewer の重大 5 件を反映 |
 | v3 ドラフト | 49bff3f | 人気の時点・H010 の再現テスト・同着・評価の年(ユーザーの修正指示)。再レビューの 4 件を反映、B と M の関係を U3 に |
-| v4 ドラフト | a3434fd | U3 を案 (a)、市場の期待 E の式、時点の表、「Stage 1 内の予測価値スクリーニング」。reviewer の重大 3 件 → 再レビューで重大なし。記録は phase77_h036_v4_review_notes.md |
+| v4 ドラフト | a3434fd | U3 を案 (a)、市場の期待 E の式、時点の表、「Stage 1 内の予測価値スクリーニング」。reviewer の重大 3 件 → 再レビューで重大なし。記録は archive/phase77_h036_v4_review_notes.md |
 | v5 ドラフト | (この記録と同じコミット) | ユーザーの確認(条件付き通過)の ①〜④ と、2 回目の指示(主指標・M・優先度の最終確認)。reviewer の重大 1・中 3・軽微 1 → 再レビューで重大なし(軽微 2 も反映)。D1〜D4 の承認を記入 |
 | 正本(v5 の内容) | (同上) | v5 ドラフトの内容を正本に反映(反映前の独立レビューは 4 章) |
 
@@ -36,7 +36,7 @@
 - 残件なし。正本に反映した(v2 → v5 の内容)。
 
 ## 5. 台帳の登録と `--counts`(2026-10-17、ユーザーの承認: 台帳の差分案・実装と counts・Issue)
-- 台帳: 9eaf8b8(差分案 phase77_h036_ledger_diff_draft.md、レビュー 2 回)。Issue: Posedooon/ai-docs#16。
+- 台帳: 9eaf8b8(差分案 archive/phase77_h036_ledger_diff_draft.md、レビュー 2 回)。Issue: Posedooon/ai-docs#16。
 - 実装: scripts/h036_jockey_market_excess.py(3994c34、テスト 7 件)。読み込みは db_window の 2020〜2024 だけ。H010 の再現テスト 1 は h010.build のキャッシュ(data/cache/phase43_rows_2024-12-31_fixed.pkl)を読んだ(DB は読み直していない)。
 - 結果(reports/h036_logs/counts.json、1 回だけ):
   - H010 の再現: 2 つとも一致(0.19676798493264652、12,091R 行単位)。

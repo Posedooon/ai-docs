@@ -4,7 +4,7 @@
 
 - v4 → v4.1(2026-10-16): 登録前の確認の反映。se_MC の信頼限界を片側 95%(約 1.645 倍)に訂正、−ln の偏りを (ア) 倍率を固定したときの曲がり・(イ) 倍率の当てはめ に分け、差の偏りの向きは事前に確定しないと訂正、偏り全体の推定のばらつきは近似の目安と明記(3.9・7 章)。
 
-- 2026-10-16。元の設計: reports/proposals/race_shape_sim_design_draft.md v2.4(以下「設計」)。v1 → v2: レビュー(重大4件)を反映(5章)。
+- 2026-10-16。元の設計: reports/archive/proposals/race_shape_sim_design_draft.md v2.4(以下「設計」)。v1 → v2: レビュー(重大4件)を反映(5章)。
 - この文書は案だけ。hypothesis_registry・oos_ledger には書いていない。登録・記入・コミットは別に承認を得てから行う。
 
 ## 1. hypothesis_registry の行(「現在の研究項目」の表に追記する案)

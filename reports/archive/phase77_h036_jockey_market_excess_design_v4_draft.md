@@ -1,6 +1,6 @@
 # phase77: H036 騎手の「人気を上回る」「人気馬を人気どおりに走らせる」力 — Stage 1 設計 v4 ドラフト(修正案・未コミット)
 
-- 正本は reports/phase77_h036_jockey_market_excess_design.md(v2)。v3 ドラフトも残す。このファイルは**修正案**で、どちらも置き換えていない。修正理由・レビューの記録は reports/phase77_h036_v4_review_notes.md。
+- 正本は reports/phase77_h036_jockey_market_excess_design.md(v2)。v3 ドラフトも残す。このファイルは**修正案**で、どちらも置き換えていない。修正理由・レビューの記録は reports/archive/phase77_h036_v4_review_notes.md。
 - 段階: **Stage 1(探索)だけ**。結論は探索の優先度(P-)だけで、「確認」「有意」「優位」「実運用の効果」とは書かない(research_policy 0・1・2章)。
 - データ: 慣らし 2020-01〜12、開発 2021-01〜2024-12 だけ。2025 は使い切り、2026-01〜09 は取り置き(過去走としても読まない)、Forward は使わない。α は使わない。
 - 既存との関係: H010(phase43・FG-007、scripts/h010_jockey_condition.py)、H007、phase25 の騎手補正(表示)、v2 の 41 特徴の jockey_top3、A1 の jockey_score。
