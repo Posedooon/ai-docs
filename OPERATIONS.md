@@ -56,7 +56,7 @@ uv run playwright install chromium
 uv run pytest -v
 ```
 
-- 現時点で100件以上のテストが全てPASSすることを確認済みです。
+- 2026-11-03 時点で約 1,770 件(閉じた phase のテストは scripts/archive/tests に移して対象外)。全体を回すのは共通のコードを変えたときと、実データで 1 回だけ動かす処理の前。
 - 実ネットワークアクセスは一切行いません(全て`requests_mock`等でモック済み)。
 
 特定のファイルだけテストしたい場合:
@@ -400,6 +400,8 @@ uv run python -m keiba_ai.cli --db keiba.db predict 202605040211 --odds "リア�
 
 ## 6. 既知の制約
 
+> 2026-11-03: この節の箇条は 10/02 ごろの記述。オッズ(発売中・時系列 0B41)の取得、A1・v2・v3 のモデル、当日の偏りはその後に作った(`reports/README.md`)。
+
 - `parse_race_result` で抽出される `race["date"]` は、実際のレース結果ページの
   構造上、常にNoneになります(ページ内に明示的な日付表記が見当たらなかったため)。
   `backfill`コマンド経由で取得した場合は処理対象日付で自動補完されるため問題
@@ -416,7 +418,10 @@ uv run python -m keiba_ai.cli --db keiba.db predict 202605040211 --odds "リア�
 
 - **本体の作業ツリー(`C:\Users\kudou\競馬AI`)では、ファイルの集合が違うブランチ(`docs-only`・`docs-main` など)へ切り替えない。**
   GitHub に送るときは、別の worktree(`git worktree add <別のフォルダ> <ブランチ>`)か一時のクローンで行う。
-- 理由: git の設定が `core.autocrlf=true`(MinGit の system の設定)で、`.gitattributes` は無い。
+- **2026-11-03 の追記(phase188)**: 今は `.gitattributes` に `* -text` を入れ、git は改行を変換しない(作業ツリーのバイトのまま)。
+  下の「`.gitattributes` は無い」「git の設定で直すことはしない」は phase188 より前の記述。固定のハッシュの見張りは
+  `uv run python scripts/pin_guard.py check`(コミット前のフックでも動く)。別のブランチへの切り替えを避ける決まりはそのまま。
+- 理由(phase188 より前): git の設定が `core.autocrlf=true`(MinGit の system の設定)で、`.gitattributes` は無い。
   切り替えで消えたファイルを git が作り直すと CRLF で書かれる。凍結の記録(`reports/model_freeze.json`)は
   作業ツリーの生のバイトのハッシュで、LF と CRLF のファイルが混ざっているため、作り直されると中身が同じでもハッシュが変わる。
   - main の区分の `src/keiba_ai/pace.py`・`probabilities.py`・`calibration.py` は LF。作り直されると `weekend_batch.py` の照合で一括の予想が中止される。

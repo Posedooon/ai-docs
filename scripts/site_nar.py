@@ -29,8 +29,7 @@ WARN = ("<div class='card warn'><b>暫定版(未承認モデル)</b>: 地方の�
         "<b>2026-10-16 以降の予想は、3着内率・連対率を学習期間の実績で補正して表示</b>しています(判定・買い目も補正後の値。"
         "記録した予想の値は変えていない)。それより前の日は補正なしです。"
         "<b>2026-10-23 以降は、中央から転入したシルバーステート産駒の3着内率を −2pt</b>しています(探索の結果に基づく補正で効果は未確認。⚠ のタグ)。"
-        "<b>2026-10-24 以降は、馬番が隣どうしの組の馬連・馬単・ワイド・3連複の確率を 1.1 倍</b>にして判定・買い目を作ります(勝率・3着内率は変えない。同じく効果は未確認)。"
-        "<b>10/24〜10/28 はお試しで買い目の「馬単」の規則を止めています</b>(馬連・ワイドに移る。10/29 に続けるか決める)。"
+        "10/24〜10/28 の予想だけは、馬番が隣どうしの組の確率を 1.1 倍にし、買い目の「馬単」の規則を止めていました(お試し。10/29 から元に戻した)。"
         "◎は「3着内率が最大の馬」で、推奨ではありません(検証期間では、この馬の3着内率は1番人気より低かった)。"
         "判定・買い目は地方の暫定の基準で出す(中央とは別。地方では確かめていない)。<a href='nar_guide.html'>詳しく</a></div>")
 
@@ -123,7 +122,10 @@ def race_result(conn, rid: str, race_date: str, today: str | None = None) -> dic
 
         html = zlib.decompress(blob).decode("utf-8")
         res = nar.parse_nar_race_result(html, rid)
-        pays = [(p["bet_type"], p["combination"], p["payout_yen"], p["popularity_rank"]) for p in parse_payouts(html, rid)]
+        # 着順の行が 1 つも無いページは払戻を読まない(結果は空と同じ)。前は作り直しのたびに払戻の警告が券種ごとに出て、
+        # build_site のログの 8 割を占めていた(2026-11-03 の点検、10/20〜25 の 7 レース)
+        pays = ([(p["bet_type"], p["combination"], p["payout_yen"], p["popularity_rank"]) for p in parse_payouts(html, rid)]
+                if any(e.get("horse_number") for e in res["entries"]) else [])
     except Exception:  # noqa: BLE001 - 1 件の壊れたページで地方のページ全体を止めない(phase61 レビュー 中3)
         return {"source": "live", "finish": {}, "pays": [], "cancelled": False, "full": False, "scratched": None,
                 "note": f"当日の結果ページを読めない({when} 取得)。確認できない"}
@@ -353,8 +355,19 @@ def attach_signals(rows: list[dict], conn) -> None:
             if not r.get("post_hoc"):
                 site_signals.record("nar", r["race_id"], r["race_date"], r.get("post_time"), r.get("predicted_at"),
                                     r["signals"]["info"], r["signals"]["by_num"], extra={"pop_at": r["signals"]["pop_at"]})
-        except Exception:  # noqa: BLE001 - 参考の表示
+        except Exception as exc:  # noqa: BLE001 - 参考の表示。発走前の予想なら記録も欠けるので数える(2026-11-03)
             r["signals"] = None
+            if not r.get("post_hoc"):
+                _record_error("地方の印", r, exc)
+
+
+def _record_error(kind: str, r: dict, exc: BaseException) -> None:
+    """記録の失敗を数える(record_errors。その日のレースだけ・同じレースは 1 回)。サイトは止めない。"""
+    try:
+        import record_errors
+        record_errors.note(kind, r.get("race_id"), r.get("race_date"), exc)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def record_place_trial(r: dict) -> None:
@@ -372,8 +385,8 @@ def record_place_trial(r: dict) -> None:
         pop = {str(k): v["pop"] for k, v in info.items() if (v or {}).get("pop") is not None}
         site_place_trial.record(r["race_id"], r["race_date"], r.get("post_time"), r.get("predicted_at"), jd["verdict"],
                                 ms[0][1].get("horse_number"), jd["bets"], jd.get("rule_key"), pop)
-    except Exception:  # noqa: BLE001 - 記録だけ
-        pass
+    except Exception as exc:  # noqa: BLE001 - 記録だけ。黙って捨てずに数える(2026-11-03、phase183 は R4 の記録)
+        _record_error("地方の ◎ の複勝(phase183)", r, exc)
 
 
 def attach_fade(rows: list[dict], conn) -> None:

@@ -123,6 +123,24 @@ def net_stop_escalates(day: str, path: Path | None = None) -> bool:
     return any(0 < (d0 - datetime.fromisoformat(d).date()).days <= NET_STOP_WINDOW_DAYS for d in days if d != day)
 
 
+def write_atomic(p: Path, text: str) -> None:
+    """一時のファイルに書いてから置き換える(書きかけを読まれて state が壊れると、済みの印が消えて朝の版などを繰り返すため。
+    2026-11-03 の点検)。Windows で読み手がファイルを開いていて置き換えられないときは、少し待って試し、だめなら直に書く。"""
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    for _ in range(5):
+        try:
+            os.replace(tmp, p)
+            return
+        except PermissionError:
+            time.sleep(0.05)
+    p.write_text(text, encoding="utf-8")
+    try:
+        tmp.unlink()
+    except OSError:
+        pass
+
+
 # ---- その日の状態 --------------------------------------------------------------------------------
 @dataclass
 class DayState:
@@ -141,7 +159,7 @@ class DayState:
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(self.data, ensure_ascii=False, indent=1), encoding="utf-8")
+        write_atomic(self.path, json.dumps(self.data, ensure_ascii=False, indent=1))
 
     def get(self, k, default=None):
         return self.data.get(k, default)
@@ -379,6 +397,27 @@ def stale_locks(seq_running: bool, now: float | None = None) -> list[str]:
     return out
 
 
+# 別のタスク・道具の止めの印(launcher は消さない・起こさない。あることだけ知らせる。2026-11-03 の点検)
+OUTSIDE_STOPS = {ROOT / "data" / "raw" / "jravan" / "odds_ts" / "STOP": "0B41 の取得が止めの印で止まっている(空きが 10GB を切った等)",
+                 ROOT / "data" / "raw" / "jravan" / "umaren_ts" / "STOP": "0B42 の取得が止めの印で止まっている(空きが 10GB を切った等)",
+                 ROOT / "data" / "ipat" / "STOP": "自動購入が止めの印で止まっている(phase186)"}
+DISK_WARN_GB = 15
+
+
+def outside_problems(stops: dict | None = None, free_gb: float | None = None) -> list[str]:
+    """別のタスクの止めの印と、ディスクの空き(DISK_WARN_GB を切ったら)。"""
+    out = [f"{why}({p.relative_to(ROOT) if p.is_relative_to(ROOT) else p})" for p, why in (stops or OUTSIDE_STOPS).items() if p.exists()]
+    if free_gb is None:
+        try:
+            import shutil
+            free_gb = shutil.disk_usage(ROOT).free / 1e9
+        except OSError:
+            free_gb = None
+    if free_gb is not None and free_gb < DISK_WARN_GB:
+        out.append(f"ディスクの空きが {free_gb:.1f}GB(0B41・0B42 の取得は 10GB を切ると止まる)")
+    return out
+
+
 def boot_time() -> float | None:
     """OS の起動時刻(Windows のみ。取れなければ None)。"""
     try:
@@ -456,6 +495,18 @@ def record_counts(day: str, signals_dir: Path, shadow_dir: Path) -> dict[str, in
             if x.get("date") == day and x.get("kind") in out:
                 out[x["kind"]] += 1
     return out
+
+
+RECORD_ERR_WARN = "記録の書き込みに失敗したレース"
+
+
+def record_error_counts(day: str) -> dict:
+    """build_site・site_nar が数えた記録の失敗(scripts/record_errors.py)。読めなければ空。"""
+    try:
+        import record_errors
+        return record_errors.counts(day)
+    except Exception:  # noqa: BLE001 見張りが落ちても自動運用は止めない
+        return {}
 
 
 NAR_GAP_WARN = "地方 DB にレースの無い日"
@@ -578,11 +629,14 @@ class Launcher:
             warns.insert(0, "全体を止めている(logs/live_launcher.blocked): " + BLOCKED.read_text(encoding="utf-8")[:200])
         jobs = dict(self.jobs_status)
         if state:
-            jobs["調教の取得"] = {"last_ok": None, "last_result": f"status.json: {state}"}
+            # status.json は落ちても running のまま残るので、プロセスが無ければそう書く(2026-11-03 の点検、11/02 に黙って消えた例)
+            alive = running(self.cmdlines(), "trial_launcher.py") if state == "running" else None
+            jobs["調教の取得"] = {"last_ok": None,
+                                 "last_result": f"status.json: {state}" + ("(プロセスが見当たらない)" if alive is False else "")}
         try:
-            STATUS.write_text(json.dumps({"updated_at": self.clock().isoformat(timespec="seconds"), "jobs": jobs, "warnings": warns,
-                                          "budgets": ("今日の取得: " + "、".join(budgets)) if budgets else ""},
-                                         ensure_ascii=False, indent=1), encoding="utf-8")
+            write_atomic(STATUS, json.dumps({"updated_at": self.clock().isoformat(timespec="seconds"), "jobs": jobs, "warnings": warns,
+                                             "budgets": ("今日の取得: " + "、".join(budgets)) if budgets else ""},
+                                            ensure_ascii=False, indent=1))
         except OSError:
             pass
 
@@ -713,7 +767,8 @@ class Launcher:
                 pass  # 5 分ごとの刻みが再試行になる(他のレースを止めない、15章)
             else:
                 n = st.count(f"tries:{name}")
-                limit = 4 if name == "nar_predict" else 3
+                # 中央の開催の確認は朝の通信の不調 3 回でその日の中央が全部止まっていた(10/26)。10 分おきに 08:30 ごろまで(2026-11-03)
+                limit = 4 if name == "nar_predict" else 12 if name == "jra_races" else 3
                 if n >= limit and key == "once":
                     self.stop_day(st, name, f"{n} 回失敗した")
                 elif n >= limit:
@@ -773,6 +828,9 @@ class Launcher:
         self.next_lock_check = now + LOCK_CHECK_EVERY
         for w in stale_locks(self.seq is not None):
             self.warn(f"残っている lock: {w}(自動では消さない。確かめてから消す)")
+        self.warnings = [w for w in self.warnings if not w.startswith("ほかの処理: ")]
+        for w in outside_problems():
+            self.warn(f"ほかの処理: {w}")
 
     def check_worktree(self, now: datetime) -> None:
         """夜(18 時〜)と朝(〜6 時台)に 1 時間ごと、次の T3 の朝の予想を止める変更が無いかを確かめて警告する(phase102)。"""
@@ -790,11 +848,12 @@ class Launcher:
             self.warn(f"次の T3 の朝の予想が止まる未コミットの変更: {', '.join(paths[:10])}(コミットか片づけを)")
 
     def check_pins(self, now: datetime) -> None:
-        """起動のときと日付が替わったときに 1 回、動いている固定と今のファイルを比べて、合わなければ警告する(phase188)。"""
-        day = now.date().isoformat()
-        if self.pins_day == day:
+        """起動のときと 1 時間ごとに、動いている固定と今のファイルを比べて、合わなければ警告する(phase188)。
+        日に 1 回だと、昼に固定のファイルが変わって記録が止まっても翌日まで気づかなかった(2026-11-03 の点検で毎時に)。"""
+        key = now.strftime("%Y-%m-%d %H")
+        if self.pins_day == key:
             return
-        self.pins_day = day
+        self.pins_day = key
         self.pin_found = self.pin_check()
         self.warnings = [w for w in self.warnings if not w.startswith(PIN_WARN)]
         if self.pin_found:
@@ -809,7 +868,11 @@ class Launcher:
             return
         self.st.set(key, True)
         missing = missing_records(self.st, record_counts(self.st.day, SIGNALS_DIR, SHADOW_DIR), shadow_period(SHADOW_FIXED))
-        self.warnings = [w for w in self.warnings if not w.startswith((RECORD_WARN, NAR_GAP_WARN))]
+        self.warnings = [w for w in self.warnings if not w.startswith((RECORD_WARN, NAR_GAP_WARN, RECORD_ERR_WARN))]
+        errs = record_error_counts(self.st.day)
+        if errs:  # 0 件でなくても、一部のレースの記録が例外で落ちたら知らせる(2026-11-03)
+            self.warn(f"{RECORD_ERR_WARN}: " + "、".join(f"{k} {v.get('n', 0)} レース(最後 {v.get('last', '')})" for k, v in errs.items())
+                      + "(logs/record_errors_<日>.json。欠けは後から補わない)")
         if missing:
             pins = f"合わない固定: {'、'.join(self.pin_found[:3])}" if self.pin_found else "固定は一致(例外か対象のレースが無い)"
             self.warn(f"{RECORD_WARN}: {'、'.join(missing)}({pins}。logs/live_launcher/build_site_<日>.log を確かめる)")

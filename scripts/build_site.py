@@ -183,6 +183,8 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .bnav{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;color:var(--muted);font-size:11px;font-weight:800;text-decoration:none;text-align:center}
 .bnav a.active{color:var(--lime);background:#c5f36b14}}
+.tag[title]{cursor:help}
+.tip{position:absolute;z-index:40;max-width:min(340px,calc(100vw - 16px));background:#1d2a34;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12.5px;font-weight:500;line-height:1.55;box-shadow:0 8px 24px #0009;white-space:normal}
 /* 2026-10-26: 見た目の統一(余白・判定の位置・右の列・絞り込みの行・文字の大きさ) */
 .mt{margin-top:14px}.eyebrow.ref{color:var(--red)}
 .mpick .stats{grid-template-columns:repeat(2,minmax(0,180px));margin:14px 0 6px}
@@ -243,6 +245,12 @@ if(body.querySelector('.hl-fin'))keys.push(['着順',r=>parseInt((r.querySelecto
 keys.forEach(([t,f],j)=>{const b=document.createElement('button');b.className='filter'+(j?'':' active');b.textContent=t;
 b.addEventListener('click',()=>{sb.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));const tail=body.querySelector(':scope>p');
 rows.slice().sort((x,y)=>f(x)-f(y)||x.dataset.i-y.dataset.i).forEach(r=>body.insertBefore(r,tail))});sb.append(b)})});
+// 札の説明(title)はスマホでは出ないので、押したら吹き出しで出す。もう一度どこかを押すと消える(2026-11-03 の点検)
+(function(){var tip=null;document.addEventListener('click',function(ev){var t=ev.target.closest?ev.target.closest('.tag[title],.fin[title]'):null;
+if(tip){tip.remove();tip=null}if(!t||t.closest('a,button,summary,select'))return;
+tip=document.createElement('div');tip.className='tip';tip.textContent=t.getAttribute('title');document.body.appendChild(tip);
+var r=t.getBoundingClientRect(),w=document.documentElement.clientWidth;tip.style.top=(window.scrollY+r.bottom+6)+'px';
+tip.style.left=Math.max(8,Math.min(r.left,w-tip.offsetWidth-8))+window.scrollX+'px'})})();
 </script>"""
 HL_SORT = "<div class='sortbar' data-hlsort></div>"  # 全頭の一覧の並べ替え(予想の順・馬番・着順。ボタンは SORT_JS が作る)
 
@@ -1550,16 +1558,32 @@ def central_signals(row, gidx) -> dict | None:
         bias_rec = load_bias_live(row["rid"])
         sig =site_signals.central(row, gidx, gs.front_set(replay_horses(row["meta"])), gs.bias_deltas(bias_rec))
         if sig["src"] in ("pre", "auto") and not row.get("post_hoc"):
-            site_signals.record("jra", row["rid"], row["date"], row.get("post_time"), row["a1"][0]["predicted_at"],
-                                sig["info"], sig["by_key"])
+            try:
+                site_signals.record("jra", row["rid"], row["date"], row.get("post_time"), row["a1"][0]["predicted_at"],
+                                    sig["info"], sig["by_key"])
+            except Exception as exc:  # noqa: BLE001 - 黙って捨てずに数える(2026-11-03)。流れは前と同じ(影の記録と表示はしない)
+                _record_error("中央の印", row, exc)
+                exc.noted = True
+                raise
             try:
                 import shadow_special  # H068 の合わせ方の平場の影の記録(phase107)。表示はしない
                 shadow_special.record_row(row, sig, gidx, bias_rec)
-            except Exception:  # noqa: BLE001 - 記録だけ
-                pass
+            except Exception as exc:  # noqa: BLE001 - 記録だけ
+                _record_error("平場の影", row, exc)
         return sig
-    except Exception:  # noqa: BLE001 - 参考の表示
+    except Exception as exc:  # noqa: BLE001 - 参考の表示。発走前の予想なら記録も欠けるので数える
+        if not row.get("post_hoc") and not getattr(exc, "noted", False):
+            _record_error("中央の印(作れなかった)", row, exc)
         return None
+
+
+def _record_error(kind: str, row: dict, exc: BaseException) -> None:
+    """記録の失敗を数える(record_errors。その日のレースだけ・同じレースは 1 回)。"""
+    try:
+        import record_errors
+        record_errors.note(kind, row.get("rid"), row.get("date"), exc)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def signal_tags(sig, key: str) -> str:
@@ -2660,6 +2684,10 @@ var sel={value:today},kind='all',all=function(q){return Array.prototype.slice.ca
 if(today>built){var md=function(s){return s.slice(5,7)+'/'+s.slice(8,10)};sel.value=built;var st=$('stale');st.hidden=false;
 st.textContent='今日('+md(today)+')の情報はまだない(サイトは '+meta.dataset.at+' の生成)。下は '+md(built)+' の予想と結果';
 var tg=$('day-tag');if(tg)tg.textContent=built}
+// 同じ日で 10 時より後に 90 分を越えて作り直されていなければ、自動運用が止まっている恐れ(10〜23 時は少なくとも毎時 :20 に作り直す。2026-11-03)
+else{var mm=function(s){return +s.slice(11,13)*60+ +s.slice(14,16)},gap=mm(nowIso)-mm(meta.dataset.now);
+if(gap>90&&mm(nowIso)>=600){var sg=$('stale');sg.hidden=false;
+sg.textContent='サイトが '+gap+' 分作り直されていない(最後 '+meta.dataset.at+')。自動運用(live_launcher)が止まっていないか確かめる'}}
 function pick(d){var c=all('.feature[data-date="'+d+'"]'),s=null;
 if(d===today){s=c.filter(function(x){return !x.dataset.post||x.dataset.post>nowIso})[0]||null}else{s=c[0]||null}
 c.concat(all('.feature[data-date]')).forEach(function(x){x.hidden=x!==s});
