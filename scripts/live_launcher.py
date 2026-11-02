@@ -480,8 +480,12 @@ RECORD_CHECK_HOURS = (12, 21)  # この時間帯に 1 時間ごと(発走前の�
 RECORD_WARN = "影の記録が 0 件"
 
 
-def record_counts(day: str, signals_dir: Path, shadow_dir: Path) -> dict[str, int]:
-    """その日の影の記録の行数 {jra, nar, jra_shadow}(data/signals・data/shadow_special の YYYY-MM.jsonl)。無ければ 0。"""
+PLACE_DIR = ROOT / "data" / "place_trial"  # phase183 の前向きの記録(R4)。見張りが無かったので足す(2026-11-03)
+
+
+def record_counts(day: str, signals_dir: Path, shadow_dir: Path, place_dir: Path | None = None) -> dict[str, int]:
+    """その日の影の記録の行数 {jra, nar, jra_shadow, nar_place}(data/signals・data/shadow_special・data/place_trial の YYYY-MM.jsonl)。
+    無ければ 0。place_dir を渡さなければ nar_place は数えない。"""
     out = {"jra": 0, "nar": 0, "jra_shadow": 0}
     for d in (signals_dir, shadow_dir):
         p = d / f"{day[:7]}.jsonl"
@@ -494,6 +498,15 @@ def record_counts(day: str, signals_dir: Path, shadow_dir: Path) -> dict[str, in
                 continue
             if x.get("date") == day and x.get("kind") in out:
                 out[x["kind"]] += 1
+    if place_dir is not None:
+        out["nar_place"] = 0
+        p = place_dir / f"{day[:7]}.jsonl"
+        if p.exists():
+            for line in p.read_text(encoding="utf-8").splitlines():
+                try:
+                    out["nar_place"] += json.loads(line).get("date") == day
+                except ValueError:
+                    continue
     return out
 
 
@@ -559,8 +572,11 @@ def missing_records(st: "DayState", counts: dict[str, int], period: tuple[str, s
             out.append("中央の印(data/signals)")
         if period and period[0] <= st.day <= period[1] and counts["jra_shadow"] == 0:
             out.append("平場の影(data/shadow_special)")
-    if st.get("nar_predict_ok") and any(k.startswith("done:nar_pre:") for k in st.data) and counts["nar"] == 0:
-        out.append("地方の印(data/signals)")
+    if st.get("nar_predict_ok") and any(k.startswith("done:nar_pre:") for k in st.data):
+        if counts["nar"] == 0:
+            out.append("地方の印(data/signals)")
+        if counts.get("nar_place", 1) == 0:  # 見送りのレースも 1 行書くので、地方の予想がある日の 0 件は欠け
+            out.append("地方の ◎ の複勝(data/place_trial)")
     return out
 
 
@@ -867,7 +883,7 @@ class Launcher:
         if self.st.get(key):
             return
         self.st.set(key, True)
-        missing = missing_records(self.st, record_counts(self.st.day, SIGNALS_DIR, SHADOW_DIR), shadow_period(SHADOW_FIXED))
+        missing = missing_records(self.st, record_counts(self.st.day, SIGNALS_DIR, SHADOW_DIR, PLACE_DIR), shadow_period(SHADOW_FIXED))
         self.warnings = [w for w in self.warnings if not w.startswith((RECORD_WARN, NAR_GAP_WARN, RECORD_ERR_WARN))]
         errs = record_error_counts(self.st.day)
         if errs:  # 0 件でなくても、一部のレースの記録が例外で落ちたら知らせる(2026-11-03)

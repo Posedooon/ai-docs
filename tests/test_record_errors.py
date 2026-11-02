@@ -49,6 +49,19 @@ def test_outside_problems(tmp_path):
     assert stop.exists()  # 消さない
 
 
+def test_place_trial_zero_is_missing(tmp_path):
+    (tmp_path / "pl").mkdir()
+    (tmp_path / "pl" / "2026-11.jsonl").write_text('{"date": "2026-11-06"}\n', encoding="utf-8")
+    c = ll.record_counts("2026-11-07", tmp_path / "sig", tmp_path / "sh", tmp_path / "pl")
+    assert c["nar_place"] == 0
+    st = ll.DayState("2026-11-07", tmp_path / "s.json", {"nar_predict_ok": True, "done:nar_pre:10:00": True})
+    assert "地方の ◎ の複勝(data/place_trial)" in ll.missing_records(st, {**c, "nar": 3}, None)
+    (tmp_path / "pl" / "2026-11.jsonl").write_text('{"date": "2026-11-07"}\n', encoding="utf-8")
+    c2 = ll.record_counts("2026-11-07", tmp_path / "sig", tmp_path / "sh", tmp_path / "pl")
+    assert c2["nar_place"] == 1 and ll.missing_records(st, {**c2, "nar": 3}, None) == []
+    assert "nar_place" not in ll.record_counts("2026-11-07", tmp_path / "sig", tmp_path / "sh")  # 渡さなければ数えない
+
+
 def test_write_atomic(tmp_path):
     p = tmp_path / "s.json"
     ll.write_atomic(p, '{"a": 1}')
