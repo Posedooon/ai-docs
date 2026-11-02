@@ -24,7 +24,7 @@
 
 ## 3. 次に動く日(各 1 回)
 
-- **11/7(土) phase185 の試し**(JV-Link 0B31 と JRA 公式のページ、設計 `reports/phase185_rt_odds_probe_design.md` v1.2・判定は 6.1): 朝に `scripts/phase185_rt_probe.py plan --date 2026-11-07` → ユーザーの承認 → `stage0`(08:15〜10:45、両方の側)→ `run`(12:15〜13:45 の 2 レース、背景で)→ `report` → 台帳 6 章に 1 行。lock・backfill が残っていれば 0B31 だけ呼ばない。
+- **11/7(土) phase185 の試し**(JV-Link 0B31 と JRA 公式のページ、設計 `reports/phase185_rt_odds_probe_design.md` v1.2・判定は 6.1): 朝に `scripts/phase185_rt_probe.py plan --date 2026-11-07` → ユーザーの承認 → `stage0`(08:15〜10:45、両方の側)→ `run`(12:15〜13:45 の 2 レース、背景で)→ `report` → 台帳 6 章に 1 行。lock・backfill が残っていれば 0B31 だけ呼ばない。「あり」なら全レースを記録し、10〜20 件見て傾向があれば取り入れる(検定なし、設計 7 章)。
 - 11/21〜 調教 `trial_report.py`(確認の後)→ phase76。11/28〜 A1 の判定 `confirm_report.py --judge` → phase80 の中央の値・phase89。
 - 12/28〜 v4 look 1(先に台帳)。12/29〜 `track_bias_check --forward`。2027-01 中旬の見込み phase183 look(2,000 に届いた後)。
 - 2027-01-15〜 H028・H029。2027-03 α(issue #47)・3/31〜 段 B・phase95。2027-04 v3 Forward・危険度 1 本の相談。2027-05-07〜 H003・H009b は `forward_guard.py` 経由。
