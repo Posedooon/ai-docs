@@ -1,0 +1,22 @@
+{
+ "made_at": "2026-11-03T02:03:50+09:00",
+ "recorded_now": [
+  "2026-10"
+ ],
+ "heavy_cands_total": 0,
+ "n_target": 600,
+ "end": null,
+ "months": {
+  "2026-10": {
+   "sha": "d599064ceb0e2a7de3f47efe4fe7d2f2a36503f3365d6788437fbd0127454049",
+   "heavy_races": 0,
+   "light_races": 3,
+   "heavy_cands": 0,
+   "light_cands": 6,
+   "reasons": {
+    "not_target": 68
+   }
+  }
+ },
+ "note": "件数だけ。着順・払戻・オッズの値は出していない"
+}

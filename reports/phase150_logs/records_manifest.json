@@ -1,0 +1,21 @@
+{
+ "months": {
+  "2026-10": {
+   "period": [
+    "2026-10-30",
+    "2026-10-31"
+   ],
+   "sha": "d599064ceb0e2a7de3f47efe4fe7d2f2a36503f3365d6788437fbd0127454049",
+   "made_at": "2026-11-03T02:03:50+09:00",
+   "head": "e58379b91eb02b15956b2bcb66fd0d3846e28cae",
+   "heavy_races": 0,
+   "light_races": 3,
+   "heavy_cands": 0,
+   "light_cands": 6,
+   "reasons": {
+    "not_target": 68
+   }
+  }
+ },
+ "end": null
+}

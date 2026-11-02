@@ -1,0 +1,18 @@
+{
+ "made_at": "2026-11-03T02:01:32+09:00",
+ "recorded_now": [],
+ "waiting_for_jv": {
+  "2026-10": {
+   "jv": {
+    "races": 24,
+    "fetched": 0,
+    "missing": 24
+   }
+  }
+ },
+ "high_marks_total": 0,
+ "n_target": 250,
+ "end": null,
+ "months": {},
+ "note": "件数だけ。着順・払戻の値は出していない"
+}
