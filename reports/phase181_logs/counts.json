@@ -1,0 +1,41 @@
+{
+ "kind": "counts",
+ "made_at": "2026-11-02T21:43:02+09:00",
+ "commit": "850b6a168100756d69daef97f27f0f8e97e8cac2",
+ "dirty": false,
+ "code_sha256": "58faef17f0ae38bc345926c98900ddb6105e21ba7cd49222114e96c4ae094418",
+ "config_sha256": "a7dd6a97856022d4681e3f440c6407c09785563c7a2a94d0b7f94c4117cf9752",
+ "quiet_check": {
+  "checked_at": "2026-11-02T21:41:33+09:00",
+  "night_of": "2026-11-02",
+  "race_days_checked": [
+   "2026-11-02"
+  ]
+ },
+ "fingerprint": {
+  "window_race_id_sha256": "1819b226d580a7d35df434900979a3598574c8df0ee6800e681abe714df42d3a",
+  "post_table_sha256": "28bda022531116cde4757c9ef19976b26c108a10e36adb2b4d1abbe80078695b",
+  "snapshots_sha256": "20517e344542035d22e1cf05afa953156a8d0b60a0df76452a4dc52218cbe4df",
+  "p37_market_sha256": "afed5fe8e37c32085cd72b53ff4e5037e64069861e33fdf4c24e4b08ac1ad311"
+ },
+ "input_sha256": "3572098080cee8769b3ffd5337abcacbe3b50f7958da6e675f524a45012792b5",
+ "max_date_read": {
+  "races": "2024-12-28",
+  "odds_announced": "2024-12-28T16:24:00+09:00"
+ },
+ "assemble": {
+  "main": {
+   "ok": 13316
+  },
+  "star": {
+   "ok": 13311,
+   "stale": 5
+  },
+  "final": {
+   "ok": 13316
+  }
+ },
+ "valid_b_main_races_before_y": 3327,
+ "seconds": 89,
+ "note": "着順・払戻の額は読まない(load_all の store_finish=False、payouts は読まない)"
+}
