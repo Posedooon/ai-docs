@@ -490,7 +490,7 @@ def formation_lines(r: dict, act: list[dict]) -> str:
                             f"<span class='note'>{bs.e(t)}</span></div>")
         if rows:
             horses = ("<details class='more'><summary>馬ごとの前・中・後の割合</summary>" + "".join(rows)
-                      + "<p class='note ex'>位置の流れの見込み(phase168)。材料は直近 5 走(365 日)の位置で、予想の隊列の順位"
+                      + "<p class='note ex'>位置の流れの見込み。材料は直近 5 走(365 日)の位置で、予想の隊列の順位"
                         "(騎手・枠の補正つき)とは少し違うことがある。</p></details>")
     return (horses + "<p class='note ex'>前・中・後は予想の3角の順位を頭数で3等分した区分。作りは中央の展開予想と同じ"
               "(過去5走の位置・騎手の前付け・場と距離ごとの枠の傾き。地方の走が無い転入馬は中央の走)。確率・判定・買い目には入れていない。"

@@ -6,6 +6,8 @@
 """
 from __future__ import annotations
 
+import re
+
 import graded_candidates as gc
 import graded_trends as gt
 
@@ -22,7 +24,7 @@ CSS = ("<style>.gd-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;pa
 
 def cand_tag(cid: str, esc) -> str:
     sign = gc.CANDIDATES[cid][0]
-    return (f"<span class='tag {'blue' if sign == '+' else 'warn'}' title='{esc(gc.CAND_NOTE)}'>"
+    return (f"<span class='tag {'blue' if sign == '+' else 'warn'}' title='{esc(plain(gc.CAND_NOTE))}'>"
             f"★{esc(CAND_SHORT.get(cid, cid))}{'↑' if sign == '+' else '↓'}</span>")
 
 
@@ -104,11 +106,24 @@ def section(info, names: dict, esc, special: dict | None = None) -> str:
         except Exception:  # noqa: BLE001 - 参考の表示
             pass
     parts.append("<details><summary>この欄について</summary>"
-                 f"<p class='note ex'>{esc(gt.NOTE)}</p><p class='note ex'>★ = {esc(gc.CAND_NOTE)}</p>"
-                 + (f"<p class='note ex'>{esc(_fade_note())}</p>" if fade and fade.get("rules") else "")
-                 + (f"<p class='note ex'>{esc(_special_note())}</p>" if special else "") + "</details>")
+                 f"<p class='note ex'>{esc(plain(gt.NOTE))}</p><p class='note ex'>★ = {esc(plain(gc.CAND_NOTE))}</p>"
+                 + (f"<p class='note ex'>{esc(plain(_fade_note()))}</p>" if fade and fade.get("rules") else "")
+                 + (f"<p class='note ex'>{esc(plain(_special_note()))}</p>" if special else "") + "</details>")
     parts.append("</section>")
     return "".join(parts)
+
+
+_NUM = r"phase\d+(?: \d+(?:\.\d+)?)?"
+
+
+def plain(s: str) -> str:
+    """画面に出す説明から phase の番号を外す(サイトに内部の用語を出さない、2026-11-03 の点検)。
+    説明の元の文字は固定のファイル(graded_trends・graded_candidates・graded_special)にあり変えられないので、出すときに外す。"""
+    s = re.sub(r"phase\d+ の探索", "探索", s)
+    s = re.sub(rf"[、・]{_NUM}", "", s)  # (試験・phase95) → (試験)、(2006〜2019、phase82 5.2) → (2006〜2019)
+    s = re.sub(rf"\({_NUM}[、・]", "(", s)  # (phase173、表示だけ) → (表示だけ)
+    s = re.sub(rf"\({_NUM}\)", "", s)
+    return re.sub(_NUM, "", s)
 
 
 def _special_note() -> str:

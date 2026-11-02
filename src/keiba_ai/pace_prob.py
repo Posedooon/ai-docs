@@ -279,6 +279,6 @@ def note(cfg: dict | None = None) -> str:
     part = ((cfg if cfg is not None else load_config()) or {}).get("jra") or {}
     t = part.get("test") or {}
     corr = f"、試しの年の相関 {t['corr']:.2f}" if t.get("corr") is not None else ""
-    return (f"ペースの見込み(phase173、表示だけ): 前半 600m の速さが、このコース・距離・クラス・馬場のいつもと比べてどうなるか。"
+    return (f"ペースの見込み(表示だけ):前半 600m の速さが、このコース・距離・クラス・馬場のいつもと比べてどうなるか。"
             f"ハナ争いの頭数・前に行く馬の数・その馬たちの過去のレースの速さから計算({part.get('fit', ['?', '?'])[0]}〜"
             f"{part.get('fit', ['?', '?'])[1]} で当てはめ{corr})。馬場の発表が無いときは良で計算。確率・判定・買い目には入っていない。")

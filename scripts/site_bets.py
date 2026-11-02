@@ -208,7 +208,7 @@ def verify_section(recs: list[dict], settled: dict) -> str:
                    f"<td class='num'>{pct(a['se'], 2)}</td><td class='num'>{band}</td><td>{need}</td></tr>")
     note = (f"<p class='note ex'>仮想の財布(フォームで「仮想(確かめ)」を選んだ記録)の複勝・ワイドだけ。確定で発走前の記録。1 件 = 1 枚の記録、重み = 購入額の比の推定で、"
             f"同じレース・同じ日の相関は SE に入らない。目安: 市場の平均 89% と 100% の差 11pt を 4σ で見分けるには SE {user_bets.TARGET_SE * 100:.2f}% 以下。"
-            "phase156 の 1 点の SD では、複勝 1 番人気(0.54)で約 390 点、抜けた馬の複勝(0.32)で約 140 点。帯で変わるので「要る点数」は観測の SD から出す(30 件以上)。"
+            "前に測った 1 点の SD では、複勝 1 番人気(0.54)で約 390 点、抜けた馬の複勝(0.32)で約 140 点。帯で変わるので「要る点数」は観測の SD から出す(30 件以上)。"
             "実際に買った分(馬単の手応え)は上の表で見る。回収率の判断には使わない(半年では向きが分からない)。</p>")
     return (f"<section class='panel' id='verify' style='margin-top:14px'><div class='ph'><div><h2>確かめ(仮想の複勝・ワイド)</h2>"
             f"<p>多点の仮想の記録で、市場の平均との差を見分けられる大きさになったか</p></div></div><div class='body'>"
@@ -225,7 +225,7 @@ def mybets_page(page_fn, recs: list[dict], settled: dict, reads: str = "") -> st
     top = (f"<div class='stats'><div class='stat'><label>回収率(確定分)</label><strong{' class=plain' if (a['roi'] or 0) < 1 else ''}>{roi}</strong>"
            f"<small>購入 {a['cost']:,}円 · 払戻 {a['payout']:,}円 · 損益 {a['profit']:+,}円</small></div>"
            f"<div class='stat'><label>記録</label><strong class='plain'>{a['n']}</strong><small>確定 {a['settled']} 件 · 的中率 {hit_rate}</small></div></div>")
-    note = ("<p class='note ex'>自分がフォームで記録した買い目の集計。財布は「仮想(確かめ用)」と「実際に買った」を分けて記録する(phase158)。評価は確定の払戻。回収率は件数が少ないうちは大きく揺れる。"
+    note = ("<p class='note ex'>自分がフォームで記録した買い目の集計。財布は「仮想(確かめ用)」と「実際に買った」を分けて記録する。評価は確定の払戻。回収率は件数が少ないうちは大きく揺れる。"
             "判定・印・モデルの回収率は「成績」のページ。</p>")
     weeks = dict(sorted(s["week"].items(), reverse=True))
     body = ("<div class='heading'><div><h1>自分の馬券</h1><div class='muted'>記録した買い目の成績(発走前オッズに対する自分の判断の記録)</div></div></div>"
