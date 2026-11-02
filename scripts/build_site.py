@@ -183,7 +183,7 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .bnav{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;color:var(--muted);font-size:11px;font-weight:800;text-decoration:none;text-align:center}
 .bnav a.active{color:var(--lime);background:#c5f36b14}}
-.tag[title]{cursor:help}
+.tag[title],.fin[title]{cursor:pointer}
 .tip{position:absolute;z-index:40;max-width:min(340px,calc(100vw - 16px));background:#1d2a34;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12.5px;font-weight:500;line-height:1.55;box-shadow:0 8px 24px #0009;white-space:normal}
 /* 2026-10-26: 見た目の統一(余白・判定の位置・右の列・絞り込みの行・文字の大きさ) */
 .mt{margin-top:14px}.eyebrow.ref{color:var(--red)}
