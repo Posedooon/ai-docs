@@ -1,3 +1,4 @@
-# 記録のファイル(生のバイトの sha を台帳・manifest で確かめる)は改行を変換しない(2026-11-03)。
-# core.autocrlf=true のままだと、取り出し直したときに LF → CRLF になって sha が合わなくなり、counts・look が止まる。
-*.jsonl -text
+# git は改行を変換しない(2026-11-03、phase188)。作業ツリーのバイトのまま入れ、そのまま取り出す。
+# 記録・固定のファイルは生のバイトや sha で確かめるので、core.autocrlf=true のまま取り出し直すと LF → CRLF になり、
+# counts・look・予想・影の記録が止まる。前の `*.jsonl -text`(同日)はこれに含まれる。
+* -text
