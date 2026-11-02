@@ -1,0 +1,195 @@
+"""phase186 自動購入。ipatgo.exe・tasklist・時計は差し替え(本物の IPAT には触らない)。"""
+import json
+import subprocess
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import ipat_buy as m  # noqa: E402
+
+DAY = "2026-11-08"
+POST = datetime(2026, 11, 8, 10, 5, tzinfo=m.JST)
+RID = "202605050601"  # 東京 1R
+SECRET = {"IPAT_INET_ID": "Zq7INETx", "IPAT_SUBSCRIBER": "51234987", "IPAT_PIN": "8642", "IPAT_PARS": "9753"}
+CFG = dict(m.DEFAULTS)
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    d = tmp_path / "ipat"
+    monkeypatch.setattr(m, "DIR", d)
+    monkeypatch.setattr(m, "STOP", d / "STOP")
+    monkeypatch.setattr(m, "LOCK", d / "ipat.lock")
+    monkeypatch.setattr(m.jra_live, "post_times", lambda day: {RID: POST.isoformat()})
+    exe = tmp_path / "ipatgo" / "ipatgo.exe"
+    exe.parent.mkdir()
+    exe.write_bytes(b"")
+    return {**SECRET, "IPATGO_EXE": str(exe)}
+
+
+def bet(**kw):
+    base = dict(race_date=DAY, race_id=RID, bet_type="TANSYO", numbers=(5,), amount=100)
+    return m.Bet(**{**base, **kw})
+
+
+def fake_run(rc=0, raise_=None):
+    calls = []
+
+    def run(cmd, **kw):
+        calls.append(cmd)
+        if cmd[0] == "tasklist":
+            return SimpleNamespace(returncode=0, stdout="")
+        if raise_:
+            raise raise_(cmd)
+        return SimpleNamespace(returncode=rc, stdout="", stderr="")
+    run.calls = calls
+    return run
+
+
+def at(sec_before_post):
+    return lambda: POST - timedelta(seconds=sec_before_post)
+
+
+def arm(cap=3000):
+    m.DIR.mkdir(parents=True, exist_ok=True)
+    m.arm_path(DAY).write_text(json.dumps({"date": DAY, "day_cap": cap}), encoding="utf-8")
+
+
+def ledger_text():
+    p = m.ledger_path(DAY)
+    return p.read_text(encoding="utf-8") if p.exists() else ""
+
+
+def assert_no_secret(*texts):
+    for t in texts:
+        for v in SECRET.values():
+            assert v not in t
+
+
+def test_lines_match_manual():
+    # 説明書の例: 20230330,HANSHIN,1,TANSYO,NORMAL,,03,100(金額は円)
+    assert m.to_line(m.Bet("2023-03-30", "202309010101", "TANSYO", (3,), 100)) == "20230330,HANSHIN,1,TANSYO,NORMAL,,03,100"
+    assert m.to_line(bet(bet_type="UMATAN", numbers=(11, 6), amount=200)) == "20261108,TOKYO,1,UMATAN,NORMAL,,11-06,200"
+    assert m.to_line(bet(bet_type="UMAREN", numbers=(6, 3))) == "20261108,TOKYO,1,UMAREN,NORMAL,,03-06,100"
+    assert m.to_line(bet(bet_type="SANRENPUKU", numbers=(17, 2, 11))) == "20261108,TOKYO,1,SANRENPUKU,NORMAL,,02-11-17,100"
+    assert m.to_line(bet(bet_type="SANRENTAN", numbers=(7, 1, 2))) == "20261108,TOKYO,1,SANRENTAN,NORMAL,,07-01-02,100"
+    assert m.to_line(bet(bet_type="WAKUREN", numbers=(3, 3))) == "20261108,TOKYO,1,WAKUREN,NORMAL,,03-03,100"
+    assert m.to_line(bet(race_id="202609050612", numbers=(18,), amount=1200)) == "20261108,HANSHIN,12,TANSYO,NORMAL,,18,1200"
+    for bad in (dict(amount=150), dict(amount=0), dict(numbers=(19,)), dict(numbers=(1, 2)), dict(bet_type="WIN5"),
+                dict(bet_type="UMAREN", numbers=(4, 4)), dict(bet_type="WAKUREN", numbers=(9, 1)), dict(race_id="202630050601"),
+                dict(race_id="202505050601")):
+        with pytest.raises(m.BetError):
+            m.to_line(bet(**bad))
+
+
+def test_dry_by_default_never_calls(env):
+    run = fake_run()
+    out = m.place([bet()], now=at(300), run=run, env=env, cfg=CFG)
+    assert out[0]["status"] == "dry" and run.calls == []
+    rows = m.read_ledger(DAY)
+    assert [r["kind"] for r in rows] == ["intent", "result"] and rows[0]["live"] is False
+    assert rows[0]["line"] == "20261108,TOKYO,1,TANSYO,NORMAL,,05,100" and rows[0]["sec_to_deadline"] == 240.0
+
+
+def test_armed_sends_once_and_hides_secrets(env, capsys):
+    arm()
+    run = fake_run()
+    out = m.place([bet()], now=at(300), run=run, env=env, cfg=CFG)
+    assert out[0]["status"] == "ok"
+    cmd = run.calls[0]
+    assert cmd[1:6] == ["data", SECRET["IPAT_INET_ID"], SECRET["IPAT_SUBSCRIBER"], SECRET["IPAT_PIN"], SECRET["IPAT_PARS"]]
+    assert cmd[6] == "20261108,TOKYO,1,TANSYO,NORMAL,,05,100"
+    assert_no_secret(ledger_text(), json.dumps(out), capsys.readouterr().out, repr(m.Secrets(env)), str(m.Secrets(env)))
+    assert not m.LOCK.exists()
+
+
+def test_stop_and_lock_and_missing(env):
+    arm()
+    run = fake_run()
+    m.DIR.mkdir(parents=True, exist_ok=True)
+    m.STOP.write_text("x")
+    assert m.place([bet()], now=at(300), run=run, env=env, cfg=CFG)[0]["reason"] == "stop"
+    m.STOP.unlink()
+    m.LOCK.write_text("x")
+    assert m.place([bet()], now=at(300), run=run, env=env, cfg=CFG)[0]["reason"] == "lock"
+    m.LOCK.unlink()
+    no_pin = {k: v for k, v in env.items() if k != "IPAT_PIN"}
+    assert m.place([bet()], now=at(300), run=run, env=no_pin, cfg=CFG)[0]["reason"] == "secrets_missing:IPAT_PIN"
+    assert m.place([bet(numbers=(6,))], now=at(300), run=run, env={**env, "IPATGO_EXE": str(m.DIR / "none.exe")},
+                   cfg=CFG)[0]["reason"] == "exe_missing"
+    assert run.calls == []
+
+
+def test_deadline_today_and_post(env, monkeypatch):
+    run = fake_run()
+    assert m.place([bet()], now=at(61), run=run, env=env, cfg=CFG)[0]["reason"] == "after_deadline"  # 締切 60 秒 + 余裕 2 秒
+    assert m.place([bet()], now=at(62), run=run, env=env, cfg=CFG)[0]["status"] == "dry"
+    assert m.place([bet(numbers=(6,))], now=lambda: POST - timedelta(days=1), run=run, env=env, cfg=CFG)[0]["reason"] == "not_today"
+    monkeypatch.setattr(m.jra_live, "post_times", lambda day: {})
+    assert m.place([bet(numbers=(7,))], now=at(300), run=run, env=env, cfg=CFG)[0]["reason"] == "no_post_time"
+    assert m.place([bet(numbers=(7,), post="2026-11-08T10:05:00")], now=at(300), run=run, env=env, cfg=CFG)[0]["status"] == "dry"
+
+
+def test_caps_count_unknown_as_spent(env):
+    arm(cap=1000)
+    cfg = {**CFG, "race_max": 600, "bet_max": 500}
+    run = fake_run()
+    assert m.place([bet(amount=600)], now=at(300), run=run, env=env, cfg=cfg)[0]["reason"] == "over_bet_cap"
+    out = m.place([bet(numbers=(n,), amount=200) for n in (1, 2, 3, 4)], now=at(300), run=run, env=env, cfg=cfg, sleep=lambda s: None)
+    assert [r.get("status") or r["reason"] for r in out] == ["ok", "ok", "ok", "over_race_cap"]
+    # 結果の行が無い intent(落ちた等)も使ったとみなす
+    m.append(DAY, {"kind": "intent", "live": True, "key": "x", "race_id": "202605050602", "amount": 400})
+    out = m.place([bet(race_id="202605050602", numbers=(1,), amount=100, post=POST.isoformat())], now=at(300), run=run, env=env, cfg=cfg)
+    assert out[0]["reason"] == "over_day_cap"  # 600 + 400 + 100 > 1000
+    assert m.armed_cap(DAY, {**CFG, "day_max": 500}) is None  # 天井を超える arm は無効(買わない)
+
+
+def test_unknown_stops_everything_and_never_resends(env):
+    arm()
+    run = fake_run(rc=3)
+    out = m.place([bet(), bet(numbers=(6,))], now=at(300), run=run, env=env, cfg=CFG, sleep=lambda s: None)
+    assert out[0]["status"] == "unknown" and out[0]["ipatgo_left"] is False
+    assert out[1]["reason"] == "stop" and m.STOP.exists()
+    m.STOP.unlink()
+    again = m.place([bet()], now=at(200), run=fake_run(), env=env, cfg=CFG)
+    assert again[0]["reason"] == "duplicate"
+    assert len([c for c in run.calls if c[0] != "tasklist"]) == 1
+
+
+def test_timeout_and_errors_do_not_leak(env, capsys):
+    arm()
+    run = fake_run(raise_=lambda cmd: subprocess.TimeoutExpired(cmd, 30))
+    out = m.place([bet()], now=at(300), run=run, env=env, cfg=CFG)
+    assert out[0]["status"] == "unknown" and out[0]["note"] == "timeout"
+    m.STOP.unlink()
+    run2 = fake_run(raise_=lambda cmd: OSError("failed: " + " ".join(cmd)))
+    out2 = m.place([bet(numbers=(6,))], now=at(300), run=run2, env=env, cfg=CFG)
+    assert out2[0]["note"] == "error:OSError"
+    assert_no_secret(ledger_text(), json.dumps(out + out2), m.STOP.read_text(encoding="utf-8"), capsys.readouterr().out)
+
+
+def test_bad_ledger_refuses(env):
+    arm()
+    m.DIR.mkdir(parents=True, exist_ok=True)
+    m.ledger_path(DAY).write_text("{broken\n", encoding="utf-8")
+    run = fake_run()
+    assert m.place([bet()], now=at(300), run=run, env=env, cfg=CFG)[0]["reason"] == "ledger_unreadable"
+    assert run.calls == []
+
+
+def test_ask_only_missing():
+    asked = []
+    got = m.ask_env({"IPAT_INET_ID": "a", "IPAT_PIN": "c"}, prompt=lambda p: asked.append(p) or "v")
+    assert asked == ["IPAT_SUBSCRIBER: ", "IPAT_PARS: "] and m.Secrets(got).missing() == []
+
+
+def test_not_reachable_from_web_or_launcher():
+    # 設計 1.1: 閲覧のサーバー(Funnel → 8765)・launcher・予想の経路から ipat_buy を呼べる形にしない
+    hits = [p for p in list((ROOT / "scripts").rglob("*.py")) + list((ROOT / "src").rglob("*.py"))
+            if p.name != "ipat_buy.py" and "ipat_buy" in p.read_text(encoding="utf-8", errors="ignore")]
+    assert hits == []

@@ -45,3 +45,4 @@ config/site_token.txt
 
 # 自分の読みの記録と答え合わせ(phase154。手元だけ。消さない)
 data/reads/
+data/ipat/

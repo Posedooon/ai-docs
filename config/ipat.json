@@ -1,0 +1,9 @@
+{
+ "bet_max": 1000,
+ "race_max": 3000,
+ "day_max": 30000,
+ "timeout_sec": 30,
+ "margin_sec": 2,
+ "gap_sec": 1.0,
+ "_note": "phase186 自動購入の上限の天井(円)。1 日の上限は arm --day-cap(day_max 以下)。timeout_sec は ipatgo.exe 1 回の時間切れ、margin_sec は締切(発走 1 分前)の何秒前まで送るか、gap_sec は続けて送るときの間隔。設計 reports/phase186_ipat_buy_design.md"
+}
