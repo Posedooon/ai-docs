@@ -533,6 +533,7 @@ def test_git_status_reads_utf8_paths(monkeypatch):
     def fake_run(args, **kw):
         seen.update(kw)
         assert kw.get("encoding") == "utf-8" and kw.get("errors") == "replace"
+        assert kw.get("creationflags") == getattr(sp, "CREATE_NO_WINDOW", 0)  # 黒い画面を出さない(11/03)
         return sp.CompletedProcess(args, 0, stdout=" M 使い方.md\n", stderr="")
 
     monkeypatch.setattr(modules.subprocess, "run", fake_run)
