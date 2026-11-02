@@ -1,0 +1,1976 @@
+{
+ "phase": "phase191",
+ "windows_read": {
+  "keiba_nar.db": [
+   "2023-10-01",
+   "2026-06-30"
+  ],
+  "tables": [
+   "races",
+   "entries",
+   "payouts"
+  ],
+  "loader": "db_window_nar.load_window_nar → 一時の DB(build_dataset・load_races はその写しを読む)",
+  "jra": "keiba.db・keiba_hist.db を nar_model.load_jra_runs が読み取りのみ(各レースの日付より前だけが特徴量に入る)"
+ },
+ "periods": {
+  "history_from": "2023-10-01",
+  "fit": [
+   "2024-01-01",
+   "2025-06-30"
+  ],
+  "val": [
+   "2025-07-01",
+   "2025-12-31"
+  ],
+  "eval": [
+   "2026-01-01",
+   "2026-06-30"
+  ]
+ },
+ "inputs_read_only": {
+  "config/nar_market_base.json": "5961332b8736ce3f62e49133d8ee8570c49ac951529358508bcd2c846449af9e"
+ },
+ "load": {
+  "races_in_window": 37871,
+  "used": 33513,
+  "dropped": {
+   "banei": 4296,
+   "lt5": 34,
+   "bad_entries": 0,
+   "winners_ne_1": 28
+  },
+  "window_copy": {
+   "start": "2023-10-01",
+   "end": "2026-06-30",
+   "max_date": "2026-06-30",
+   "races": 41934
+  },
+  "feature_rows": 33546
+ },
+ "cache_used": false,
+ "assemble_dropped": {
+  "no_feature_row": 0,
+  "horse_mismatch": 0,
+  "winner_mismatch": 0
+ },
+ "data": {
+  "fit_races": 20031,
+  "val_races": 7023,
+  "eval_races": 6459,
+  "eval_days": 180,
+  "fit_ids_sha256": "e4585128af0db8ba1c656d998c41199fe44835d9bd7cf47f886f06156c64c5fb",
+  "val_ids_sha256": "26327c5acdbdfad54285f5efdb9eeef98e88cd5abccf12b5ebe9f32041fc1a5c",
+  "eval_ids_sha256": "7cf53013d05e1d68e2fc5f30082d34b48c5c995c3dd6c52df90ecbace0eb27db",
+  "fit_horses": 204847,
+  "val_horses": 71720,
+  "eval_horses": 66763
+ },
+ "track_codes": [
+  "30",
+  "35",
+  "36",
+  "42",
+  "43",
+  "44",
+  "45",
+  "46",
+  "47",
+  "48",
+  "50",
+  "51",
+  "54",
+  "55"
+ ],
+ "features": {
+  "base": [
+   "finish_mean5",
+   "finish_best5",
+   "finish_last",
+   "dnf_rate5",
+   "time_z_mean3",
+   "time_z_best3",
+   "time_missing",
+   "l3f_rank_mean3",
+   "pop_norm_mean3",
+   "odds_log_mean3",
+   "mkt_missing",
+   "prize_diff",
+   "prize_missing",
+   "days_since_log",
+   "runs_365_log",
+   "dist_change_km",
+   "transfer_first",
+   "jra_runs_log",
+   "jra_finish_mean",
+   "jockey_top3",
+   "jockey_track_top3",
+   "trainer_top3",
+   "waku_bias",
+   "umaban_rel",
+   "front",
+   "style_fit",
+   "pace_x_style",
+   "weight_dev",
+   "is_female",
+   "age",
+   "no_history",
+   "outside_db",
+   "logit_m0",
+   "log_q",
+   "pop",
+   "field_n",
+   "distance_m",
+   "is_turf",
+   "cond_ord",
+   "track"
+  ],
+  "centered_extra": [
+   "c_finish_mean5",
+   "c_finish_best5",
+   "c_finish_last",
+   "c_dnf_rate5",
+   "c_time_z_mean3",
+   "c_time_z_best3",
+   "c_time_missing",
+   "c_l3f_rank_mean3",
+   "c_pop_norm_mean3",
+   "c_odds_log_mean3",
+   "c_mkt_missing",
+   "c_prize_diff",
+   "c_prize_missing",
+   "c_days_since_log",
+   "c_runs_365_log",
+   "c_dist_change_km",
+   "c_transfer_first",
+   "c_jra_runs_log",
+   "c_jra_finish_mean",
+   "c_jockey_top3",
+   "c_jockey_track_top3",
+   "c_trainer_top3",
+   "c_waku_bias",
+   "c_umaban_rel",
+   "c_front",
+   "c_style_fit",
+   "c_pace_x_style",
+   "c_weight_dev",
+   "c_is_female",
+   "c_age",
+   "c_no_history",
+   "c_outside_db"
+  ]
+ },
+ "env": {
+  "python": "3.12.10",
+  "numpy": "2.5.3",
+  "sklearn": "1.9.1"
+ },
+ "grid": {
+  "A": {
+   "settings": [
+    {
+     "max_leaf_nodes": 15,
+     "min_samples_leaf": 200
+    },
+    {
+     "max_leaf_nodes": 15,
+     "min_samples_leaf": 1000
+    },
+    {
+     "max_leaf_nodes": 63,
+     "min_samples_leaf": 200
+    },
+    {
+     "max_leaf_nodes": 63,
+     "min_samples_leaf": 1000
+    }
+   ],
+   "learning_rate": 0.05,
+   "max_iter": 600,
+   "iters_step": 50,
+   "l2": 1.0
+  },
+  "B": {
+   "settings": [
+    {
+     "max_leaf_nodes": 7,
+     "min_samples_leaf": 400
+    },
+    {
+     "max_leaf_nodes": 7,
+     "min_samples_leaf": 2000
+    },
+    {
+     "max_leaf_nodes": 31,
+     "min_samples_leaf": 400
+    },
+    {
+     "max_leaf_nodes": 31,
+     "min_samples_leaf": 2000
+    }
+   ],
+   "featsets": [
+    "base",
+    "base+centered"
+   ],
+   "nu": 0.1,
+   "max_rounds": 400,
+   "patience": 50,
+   "l2": 1.0
+  },
+  "temperature_bounds": [
+   0.3,
+   3.0
+  ],
+  "n_settings": 12
+ },
+ "val": {
+  "M0_star": 1.529937,
+  "M0_star_T": {
+   "T": 1.0011,
+   "ll": 1.529936
+  },
+  "settings": [
+   {
+    "id": "A1",
+    "family": "A",
+    "features": "base",
+    "params": {
+     "max_leaf_nodes": 15,
+     "min_samples_leaf": 200
+    },
+    "val": {
+     "iters": 300,
+     "ll_T1": 1.526054,
+     "T": 1.0129,
+     "ll": 1.525981
+    },
+    "curve": [
+     {
+      "iters": 50,
+      "ll_T1": 1.542331,
+      "T": 1.1458,
+      "ll": 1.533378
+     },
+     {
+      "iters": 100,
+      "ll_T1": 1.52804,
+      "T": 1.031,
+      "ll": 1.527616
+     },
+     {
+      "iters": 150,
+      "ll_T1": 1.527076,
+      "T": 1.0209,
+      "ll": 1.526883
+     },
+     {
+      "iters": 200,
+      "ll_T1": 1.526311,
+      "T": 1.0174,
+      "ll": 1.526177
+     },
+     {
+      "iters": 250,
+      "ll_T1": 1.526286,
+      "T": 1.0143,
+      "ll": 1.526194
+     },
+     {
+      "iters": 300,
+      "ll_T1": 1.526054,
+      "T": 1.0129,
+      "ll": 1.525981
+     },
+     {
+      "iters": 350,
+      "ll_T1": 1.526179,
+      "T": 1.0108,
+      "ll": 1.526127
+     },
+     {
+      "iters": 400,
+      "ll_T1": 1.52621,
+      "T": 1.0081,
+      "ll": 1.52618
+     },
+     {
+      "iters": 450,
+      "ll_T1": 1.526668,
+      "T": 1.0064,
+      "ll": 1.526649
+     },
+     {
+      "iters": 500,
+      "ll_T1": 1.526865,
+      "T": 1.0043,
+      "ll": 1.526856
+     },
+     {
+      "iters": 550,
+      "ll_T1": 1.52719,
+      "T": 1.0026,
+      "ll": 1.527187
+     },
+     {
+      "iters": 600,
+      "ll_T1": 1.527337,
+      "T": 1.0011,
+      "ll": 1.527337
+     }
+    ]
+   },
+   {
+    "id": "A2",
+    "family": "A",
+    "features": "base",
+    "params": {
+     "max_leaf_nodes": 15,
+     "min_samples_leaf": 1000
+    },
+    "val": {
+     "iters": 200,
+     "ll_T1": 1.526435,
+     "T": 1.0137,
+     "ll": 1.526352
+    },
+    "curve": [
+     {
+      "iters": 50,
+      "ll_T1": 1.542219,
+      "T": 1.1453,
+      "ll": 1.533319
+     },
+     {
+      "iters": 100,
+      "ll_T1": 1.527991,
+      "T": 1.0301,
+      "ll": 1.527591
+     },
+     {
+      "iters": 150,
+      "ll_T1": 1.527067,
+      "T": 1.0174,
+      "ll": 1.526932
+     },
+     {
+      "iters": 200,
+      "ll_T1": 1.526435,
+      "T": 1.0137,
+      "ll": 1.526352
+     },
+     {
+      "iters": 250,
+      "ll_T1": 1.526635,
+      "T": 1.0106,
+      "ll": 1.526584
+     },
+     {
+      "iters": 300,
+      "ll_T1": 1.526662,
+      "T": 1.0084,
+      "ll": 1.526631
+     },
+     {
+      "iters": 350,
+      "ll_T1": 1.526977,
+      "T": 1.0056,
+      "ll": 1.526963
+     },
+     {
+      "iters": 400,
+      "ll_T1": 1.52759,
+      "T": 1.0021,
+      "ll": 1.527588
+     },
+     {
+      "iters": 450,
+      "ll_T1": 1.527982,
+      "T": 0.9996,
+      "ll": 1.527982
+     },
+     {
+      "iters": 500,
+      "ll_T1": 1.528483,
+      "T": 0.9976,
+      "ll": 1.528481
+     },
+     {
+      "iters": 550,
+      "ll_T1": 1.529208,
+      "T": 0.9958,
+      "ll": 1.529201
+     },
+     {
+      "iters": 600,
+      "ll_T1": 1.529793,
+      "T": 0.9939,
+      "ll": 1.529776
+     }
+    ]
+   },
+   {
+    "id": "A3",
+    "family": "A",
+    "features": "base",
+    "params": {
+     "max_leaf_nodes": 63,
+     "min_samples_leaf": 200
+    },
+    "val": {
+     "iters": 150,
+     "ll_T1": 1.530246,
+     "T": 1.0036,
+     "ll": 1.53024
+    },
+    "curve": [
+     {
+      "iters": 50,
+      "ll_T1": 1.542458,
+      "T": 1.1396,
+      "ll": 1.53419
+     },
+     {
+      "iters": 100,
+      "ll_T1": 1.530589,
+      "T": 1.0164,
+      "ll": 1.530469
+     },
+     {
+      "iters": 150,
+      "ll_T1": 1.530246,
+      "T": 1.0036,
+      "ll": 1.53024
+     },
+     {
+      "iters": 200,
+      "ll_T1": 1.531632,
+      "T": 0.9957,
+      "ll": 1.531624
+     },
+     {
+      "iters": 250,
+      "ll_T1": 1.532989,
+      "T": 0.9887,
+      "ll": 1.532932
+     },
+     {
+      "iters": 300,
+      "ll_T1": 1.535139,
+      "T": 0.9818,
+      "ll": 1.534988
+     },
+     {
+      "iters": 350,
+      "ll_T1": 1.536396,
+      "T": 0.976,
+      "ll": 1.536132
+     },
+     {
+      "iters": 400,
+      "ll_T1": 1.537615,
+      "T": 0.9699,
+      "ll": 1.537196
+     },
+     {
+      "iters": 450,
+      "ll_T1": 1.539692,
+      "T": 0.9631,
+      "ll": 1.539057
+     },
+     {
+      "iters": 500,
+      "ll_T1": 1.541304,
+      "T": 0.9576,
+      "ll": 1.540461
+     },
+     {
+      "iters": 550,
+      "ll_T1": 1.542997,
+      "T": 0.9516,
+      "ll": 1.541892
+     },
+     {
+      "iters": 600,
+      "ll_T1": 1.545485,
+      "T": 0.9439,
+      "ll": 1.543989
+     }
+    ]
+   },
+   {
+    "id": "A4",
+    "family": "A",
+    "features": "base",
+    "params": {
+     "max_leaf_nodes": 63,
+     "min_samples_leaf": 1000
+    },
+    "val": {
+     "iters": 100,
+     "ll_T1": 1.528793,
+     "T": 1.015,
+     "ll": 1.528691
+    },
+    "curve": [
+     {
+      "iters": 50,
+      "ll_T1": 1.541229,
+      "T": 1.1384,
+      "ll": 1.533092
+     },
+     {
+      "iters": 100,
+      "ll_T1": 1.528793,
+      "T": 1.015,
+      "ll": 1.528691
+     },
+     {
+      "iters": 150,
+      "ll_T1": 1.530058,
+      "T": 0.9973,
+      "ll": 1.530054
+     },
+     {
+      "iters": 200,
+      "ll_T1": 1.531051,
+      "T": 0.9901,
+      "ll": 1.531007
+     },
+     {
+      "iters": 250,
+      "ll_T1": 1.532584,
+      "T": 0.9834,
+      "ll": 1.532458
+     },
+     {
+      "iters": 300,
+      "ll_T1": 1.53506,
+      "T": 0.9755,
+      "ll": 1.534786
+     },
+     {
+      "iters": 350,
+      "ll_T1": 1.537241,
+      "T": 0.9683,
+      "ll": 1.536777
+     },
+     {
+      "iters": 400,
+      "ll_T1": 1.539661,
+      "T": 0.9613,
+      "ll": 1.538965
+     },
+     {
+      "iters": 450,
+      "ll_T1": 1.542506,
+      "T": 0.9533,
+      "ll": 1.541489
+     },
+     {
+      "iters": 500,
+      "ll_T1": 1.544793,
+      "T": 0.9455,
+      "ll": 1.543401
+     },
+     {
+      "iters": 550,
+      "ll_T1": 1.547032,
+      "T": 0.9366,
+      "ll": 1.545133
+     },
+     {
+      "iters": 600,
+      "ll_T1": 1.549695,
+      "T": 0.9289,
+      "ll": 1.547291
+     }
+    ]
+   },
+   {
+    "id": "B1",
+    "family": "B",
+    "features": "base",
+    "params": {
+     "max_leaf_nodes": 7,
+     "min_samples_leaf": 400
+    },
+    "val": {
+     "rounds_run": 120,
+     "best_rounds": 70,
+     "ll_T1": 1.526184,
+     "T": 1.0013,
+     "ll": 1.526184,
+     "curve_every10": [
+      1.529937,
+      1.527911,
+      1.526727,
+      1.52647,
+      1.526305,
+      1.526595,
+      1.526354,
+      1.526184,
+      1.526393,
+      1.526572,
+      1.526685,
+      1.526432,
+      1.526454
+     ]
+    }
+   },
+   {
+    "id": "B2",
+    "family": "B",
+    "features": "base",
+    "params": {
+     "max_leaf_nodes": 7,
+     "min_samples_leaf": 2000
+    },
+    "val": {
+     "rounds_run": 157,
+     "best_rounds": 107,
+     "ll_T1": 1.525596,
+     "T": 0.9975,
+     "ll": 1.525593,
+     "curve_every10": [
+      1.529937,
+      1.527878,
+      1.526698,
+      1.526376,
+      1.52624,
+      1.52635,
+      1.526245,
+      1.526215,
+      1.525901,
+      1.525816,
+      1.525863,
+      1.525789,
+      1.525735,
+      1.525731,
+      1.525869,
+      1.526159
+     ]
+    }
+   },
+   {
+    "id": "B3",
+    "family": "B",
+    "features": "base",
+    "params": {
+     "max_leaf_nodes": 31,
+     "min_samples_leaf": 400
+    },
+    "val": {
+     "rounds_run": 68,
+     "best_rounds": 18,
+     "ll_T1": 1.526659,
+     "T": 1.0022,
+     "ll": 1.526657,
+     "curve_every10": [
+      1.529937,
+      1.527588,
+      1.526846,
+      1.528218,
+      1.528431,
+      1.529298,
+      1.529853
+     ]
+    }
+   },
+   {
+    "id": "B4",
+    "family": "B",
+    "features": "base",
+    "params": {
+     "max_leaf_nodes": 31,
+     "min_samples_leaf": 2000
+    },
+    "val": {
+     "rounds_run": 89,
+     "best_rounds": 39,
+     "ll_T1": 1.526337,
+     "T": 0.9956,
+     "ll": 1.526328,
+     "curve_every10": [
+      1.529937,
+      1.527587,
+      1.526732,
+      1.527056,
+      1.526425,
+      1.526756,
+      1.527428,
+      1.527998,
+      1.52823
+     ]
+    }
+   },
+   {
+    "id": "B5",
+    "family": "B",
+    "features": "base+centered",
+    "params": {
+     "max_leaf_nodes": 7,
+     "min_samples_leaf": 400
+    },
+    "val": {
+     "rounds_run": 97,
+     "best_rounds": 47,
+     "ll_T1": 1.526123,
+     "T": 1.0039,
+     "ll": 1.526116,
+     "curve_every10": [
+      1.529937,
+      1.527097,
+      1.526334,
+      1.526422,
+      1.526242,
+      1.526314,
+      1.52642,
+      1.526514,
+      1.526691,
+      1.526512
+     ]
+    }
+   },
+   {
+    "id": "B6",
+    "family": "B",
+    "features": "base+centered",
+    "params": {
+     "max_leaf_nodes": 7,
+     "min_samples_leaf": 2000
+    },
+    "val": {
+     "rounds_run": 114,
+     "best_rounds": 64,
+     "ll_T1": 1.525858,
+     "T": 0.9993,
+     "ll": 1.525857,
+     "curve_every10": [
+      1.529937,
+      1.527329,
+      1.526769,
+      1.526445,
+      1.52663,
+      1.526378,
+      1.526041,
+      1.526059,
+      1.525989,
+      1.526307,
+      1.526544,
+      1.526715
+     ]
+    }
+   },
+   {
+    "id": "B7",
+    "family": "B",
+    "features": "base+centered",
+    "params": {
+     "max_leaf_nodes": 31,
+     "min_samples_leaf": 400
+    },
+    "val": {
+     "rounds_run": 70,
+     "best_rounds": 20,
+     "ll_T1": 1.52517,
+     "T": 1.003,
+     "ll": 1.525166,
+     "curve_every10": [
+      1.529937,
+      1.526121,
+      1.52517,
+      1.525848,
+      1.526359,
+      1.526759,
+      1.52751,
+      1.527933
+     ]
+    }
+   },
+   {
+    "id": "B8",
+    "family": "B",
+    "features": "base+centered",
+    "params": {
+     "max_leaf_nodes": 31,
+     "min_samples_leaf": 2000
+    },
+    "val": {
+     "rounds_run": 85,
+     "best_rounds": 35,
+     "ll_T1": 1.52666,
+     "T": 0.9965,
+     "ll": 1.526654,
+     "curve_every10": [
+      1.529937,
+      1.527306,
+      1.526921,
+      1.527227,
+      1.526773,
+      1.527413,
+      1.527876,
+      1.528465,
+      1.528451
+     ]
+    }
+   }
+  ],
+  "ablation_market_only(選択の外)": {
+   "id": "B_market_only",
+   "features": [
+    "logit_m0",
+    "log_q",
+    "pop",
+    "field_n",
+    "distance_m",
+    "is_turf",
+    "cond_ord",
+    "track"
+   ],
+   "params": {
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 400
+   },
+   "val": {
+    "rounds_run": 62,
+    "best_rounds": 12,
+    "ll_T1": 1.528636,
+    "T": 0.9976,
+    "ll": 1.528633,
+    "curve_every10": [
+     1.529937,
+     1.528679,
+     1.529285,
+     1.530135,
+     1.530854,
+     1.531927,
+     1.533013
+    ]
+   }
+  },
+  "linear_reference(選択の外)": {
+   "features": [
+    "finish_mean5",
+    "finish_best5",
+    "finish_last",
+    "dnf_rate5",
+    "time_z_mean3",
+    "time_z_best3",
+    "time_missing",
+    "l3f_rank_mean3",
+    "pop_norm_mean3",
+    "odds_log_mean3",
+    "mkt_missing",
+    "prize_diff",
+    "prize_missing",
+    "days_since_log",
+    "runs_365_log",
+    "dist_change_km",
+    "transfer_first",
+    "jra_runs_log",
+    "jra_finish_mean",
+    "jockey_top3",
+    "jockey_track_top3",
+    "trainer_top3",
+    "waku_bias",
+    "umaban_rel",
+    "front",
+    "style_fit",
+    "pace_x_style",
+    "weight_dev",
+    "is_female",
+    "age",
+    "no_history",
+    "outside_db"
+   ],
+   "grid": [
+    {
+     "l2": 0.0001,
+     "converged": true,
+     "ll_T1": 1.528458
+    },
+    {
+     "l2": 0.001,
+     "converged": true,
+     "ll_T1": 1.528421
+    },
+    {
+     "l2": 0.01,
+     "converged": true,
+     "ll_T1": 1.528133
+    }
+   ],
+   "l2": 0.01,
+   "T": 1.004,
+   "ll": 1.528125
+  },
+  "b_base_only_best": "B2",
+  "selection": {
+   "A": "A1",
+   "B": "B7",
+   "primary": "B7",
+   "rule": "検証の切れ端(2025-07〜12)の勝ちの対数損失(温度つき)が最小"
+  }
+ },
+ "eval": {
+  "note": "2026-01〜06。選択には使っていない。多くの phase が見た期間なので記述",
+  "win_logloss": {
+   "M0_star": {
+    "mean": 1.52631,
+    "ci95": [
+     1.5017,
+     1.55017
+    ]
+   },
+   "M0_star_T(検証の温度)": {
+    "mean": 1.52631,
+    "ci95": [
+     1.50167,
+     1.55018
+    ]
+   },
+   "A(A1)": {
+    "mean": 1.52501,
+    "ci95": [
+     1.49999,
+     1.54939
+    ]
+   },
+   "B(B7)": {
+    "mean": 1.51936,
+    "ci95": [
+     1.49451,
+     1.54388
+    ]
+   },
+   "B_market_only(B7 の木)": {
+    "mean": 1.52489,
+    "ci95": [
+     1.50044,
+     1.54927
+    ]
+   },
+   "B_base_only(B2、中心化の列なしの最良)": {
+    "mean": 1.52064,
+    "ci95": [
+     1.49553,
+     1.5451
+    ]
+   },
+   "linear(log M0* + 32 列の線形)": {
+    "mean": 1.52294,
+    "ci95": [
+     1.49786,
+     1.54745
+    ]
+   }
+  },
+  "diff_logloss(M0* − モデル、正はモデルが良い)": {
+   "M0_star − M0_star_T(検証の温度)": {
+    "mean": 0.0,
+    "ci95": [
+     -2e-05,
+     3e-05
+    ]
+   },
+   "M0_star − A(A1)": {
+    "mean": 0.0013,
+    "ci95": [
+     -0.00186,
+     0.00427
+    ]
+   },
+   "M0_star − B(B7)": {
+    "mean": 0.00695,
+    "ci95": [
+     0.00436,
+     0.00936
+    ]
+   },
+   "M0_star − B_market_only(B7 の木)": {
+    "mean": 0.00142,
+    "ci95": [
+     -9e-05,
+     0.00289
+    ]
+   },
+   "M0_star − B_base_only(B2、中心化の列なしの最良)": {
+    "mean": 0.00567,
+    "ci95": [
+     0.00237,
+     0.00877
+    ]
+   },
+   "M0_star − linear(log M0* + 32 列の線形)": {
+    "mean": 0.00337,
+    "ci95": [
+     0.00021,
+     0.00647
+    ]
+   },
+   "B_market_only(B7 の木) − B(B7)(馬の履歴の列の分)": {
+    "mean": 0.00553,
+    "ci95": [
+     0.00305,
+     0.00809
+    ]
+   },
+   "linear(log M0* + 32 列の線形) − B(B7)(木の非線形の分)": {
+    "mean": 0.00358,
+    "ci95": [
+     0.00131,
+     0.00579
+    ]
+   }
+  },
+  "diff_by_month(M0* − モデル)": {
+   "A(A1)": {
+    "2026-01": -6e-05,
+    "2026-02": 0.00624,
+    "2026-03": 0.00131,
+    "2026-04": 0.00068,
+    "2026-05": -0.003,
+    "2026-06": 0.00396
+   },
+   "B(B7)": {
+    "2026-01": 0.00906,
+    "2026-02": 0.00478,
+    "2026-03": 0.00972,
+    "2026-04": 0.00372,
+    "2026-05": 0.00547,
+    "2026-06": 0.00867
+   },
+   "B_market_only(B7 の木)": {
+    "2026-01": 0.00045,
+    "2026-02": 0.00038,
+    "2026-03": 0.00226,
+    "2026-04": 0.00435,
+    "2026-05": 0.0,
+    "2026-06": 0.00071
+   },
+   "B_base_only(B2、中心化の列なしの最良)": {
+    "2026-01": 0.0016,
+    "2026-02": 0.00747,
+    "2026-03": 0.00958,
+    "2026-04": 0.00624,
+    "2026-05": 0.00305,
+    "2026-06": 0.00586
+   },
+   "linear(log M0* + 32 列の線形)": {
+    "2026-01": 0.00302,
+    "2026-02": 0.00209,
+    "2026-03": 0.01068,
+    "2026-04": -0.00043,
+    "2026-05": 0.0009,
+    "2026-06": 0.00347
+   }
+  },
+  "win_calib_by_pop": {
+   "M0_star": {
+    "1-1": {
+     "expected": 2998.5,
+     "actual": 3000,
+     "ratio": 1.0,
+     "ci95": [
+      0.978,
+      1.023
+     ]
+    },
+    "2-2": {
+     "expected": 1325.9,
+     "actual": 1324,
+     "ratio": 0.999,
+     "ci95": [
+      0.955,
+      1.046
+     ]
+    },
+    "3-3": {
+     "expected": 765.6,
+     "actual": 723,
+     "ratio": 0.944,
+     "ci95": [
+      0.884,
+      1.004
+     ]
+    },
+    "4-5": {
+     "expected": 827.7,
+     "actual": 837,
+     "ratio": 1.011,
+     "ci95": [
+      0.944,
+      1.075
+     ]
+    },
+    "6-8": {
+     "expected": 443.5,
+     "actual": 452,
+     "ratio": 1.019,
+     "ci95": [
+      0.92,
+      1.116
+     ]
+    },
+    "9+": {
+     "expected": 97.8,
+     "actual": 123,
+     "ratio": 1.258,
+     "ci95": [
+      1.068,
+      1.448
+     ]
+    }
+   },
+   "M0_star_T(検証の温度)": {
+    "1-1": {
+     "expected": 3000.9,
+     "actual": 3000,
+     "ratio": 1.0,
+     "ci95": [
+      0.977,
+      1.022
+     ]
+    },
+    "2-2": {
+     "expected": 1326.0,
+     "actual": 1324,
+     "ratio": 0.999,
+     "ci95": [
+      0.955,
+      1.046
+     ]
+    },
+    "3-3": {
+     "expected": 765.2,
+     "actual": 723,
+     "ratio": 0.945,
+     "ci95": [
+      0.885,
+      1.005
+     ]
+    },
+    "4-5": {
+     "expected": 826.8,
+     "actual": 837,
+     "ratio": 1.012,
+     "ci95": [
+      0.945,
+      1.076
+     ]
+    },
+    "6-8": {
+     "expected": 442.6,
+     "actual": 452,
+     "ratio": 1.021,
+     "ci95": [
+      0.922,
+      1.119
+     ]
+    },
+    "9+": {
+     "expected": 97.5,
+     "actual": 123,
+     "ratio": 1.262,
+     "ci95": [
+      1.072,
+      1.452
+     ]
+    }
+   },
+   "A(A1)": {
+    "1-1": {
+     "expected": 2989.6,
+     "actual": 3000,
+     "ratio": 1.003,
+     "ci95": [
+      0.981,
+      1.025
+     ]
+    },
+    "2-2": {
+     "expected": 1325.7,
+     "actual": 1324,
+     "ratio": 0.999,
+     "ci95": [
+      0.955,
+      1.047
+     ]
+    },
+    "3-3": {
+     "expected": 773.5,
+     "actual": 723,
+     "ratio": 0.935,
+     "ci95": [
+      0.875,
+      0.994
+     ]
+    },
+    "4-5": {
+     "expected": 821.9,
+     "actual": 837,
+     "ratio": 1.018,
+     "ci95": [
+      0.951,
+      1.085
+     ]
+    },
+    "6-8": {
+     "expected": 449.8,
+     "actual": 452,
+     "ratio": 1.005,
+     "ci95": [
+      0.907,
+      1.101
+     ]
+    },
+    "9+": {
+     "expected": 98.4,
+     "actual": 123,
+     "ratio": 1.249,
+     "ci95": [
+      1.061,
+      1.434
+     ]
+    }
+   },
+   "B(B7)": {
+    "1-1": {
+     "expected": 2993.6,
+     "actual": 3000,
+     "ratio": 1.002,
+     "ci95": [
+      0.98,
+      1.024
+     ]
+    },
+    "2-2": {
+     "expected": 1306.9,
+     "actual": 1324,
+     "ratio": 1.013,
+     "ci95": [
+      0.969,
+      1.061
+     ]
+    },
+    "3-3": {
+     "expected": 767.1,
+     "actual": 723,
+     "ratio": 0.943,
+     "ci95": [
+      0.883,
+      1.002
+     ]
+    },
+    "4-5": {
+     "expected": 833.3,
+     "actual": 837,
+     "ratio": 1.004,
+     "ci95": [
+      0.938,
+      1.069
+     ]
+    },
+    "6-8": {
+     "expected": 458.2,
+     "actual": 452,
+     "ratio": 0.986,
+     "ci95": [
+      0.89,
+      1.081
+     ]
+    },
+    "9+": {
+     "expected": 99.9,
+     "actual": 123,
+     "ratio": 1.232,
+     "ci95": [
+      1.045,
+      1.418
+     ]
+    }
+   },
+   "B_market_only(B7 の木)": {
+    "1-1": {
+     "expected": 2971.7,
+     "actual": 3000,
+     "ratio": 1.01,
+     "ci95": [
+      0.986,
+      1.032
+     ]
+    },
+    "2-2": {
+     "expected": 1334.4,
+     "actual": 1324,
+     "ratio": 0.992,
+     "ci95": [
+      0.949,
+      1.04
+     ]
+    },
+    "3-3": {
+     "expected": 771.6,
+     "actual": 723,
+     "ratio": 0.937,
+     "ci95": [
+      0.877,
+      0.996
+     ]
+    },
+    "4-5": {
+     "expected": 820.1,
+     "actual": 837,
+     "ratio": 1.021,
+     "ci95": [
+      0.953,
+      1.085
+     ]
+    },
+    "6-8": {
+     "expected": 461.2,
+     "actual": 452,
+     "ratio": 0.98,
+     "ci95": [
+      0.885,
+      1.074
+     ]
+    },
+    "9+": {
+     "expected": 100.0,
+     "actual": 123,
+     "ratio": 1.23,
+     "ci95": [
+      1.044,
+      1.415
+     ]
+    }
+   },
+   "B_base_only(B2、中心化の列なしの最良)": {
+    "1-1": {
+     "expected": 2982.6,
+     "actual": 3000,
+     "ratio": 1.006,
+     "ci95": [
+      0.983,
+      1.028
+     ]
+    },
+    "2-2": {
+     "expected": 1313.2,
+     "actual": 1324,
+     "ratio": 1.008,
+     "ci95": [
+      0.965,
+      1.056
+     ]
+    },
+    "3-3": {
+     "expected": 770.2,
+     "actual": 723,
+     "ratio": 0.939,
+     "ci95": [
+      0.879,
+      1.0
+     ]
+    },
+    "4-5": {
+     "expected": 832.6,
+     "actual": 837,
+     "ratio": 1.005,
+     "ci95": [
+      0.939,
+      1.07
+     ]
+    },
+    "6-8": {
+     "expected": 458.7,
+     "actual": 452,
+     "ratio": 0.985,
+     "ci95": [
+      0.889,
+      1.08
+     ]
+    },
+    "9+": {
+     "expected": 101.8,
+     "actual": 123,
+     "ratio": 1.208,
+     "ci95": [
+      1.027,
+      1.386
+     ]
+    }
+   },
+   "linear(log M0* + 32 列の線形)": {
+    "1-1": {
+     "expected": 2994.7,
+     "actual": 3000,
+     "ratio": 1.002,
+     "ci95": [
+      0.979,
+      1.023
+     ]
+    },
+    "2-2": {
+     "expected": 1312.7,
+     "actual": 1324,
+     "ratio": 1.009,
+     "ci95": [
+      0.965,
+      1.057
+     ]
+    },
+    "3-3": {
+     "expected": 763.6,
+     "actual": 723,
+     "ratio": 0.947,
+     "ci95": [
+      0.887,
+      1.008
+     ]
+    },
+    "4-5": {
+     "expected": 831.4,
+     "actual": 837,
+     "ratio": 1.007,
+     "ci95": [
+      0.942,
+      1.071
+     ]
+    },
+    "6-8": {
+     "expected": 453.7,
+     "actual": 452,
+     "ratio": 0.996,
+     "ci95": [
+      0.898,
+      1.091
+     ]
+    },
+    "9+": {
+     "expected": 102.9,
+     "actual": 123,
+     "ratio": 1.195,
+     "ci95": [
+      1.014,
+      1.375
+     ]
+    }
+   }
+  },
+  "value_ratio_quantiles": {
+   "A(A1)": {
+    "q01": 0.422,
+    "q50": 0.977,
+    "q99": 1.756
+   },
+   "B(B7)": {
+    "q01": 0.678,
+    "q50": 0.993,
+    "q99": 1.45
+   }
+  },
+  "value_bands(参考)": {
+   "A(A1)": [
+    {
+     "band": "0.0–0.8",
+     "horses": 12628,
+     "wins": 276,
+     "exp_model": 238.8,
+     "exp_M0_star": 330.4,
+     "act_over_model": 1.156,
+     "act_over_model_ci95": [
+      1.03106,
+      1.28969
+     ],
+     "act_over_M0_star": 0.835,
+     "act_over_M0_star_ci95": [
+      0.74606,
+      0.9313
+     ],
+     "win_roi": 0.455,
+     "win_roi_ci95": [
+      0.36863,
+      0.54522
+     ],
+     "place_bets": 12628,
+     "place_roi": 0.4793,
+     "place_roi_ci95": [
+      0.44129,
+      0.51958
+     ]
+    },
+    {
+     "band": "0.8–0.9",
+     "horses": 9990,
+     "wins": 696,
+     "exp_model": 673.6,
+     "exp_M0_star": 784.7,
+     "act_over_model": 1.033,
+     "act_over_model_ci95": [
+      0.9642,
+      1.10169
+     ],
+     "act_over_M0_star": 0.887,
+     "act_over_M0_star_ci95": [
+      0.82774,
+      0.9453
+     ],
+     "win_roi": 0.6137,
+     "win_roi_ci95": [
+      0.53653,
+      0.69649
+     ],
+     "place_bets": 9990,
+     "place_roi": 0.677,
+     "place_roi_ci95": [
+      0.64367,
+      0.7124
+     ]
+    },
+    {
+     "band": "0.9–1.0",
+     "horses": 14388,
+     "wins": 2025,
+     "exp_model": 1973.8,
+     "exp_M0_star": 2064.3,
+     "act_over_model": 1.026,
+     "act_over_model_ci95": [
+      0.99347,
+      1.05942
+     ],
+     "act_over_M0_star": 0.981,
+     "act_over_M0_star_ci95": [
+      0.94993,
+      1.0129
+     ],
+     "win_roi": 0.7337,
+     "win_roi_ci95": [
+      0.6644,
+      0.80481
+     ],
+     "place_bets": 14388,
+     "place_roi": 0.7662,
+     "place_roi_ci95": [
+      0.73818,
+      0.79784
+     ]
+    },
+    {
+     "band": "1.0–1.1",
+     "horses": 13326,
+     "wins": 2357,
+     "exp_model": 2380.7,
+     "exp_M0_star": 2286.2,
+     "act_over_model": 0.99,
+     "act_over_model_ci95": [
+      0.96614,
+      1.01514
+     ],
+     "act_over_M0_star": 1.031,
+     "act_over_M0_star_ci95": [
+      1.00638,
+      1.05689
+     ],
+     "win_roi": 0.7633,
+     "win_roi_ci95": [
+      0.70761,
+      0.82621
+     ],
+     "place_bets": 13326,
+     "place_roi": 0.7882,
+     "place_roi_ci95": [
+      0.76074,
+      0.82014
+     ]
+    },
+    {
+     "band": "1.1–1.25",
+     "horses": 9685,
+     "wins": 870,
+     "exp_model": 903.7,
+     "exp_M0_star": 782.1,
+     "act_over_model": 0.963,
+     "act_over_model_ci95": [
+      0.91074,
+      1.0149
+     ],
+     "act_over_M0_star": 1.112,
+     "act_over_M0_star_ci95": [
+      1.05266,
+      1.17295
+     ],
+     "win_roi": 0.8419,
+     "win_roi_ci95": [
+      0.73512,
+      0.95522
+     ],
+     "place_bets": 9685,
+     "place_roi": 0.8138,
+     "place_roi_ci95": [
+      0.77514,
+      0.85014
+     ]
+    },
+    {
+     "band": "1.25–inf",
+     "horses": 6746,
+     "wins": 235,
+     "exp_model": 288.5,
+     "exp_M0_star": 211.4,
+     "act_over_model": 0.815,
+     "act_over_model_ci95": [
+      0.72858,
+      0.91296
+     ],
+     "act_over_M0_star": 1.112,
+     "act_over_M0_star_ci95": [
+      0.99314,
+      1.24524
+     ],
+     "win_roi": 0.6855,
+     "win_roi_ci95": [
+      0.56178,
+      0.82339
+     ],
+     "place_bets": 6746,
+     "place_roi": 0.6394,
+     "place_roi_ci95": [
+      0.59478,
+      0.68268
+     ]
+    }
+   ],
+   "B(B7)": [
+    {
+     "band": "0.0–0.8",
+     "horses": 5387,
+     "wins": 167,
+     "exp_model": 176.0,
+     "exp_M0_star": 234.8,
+     "act_over_model": 0.949,
+     "act_over_model_ci95": [
+      0.81551,
+      1.09553
+     ],
+     "act_over_M0_star": 0.711,
+     "act_over_M0_star_ci95": [
+      0.61188,
+      0.82106
+     ],
+     "win_roi": 0.4006,
+     "win_roi_ci95": [
+      0.30445,
+      0.51679
+     ],
+     "place_bets": 5387,
+     "place_roi": 0.4778,
+     "place_roi_ci95": [
+      0.43515,
+      0.52729
+     ]
+    },
+    {
+     "band": "0.8–0.9",
+     "horses": 11260,
+     "wins": 741,
+     "exp_model": 758.5,
+     "exp_M0_star": 882.4,
+     "act_over_model": 0.977,
+     "act_over_model_ci95": [
+      0.91911,
+      1.03443
+     ],
+     "act_over_M0_star": 0.84,
+     "act_over_M0_star_ci95": [
+      0.79027,
+      0.8898
+     ],
+     "win_roi": 0.5265,
+     "win_roi_ci95": [
+      0.45245,
+      0.60914
+     ],
+     "place_bets": 11260,
+     "place_roi": 0.611,
+     "place_roi_ci95": [
+      0.5811,
+      0.64027
+     ]
+    },
+    {
+     "band": "0.9–1.0",
+     "horses": 18189,
+     "wins": 2041,
+     "exp_model": 2015.2,
+     "exp_M0_star": 2112.0,
+     "act_over_model": 1.013,
+     "act_over_model_ci95": [
+      0.9814,
+      1.04321
+     ],
+     "act_over_M0_star": 0.966,
+     "act_over_M0_star_ci95": [
+      0.93664,
+      0.99525
+     ],
+     "win_roi": 0.6824,
+     "win_roi_ci95": [
+      0.61534,
+      0.75264
+     ],
+     "place_bets": 18189,
+     "place_roi": 0.7102,
+     "place_roi_ci95": [
+      0.68268,
+      0.73852
+     ]
+    },
+    {
+     "band": "1.0–1.1",
+     "horses": 16753,
+     "wins": 2361,
+     "exp_model": 2340.1,
+     "exp_M0_star": 2240.6,
+     "act_over_model": 1.009,
+     "act_over_model_ci95": [
+      0.98284,
+      1.03511
+     ],
+     "act_over_M0_star": 1.054,
+     "act_over_M0_star_ci95": [
+      1.02652,
+      1.08118
+     ],
+     "win_roi": 0.7567,
+     "win_roi_ci95": [
+      0.69568,
+      0.82374
+     ],
+     "place_bets": 16753,
+     "place_roi": 0.7739,
+     "place_roi_ci95": [
+      0.74495,
+      0.80242
+     ]
+    },
+    {
+     "band": "1.1–1.25",
+     "horses": 11254,
+     "wins": 946,
+     "exp_model": 958.8,
+     "exp_M0_star": 832.1,
+     "act_over_model": 0.987,
+     "act_over_model_ci95": [
+      0.93726,
+      1.03802
+     ],
+     "act_over_M0_star": 1.137,
+     "act_over_M0_star_ci95": [
+      1.07995,
+      1.19644
+     ],
+     "win_roi": 0.8076,
+     "win_roi_ci95": [
+      0.71955,
+      0.89739
+     ],
+     "place_bets": 11254,
+     "place_roi": 0.7535,
+     "place_roi_ci95": [
+      0.7198,
+      0.79003
+     ]
+    },
+    {
+     "band": "1.25–inf",
+     "horses": 3920,
+     "wins": 203,
+     "exp_model": 210.3,
+     "exp_M0_star": 157.1,
+     "act_over_model": 0.965,
+     "act_over_model_ci95": [
+      0.85145,
+      1.08032
+     ],
+     "act_over_M0_star": 1.292,
+     "act_over_M0_star_ci95": [
+      1.14025,
+      1.44574
+     ],
+     "win_roi": 0.7958,
+     "win_roi_ci95": [
+      0.62308,
+      0.98401
+     ],
+     "place_bets": 3920,
+     "place_roi": 0.6945,
+     "place_roi_ci95": [
+      0.63488,
+      0.75627
+     ]
+    }
+   ]
+  },
+  "gain_share_top": {
+   "A(A1)": [
+    [
+     "log_q",
+     0.6137
+    ],
+    [
+     "pop",
+     0.3116
+    ],
+    [
+     "finish_mean5",
+     0.0128
+    ],
+    [
+     "waku_bias",
+     0.0041
+    ],
+    [
+     "time_missing",
+     0.0039
+    ],
+    [
+     "is_female",
+     0.0039
+    ],
+    [
+     "pop_norm_mean3",
+     0.0035
+    ],
+    [
+     "dnf_rate5",
+     0.0034
+    ],
+    [
+     "umaban_rel",
+     0.0032
+    ],
+    [
+     "front",
+     0.003
+    ],
+    [
+     "finish_best5",
+     0.0029
+    ],
+    [
+     "prize_missing",
+     0.0028
+    ]
+   ],
+   "B(B7)": [
+    [
+     "finish_mean5",
+     0.1339
+    ],
+    [
+     "c_finish_last",
+     0.0477
+    ],
+    [
+     "c_time_z_best3",
+     0.042
+    ],
+    [
+     "pop",
+     0.0403
+    ],
+    [
+     "c_trainer_top3",
+     0.0353
+    ],
+    [
+     "c_pop_norm_mean3",
+     0.0331
+    ],
+    [
+     "c_is_female",
+     0.0313
+    ],
+    [
+     "c_prize_diff",
+     0.0306
+    ],
+    [
+     "time_missing",
+     0.0281
+    ],
+    [
+     "c_age",
+     0.0268
+    ],
+    [
+     "c_finish_mean5",
+     0.0261
+    ],
+    [
+     "c_l3f_rank_mean3",
+     0.0259
+    ]
+   ],
+   "B_market_only(B7 の木)": [
+    [
+     "logit_m0",
+     0.3286
+    ],
+    [
+     "pop",
+     0.2307
+    ],
+    [
+     "log_q",
+     0.1955
+    ],
+    [
+     "field_n",
+     0.0875
+    ],
+    [
+     "is_turf",
+     0.0649
+    ],
+    [
+     "distance_m",
+     0.0486
+    ],
+    [
+     "track",
+     0.0441
+    ],
+    [
+     "cond_ord",
+     0.0
+    ]
+   ]
+  }
+ },
+ "checks": {
+  "max_date_read(写し)": "2026-06-30",
+  "max_date_rows": "2026-06-30",
+  "eval_max_date": "2026-06-30",
+  "prob_sum_max_abs_dev": {
+   "M0_star": 4.440892098500626e-16,
+   "M0_star_T(検証の温度)": 4.440892098500626e-16,
+   "A(A1)": 4.440892098500626e-16,
+   "B(B7)": 6.661338147750939e-16,
+   "B_market_only(B7 の木)": 4.440892098500626e-16,
+   "B_base_only(B2、中心化の列なしの最良)": 4.440892098500626e-16,
+   "linear(log M0* + 32 列の線形)": 4.440892098500626e-16
+  },
+  "prev_run_strictly_before_race(全期間)": {
+   "horses_with_history": 336849,
+   "same_day_or_future_prev_run": 0,
+   "min_days_since_prev_run": 4
+  },
+  "m0_star_matches_config": true
+ },
+ "runtime_sec": 596.7,
+ "script_sha256": "a9fc37700e0804097cc7be6cb1d413dcae66d06b4336924901fcc4826b3d3f77"
+}
