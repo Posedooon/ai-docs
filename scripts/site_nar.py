@@ -430,6 +430,22 @@ def front_many(r: dict) -> int | None:
     return int(n) if n is not None and n >= FRONT_MANY else None
 
 
+TAG_MAX_DETAIL = 5  # 1 頭のレース詳細の札の上限(研究方針 15.3 A3)
+
+
+def jockey_tag(r: dict, h: dict, tags: list[str]) -> list[str]:
+    """騎手の札(phase189、表示だけ)。優先順位は一番下で、その行の札がすでに上限なら出さない。"""
+    if sum(t.count("class='tag") for t in tags) >= TAG_MAX_DETAIL:
+        return []
+    try:
+        import site_nar_jockey
+        tc = (r.get("race") or {}).get("track_code") or str(r.get("race_id") or "")[4:6]
+        t = site_nar_jockey.tag_html(tc, h.get("jockey_id"), _bs().e)
+        return [t] if t else []
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return []
+
+
 def popular_nums(r: dict) -> set[int]:
     """1〜3 番人気の馬番(印の重なり phase105 の発走前の人気)。取れなければ空。"""
     info = (r.get("signals") or {}).get("info") or {}
@@ -581,13 +597,14 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
             rows.append(bs.hl_row("", h.get("horse_number"), h.get("post_position"), e(h.get("horse_name") or ""), h.get("jockey") or "",
                                   "—", "取消・除外", ["予想の対象外"], "off", fin=fin_of(h)))
             continue
+        tags = ([lore_tag(a, h) for a in h.get("lore_adj") or []]
+                + ([t] if (t := signal_tags(r, h.get("horse_number"))) else [])
+                + ([t2] if (t2 := fade_tag(r, h.get("horse_number"))) else []))
         rows.append(bs.hl_row(mark_of.get(id(h), ""), h.get("horse_number"), h.get("post_position"),
                               f"<b>{e(h.get('horse_name') or '')}</b>", who, pct(h["top3"]), "推定3着内率",
                               [f"勝率 {pct(h['win'])}", f"連対※ {pct(h['top2'])}"] + pop_text(h.get("horse_number"))
                               + ([] if show_fin else [f"<b>{e(_finish_text(res, h.get('horse_number')))}</b>"])
-                              + [lore_tag(a, h) for a in h.get("lore_adj") or []]
-                              + ([t] if (t := signal_tags(r, h.get("horse_number"))) else [])
-                              + ([t2] if (t2 := fade_tag(r, h.get("horse_number"))) else []),
+                              + tags + jockey_tag(r, h, tags),
                               "top" if h.get("top3_max") else "", fin=fin_of(h)))
     fin_note = e(res["note"]) if res else "結果の取り込みなし(中止のレースは取り込まれない)"
     table = bs.panel("全頭の予測一覧", "推定3着内率の順。" + ("左端は着順。" if show_fin else "") + "2段目は勝率・連対率・人気", bs.HL_SORT,

@@ -47,6 +47,8 @@
 - phase181 は 11/02 に済み(報告 `reports/phase181_report.md`): 帯の回収率は最高 83% で控除を越える帯は無い・日付の点検は実害なし。
 - phase179 万馬券の見込み(万馬券見つける君、表示だけ)は 11/01 に実装、同日に表示名「高配当期待」・3連複 1 万円以上の見込みの大・中・小だけに。レース詳細のサマリと直前の画面の節、次の build_site から(出たかを確かめる)。「前走 持ったまま」の表示は 11/01 に外した。
 
+- **phase189**(11/03、設計 `reports/phase189_nar_jockey_tag_design.md`): 地方のレース詳細の馬の行に騎手の札「人気以上に来る/人気ほど来ない騎手(この場)」。次の build_site から(出たかを grep で確かめる)。**札の種類は 12 で上限**(足すときは外す札を先に決める)。
+
 - **phase188**(11/03、設計 `reports/phase188_pin_guard_design.md`): git は改行を変換しない(`* -text`)。コミット前に `scripts/pin_guard.py staged`(`.githooks`)が固定と合わなくなる変更を止める。live_launcher は毎日 `check`。平場の影(phase107)は 10/31〜11/03 が 0 件(補わない、台帳 5 章)。11/03 に 3 行を戻した。本物の build の経路で 11/01 を一時フォルダへ書く試しは 22R 書けた。
 
 - **phase186 自動購入**(11/02、旧「購入の自動化はしない」は撤廃、設計 `reports/phase186_ipat_buy_design.md`): `scripts/ipat_buy.py`(IPATGO。既定は買わない・その日の arm で本番・上限・不明で STOP)。ユーザーが IPATGOX を入れる → `check` → `stat --ask` → 単勝 100 円を 1 回 → `history`。戦略はまだつながない(phase185 7 章の後)。**phase187**(11/02、設計 `reports/phase187_ipat_direct_design.md`): IPATGO を使わず即PAT と直接通信する送り手を作る。段 1 = ユーザーが受付時間中に通信を記録(HAR)→ `ipat_har_redact.py` で番号を消す → 段 2 で Claude が読む。

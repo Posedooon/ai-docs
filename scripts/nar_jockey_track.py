@@ -24,10 +24,12 @@ FROM, TO = "2023-10-01", "2026-06-30"
 SPLIT = "2025-03-01"
 TRACK = {"30": "門別", "35": "盛岡", "36": "水沢", "42": "浦和", "43": "船橋", "44": "大井", "45": "川崎", "46": "金沢",
          "47": "笠松", "48": "名古屋", "50": "園田", "51": "姫路", "54": "高知", "55": "佐賀"}
+CONFIG = ROOT / "config" / "nar_jockey_track.json"  # 札(設計 reports/phase189_nar_jockey_tag_design.md)
 MIN_CELL = 100
 MIN_WIN_TABLE = 200
 MIN_EX_TABLE = 300
 MIN_HALF = 150
+TAG_TH = 0.010  # 縮めた3着内の超過がこれ以上(以下)で札
 
 
 def harville_top3(q: np.ndarray) -> np.ndarray:
@@ -147,11 +149,47 @@ def run():
                   "half_same_sign": float((np.sign(pairs[:, 0]) == np.sign(pairs[:, 1])).mean()),
                   "cells_300": len(big), "share_abs_z_gt_1.96": float((np.abs(z) > 1.96).mean()),
                   "corr_with_avg_q": float(np.corrcoef([o["avg_q"] for o in big], ex)[0, 1])}
+    rel["half_check"] = half_check(out)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / "run.json").write_text(json.dumps({"period": [FROM, TO], "split": SPLIT, "reliability": rel,
                                                   "cells": out}, ensure_ascii=False, indent=1), encoding="utf-8")
     (OUT_DIR / "tables.md").write_text(tables(out, rel), encoding="utf-8")
+    CONFIG.write_text(json.dumps(tag_config(out, rel), ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(rel, ensure_ascii=False, indent=1))
+
+
+def half_check(cells) -> dict:
+    """前半だけで縮めた値を作り ±TAG_TH で選んだ騎手の、後半の実際の超過(騎乗数の重み)。札の大きさの校正(設計 2 章)。"""
+    fh = [o for o in cells if o["first"] and o["first"]["n"] >= MIN_HALF]
+    ex, se = np.array([o["first"]["ex_top3"] for o in fh]), np.array([o["first"]["se_top3"] for o in fh])
+    tau = max(float(ex.var() - (se ** 2).mean()), 1e-6)
+    out = {}
+    for sign, key in ((1, "plus"), (-1, "minus")):
+        g = [(o, o["first"]["ex_top3"] * tau / (tau + o["first"]["se_top3"] ** 2)) for o in fh]
+        g = [(o, eb) for o, eb in g if sign * eb >= TAG_TH and o["second"] and o["second"]["n"] >= 100]
+        n2 = np.array([o["second"]["n"] for o, _ in g], dtype=float)
+        se2 = np.sqrt(sum((o["second"]["se_top3"] * o["second"]["n"]) ** 2 for o, _ in g)) / n2.sum()
+        out[key] = {"jockeys": len(g), "second_rides": int(n2.sum()),
+                    "shrunk_first": float(np.average([eb for _, eb in g], weights=n2)),
+                    "actual_second": float(np.average([o["second"]["ex_top3"] for o, _ in g], weights=n2)),
+                    "ci95_half_width": float(1.96 * se2)}
+    return out
+
+
+def tag_config(cells, rel) -> dict:
+    """札の対象(300 騎乗以上で縮めた差が ±TAG_TH を越える場 × 騎手)と説明の数。"""
+    code = {v: k for k, v in TRACK.items()}
+    tags: dict = defaultdict(dict)
+    for o in cells:
+        if o["n"] >= MIN_EX_TABLE and abs(o["ex_top3_eb"]) >= TAG_TH:
+            tags[code[o["track"]]][o["jid"]] = {"name": o["name"], "sign": 1 if o["ex_top3_eb"] > 0 else -1, "n": o["n"],
+                                                "win": round(o["win"], 4), "top3": round(o["top3"], 4),
+                                                "exp_top3": round(o["exp_top3"], 4), "shrunk": round(o["ex_top3_eb"], 4)}
+    hc = rel["half_check"]
+    return {"source": "scripts/nar_jockey_track.py(phase189)", "period": [FROM, TO], "min_rides": MIN_EX_TABLE,
+            "threshold": TAG_TH, "half_check": {k: {"actual_second": round(v["actual_second"], 4),
+                                                    "shrunk_first": round(v["shrunk_first"], 4)} for k, v in hc.items()},
+            "tags": {k: dict(sorted(v.items())) for k, v in sorted(tags.items())}}
 
 
 def tables(cells, rel) -> str:

@@ -24,6 +24,22 @@
    "cells_300": 337,
    "share_abs_z_gt_1.96": 0.09495548961424333,
    "corr_with_avg_q": -0.020522035635719516
+  },
+  "half_check": {
+   "plus": {
+    "jockeys": 38,
+    "second_rides": 22597,
+    "shrunk_first": 0.014953694048874927,
+    "actual_second": 0.008836211034707116,
+    "ci95_half_width": 0.005079505759779345
+   },
+   "minus": {
+    "jockeys": 40,
+    "second_rides": 24497,
+    "shrunk_first": -0.015489998693874973,
+    "actual_second": -0.009539016672287652,
+    "ci95_half_width": 0.004849397254931288
+   }
   }
  },
  "cells": [
