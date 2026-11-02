@@ -1,0 +1,3 @@
+# 記録のファイル(生のバイトの sha を台帳・manifest で確かめる)は改行を変換しない(2026-11-03)。
+# core.autocrlf=true のままだと、取り出し直したときに LF → CRLF になって sha が合わなくなり、counts・look が止まる。
+*.jsonl -text
