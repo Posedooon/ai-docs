@@ -1,0 +1,83 @@
+# scripts/archive
+
+閉じた phase の研究スクリプトと、そのテスト。動かす物ではない(記録として残す)。
+- 台帳・設計書は元のパス(scripts/xxx.py・tests/xxx.py)で書いてあるので、下の表で読み替える。
+- テストは scripts/archive/tests/ に置き、pytest の対象(tests/)から外した。動かすときは `uv run pytest scripts/archive/tests/xxx.py` の前に、そのテストの sys.path を scripts/archive に向け直す。
+- 移す前に、残るファイルからの import・子プロセスの起動・文書の手順に名前が無いことを確かめた(2026-11-03 の点検)。
+
+## 2026-11-03 に移した物
+
+| 旧パス | 新パス |
+|---|---|
+| scripts/ana_stage.py | scripts/archive/ana_stage.py |
+| scripts/backtest_plan_b.py | scripts/archive/backtest_plan_b.py |
+| scripts/head_fixed_check.py | scripts/archive/head_fixed_check.py |
+| scripts/h8_rework_check.py | scripts/archive/h8_rework_check.py |
+| scripts/h009c_escape_rework.py | scripts/archive/h009c_escape_rework.py |
+| scripts/h013_field_style_pace.py | scripts/archive/h013_field_style_pace.py |
+| scripts/nar_conditions.py | scripts/archive/nar_conditions.py |
+| scripts/jockey_popularity_table.py | scripts/archive/jockey_popularity_table.py |
+| scripts/chain_nar_after_hist.py | scripts/archive/chain_nar_after_hist.py |
+| scripts/chain_ped_after_nar.py | scripts/archive/chain_ped_after_nar.py |
+| scripts/passing_refill_once.py | scripts/archive/passing_refill_once.py |
+| scripts/nar_shutuba_check.py | scripts/archive/nar_shutuba_check.py |
+| scripts/h016_prev_bias.py | scripts/archive/h016_prev_bias.py |
+| scripts/m004_segment_weights.py | scripts/archive/m004_segment_weights.py |
+| scripts/m005_manual_weights.py | scripts/archive/m005_manual_weights.py |
+| scripts/h101_training_open_explore.py | scripts/archive/h101_training_open_explore.py |
+| scripts/phase82_walkforward.py | scripts/archive/phase82_walkforward.py |
+| scripts/phase84_weight_ss.py | scripts/archive/phase84_weight_ss.py |
+| scripts/phase90_lore_misc.py | scripts/archive/phase90_lore_misc.py |
+| scripts/phase94_nar_pair_check.py | scripts/archive/phase94_nar_pair_check.py |
+| scripts/phase94_trial_review.py | scripts/archive/phase94_trial_review.py |
+| scripts/phase100_s1.py | scripts/archive/phase100_s1.py |
+| scripts/phase100_s1_4.py | scripts/archive/phase100_s1_4.py |
+| scripts/phase100_s1_6.py | scripts/archive/phase100_s1_6.py |
+| scripts/phase85_nar_formation_eval.py | scripts/archive/phase85_nar_formation_eval.py |
+| scripts/phase108_long_jockey.py | scripts/archive/phase108_long_jockey.py |
+| scripts/phase114_overlap.py | scripts/archive/phase114_overlap.py |
+| scripts/phase123_front_jockey.py | scripts/archive/phase123_front_jockey.py |
+| scripts/phase124_front_count_upset.py | scripts/archive/phase124_front_count_upset.py |
+| scripts/phase146_c5_gate.py | scripts/archive/phase146_c5_gate.py |
+| scripts/phase152_drz_place.py | scripts/archive/phase152_drz_place.py |
+| scripts/phase165_drz_fav.py | scripts/archive/phase165_drz_fav.py |
+| scripts/phase156_bankroll.py | scripts/archive/phase156_bankroll.py |
+| scripts/phase174_info_need.py | scripts/archive/phase174_info_need.py |
+| scripts/phase175_sim_gap_diag.py | scripts/archive/phase175_sim_gap_diag.py |
+| scripts/phase177_subtract_roi.py | scripts/archive/phase177_subtract_roi.py |
+| scripts/phase181_ceiling.py | scripts/archive/phase181_ceiling.py |
+| scripts/phase181_date_check.py | scripts/archive/phase181_date_check.py |
+| scripts/phase182_nar_bettype.py | scripts/archive/phase182_nar_bettype.py |
+| scripts/phase182_consolidate.py | scripts/archive/phase182_consolidate.py |
+| scripts/phase182_consolidate_jra.py | scripts/archive/phase182_consolidate_jra.py |
+| scripts/phase184_late_move.py | scripts/archive/phase184_late_move.py |
+| scripts/umaren_band_roi.py | scripts/archive/umaren_band_roi.py |
+| scripts/nar_odds_probe.py | scripts/archive/nar_odds_probe.py |
+| tests/test_chain_nar.py | scripts/archive/tests/test_chain_nar.py |
+| tests/test_h009c_escape_rework.py | scripts/archive/tests/test_h009c_escape_rework.py |
+| tests/test_h013_field_style_pace.py | scripts/archive/tests/test_h013_field_style_pace.py |
+| tests/test_h016_prev_bias.py | scripts/archive/tests/test_h016_prev_bias.py |
+| tests/test_h101.py | scripts/archive/tests/test_h101.py |
+| tests/test_h8_rework_check.py | scripts/archive/tests/test_h8_rework_check.py |
+| tests/test_head_fixed_check.py | scripts/archive/tests/test_head_fixed_check.py |
+| tests/test_m004_segment_weights.py | scripts/archive/tests/test_m004_segment_weights.py |
+| tests/test_m005_manual_weights.py | scripts/archive/tests/test_m005_manual_weights.py |
+| tests/test_nar_conditions.py | scripts/archive/tests/test_nar_conditions.py |
+| tests/test_nar_odds_probe.py | scripts/archive/tests/test_nar_odds_probe.py |
+| tests/test_phase100_s1.py | scripts/archive/tests/test_phase100_s1.py |
+| tests/test_phase100_s1_4.py | scripts/archive/tests/test_phase100_s1_4.py |
+| tests/test_phase100_s1_6.py | scripts/archive/tests/test_phase100_s1_6.py |
+| tests/test_phase108_long_jockey.py | scripts/archive/tests/test_phase108_long_jockey.py |
+| tests/test_phase114_overlap.py | scripts/archive/tests/test_phase114_overlap.py |
+| tests/test_phase123.py | scripts/archive/tests/test_phase123.py |
+| tests/test_phase124.py | scripts/archive/tests/test_phase124.py |
+| tests/test_phase152_drz_place.py | scripts/archive/tests/test_phase152_drz_place.py |
+| tests/test_phase156_bankroll.py | scripts/archive/tests/test_phase156_bankroll.py |
+| tests/test_phase165_drz_fav.py | scripts/archive/tests/test_phase165_drz_fav.py |
+| tests/test_phase177.py | scripts/archive/tests/test_phase177.py |
+| tests/test_phase181_ceiling.py | scripts/archive/tests/test_phase181_ceiling.py |
+| tests/test_phase184_late_move.py | scripts/archive/tests/test_phase184_late_move.py |
+| tests/test_phase84.py | scripts/archive/tests/test_phase84.py |
+| tests/test_phase90.py | scripts/archive/tests/test_phase90.py |
+| tests/test_phase94_trial_review.py | scripts/archive/tests/test_phase94_trial_review.py |
+| tests/test_umaren_band_roi.py | scripts/archive/tests/test_umaren_band_roi.py |

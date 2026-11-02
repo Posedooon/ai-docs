@@ -1,63 +1,47 @@
-# scripts の一覧(2026-10-04 整理、reports/phase30_folder_cleanup.md)
+# scripts の一覧(2026-11-03 に作り直し。前の版は 10/04 の phase30 のまま古かった)
 
-実行は作業フォルダ(競馬AI)で `.venv\Scripts\python scripts\<名前>.py`。DB は特に書いていなければ読み取りのみ。
+実行は作業フォルダ(競馬AI)で `uv run python scripts\<名前>.py`。DB は特に書いていなければ読み取りのみ。
+研究のスクリプトは `phaseNN_*.py`・`hNNN_*.py` の名前で、何のための物かは reports/README.md の phase の行を見る。
+閉じた phase の物は `archive/`(旧パス → 新パスの表は archive/README.md)。
 
-## 運用(毎週)
+## 常時の自動運用(OPERATIONS_LIVE.md)
 | スクリプト | 用途 |
 |---|---|
-| weekend_batch.py | 開催日の結果の取り込みと一括の予想の記録(例: `weekend_batch.py 2026-10-04`)。実行中は logs/weekend_batch.lock を置き、取得を一時停止させる |
-| confirm_report.py | 確認期間の途中経過(週の報告、reports/confirm/)。騎手補正の前向きの確認も含む |
-| build_site.py | 個人用の予想サイト(viz/site/)を作り直す |
-| forward_jockey.py | 騎手補正の規則の前向きの確認(confirm_report から呼ばれる) |
-| regression_snapshot.py | 本命の出力の回帰確認(cli.py を変えたときに必ず実行) |
-| freeze_models.py | モデルの凍結の記録(reports/model_freeze.json) |
+| live_launcher.py | Windows のタスクから起こす常駐。下の子を時刻どおりに起こし、子が終わるたびにサイトを作り直す |
+| jra_live.py・nar_pre.py・nar_predict.py・nar_bias_live.py・track_bias_fetch.py | 中央・地方の朝と発走前の予想、地方の当日の偏り(launcher の子。手で動かすことは普段ない) |
+| weekend_batch.py | 開催日の結果の取り込みと一括の予想の記録(launcher が 17:30〜23:00 に起こす) |
+| odds_capture.py・phase104_odds_digest.py | T3 のオッズの記録と、その日のまとめ(phase104 は固定) |
+| bets_settle.py・site_server.py | 自分の馬券の精算と、閲覧のサーバー(8765、/api/bets・/api/reads・/api/review) |
+| build_site.py・site_*.py | 予想サイト(viz/site/)。地方は site_nar.py、札は site_fade・site_signals・site_jockey_trial・site_nar_jockey など |
+| pin_guard.py | 固定のハッシュの見張り(コミット前のフック・launcher の毎日の check) |
+| training/trial_launcher.py | 調教の取得の試行(phase50) |
+| jvodds/weekly_task.py | 火 22:00 の 0B41・0B42 の週次(Windows のタスク) |
 
-## 地方競馬の予想(暫定版・未承認モデル、reports/phase51_nar_live_design.md)
+## 期日のある 1 回の処理(STATUS.md の「次に動く日」)
 | スクリプト | 用途 |
 |---|---|
-| nar_predict.py | `nar_predict.py run [--date YYYY-MM-DD] [--tracks 44,45]`: 前日までの地方の結果を取り込み(`--skip-history` で飛ばす)、その日の出馬表を取得して地方モデルで予想し、keiba_nar.db の nar_predictions に保存。日付は今日以降だけ。開催日の欠けがあれば止まる(`--allow-stale` で「履歴が欠けている」印つきで予想)。`nar_predict.py status --date …` で状態。3 秒間隔、一括処理の一時停止に従う。終了コードは先頭の説明 |
-| site_nar.py | サイトの地方のページ(build_site.py から呼ばれる。nar_index.html・nar_day_*.html・nar_race_*.html・nar_guide.html) |
-| nar_bias_live.py | 当日の内外の偏り(参考・未検証、reports/phase52_nar_bias_design.md)。`nar_bias_live.py` を当日の地方の予想の後、レースの合間に手で実行(発走を過ぎたレースの結果を確かめ、次のレースの偏りを計算。各場 4・1日 200 ページまで)→ build_site.py で地方のレースページに欄が出る。確率は変えない |
-| nar_bias_check.py | 地方での連番・当日の偏りの検証(`--counts` 何度でも / `--dev` 1回 / `--confirm --confirmed` 1回、ユーザーの確認の後) |
-| nar_shutuba_check.py | 出馬表の解析と DB の項目・特徴量の一致の確認(1回だけの確認用。結果は reports/phase51_logs/) |
+| confirm_report.py(forward_jockey.py) | A1 の確認期間の判定(11/28〜 `--judge` を 1 回) |
+| k1_forward.py・h113_forward.py・nar_place_trial.py・nar_v4_forward.py・v3_forward.py・h003_forward.py・h009b_forward.py | 前向きの記録の counts と、期日の look・run(途中で見ない) |
+| training/trial_report.py | 調教の試行の報告(11/21〜) |
+| phase185_rt_probe.py | 11/07 の 0B31 と JRA 公式のページの試し(起動の前に承認) |
+| ipat_buy.py・ipat_har_redact.py | 馬券の自動購入(phase186・187。既定は買わない、arm はユーザー) |
 
-手順(毎日): `.venv\Scripts\python scripts\nar_predict.py run` → `.venv\Scripts\python scripts\build_site.py` → viz/site/nar_index.html を開く。
-
-## データの取得(netkeiba、2秒以上の間隔。一括処理の実行中は止まる)
+## 道具
 | スクリプト | 用途 |
 |---|---|
-| backfill_hist.py | 中央の過去の結果(2020-01〜2023-09)→ keiba_hist.db(完了) |
-| backfill_nar.py | 地方の結果 → keiba_nar.db(`--from=` `--to=` `--interval=`) |
-| backfill_pedigree.py | 中央の馬の血統 → keiba_extra.db |
-| chain_nar_after_hist.py | 中央の過去データの完了後に地方の取得を始める見張り役(2秒→弾かれたら3秒) |
-| chain_ped_after_nar.py | 地方の取得の完了後に血統の取得を始める見張り役 |
-
-## 分析・検証(結果は reports/)
-| スクリプト | 用途 |
-|---|---|
-| backtest_plan_b.py | 買い目B(連系)の過去の的中率・回収率(phase21) |
-| undervalued_factors.py | 過小評価されがちな条件の検証(phase23)。他のスクリプトが条件判定・ブートストラップを使う |
-| jockey_lore.py | 騎手の経験則 49 項目の検証(phase24)。v3 の特徴量も使う |
-| jockey_popularity_table.py | 騎手の人気別の成績表(記述) |
-| hist_recheck.py | 過去データでの騎手の規則の確かめ直し(phase25)。中央の DB の結合(union_connection)も提供 |
-| nar_conditions.py | 地方の条件・騎手の検証(phase26) |
-| ana_stage.py | 穴狙いモデルの段階0・1(phase22。A1+単勝オッズ) |
-| fade_check.py | 人気の割に来ない馬(芝⇔ダ替わり)の確認と、買い目Aから外したときの回収率(phase32。`--counts` / `--run` は1回だけ) |
-| head_fixed_check.py | 危険な人気馬を頭に固定した単勝・馬単・3連単の探索(phase33。`--counts` / `--run` は1回だけ) |
-| horse_aptitude.py | 馬ごとの得意条件・着順に出ない好走の検証(phase31。`--counts` / `--run` は1回だけ) |
+| regression_snapshot.py | 本命の出力の回帰確認(cli.py を変えたとき) |
+| freeze_models.py | 凍結の記録(reports/model_freeze.json。変えるのはユーザーの承認のとき) |
+| hypothesis_status.py・ledger_summary.py | 仮説の状態と研究全体の集計の文書を作る |
+| backfill_hist.py・backfill_nar.py・backfill_pedigree.py・fetch_graded_history.py | 過去の結果・血統の取り直し(netkeiba、間隔は 3 秒。一括処理の実行中は止まる) |
+| nar_rules.py・nar_top3_display_fit.py・manbaken_fit.py・market_band_roi.py・nar_jockey_track.py など `*_fit.py` | 表示や判定で使う config を作り直す(作り直しは各設計書の手順で) |
 
 ## 学習
 | スクリプト | 用途 |
 |---|---|
-| train_nar.py | 地方競馬モデル(phase28。dev / train / judge) |
-| train_v3.py | 中央モデル v3(phase29。build / tune) |
-| v3_features.py | v3 の追加の特徴量(経験則・血統) |
+| train_nar.py・train_nar_market.py | 地方のモデル(nar_v1)と市場の土台(固定。地方 v4 の Forward が使う) |
+| train_v3.py・v3_features.py | 中央 v3(固定。v3 の Forward が使う) |
+| nar_market_base.py | 地方の市場の土台の作り直し(phase190、探索) |
 
-## archive/(使い終わったもの。記録として残す。通常は実行しない)
-| スクリプト | 何に使ったか |
-|---|---|
-| backfill_all_tracks.py | 中央の初期の全場の取得(phase6 の拡張) |
-| capture_onsale_odds.py | 2026-10-03 の発売中オッズの記録。tests/fixtures/odds_candidates の元 |
-| eval_after_expansion.py | データ拡張後の評価(phase6) |
-| judge_simulation.py | 展開シミュレーションの合否(phase12) |
-| parse_jra_baba.py | JRA のクッション値の PDF の読み取り(phase15。予測への効果がなく不採用) |
+## 注意
+- 研究のスクリプトでも、サイトや固定のスクリプトから import されている物がある(例: site_fade → phase109・phase114_nar_transfer・phase116・phase141、site_jockey_trial → phase78_jockey_trial → h036 → h010)。閉じた phase に見えても、import されている物は動かさない。
+- 固定の一覧は `uv run python scripts/pin_guard.py check`。固定のファイルは表示のためでも変えない。
