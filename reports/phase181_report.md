@@ -45,7 +45,7 @@
 
 - keiba_hist 12,960R・keiba 10,695R・keiba_nar 47,459R: date の欠け・形の誤り・race_id の年との違い 0、同じ馬が同じ日に 2 走 0、地方の race_id の月日と date の一致 100%、predictions 1,524 行に食い違い 0。
 - 0 でない項目: keiba の「(年・場・回)の中で日の番号が増えるのに date が戻る」12R = 2025 年 1 回京都 4 日目(2025080104 01〜12)。3 日目が 2/10(月)、4 日目が 2/9(日)。土曜(2/8)の 3 日目が月曜に延びた形(代替開催とみられる。JRA の発表は確かめていない)で、date は実際の日付。
-- 予想・学習の経路(model_v2・backtest・nar_model・nar_v4・hana・pace_prob)は全部 `ORDER BY date, race_id` と date での切り。race_id の順で過去を切る所は無いので、この 12R に未来の結果は混ざらない。直さない案。
+- 予想・学習の経路(model_v2・backtest・nar_model・nar_v4・hana・pace_prob)は全部 `ORDER BY date, race_id` と date での切り。race_id の順で過去を切る所は無いので、この 12R に未来の結果は混ざらない。直さない(11/02 ユーザーの決定「よい」)。
 
 ## 5. 読み方と限界
 
