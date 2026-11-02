@@ -109,7 +109,7 @@ def la(tmp_path, monkeypatch):
         monkeypatch.setattr(ll, k, v)
     clock = {"t": datetime(2026, 10, 25, 13, 20, tzinfo=JST)}
     la = ll.Launcher(clock=lambda: clock["t"], spawn=_P, cmdlines=lambda: [], build_site=False,
-                     port_check=lambda: False, worktree_check=lambda: [])
+                     port_check=lambda: False, worktree_check=lambda: [], pin_check=lambda: [])
     la.clock_box = clock
     return la
 

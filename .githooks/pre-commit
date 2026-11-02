@@ -1,0 +1,9 @@
+#!/bin/sh
+# phase188: 固定と合わなくなるコミットを止める(scripts/pin_guard.py staged、reports/phase188_pin_guard_design.md)。
+# 有効にするのは `git config core.hooksPath .githooks`(このリポジトリだけ)。
+cd "$(git rev-parse --show-toplevel)" || exit 1
+export PYTHONUTF8=1
+if [ -x .venv/Scripts/python.exe ]; then
+  exec .venv/Scripts/python.exe scripts/pin_guard.py staged
+fi
+exec uv run --quiet python scripts/pin_guard.py staged

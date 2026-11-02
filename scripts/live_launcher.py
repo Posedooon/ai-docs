@@ -480,6 +480,18 @@ def nar_gap_days(db: Path, day: str, back: int = NAR_GAP_BACK) -> list[str]:
     return [d for d in days if d not in have]
 
 
+PIN_WARN = "固定が合わない"
+
+
+def pin_problems() -> list[str]:
+    """動いている固定と今のファイルが合わない物(「止まる物: パス」、phase188 の pin_guard.check)。確かめられなければその旨の 1 行。"""
+    try:
+        import pin_guard
+        return pin_guard.check_lines()
+    except Exception as ex:  # noqa: BLE001 見張りが落ちても自動運用は止めない
+        return [f"確かめられなかった({type(ex).__name__}: {ex})"]
+
+
 def shadow_period(path: Path) -> tuple[str, str] | None:
     try:
         d = json.loads(path.read_text(encoding="utf-8"))
@@ -504,9 +516,12 @@ def missing_records(st: "DayState", counts: dict[str, int], period: tuple[str, s
 # ---- 本体 ----------------------------------------------------------------------------------------
 class Launcher:
     def __init__(self, clock=lambda: datetime.now(JST), spawn=Proc, cmdlines=python_cmdlines, build_site=True,
-                 port_check=port_in_use, mono=time.monotonic, worktree_check=t3_worktree_block):
+                 port_check=port_in_use, mono=time.monotonic, worktree_check=t3_worktree_block, pin_check=pin_problems):
         self.clock = clock
         self.worktree_check = worktree_check
+        self.pin_check = pin_check
+        self.pins_day: str | None = None  # 固定を確かめた日(起動のときと日付が替わったときに 1 回)
+        self.pin_found: list[str] = []
         self.spawn = spawn
         self._cmdlines = cmdlines
         self._cmd_cache: tuple[float, list[str] | None] | None = None
@@ -774,6 +789,17 @@ class Launcher:
         elif paths:
             self.warn(f"次の T3 の朝の予想が止まる未コミットの変更: {', '.join(paths[:10])}(コミットか片づけを)")
 
+    def check_pins(self, now: datetime) -> None:
+        """起動のときと日付が替わったときに 1 回、動いている固定と今のファイルを比べて、合わなければ警告する(phase188)。"""
+        day = now.date().isoformat()
+        if self.pins_day == day:
+            return
+        self.pins_day = day
+        self.pin_found = self.pin_check()
+        self.warnings = [w for w in self.warnings if not w.startswith(PIN_WARN)]
+        if self.pin_found:
+            self.warn(f"{PIN_WARN}: {'、'.join(self.pin_found[:5])}(記録・予想が黙って止まる。uv run python scripts/pin_guard.py check)")
+
     def check_records(self, now: datetime) -> None:
         """12〜21 時台に 1 時間ごと、その日の影の記録(印・平場の影)が 0 件なら警告する(固定の不一致や例外で黙って止まるため)。"""
         if not (RECORD_CHECK_HOURS[0] <= now.hour <= RECORD_CHECK_HOURS[1]):
@@ -785,7 +811,8 @@ class Launcher:
         missing = missing_records(self.st, record_counts(self.st.day, SIGNALS_DIR, SHADOW_DIR), shadow_period(SHADOW_FIXED))
         self.warnings = [w for w in self.warnings if not w.startswith((RECORD_WARN, NAR_GAP_WARN))]
         if missing:
-            self.warn(f"{RECORD_WARN}: {'、'.join(missing)}(固定のハッシュの不一致か例外。logs/live_launcher/build_site_<日>.log を確かめる)")
+            pins = f"合わない固定: {'、'.join(self.pin_found[:3])}" if self.pin_found else "固定は一致(例外か対象のレースが無い)"
+            self.warn(f"{RECORD_WARN}: {'、'.join(missing)}({pins}。logs/live_launcher/build_site_<日>.log を確かめる)")
         gaps = nar_gap_days(NAR_DB, self.st.day)
         if gaps:
             self.warn(f"{NAR_GAP_WARN}: {'、'.join(gaps)}(H003 の前向きで『欠けた日』として行が減る。取り込みの欠けなら補う。phase115 H)")
@@ -801,6 +828,7 @@ class Launcher:
         self.ensure_server()
         self.check_locks(now)
         self.check_worktree(now)
+        self.check_pins(now)
         self.check_records(now)
         if BLOCKED.exists():
             if not self.st.get("blocked_built"):

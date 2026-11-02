@@ -433,7 +433,7 @@ def _launcher(tmp_path, monkeypatch, now, cmdlines=(), rcs=None):
         return FakeProc(name, args, logfile, rcs.get(name, 0))
     clock = {"t": now}
     la = ll.Launcher(clock=lambda: clock["t"], spawn=spawn, cmdlines=lambda: None if cmdlines is None else list(cmdlines),
-                     build_site=False, port_check=lambda: False, worktree_check=lambda: [])
+                     build_site=False, port_check=lambda: False, worktree_check=lambda: [], pin_check=lambda: [])
     return la, spawned, clock
 
 

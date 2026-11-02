@@ -34,6 +34,7 @@
 
 - `reports/model_freeze.json` の main・display 区分のコードと config(ハッシュが変わると predict が止まる)、`src/keiba_ai/cli.py`。
 - 取り置き 中央 2026-01〜09・地方 2026-07〜09(過去走として読むだけ。research_policy 14.7)。事前登録・台帳・oos_ledger の既存の行(追記のみ)。
+- 固定の対象の一覧は `uv run python scripts/pin_guard.py check`。フックを `KEIBA_PIN_OK=パス` で通すのは、ユーザーの明示の承認のときだけ。
 - 登録の固定の対象: `reports/` の `v3_forward_registration.json`・`nar_v4_registration.json`・`h106_registration.json`・`h113_registration.json`・`phase163_logs/registration.json`・`phase183_logs/registration.json`(と `scripts/site_place_trial.py`・`nar_place_trial.py`)、phase95・96・78 段 B・H003・H009b のハッシュ。
 
 ## 5. 進行中・相談待ち
@@ -44,6 +45,8 @@
 - phase180(11/01): 中央の発走前のレースに展開の見込み(ハナ〜シミュレーション)が出ていなかったのを直した(予想と出馬表の事実から)。展開の欄の説明は「数字の見方」に畳み、危ない人気馬は馬ごとに 1 行。
 - phase181 は 11/02 に済み(報告 `reports/phase181_report.md`): 帯の回収率は最高 83% で控除を越える帯は無い・日付の点検は実害なし。
 - phase179 万馬券の見込み(万馬券見つける君、表示だけ)は 11/01 に実装、同日に表示名「高配当期待」・3連複 1 万円以上の見込みの大・中・小だけに。レース詳細のサマリと直前の画面の節、次の build_site から(出たかを確かめる)。「前走 持ったまま」の表示は 11/01 に外した。
+
+- **phase188**(11/03、設計 `reports/phase188_pin_guard_design.md`): git は改行を変換しない(`* -text`)。コミット前に `scripts/pin_guard.py staged`(`.githooks`)が固定と合わなくなる変更を止める。live_launcher は毎日 `check`。平場の影(phase107)が 10/31 から 0 件 → 2.1(3 行を戻す)はユーザーの承認待ち。戻したら、11/6 までに過去日で試し、11/7 の昼に `data/shadow_special/` を確かめる。
 
 - **phase186 自動購入**(11/02、旧「購入の自動化はしない」は撤廃、設計 `reports/phase186_ipat_buy_design.md`): `scripts/ipat_buy.py`(IPATGO。既定は買わない・その日の arm で本番・上限・不明で STOP)。ユーザーが IPATGOX を入れる → `check` → `stat --ask` → 単勝 100 円を 1 回 → `history`。戦略はまだつながない(phase185 7 章の後)。**phase187**(11/02、設計 `reports/phase187_ipat_direct_design.md`): IPATGO を使わず即PAT と直接通信する送り手を作る。段 1 = ユーザーが受付時間中に通信を記録(HAR)→ `ipat_har_redact.py` で番号を消す → 段 2 で Claude が読む。
 
