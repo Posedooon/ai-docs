@@ -13,6 +13,7 @@
 - 調教の取得の試行: `data/raw/jravan/daily/status.json`(〜11/21。止まっていたら伝える)。ログの最後の行のハッシュを週 1 回 `reports/phase50_logs/log_head.txt` へ(次は 11/7 ごろ)。
 - K1(H106): 終わった月が `reports/phase150_logs/records_manifest.json` に無ければ `uv run python scripts/k1_forward.py counts`(月末の 3 日後から)→ oos_ledger 5 章に 1 行 → コミット。
 - H113: 同じく `reports/phase160_logs/records_manifest.json` を見て `uv run python scripts/h113_forward.py counts`(火 22:00〜24:00 と 0B41 のタスクの実行中は避ける)→ 台帳 → コミット。
+- 11/4 に 1 回: 火 22:00 の時系列オッズの週次(11/03 に pythonw の入口 `scripts/jvodds/weekly_task.py` へ替えた)が動いたか。`logs\jvodds\odds_weekly_task.log`・`umaren_weekly_task.log` が 11/3 22:00 以降に書かれていれば済み、この行を消す。
 - phase183(地方の ◎ の複勝 対 買い目A、R4): `uv run python scripts/nar_place_trial.py counts`(件数・抜けの率だけ)。記録の抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に「phase183 look の開始」の行 → コミット → `look`(1 回)。
 
 ## 2. いま動いている物
