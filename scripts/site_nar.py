@@ -603,9 +603,9 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
         rows.append(bs.hl_row(mark_of.get(id(h), ""), h.get("horse_number"), h.get("post_position"),
                               f"<b>{e(h.get('horse_name') or '')}</b>", who, pct(h["top3"]), "推定3着内率",
                               [f"勝率 {pct(h['win'])}", f"連対※ {pct(h['top2'])}"] + pop_text(h.get("horse_number"))
-                              + ([] if show_fin else [f"<b>{e(_finish_text(res, h.get('horse_number')))}</b>"])
-                              + tags + jockey_tag(r, h, tags),
-                              "top" if h.get("top3_max") else "", fin=fin_of(h)))
+                              + ([] if show_fin else [f"<b>{e(_finish_text(res, h.get('horse_number')))}</b>"]),
+                              "top" if h.get("top3_max") else "", fin=fin_of(h),
+                              tags=" ".join(tags + jockey_tag(r, h, tags))))  # 札は中央と同じく横幅いっぱいの行(2026-11-03)
     fin_note = e(res["note"]) if res else "結果の取り込みなし(中止のレースは取り込まれない)"
     table = bs.panel("全頭の予測一覧", "推定3着内率の順。" + ("左端は着順。" if show_fin else "") + "2段目は勝率・連対率・人気", bs.HL_SORT,
                      f"<div class='body' style='padding:4px 13px'>{''.join(rows)}"

@@ -1508,14 +1508,24 @@ def graded_section(info, probs: dict) -> str:
 
 
 def graded_tags(info, key: str) -> str:
+    """全頭の一覧の重賞の印は 1 つの札にまとめる(↑ と ↓ の数。中身は札の説明と「重賞の傾向」の欄の馬ごとの印)。
+    1 頭に 10 個を越える札が並び、勝率・人気が画面の下に押し出されていた(2026-11-03 の点検、研究方針 15.3 A3 の 1 頭 5 つ)。"""
     if info is None or (key not in info.hits and key not in info.cands):
         return ""
     try:
+        import graded_candidates
         import graded_display
         import graded_trends
-        tags = [graded_display.trend_tag(t, e) for t in info.hits.get(key, []) if graded_trends.site_visible(t)]
-        tags += [graded_display.cand_tag(c, e) for c in info.cands.get(key, [])]  # 重賞の候補(試験、phase95)
-        return " " + " ".join(tags) if tags else ""
+        items = [(graded_trends.label(t), t.kind == "多") for t in info.hits.get(key, []) if graded_trends.site_visible(t)]
+        items += [(f"★{graded_display.CAND_SHORT.get(c, c)}{'↑' if graded_candidates.CANDIDATES[c][0] == '+' else '↓'}",
+                   graded_candidates.CANDIDATES[c][0] == "+") for c in info.cands.get(key, [])]  # 重賞の候補(試験、phase95)
+        if not items:
+            return ""
+        up = sum(1 for _, good in items if good)
+        down = len(items) - up
+        cls = " blue" if up > down else " warn" if down > up else ""
+        title = "重賞の傾向(参考): " + "・".join(lb for lb, _ in items) + "。くわしくは上の「重賞の傾向」の馬ごとの印"
+        return f" <span class='tag{cls}' title='{e(title)}'>重賞の傾向 ↑{up} ↓{down}</span>"
     except Exception:  # noqa: BLE001
         return ""
 
@@ -2678,7 +2688,8 @@ $('up-h').textContent='これからの買い判定 '+k.wait+'レース';$('up-h'
 $('done-sum').textContent='結果の出た買い判定 '+k.done+'レース(的中 '+k.hit+' · 不的中 '+k.miss+')';$('done').hidden=!k.done;$('done').open=!k.wait;
 var tile=function(l,v,s,c){return '<div class="stat"><label>'+l+'</label><strong'+(c?' class="'+c+'"':'')+'>'+v+'</strong><small>'+s+'</small></div>'};
 $('today-stats').innerHTML=tile('買い判定',k.n,'見送り '+sk+'レース','plain')+tile('的中(買い目A)',k.hit,k.hit+k.miss?'的中率 '+Math.round(100*k.hit/(k.hit+k.miss))+'%':'まだ結果なし','')
-+tile('不的中',k.miss,'返還・取消などは数えない','plain')+tile('結果待ち',k.wait,k.wait?'これから走るレースを含む':'全部終了','plain')}
++tile('不的中',k.miss,'返還・取消などは数えない','plain')+tile('結果待ち',k.wait,k.wait?'これから走るレースを含む':'全部終了','plain');
+$('today-stats').hidden=!k.n&&!sk}  // その日のレースが 1 つも無ければ 0 のタイルを出さない(2026-11-03 の点検)
 var trk='';
 function apply(){var d=sel.value;
 if(trk&&!all('.race').some(function(c){return c.dataset.date===d&&c.dataset.track===trk})){trk='';

@@ -326,8 +326,8 @@ S_NOTE = ("印の合成 S(試験・phase136、地方だけ): 予想で前・前�
 
 
 def s_tag(s_pt: float | None, esc) -> str:
-    """S のタグ(地方の表示だけ)。値が無ければ空。"""
-    if s_pt is None:
+    """S のタグ(地方の表示だけ)。値が無いか、表示で +0.0 / −0.0 になる(どの印にも当たらない)なら空(2026-11-03 の点検)。"""
+    if s_pt is None or abs(s_pt) < 0.05:
         return ""
     return f"<span class='tag' title='{esc(S_NOTE)}'>S {s_pt:+.1f}pt</span>"  # 色の段は付けない(閾値を新しく決めない)
 

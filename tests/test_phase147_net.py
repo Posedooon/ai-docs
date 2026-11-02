@@ -136,7 +136,7 @@ def test_nar_pre_dns_skips_tick_without_escalation(la, tmp_path):
         assert st.get(f"done:nar_pre:13:{20 + i}") and "nar_pre" not in st.get("day_stopped", [])
     assert st.get("net28_skips:nar_pre") == 6 and not st.get("net28_other:nar_pre")
     assert not ll.NET_STOP_DAYS.exists() and not (tmp_path / "blocked").exists()  # 格上げの数に入れない
-    assert any("刻みを飛ばしている" in w for w in st.get("warnings"))
+    assert any("刻みを飛ばした" in w and "state" not in w for w in st.get("warnings"))
     st2 = _st(tmp_path, "2026-10-26")
     _finish(la, st2, "nar_pre", 28, "dns")
     assert not (tmp_path / "blocked").exists()  # 2 日続いても dns なら全体を止めない

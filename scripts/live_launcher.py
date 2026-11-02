@@ -725,7 +725,7 @@ class Launcher:
         elif act == TICK_SKIP:
             st.set(f"done:{name}:{key}", True)
             st.set(f"tries:{name}", 0)
-            st.warn(f"{name} は通信の不調で刻みを飛ばしている(地方 v4 の入力が欠ける恐れ。回数は state の net28_skips:{name})")
+            st.warn(f"{name} は通信の不調で刻みを飛ばした(次の刻みで取り直す。地方 v4 の入力が欠けることがある)")  # 同じ文は 1 回だけ残る
         elif act == DAY_STOP:
             self.stop_day(st, name, f"終了コード {rc}{f'({kind}、名前解決以外がその日 {NAR_PRE_NET_DAY_LIMIT} 回)' if kind and name == 'nar_pre' else ''}")
             if name in ("jra_pre", "jra_morning") and rc == 15:

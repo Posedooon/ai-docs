@@ -117,11 +117,11 @@ def review_card(ctx: dict, horses: list[dict]) -> str:
             "horses": [{"num": h.get("num"), "frame": h.get("frame"), "name": h.get("name") or "", "scratched": bool(h.get("scratched"))}
                        for h in horses if h.get("num")],
             "waku": {str(k): list(v) for k, v in site_bets.WAKU.items()}}
-    return ("<section class='panel' style='margin-top:14px'><div class='ph'><div><h2>見返し</h2>"
-            "<p>結果の後に映像を見返して、見た形(前残り / 差し)と「持ったまま」の馬を記録する(記述だけ)</p></div>"
-            "<a href='mybets.html#review' class='tag'>集計 →</a></div>"
+    # 折りたたみ(2026-11-03 の点検): 頭数ぶんの行が並び、使わない日はページの下半分を占めていた
+    return ("<details class='card' style='margin-top:14px'><summary>見返し(映像を見返して、見た形と「持ったまま」の馬を記録する)</summary>"
+            "<p class='note ex'>記述だけ。<a href='mybets.html#review'>集計 →</a></p>"
             f"<div class='body' data-review='{e(json.dumps(data, ensure_ascii=False))}'><div class='rv-slot'></div>"
-            "<noscript><p class='note'>記録には JavaScript が要る</p></noscript></div></section>")
+            "<noscript><p class='note'>記録には JavaScript が要る</p></noscript></div></details>")
 
 
 def card(ctx: dict, horses: list[dict], open_form: bool) -> str:
