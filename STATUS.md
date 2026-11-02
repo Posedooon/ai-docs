@@ -1,6 +1,6 @@
 # STATUS(作業の入口。これだけ読めば始められる)
 
-- 更新 2026-11-02。**3KB 前後に保つ**。結果の要約・経緯は書かない(phase の結論 `reports/README.md`、仮説 `reports/hypothesis_status.md`、旧版の全文 `reports/status_archive.md`、期日 ai-docs の issue)。
+- 更新 2026-11-03。**3KB 前後に保つ**。結果の要約・経緯は書かない(phase の結論 `reports/README.md`、仮説 `reports/hypothesis_status.md`、旧版の全文 `reports/status_archive.md`、期日 ai-docs の issue)。
 - 本体 `code` ブランチ。ai-docs は文書の鏡(本体を直してから同期)。
 
 ## 0. 方針
@@ -38,20 +38,13 @@
 - 固定の対象の一覧は `uv run python scripts/pin_guard.py check`。フックを `KEIBA_PIN_OK=パス` で通すのは、ユーザーの明示の承認のときだけ。
 - 登録の固定の対象: `reports/` の `v3_forward_registration.json`・`nar_v4_registration.json`・`h106_registration.json`・`h113_registration.json`・`phase163_logs/registration.json`・`phase183_logs/registration.json`(と `scripts/site_place_trial.py`・`nar_place_trial.py`)、phase95・96・78 段 B・H003・H009b のハッシュ。
 
-## 5. 進行中・相談待ち
+## 5. 進行中・相談待ち(済んだ phase の要約は reports/README と status_archive の 11-03 の版)
 
-- 11/01 の 4 件は済み: STATUS の整理、phase175 シミュレーションの 3角→4角(π 0.85)、phase177 買う形から R≥2 を引く(差は確認できない)、phase176 段 4「向き」の行。175・176 は次の build_site から出る。
-- phase176 の向く馬は閾値を外し上位 2 頭をいつも値つきで出す(11/01 ユーザーの決定)。T3 の基準 `config/predict_modules.json` は 11/01 に parser の直しに合わせて作り直した(今朝の記録で一致を確かめる)。
-- 灰色の棚の残りは 11/01 に済み: 4 章の食い違い 2 件を直した、c は phase178「人気ほど走らない(転入)」の札(地方、次の build_site から)。
-- phase180(11/01): 中央の発走前のレースに展開の見込み(ハナ〜シミュレーション)が出ていなかったのを直した(予想と出馬表の事実から)。展開の欄の説明は「数字の見方」に畳み、危ない人気馬は馬ごとに 1 行。
-- phase181 は 11/02 に済み(報告 `reports/phase181_report.md`): 帯の回収率は最高 83% で控除を越える帯は無い・日付の点検は実害なし。
-- phase179 万馬券の見込み(万馬券見つける君、表示だけ)は 11/01 に実装、同日に表示名「高配当期待」・3連複 1 万円以上の見込みの大・中・小だけに。レース詳細のサマリと直前の画面の節、次の build_site から(出たかを確かめる)。「前走 持ったまま」の表示は 11/01 に外した。
-
-- **phase189**(11/03、設計 `reports/phase189_nar_jockey_tag_design.md`): 地方のレース詳細の馬の行に騎手の札「人気以上に来る/人気ほど来ない騎手(この場)」。次の build_site から(出たかを grep で確かめる)。**札の種類は 12 で上限**(足すときは外す札を先に決める)。
-
-- **phase188**(11/03、設計 `reports/phase188_pin_guard_design.md`): git は改行を変換しない(`* -text`)。コミット前に `scripts/pin_guard.py staged`(`.githooks`)が固定と合わなくなる変更を止める。live_launcher は毎日 `check`。平場の影(phase107)は 10/31〜11/03 が 0 件(補わない、台帳 5 章)。11/03 に 3 行を戻した。本物の build の経路で 11/01 を一時フォルダへ書く試しは 22R 書けた。
-
-- **phase186 自動購入**(11/02、旧「購入の自動化はしない」は撤廃、設計 `reports/phase186_ipat_buy_design.md`): `scripts/ipat_buy.py`(IPATGO。既定は買わない・その日の arm で本番・上限・不明で STOP)。ユーザーが IPATGOX を入れる → `check` → `stat --ask` → 単勝 100 円を 1 回 → `history`。戦略はまだつながない(phase185 7 章の後)。**phase187**(11/02、設計 `reports/phase187_ipat_direct_design.md`): IPATGO を使わず即PAT と直接通信する送り手を作る。段 1 = ユーザーが受付時間中に通信を記録(HAR)→ `ipat_har_redact.py` で番号を消す → 段 2 で Claude が読む。
+- **夜間の総点検 11/03**(`reports/audit_2026-11-03.md`): 直しは済み。**相談待ちは 3 章の表**(launcher のタスクに毎時のトリガー・作り直しの回数・地方の通信の不調で全体が止まる・一括処理の取り戻し・v4 look の読み方・成績の既定など)。launcher の直しは起こし直しで効く。
+- **phase190**(地方の市場の土台の作り直し、探索): 段の重みで勝率が平らになる件。登録済みの v4・K1 は変えない。12/28 の v4 look の前に読み方を相談する。
+- 次の build_site で出たかを確かめる: phase189 地方の騎手の札、重賞の印のまとめ「重賞の傾向 ↑n ↓m」、H116 の消し候補の札「2014〜19年で来にくい」、phase179 高配当期待。**札の種類は 12 で上限**(足すときは外す札を先に決める)。
+- phase188(固定の見張り): 平場の影は 10/31〜11/03 が 0 件(補わない)。11/7 の昼に記録を確かめる(3 章)。
+- phase186・187 自動購入: 既定は買わない。ユーザーが IPATGOX を入れる → `check` → `stat --ask` → 単勝 100 円を 1 回。戦略はまだつながない(phase185 7 章の後)。phase187 の段 1 はユーザーの HAR の記録待ち。
 
 ## 6. 作業の種類ごとに読む文書
 

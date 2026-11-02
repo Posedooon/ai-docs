@@ -1793,7 +1793,9 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
     nav = race_nav(prev_r, next_r, f"day_{row['date'].replace('-', '')}.html", row["date"])
     # 判定は見出しの右ではなく状態の行の先頭に(スマホで判定だけの行ができないように、2026-10-26)
     body = [nav, heading("RACE DETAIL", f"{e(row['track'])} {row['r']}R　{e(m['name'] or row['rid'])}", sub),
-            f"<div class='links'>{signal_tag(a1[0] if a1 else None)}{state_tag(row['state'])}{src_mark(a1)}{netkeiba_link(row['rid'], res['done'])}</div>",
+            # 見送りのレースは判定の札と結果の札の両方に「見送り」が出ていたので、結果の札だけにする(2026-11-03 の点検)
+            f"<div class='links'>{'' if str(row['state'].get('label', '')).endswith('見送り') else signal_tag(a1[0] if a1 else None)}"
+            f"{state_tag(row['state'])}{src_mark(a1)}{netkeiba_link(row['rid'], res['done'])}</div>",
             glance_html(row)]  # 3 行サマリ(phase129 1c)
     adj = json.loads(a1[0]["jockey_adj_json"]) if a1 and "jockey_adj_json" in a1[0].keys() and a1[0]["jockey_adj_json"] else None
     adj_keys = {x["horse"] for x in adj["applied"]} if adj else set()
