@@ -115,6 +115,24 @@
 | 118 | phase118_pricing_explore_design.md | 馬連・3連複の隣の組(H094・H095) | H094 P-終了・H095 P-待機 |
 | 119・120 | phase119_graded_elimination_design.md / phase120_graded_fade_display_design.md | 重賞の消し条件(H092) | P-低、0-0-0-N を表示だけ |
 | 121 | phase121_danger_bundle_design.md | 危険度の束ね方(H090) | 地方 P-有望・中央 P-待機、2027-04 に相談 |
+| 122 | phase122_nar_v4_design.md | 地方 v4(市場 + G4 市場の形 + G7 隣の馬番) | 10/28 に Forward を登録(2026-10-28〜2027-04-27、look 12/28・2/28・4/28、途中で見ない、サイトに出さない)。開発の後半 D +0.0044 [+0.0024, +0.0064]。土台 M0 の歪みの注意は audit_2026-11-03 |
+| 123 | phase123_front_jockey_design.md | 騎手の「前で残す力」と前の馬の買いかぶり(H097・H098、探索) | P-低で終了 |
+| 124 | phase124_front_count_upset_design.md | 逃げ候補の数と荒れ方(H099・H100、探索) | P-低で終了 |
+| 125 | phase125_front_battle_display_design.md | 地方の「逃げ候補が多いレース」の見せ方(表示だけ) | 10/27 実装。注とカードの札、確率・買い目は変わらない |
+| 126 | phase126_bet_form_design.md | 予想ページの馬券フォーム(自分の購入の記録、目指す形の B) | 10/27 実装(フォーム・/api/bets・精算・自分の馬券のページ)。合言葉は 10/28 に外した(phase148) |
+| 127 | phase127_weekly_roi_design.md | 週ごとの回収率の参考表示(成績のページ) | 10/27 実装。表示だけ、印ごとの回収率は出さない |
+| 128 | phase128_soon_page_design.md | 直前の 1 画面(「直前」のページ) | 10/27 実装。既存の部品を並べるだけ |
+| 129 | phase129_site_glance_design.md | 判定の色の段・スマホの下ナビの「次」ボタン・レース詳細の 3 行サマリ | 10/28 実装(表示だけ) |
+| 130 | phase130_jvlink_odds_ts_design.md / phase130_history.md | JRA-VAN の時系列オッズ(0B41)の取り込み | 段 1 済み(23,605R)・R1 で確定の一致 99.99%。生のファイルは gz に |
+| 131 | phase131_central_market_base_design.md / phase131_history.md | 中央の市場の土台 M0 とずれの補正 D(探索) | 2024 の D − M0 +0.0007(差を確認できない)、P-待機 |
+| 132 | phase132_ops_guards_design.md | 運用の守り(O-1〜O-7、黙って欠ける・止まるのを防ぐ) | reviewer の反映(v2)の後に実装済み(O-1〜O-7) |
+| 133 | phase133_research_policy_v4_design.md | 研究方針 v4 の差分(α の 3 族・二層の Forward・候補の束ね) | 10/27 承認・実装(research_policy 14 章・ledger_summary・db_window_nar)。10/31 の v5 で一部を外した |
+| 134 | phase134_forward_guards_design.md | Forward の判定の守りと読み方の固定 | 実装済み(G1〜G4)。開始の行は 2027-05-07 の判定の直前 |
+| 135 | phase135_shared_rules_design.md | 結果の読み方の共通化(確定・取消・人気の判定を 1 か所に) | 10/27 実装。振る舞いは変えない |
+| 136 | phase136_nar_front_s_design.md | 地方の印の合成 S(表示だけ) | 10/27 実装。効果は確認されていない |
+| 137 | phase137_hana_model_design.md | ハナのモデル(最初のコーナーで先頭に立つ確率、表示だけ) | 10/27 実装。中央・地方とも表示の基準を満たす |
+| 138 | phase138_training_open_explore_design.md / phase138_history.md | OP 以上の調教時計の探索(H101) | P-不安定 |
+| 139 | phase139_graded_fade_training_design.md / phase139_history.md | 重賞の消し条件に坂路の調教を足す(H102、2010〜2019 の 1 回) | P-待機(2010〜2019 の重賞は使用済み) |
 | 140 | phase140_nar_top3_direct_design.md / phase140_history.md | 地方の3着内を直接学ぶモデル(影) | dev で止めた(P-待機)。今の表示に対して差を確認できない。07〜09 は未使用のまま |
 | 141 | phase141_buried_three_design.md / phase141_history.md | 監査の埋もれた材料 3 本(H103〜H105) | H103 C3 はモデルも取りこぼす(中央 +2.8・地方 +4.3pt)、H104 休み明け 2 走目 地方 −2.9pt、H105 モデルも 1 位の人気馬 中央 −2.9pt。優先度は案 |
 | 142 | phase142_nar_v4_value_bands_design.md / phase142_history.md | 地方 v4 の比の帯ごとの回収率(参考の試算) | 割安の表示の根拠は見つからない。比 ≥ 1.3 は穴で回収率が低く、M0 だけでも同じ形 |
@@ -159,6 +177,10 @@
 | 182 | phase182_nar_bettype_design.md / phase182_report.md | 地方の券種ごとの回収率と 2・3 着の荒れ方(記述、ユーザーの見立て「連系をやめて単複・ワイドに」) | 11/01 済み。相手の荒れ方は中央の方が大きく配当に入っている。地方は複勝 89%(抜けた馬 95%)だけが抜け、ワイド・馬連・単勝 78〜80%、3連複 75〜77%、3連単 70〜71%。買い目A の連系を止めても差を確認できない(+2.3pt)。変えるなら R4 |
 | 183 | phase183_nar_place_trial_design.md | 地方の ◎ の複勝 1 点を買い目A と前向きに比べる(R4 の候補 1 本目) | 11/01 登録(2,000 レース、98.75%、11/02 から、1 月中旬の見込み)。記録は build のたび `data/place_trial/`、会話の始めに `nar_place_trial.py counts` |
 | 184 | phase184_late_move_design.md / phase184_report.md | 直前のオッズの動きと勝ち(記述、ユーザーの案「直前に大きく動いた馬が勝つ。AI の自動投票」) | 11/01 済み。大きく売れた馬は 10 分前の値段の約 2 倍、確定の値段でも 1.2 倍勝つ(単勝 103%、100% をはさむ)。動きの大半と票の約半分は見える最後(0B41 で発走 6 分前)の後。見える動きに便乗すると 68〜74%(大きな動きの 91% は戻る)。便乗 P-終了・先回り P-低 |
+| 185 | phase185_rt_odds_probe_design.md | 締切の直前のオッズ(JV-Link 0B31 と JRA 公式のページの試し) | 設計 v1.2(11/02)。試しは 11/07、起動は当日の承認の後 |
+| 186 | phase186_ipat_buy_design.md | 馬券の自動購入(IPATGO、既定は買わない) | 11/02 実装。その日の arm はユーザー、Claude は IPAT にログインしない。戦略はまだつながない |
+| 187 | phase187_ipat_direct_design.md | 即PAT と直接通信する購入(IPATGO を使わない) | 設計 v0 と HAR から番号を消す道具(段 1)。通信の記録はユーザーの作業 |
+| 188 | phase188_pin_guard_design.md | 固定のハッシュで記録が黙って止まらないように(pin_guard・`* -text`) | 11/03 実装。平場の影は 10/31〜11/03 が 0 件(補わない)、11/7 の昼に確かめる |
 | 189 | phase189_nar_jockey_track.md / phase189_nar_jockey_tag_design.md | 地方の場ごとの騎手の勝率と人気以上に持ってくるか(記述、ユーザーの依頼)と札 | 11/03 済み。3着内の超過に騎手の差は少しある(前後半の相関 0.21、真の SD 1.2pt)。勝率の上位の騎手は買われすぎの向き。複勝 100% 超えの騎手は確認できない。札「人気以上に来る/人気ほど来ない騎手(この場)」を地方のレース詳細に(81 組、後半では見込みの約 6 割)。札の種類 12(上限) |
 
 ## その他
