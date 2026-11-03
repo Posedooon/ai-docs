@@ -1,0 +1,25 @@
+{
+ "registered_at": "2026-11-04T00:36:43+09:00",
+ "head": "6a71131bd9abc884c8c7bcf9f4f1ea1118153b3f",
+ "modules": {
+  "scripts/phase205_k1_look_side.py": "ca96809657c3bf7e23f0bd7f0847e61806d01262de679fa4688c2b5bfc936e79",
+  "config/phase205_k1_side_calib.json": "8689904a3288b71fc06a700ccbddf1ad03f93f80884851e4746399dec03927dc",
+  "config/nar_market_base.json": "5961332b8736ce3f62e49133d8ee8570c49ac951529358508bcd2c846449af9e",
+  "scripts/nar_market_base.py": "14220cee93f3f2b324c8215db7784534e33f7ce1d01cb5e31224db26fec25621"
+ },
+ "h106_registration_sha256": "6ca8cfb82e4d0149232f6a9bd30e01c8822b9dffcfe40a3ffccec0338d80bc21",
+ "spec": {
+  "B": {
+   "B1": "e = M0* + λ*(写しのオッズ)。引き金はこれの heavy だけ",
+   "B2": "e = 素の q + λq(q = 写しの単勝の 1/オッズをレースで合計 1)",
+   "B3": "e = B1 × r*(人気の帯 1・2・3・4〜5・6〜8・9〜、人気は写しの q の順位)。変換の人気のずれを除いた版",
+   "B4": "e = 確定オッズの M0* + λ*(登録の D8 (b) の副)"
+  },
+  "conversion": "λ*・λq・r* は h106_m0_calib と同じ手順・同じ 7,568R(2024-01〜2026-06、ダート・4 頭以上・最も低い確定の単勝 < 1.5)で土台ごとに当てはめた(config/phase205_k1_side_calib.json)。期間は M0* の学習(2024-01〜2025-12)を含む(登録の M0・λ も同じ期間。インサンプルの偏りの向きは決まらない)。2026-01〜06 だけの値を calib に参考で並べた",
+  "rows": "look と同じ k1.score の行(同じ候補・同じ y)。heavy・light・heavy − light は k1.boot_stats(h106 の n_boot・seed)",
+  "descriptive": "5 頭以上だけの B1、S3 の 1 着の超過(登録の M0・M0*・素の q、点だけ)、候補の人気の帯ごとの件数と (y − e) の平均(登録の M0・M0*)",
+  "reading": "主の合否・D8 は変えない。引き金は B1 の heavy だけ: 主の heavy が look の基準(台帳の「phase150 H106 look の開始の行」の α の片側 p。α を使わないなら点 > 0)に届き、B1 の heavy が同じ基準に届かないとき、主の結論の直後に「作り直した見立て(M0*)の見込みに対しては、重・不良の候補の上積みを主と同じ基準で確認できない(主の正は古い見立ての癖の分かもしれない)」と書く。B2〜B4・heavy − light・ほかの副は記述だけ。副で続ける・止めるを決めない。「確認できた」「有意」とは書かない",
+  "rerun": "計算は全部 _started の前。書き込みの途中で落ちたら _started に誤りを残し、ユーザーの承認で直しをコミットしてから _started を消して 1 回だけやり直す(台帳に 1 行)"
+ },
+ "note": "phase205 勘①(K1)の look の副(記述)。主の合否・D8 は変えない。設計 reports/phase205_k1_look_side_design.md"
+}

@@ -1,0 +1,15 @@
+{
+ "made_at": "2026-11-04T00:36:52+09:00",
+ "head": "6a71131bd9abc884c8c7bcf9f4f1ea1118153b3f",
+ "months": [
+  "2026-10"
+ ],
+ "races": 3,
+ "cands": 6,
+ "rechecked": 3,
+ "ok": true,
+ "mismatch": {},
+ "races_lt5": 0,
+ "registration_ok": true,
+ "note": "件数だけ。着順・払戻・確定オッズは読んでいない(写しの読み直しと見込みの計算の確かめ)"
+}

@@ -204,6 +204,8 @@ SOURCES = [
            r"reports/phase183_logs/registration\.json", _registration("reports/phase183_logs/registration.json", "raw", ("modules",))),
     Source("phase193", "地方 v4 の look の副(phase193)", _KEEP + "(reports/phase193_logs/registration.json)",
            r"reports/phase193_logs/registration\.json", _registration("reports/phase193_logs/registration.json", "raw", ("modules",))),
+    Source("phase205", "勘①(K1)の look の副(phase205)", _KEEP + "(reports/phase205_logs/registration.json)",
+           r"reports/phase205_logs/registration\.json", _registration("reports/phase205_logs/registration.json", "raw", ("modules",))),
     Source("v3", "中央 v3 の Forward(2027-04)", _KEEP + "(reports/v3_forward_registration.json)",
            r"reports/v3_forward_registration\.json", _registration("reports/v3_forward_registration.json", "lf")),
     Source("T3", "朝の予想の照合(T3)", "許可を取って config/predict_modules.json を作り直す(oddscap/modules.py)",
