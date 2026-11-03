@@ -194,8 +194,31 @@ def test_run_slot_target_and_stop(tmp_path):
     assert tl.run_slot(t, tl.StopRules(), tmp_path, run_once=lambda s, b: called.append(s), is_target=lambda: True) is None
     assert called == [] and daily.read_log(tmp_path / "fetch_log.jsonl")[-1]["result"] == "skipped_target_running"
     res = tl.run_slot(t, tl.StopRules(), tmp_path, run_once=lambda s, b: {"class": "perm", "summary": {}}, is_target=lambda: False,
-                      ingest=lambda b: None)
+                      ingest=lambda b: None, lock_wait=lambda: 0.0)
     assert res == "stop" and json.loads((tmp_path / "status.json").read_text(encoding="utf-8"))["state"] == "stopped"
+
+
+def test_run_slot_jvlink_lock(tmp_path):
+    """他の JV-Link の取得の lock: 45 分まで待って始める(待った秒数を記録)/ 残れば枠を飛ばす(lock は消さない)。"""
+    t = tl.slot_times(date(2099, 10, 5))[0]
+    lock, naps = tmp_path / "jvlink.lock", []
+
+    def nap(s):
+        naps.append(s)
+        if len(naps) == 4:
+            lock.unlink()
+    lock.write_text("jvodds 1 x", encoding="utf-8")
+    assert tl.wait_jvlink_lock(lock, sleep=nap) == 120.0 and not lock.exists()
+    assert tl.wait_jvlink_lock(lock, sleep=nap) == 0.0
+    lock.write_text("jvodds 1 x", encoding="utf-8")
+    assert tl.wait_jvlink_lock(lock, sleep=lambda s: None, limit_min=1) is None and lock.exists()
+    called = []
+    tl.run_slot(t, tl.StopRules(), tmp_path, run_once=lambda s, b: called.append(s), is_target=lambda: False, lock_wait=lambda: None)
+    assert called == [] and daily.read_log(tmp_path / "fetch_log.jsonl")[-1]["result"] == "skipped_jvlink_lock"
+    tl.run_slot(t, tl.StopRules(), tmp_path, run_once=lambda s, b: called.append(s) or {"class": "ok", "summary": {}},
+                is_target=lambda: False, ingest=lambda b: None, lock_wait=lambda: 90.0)
+    rows = daily.read_log(tmp_path / "fetch_log.jsonl")
+    assert called == list(daily.SPECS) and rows[-1] == {**rows[-1], "result": "waited_jvlink_lock", "wait_sec": 90}
 
 
 def test_run_slot_ingest_failure_writes_status(tmp_path):
@@ -204,7 +227,7 @@ def test_run_slot_ingest_failure_writes_status(tmp_path):
     def boom(b):
         raise daily.IngestConflict("x")
     res = tl.run_slot(t, tl.StopRules(), tmp_path, run_once=lambda s, b: {"class": "ok", "summary": {}}, is_target=lambda: False,
-                      ingest=boom)
+                      ingest=boom, lock_wait=lambda: 0.0)
     assert res == "stop" and "取り込み" in json.loads((tmp_path / "status.json").read_text(encoding="utf-8"))["reason"]
 
 

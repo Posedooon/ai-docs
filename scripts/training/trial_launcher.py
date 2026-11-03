@@ -4,6 +4,8 @@
 - 時刻表 08:00・11:00・14:00・18:00・23:30。各枠で SLOP・WOOD を 1 回ずつ取得し、取り込む。
 - 枠の時刻から 30 分を過ぎて気づいた枠(スリープ・再起動・前の回が長引いた)は「取り逃した」と記録して飛ばす。
 - TARGET(プロセス名 TFJV)が動いていれば、その枠を飛ばして記録する(TARGET は止めない)。
+- 他の JV-Link の取得の lock(data/raw/jravan/jvlink.lock)があれば 45 分まで待ち、残っていれば枠を飛ばして記録する
+  (lock は消さない。2026-11-04 夜間の総点検 3 章 10、ユーザーの了承)。
 - 止める規則(設計 3 章): 恒久的な失敗は 1 回で止める。一時的な失敗が同じ dataspec で 3 回続いたら、その日の残りの枠を飛ばし、
   翌日の最初の枠で 1 回だけ再開。そこでも一時的な失敗なら止める。
 - 試行は開始の日から 42 日(取得 35 日 + 最終の版 7 日)。その後も同じ仕組みで続ける(ログに区切りの行)。
@@ -26,6 +28,8 @@ from training import daily  # noqa: E402
 SLOTS = ("08:00", "11:00", "14:00", "18:00", "23:30")
 LATE_MIN = 30
 TRIAL_DAYS = 42
+JVLINK_LOCK = ROOT / "data" / "raw" / "jravan" / "jvlink.lock"   # jvodds・phase200 などと同じ
+LOCK_WAIT_MIN = 45        # 枠の回とみなす 90 分(trial_report の SLOT_WINDOW_MIN)の内に始められるように
 
 
 def slot_times(d: date) -> list[datetime]:
@@ -49,6 +53,17 @@ def target_running(run=subprocess.run) -> bool | None:
     except (OSError, subprocess.SubprocessError):
         return None
     return "TFJV.EXE" in (out or "").upper()
+
+
+def wait_jvlink_lock(lock: Path = JVLINK_LOCK, sleep=time.sleep, limit_min: int = LOCK_WAIT_MIN) -> float | None:
+    """lock がある間は 30 秒ごとに見て待つ。待った秒数を返し、limit_min を過ぎても残れば None。前回の残りかは人が確かめる。"""
+    waited = 0.0
+    while lock.exists():
+        if waited >= limit_min * 60:
+            return None
+        sleep(30)
+        waited += 30
+    return waited
 
 
 class StopRules:
@@ -78,7 +93,8 @@ class StopRules:
         return None
 
 
-def run_slot(t: datetime, rules: StopRules, base: Path, run_once=daily.run_once, ingest=None, is_target=target_running) -> str | None:
+def run_slot(t: datetime, rules: StopRules, base: Path, run_once=daily.run_once, ingest=None, is_target=target_running,
+             lock_wait=wait_jvlink_lock) -> str | None:
     d = t.date()
     if rules.skip_day == d:
         daily.append_log({"type": "slot", "slot": t.isoformat(), "result": "skipped_temp_streak"}, base)
@@ -88,6 +104,12 @@ def run_slot(t: datetime, rules: StopRules, base: Path, run_once=daily.run_once,
         daily.append_log({"type": "slot", "slot": t.isoformat(),
                           "result": "skipped_target_unknown" if tr is None else "skipped_target_running"}, base)
         return None
+    w = lock_wait()
+    if w is None:
+        daily.append_log({"type": "slot", "slot": t.isoformat(), "result": "skipped_jvlink_lock"}, base)
+        return None
+    if w:
+        daily.append_log({"type": "slot", "slot": t.isoformat(), "result": "waited_jvlink_lock", "wait_sec": int(w)}, base)
     for spec in daily.SPECS:
         rec = run_once(spec, base)
         act = rules.after(spec, rec["class"], d)
