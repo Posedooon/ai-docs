@@ -1,0 +1,18 @@
+{
+ "runners": 39202,
+ "runners_without_master": 0,
+ "runners_without_sire": 0,
+ "nk_overlap": 0,
+ "sire_match": [
+  0,
+  0
+ ],
+ "dam_match": [
+  0,
+  0
+ ],
+ "laps_races": 20018,
+ "laps_gap_le_0_1": 20018,
+ "laps_gap_le_1": 20018,
+ "laps_gap_max": 0.0
+}
