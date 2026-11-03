@@ -1017,8 +1017,9 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
     return {"races": len(rows_all), "pages": len(list(out.glob("*.html"))), "days": len(by_date), "nar": nar_stats}
 
 
-STATS_SOURCES = {"batch": "一括の予想(レース後に作成。発走前には見られなかった)",
-                 "shown": "表示した予想(発走前・手動と自動の新しい方)"}
+# 先頭が成績の回収率の選択の既定(2026-11-04 ユーザー「そうだね」で発走前に。夜間の総点検 3 章 6)
+STATS_SOURCES = {"shown": "表示した予想(発走前・手動と自動の新しい方)",
+                 "batch": "一括の予想(レース後に作成。発走前には見られなかった)"}
 
 
 GRADE_ORDER = ("S", "A", "B", "C", "D")  # D = 見送り
@@ -3140,7 +3141,7 @@ def roi_section(rows_all: list) -> str:
            "<select id='r-period' aria-label='期間'>" + "".join(f"<option value='{k}'>{e(plabel.get(k, k))}</option>" for k in periods) + "</select></div>")
     blocks = []
     for (src, scope, pk), recs in views.items():
-        hide = "" if (src, scope, pk) == ("batch", "rec", "all") else " hidden"
+        hide = "" if (src, scope, pk) == (next(iter(STATS_SOURCES)), "rec", "all") else " hidden"
         by_track: dict[str, list] = {}
         for x in sorted(recs, key=lambda x: x["rid"][4:6]):
             by_track.setdefault(x["track"], []).append(x)
@@ -3308,7 +3309,7 @@ def guide_cards_html(rules: dict) -> str:
          "払戻と購入想定額を足して割る(券種の回収率の平均ではない)。3連複・3連単は総合に入れない。<br>"
          "集計から外すもの(件数を出す): 指数を確認できない(3着内率の無い馬がいる)/ 組めない(頭数が足りない)/ 結果待ち / 結果未取得 / "
          "払戻の行なし(発売なし・取り込みの欠け)/ 照合できない(買い目の馬が結果の表に無い)/ ◎取消 / 返還(一部返還を含む。返還の点だけを除く計算はまだ決めていない)。"
-         "予想は「一括の予想(レース後に作成)」と「表示した予想(発走前)」を選べる。範囲の既定は判定が買い・少額のレース。確認期間の事前登録の主指標ではない。"
+         "予想は「表示した予想(発走前)」と「一括の予想(レース後に作成)」を選べる(既定は表示した予想)。範囲の既定は判定が買い・少額のレース。確認期間の事前登録の主指標ではない。"
          "地方は同じ規則で別の欄に参考として出す(馬連は ◎ から ○▲△ の3点。中央と合計しない。モデルの合否には使わない)。"),
         ("予想の履歴と表示している予想", "発走前の予想の最初と最終(表示中)を並べる。予想の記録は追記だけで、後から上書きしない。"
                            "「発走前」= 発走前に作った予想。「自動」= 自動で作った発走前の予想(朝の版と発走30分前の版。オッズは netkeiba。成績の判定には使わない)。"

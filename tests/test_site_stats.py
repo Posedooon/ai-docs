@@ -137,6 +137,9 @@ def test_results_page_and_race_page(site_db, tmp_path):
     out = tmp_path / "site"
     build_site.build(path, out, tmp_path, now=NOW)
     res = (out / "results.html").read_text(encoding="utf-8")
+    # 回収率の既定は表示した予想(発走前)。一括の予想の欄も選べるように残る(2026-11-04)
+    assert "<div data-view='shown|rec|all'><div" in res and "data-view='batch|rec|all' hidden" in res
+    assert res.index("<option value='shown'>") < res.index("<option value='batch'>")
     view = res.split("data-view='batch|rec|all'")[1].split("data-view=")[0]
     # 単勝 ◎h1(1着 300円)+○h6 = 200円で 300円。複勝 ◎ = 100円で 120円。馬連 ◎○→☆ の 7点に 1-2 は無い(2番 h2 は印なし)= 0円
     assert "<td>単勝</td><td class='num'><b>1</b></td><td class='num'>2</td><td class='num'>200円</td><td class='num'>300円</td>" in view
