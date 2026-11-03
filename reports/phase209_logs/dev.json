@@ -1,0 +1,189 @@
+{
+ "phase": "phase209",
+ "step": "dev",
+ "created_at": "2026-11-04T07:07:23",
+ "code_sha256": "2bc2ddf03d0abf7adeeca55e2599b027dced300c07d7d26261a68bd57533158a",
+ "races_loaded": 3936,
+ "max_date": "2025-12-30",
+ "moisture_missing": 0,
+ "races": {
+  "fit": 2070,
+  "val": 901
+ },
+ "T_m1": 1.09014,
+ "lin_grid": [
+  {
+   "l2": 0.0001,
+   "converged": true,
+   "ll_val": 1.770113
+  },
+  {
+   "l2": 0.001,
+   "converged": true,
+   "ll_val": 1.769759
+  },
+  {
+   "l2": 0.01,
+   "converged": true,
+   "ll_val": 1.769496
+  },
+  {
+   "l2": 0.1,
+   "converged": true,
+   "ll_val": 1.766791
+  }
+ ],
+ "lin_l2": 0.1,
+ "trees": [
+  {
+   "params": {
+    "max_leaf_nodes": 7,
+    "min_samples_leaf": 200
+   },
+   "rounds_run": 59,
+   "best_rounds": 9,
+   "ll_val": 1.768153
+  },
+  {
+   "params": {
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 400
+   },
+   "rounds_run": 57,
+   "best_rounds": 7,
+   "ll_val": 1.767163
+  }
+ ],
+ "selected": "M2_linear",
+ "val": {
+  "ll_m0": 1.771407,
+  "ll_m1": 1.770391,
+  "ll_sel": 1.766791,
+  "D": {
+   "mean": 0.0036,
+   "lo": -0.005791,
+   "hi": 0.01299,
+   "races": 901,
+   "days": 77,
+   "sd_per_race": 0.12375
+  },
+  "v_ge_edge": {
+   "horses": 212,
+   "per_race": 0.235,
+   "wins": 46,
+   "expected_m0": 35.05,
+   "expected_sel": 46.25,
+   "win_roi": {
+    "n": 212,
+    "roi": 1.0491,
+    "lo": 0.663,
+    "hi": 1.4351
+   },
+   "place_roi": {
+    "n": 212,
+    "roi": 0.9519,
+    "lo": 0.8019,
+    "hi": 1.1019
+   }
+  },
+  "D_by_moisture": {
+   "Q1": {
+    "mean": 0.002009,
+    "lo": -0.020547,
+    "hi": 0.024564,
+    "races": 165,
+    "days": 14,
+    "sd_per_race": 0.12573
+   },
+   "Q2": {
+    "mean": 0.007053,
+    "lo": -0.008615,
+    "hi": 0.022721,
+    "races": 280,
+    "days": 24,
+    "sd_per_race": 0.12378
+   },
+   "Q3": {
+    "mean": 0.007484,
+    "lo": -0.015271,
+    "hi": 0.03024,
+    "races": 166,
+    "days": 14,
+    "sd_per_race": 0.12189
+   },
+   "Q4": {
+    "mean": -0.001053,
+    "lo": -0.018853,
+    "hi": 0.016748,
+    "races": 290,
+    "days": 25,
+    "sd_per_race": 0.12346
+   }
+  }
+ },
+ "val_score_sha256": "46a360202316bb690d720f3aa6e51673a5a99c67bd208330b3fd657246e049eb",
+ "lin_weights_std": {
+  "log_q": 0.03157,
+  "wc": -0.00984,
+  "bw": -0.02178,
+  "bw_diff": 0.04191,
+  "load": -0.01131,
+  "moist": 0.0,
+  "moist_x_load": 0.00211,
+  "post": -0.07886,
+  "field_n": -0.0,
+  "log_prize1": 0.0,
+  "age": -0.03941,
+  "is_female": -0.01199,
+  "is_gelding": 0.03598,
+  "has_prev": -0.01345,
+  "d_wc": -0.01753,
+  "r_wc": -0.00073,
+  "prev_fin_pct": 0.05303,
+  "prev_log_odds": 0.02038,
+  "prev_time_behind": -0.0383,
+  "days_since": 0.01442,
+  "jockey_change": -2e-05,
+  "n_starts": -0.01414,
+  "avg3_fin_pct": 0.09841,
+  "top3_light": 0.01051,
+  "top3_heavy": 0.01363,
+  "n_light": -0.01043,
+  "n_heavy": -0.01557,
+  "j_win": 0.00051,
+  "j_top3": 0.00427,
+  "j_n": -0.00557
+ },
+ "features": [
+  "log_q",
+  "wc",
+  "bw",
+  "bw_diff",
+  "load",
+  "moist",
+  "moist_x_load",
+  "post",
+  "field_n",
+  "log_prize1",
+  "age",
+  "is_female",
+  "is_gelding",
+  "has_prev",
+  "d_wc",
+  "r_wc",
+  "prev_fin_pct",
+  "prev_log_odds",
+  "prev_time_behind",
+  "days_since",
+  "jockey_change",
+  "n_starts",
+  "avg3_fin_pct",
+  "top3_light",
+  "top3_heavy",
+  "n_light",
+  "n_heavy",
+  "j_win",
+  "j_top3",
+  "j_n"
+ ]
+}
