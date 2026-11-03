@@ -156,7 +156,8 @@ def cmd_pose(args) -> int:
                 batch_size=16, detector_batch_size=8, create_labeled_video=args.labeled, plot_bboxes=args.labeled,
             )
             done += len(chunk)
-            print(f"{done}/{len(jobs)} {time.monotonic() - t0:.0f}s", flush=True)
+            free = f" 確約の残り {guard.commit_free_gb():.1f}GB" if cfg is not None else ""
+            print(f"{done}/{len(jobs)} {time.monotonic() - t0:.0f}s{free}", flush=True)
     return 0
 
 
