@@ -1,0 +1,163 @@
+{
+ "kind": "counts",
+ "made_at": "2026-11-03T19:20:16+09:00",
+ "votes": {
+  "files": {
+   "1": 144,
+   "2": 144,
+   "3": 144,
+   "4": 144,
+   "5": 144,
+   "6": 144
+  },
+  "blocks": {
+   "1": 13824,
+   "2": 13824,
+   "3": 13824,
+   "4": 13824,
+   "5": 13824,
+   "6": 13824
+  },
+  "bad_blocks": 0,
+  "len_mismatch_files": [],
+  "over_cap": 0,
+  "duplicates": 0,
+  "sum_check": {
+   "tan_ok": 13822,
+   "fuku_ok": 13822,
+   "waku_ok": 13063,
+   "waku_blank": 759,
+   "umaren_ok": 13822,
+   "wide_ok": 13822,
+   "umatan_ok": 13822,
+   "trio_ok": 13822,
+   "trifecta_ok": 13822,
+   "tan_ng": 2,
+   "fuku_ng": 2,
+   "waku_ng": 2,
+   "umaren_ng": 2,
+   "wide_ng": 2,
+   "umatan_ng": 2,
+   "trio_ng": 2,
+   "trifecta_ng": 2
+  },
+  "sha256": "f25e3f9f6cee7690aa349bd2f9901ed3ff08942530be00a20fe4d81ef6026ed2",
+  "races": 13824,
+  "status": {
+   "ok": 13822,
+   "cancelled_or_deleted": 2
+  }
+ },
+ "order_check": {
+  "n": 1384,
+  "pattern": {
+   "True": 1311
+  },
+  "corr_umaren_umatan_min_p05_median": [
+   0.9668,
+   0.9894,
+   0.995
+  ],
+  "corr_trio_trifecta_min_p05_median": [
+   0.9654,
+   0.9814,
+   0.9931
+  ]
+ },
+ "by_year": {
+  "2021": {
+   "races": 3456,
+   "status": {
+    "ok": 3456
+   },
+   "horses_ok": 47660,
+   "sets": {
+    "pop6plus_all": 30380,
+    "pop1to3_all": 10368,
+    "under_fuku": 396,
+    "fade_fuku": 391,
+    "under_umaren": 222,
+    "fade_umaren": 292,
+    "under_wide": 349,
+    "fade_wide": 433,
+    "under_umatan1": 157,
+    "fade_umatan1": 172,
+    "under_trio": 346,
+    "fade_trio": 386,
+    "under_trifecta1": 198,
+    "fade_trifecta1": 206
+   }
+  },
+  "2022": {
+   "races": 3456,
+   "status": {
+    "ok": 3456
+   },
+   "horses_ok": 47054,
+   "sets": {
+    "pop6plus_all": 29775,
+    "pop1to3_all": 10368,
+    "under_fuku": 324,
+    "fade_fuku": 393,
+    "under_umaren": 213,
+    "fade_umaren": 298,
+    "under_wide": 343,
+    "fade_wide": 478,
+    "under_umatan1": 154,
+    "fade_umatan1": 152,
+    "under_trio": 322,
+    "fade_trio": 432,
+    "under_trifecta1": 180,
+    "fade_trifecta1": 196
+   }
+  },
+  "2023": {
+   "races": 3456,
+   "status": {
+    "ok": 3456
+   },
+   "horses_ok": 47493,
+   "sets": {
+    "pop6plus_all": 30213,
+    "pop1to3_all": 10368,
+    "under_fuku": 368,
+    "fade_fuku": 381,
+    "under_umaren": 186,
+    "fade_umaren": 292,
+    "under_wide": 324,
+    "fade_wide": 470,
+    "under_umatan1": 145,
+    "fade_umatan1": 146,
+    "under_trio": 326,
+    "fade_trio": 402,
+    "under_trifecta1": 157,
+    "fade_trifecta1": 172
+   }
+  },
+  "2024": {
+   "races": 3456,
+   "status": {
+    "ok": 3454,
+    "cancelled_or_deleted": 2
+   },
+   "horses_ok": 46994,
+   "sets": {
+    "pop6plus_all": 29724,
+    "pop1to3_all": 10362,
+    "under_fuku": 327,
+    "fade_fuku": 369,
+    "under_umaren": 192,
+    "fade_umaren": 267,
+    "under_wide": 340,
+    "fade_wide": 432,
+    "under_umatan1": 161,
+    "fade_umatan1": 141,
+    "under_trio": 301,
+    "fade_trio": 420,
+    "under_trifecta1": 148,
+    "fade_trifecta1": 166
+   }
+  }
+ },
+ "note": "着順・オッズ・払戻は読んでいない。記述の集合の頭数は票だけで決まる"
+}
