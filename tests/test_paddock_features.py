@@ -36,6 +36,23 @@ def test_fill_short_gaps_only():
     assert np.isnan(out[15:25]).all()
 
 
+def test_near_people_counts_handler_not_spectators():
+    cats = ["__background__", "person", "horse"]
+    boxes = np.array([
+        [100, 100, 500, 400],  # 馬(幅 400・高さ 300)
+        [80, 150, 160, 410],  # 引く人: 足元が馬の脚の高さ、横に重なる
+        [300, 0, 360, 180],  # 柵の向こうの観客: 足元が高い
+        [900, 100, 950, 400],  # 離れた所の人
+        [20, 20, 600, 420],  # 確からしさの低い馬(選ばない)
+    ], dtype=float)
+    labels = np.array([2, 1, 1, 1, 2])
+    scores = np.array([0.99, 0.9, 0.9, 0.9, 0.3])
+    horse, near = F.near_people(boxes, labels, scores, cats)
+    assert horse == [100, 100, 500, 400]
+    assert near == [[80, 150, 160, 410]]
+    assert F.near_people(boxes[1:4], labels[1:4], scores[1:4], cats) == (None, [])
+
+
 def test_longest_run():
     assert F._longest_run([False, True, True, False, True, True, True]) == (4, 7)
     assert F._longest_run([False, False]) == (0, 0)

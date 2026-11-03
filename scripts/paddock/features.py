@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "paddock"
 LOCK = ROOT / "tools" / "paddock_env" / "models.lock.json"
 os.environ.setdefault("HF_HOME", str(DATA / "hf"))
+os.environ.setdefault("TORCH_HOME", str(DATA / "torch"))
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 REPO = "mwmathis/DeepLabCutModelZoo-SuperAnimal-Quadruped"
@@ -38,17 +39,35 @@ def _sha256(p: Path) -> str:
     return h.hexdigest()
 
 
+def _coco_weights():
+    from torchvision.models.detection import FasterRCNN_ResNet50_FPN_V2_Weights
+
+    w = FasterRCNN_ResNet50_FPN_V2_Weights.COCO_V1
+    return w, DATA / "torch" / Path(w.url).name
+
+
 def cmd_pin(_args) -> int:
+    """重みを取り、安全な型だけで開けるかを確かめて sha256 を固定する。固定済みの物は照らすだけ(上書きしない)。"""
     import torch
     from huggingface_hub import hf_hub_download
 
-    files = {}
-    for name in (POSE_FILE, DET_FILE):
-        p = Path(hf_hub_download(REPO, name, revision=REVISION))
-        torch.load(p, map_location="cpu", weights_only=True)  # 安全な型だけで開けなければここで落ちる
-        files[name] = _sha256(p)
-        print(name, files[name], flush=True)
-    LOCK.write_text(json.dumps({"repo": REPO, "revision": REVISION, "files": files}, indent=1), encoding="utf-8")
+    lock = json.loads(LOCK.read_text(encoding="utf-8")) if LOCK.exists() else {"repo": REPO, "revision": REVISION,
+                                                                                   "files": {}}
+    found = {name: Path(hf_hub_download(REPO, name, revision=REVISION)) for name in (POSE_FILE, DET_FILE)}
+    w, p = _coco_weights()  # 人と馬(COCO)。引く人の数を数える。URL は torchvision が持つ公式の物
+    if not p.exists():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        torch.hub.download_url_to_file(w.url, str(p), hash_prefix=p.stem.rsplit("-", 1)[-1])
+    found["coco:" + p.name] = p
+    for name, path in found.items():
+        torch.load(path, map_location="cpu", weights_only=True)  # 安全な型だけで開けなければここで落ちる
+        sha = _sha256(path)
+        if name in lock["files"] and lock["files"][name] != sha:
+            raise SystemExit(f"{name} の sha256 が固定と違う")
+        lock["files"][name] = sha
+        print(name, sha, flush=True)
+    lock["coco_url"] = w.url
+    LOCK.write_text(json.dumps(lock, indent=1), encoding="utf-8")
     return 0
 
 
@@ -92,6 +111,94 @@ def cmd_pose(args) -> int:
             batch_size=16, detector_batch_size=8, create_labeled_video=args.labeled, plot_bboxes=args.labeled,
         )
         print(f"{i + len(chunk)}/{len(todo)} {time.monotonic() - t0:.0f}s", flush=True)
+    return 0
+
+
+# ---- 引く人の数(COCO の人と馬の検出) ----
+# 一番大きく写った馬に対して、足元が馬の脚の高さにあり(柵の向こうの観客は足が隠れて外れる)、横の位置が重なる人を数える。
+# 10 コマに 1 コマだけ見て、コマごとの人数の中央値をその馬の人数にする。
+
+PEOPLE_EVERY = 10
+PEOPLE_SCORE = 0.5
+
+
+def _coco_model(device):
+    import torch
+    from torchvision.models.detection import fasterrcnn_resnet50_fpn_v2
+
+    w, p = _coco_weights()
+    lock = json.loads(LOCK.read_text(encoding="utf-8"))
+    if _sha256(p) != lock["files"]["coco:" + p.name]:
+        raise SystemExit(f"{p.name} の sha256 が固定と違う")
+    m = fasterrcnn_resnet50_fpn_v2(weights=None, weights_backbone=None, num_classes=len(w.meta["categories"]))
+    m.load_state_dict(torch.load(p, map_location="cpu", weights_only=True))
+    return m.eval().to(device), list(w.meta["categories"])
+
+
+def near_people(boxes, labels, scores, cats) -> tuple[list | None, list]:
+    """一番大きい馬の枠と、その馬を引いていると見られる人の枠。"""
+    import numpy as np
+
+    hs = boxes[(labels == cats.index("horse")) & (scores >= PEOPLE_SCORE)]
+    if not len(hs):
+        return None, []
+    h = hs[np.argmax((hs[:, 2] - hs[:, 0]) * (hs[:, 3] - hs[:, 1]))]
+    hw, hh = h[2] - h[0], h[3] - h[1]
+    ps = boxes[(labels == cats.index("person")) & (scores >= PEOPLE_SCORE)]
+    near = [p for p in ps
+            if p[2] > h[0] - 0.15 * hw and p[0] < h[2] + 0.15 * hw  # 横の位置が馬と重なる
+            and p[3] >= h[1] + 0.6 * hh and p[3] - p[1] >= 0.4 * hh]  # 足元が馬の脚の高さ・小さすぎない
+    return h.tolist(), [p.tolist() for p in near]
+
+
+def cmd_people(args) -> int:
+    import cv2
+    import numpy as np
+    import torch
+
+    d = args.date.replace("-", "")
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model, cats = _coco_model(device)
+    out = DATA / "people"
+    out.mkdir(parents=True, exist_ok=True)
+    dst = out / f"{d}.jsonl"
+    done = {json.loads(x)["clip"] for x in dst.read_text(encoding="utf-8").splitlines()} if dst.exists() else set()
+    t0 = time.monotonic()
+    for f in clips(d, args.limit):
+        if f.stem in done:
+            continue
+        cap = cv2.VideoCapture(str(f))
+        frames, i = [], 0
+        while True:
+            ok, fr = cap.read()
+            if not ok:
+                break
+            if i % PEOPLE_EVERY == 0:
+                frames.append((i, np.ascontiguousarray(fr[:, :, ::-1])))
+            i += 1
+        cap.release()
+        counts, best = [], None
+        with torch.inference_mode():
+            for k in range(0, len(frames), 8):
+                part = frames[k:k + 8]
+                batch = [torch.from_numpy(fr).permute(2, 0, 1).float().div(255).to(device) for _, fr in part]
+                for (idx, _), o in zip(part, model(batch)):
+                    h, near = near_people(o["boxes"].cpu().numpy(), o["labels"].cpu().numpy(),
+                                          o["scores"].cpu().numpy(), cats)
+                    if h is None:
+                        continue
+                    counts.append(len(near))
+                    if best is None or len(near) > len(best["near"]):
+                        best = {"frame": idx, "horse": [round(v) for v in h],
+                                "near": [[round(v) for v in p] for p in near]}
+        row = {"clip": f.stem, "det_frames": len(counts)}
+        if counts:
+            c = np.array(counts)
+            row.update(handlers=int(np.round(np.median(c))), handlers_max=int(c.max()),
+                       two_frac=round(float(np.mean(c >= 2)), 3), sample=best)
+        with open(dst, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        print(f"{f.stem} {row.get('handlers')} {time.monotonic() - t0:.0f}s", flush=True)
     return 0
 
 
@@ -247,6 +354,12 @@ def cmd_feat(args) -> int:
     import numpy as np
 
     d = args.date.replace("-", "")
+    people_p = DATA / "people" / f"{d}.jsonl"
+    people = {}
+    if people_p.exists():
+        for x in people_p.read_text(encoding="utf-8").splitlines():
+            q = json.loads(x)
+            people[q["clip"]] = q
     rows = []
     for f in sorted((DATA / "raw" / d).glob("*.mp4")):
         h5 = next((DATA / "pose" / d).glob(f"{f.stem}_*.h5"), None)
@@ -256,6 +369,9 @@ def cmd_feat(args) -> int:
         cap.release()
         r = {"clip": f.stem, "dur_s": round(dur, 2), "short": dur < 5}
         r.update(clip_features(h5, fps) if h5 else {"fail": "関節の位置が無い"})
+        q = people.get(f.stem, {})
+        if "handlers" in q:
+            r.update(handlers=q["handlers"], handlers_two_frac=q["two_frac"])
         rows.append(r)
     out = DATA / "features"
     out.mkdir(parents=True, exist_ok=True)
@@ -275,6 +391,8 @@ def cmd_feat(args) -> int:
                     (("p5", 5), ("p25", 25), ("p50", 50), ("p75", 75), ("p95", 95))} if len(cad) else None,
         "cadence_in_range": round(float(np.mean((cad >= 0.7) & (cad <= 1.3))), 3) if len(cad) else 0.0,
         "halves_measured": len(halves), "halves_agree_15pct": round(float(np.mean(agree)), 3) if agree else 0.0,
+        "handlers": {str(k): sum(r.get("handlers") == k for r in rows)
+                     for k in sorted({r["handlers"] for r in rows if "handlers" in r})},
     }
     res["pass"] = {"measured_90": res["measured_rate"] >= 0.9, "cadence_range": res["cadence_in_range"] >= 0.9,
                    "halves_80": res["halves_agree_15pct"] >= 0.8}
@@ -295,8 +413,11 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--labeled", action="store_true")
     sf = sub.add_parser("feat")
     sf.add_argument("--date", required=True)
+    sq = sub.add_parser("people")
+    sq.add_argument("--date", required=True)
+    sq.add_argument("--limit", type=int)
     args = ap.parse_args(argv)
-    return {"pin": cmd_pin, "pose": cmd_pose, "feat": cmd_feat}[args.cmd](args)
+    return {"pin": cmd_pin, "pose": cmd_pose, "feat": cmd_feat, "people": cmd_people}[args.cmd](args)
 
 
 if __name__ == "__main__":
