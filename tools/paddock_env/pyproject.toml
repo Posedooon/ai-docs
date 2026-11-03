@@ -1,0 +1,29 @@
+# phase201 段 2 の別の環境(本体の pyproject・uv.lock を変えないため。設計 5 章)。
+# 使い方: uv run --project tools/paddock_env python scripts/paddock/features.py ...
+[project]
+name = "paddock-env"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch>=2.7",
+    "torchvision",
+    "transformers>=4.49",
+    "huggingface-hub",
+    "safetensors",
+    "opencv-python-headless",
+    "numpy",
+    "pillow",
+    "deeplabcut>=3.0.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true

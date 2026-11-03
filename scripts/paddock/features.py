@@ -1,0 +1,303 @@
+"""phase201 段 2: パドックの動画から関節の位置を出し、歩き方の数値にする(設計 4 章)。通信は pin だけ。
+
+別の環境で動かす(本体の依存を変えない):
+  uv run --project tools/paddock_env python scripts/paddock/features.py pin
+  uv run --project tools/paddock_env python scripts/paddock/features.py pose --date 2026-11-01 [--limit 10 --labeled]
+
+重みは DeepLabCut の SuperAnimal-Quadruped(公式の配布、版を固定)。sha256 を tools/paddock_env/models.lock.json に
+固定し、使う前に照らす。pickle 形式なので torch.load(weights_only=True) で開けること(安全な型だけ)を確かめてから渡す。
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "data" / "paddock"
+LOCK = ROOT / "tools" / "paddock_env" / "models.lock.json"
+os.environ.setdefault("HF_HOME", str(DATA / "hf"))
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+
+REPO = "mwmathis/DeepLabCutModelZoo-SuperAnimal-Quadruped"
+REVISION = "1ad30fb80cd666f1e5c91578d1cf63bccfa84f80"  # 2026-11-03 に確認した版
+POSE_FILE = "superanimal_quadruped_hrnet_w32.pt"
+DET_FILE = "superanimal_quadruped_fasterrcnn_resnet50_fpn_v2.pt"
+
+
+def _sha256(p: Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def cmd_pin(_args) -> int:
+    import torch
+    from huggingface_hub import hf_hub_download
+
+    files = {}
+    for name in (POSE_FILE, DET_FILE):
+        p = Path(hf_hub_download(REPO, name, revision=REVISION))
+        torch.load(p, map_location="cpu", weights_only=True)  # 安全な型だけで開けなければここで落ちる
+        files[name] = _sha256(p)
+        print(name, files[name], flush=True)
+    LOCK.write_text(json.dumps({"repo": REPO, "revision": REVISION, "files": files}, indent=1), encoding="utf-8")
+    return 0
+
+
+def checkpoints() -> tuple[Path, Path]:
+    """固定した重みの場所。sha256 が違えば止める。"""
+    from huggingface_hub import hf_hub_download
+
+    lock = json.loads(LOCK.read_text(encoding="utf-8"))
+    out = []
+    for name in (POSE_FILE, DET_FILE):
+        p = Path(hf_hub_download(lock["repo"], name, revision=lock["revision"]))
+        if _sha256(p) != lock["files"][name]:
+            raise SystemExit(f"{name} の sha256 が固定と違う")
+        out.append(p)
+    return out[0], out[1]
+
+
+def clips(d: str, limit: int | None) -> list[Path]:
+    fs = sorted((DATA / "raw" / d).glob("*.mp4"))
+    if limit:
+        step = max(1, len(fs) // limit)  # レースが偏らないように間を空けて選ぶ
+        fs = fs[::step][:limit]
+    return fs
+
+
+def cmd_pose(args) -> int:
+    import deeplabcut
+
+    d = args.date.replace("-", "")
+    pose_ckpt, det_ckpt = checkpoints()
+    out = DATA / "pose" / d
+    out.mkdir(parents=True, exist_ok=True)
+    todo = [f for f in clips(d, args.limit) if not list(out.glob(f"{f.stem}*.h5"))]
+    t0 = time.monotonic()
+    for i in range(0, len(todo), 20):  # まとめて渡してモデルの読み直しを減らす。20 本ごとに止めても続きから
+        chunk = todo[i:i + 20]
+        deeplabcut.video_inference_superanimal(
+            [str(f) for f in chunk], "superanimal_quadruped", model_name="hrnet_w32",
+            detector_name="fasterrcnn_resnet50_fpn_v2", dest_folder=str(out), max_individuals=3,
+            customized_pose_checkpoint=str(pose_ckpt), customized_detector_checkpoint=str(det_ckpt),
+            batch_size=16, detector_batch_size=8, create_labeled_video=args.labeled, plot_bboxes=args.labeled,
+        )
+        print(f"{i + len(chunk)}/{len(todo)} {time.monotonic() - t0:.0f}s", flush=True)
+    return 0
+
+
+# ---- 関節の位置 → 歩き方の数値 ----
+# 長さは「尻尾の付け根 → 首の付け根」を 1 とした体の座標(頭の向きを右にそろえる)。左右の脚は取り違えやすいので、
+# 左右を入れ替えても変わらない量だけを使う(両後脚の開き・前に出た方の脚の位置)。
+
+LIK = 0.4  # これより確からしさの低い点は使わない
+GAP = 6  # これ以下のコマの抜けは直線で埋める(0.2 秒)
+MIN_RUN_S = 2.0  # 横から写る続きのコマがこれより短ければ測らない
+STEP_LAG_S = (0.3, 1.0)  # 片側の後脚が 1 歩出る間隔の探す幅(常歩の 1 完歩 0.7〜1.3 回/秒を含む)
+
+
+def _main_animal(df):
+    """コマごとに、確からしい点が 8 つ以上ある個体のうち、尻尾〜首の横の幅が一番大きい個体を選ぶ。"""
+    import numpy as np
+
+    inds = list(dict.fromkeys(df.columns.get_level_values("individuals")))
+    n = len(df)
+    best = np.full(n, -1)
+    span = np.zeros(n)
+    for k, ind in enumerate(inds):
+        a = df.xs(ind, axis=1, level="individuals")
+        lik = a.xs("likelihood", axis=1, level="coords").to_numpy()
+        good = (lik >= LIK).sum(axis=1)
+        tx = a.xs(("tail_base", "x"), axis=1, level=("bodyparts", "coords")).to_numpy().ravel()
+        nx = a.xs(("neck_base", "x"), axis=1, level=("bodyparts", "coords")).to_numpy().ravel()
+        s = np.where(good >= 8, np.abs(nx - tx), 0.0)
+        s = np.nan_to_num(s)
+        take = s > span
+        best[take], span[take] = k, s[take]
+    return inds, best
+
+
+def _fill(v, gap=GAP):
+    """短い抜けだけを直線で埋める。"""
+    import numpy as np
+
+    v = v.copy()
+    idx = np.flatnonzero(~np.isnan(v))
+    if len(idx) < 2:
+        return v
+    for a, b in zip(idx[:-1], idx[1:]):
+        if 1 < b - a <= gap + 1:
+            v[a:b + 1] = np.linspace(v[a], v[b], b - a + 1)
+    return v
+
+
+def _longest_run(mask):
+    best, cur, start, bs = 0, 0, 0, 0
+    for i, m in enumerate(mask):
+        if m:
+            if cur == 0:
+                start = i
+            cur += 1
+            if cur > best:
+                best, bs = cur, start
+        else:
+            cur = 0
+    return bs, bs + best
+
+
+def _step_freq(s, fps: float) -> float | None:
+    """両後脚の開きの周期(1 歩ごと)から、1 秒あたりの完歩数を出す。自己相関の山の位置で測る。"""
+    import numpy as np
+
+    x = s - s.mean()
+    if len(x) < 2 or not np.any(x):
+        return None
+    ac = np.correlate(x, x, "full")[len(x) - 1:] / np.arange(len(x), 0, -1)
+    ac = ac / ac[0]
+    lo, hi = int(STEP_LAG_S[0] * fps), min(int(STEP_LAG_S[1] * fps), len(ac) - 2)
+    peaks = [k for k in range(max(lo, 1), hi + 1) if ac[k] >= ac[k - 1] and ac[k] >= ac[k + 1] and ac[k] > 0.2]
+    if not peaks:
+        return None
+    top = max(ac[j] for j in peaks)
+    k = min(j for j in peaks if ac[j] >= 0.7 * top)  # 2 倍の間隔の山を拾わない(11/03、京都 3R の 5 番)
+    a, b, c = ac[k - 1], ac[k], ac[k + 1]
+    lag = k + (0.5 * (a - c) / (a - 2 * b + c) if a - 2 * b + c else 0.0)
+    return fps / lag / 2  # 開きは 1 完歩で 2 回山になる
+
+
+def clip_features(h5: Path, fps: float) -> dict:
+    import numpy as np
+    import pandas as pd
+
+    df = pd.read_hdf(h5)
+    df.columns = df.columns.droplevel("scorer")
+    df = df.sort_index(axis=1)
+    inds, best = _main_animal(df)
+    n = len(df)
+    if (best >= 0).sum() == 0:
+        return {"fail": "馬が見つからない"}
+
+    def part(p):
+        xs, ys, ls = (np.full(n, np.nan) for _ in range(3))
+        for k, ind in enumerate(inds):
+            m = best == k
+            if m.any():
+                a = df[(ind, p)]
+                xs[m], ys[m], ls[m] = a["x"].to_numpy()[m], a["y"].to_numpy()[m], a["likelihood"].to_numpy()[m]
+        bad = ~(ls >= LIK)
+        xs[bad] = ys[bad] = np.nan
+        return xs, ys
+
+    tx, ty = part("tail_base")
+    nx, ny = part("neck_base")
+    body = nx - tx
+    blen = np.abs(body)
+    side = blen >= 0.7 * np.nanmedian(blen) if np.isfinite(blen).any() else np.zeros(n, bool)
+    dirn = np.sign(body)
+
+    def bx(p):
+        x, y = part(p)
+        return dirn * (x - tx) / blen, (y - ty) / blen
+
+    hl, _ = bx("back_left_paw")
+    hr, _ = bx("back_right_paw")
+    fl, _ = bx("front_left_paw")
+    fr, _ = bx("front_right_paw")
+    _, nosey = bx("nose")
+    hs = _fill(np.where(side, np.abs(hl - hr), np.nan))
+    a, b = _longest_run(~np.isnan(hs))
+    out = {"frames": n, "fps": round(fps, 2), "side_frac": round(float(np.mean(side)), 3),
+           "run_s": round((b - a) / fps, 2), "head_left": bool(np.nanmedian(dirn[side]) < 0) if side.any() else None}
+    if (b - a) / fps < MIN_RUN_S:
+        out["fail"] = "横から写る続きのコマが 2 秒未満"
+        return out
+    seg = hs[a:b]
+    cad = _step_freq(seg, fps)
+    if cad is None:
+        out["fail"] = "歩く周期の山が無い"
+        return out
+    h = (b - a) // 2
+    c1, c2 = _step_freq(seg[:h], fps), _step_freq(seg[h:], fps)
+    w = slice(a, b)
+    out.update({
+        "cadence": round(cad, 3),
+        "cadence_h1": None if c1 is None else round(c1, 3),
+        "cadence_h2": None if c2 is None else round(c2, 3),
+        "hind_spread": round(float(np.nanpercentile(seg, 90)), 3),
+        "hind_reach": round(float(np.nanpercentile(np.fmax(hl[w], hr[w]), 90)), 3),
+        "fore_reach": round(float(np.nanpercentile(np.fmax(fl[w], fr[w]), 90)), 3),
+        "fore_spread": round(float(np.nanpercentile(np.abs(fl[w] - fr[w]), 90)), 3),
+        "head_height": round(float(-np.nanmedian(nosey[w])), 3),
+        "head_bob": round(float(np.nanpercentile(nosey[w], 90) - np.nanpercentile(nosey[w], 10)), 3),
+    })
+    return out
+
+
+def cmd_feat(args) -> int:
+    import cv2
+    import numpy as np
+
+    d = args.date.replace("-", "")
+    rows = []
+    for f in sorted((DATA / "raw" / d).glob("*.mp4")):
+        h5 = next((DATA / "pose" / d).glob(f"{f.stem}_*.h5"), None)
+        cap = cv2.VideoCapture(str(f))
+        fps = cap.get(cv2.CAP_PROP_FPS) or 29.97
+        dur = cap.get(cv2.CAP_PROP_FRAME_COUNT) / fps
+        cap.release()
+        r = {"clip": f.stem, "dur_s": round(dur, 2), "short": dur < 5}
+        r.update(clip_features(h5, fps) if h5 else {"fail": "関節の位置が無い"})
+        rows.append(r)
+    out = DATA / "features"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{d}.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    ok = [r for r in rows if "cadence" in r]
+    cad = np.array([r["cadence"] for r in ok])
+    halves = [r for r in ok if r.get("cadence_h1") and r.get("cadence_h2")]
+    agree = [abs(r["cadence_h1"] - r["cadence_h2"]) / r["cadence"] <= 0.15 for r in halves]
+    fails: dict[str, int] = {}
+    for r in rows:
+        if "fail" in r:
+            fails[r["fail"]] = fails.get(r["fail"], 0) + 1
+    res = {
+        "date": d, "clips": len(rows), "measured": len(ok), "measured_rate": round(len(ok) / len(rows), 3),
+        "fails": fails, "short_measured": f"{sum(r['short'] for r in ok)}/{sum(r['short'] for r in rows)}",
+        "cadence": {q: round(float(np.percentile(cad, p)), 3) for q, p in
+                    (("p5", 5), ("p25", 25), ("p50", 50), ("p75", 75), ("p95", 95))} if len(cad) else None,
+        "cadence_in_range": round(float(np.mean((cad >= 0.7) & (cad <= 1.3))), 3) if len(cad) else 0.0,
+        "halves_measured": len(halves), "halves_agree_15pct": round(float(np.mean(agree)), 3) if agree else 0.0,
+    }
+    res["pass"] = {"measured_90": res["measured_rate"] >= 0.9, "cadence_range": res["cadence_in_range"] >= 0.9,
+                   "halves_80": res["halves_agree_15pct"] >= 0.8}
+    logs = ROOT / "reports" / "phase201_logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    (logs / f"stage2_check_{d}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(res, ensure_ascii=False, indent=1))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("pin")
+    sp = sub.add_parser("pose")
+    sp.add_argument("--date", required=True)
+    sp.add_argument("--limit", type=int)
+    sp.add_argument("--labeled", action="store_true")
+    sf = sub.add_parser("feat")
+    sf.add_argument("--date", required=True)
+    args = ap.parse_args(argv)
+    return {"pin": cmd_pin, "pose": cmd_pose, "feat": cmd_feat}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
