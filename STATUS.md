@@ -14,11 +14,12 @@
 - K1(H106): 終わった月が `reports/phase150_logs/records_manifest.json` に無ければ `uv run python scripts/k1_forward.py counts`(月末の 3 日後から)→ oos_ledger 5 章に 1 行 → コミット。
 - H113: 同じく `reports/phase160_logs/records_manifest.json` を見て `uv run python scripts/h113_forward.py counts`(火 22:00〜24:00 と 0B41 のタスクの実行中は避ける)→ 台帳 → コミット。
 - 11/4 に 1 回: 火 22:00 の時系列オッズの週次(11/03 に pythonw の入口 `scripts/jvodds/weekly_task.py` へ替えた)が動いたか。`logs\jvodds\odds_weekly_task.log`・`umaren_weekly_task.log` が 11/3 22:00 以降に書かれていれば済み、この行を消す。
+- 11/4 に 1 回: phase200 の試しの本取得(タスク `keiba_jv_race_trial`、11/04 01:30、07:00 で期限切れ)が動いたか。`logs\jvrace\race_weekly_task.log` と `logs\jvrace\update_*.json` の ok・件数・突き合わせ(まれな型・払戻の金額)を見て、要約を `reports/phase200_logs/` に写してコミット、この行を消す。動いていなければ時間割の外に手で `uv run python scripts/phase200_race_update.py`。
 - phase183(地方の ◎ の複勝 対 買い目A、R4): `uv run python scripts/nar_place_trial.py counts`(件数・抜けの率だけ)。記録の抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に「phase183 look の開始」の行 → コミット → `look`(1 回)。
 
 ## 2. いま動いている物
 
-- 自動運用 `scripts/live_launcher.py`(Windows のタスクから起こす。OPERATIONS_LIVE.md)。閲覧は Funnel → 8765。0B41・0B42 の週次は火 22:00 のタスク。
+- 自動運用 `scripts/live_launcher.py`(Windows のタスクから起こす。OPERATIONS_LIVE.md)。閲覧は Funnel → 8765。0B41・0B42 の週次は火 22:00 のタスク。中央の RACE の週次は月 21:00 のタスク `keiba_jv_race_weekly`(phase200、11/03 登録、keiba_jv.db に積み足し)。
 - **phase163 は 11/2 01:39 に run 済み**(H115 残さない・100% は排除、H116 残す規則を満たした −9.37pt)。H116 の形(1〜3 番人気で R2〜R4 のうち 2 つ以上)の馬だけ、消し候補の札に「2014〜19年で来にくい」を足した(11/02、次の build_site から。出たかを確かめる)。records.jsonl は手元だけ(消さない)。
 - 前向きの記録(途中で見ない): H106・H113・H096(v4)・v3・H003・H009b・H028・H029・H066〜H076・phase105・107・track_bias・phase183。`data/signals/`・`data/shadow_special/`・`data/place_trial/` は消さない。
 - 予想の本命は A1(影で v2)。
@@ -41,7 +42,7 @@
 ## 5. 進行中・相談待ち(済んだ phase の要約は reports/README と status_archive の 11-03 の版)
 
 - **夜間の総点検 11/03**(`reports/audit_2026-11-03.md`): 直しは済み。launcher は 1 時間ごとのトリガーを足して 11/03 に起こし直した。地方の通信の不調で全体を止めるのは phase192 でやめた(印 `logs/live_launcher.nar_net` が出たら地方のページを確かめて消す)。**相談待ちは 3 章の表**(作り直しの回数・一括処理の取り戻し・v4 look の読み方・成績の既定など)。
-- **JRA-VAN を中心にした組み替え(phase200 設計 v1.1、ユーザー 11/03「やっていい。今後も見据えて設計も組み替えておこう」)**: 中央の正は `keiba_jv.db`(phase197 段 1 で netkeiba 版と全件一致)。新しい物は `sources.central_db(purpose)` を通す。固定・記録中の物は keiba.db のまま、netkeiba の中央の取得は A8 の条件まで続ける。段 A(週次の更新 `scripts/phase200_race_update.py`・時間割 `config/jvlink_schedule.json`)は実装済み、**初回の本取得(10/04〜、承認済み)は未**: 時間割の外(例 水 08:15〜10:00)に `--plan` → 実行 → 突き合わせの要約を確かめる。月 21:00 の Windows のタスクの登録は承認の後。地方は phase199(契約はユーザー)。
+- **JRA-VAN を中心にした組み替え(phase200 設計 v1.1、ユーザー 11/03「やっていい。今後も見据えて設計も組み替えておこう」)**: 中央の正は `keiba_jv.db`(phase197 段 1 で netkeiba 版と全件一致)。新しい物は `sources.central_db(purpose)` を通す。固定・記録中の物は keiba.db のまま、netkeiba の中央の取得は A8 の条件まで続ける。段 A(週次の更新 `scripts/phase200_race_update.py`・時間割 `config/jvlink_schedule.json`・タスク 2 つ、11/03 ユーザーの許可)は実装済み。初回の本取得は 11/04 01:30 のタスク(1 章で確かめる)。次は段 B(馬・騎手・調教師のマスタ)。地方は phase199(契約はユーザー)。
 - **phase198 容量の作り直し(11/03 承認、reviewer 済み、コードとテスト済み)**: 移し替えは未。水曜以降の昼に設計 4.0 の 1〜4(台帳の行 → fetch.py・fetch_o2.py を open_writer に → 馬連の build・verify・swap → 週次の後に単複)。元(*.v1.db)を消すのはユーザーの確認の後。
 - **パドック映像(ideas_backlog 6)**: パドックアイが 10/31 から全レース・過去分 2020-09〜で、ユーザーの ID で見られた(11/03)。保存・自動取得の可否を JRA-VAN に問い合わせる(送るのはユーザー)。回答の前に取得のコードは書かない。
 - **phase190・191**(地方の市場の土台 M0* と、その上の木、探索): 段の重みで勝率が平らになる件。登録済みの v4・K1 は変えない。v4 look の読み方は phase193 で登録済み(11/03「足す」)。木は M0* より 0.0070 良いが回収率は控除を越えないので、棚に置く(取り置きは使わない。おすすめを伝えた、11/03)。

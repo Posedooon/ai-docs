@@ -26,6 +26,7 @@
 | 21:00〜23:50(一括処理の後) | — | T3 の事後の区分(`odds_capture.py evaluate`、1 回。8 章) |
 | 常時 | 閲覧のサーバー(127.0.0.1:8765)・調教の取得(`trial_launcher.py`) | 同左 |
 | 火 22:00(別のタスク) | — | 0B41・0B42 の週次(`jvodds/weekly_task.py`、タスク `keiba_jv_odds_weekly`。初回は 11/03) |
+| 月 21:00(別のタスク) | — | 中央の RACE の週次 → keiba_jv.db(`phase200_task.py`、タスク `keiba_jv_race_weekly`。11/03 登録、初回は 11/09。時間割 `config/jvlink_schedule.json` の外でなければ始めない。ログ `logs/jvrace/`) |
 
 各処理の後にサイト(`viz/site`)を作り直す。サイトの一番上の「自動の更新の状態」で、最後の成功の時刻・警告・その日の取得のページ数が見られる。
 

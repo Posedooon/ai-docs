@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from datetime import datetime
@@ -21,7 +22,8 @@ def main(run=subprocess.run) -> int:
         out.write(f"\n=== {datetime.now().isoformat(timespec='seconds')} phase200_task\n".encode("utf-8"))
         out.flush()
         r = run([PY, "-u", "scripts/phase200_race_update.py"], cwd=ROOT, stdout=out, stderr=subprocess.STDOUT,
-                stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                env={**os.environ, "PYTHONIOENCODING": "utf-8"})  # ログを UTF-8 にそろえる
     return r.returncode
 
 
