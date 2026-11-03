@@ -424,10 +424,13 @@ def export(cache: Path | None = None, out_path: Path = MODEL_OUT) -> dict:
 
 
 LOOK_AT = 600  # 札の馬がこの数に届いたら 1 回だけ見る(設計 7 章)
+COUNT_FROM = "2026-11-05"  # 数え始め: 台帳 6 章の札の行(2026-11-04)の翌日以後の開催日(reviewer 3)
+COUNT_MODEL_SHA = "fe70b19279835852e3555fcb6e4fd21281a4eb66b716bd87c67ab34a474c6eda"  # 数える書き出しの版(commit 393e7f4)
 
 
-def counts(log_dir: Path | None = None) -> dict:
-    """記録(data/nar_value)の件数だけ。レースごとに発走前の最後の行を使う。結果・DB は読まない(設計 7 章)。"""
+def counts(log_dir: Path | None = None, count_from: str = COUNT_FROM, model_sha: str = COUNT_MODEL_SHA) -> dict:
+    """記録(data/nar_value)の件数だけ。レースごとに発走前の最後の行を使い、数え始めの日以後・決めた版の行だけを数える。
+    結果・DB は読まない(設計 7 章)。"""
     import site_nar_value as snv
     log_dir = Path(log_dir or snv.LOG_DIR)
     last: dict[str, dict] = {}
@@ -440,11 +443,12 @@ def counts(log_dir: Path | None = None) -> dict:
                     continue
                 if x.get("race_id") and (x["race_id"] not in last or x.get("built_at", "") >= last[x["race_id"]].get("built_at", "")):
                     last[x["race_id"]] = x
-    shown = sum(sum(1 for h in x["horses"].values() if h.get("show")) for x in last.values())
-    dates = sorted({x["date"] for x in last.values()})
-    return {"races": len(last), "shown_horses": shown, "look_at": LOOK_AT, "reached": shown >= LOOK_AT,
-            "first_date": dates[0] if dates else None, "last_date": dates[-1] if dates else None,
-            "model_sha256": sorted({x.get("model_sha256") for x in last.values()})}
+    use = {k: x for k, x in last.items() if x.get("date", "") >= count_from and x.get("model_sha256") == model_sha}
+    shown = sum(sum(1 for h in x["horses"].values() if h.get("show")) for x in use.values())
+    dates = sorted({x["date"] for x in use.values()})
+    return {"races": len(use), "shown_horses": shown, "look_at": LOOK_AT, "reached": shown >= LOOK_AT,
+            "first_date": dates[0] if dates else None, "last_date": dates[-1] if dates else None, "count_from": count_from,
+            "model_sha256": model_sha, "races_not_counted(前の日・別の版)": len(last) - len(use)}
 
 
 def run(cache: Path | None = None) -> dict:

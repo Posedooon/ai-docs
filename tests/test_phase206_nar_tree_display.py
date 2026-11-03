@@ -1,4 +1,5 @@
 """phase206 地方の木を表示の目安に使う前の調べ(scripts/phase206_nar_tree_display.py)。合成の DB と合成のデータだけ。"""
+import hashlib
 import json
 import sqlite3
 import sys
@@ -135,10 +136,17 @@ def test_counts_uses_last_pre_race_line_per_race(tmp_path):
              "horses": {"1": {"show": True}, "2": {"show": False}}},
             {"race_id": "B", "date": "2026-11-05", "built_at": "2026-11-05T10:00:00+09:00", "model_sha256": "m",
              "horses": {"3": {"show": False}}}]
+    rows += [{"race_id": "C", "date": "2026-11-05", "built_at": "2026-11-05T10:00:00+09:00", "model_sha256": "other",
+              "horses": {"4": {"show": True}}}]
     (tmp_path / "2026-11.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\nbroken\n", encoding="utf-8")
-    c = p206.counts(tmp_path)
+    c = p206.counts(tmp_path, count_from="2026-11-04", model_sha="m")
     assert c["races"] == 2 and c["shown_horses"] == 1 and not c["reached"] and c["first_date"] == "2026-11-04"
+    assert c["races_not_counted(前の日・別の版)"] == 1  # 別の版の行は数えない
+    c2 = p206.counts(tmp_path, count_from="2026-11-05", model_sha="m")
+    assert c2["races"] == 1 and c2["shown_horses"] == 0  # 数え始めより前の日は数えない
     assert p206.counts(tmp_path / "none")["races"] == 0
+    assert p206.COUNT_MODEL_SHA == json.loads((ROOT / "reports" / "phase206_logs" / "export.json").read_text(encoding="utf-8"))["model_sha256"]
+    assert p206.COUNT_MODEL_SHA == hashlib.sha256(p206.MODEL_OUT.read_bytes()).hexdigest()  # 書き出しを替えたら数える版も決め直す
 
 
 def test_research_window_stops_before_holdout():
