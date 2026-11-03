@@ -1,0 +1,1158 @@
+{
+ "phase": "phase206",
+ "reads": {
+  "keiba_nar.db(研究の窓)": [
+   "2023-10-01",
+   "2026-06-30"
+  ],
+  "keiba_nar.db(発走前の入力)": "nar_predictions(latest_rows)・nar_shutuba(site_signals.nar_live_odds)だけ。races・entries・payouts は読まない",
+  "inputs_read_only": {
+   "config/nar_market_base.json": "5961332b8736ce3f62e49133d8ee8570c49ac951529358508bcd2c846449af9e",
+   "reports/phase191_logs/run.json": "ed0d32c596652eeabc216e04f5b7ea7cc8200a68f8fdeb14380999ff9b4b86cf",
+   "scripts/phase191_nar_tree_residual.py": "a9fc37700e0804097cc7be6cb1d413dcae66d06b4336924901fcc4826b3d3f77"
+  }
+ },
+ "model": {
+  "id": "B7",
+  "features": "base+centered",
+  "params": {
+   "max_leaf_nodes": 31,
+   "min_samples_leaf": 400
+  },
+  "trees": 20,
+  "T": 1.003,
+  "fit": [
+   "2024-01-01",
+   "2025-06-30"
+  ],
+  "val": [
+   "2025-07-01",
+   "2025-12-31"
+  ],
+  "track_codes": [
+   "30",
+   "35",
+   "36",
+   "42",
+   "43",
+   "44",
+   "45",
+   "46",
+   "47",
+   "48",
+   "50",
+   "51",
+   "54",
+   "55"
+  ]
+ },
+ "load": {
+  "races_in_window": 37871,
+  "used": 33513,
+  "dropped": {
+   "banei": 4296,
+   "lt5": 34,
+   "bad_entries": 0,
+   "winners_ne_1": 28
+  },
+  "window_copy": {
+   "start": "2023-10-01",
+   "end": "2026-06-30",
+   "max_date": "2026-06-30",
+   "races": 41934
+  },
+  "feature_rows": 33546
+ },
+ "assemble_dropped": {
+  "no_feature_row": 0,
+  "horse_mismatch": 0,
+  "winner_mismatch": 0
+ },
+ "tag_rule": "v = B7 ÷ M0* ≥ 1.25",
+ "show_rule(表示の案)": "v ≥ 1.25 かつ発走前の人気が 8 番以内(人気の条件は 1 回目の run の後に足した)",
+ "reproduce": {
+  "eval_ll_B7": 1.51936,
+  "phase191_eval_ll_B7": 1.51936,
+  "eval_ll_M0star": 1.52631,
+  "best_rounds": 20,
+  "phase191_best_rounds": 20,
+  "T": 1.003,
+  "phase191_T": 1.003,
+  "eval_ids_sha256_match": true,
+  "track_codes_match": true
+ },
+ "site_path_max_abs_diff_prob": 3.3306690738754696e-16,
+ "eval_2026_01_06(確定オッズ・記述)": {
+  "bands": {
+   "0.0–0.8": {
+    "horses": 5387,
+    "share": 0.0807,
+    "mean_v": 0.74,
+    "wins": 167,
+    "win_rate": 0.031,
+    "act_over_M0star": 0.711,
+    "act_over_M0star_ci95": [
+     0.612,
+     0.821
+    ],
+    "act_over_B7": 0.949,
+    "act_over_B7_ci95": [
+     0.816,
+     1.096
+    ],
+    "top3_rate": 0.1983,
+    "top3_act_over_M0star_lam": 0.905,
+    "top3_act_over_M0star_lam_ci95": [
+     0.87,
+     0.942
+    ],
+    "top3_act_over_B7_lam": 1.001,
+    "win_roi": 0.401,
+    "win_roi_ci95": [
+     0.304,
+     0.517
+    ],
+    "place_roi": 0.478,
+    "place_roi_ci95": [
+     0.435,
+     0.527
+    ]
+   },
+   "0.8–0.9": {
+    "horses": 11260,
+    "share": 0.1687,
+    "mean_v": 0.856,
+    "wins": 741,
+    "win_rate": 0.0658,
+    "act_over_M0star": 0.84,
+    "act_over_M0star_ci95": [
+     0.79,
+     0.89
+    ],
+    "act_over_B7": 0.977,
+    "act_over_B7_ci95": [
+     0.919,
+     1.034
+    ],
+    "top3_rate": 0.2596,
+    "top3_act_over_M0star_lam": 0.965,
+    "top3_act_over_M0star_lam_ci95": [
+     0.942,
+     0.987
+    ],
+    "top3_act_over_B7_lam": 1.031,
+    "win_roi": 0.527,
+    "win_roi_ci95": [
+     0.452,
+     0.609
+    ],
+    "place_roi": 0.611,
+    "place_roi_ci95": [
+     0.581,
+     0.64
+    ]
+   },
+   "0.9–1.0": {
+    "horses": 18189,
+    "share": 0.2724,
+    "mean_v": 0.952,
+    "wins": 2041,
+    "win_rate": 0.1122,
+    "act_over_M0star": 0.966,
+    "act_over_M0star_ci95": [
+     0.937,
+     0.995
+    ],
+    "act_over_B7": 1.013,
+    "act_over_B7_ci95": [
+     0.981,
+     1.043
+    ],
+    "top3_rate": 0.3229,
+    "top3_act_over_M0star_lam": 0.995,
+    "top3_act_over_M0star_lam_ci95": [
+     0.98,
+     1.01
+    ],
+    "top3_act_over_B7_lam": 1.017,
+    "win_roi": 0.682,
+    "win_roi_ci95": [
+     0.615,
+     0.753
+    ],
+    "place_roi": 0.71,
+    "place_roi_ci95": [
+     0.683,
+     0.739
+    ]
+   },
+   "1.0–1.1": {
+    "horses": 16753,
+    "share": 0.2509,
+    "mean_v": 1.046,
+    "wins": 2361,
+    "win_rate": 0.1409,
+    "act_over_M0star": 1.054,
+    "act_over_M0star_ci95": [
+     1.027,
+     1.081
+    ],
+    "act_over_B7": 1.009,
+    "act_over_B7_ci95": [
+     0.983,
+     1.035
+    ],
+    "top3_rate": 0.3418,
+    "top3_act_over_M0star_lam": 1.01,
+    "top3_act_over_M0star_lam_ci95": [
+     0.997,
+     1.024
+    ],
+    "top3_act_over_B7_lam": 0.992,
+    "win_roi": 0.757,
+    "win_roi_ci95": [
+     0.696,
+     0.824
+    ],
+    "place_roi": 0.774,
+    "place_roi_ci95": [
+     0.745,
+     0.802
+    ]
+   },
+   "1.1–1.25": {
+    "horses": 11254,
+    "share": 0.1686,
+    "mean_v": 1.16,
+    "wins": 946,
+    "win_rate": 0.0841,
+    "act_over_M0star": 1.137,
+    "act_over_M0star_ci95": [
+     1.08,
+     1.196
+    ],
+    "act_over_B7": 0.987,
+    "act_over_B7_ci95": [
+     0.937,
+     1.038
+    ],
+    "top3_rate": 0.268,
+    "top3_act_over_M0star_lam": 1.049,
+    "top3_act_over_M0star_lam_ci95": [
+     1.024,
+     1.075
+    ],
+    "top3_act_over_B7_lam": 0.977,
+    "win_roi": 0.808,
+    "win_roi_ci95": [
+     0.72,
+     0.897
+    ],
+    "place_roi": 0.754,
+    "place_roi_ci95": [
+     0.72,
+     0.79
+    ]
+   },
+   "1.25–1.5": {
+    "horses": 3474,
+    "share": 0.052,
+    "mean_v": 1.33,
+    "wins": 191,
+    "win_rate": 0.055,
+    "act_over_M0star": 1.304,
+    "act_over_M0star_ci95": [
+     1.151,
+     1.457
+    ],
+    "act_over_B7": 0.988,
+    "act_over_B7_ci95": [
+     0.873,
+     1.103
+    ],
+    "top3_rate": 0.2041,
+    "top3_act_over_M0star_lam": 1.071,
+    "top3_act_over_M0star_lam_ci95": [
+     1.006,
+     1.138
+    ],
+    "top3_act_over_B7_lam": 0.924,
+    "win_roi": 0.815,
+    "win_roi_ci95": [
+     0.632,
+     1.017
+    ],
+    "place_roi": 0.709,
+    "place_roi_ci95": [
+     0.642,
+     0.777
+    ]
+   },
+   "1.5–inf": {
+    "horses": 446,
+    "share": 0.0067,
+    "mean_v": 1.618,
+    "wins": 12,
+    "win_rate": 0.0269,
+    "act_over_M0star": 1.128,
+    "act_over_M0star_ci95": [
+     0.556,
+     1.755
+    ],
+    "act_over_B7": 0.708,
+    "act_over_B7_ci95": [
+     0.348,
+     1.1
+    ],
+    "top3_rate": 0.1457,
+    "top3_act_over_M0star_lam": 1.111,
+    "top3_act_over_M0star_lam_ci95": [
+     0.893,
+     1.331
+    ],
+    "top3_act_over_B7_lam": 0.849,
+    "win_roi": 0.646,
+    "win_roi_ci95": [
+     0.275,
+     1.135
+    ],
+    "place_roi": 0.578,
+    "place_roi_ci95": [
+     0.43,
+     0.734
+    ]
+   }
+  },
+  "tag": {
+   "horses": 3920,
+   "share": 0.0587,
+   "mean_v": 1.363,
+   "wins": 203,
+   "win_rate": 0.0518,
+   "act_over_M0star": 1.292,
+   "act_over_M0star_ci95": [
+    1.14,
+    1.446
+   ],
+   "act_over_B7": 0.965,
+   "act_over_B7_ci95": [
+    0.851,
+    1.08
+   ],
+   "top3_rate": 0.1974,
+   "top3_act_over_M0star_lam": 1.074,
+   "top3_act_over_M0star_lam_ci95": [
+    1.011,
+    1.135
+   ],
+   "top3_act_over_B7_lam": 0.917,
+   "win_roi": 0.796,
+   "win_roi_ci95": [
+    0.623,
+    0.984
+   ],
+   "place_roi": 0.695,
+   "place_roi_ci95": [
+    0.635,
+    0.756
+   ]
+  },
+  "show(1〜8 番人気、表示の案)": {
+   "all": {
+    "horses": 2686,
+    "share": 0.0402,
+    "mean_v": 1.355,
+    "wins": 192,
+    "win_rate": 0.0715,
+    "act_over_M0star": 1.287,
+    "act_over_M0star_ci95": [
+     1.131,
+     1.448
+    ],
+    "act_over_B7": 0.963,
+    "act_over_B7_ci95": [
+     0.846,
+     1.084
+    ],
+    "top3_rate": 0.2643,
+    "top3_act_over_M0star_lam": 1.088,
+    "top3_act_over_M0star_lam_ci95": [
+     1.025,
+     1.152
+    ],
+    "top3_act_over_B7_lam": 0.932,
+    "win_roi": 0.872,
+    "win_roi_ci95": [
+     0.702,
+     1.063
+    ],
+    "place_roi": 0.775,
+    "place_roi_ci95": [
+     0.715,
+     0.836
+    ]
+   },
+   "per_race": {
+    "races": 6459,
+    "mean_per_race": 0.416,
+    "share_races": {
+     "0": 0.6817,
+     "1": 0.238,
+     "2": 0.066,
+     "3+": 0.0144
+    }
+   },
+   "by_month": {
+    "2026-01": {
+     "horses": 340,
+     "share": 0.0051,
+     "mean_v": 1.354,
+     "wins": 21,
+     "win_rate": 0.0618,
+     "act_over_M0star": 1.097,
+     "act_over_M0star_ci95": [
+      0.712,
+      1.536
+     ],
+     "act_over_B7": 0.823,
+     "act_over_B7_ci95": [
+      0.536,
+      1.146
+     ],
+     "top3_rate": 0.2676,
+     "top3_act_over_M0star_lam": 1.115,
+     "top3_act_over_M0star_lam_ci95": [
+      0.958,
+      1.257
+     ],
+     "top3_act_over_B7_lam": 0.957,
+     "win_roi": 0.569,
+     "win_roi_ci95": [
+      0.292,
+      0.937
+     ],
+     "place_roi": 0.7,
+     "place_roi_ci95": [
+      0.54,
+      0.868
+     ]
+    },
+    "2026-02": {
+     "horses": 326,
+     "share": 0.0049,
+     "mean_v": 1.352,
+     "wins": 24,
+     "win_rate": 0.0736,
+     "act_over_M0star": 1.333,
+     "act_over_M0star_ci95": [
+      0.834,
+      1.766
+     ],
+     "act_over_B7": 1.001,
+     "act_over_B7_ci95": [
+      0.625,
+      1.326
+     ],
+     "top3_rate": 0.2485,
+     "top3_act_over_M0star_lam": 1.04,
+     "top3_act_over_M0star_lam_ci95": [
+      0.861,
+      1.198
+     ],
+     "top3_act_over_B7_lam": 0.894,
+     "win_roi": 1.235,
+     "win_roi_ci95": [
+      0.561,
+      2.136
+     ],
+     "place_roi": 0.816,
+     "place_roi_ci95": [
+      0.638,
+      0.988
+     ]
+    },
+    "2026-03": {
+     "horses": 508,
+     "share": 0.0076,
+     "mean_v": 1.343,
+     "wins": 40,
+     "win_rate": 0.0787,
+     "act_over_M0star": 1.388,
+     "act_over_M0star_ci95": [
+      1.034,
+      1.731
+     ],
+     "act_over_B7": 1.045,
+     "act_over_B7_ci95": [
+      0.777,
+      1.305
+     ],
+     "top3_rate": 0.2579,
+     "top3_act_over_M0star_lam": 1.034,
+     "top3_act_over_M0star_lam_ci95": [
+      0.888,
+      1.197
+     ],
+     "top3_act_over_B7_lam": 0.888,
+     "win_roi": 0.873,
+     "win_roi_ci95": [
+      0.54,
+      1.313
+     ],
+     "place_roi": 0.798,
+     "place_roi_ci95": [
+      0.669,
+      0.942
+     ]
+    },
+    "2026-04": {
+     "horses": 525,
+     "share": 0.0079,
+     "mean_v": 1.361,
+     "wins": 37,
+     "win_rate": 0.0705,
+     "act_over_M0star": 1.25,
+     "act_over_M0star_ci95": [
+      0.92,
+      1.634
+     ],
+     "act_over_B7": 0.93,
+     "act_over_B7_ci95": [
+      0.683,
+      1.213
+     ],
+     "top3_rate": 0.2648,
+     "top3_act_over_M0star_lam": 1.075,
+     "top3_act_over_M0star_lam_ci95": [
+      0.943,
+      1.194
+     ],
+     "top3_act_over_B7_lam": 0.921,
+     "win_roi": 0.702,
+     "win_roi_ci95": [
+      0.47,
+      0.996
+     ],
+     "place_roi": 0.757,
+     "place_roi_ci95": [
+      0.658,
+      0.856
+     ]
+    },
+    "2026-05": {
+     "horses": 541,
+     "share": 0.0081,
+     "mean_v": 1.359,
+     "wins": 31,
+     "win_rate": 0.0573,
+     "act_over_M0star": 1.07,
+     "act_over_M0star_ci95": [
+      0.741,
+      1.417
+     ],
+     "act_over_B7": 0.796,
+     "act_over_B7_ci95": [
+      0.549,
+      1.062
+     ],
+     "top3_rate": 0.2736,
+     "top3_act_over_M0star_lam": 1.151,
+     "top3_act_over_M0star_lam_ci95": [
+      1.015,
+      1.301
+     ],
+     "top3_act_over_B7_lam": 0.983,
+     "win_roi": 0.928,
+     "win_roi_ci95": [
+      0.54,
+      1.426
+     ],
+     "place_roi": 0.826,
+     "place_roi_ci95": [
+      0.654,
+      1.012
+     ]
+    },
+    "2026-06": {
+     "horses": 446,
+     "share": 0.0067,
+     "mean_v": 1.357,
+     "wins": 39,
+     "win_rate": 0.0874,
+     "act_over_M0star": 1.58,
+     "act_over_M0star_ci95": [
+      1.141,
+      2.085
+     ],
+     "act_over_B7": 1.183,
+     "act_over_B7_ci95": [
+      0.857,
+      1.56
+     ],
+     "top3_rate": 0.2691,
+     "top3_act_over_M0star_lam": 1.104,
+     "top3_act_over_M0star_lam_ci95": [
+      0.935,
+      1.28
+     ],
+     "top3_act_over_B7_lam": 0.947,
+     "win_roi": 0.968,
+     "win_roi_ci95": [
+      0.574,
+      1.405
+     ],
+     "place_roi": 0.734,
+     "place_roi_ci95": [
+      0.607,
+      0.869
+     ]
+    }
+   }
+  },
+  "tag_by_pop": {
+   "1-3": {
+    "horses": 478,
+    "share": 0.0072,
+    "mean_v": 1.327,
+    "wins": 87,
+    "win_rate": 0.182,
+    "act_over_M0star": 1.29,
+    "act_over_M0star_ci95": [
+     1.059,
+     1.524
+    ],
+    "act_over_B7": 0.977,
+    "act_over_B7_ci95": [
+     0.802,
+     1.155
+    ],
+    "top3_rate": 0.4916,
+    "top3_act_over_M0star_lam": 1.016,
+    "top3_act_over_M0star_lam_ci95": [
+     0.928,
+     1.107
+    ],
+    "top3_act_over_B7_lam": 0.896,
+    "win_roi": 0.913,
+    "win_roi_ci95": [
+     0.729,
+     1.094
+    ],
+    "place_roi": 0.827,
+    "place_roi_ci95": [
+     0.746,
+     0.914
+    ]
+   },
+   "4-8": {
+    "horses": 2208,
+    "share": 0.0331,
+    "mean_v": 1.361,
+    "wins": 105,
+    "win_rate": 0.0476,
+    "act_over_M0star": 1.284,
+    "act_over_M0star_ci95": [
+     1.06,
+     1.531
+    ],
+    "act_over_B7": 0.951,
+    "act_over_B7_ci95": [
+     0.784,
+     1.135
+    ],
+    "top3_rate": 0.2151,
+    "top3_act_over_M0star_lam": 1.127,
+    "top3_act_over_M0star_lam_ci95": [
+     1.042,
+     1.211
+    ],
+    "top3_act_over_B7_lam": 0.952,
+    "win_roi": 0.863,
+    "win_roi_ci95": [
+     0.662,
+     1.093
+    ],
+    "place_roi": 0.764,
+    "place_roi_ci95": [
+     0.692,
+     0.839
+    ]
+   },
+   "9+": {
+    "horses": 1234,
+    "share": 0.0185,
+    "mean_v": 1.38,
+    "wins": 11,
+    "win_rate": 0.0089,
+    "act_over_M0star": 1.388,
+    "act_over_M0star_ci95": [
+     0.6,
+     2.308
+    ],
+    "act_over_B7": 1.01,
+    "act_over_B7_ci95": [
+     0.437,
+     1.672
+    ],
+    "top3_rate": 0.0519,
+    "top3_act_over_M0star_lam": 0.945,
+    "top3_act_over_M0star_lam_ci95": [
+     0.726,
+     1.178
+    ],
+    "top3_act_over_B7_lam": 0.778,
+    "win_roi": 0.63,
+    "win_roi_ci95": [
+     0.242,
+     1.071
+    ],
+    "place_roi": 0.52,
+    "place_roi_ci95": [
+     0.379,
+     0.677
+    ]
+   }
+  },
+  "all_by_pop(比べる相手)": {
+   "1-3": {
+    "horses": 19377,
+    "share": 0.2902,
+    "mean_v": 0.989,
+    "wins": 5047,
+    "win_rate": 0.2605,
+    "act_over_M0star": 0.992,
+    "act_over_M0star_ci95": [
+     0.979,
+     1.003
+    ],
+    "act_over_B7": 0.996,
+    "act_over_B7_ci95": [
+     0.984,
+     1.008
+    ],
+    "top3_rate": 0.6113,
+    "top3_act_over_M0star_lam": 0.991,
+    "top3_act_over_M0star_lam_ci95": [
+     0.982,
+     1.0
+    ],
+    "top3_act_over_B7_lam": 0.996,
+    "win_roi": 0.749,
+    "win_roi_ci95": [
+     0.732,
+     0.765
+    ],
+    "place_roi": 0.824,
+    "place_roi_ci95": [
+     0.816,
+     0.831
+    ]
+   },
+   "4-8": {
+    "horses": 31691,
+    "share": 0.4747,
+    "mean_v": 1.009,
+    "wins": 1289,
+    "win_rate": 0.0407,
+    "act_over_M0star": 1.014,
+    "act_over_M0star_ci95": [
+     0.965,
+     1.064
+    ],
+    "act_over_B7": 0.998,
+    "act_over_B7_ci95": [
+     0.949,
+     1.047
+    ],
+    "top3_rate": 0.2133,
+    "top3_act_over_M0star_lam": 1.028,
+    "top3_act_over_M0star_lam_ci95": [
+     1.013,
+     1.043
+    ],
+    "top3_act_over_B7_lam": 1.02,
+    "win_roi": 0.703,
+    "win_roi_ci95": [
+     0.658,
+     0.751
+    ],
+    "place_roi": 0.687,
+    "place_roi_ci95": [
+     0.67,
+     0.704
+    ]
+   },
+   "9+": {
+    "horses": 15695,
+    "share": 0.2351,
+    "mean_v": 1.002,
+    "wins": 123,
+    "win_rate": 0.0078,
+    "act_over_M0star": 1.258,
+    "act_over_M0star_ci95": [
+     1.068,
+     1.448
+    ],
+    "act_over_B7": 1.232,
+    "act_over_B7_ci95": [
+     1.045,
+     1.418
+    ],
+    "top3_rate": 0.0495,
+    "top3_act_over_M0star_lam": 0.921,
+    "top3_act_over_M0star_lam_ci95": [
+     0.862,
+     0.98
+    ],
+    "top3_act_over_B7_lam": 0.912,
+    "win_roi": 0.549,
+    "win_roi_ci95": [
+     0.441,
+     0.653
+    ],
+    "place_roi": 0.562,
+    "place_roi_ci95": [
+     0.516,
+     0.609
+    ]
+   }
+  },
+  "tag_by_month": {
+   "2026-01": {
+    "horses": 546,
+    "share": 0.0082,
+    "mean_v": 1.368,
+    "wins": 22,
+    "win_rate": 0.0403,
+    "act_over_M0star": 1.081,
+    "act_over_M0star_ci95": [
+     0.726,
+     1.483
+    ],
+    "act_over_B7": 0.81,
+    "act_over_B7_ci95": [
+     0.546,
+     1.107
+    ],
+    "top3_rate": 0.196,
+    "top3_act_over_M0star_lam": 1.159,
+    "top3_act_over_M0star_lam_ci95": [
+     1.005,
+     1.312
+    ],
+    "top3_act_over_B7_lam": 0.99,
+    "win_roi": 0.462,
+    "win_roi_ci95": [
+     0.241,
+     0.735
+    ],
+    "place_roi": 0.742,
+    "place_roi_ci95": [
+     0.568,
+     0.937
+    ]
+   },
+   "2026-02": {
+    "horses": 486,
+    "share": 0.0073,
+    "mean_v": 1.36,
+    "wins": 24,
+    "win_rate": 0.0494,
+    "act_over_M0star": 1.268,
+    "act_over_M0star_ci95": [
+     0.788,
+     1.684
+    ],
+    "act_over_B7": 0.951,
+    "act_over_B7_ci95": [
+     0.589,
+     1.262
+    ],
+    "top3_rate": 0.1749,
+    "top3_act_over_M0star_lam": 0.99,
+    "top3_act_over_M0star_lam_ci95": [
+     0.828,
+     1.131
+    ],
+    "top3_act_over_B7_lam": 0.848,
+    "win_roi": 0.828,
+    "win_roi_ci95": [
+     0.37,
+     1.426
+    ],
+    "place_roi": 0.633,
+    "place_roi_ci95": [
+     0.499,
+     0.775
+    ]
+   },
+   "2026-03": {
+    "horses": 700,
+    "share": 0.0105,
+    "mean_v": 1.35,
+    "wins": 41,
+    "win_rate": 0.0586,
+    "act_over_M0star": 1.368,
+    "act_over_M0star_ci95": [
+     1.006,
+     1.712
+    ],
+    "act_over_B7": 1.029,
+    "act_over_B7_ci95": [
+     0.76,
+     1.289
+    ],
+    "top3_rate": 0.1957,
+    "top3_act_over_M0star_lam": 1.0,
+    "top3_act_over_M0star_lam_ci95": [
+     0.854,
+     1.166
+    ],
+    "top3_act_over_B7_lam": 0.856,
+    "win_roi": 0.688,
+    "win_roi_ci95": [
+     0.423,
+     1.021
+    ],
+    "place_roi": 0.644,
+    "place_roi_ci95": [
+     0.534,
+     0.767
+    ]
+   },
+   "2026-04": {
+    "horses": 730,
+    "share": 0.0109,
+    "mean_v": 1.367,
+    "wins": 41,
+    "win_rate": 0.0562,
+    "act_over_M0star": 1.316,
+    "act_over_M0star_ci95": [
+     0.991,
+     1.707
+    ],
+    "act_over_B7": 0.978,
+    "act_over_B7_ci95": [
+     0.739,
+     1.265
+    ],
+    "top3_rate": 0.2082,
+    "top3_act_over_M0star_lam": 1.071,
+    "top3_act_over_M0star_lam_ci95": [
+     0.944,
+     1.182
+    ],
+    "top3_act_over_B7_lam": 0.914,
+    "win_roi": 0.89,
+    "win_roi_ci95": [
+     0.474,
+     1.45
+    ],
+    "place_roi": 0.724,
+    "place_roi_ci95": [
+     0.592,
+     0.874
+    ]
+   },
+   "2026-05": {
+    "horses": 788,
+    "share": 0.0118,
+    "mean_v": 1.366,
+    "wins": 36,
+    "win_rate": 0.0457,
+    "act_over_M0star": 1.175,
+    "act_over_M0star_ci95": [
+     0.823,
+     1.557
+    ],
+    "act_over_B7": 0.873,
+    "act_over_B7_ci95": [
+     0.608,
+     1.164
+    ],
+    "top3_rate": 0.2094,
+    "top3_act_over_M0star_lam": 1.156,
+    "top3_act_over_M0star_lam_ci95": [
+     1.023,
+     1.302
+    ],
+    "top3_act_over_B7_lam": 0.985,
+    "win_roi": 1.145,
+    "win_roi_ci95": [
+     0.608,
+     1.767
+    ],
+    "place_roi": 0.763,
+    "place_roi_ci95": [
+     0.628,
+     0.905
+    ]
+   },
+   "2026-06": {
+    "horses": 670,
+    "share": 0.01,
+    "mean_v": 1.365,
+    "wins": 39,
+    "win_rate": 0.0582,
+    "act_over_M0star": 1.493,
+    "act_over_M0star_ci95": [
+     1.076,
+     1.983
+    ],
+    "act_over_B7": 1.117,
+    "act_over_B7_ci95": [
+     0.806,
+     1.483
+    ],
+    "top3_rate": 0.191,
+    "top3_act_over_M0star_lam": 1.06,
+    "top3_act_over_M0star_lam_ci95": [
+     0.909,
+     1.226
+    ],
+    "top3_act_over_B7_lam": 0.906,
+    "win_roi": 0.644,
+    "win_roi_ci95": [
+     0.375,
+     0.952
+    ],
+    "place_roi": 0.64,
+    "place_roi_ci95": [
+     0.489,
+     0.835
+    ]
+   }
+  },
+  "tag_per_race": {
+   "races": 6459,
+   "mean_per_race": 0.607,
+   "share_races": {
+    "0": 0.5951,
+    "1": 0.2666,
+    "2": 0.093,
+    "3+": 0.0452
+   }
+  },
+  "v_quantiles": {
+   "0.01": 0.678,
+   "0.05": 0.766,
+   "0.5": 0.993,
+   "0.95": 1.267,
+   "0.99": 1.45
+  }
+ },
+ "cond_missing_sensitivity": {
+  "corr_log_v": 1.0,
+  "max_abs_diff_v": 0.0,
+  "tag_both": 3920,
+  "tag_only_with_cond": 0,
+  "tag_only_without_cond": 0
+ },
+ "pre_race_2026_10_11_11_02(発走前の入力だけ)": {
+  "window": [
+   "2026-10-11",
+   "2026-11-02"
+  ],
+  "rows_pre_race_ok": 962,
+  "skipped": {
+   "no_snapshot_in_60min": 57
+  },
+  "races": 905,
+  "horses": 9559,
+  "horses_dropped_no_odds": 4,
+  "cond_present_share": 0.2144,
+  "cond_values": {
+   "−": 711,
+   "良": 80,
+   "稍重": 34,
+   "重": 56,
+   "不良": 24
+  },
+  "track_unknown_races": 0,
+  "features_all_finite": true,
+  "snapshot_minutes_before_post": {
+   "0.05": 29.3,
+   "0.25": 29.8,
+   "0.5": 30.0,
+   "0.75": 34.8,
+   "0.95": 35.0
+  },
+  "band_share_live_vs_eval": {
+   "0.0–0.8": [
+    0.0862,
+    0.0807
+   ],
+   "0.8–0.9": [
+    0.1748,
+    0.1687
+   ],
+   "0.9–1.0": [
+    0.2815,
+    0.2724
+   ],
+   "1.0–1.1": [
+    0.2504,
+    0.2509
+   ],
+   "1.1–1.25": [
+    0.157,
+    0.1686
+   ],
+   "1.25–1.5": [
+    0.0448,
+    0.052
+   ],
+   "1.5–inf": [
+    0.0052,
+    0.0067
+   ]
+  },
+  "tag": {
+   "horses": 478,
+   "share": 0.05,
+   "mean_per_race": 0.528,
+   "share_races_with_1plus": 0.3779,
+   "eval_share(比べる相手)": 0.0587,
+   "eval_share_races_with_1plus(比べる相手)": 0.4049,
+   "by_pop_live_vs_eval": {
+    "1-3": [
+     58,
+     478
+    ],
+    "4-8": [
+     264,
+     2208
+    ],
+    "9+": [
+     156,
+     1234
+    ]
+   }
+  },
+  "show(1〜8 番人気、表示の案)": {
+   "horses": 322,
+   "mean_per_race": 0.356,
+   "share_races_with_1plus": 0.2917,
+   "eval_per_race(比べる相手)": {
+    "races": 6459,
+    "mean_per_race": 0.416,
+    "share_races": {
+     "0": 0.6817,
+     "1": 0.238,
+     "2": 0.066,
+     "3+": 0.0144
+    }
+   }
+  },
+  "v_quantiles": {
+   "0.01": 0.669,
+   "0.05": 0.766,
+   "0.5": 0.985,
+   "0.95": 1.25,
+   "0.99": 1.421
+  },
+  "reads": "nar_predictions(latest_rows)・nar_shutuba(site_signals.nar_live_odds)だけ。races・entries・payouts は読まない"
+ },
+ "runtime_sec": 52.2,
+ "script_sha256": "2d7e4fbe393ca906d66bc5e881f8b2aadaa76d9bfe1ae70b2ad93fe5f8623178"
+}
