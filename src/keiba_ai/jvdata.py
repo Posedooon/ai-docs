@@ -316,10 +316,18 @@ CREATE TABLE IF NOT EXISTS load_log (
 """
 
 
+_ADDED = {"load_log": (("last_file_ts", "TEXT"), ("error", "TEXT"))}  # phase200 A4: 次の fromtime・失敗の理由
+
+
 def init_jv_db(conn: sqlite3.Connection) -> None:
-    """keiba.db と同じ表(storage.init_db)+ JV だけの表。"""
+    """keiba.db と同じ表(storage.init_db)+ JV だけの表。後から足した列は無ければ足す。"""
     storage.init_db(conn)
     conn.executescript(JV_SCHEMA)
+    for table, cols in _ADDED.items():
+        have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        for name, typ in cols:
+            if name not in have:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {typ}")
     conn.commit()
 
 

@@ -1,0 +1,16 @@
+{
+ "_doc": "JV-Link の時間割(reports/phase200_data_architecture_design.md A3)。決まった取得の動きはこの表では変えない。新しい取得・臨時の取得だけが scripts/jvlink_slots.py でこれを見て、決まった取得の前 before_min・後 after_min には始めず、次の決まった取得の deadline_margin_min 分前を締め切りにする。weekday は 0=月〜6=日、null は毎日。",
+ "guard": {"before_min": 60, "after_min": 15, "deadline_margin_min": 15},
+ "fixed": [
+  {"name": "調教の取得(scripts/training/trial_launcher.py)", "weekday": null, "start": "08:00", "minutes": 15},
+  {"name": "調教の取得", "weekday": null, "start": "11:00", "minutes": 15},
+  {"name": "調教の取得", "weekday": null, "start": "14:00", "minutes": 15},
+  {"name": "調教の取得", "weekday": null, "start": "18:00", "minutes": 15},
+  {"name": "調教の取得", "weekday": null, "start": "23:30", "minutes": 15},
+  {"name": "時系列オッズの週次 0B41→0B42(keiba_jv_odds_weekly)", "weekday": 1, "start": "22:00", "minutes": 180},
+  {"name": "H113 の週次(keiba.db・keiba_jv_odds.db を読む)", "weekday": 1, "start": "22:00", "minutes": 120}
+ ],
+ "jobs": [
+  {"name": "phase200_race_update(RACE の週次の更新)", "weekday": 0, "start": "21:00"}
+ ]
+}

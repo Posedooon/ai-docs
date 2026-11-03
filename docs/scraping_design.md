@@ -158,3 +158,9 @@ flowchart TD
 - (旧)同じ JV-Link の蓄積系 `JVOpen("RACE", "YYYYMMDDhhmmss-YYYYMMDDhhmmss", option 1)`(fromtime の「開始-終了」で範囲を切る。JV-Link 仕様 18 頁)。32bit PowerShell、`scripts/training/jv_fetch.ps1` の形(設定を変えるメソッドは呼ばない)。1 回の JVOpen でサーバーがまとめて送るので間隔の概念は無い。lock は 0B41・0B42・調教と共有、開催日の昼と調教の枠は避ける。
 - 取るのは 3 回だけ(各回ユーザーの承認): 試し 2012-01 の 1 か月(戻り値と件数だけ)、R の一致のテスト用 2021〜2024(`keiba_jv_hist_dev.db`)、本番 2012-01〜2019-12(`keiba_jv_hist.db`)。残す行は RA・SE・HR・O1(確定)だけ。
 - 本番は **事前登録の後**にだけ取る(research_policy 14.9)。設計 `reports/phase163_past_block_design.md` 2 章。
+
+### 9.3 中央の RACE の週次の更新と全体の組み替え(phase197・phase200、2026-11-03)
+
+- **JRA-VAN の経路の全体は `reports/phase200_data_architecture_design.md` が優先**(中央の正は keiba_jv.db、読み手の入口 `src/keiba_ai/sources.py`、JV-Link の時間割 `config/jvlink_schedule.json`)。
+- 週次の更新 `scripts/phase200_race_update.py`: 月 21:00、`JVOpen("RACE", 前回の成功の最後の提供の時刻, option 1)`(既存の `scripts/jvhist/fetch_race.ps1`、設定のメソッドは呼ばない)。時間割の決まった取得の前 60 分・後 15 分・土日の昼・TFJV.EXE の実行中は始めない、lock があれば始めない、次の決まった取得の 15 分前を締め切りに子のプロセスを止める。生は `data/raw/jravan/race_cur/` に gz。
+- 過去の分(2020〜2026-10-04)は TARGET の手元から(phase197 段 1、読むだけ)。
