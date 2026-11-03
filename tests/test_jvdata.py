@@ -250,6 +250,95 @@ def test_margin_plus_after_disqualified_horse():
     assert J.entry_row(J.parse_se(bytes(b)))["margin"] == "3+ハナ"
 
 
+def _with_laps(rec: bytes, laps=("123", "108", "115", "118", "120", "117", "122"), f4="453", l4="475", mile="0000") -> bytes:
+    b = bytearray(rec)
+    _put(b, 891, "".join(laps).ljust(75, "0"))
+    _put(b, 966, mile)
+    _put(b, 973, f4)
+    _put(b, 979, l4)
+    return bytes(b)
+
+
+def test_laps_and_4f():
+    r = J.parse_ra(_with_laps(ra()))
+    assert r["laps"] == [12.3, 10.8, 11.5, 11.8, 12.0, 11.7, 12.2] and (r["first_4f"], r["last_4f"]) == (45.3, 47.5)
+    assert r["jump_mile"] is None and J.parse_ra(_with_laps(ra(), mile="1572"))["jump_mile"] == 117.2
+
+
+def test_redelivery_without_laps_keeps_previous_laps():
+    conn = _db()
+    _load(conn, _with_laps(ra(made="20240603")))
+    _load(conn, ra(made="20240610"))  # 訂正の版(同じ区分・新しい作成日)にラップが無い
+    laps, f4 = conn.execute("SELECT laps, first_4f FROM races_jv").fetchone()
+    assert json.loads(laps)[0] == 12.3 and f4 == 45.3
+
+
+def um(kind="4", made="20261001", hid="2021104567", sex="3", birth="20210315", name="テストホース",
+       sire=("1234567890", "キタサンブラック"), dam=("2345678901", "テストメア"), damsire=("3456789012", "キングカメハメハ")) -> bytes:
+    b = bytearray(b" " * J.UM_LEN)
+    _put(b, 1, "UM" + kind + made + hid + "0" + "20230601" + "00000000" + birth)
+    _put(b, 47, name, 36, ZS)
+    _put(b, 199, "00" + sex + "1" + "03")
+    peds = [sire, dam, ("", ""), ("", ""), damsire] + [("", "")] * 9
+    for i, (pid, pname) in enumerate(peds):
+        _put(b, 205 + 46 * i, pid.ljust(10, "0") if pid else "0000000000")
+        _put(b, 215 + 46 * i, pname, 36, ZS)
+    _put(b, 849, "2" + "01188")
+    _put(b, 855, "テスト師", 8, ZS)
+    _put(b, 883, "00001234")
+    _put(b, 891, "テスト牧場", 72, ZS)
+    _put(b, 963, "新ひだか町", 20, ZS)
+    _put(b, 983, "123456")
+    _put(b, 989, "テスト馬主", 64, ZS)
+    _put(b, 1107, "001002003")  # 着回数(読まない)
+    return bytes(b)
+
+
+def test_um_static_and_now_are_split():
+    conn = _db()
+    counts = _load(conn, um())
+    assert counts == {"UM_4": 1}
+    h = conn.execute("SELECT birth_date, sire, dam, damsire, breeder, origin, coat FROM horses_jv").fetchone()
+    assert h == ("2021-03-15", "キタサンブラック", "テストメア", "キングカメハメハ", "テスト牧場", "新ひだか町", "鹿毛")
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(horses_jv)")}
+    assert not ({"sex", "sex_now", "trainer_now", "owner_now", "mark"} & cols)  # 今の値は horses_jv に無い
+    now = conn.execute("SELECT sex_now, trainer_code_now, owner_now, east_west_now FROM horses_now").fetchone()
+    assert now == ("セ", "01188", "テスト馬主", "栗東")
+    assert conn.execute("SELECT sex, trainer_id, owner_name, career_record, sire FROM horses").fetchone() == (
+        None, None, None, None, "キタサンブラック")
+
+
+def test_um_version_rules():
+    conn = _db()
+    _load(conn, um(made="20261001", name="新しい名"), um(made="20250101", name="古い名"))
+    assert conn.execute("SELECT horse_name FROM horses_jv").fetchone()[0] == "新しい名"
+    _load(conn, um(kind="0", made="20250101"))  # 古い削除は効かない
+    assert conn.execute("SELECT COUNT(*) FROM horses_jv").fetchone()[0] == 1
+    _load(conn, um(kind="0", made="20261002"))
+    assert [conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("horses_jv", "horses_now", "horses")] == [0, 0, 0]
+
+
+def test_db_lock_is_exclusive(tmp_path):
+    p = tmp_path / "x.lock"
+    with J.DbLock(p):
+        with pytest.raises(SystemExit):
+            with J.DbLock(p):
+                pass
+    assert not p.exists()
+
+
+def test_feature_code_does_not_read_now_or_post_race_columns():
+    """特徴量・予想の経路が今の時点の値・レースの後の値(ラップ)を読まない(phase202 reviewer 5)。"""
+    import re
+    from pathlib import Path
+    src = Path(J.__file__).parent
+    bad = re.compile(r"horses_now|horses_jv|\b(sex|mark|owner|owner_code|trainer|trainer_code|east_west|retired|retired_on)_now\b"
+                     r"|\blaps\b|first_4f|last_4f|jump_mile")
+    hits = [p.name for p in src.glob("*.py") if p.name not in ("jvdata.py", "sources.py", "storage.py")
+            and bad.search(p.read_text(encoding="utf-8"))]
+    assert hits == []
+
+
 def test_unknown_record_type_is_counted():
     conn = _db()
     counts = _load(conn, b"H1" + b" " * 100)

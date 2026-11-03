@@ -183,7 +183,8 @@ def main(argv=None) -> int:
         print(json.dumps({"blocked": S.blocked(now), "fromtime": ft, "deadline": S.deadline(now).isoformat(timespec="minutes")},
                          ensure_ascii=False))
         return 0
-    out = update(fromtime=a.fromtime)
+    with J.DbLock(who="phase200_update"):  # keiba_jv.db の書き手どうしの排他(phase202 reviewer 3)
+        out = update(fromtime=a.fromtime)
     LOG.mkdir(parents=True, exist_ok=True)
     path = LOG / f"update_{datetime.now():%Y%m%d%H%M%S}.json"
     path.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")

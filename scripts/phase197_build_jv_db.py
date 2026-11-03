@@ -119,9 +119,52 @@ def build(db: Path, files: list[tuple[str, Path]]) -> dict:
         tmp.unlink(missing_ok=True)
         raise
     conn.close()
+    if db.exists():  # 作り直し: 前の版と、表ごとの件数・前からある列の値が同じことを確かめてから差し替える(phase202 reviewer 2)
+        diff = compare(db, tmp)
+        summary["compare_with_previous"] = diff
+        if diff["mismatch"]:
+            tmp.unlink(missing_ok=True)
+            raise SystemExit(f"前の版と合わない(差し替えない): {diff['mismatch']}")
+        db.replace(db.with_suffix(".prev.db"))  # 前の版は残す(確かめが済むまで)
     tmp.replace(db)
     summary["sources"] = srcs
     return summary
+
+
+SKIP_COMPARE = {"load_log", "sqlite_sequence"}
+
+
+def table_digest(conn: sqlite3.Connection, table: str, cols: list[str]) -> tuple[int, str]:
+    rows = sorted(repr(r) for r in conn.execute(f"SELECT {', '.join(cols)} FROM {table}"))
+    return len(rows), hashlib.sha256("\n".join(rows).encode()).hexdigest()
+
+
+def compare(old: Path, new: Path) -> dict:
+    """前の版にある表ごとに、件数と前からある列(新しく足した列は除く)の値のハッシュを比べる。"""
+    a = sqlite3.connect(f"file:{old.as_posix()}?mode=ro", uri=True)
+    b = sqlite3.connect(f"file:{new.as_posix()}?mode=ro", uri=True)
+    out: dict = {"tables": {}, "mismatch": []}
+    try:
+        for (t,) in a.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"):
+            if t in SKIP_COMPARE:
+                continue
+            ca = [r[1] for r in a.execute(f"PRAGMA table_info({t})")]
+            cb = {r[1] for r in b.execute(f"PRAGMA table_info({t})")}
+            # 前の版で全部が空の列(後から足しただけの列)は比べない
+            cols = [c for c in ca if c in cb and a.execute(f"SELECT 1 FROM {t} WHERE {c} IS NOT NULL LIMIT 1").fetchone()]
+            if not cols and a.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] == 0:
+                cols = [c for c in ca if c in cb]  # 空の表は件数だけ比べる
+            if not cols:
+                out["mismatch"].append(f"{t} が新しい版に無い")
+                continue
+            da, db_ = table_digest(a, t, cols), table_digest(b, t, cols)
+            out["tables"][t] = {"rows": da[0], "same": da == db_}
+            if da != db_:
+                out["mismatch"].append(f"{t}({da[0]} 行 → {db_[0]} 行)")
+    finally:
+        a.close()
+        b.close()
+    return out
 
 
 def main(argv=None) -> int:
@@ -143,12 +186,13 @@ def main(argv=None) -> int:
     running = target_running()
     if running is not False:
         raise SystemExit("TARGET(TFJV.EXE)が動いている、または確かめられない。止まってから")
-    summary = build(DB, files)
+    with J.DbLock(who="phase197_build"):
+        summary = build(DB, files)
     LOG.mkdir(parents=True, exist_ok=True)
     out = LOG / f"build_{datetime.now():%Y%m%d%H%M%S}.json"
     out.write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(json.dumps({k: summary[k] for k in ("files", "lines", "max_race_date", "tables", "races_by_year", "holdout")},
-                     ensure_ascii=False))
+    print(json.dumps({k: summary.get(k) for k in ("files", "lines", "max_race_date", "tables", "races_by_year", "holdout",
+                                                  "compare_with_previous")}, ensure_ascii=False))
     print(f"要約: {out.relative_to(ROOT)}")
     return 0
 

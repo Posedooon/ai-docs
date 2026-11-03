@@ -7,7 +7,9 @@ phase163 の scripts/jvhist/records.py と同じ位置を使うが、import は�
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
+from pathlib import Path
 from typing import Any
 
 from keiba_ai import storage
@@ -150,7 +152,15 @@ def parse_ra(rec: bytes) -> dict[str, Any]:
         "weather": WEATHER.get(_s(rec, 887, 888)), "going": going, "turf_cond": turf, "dirt_cond": dirt,
         "prizes": [p / 100 if p is not None else None for p in prizes],  # 百円 → 万円
         "first_3f": _tenth(_s(rec, 969, 972)), "last_3f": _tenth(_s(rec, 975, 978)),
+        # phase202 M6: 200m ごとのラップ(25 個、無い区間は省く)・前後 4F・障害の 1 マイルの通過
+        "laps": [v for v in (_tenth(_s(rec, 890 + 3 * i, 893 + 3 * i)) for i in range(25)) if v is not None],
+        "first_4f": _tenth(_s(rec, 972, 975)), "last_4f": _tenth(_s(rec, 978, 981)), "jump_mile": _mst(_s(rec, 965, 969)),
     }
+
+
+def _mst(t: str) -> float | None:
+    """「分 1 桁 + 秒 2 桁 + 0.1 秒 1 桁」(1572 = 1 分 57 秒 2)→ 秒。"""
+    return int(t[0]) * 60 + int(t[1:3]) + int(t[3]) / 10 if t.isdigit() and int(t) > 0 else None
 
 
 def _tenth(t: str) -> float | None:
@@ -281,6 +291,47 @@ def parse_hr(rec: bytes) -> dict[str, Any]:
             "refunded": [i + 1 for i in range(28) if _s(rec, 58 + i, 59 + i) == "1"], "payouts": pays}
 
 
+UM_LEN = 1607  # 競走馬マスタ(仕様のレコード長 1609 から CRLF を除いた物)
+UM_KINDS = {"1", "2", "3", "4", "9", "0"}  # 新規・馬名変更・再登録・その他更新・抹消・削除
+BREED = {"1": "サラ", "2": "サラ系", "3": "準サラ", "4": "軽半", "5": "アア", "6": "アラ系", "7": "アラブ", "8": "中半"}
+COAT = {"01": "栗毛", "02": "栃栗毛", "03": "鹿毛", "04": "黒鹿毛", "05": "青鹿毛", "06": "青毛", "07": "芦毛", "08": "栗粕毛",
+        "09": "鹿粕毛", "10": "青粕毛", "11": "白毛"}
+
+
+def _ymd(t: str) -> str | None:
+    return f"{t[:4]}-{t[4:6]}-{t[6:]}" if t.isdigit() and int(t) > 0 else None
+
+
+def _txt(rec: bytes, a: int, b: int) -> str | None:
+    return _s(rec, a, b).replace("　", " ").strip() or None
+
+
+def parse_um(rec: bytes) -> dict[str, Any]:
+    """競走馬マスタ(phase202 M1〜M3)。賞金累計・着回数・脚質傾向・登録レース数は読まない(作成日の時点の累計でリークになる)。"""
+    rec = body(rec)
+    if len(rec) != UM_LEN:
+        raise ParseError(f"UM の長さが {UM_LEN} でない(長さ {len(rec)})")
+    if record_type(rec) != "UM":
+        raise ParseError(f"種別が UM でない: {rec[:2]!r}")
+    kind, made, hid = _s(rec, 2, 3), _s(rec, 3, 11), _s(rec, 11, 21)
+    if kind not in UM_KINDS or not made.isdigit() or not hid.isdigit():
+        raise ParseError(f"UM の区分・作成日・番号が読めない: {kind!r} {made!r} {hid!r}")
+    ped = []
+    for i in range(14):  # 父・母・父父・父母・母父・母母・… の順
+        a = 204 + 46 * i
+        ped.append({"id": _s(rec, a, a + 10).strip() or None, "name": _txt(rec, a + 10, a + 46)})
+    return {
+        "horse_id": hid, "kind": kind, "made_on": _ymd(made), "retired_now": _s(rec, 21, 22), "registered_on": _ymd(_s(rec, 22, 30)),
+        "retired_on_now": _ymd(_s(rec, 30, 38)), "birth_date": _ymd(_s(rec, 38, 46)), "horse_name": _txt(rec, 46, 82),
+        "name_kana": _txt(rec, 82, 118), "name_en": _txt(rec, 118, 178), "mark_now": _s(rec, 198, 200),
+        "sex_now": SEX.get(_s(rec, 200, 201)),  # 去勢で変わる(今の値)。レースの時点の性別は SE を使う
+        "breed": BREED.get(_s(rec, 201, 202)), "coat": COAT.get(_s(rec, 202, 204)), "pedigree": ped,
+        "east_west_now": EAST_WEST.get(_s(rec, 848, 849)), "trainer_code_now": _s(rec, 849, 854).strip() or None,
+        "trainer_now": _txt(rec, 854, 862), "breeder_code": _s(rec, 882, 890).strip() or None, "breeder": _txt(rec, 890, 962),
+        "origin": _txt(rec, 962, 982), "owner_code_now": _s(rec, 982, 988).strip() or None, "owner_now": _txt(rec, 988, 1052),
+    }
+
+
 # ---- keiba_jv.db ----------------------------------------------------------------------------------------------
 
 JV_SCHEMA = """
@@ -288,7 +339,8 @@ CREATE TABLE IF NOT EXISTS races_jv (
     race_id TEXT PRIMARY KEY, date TEXT NOT NULL, kind TEXT NOT NULL, made_on TEXT NOT NULL, cancelled INTEGER NOT NULL DEFAULT 0,
     kai INTEGER, day INTEGER, grade_code TEXT, type_code TEXT, symbol_code TEXT, weight_code TEXT, cond_code TEXT,
     track TEXT, course TEXT, post_time TEXT, n_entries INTEGER, n_runners INTEGER, n_finished INTEGER,
-    turf_cond TEXT, dirt_cond TEXT, prizes TEXT, first_3f REAL, last_3f REAL, holdout INTEGER NOT NULL, src_file TEXT
+    turf_cond TEXT, dirt_cond TEXT, prizes TEXT, first_3f REAL, last_3f REAL, holdout INTEGER NOT NULL, src_file TEXT,
+    laps TEXT, first_4f REAL, last_4f REAL, jump_mile REAL
 );
 CREATE TABLE IF NOT EXISTS entries_jv (
     race_id TEXT NOT NULL, horse_number INTEGER NOT NULL, horse_id TEXT NOT NULL, date TEXT NOT NULL, kind TEXT NOT NULL,
@@ -309,6 +361,17 @@ CREATE TABLE IF NOT EXISTS runs_ext (
     horse_number INTEGER, horse_name TEXT, abnormal TEXT, finish INTEGER, time REAL, win_odds REAL, win_pop INTEGER,
     holdout INTEGER NOT NULL, src_file TEXT, PRIMARY KEY (race_id, horse_id)
 );
+CREATE TABLE IF NOT EXISTS horses_jv (
+    horse_id TEXT PRIMARY KEY, kind TEXT NOT NULL, made_on TEXT NOT NULL, horse_name TEXT, name_kana TEXT, name_en TEXT,
+    birth_date TEXT, breed TEXT, coat TEXT, registered_on TEXT,
+    sire_id TEXT, sire TEXT, dam_id TEXT, dam TEXT, damsire_id TEXT, damsire TEXT, pedigree TEXT,
+    breeder_code TEXT, breeder TEXT, origin TEXT, src_file TEXT
+);
+-- 作成日の時点の値(去勢で変わる性別・馬記号・馬主・調教師・抹消)。過去のレースの特徴には使わない(phase202 M2)
+CREATE TABLE IF NOT EXISTS horses_now (
+    horse_id TEXT PRIMARY KEY, made_on TEXT NOT NULL, sex_now TEXT, mark_now TEXT, owner_code_now TEXT, owner_now TEXT,
+    trainer_code_now TEXT, trainer_now TEXT, east_west_now TEXT, retired_now TEXT, retired_on_now TEXT
+);
 CREATE TABLE IF NOT EXISTS load_log (
     seq INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, started_at TEXT NOT NULL, ended_at TEXT,
     files TEXT, counts TEXT, max_race_date TEXT, ok INTEGER NOT NULL DEFAULT 0
@@ -316,7 +379,31 @@ CREATE TABLE IF NOT EXISTS load_log (
 """
 
 
-_ADDED = {"load_log": (("last_file_ts", "TEXT"), ("error", "TEXT"))}  # phase200 A4: 次の fromtime・失敗の理由
+_ADDED = {"load_log": (("last_file_ts", "TEXT"), ("error", "TEXT")),  # phase200 A4: 次の fromtime・失敗の理由
+          "races_jv": (("laps", "TEXT"), ("first_4f", "REAL"), ("last_4f", "REAL"), ("jump_mile", "REAL"))}  # phase202 M6
+
+
+DB_LOCK = Path(__file__).resolve().parents[2] / "data" / "raw" / "jravan" / "keiba_jv.lock"
+
+
+class DbLock:
+    """keiba_jv.db の書き手(作り直し・週次の更新・マスタ)どうしの排他(phase202 reviewer 3)。取れなければ止まる(待たない)。"""
+
+    def __init__(self, path: Path = DB_LOCK, who: str = "keiba_jv"):
+        self.path, self.who, self.fd = path, who, None
+
+    def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            self.fd = os.open(str(self.path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            raise SystemExit(f"keiba_jv.db の書き手の lock がある({self.path.name})。他の書き手が動いているか前回の残り")
+        os.write(self.fd, f"{self.who} {os.getpid()}".encode())
+        return self
+
+    def __exit__(self, *exc):
+        os.close(self.fd)
+        self.path.unlink(missing_ok=True)
 
 
 def init_jv_db(conn: sqlite3.Connection) -> None:
@@ -341,18 +428,40 @@ def _newer(rank: int, made: str, row: tuple | None, ranks: dict[str, int]) -> bo
 def load_record(conn: sqlite3.Connection, rec: bytes, src: str, counts: dict[str, int]) -> None:
     """1 レコードを設計 D3a の規則で積む。数えた結果は counts に足す(種別_区分 → 件数)。"""
     rtype = record_type(body(rec))
-    if rtype not in ("RA", "SE", "HR"):
+    if rtype not in ("RA", "SE", "HR", "UM"):
         counts[f"skip_{rtype}"] = counts.get(f"skip_{rtype}", 0) + 1
         return
-    parsed = {"RA": parse_ra, "SE": parse_se, "HR": parse_hr}[rtype](rec)
+    parsed = {"RA": parse_ra, "SE": parse_se, "HR": parse_hr, "UM": parse_um}[rtype](rec)
     kind = parsed["kind"]
     counts[f"{rtype}_{kind}"] = counts.get(f"{rtype}_{kind}", 0) + 1
-    if rtype == "RA":
-        _load_ra(conn, parsed, src)
-    elif rtype == "SE":
-        _load_se(conn, parsed, src)
-    else:
-        _load_hr(conn, parsed, src)
+    {"RA": _load_ra, "SE": _load_se, "HR": _load_hr, "UM": _load_um}[rtype](conn, parsed, src)
+
+
+def _load_um(conn: sqlite3.Connection, um: dict[str, Any], src: str) -> None:
+    """作成日の新しい方で上書き、区分 0 は作成日が同じか新しければ消す(phase202 M5)。horses(storage の形)にも写す(M4)。"""
+    hid, made = um["horse_id"], um["made_on"]
+    row = conn.execute("SELECT made_on FROM horses_jv WHERE horse_id=?", (hid,)).fetchone()
+    if row is not None and made < row[0]:
+        return
+    if um["kind"] == "0":
+        if row is not None:
+            for t in ("horses_jv", "horses_now", "horses"):
+                conn.execute(f"DELETE FROM {t} WHERE horse_id=?", (hid,))
+        return
+    ped = um["pedigree"]
+    h = {k: um[k] for k in ("horse_id", "kind", "made_on", "horse_name", "name_kana", "name_en", "birth_date", "breed", "coat",
+                            "registered_on", "breeder_code", "breeder", "origin")}
+    h.update({"sire_id": ped[0]["id"], "sire": ped[0]["name"], "dam_id": ped[1]["id"], "dam": ped[1]["name"],
+              "damsire_id": ped[4]["id"], "damsire": ped[4]["name"], "pedigree": json.dumps(ped, ensure_ascii=False), "src_file": src})
+    conn.execute(f"INSERT OR REPLACE INTO horses_jv ({','.join(h)}) VALUES ({','.join('?' * len(h))})", tuple(h.values()))
+    n = {k: um[k] for k in ("horse_id", "made_on", "sex_now", "mark_now", "owner_code_now", "owner_now", "trainer_code_now",
+                            "trainer_now", "east_west_now", "retired_now", "retired_on_now")}
+    conn.execute(f"INSERT OR REPLACE INTO horses_now ({','.join(n)}) VALUES ({','.join('?' * len(n))})", tuple(n.values()))
+    # storage の形: 今の値(性別・調教師・馬主)と累計(career_record)は空にする(M4、reviewer 1)
+    c = {"horse_id": hid, "horse_name": um["horse_name"], "birth_date": um["birth_date"], "sex": None, "trainer_id": None,
+         "owner_name": None, "breeder_name": um["breeder"], "origin": um["origin"], "career_record": None,
+         "sire": ped[0]["name"], "dam": ped[1]["name"]}
+    conn.execute(f"INSERT OR REPLACE INTO horses ({','.join(c)}) VALUES ({','.join('?' * len(c))})", tuple(c.values()))
 
 
 def _load_ra(conn: sqlite3.Connection, ra: dict[str, Any], src: str) -> None:
@@ -377,11 +486,20 @@ def _load_ra(conn: sqlite3.Connection, ra: dict[str, Any], src: str) -> None:
     ranks = {**RESULT_KINDS, "9": 0}
     if not _newer(ranks[kind], made, row, ranks):
         return
-    conn.execute("INSERT OR REPLACE INTO races_jv VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                 (rid, ra["date"], kind, made, int(kind == "9"), ra["kai"], ra["day"], ra["grade_code"], ra["type_code"],
-                  ra["symbol_code"], ra["weight_code"], ra["cond_code"], ra["track"], ra["course"], ra["post_time"],
-                  ra["n_entries"], ra["n_runners"], ra["n_finished"], ra["turf_cond"], ra["dirt_cond"],
-                  json.dumps(ra["prizes"]), ra["first_3f"], ra["last_3f"], int(is_holdout(ra["date"])), src))
+    row_jv = {"race_id": rid, "date": ra["date"], "kind": kind, "made_on": made, "cancelled": int(kind == "9"), "kai": ra["kai"],
+              "day": ra["day"], "grade_code": ra["grade_code"], "type_code": ra["type_code"], "symbol_code": ra["symbol_code"],
+              "weight_code": ra["weight_code"], "cond_code": ra["cond_code"], "track": ra["track"], "course": ra["course"],
+              "post_time": ra["post_time"], "n_entries": ra["n_entries"], "n_runners": ra["n_runners"], "n_finished": ra["n_finished"],
+              "turf_cond": ra["turf_cond"], "dirt_cond": ra["dirt_cond"], "prizes": json.dumps(ra["prizes"]),
+              "first_3f": ra["first_3f"], "last_3f": ra["last_3f"], "holdout": int(is_holdout(ra["date"])), "src_file": src,
+              "laps": json.dumps(ra["laps"]) if ra["laps"] else None, "first_4f": ra["first_4f"], "last_4f": ra["last_4f"],
+              "jump_mile": ra["jump_mile"]}
+    if row is not None:  # 配信し直しの版にラップが無ければ前の値を残す(phase202 reviewer 4)
+        old = conn.execute("SELECT laps, first_4f, last_4f, jump_mile FROM races_jv WHERE race_id=?", (rid,)).fetchone()
+        for k, v in zip(("laps", "first_4f", "last_4f", "jump_mile"), old):
+            if row_jv[k] is None:
+                row_jv[k] = v
+    conn.execute(f"INSERT OR REPLACE INTO races_jv ({','.join(row_jv)}) VALUES ({','.join('?' * len(row_jv))})", tuple(row_jv.values()))
     if kind == "9":  # 中止は印だけ(races には入れない)
         conn.execute("DELETE FROM races WHERE race_id=?", (rid,))
         return
