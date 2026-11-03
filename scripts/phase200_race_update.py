@@ -30,7 +30,7 @@ from keiba_ai import jvdata as J  # noqa: E402
 
 DB = ROOT / "keiba_jv.db"
 RAW_DIR = ROOT / "data" / "raw" / "jravan" / "race_cur"
-LOG = ROOT / "reports" / "phase200_logs"
+LOG = ROOT / "logs" / "jvrace"  # .gitignore(夜に作業ツリーを汚すと launcher が朝の予想の停止を警告する)。要約は会話で reports に写す
 PS_SCRIPT = ROOT / "scripts" / "jvhist" / "fetch_race.ps1"
 INITIAL_FROMTIME = "20261004000000"  # TARGET の手元の最後のレースの日(phase197 段 1)
 MIN_BUDGET_SEC = 600
@@ -188,9 +188,20 @@ def main(argv=None) -> int:
     path = LOG / f"update_{datetime.now():%Y%m%d%H%M%S}.json"
     path.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({k: v for k, v in out.items() if k != "counts"}, ensure_ascii=False)[:4000])
-    print(f"記録: {path.relative_to(ROOT)}")
+    print(f"記録: {path.relative_to(ROOT)}", flush=True)
     return 0 if out["ok"] else 1
 
 
+def _main_guarded() -> int:
+    """SystemExit(始めない理由)も終了コード 2 としてログに残す(タスクから起こしたときに理由が見えるように)。"""
+    try:
+        return main()
+    except SystemExit as exc:
+        if isinstance(exc.code, str):
+            print(exc.code)
+            return 2
+        raise
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(_main_guarded())

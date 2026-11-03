@@ -132,6 +132,24 @@ def test_bad_record_rolls_back_whole_file(tmp_path):
     c.close()
 
 
+def test_task_entry_runs_update_and_appends_log(tmp_path, monkeypatch):
+    import phase200_task as T
+    monkeypatch.setattr(T, "LOG", tmp_path / "task.log")
+    calls = []
+
+    class R:
+        returncode = 2
+
+    assert T.main(run=lambda cmd, **kw: calls.append((cmd, kw["cwd"])) or R()) == 2
+    assert calls[0][0][-1] == "scripts/phase200_race_update.py" and calls[0][1] == T.ROOT
+    assert "phase200_task" in (tmp_path / "task.log").read_text(encoding="utf-8")
+
+
+def test_trial_time_is_open():
+    assert S.blocked(datetime(2026, 11, 4, 1, 30)) is None
+    assert S.deadline(datetime(2026, 11, 4, 1, 30)) == datetime(2026, 11, 4, 7, 45)
+
+
 def test_no_data_keeps_fromtime(tmp_path):
     out = U.update(datetime(2026, 11, 9, 21, 0), db=tmp_path / "keiba_jv.db", raw_dir=tmp_path / "raw", guards=False,
                    run=_fake_run(None, {**OK, "open_rc": -1}), parity=False)
