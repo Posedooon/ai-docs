@@ -424,6 +424,7 @@ def _launcher(tmp_path, monkeypatch, now, cmdlines=(), rcs=None):
     monkeypatch.setattr(ll, "BATCH_LOCK", tmp_path / "weekend_batch.lock")
     monkeypatch.setattr(ll, "CHILD_LOCKS", [tmp_path / "odds_capture.lock"])
     monkeypatch.setattr(ll, "TRAINING_DIR", tmp_path / "training")
+    monkeypatch.setattr(ll, "KEIBA_DB", tmp_path / "keiba.db")  # 逃した一括処理の確認(無ければ探さない)
     monkeypatch.setattr(ll, "nar_ok_rows", lambda day, db=None: 10)
     spawned = []
     rcs = rcs or {}
@@ -524,6 +525,62 @@ def test_finish_seq_writes_to_start_day(tmp_path, monkeypatch):
     la.seq = ("weekend_batch", "once", FakeProc("weekend_batch", [], None), datetime(2026, 10, 17, 22, 50, tzinfo=JST), d1)
     la.finish_seq(0)
     assert d1.get("weekend_batch_done") and not la.st.get("weekend_batch_done")
+
+
+def _batch_db(path, day, n_races, n_batch):
+    conn = sqlite3.connect(path)
+    storage.init_db(conn)
+    for i in range(1, n_races + 1):
+        rid = f"2026050{i % 2 + 4}01{i:02d}"[:12]
+        storage.insert_race(conn, {"race_id": rid, "date": day, "race_name": "S", "surface": "芝", "head_count": 6})
+        if i <= n_batch:
+            conn.execute("INSERT INTO predictions (race_id, race_date, predicted_at, model_kind, is_primary, probs_json, pre_race_flag) "
+                         "VALUES (?,?,?,?,?,?,?)", (rid, day, day + "T20:00:00+09:00", "a1:general", 1, "{}", "batch"))
+    storage.insert_race(conn, {"race_id": "202644110101", "date": day, "race_name": "N", "surface": "ダ", "head_count": 6})  # 地方は数えない
+    conn.commit()
+    conn.close()
+
+
+def test_missed_batch_day(tmp_path):
+    """総点検 3 章 4: 状態に開催があって済みの印が無い日・状態の無い土日のうち、一括の予想がレースの数に足りない直近の日。"""
+    d, db = tmp_path / "ll", tmp_path / "keiba.db"
+    assert ll.missed_batch_day("2026-11-04", d, db) is None                      # DB が無ければ探さない
+    _batch_db(db, "2026-11-01", 4, 4)
+    d.mkdir()
+    for day, data in (("2026-10-31", {"jra_races": 4, "weekend_batch_done": True}), ("2026-11-01", {"jra_races": 4}),
+                      ("2026-11-02", {"jra_races": 0}), ("2026-11-03", {"jra_races": 0})):
+        (d / f"state_{day}.json").write_text(json.dumps(data), encoding="utf-8")
+    assert ll.missed_batch_day("2026-11-04", d, db) is None                      # 11/01 は印が無いが DB で揃っている
+    _batch_db(db, "2026-11-01", 6, 0)                                            # 足りない
+    assert ll.missed_batch_day("2026-11-04", d, db) == "2026-11-01"
+    (d / "state_2026-11-01.json").write_text(json.dumps({"jra_races": 4, "weekend_batch_done": True}), encoding="utf-8")
+    (d / "state_2026-10-31.json").unlink()                                       # 土曜に PC が一日止まっていた(状態なし・DB に無い)
+    assert ll.missed_batch_day("2026-11-04", d, db) == "2026-10-31"
+    assert ll.missed_batch_day("2026-10-05", d, db) == "2026-10-04"              # 確認期間の前(10/03 より前)は探さない
+    assert ll.missed_batch_day("2026-10-03", d, db) is None
+
+
+def test_batch_catchup_job_and_finish(tmp_path, monkeypatch):
+    st = _st(tmp_path, jra_races=0, batch_catchup_for="2026-11-01")
+    assert "batch_catchup" not in [j[0] for j in ll.due_jobs(datetime(2026, 11, 4, 21, 59, tzinfo=JST), st)]
+    assert ("batch_catchup", ["scripts/weekend_batch.py", "2026-11-01"], "once") in ll.due_jobs(datetime(2026, 11, 4, 22, 5, tzinfo=JST), st)
+    assert "batch_catchup" not in [j[0] for j in ll.due_jobs(datetime(2026, 11, 4, 22, 5, tzinfo=JST), _st(tmp_path, jra_races=24))]
+    assert ll.action("batch_catchup", 1) == ll.DAY_STOP
+    la, spawned, clock = _launcher(tmp_path, monkeypatch, datetime(2026, 11, 4, 22, 5, tzinfo=JST), cmdlines=[])
+    _batch_db(tmp_path / "keiba.db", "2026-11-01", 3, 1)
+    (tmp_path / "ll").mkdir(exist_ok=True)
+    (tmp_path / "ll" / "state_2026-11-01.json").write_text(json.dumps({"jra_races": 3}), encoding="utf-8")
+    (tmp_path / "ll" / "state_2026-10-31.json").write_text(json.dumps({"jra_races": 0}), encoding="utf-8")
+    la.st =ll.DayState("2026-11-04", tmp_path / "ll" / "state_2026-11-04.json", {"jra_races": 0, "nar_predict_ok": True,
+                                                                                  "training_checked": True, "odds_capture_checked": True})
+    la.check_batch_catchup(datetime(2026, 11, 4, 21, 0, tzinfo=JST))
+    assert "batch_catchup_for" not in la.st.data                                 # 22 時より前は探さない
+    la.check_batch_catchup(datetime(2026, 11, 4, 22, 5, tzinfo=JST))
+    assert la.st.get("batch_catchup_for") == "2026-11-01"
+    la.seq = ("batch_catchup", "once", FakeProc("batch_catchup", [], None), datetime(2026, 11, 4, 22, 5, tzinfo=JST), la.st)
+    la.finish_seq(0)
+    assert ll.DayState.load("2026-11-01").get("weekend_batch_done") and la.st.get("done:batch_catchup:once")
+    assert ll.missed_batch_day("2026-11-05") is None                             # 同じ日をもう探さない
 
 
 def test_jra_races_empty_before_7_retries(tmp_path, monkeypatch):

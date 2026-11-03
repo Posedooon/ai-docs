@@ -9,6 +9,8 @@
 
 - 順番に動かす子(一度に一つ、終わるまで次を始めない): 中央の30分前 → 地方の30分前 → 地方の朝 → 中央の朝 → 開催の確認
   → 地方の偏り → 中央の偏り → 夜の一括処理。子が終わったらサイトを作り直す。
+- 夜の一括処理を逃した開催日(PC が止まっていた)は、次の中央の開催の無い日の 22 時台に取り戻す(2026-11-04、総点検 3 章 4)。
+  次の日も開催日なら、その日の夜の一括処理が取り戻す(weekend_batch の「実行し忘れた開催日」)。
 - 常駐の子: 閲覧のサーバー(127.0.0.1:8765)・T3(odds_capture、中央の開催日)・調教の取得(trial_launcher)。
 - その日に 1 回だけの処理の状態は logs/live_launcher/state_<日>.json に残す(起動し直しても繰り返さない)。
 """
@@ -51,6 +53,9 @@ TRAINING_DIR = ROOT / "data" / "raw" / "jravan" / "daily"
 NAR_DB = ROOT / "keiba_nar.db"
 ODDS_DB = ROOT / "keiba_odds.db"
 KEIBA_DB = ROOT / "keiba.db"
+BATCH_FROM = "2026-10-03"           # weekend_batch.CONFIRM_FROM
+CATCHUP_DAYS = 7                    # 逃した一括処理を探す日数(今日の前の日から)
+CATCHUP_HOURS = ((22, 0), (23, 0))  # 取り戻しを始める時間(地方の 30 分前・偏りの後。地方の取得を一時停止するため)
 
 
 def hm(t: datetime) -> tuple[int, int]:
@@ -80,7 +85,7 @@ def action(job: str, rc: int) -> str:
         return RETRY if rc == 1 else DAY_STOP
     if job in ("jra_races", "jra_morning", "jra_pre", "jra_bias"):
         return {13: SKIP, 1: RETRY, 2: ALL_STOP, 14: DAY_STOP, 15: DAY_STOP, 16: DAY_STOP}.get(rc, RETRY)
-    if job == "weekend_batch":
+    if job in ("weekend_batch", "batch_catchup"):
         return DAY_STOP  # 開始の前に lock が無いことを確かめているので、失敗は再試行しない(14章 中M5、15章)
     if job == "odds_digest":
         return RETRY if rc == 1 else DAY_STOP  # 1 = git の失敗。3 = 前の記録と違う(印は残した。止めて警告に出す)
@@ -196,6 +201,40 @@ class DayState:
             self.save()
 
 
+def missed_batch_day(today: str, d: Path | None = None, db: Path | None = None) -> str | None:
+    """夜の一括処理を逃した直近の日。候補は、その日の状態に中央の開催があって済みの印が無い日と、状態の無い土日(PC が一日
+    止まっていた)。そのうち keiba.db で中央の一括の予想がレースの数に足りない日(weekend_batch の「実行し忘れた開催日」と同じ数え方)。"""
+    db = db or KEIBA_DB
+    if not db.exists():
+        return None
+    t = date.fromisoformat(today)
+    cands = []
+    for i in range(1, CATCHUP_DAYS + 1):
+        day = (t - timedelta(days=i)).isoformat()
+        if day < BATCH_FROM:
+            break
+        if ((d or DIR) / f"state_{day}.json").exists():
+            s = DayState.load(day, d)
+            if s.get("jra_races") and not s.get("weekend_batch_done"):
+                cands.append(day)
+        elif (t - timedelta(days=i)).weekday() >= 5:
+            cands.append(day)
+    if not cands:
+        return None
+    jra = "substr(race_id, 5, 2) BETWEEN '01' AND '10'"
+    c = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True, timeout=5)
+    try:
+        for day in cands:  # 新しい日から。weekend_batch はそれより前の逃した日も足す
+            n_races = c.execute(f"SELECT COUNT(*) FROM races WHERE date=? AND {jra}", (day,)).fetchone()[0]
+            n_batch = c.execute(f"SELECT COUNT(DISTINCT race_id) FROM predictions WHERE race_date=? AND pre_race_flag='batch' AND {jra}",
+                                (day,)).fetchone()[0]
+            if n_races == 0 or n_batch < n_races:
+                return day
+    finally:
+        c.close()
+    return None
+
+
 # ---- 予定(どの子を、いつ動かすか) ---------------------------------------------------------------
 def every(now: datetime, start: tuple[int, int], end: tuple[int, int], minutes: tuple[int, ...] | None = None,
           step: int | None = None) -> str | None:
@@ -241,6 +280,8 @@ def due_jobs(now: datetime, st: DayState) -> list[tuple[str, list[str], str]]:
         add("jra_bias", ["scripts/track_bias_fetch.py", "--date", day], every(now, (9, 52), (17, 30), minutes=(7, 22, 37, 52)))
     if jra and (17, 30) <= hm(now) < (23, 0) and not st.get("weekend_batch_done"):
         add("weekend_batch", ["scripts/weekend_batch.py", day], "once")  # T3 が動いていないことは tick で確かめる
+    if jra == 0 and st.get("batch_catchup_for") and CATCHUP_HOURS[0] <= hm(now) < CATCHUP_HOURS[1]:
+        add("batch_catchup", ["scripts/weekend_batch.py", st.get("batch_catchup_for")], "once")  # 逃した日(check_batch_catchup)
     if jra and (21, 0) <= hm(now) < (23, 50):
         add("odds_digest", ["scripts/phase104_odds_digest.py", "--date", day], "once")  # phase104 5.1 の I
     if jra and st.get("weekend_batch_done") and (21, 0) <= hm(now) < (23, 50):
@@ -798,6 +839,8 @@ class Launcher:
                 st.set("jra_morning_ok", True)
             if name == "weekend_batch":
                 st.set("weekend_batch_done", True)
+            if name == "batch_catchup":
+                DayState.load(st.get("batch_catchup_for")).set("weekend_batch_done", True)  # 同じ日をもう探さない
             if name == "jra_races":
                 n = self.read_races(st.day)
                 if n or hm(self.clock()) >= (7, 0) or st.count("tries:jra_races_empty") >= 4:
@@ -834,6 +877,8 @@ class Launcher:
                 self.stop_day(st, "jra_pre" if name == "jra_morning" else "jra_morning", "中央の予想が続けて失敗した")
             if name == "weekend_batch":
                 st.set("weekend_batch_done", True)
+            if name == "batch_catchup":  # 失敗は再試行しない(次の開催日の夜の一括処理が足す)
+                DayState.load(st.get("batch_catchup_for")).set("weekend_batch_done", True)
         elif act == ALL_STOP:
             BLOCKED.write_text(f"{self.clock().isoformat()} {name} → 終了コード {rc}\n", encoding="utf-8")
             self.say(f"全体を止める({name} の終了コード {rc}。Bot 対策・取得の停止)")
@@ -927,6 +972,20 @@ class Launcher:
         if gaps:
             self.warn(f"{NAR_GAP_WARN}: {'、'.join(gaps)}(H003 の前向きで『欠けた日』として行が減る。取り込みの欠けなら補う。phase115 H)")
 
+    def check_batch_catchup(self, now: datetime) -> None:
+        """中央の開催の無い日の取り戻しの時間に 1 回、逃した夜の一括処理を探す(結果は状態に残し、due_jobs が起こす)。"""
+        st = self.st
+        if st.get("jra_races") != 0 or "batch_catchup_for" in st.data or not (CATCHUP_HOURS[0] <= hm(now) < CATCHUP_HOURS[1]):
+            return
+        try:
+            day = missed_batch_day(st.day)
+        except sqlite3.Error as exc:
+            self.say(f"逃した一括処理の確認に失敗: {exc}")
+            day = None
+        st.set("batch_catchup_for", day or "")
+        if day:
+            self.say(f"{day} の夜の一括処理が済んでいないので取り戻す")
+
     def tick(self) -> None:
         now = self.clock()
         day = now.date().isoformat()
@@ -967,13 +1026,14 @@ class Launcher:
             self.maybe_build()
             return
         self.maybe_build()
+        self.check_batch_catchup(now)
         jobs = due_jobs(now, self.st)
         if not jobs:
             return
         name, args, key = jobs[0]
-        if name in ("jra_bias", "weekend_batch") and BATCH_LOCK.exists():
+        if name in ("jra_bias", "weekend_batch", "batch_catchup") and BATCH_LOCK.exists():
             return  # 一括処理か別の取り込みが実行中
-        if name == "weekend_batch" and self.odds_running() is not False:
+        if name in ("weekend_batch", "batch_catchup") and self.odds_running() is not False:
             return  # T3 がまだ動いている(か確かめられない)。終わってから(14章 中M5)
         self.say(f"開始 {name}({key}): {' '.join(args)}")
         self.seq = (name, key, self.spawn(name, args, DIR / f"{name}.log"), now, self.st)
