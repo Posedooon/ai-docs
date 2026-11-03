@@ -92,7 +92,7 @@ class Client:
         self.free_bytes = free_bytes or (lambda: shutil.disk_usage(self.data).free)
         self.codes: Counter = Counter()
 
-    def get(self, path: str):
+    def get(self, path: str, headers: dict | None = None):
         """200 は応答、404 は None。401・403 と、429・5xx が 3 回続いたときは StopFetch。"""
         for attempt in range(MAX_TRIES):
             if (self.data / "STOP").exists():
@@ -100,7 +100,7 @@ class Client:
             if self.free_bytes() < MIN_FREE_BYTES:
                 raise StopFetch("空きが 10GB 未満")
             self.limiter.wait(HOST)
-            r = self.request.get(BASE + path, timeout=60_000)
+            r = self.request.get(BASE + path, timeout=60_000, headers=headers)
             self.codes[r.status] += 1
             if r.status == 200:
                 return r
@@ -124,6 +124,11 @@ def load_manifest(data: Path = DATA) -> dict[tuple[str, str], dict]:
                 r = json.loads(line)
                 rows[(r["race_id"], r["horse_number"])] = r
     return rows
+
+
+def _final(row: dict) -> bool:
+    """取り直さない行。動画の場所が分かっていて取れなかった物は、次の実行で取り直す。"""
+    return row["status"] == "ok" or (row["status"] == "no_movie" and "url" not in row)
 
 
 def _append(p: Path, row: dict) -> None:
@@ -178,7 +183,7 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA) -> dict
                 rp.write_text(json.dumps(race, ensure_ascii=False, indent=1), encoding="utf-8")
             for h in race.get("racing_horse_list", []):
                 nn = h["horse_number"]
-                if (rid, nn) in done:
+                if (rid, nn) in done and _final(done[(rid, nn)]):
                     continue
                 if clips >= max_clips:
                     return {"races": len(race_ids), "clips": clips, "stopped": f"上限 {max_clips} 本"}
@@ -193,7 +198,8 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA) -> dict
                     if url is None:
                         row["status"] = "bad_url" if raw_url else "no_movie"
                     else:
-                        v = client.get(url)
+                        # サイトの再生画面と同じく、レースの画面を Referer にする(無いと 404。11/03 に確認)
+                        v = client.get(url, headers={"Referer": f"{BASE}/races/{rid}/horses"})
                         if v is None:
                             row.update(status="no_movie", url=url)
                         else:
@@ -366,11 +372,12 @@ def _session(p):
             if ctx.request.get(BASE + "/api/date-range").status == 200:
                 break
             if not asked:
-                print("開いた窓でログインしてください(ID とパスワードはご自身で入れる)。最長 10 分待ちます。")
+                print("開いた窓でログインしてください(ID とパスワードはご自身で入れる)。最長 10 分待ちます。",
+                      flush=True)
                 asked = True
             if time.monotonic() > deadline:
                 raise StopFetch("10 分でログインを確かめられなかった")
-        print("ログインを確かめた。終わるまで窓は閉じないでください。")
+        print("ログインを確かめた。終わるまで窓は閉じないでください。", flush=True)
         yield ctx
     finally:
         ctx.close()

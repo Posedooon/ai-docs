@@ -41,11 +41,12 @@ class Resp:
 
 class FakeRequest:
     def __init__(self, routes):
-        self.routes, self.calls = routes, []
+        self.routes, self.calls, self.headers = routes, [], {}
 
-    def get(self, url, timeout=None):
+    def get(self, url, timeout=None, headers=None):
         path = url.removeprefix(fetch.BASE)
         self.calls.append(path)
+        self.headers[path] = headers
         r = self.routes[path]
         return r.pop(0) if isinstance(r, list) else r
 
@@ -151,6 +152,20 @@ def test_fetch_day_saves_scrubbed_and_resumes(tmp_path):
     n = len(c.request.calls)
     fetch.fetch_day(c, D, 10, data=tmp_path)
     assert c.request.calls[n:] == [LIST]
+
+
+def test_movie_sent_with_referer_and_404_is_retried(tmp_path):
+    routes = day_routes()
+    movie = "/movies/2654b1_p_eye/2654b1_01_p_eye_u.mp4"
+    routes[movie] = [Resp(404), Resp(200, body=mp4())]
+    c, _ = client(routes, tmp_path)
+    fetch.fetch_day(c, D, 10, data=tmp_path)
+    assert c.request.headers[movie] == {"Referer": f"{fetch.BASE}/races/{RID}/horses"}
+    row = fetch.load_manifest(tmp_path)[(RID, "01")]
+    assert row["status"] == "no_movie" and "url" in row
+    fetch.fetch_day(c, D, 10, data=tmp_path)
+    assert fetch.load_manifest(tmp_path)[(RID, "01")]["status"] == "ok"
+    assert fetch.load_manifest(tmp_path)[(RID, "02")]["status"] == "no_movie"
 
 
 def test_max_clips_and_foreign_url(tmp_path):
