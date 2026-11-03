@@ -3403,7 +3403,43 @@ def plain_warning(w: str) -> str:
     return w
 
 
-def status_section(path: Path = STATUS_FILE) -> str:
+JV_UPDATE_DIR = ROOT / "logs" / "jvrace"  # phase200 の週次の更新の記録(update_YYYYMMDDHHMMSS.json)
+
+
+def _jv_when(p: Path) -> str:
+    s = p.stem.removeprefix("update_")
+    return f"{s[4:6]}/{s[6:8]} {s[8:10]}:{s[10:12]}" if len(s) >= 12 else "時刻不明"
+
+
+def jv_update_row(d: Path = JV_UPDATE_DIR) -> str:
+    """JRA-VAN の週次の更新(phase200)の最後の結果を「自動の更新」の表の 1 行に(ユーザーの許可 11/03)。記録が無ければ出さない。"""
+    recs = []
+    for p in sorted(d.glob("update_*.json"), reverse=True)[:20]:
+        try:
+            recs.append((p, json.loads(p.read_text(encoding="utf-8"))))
+        except (OSError, ValueError):
+            continue
+    if not recs:
+        return ""
+    last_ok = next((p for p, r in recs if r.get("ok")), None)
+    p, r = recs[0]
+    if r.get("ok"):
+        upto = r.get("max_race_date") or ""
+        par = r.get("parity")
+        if par:
+            n = (par["races"].get("only_jv", 0) + par["races"].get("only_nk", 0) + sum(par.get("entries_only") or [])
+                 + (par.get("payouts_amount_diff") or 0) + sum(v["n"] - v["ok"] for v in (par.get("rare") or {}).values()))
+            check = "netkeiba と一致" if n == 0 else f"netkeiba と {n} 件ずれ"
+        else:
+            check = "新しいレースなし" if not r.get("counts") else "取り込み済み"
+        result = f"{upto[5:7]}/{upto[8:10]} のレースまで · {check}" if upto else check
+    else:
+        result = f"{_jv_when(p)} に失敗(次の回で同じ所から取り直す)"
+    return (f"<tr><td>JRA-VAN の週次の更新</td><td>{e(_jv_when(last_ok) if last_ok else '—')}</td>"
+            f"<td>{e(result)}</td></tr>")
+
+
+def status_section(path: Path = STATUS_FILE, jv_dir: Path = JV_UPDATE_DIR) -> str:
     """自動の運用の状態(phase59 7章)。live_launcher が書く。無ければ何も出さない。"""
     try:
         st = json.loads(path.read_text(encoding="utf-8"))
@@ -3411,6 +3447,7 @@ def status_section(path: Path = STATUS_FILE) -> str:
         return ""
     rows = "".join(f"<tr><td>{e(k)}</td><td>{e(v.get('last_ok') or '—')}</td><td>{e(v.get('last_result') or '')}</td></tr>"
                    for k, v in sorted((st.get("jobs") or {}).items()))
+    rows += jv_update_row(jv_dir)
     warns = st.get("warnings") or []
     warn = "".join(f"<div class='warn'>{e(w)}</div>" for w in warns)
     t = st.get("updated_at") or ""
