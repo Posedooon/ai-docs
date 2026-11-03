@@ -1,0 +1,61 @@
+{
+ "kind": "counts",
+ "made_at": "2026-11-03T16:55:55+09:00",
+ "tm": {
+  "files": 180,
+  "lines": 16680,
+  "kubun": {
+   "7": 16108
+  },
+  "skipped_other": 572,
+  "over_cap": 0,
+  "duplicates": 0,
+  "sha256": "32fc963b359c64fc484d8a90a49bf46592a74fd3d9bc794ca149c860cd710276",
+  "races": 16108
+ },
+ "by_year": {
+  "2020": {
+   "tm_races": 3225,
+   "with_post": 3225,
+   "made_after_post_minus_10": 0,
+   "post_races": 3456
+  },
+  "2021": {
+   "tm_races": 3221,
+   "with_post": 3221,
+   "made_after_post_minus_10": 0,
+   "post_races": 3456
+  },
+  "2022": {
+   "tm_races": 3224,
+   "with_post": 3224,
+   "made_after_post_minus_10": 0,
+   "post_races": 3456
+  },
+  "2023": {
+   "tm_races": 3220,
+   "with_post": 3220,
+   "made_after_post_minus_10": 0,
+   "post_races": 3456
+  },
+  "2024": {
+   "tm_races": 3218,
+   "with_post": 3218,
+   "made_after_post_minus_10": 0,
+   "post_races": 3454
+  }
+ },
+ "minutes_post_minus_made": {
+  "q": {
+   "min": 19.0,
+   "p01": 48.0,
+   "p05": 50.0,
+   "p50": 59.0,
+   "p95": 63.0,
+   "p99": 65.0,
+   "max": 2938.0
+  },
+  "n": 16108
+ },
+ "note": "着順・オッズは読んでいない。発走予定は phase146 の post_times.json"
+}
