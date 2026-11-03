@@ -21,7 +21,7 @@
 
 ## 3. 取り方
 
-- Playwright の持続プロファイル `data/paddock/profile/`(gitignore)。パスワードの保存は切る(Chromium の設定 `credentials_enable_service=false`・`password_manager_enabled=false`)。`login` は窓を開くだけで、ID とパスワードはユーザーが入れる(Claude は入力しない)。`/api/auth` が 200 になったら閉じる。以後は同じプロファイルを headless で使い、要求は `context.request` で送る(cookie と要求ヘッダーをファイル・ログに出さない)。
+- Playwright の持続プロファイル `data/paddock/profile/`(gitignore)。パスワードの保存は切る(Chromium の設定 `credentials_enable_service=false`・`password_manager_enabled=false`)。`login` は窓を開くだけで、ID とパスワードはユーザーが入れる(Claude は入力しない)。`/api/date-range` が 200 になったら閉じる(ログイン前は 403)。以後は同じプロファイルを headless で使い、要求は `context.request` で送る(cookie と要求ヘッダーをファイル・ログに出さない)。
 - 取り置きの守り: `from`/`to` が 2026-01-01〜2026-09-30 にかかる要求と、その日付の race_id は入口で拒む。
 - 要求は 1 本ずつ、どの要求の間も 3 秒以上(既存の `fetcher.RateLimiter`)。1 回の実行の上限 `--max-clips`(段 1 は 400)。段 1 は開催の無い日に動かす。全量の 1 日の上限と開催中の扱いは段 3 で決める。
 - 止まる: 401・403 は即停止(再ログインをユーザーに頼む)。429・503 は Retry-After か指数バックオフ、3 回続けば停止。`data/paddock/STOP` があれば停止。C の空きが 10GB 未満で停止。lock で同時に 1 つだけ。

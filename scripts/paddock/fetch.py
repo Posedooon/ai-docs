@@ -1,0 +1,449 @@
+"""phase201 段 1: パドックアイの馬別動画の取得(設計 reports/phase201_paddock_design.md)。
+
+本体の venv で動かす(Playwright だけを使う)。
+  uv run python scripts/paddock/fetch.py login                      窓を開く。ID とパスワードはユーザーが入れる
+  uv run python scripts/paddock/fetch.py plan  --date 2026-11-01    一覧だけ読んで量を出す
+  uv run python scripts/paddock/fetch.py fetch --date 2026-11-01 --max-clips 400
+  uv run python scripts/paddock/fetch.py check --date 2026-11-01    手元の DB と照合(通信なし)
+
+守ること: 取り置き(中央 2026-01〜09)は拒む。着順と勝ち馬は保存の前に落とす。
+cookie と要求ヘッダーはファイル・ログに出さない。止めるには data/paddock/STOP を置く。
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import sqlite3
+import statistics
+import struct
+import sys
+import time
+import unicodedata
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+from keiba_ai.fetcher import RateLimiter  # noqa: E402
+
+BASE = "https://paddock-ai.jra-van.jp"
+HOST = "paddock-ai.jra-van.jp"
+DATA = ROOT / "data" / "paddock"
+LOGS = ROOT / "reports" / "phase201_logs"
+UA_TAG = "keiba-ai-research/0.1 (personal, non-commercial)"  # cli.DEFAULT_USER_AGENT と同じ
+HOLDOUT = ("20260101", "20260930")  # 取り置き 中央 2026-01〜09(research_policy 14.7)
+DROP_KEYS = {"rank", "winner_horse_name"}
+MIN_FREE_BYTES = 10 * 1024**3
+RETRY_STATUS = {429, 500, 502, 503, 504}
+MAX_TRIES = 3
+
+
+class StopFetch(Exception):
+    """取得を止める(理由をそのまま人に見せる)。"""
+
+
+def now() -> str:
+    return datetime.now().isoformat(timespec="seconds")
+
+
+def ymd(s: str) -> str:
+    """2026-11-01 / 20261101 → 20261101。"""
+    d = s.replace("-", "")
+    if len(d) != 8 or not d.isdigit():
+        raise ValueError(f"日付は YYYY-MM-DD か YYYYMMDD: {s!r}")
+    return d
+
+
+def check_dates(d_from: str, d_to: str) -> None:
+    """取り置きにかかる範囲は、一覧の要求も含めて拒む。"""
+    if not (d_to < HOLDOUT[0] or d_from > HOLDOUT[1]):
+        raise ValueError(f"取り置き {HOLDOUT[0]}〜{HOLDOUT[1]} にかかる: {d_from}〜{d_to}")
+
+
+def scrub(obj):
+    """着順・勝ち馬を落とす(入れ子も)。"""
+    if isinstance(obj, dict):
+        return {k: scrub(v) for k, v in obj.items() if k not in DROP_KEYS}
+    if isinstance(obj, list):
+        return [scrub(v) for v in obj]
+    return obj
+
+
+def _retry_after(headers: dict, attempt: int) -> float:
+    v = (headers or {}).get("retry-after", "")
+    return max(float(v), 30.0) if v.isdigit() else 30.0 * 2**attempt
+
+
+class Client:
+    """1 本ずつ、間を 3 秒以上空けて読む。request は Playwright の APIRequestContext(テストでは偽物)。"""
+
+    def __init__(self, request, data: Path = DATA, limiter: RateLimiter | None = None,
+                 sleep=time.sleep, free_bytes=None) -> None:
+        self.request = request
+        self.data = data
+        self.limiter = limiter or RateLimiter(min_interval=3.0)
+        self.sleep = sleep
+        self.free_bytes = free_bytes or (lambda: shutil.disk_usage(self.data).free)
+        self.codes: Counter = Counter()
+
+    def get(self, path: str):
+        """200 は応答、404 は None。401・403 と、429・5xx が 3 回続いたときは StopFetch。"""
+        for attempt in range(MAX_TRIES):
+            if (self.data / "STOP").exists():
+                raise StopFetch("data/paddock/STOP がある")
+            if self.free_bytes() < MIN_FREE_BYTES:
+                raise StopFetch("空きが 10GB 未満")
+            self.limiter.wait(HOST)
+            r = self.request.get(BASE + path, timeout=60_000)
+            self.codes[r.status] += 1
+            if r.status == 200:
+                return r
+            if r.status == 404:
+                return None
+            if r.status in (401, 403):
+                raise StopFetch(f"{r.status}: ログインが切れたか拒まれた(login をやり直す)")
+            if r.status in RETRY_STATUS and attempt < MAX_TRIES - 1:
+                self.sleep(_retry_after(r.headers, attempt))
+                continue
+            break
+        raise StopFetch(f"{r.status}: {path} が続けて失敗")
+
+
+def load_manifest(data: Path = DATA) -> dict[tuple[str, str], dict]:
+    p = data / "manifest.jsonl"
+    rows: dict[tuple[str, str], dict] = {}
+    if p.exists():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                rows[(r["race_id"], r["horse_number"])] = r
+    return rows
+
+
+def _append(p: Path, row: dict) -> None:
+    with open(p, "a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def list_races(client: Client, d: str) -> list[str]:
+    check_dates(d, d)
+    ids: list[str] = []
+    page = 1
+    while True:
+        r = client.get(f"/api/races?from={d}&to={d}&page={page}&per_page=40")
+        if r is None:
+            break
+        j = r.json()
+        ids += [it["race_id"] for it in j.get("items", [])]
+        if page * j.get("per_page", 40) >= j.get("total", 0):
+            break
+        page += 1
+    return ids
+
+
+def _movie_path(url: str | None) -> str | None:
+    """同じサイトの /movies/ だけを許す。"""
+    if not url:
+        return None
+    if url.startswith(BASE):
+        url = url[len(BASE):]
+    return url if url.startswith("/movies/") else None
+
+
+def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA) -> dict:
+    """1 日分を取る。取れた物は manifest で飛ばすので、止めても続きから取れる。"""
+    check_dates(d, d)
+    out = data / "raw" / d
+    out.mkdir(parents=True, exist_ok=True)
+    done = load_manifest(data)
+    clips = 0
+    try:
+        race_ids = list_races(client, d)
+        for rid in race_ids:
+            check_dates(rid[:8], rid[:8])
+            rp = out / f"{rid}.json"
+            if rp.exists():
+                race = json.loads(rp.read_text(encoding="utf-8"))
+            else:
+                r = client.get(f"/api/races/{rid}")
+                if r is None:
+                    continue
+                race = scrub(r.json())
+                rp.write_text(json.dumps(race, ensure_ascii=False, indent=1), encoding="utf-8")
+            for h in race.get("racing_horse_list", []):
+                nn = h["horse_number"]
+                if (rid, nn) in done:
+                    continue
+                if clips >= max_clips:
+                    return {"races": len(race_ids), "clips": clips, "stopped": f"上限 {max_clips} 本"}
+                row = {"race_id": rid, "horse_number": nn, "horse_name": h.get("horse_name"),
+                       "anomaly_name": h.get("anomaly_name", ""), "at": now()}
+                if not h.get("movie_display_flag"):
+                    row["status"] = "no_movie"
+                else:
+                    m = client.get(f"/api/races/{rid}/horses/{nn}/movie")
+                    raw_url = m.json().get("url") if m is not None else None
+                    url = _movie_path(raw_url)
+                    if url is None:
+                        row["status"] = "bad_url" if raw_url else "no_movie"
+                    else:
+                        v = client.get(url)
+                        if v is None:
+                            row.update(status="no_movie", url=url)
+                        else:
+                            body = v.body()
+                            f = out / f"{rid}_{nn}.mp4"
+                            f.write_bytes(body)
+                            row.update(status="ok", url=url, bytes=len(body),
+                                       sha256=hashlib.sha256(body).hexdigest(), file=f.name)
+                            clips += 1
+                _append(data / "manifest.jsonl", row)
+                done[(rid, nn)] = row
+    except StopFetch as e:
+        return {"clips": clips, "stopped": str(e)}
+    return {"races": len(race_ids), "clips": clips, "stopped": None}
+
+
+def probe_mp4(path: Path) -> tuple[float, int, int]:
+    """mp4 の moov から長さ(秒)と映像の幅・高さを読む(ffprobe が無いので)。"""
+    b = path.read_bytes()
+    dur: float | None = None
+    wh = (0, 0)
+
+    def walk(lo: int, hi: int) -> None:
+        nonlocal dur, wh
+        i = lo
+        while i + 8 <= hi:
+            size, typ = struct.unpack(">I4s", b[i:i + 8])
+            hdr = 8
+            if size == 1:
+                size, hdr = struct.unpack(">Q", b[i + 8:i + 16])[0], 16
+            elif size == 0:
+                size = hi - i
+            if size < hdr:
+                return
+            body = b[i + hdr:i + size]
+            if typ in (b"moov", b"trak"):
+                walk(i + hdr, i + size)
+            elif typ == b"mvhd":
+                ts, d = struct.unpack(">IQ", body[20:32]) if body[0] == 1 else struct.unpack(">II", body[12:20])
+                dur = d / ts if ts else None
+            elif typ == b"tkhd":
+                w, h = struct.unpack(">II", body[-8:])
+                if w and h:
+                    wh = (w >> 16, h >> 16)
+            i += size
+
+    walk(0, len(b))
+    if dur is None:
+        raise ValueError(f"mvhd が無い: {path.name}")
+    return dur, wh[0], wh[1]
+
+
+def _norm(s: str | None) -> str:
+    return unicodedata.normalize("NFKC", s or "").replace(" ", "")
+
+
+def check_day(d: str, data: Path = DATA, db: Path | None = None) -> dict:
+    """段 1 の合格(設計 4 章 a〜e)。DB からは馬番と馬名だけを読む(着順・オッズとはつながない)。"""
+    if db is None:
+        from keiba_ai.sources import central_db
+        db = central_db("display").path
+    out = data / "raw" / d
+    races = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(out.glob("*.json"))}
+    rows = [r for r in load_manifest(data).values() if r["race_id"][:8] == d]
+    iso = f"{d[:4]}-{d[4:6]}-{d[6:]}"
+    c = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
+    try:
+        db_races = c.execute("SELECT race_id, track_code FROM races WHERE date = ?", (iso,)).fetchall()
+        mismatch: list[str] = []
+        denom = scratched = 0
+        for rid, race in races.items():
+            hit = [x for x, t in db_races if t == rid[8:10] and x[-2:] == rid[10:12]]
+            if len(hit) != 1:
+                mismatch.append(f"{rid}: DB のレースが {len(hit)} 件")
+                continue
+            dbh = dict(c.execute("SELECT horse_number, horse_name FROM entries WHERE race_id = ?",
+                                 (hit[0],)).fetchall())
+            api = {int(h["horse_number"]): h for h in race.get("racing_horse_list", [])}
+            if set(dbh) != set(api):
+                mismatch.append(f"{rid}: 馬番が違う DB {sorted(dbh)} / API {sorted(api)}")
+            for n in sorted(set(dbh) & set(api)):
+                if _norm(dbh[n]) != _norm(api[n].get("horse_name")):
+                    mismatch.append(f"{rid}_{n:02d}: 馬名 {dbh[n]} / {api[n].get('horse_name')}")
+            for n in dbh:
+                name = (api.get(n) or {}).get("anomaly_name") or ""
+                if "取消" in name or "除外" in name:
+                    scratched += 1
+                else:
+                    denom += 1
+    finally:
+        c.close()
+    ok = [r for r in rows if r.get("status") == "ok"]
+    durs, bad = [], []
+    for r in ok:
+        dur, w, h = probe_mp4(out / r["file"])
+        durs.append(dur)
+        if not (5 <= dur <= 20 and (w, h) == (1280, 720)):
+            bad.append(f"{r['file']}: {dur:.1f} 秒 {w}x{h}")
+    dup = sum(v for v in Counter(r["sha256"] for r in ok).values() if v > 1)
+    codes: Counter = Counter()
+    runs_p = data / "runs.jsonl"
+    if runs_p.exists():
+        for line in runs_p.read_text(encoding="utf-8").splitlines():
+            run = json.loads(line)
+            if run.get("date") == d:
+                codes.update({int(k): v for k, v in run.get("codes", {}).items()})
+    rate = len(ok) / denom if denom else 0.0
+    res = {
+        "date": d, "db": db.name, "races_api": len(races), "races_db": len(db_races),
+        "denominator": denom, "scratched": scratched, "ok": len(ok), "rate": round(rate, 4),
+        "status_counts": dict(Counter(r["status"] for r in rows)),
+        "mismatch": mismatch[:20], "n_mismatch": len(mismatch), "codes": dict(codes),
+        "bad_files": bad[:20], "n_bad": len(bad), "dup_sha256": dup,
+        "duration_s": ({"min": round(min(durs), 2), "median": round(statistics.median(durs), 2),
+                        "max": round(max(durs), 2)} if durs else None),
+    }
+    res["pass"] = {
+        "a_rate_99": rate >= 0.99,
+        "b_match_100": not mismatch and len(races) == len(db_races),
+        "c_no_403_429": codes[401] + codes[403] + codes[429] == 0,
+        "d_files": not bad and bool(ok),
+        "e_no_dup": dup == 0,
+    }
+    return res
+
+
+def _user_agent(p) -> str:
+    """普通の Chrome の UA にこのプロジェクトの印を足す(ログインと取得で同じにする)。"""
+    b = p.chromium.launch(headless=True)
+    try:
+        v = b.version
+    finally:
+        b.close()
+    return ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+            f"Chrome/{v} Safari/537.36 {UA_TAG}")
+
+
+def _no_password_saving(profile: Path) -> None:
+    """プロファイルでパスワードの保存を切る(Chromium の Preferences)。"""
+    pref = profile / "Default" / "Preferences"
+    pref.parent.mkdir(parents=True, exist_ok=True)
+    d = json.loads(pref.read_text(encoding="utf-8")) if pref.exists() else {}
+    d["credentials_enable_service"] = False
+    d.setdefault("profile", {})["password_manager_enabled"] = False
+    pref.write_text(json.dumps(d), encoding="utf-8")
+
+
+def _context(p, headless: bool):
+    profile = DATA / "profile"
+    _no_password_saving(profile)
+    return p.chromium.launch_persistent_context(str(profile), headless=headless, user_agent=_user_agent(p))
+
+
+def cmd_login(_args) -> int:
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        ctx = _context(p, headless=False)
+        try:
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            page.goto(BASE + "/")
+            print("開いた窓でログインしてください(ID とパスワードはご自身で入れる)。最長 10 分待ちます。")
+            limiter = RateLimiter(min_interval=15.0)
+            deadline = time.monotonic() + 600
+            while time.monotonic() < deadline:
+                limiter.wait(HOST)
+                if ctx.request.get(BASE + "/api/date-range").status == 200:
+                    print("ログインを確かめた。窓を閉じます。")
+                    return 0
+            print("10 分でログインを確かめられなかった。")
+            return 1
+        finally:
+            ctx.close()
+
+
+def cmd_plan(args) -> int:
+    from playwright.sync_api import sync_playwright
+
+    d = ymd(args.date)
+    check_dates(d, d)
+    with sync_playwright() as p:
+        ctx = _context(p, headless=True)
+        try:
+            ids = list_races(Client(ctx.request), d)
+        finally:
+            ctx.close()
+    est = len(ids) * 15
+    print(json.dumps({"date": d, "races": len(ids), "clips_est": est,
+                      "minutes_est": round((len(ids) + 2 * est) * 3 / 60),
+                      "gb_est": round(est * 5.4 / 1024, 1)}, ensure_ascii=False))
+    return 0
+
+
+def _lock() -> Path:
+    p = DATA / "fetch.lock"
+    try:
+        fd = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        raise StopFetch(f"{p} がある(別の取得が動いているか、前回が落ちた。確かめて消す)") from None
+    os.write(fd, f"{os.getpid()} {now()}".encode())
+    os.close(fd)
+    return p
+
+
+def cmd_fetch(args) -> int:
+    from playwright.sync_api import sync_playwright
+
+    d = ymd(args.date)
+    check_dates(d, d)
+    DATA.mkdir(parents=True, exist_ok=True)
+    lock = _lock()
+    started, res, client = now(), {}, None
+    try:
+        with sync_playwright() as p:
+            ctx = _context(p, headless=True)
+            try:
+                client = Client(ctx.request)
+                res = fetch_day(client, d, args.max_clips)
+            finally:
+                ctx.close()
+    finally:
+        lock.unlink(missing_ok=True)
+        run = {"date": d, "started": started, "ended": now(),
+               "codes": {str(k): v for k, v in (client.codes if client else {}).items()}, **res}
+        _append(DATA / "runs.jsonl", run)
+        print(json.dumps(run, ensure_ascii=False))
+    stopped = res.get("stopped")
+    return 0 if not stopped or stopped.startswith("上限") else 1
+
+
+def cmd_check(args) -> int:
+    d = ymd(args.date)
+    res = check_day(d)
+    LOGS.mkdir(parents=True, exist_ok=True)
+    (LOGS / f"stage1_check_{d}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps(res, ensure_ascii=False, indent=1))
+    return 0 if all(res["pass"].values()) else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("login")
+    for name in ("plan", "fetch", "check"):
+        sp = sub.add_parser(name)
+        sp.add_argument("--date", required=True)
+        if name == "fetch":
+            sp.add_argument("--max-clips", type=int, default=400)
+    args = ap.parse_args(argv)
+    return {"login": cmd_login, "plan": cmd_plan, "fetch": cmd_fetch, "check": cmd_check}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

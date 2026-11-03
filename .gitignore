@@ -38,6 +38,8 @@ data/place_trial/
 data/shadow_special/
 # phase185 JV-Link 0B31 の試しの生の応答(手元だけ)
 data/rt_probe/
+# phase201 パドックアイの動画とログインのプロファイル(cookie が入る。手元だけ、送付・バックアップに出さない)
+data/paddock/
 
 # 自分の馬券の記録と合言葉(phase126。手元だけ。消さない)
 data/bets/
