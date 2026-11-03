@@ -128,6 +128,19 @@ def test_live_part_reads_only_pre_race_tables(tmp_path):
     assert out["cond_present_share"] == 1.0 and out["features_all_finite"]
 
 
+def test_counts_uses_last_pre_race_line_per_race(tmp_path):
+    rows = [{"race_id": "A", "date": "2026-11-04", "built_at": "2026-11-04T10:00:00+09:00", "model_sha256": "m",
+             "horses": {"1": {"show": True}, "2": {"show": True}}},
+            {"race_id": "A", "date": "2026-11-04", "built_at": "2026-11-04T14:00:00+09:00", "model_sha256": "m",
+             "horses": {"1": {"show": True}, "2": {"show": False}}},
+            {"race_id": "B", "date": "2026-11-05", "built_at": "2026-11-05T10:00:00+09:00", "model_sha256": "m",
+             "horses": {"3": {"show": False}}}]
+    (tmp_path / "2026-11.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\nbroken\n", encoding="utf-8")
+    c = p206.counts(tmp_path)
+    assert c["races"] == 2 and c["shown_horses"] == 1 and not c["reached"] and c["first_date"] == "2026-11-04"
+    assert p206.counts(tmp_path / "none")["races"] == 0
+
+
 def test_research_window_stops_before_holdout():
     with pytest.raises(WindowError):
         p191.load_all(start="2026-01-01", end="2026-07-01")

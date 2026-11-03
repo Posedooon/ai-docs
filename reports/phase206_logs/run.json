@@ -1153,6 +1153,6 @@
   },
   "reads": "nar_predictions(latest_rows)・nar_shutuba(site_signals.nar_live_odds)だけ。races・entries・payouts は読まない"
  },
- "runtime_sec": 52.2,
- "script_sha256": "2d7e4fbe393ca906d66bc5e881f8b2aadaa76d9bfe1ae70b2ad93fe5f8623178"
+ "runtime_sec": 46.0,
+ "script_sha256": "2fc04e5ed36d41523b4c27eca0e848f1e306a6d200d659167f095584bb671c7d"
 }

@@ -421,14 +421,38 @@ def fade_extra(r: dict) -> list[str]:
 
 
 def signal_tags(r: dict, num) -> str:
+    """印の重なりの札。合成 S(phase136)の札は 2026-11-04 に外し、「人気のわりに来そう」(phase206)に替えた。"""
     sig = r.get("signals")
     if not sig or num is None:
         return ""
     try:
         import site_signals
-        return site_signals.tag_html(sig["by_num"].get(int(num)), _bs().e, (sig.get("s") or {}).get(int(num)))
+        return site_signals.tag_html(sig["by_num"].get(int(num)), _bs().e)
     except Exception:  # noqa: BLE001
         return ""
+
+
+def attach_value(rows: list[dict]) -> None:
+    """「人気のわりに来そう」(phase206、表示と記録だけ)を r["value"] に付け、発走前なら記録も 1 行。作れなくてもサイトは作る。"""
+    for r in rows:
+        try:
+            import site_nar_value
+            r["value"] = site_nar_value.compute(r)
+            if r["value"] and not r.get("post_hoc"):
+                site_nar_value.record(r, r["value"])
+        except Exception as exc:  # noqa: BLE001 - 参考の表示。発走前の予想なら記録も欠けるので数える
+            r["value"] = None
+            if not r.get("post_hoc") and r.get("status") in ("ok", "ok_stale"):
+                _record_error("地方の人気のわりに来そう", r, exc)
+
+
+def value_tag(r: dict, num) -> list[str]:
+    try:
+        import site_nar_value
+        t = site_nar_value.tag_html(r.get("value"), num, _bs().e)
+        return [t] if t else []
+    except Exception:  # noqa: BLE001
+        return []
 
 
 FRONT_MANY = 3  # phase88 の「争いあり」と同じ(phase125、結果の後に変えない)
@@ -612,6 +636,7 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
             continue
         tags = ([lore_tag(a, h) for a in h.get("lore_adj") or []]
                 + ([t] if (t := signal_tags(r, h.get("horse_number"))) else [])
+                + value_tag(r, h.get("horse_number"))  # 合成 S の位置(phase206)
                 + ([t2] if (t2 := fade_tag(r, h.get("horse_number"))) else []))
         rows.append(bs.hl_row(mark_of.get(id(h), ""), h.get("horse_number"), h.get("post_position"),
                               f"<b>{e(h.get('horse_name') or '')}</b>", who, pct(h["top3"]), "推定3着内率",
@@ -1014,9 +1039,23 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
                         "top3": top.get("top3"), "pop": pop_of.get(top.get("horse_number"))},
                 "dangers": dangers, "ups": ups, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None,
                 "bias_side": b_side, "bias_strong": bool(b_side and b.get("strong")), "bias_n": b.get("n_prior") if b_side else None,
-                "s1": s1, "mb": mb_of(r)}
+                "s1": s1, "mb": mb_of(r), "value": value_item(r)}
     except Exception:  # noqa: BLE001
         return None
+
+
+def value_item(r: dict) -> dict | None:
+    """レース詳細のサマリの「人気のわりに来そう」の材料(phase206)。None なら行を出さない。直前の画面には出さない。"""
+    try:
+        import site_nar_value
+        g = site_nar_value.glance_value(r.get("value"))
+    except Exception:  # noqa: BLE001
+        return None
+    if g is None or g.get("unknown"):
+        return g
+    by_num = {int(h["horse_number"]): h for h in r["horses"] if h.get("horse_number")}
+    return {**g, "show": [{"num": n, "frame": by_num.get(n, {}).get("post_position"), "name": by_num.get(n, {}).get("horse_name") or "",
+                           "pop": pop} for n, pop in g["show"]]}
 
 
 def mb_of(r: dict) -> dict | None:
@@ -1033,7 +1072,7 @@ def glance_html(r: dict, conn, jd: dict | None) -> str:
         top = next((h for h in r["horses"] if h.get("top3_max")), None)
         it = soon_item({**r, "post_hoc": False}, conn, jd, top)
         if it and r.get("post_hoc"):
-            it = {**it, "mb": None}  # 発走後に作った予想には万馬券の見込みを出さない(phase179)
+            it = {**it, "mb": None, "value": None}  # 発走後に作った予想には万馬券の見込み(phase179)・人気のわりに来そう(phase206)を出さない
         return site_glance.glance_card(it, _bs().soon_helpers())
     except Exception:  # noqa: BLE001
         return ""
@@ -1066,6 +1105,7 @@ def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
     attach_hana(rows, conn, today)  # ハナの見込み(phase137、表示だけ)
     attach_signals(rows, conn)  # 印の重なり(試験、phase105、表示と記録だけ)
     attach_fade(rows, conn)  # 消し候補(表示だけ、phase117)
+    attach_value(rows)  # 人気のわりに来そう(表示と記録だけ、phase206。印の重なりの発走前のオッズを使う)
     by_date: dict[str, list[dict]] = {}
     for r in rows:
         by_date.setdefault(r["race_date"], []).append(r)

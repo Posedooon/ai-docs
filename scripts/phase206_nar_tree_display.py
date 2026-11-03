@@ -1,7 +1,10 @@
 """phase206 地方の木(phase191 の B7)を、サイトの表示の目安「人気のわりに来そう」に使う前の調べ(記述だけ)。
 
 使い方:
-  python scripts/phase206_nar_tree_display.py run [--cache PATH]
+  python scripts/phase206_nar_tree_display.py run [--cache PATH]      調べ(下の 1〜3)。出力 reports/phase206_logs/run.json
+  python scripts/phase206_nar_tree_display.py export [--cache PATH]   サイト用の木 config/nar_tree_display.json を書き出し、
+      sklearn の予測とサイトの形(site_nar_value)の一致を評価の期間の全馬と 3) の発走前の入力で確かめる(reports/phase206_logs/export.json)
+  python scripts/phase206_nar_tree_display.py counts   札の記録(data/nar_value)の件数だけ(設計 7 章。600 頭で 1 回見る)
 
 1) 作り直し: phase191 と同じ読み込み(keiba_nar.db 2023-10-01〜2026-06-30 を db_window_nar の写しで)・同じ組み立てで、
    B7(差の列あり・葉 31・最小 400、木の数と温度は検証 2025-07〜12 で決める、乱数の種 0)だけを当てはめ直す。
@@ -13,7 +16,7 @@
    payouts)は読まない(Forward の期間の結果は見ない。db_window_nar の決め)。芝・ダートは 2) の期間の場と距離の多数で決める。
    札の出る割合と v の帯の割合を 2) と比べる。
 - 取り置き(地方 2026-07〜09)の行は読まない(発走前の特徴量は予想の時点で作られた物を読むだけ。その中の履歴に過去走として入る)。
-- 登録の物・config・台帳・サイトは変えない。出力は reports/phase206_logs/run.json だけ。
+- 登録の物・台帳・サイトは変えない。書くのは reports/phase206_logs/ と、export のときの config/nar_tree_display.json だけ。
 """
 from __future__ import annotations
 
@@ -301,8 +304,8 @@ def sha_file(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def run(cache: Path | None = None) -> dict:
-    t0 = time.time()
+def prepare(cache: Path | None, t0: float) -> dict:
+    """読み込み → 組み立て → B7 の当てはめ。phase191 と同じ値にならなければ止める(run・export で共通)。"""
     cfg = json.loads(p191.CFG_PATH.read_text(encoding="utf-8"))
     ref = json.loads(P191_RUN.read_text(encoding="utf-8"))
     if cache and cache.exists():
@@ -320,13 +323,11 @@ def run(cache: Path | None = None) -> dict:
     ev = [r for r in allr if p191.EVAL[0] <= r["date"] <= p191.EVAL[1]]
     codes = sorted({r["track"] for r in fit_r + val_r})
     p191.encode_track(allr, codes)
-
     trees, info = fit_b7(fit_r, val_r)
     T = info["T"]
     print(f"[{time.time() - t0:.0f}s] B7: 木 {info['best_rounds']}・温度 {T}", flush=True)
     de = p191.stack(ev, COLS)
-    pf = nmb.softmax_by_race(T * p191.score_b(trees, de), de)
-    pb = nmb.race_split(pf, ev)
+    pb = nmb.race_split(nmb.softmax_by_race(T * p191.score_b(trees, de), de), ev)
     ll = float(nmb.winner_ll(ev, pb).mean())
     ll0 = float(nmb.winner_ll(ev, [r["p0"] for r in ev]).mean())
     ref_b7 = [s for s in ref["val"]["settings"] if s["id"] == "B7"][0]["val"]
@@ -337,6 +338,120 @@ def run(cache: Path | None = None) -> dict:
     if (reproduce["eval_ll_B7"] != reproduce["phase191_eval_ll_B7"] or info["best_rounds"] != ref_b7["best_rounds"]
             or not reproduce["eval_ids_sha256_match"] or not reproduce["track_codes_match"]):
         raise RuntimeError(f"phase191 の B7 を作り直せない: {reproduce}")
+    return {"cfg": cfg, "meta": meta, "load_info": load_info, "drop": drop, "ev": ev, "codes": codes, "trees": trees, "info": info,
+            "T": T, "pb": pb, "reproduce": reproduce}
+
+
+# ---- 書き出し(サイト用の JSON) ------------------------------------------------------------------
+MODEL_OUT = ROOT / "config" / "nar_tree_display.json"
+EXPORT_LOG = LOG_DIR / "export.json"
+NODE_KEYS = ("value", "feature_idx", "num_threshold", "missing_go_to_left", "left", "right", "is_leaf", "is_categorical", "bitset_idx")
+
+
+def export_tree(reg) -> dict:
+    """HistGradientBoostingRegressor(木 1 本)を JSON の形に(sklearn の内部の TreePredictor と既知のカテゴリの bitset)。"""
+    p = reg._predictors[0][0]
+    kb, fmap = reg._bin_mapper.make_known_categories_bitsets()
+    is_cat = np.asarray(reg.is_categorical_ if reg.is_categorical_ is not None else np.zeros(reg.n_features_in_, bool), dtype=bool)
+    cats = []
+    if is_cat.any():  # sklearn は カテゴリの列を前に移して OrdinalEncoder で 0..K−1 にしてから木に渡す(知らない値・欠けは NaN)
+        enc = reg._preprocessor.named_transformers_["encoder"]
+        cats = [[float(c) for c in cs if not (isinstance(c, float) and np.isnan(c))] for cs in enc.categories_]
+    return {"baseline": float(np.asarray(reg._baseline_prediction).ravel()[0]),
+            "cat_cols": np.flatnonzero(is_cat).tolist(), "num_cols": np.flatnonzero(~is_cat).tolist(), "categories": cats,
+            "nodes": {k: p.nodes[k].tolist() for k in NODE_KEYS},
+            "raw_left_cat_bitsets": p.raw_left_cat_bitsets.tolist(), "known_cat_bitsets": kb.tolist(), "f_idx_map": fmap.tolist()}
+
+
+def export(cache: Path | None = None, out_path: Path = MODEL_OUT) -> dict:
+    import sklearn
+
+    import site_nar_value as snv
+    t0 = time.time()
+    P = prepare(cache, t0)
+    sm = surface_majority(P["meta"])
+    art = {"name": "地方の札「人気のわりに来そう」の木(phase191 の B7、phase206 で書き出し)",
+           "status": "表示と記録だけ。予想の確率・判定・買い目・本命には使わない(2026-11-04 ユーザーの了承、phase206)",
+           "cols": list(COLS), "v1_features": list(nm.FEATURES), "nu": p191.B_NU, "T": P["T"], "tag_v": TAG_V, "tag_pop_max": TAG_POP_MAX,
+           "track_codes": P["codes"], "surface_major": {f"{tc}|{dist}": v for (tc, dist), v in sorted(sm.items(), key=str)},
+           "m0_config_sha256": sha_file(p191.CFG_PATH), "fit": list(p191.FIT), "val": list(p191.VAL), "params": B7_PARAMS,
+           "best_rounds": P["info"]["best_rounds"], "sklearn": sklearn.__version__, "reproduce": P["reproduce"],
+           "script_sha256": sha_file(Path(__file__)), "trees": [export_tree(t) for t in P["trees"]]}
+    out_path.write_text(json.dumps(art, ensure_ascii=False, indent=0), encoding="utf-8")
+    snv._cache.clear()
+    loaded = snv.load(out_path)
+    if loaded is None:
+        raise RuntimeError("書き出した JSON を site_nar_value.load で読めない")
+    # 1) 評価の期間の全馬: sklearn の木の和と JSON の木の和
+    X = np.vstack([r["X"] for r in P["ev"]])
+    f_sk = np.zeros(len(X))
+    for t in P["trees"]:
+        f_sk += p191.B_NU * t.predict(X)
+    d_eval = float(np.abs(snv.tree_scores(loaded, X) - f_sk).max())
+    # 2) 発走前の入力(run の 3) と同じ行): phase206 の live_race + sklearn と、サイトの race_input + race_value の v
+    import site_signals
+    conn = sqlite3.connect(f"file:{Path(NAR_DB).as_posix()}?mode=ro", uri=True)
+    d_live, n_live, show_diff, n_show = 0.0, 0, 0, 0
+    try:
+        for row in live_rows(conn, *LIVE):
+            odds, _at = site_signals.nar_live_odds(conn, row["race_id"], row.get("post_time"))
+            if not odds:
+                continue
+            lr, _why = live_race(row, odds, P["cfg"], P["codes"], sm)
+            inp, _why2 = snv.race_input(loaded, row["features_json"], odds, json.loads(row["race_json"] or "{}"), row["race_id"])
+            if lr is None or inp is None:
+                if (lr is None) != (inp is None):
+                    show_diff += 1
+                continue
+            v_ref = score_races([lr["X"]], [lr["p0"]], P["trees"], P["T"])[0] / lr["p0"]
+            got = snv.race_value(loaded, inp)
+            v_site = np.array([got["v"][int(h)] for h in lr["hn"]])
+            d_live = max(d_live, float(np.abs(v_site - v_ref).max()))
+            ref_show = {int(h) for h, vv, pp in zip(lr["hn"], v_ref, lr["pop"]) if vv >= TAG_V and pp <= TAG_POP_MAX}
+            show_diff += ref_show != set(got["show"])
+            n_live += 1
+            n_show += len(got["show"])
+    finally:
+        conn.close()
+    checks = {"eval_horses": int(len(X)), "eval_max_abs_diff_tree_sum": d_eval, "live_races": n_live, "live_show_horses": n_show,
+              "live_max_abs_diff_v": d_live, "live_races_show_mismatch": int(show_diff), "model_sha256": loaded["_sha256"],
+              "reproduce": P["reproduce"], "runtime_sec": round(time.time() - t0, 1), "script_sha256": sha_file(Path(__file__))}
+    if d_eval > 1e-9 or d_live > 1e-9 or show_diff:
+        raise RuntimeError(f"書き出した木がサイトの形で合わない: {checks}")
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    EXPORT_LOG.write_text(json.dumps(checks, ensure_ascii=False, indent=1), encoding="utf-8")
+    return checks
+
+
+LOOK_AT = 600  # 札の馬がこの数に届いたら 1 回だけ見る(設計 7 章)
+
+
+def counts(log_dir: Path | None = None) -> dict:
+    """記録(data/nar_value)の件数だけ。レースごとに発走前の最後の行を使う。結果・DB は読まない(設計 7 章)。"""
+    import site_nar_value as snv
+    log_dir = Path(log_dir or snv.LOG_DIR)
+    last: dict[str, dict] = {}
+    for p in sorted(log_dir.glob("*.jsonl")):
+        with p.open(encoding="utf-8") as f:
+            for line in f:
+                try:
+                    x = json.loads(line)
+                except ValueError:
+                    continue
+                if x.get("race_id") and (x["race_id"] not in last or x.get("built_at", "") >= last[x["race_id"]].get("built_at", "")):
+                    last[x["race_id"]] = x
+    shown = sum(sum(1 for h in x["horses"].values() if h.get("show")) for x in last.values())
+    dates = sorted({x["date"] for x in last.values()})
+    return {"races": len(last), "shown_horses": shown, "look_at": LOOK_AT, "reached": shown >= LOOK_AT,
+            "first_date": dates[0] if dates else None, "last_date": dates[-1] if dates else None,
+            "model_sha256": sorted({x.get("model_sha256") for x in last.values()})}
+
+
+def run(cache: Path | None = None) -> dict:
+    t0 = time.time()
+    P = prepare(cache, t0)
+    cfg, meta, load_info, drop, ev, codes = P["cfg"], P["meta"], P["load_info"], P["drop"], P["ev"], P["codes"]
+    trees, T, pb, reproduce = P["trees"], P["T"], P["pb"], P["reproduce"]
     # サイトで使う形(レースごとの X と p0)でも同じ確率になるか
     pb2 = score_races([r["X"] for r in ev], [r["p0"] for r in ev], trees, T)
     path_diff = float(max(np.abs(a - b).max() for a, b in zip(pb, pb2)))
@@ -366,9 +481,15 @@ def run(cache: Path | None = None) -> dict:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["run"])
+    ap.add_argument("cmd", choices=["run", "export", "counts"])
     ap.add_argument("--cache", type=Path, default=None, help="読み込んだ物の pickle(開発用。無ければ作る)")
     a = ap.parse_args(argv)
+    if a.cmd == "counts":
+        print(json.dumps(counts(), ensure_ascii=False, indent=1))
+        return 0
+    if a.cmd == "export":
+        print(json.dumps(export(a.cache), ensure_ascii=False, indent=1))
+        return 0
     out = run(a.cache)
     c = out["eval_2026_01_06(確定オッズ・記述)"]
     print(json.dumps({"reproduce": out["reproduce"], "tag": c["tag"], "tag_per_race": c["tag_per_race"],

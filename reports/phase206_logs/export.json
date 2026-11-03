@@ -1,0 +1,22 @@
+{
+ "eval_horses": 66763,
+ "eval_max_abs_diff_tree_sum": 0.0,
+ "live_races": 905,
+ "live_show_horses": 322,
+ "live_max_abs_diff_v": 0.0,
+ "live_races_show_mismatch": 0,
+ "model_sha256": "fe70b19279835852e3555fcb6e4fd21281a4eb66b716bd87c67ab34a474c6eda",
+ "reproduce": {
+  "eval_ll_B7": 1.51936,
+  "phase191_eval_ll_B7": 1.51936,
+  "eval_ll_M0star": 1.52631,
+  "best_rounds": 20,
+  "phase191_best_rounds": 20,
+  "T": 1.003,
+  "phase191_T": 1.003,
+  "eval_ids_sha256_match": true,
+  "track_codes_match": true
+ },
+ "runtime_sec": 71.2,
+ "script_sha256": "2fc04e5ed36d41523b4c27eca0e848f1e306a6d200d659167f095584bb671c7d"
+}
