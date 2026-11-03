@@ -61,6 +61,15 @@ DB の構造を変えるので reviewer が要る。0B42 で試してから 0B41
 5. **D: は使わない(11/03 本体の決定。USB の HDD に修復の跡があるため)**。元は C: のまま `*.v1.db` に名前を変えて残し、v2 を元の名前にする。C: の空き 39 GB − v2 約 10.4 GiB でも 10 GB の線より上。元を消すのは**ユーザーの確認の後**(戻すのは名前を戻すだけ。消した後も生の gz から入れ直せる)。
 6. 週次が 2 回無事に済んだら、元を消すかをユーザーに聞く。scraping_design 9 章と OPERATIONS_LIVE 7 章を直す。
 
+### 4.0 実装(11/03)と次の手順
+
+- 実装: `scripts/jvodds/db_v2.py`(形・open_writer・src_id・insert)、`scripts/phase198_migrate.py`(check・build・verify・swap・rollback)、`tests/test_phase198.py`(11 件)。`fetch.py`・`fetch_o2.py` はまだ変えていない(11/03 22:00 の週次を今のコードで走らせるため)。
+- 次(水曜以降の昼、週次・調教の枠・開催日の昼の外。各段の前に今の状態を見せる):
+  1. oos_ledger 6 章に「phase198 移し替えの開始」の行 → コミット
+  2. `fetch.py`・`fetch_o2.py` の書き先を `db_v2.open_writer` と `db_v2.insert` に(元の形のファイルでは今と同じ動き)→ 既存の jvodds のテスト → コミット
+  3. 馬連: `check` → `build` → `verify`(通らなければ v2 を消して元のまま)→ `swap --verify-json …` → race_sha の一覧をコミット
+  4. 次の火の週次が馬連で無事か見る → 単複で 3 を繰り返す → もう 1 回の週次の後に、元(*.v1.db)を消すかをユーザーに聞く
+
 ### 4.1 決め(11/03、ユーザーの承認「1,2許可」の後)
 
 | ID | 決定 |
