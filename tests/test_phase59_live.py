@@ -269,12 +269,12 @@ def test_due_jobs_order_and_once(tmp_path, monkeypatch):
     monkeypatch.setattr(ll, "odds_capture_morning_done", lambda day, now, st: True)
     st = _st(tmp_path, jra_races=24, nar_predict_ok=True)
     now = datetime(2026, 10, 17, 10, 7, tzinfo=JST)
-    names = [j[0] for j in ll.due_jobs(now, st)]
+    names = [j[0] for j in ll.due_jobs(now, st) if j[0] not in ll.BANEI_JOBS]  # ばんえいの記録(phase208)は最後で、別のテスト
     assert names == ["jra_pre", "nar_pre", "jra_morning", "nar_bias", "jra_bias"]  # 優先の順(10:00 の刻みは 10:07 でも有効)
     st.set("done:jra_pre:10:05", True)
     st.set("done:nar_bias:10:00", True)
     st.set("jra_morning_ok", True)
-    assert [j[0] for j in ll.due_jobs(now, st)] == ["nar_pre", "jra_bias"]
+    assert [j[0] for j in ll.due_jobs(now, st) if j[0] not in ll.BANEI_JOBS] == ["nar_pre", "jra_bias"]
     off = _st(tmp_path, jra_races=0)
     assert [j[0] for j in ll.due_jobs(datetime(2026, 10, 13, 8, 31, tzinfo=JST), off)] == ["nar_predict"]  # 中央の開催なし
 

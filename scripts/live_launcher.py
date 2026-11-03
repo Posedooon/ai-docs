@@ -8,7 +8,8 @@
 地方の通信の不調が 2 開催日続いた印: logs/live_launcher.nar_net(知らせるだけで止めない。確かめたらユーザーが消す、phase192)。
 
 - 順番に動かす子(一度に一つ、終わるまで次を始めない): 中央の30分前 → 地方の30分前 → 地方の朝 → 中央の朝 → 開催の確認
-  → 地方の偏り → 中央の偏り → 夜の一括処理。子が終わったらサイトを作り直す。
+  → 地方の偏り → 中央の偏り → 夜の一括処理 → ばんえいの記録(phase208、いちばん後)。子が終わったらサイトを作り直す
+  (ばんえいの記録は除く)。
 - 夜の一括処理を逃した開催日(PC が止まっていた)は、次の中央の開催の無い日の 22 時台に取り戻す(2026-11-04、総点検 3 章 4)。
   次の日も開催日なら、その日の夜の一括処理が取り戻す(weekend_batch の「実行し忘れた開催日」)。
 - 常駐の子: 閲覧のサーバー(127.0.0.1:8765)・T3(odds_capture、中央の開催日)・調教の取得(trial_launcher)。
@@ -48,7 +49,7 @@ BATCH_LOCK = LOGS / "weekend_batch.lock"
 NAR_PAUSE = LOGS / "backfill_nar.pause"
 # 子が残す lock(14章 中M2)。PID が書かれていれば生死で、無ければ古さで判定して警告する(自動では消さない)
 CHILD_LOCKS = [LOGS / "odds_capture.lock", LOGS / "nar_predict.lock", LOGS / "nar_bias_live.lock", BATCH_LOCK, NAR_PAUSE,
-               LOGS / "jra_live" / "jra_live.lock"]
+               LOGS / "jra_live" / "jra_live.lock", LOGS / "banei_odds" / "banei_odds.lock"]
 TRAINING_DIR = ROOT / "data" / "raw" / "jravan" / "daily"
 NAR_DB = ROOT / "keiba_nar.db"
 ODDS_DB = ROOT / "keiba_odds.db"
@@ -89,6 +90,15 @@ def action(job: str, rc: int) -> str:
         return DAY_STOP  # 開始の前に lock が無いことを確かめているので、失敗は再試行しない(14章 中M5、15章)
     if job == "odds_digest":
         return RETRY if rc == 1 else DAY_STOP  # 1 = git の失敗。3 = 前の記録と違う(印は残した。止めて警告に出す)
+    if job in BANEI_JOBS:
+        # phase208: 1 = 一部の失敗(miss に記録済み)、28 = 通信の不調(平地に数えず止めない)、28 以外の 20+n は今と同じく全体の停止
+        if rc in (0, 1):
+            return OK
+        if rc == 13:
+            return SKIP
+        if rc == 28:
+            return TICK_SKIP if job == "banei_snap" else RETRY
+        return ALL_STOP if rc >= 20 else DAY_STOP
     return DAY_STOP
 
 
@@ -97,6 +107,9 @@ NET_STOP_WINDOW_DAYS = 2  # この日数の中の別の日にも通信の不調(
 NET_FAIL_ENV = "KEIBA_NET_FAIL_FILE"  # backfill_nar.NET_FAIL_ENV と同じ(子が通信の不調の種類を書く場所、phase147 N-6)
 NAR_PRE_NET_DAY_LIMIT = 3  # 地方の子の名前解決以外の 28 がその日の合計でこの回数になったらその日の地方を止める(phase147 N-3、phase192 で 3 つの子の合計に)
 NAR_JOBS = ("nar_pre", "nar_bias", "nar_predict")  # nar.netkeiba.com を取る子
+BANEI_JOBS = ("banei_plan", "banei_snap")  # ばんえいの記録(phase208)。NAR_JOBS に入れない(通信の不調を平地に数えず、平地の子を止めない)
+BANEI_DIR = LOGS / "banei_odds"
+BANEI_LATE = timedelta(minutes=4)  # banei_odds.LATE_DEFAULT と同じ。これより遅れた時点は snap が諦めて miss に書く
 TICK_SKIP = "tick_skip"  # その刻みを諦めて次の刻みへ(nar_pre の通信の不調、phase147 N-3)
 NAR_NET_MARK = LOGS / "live_launcher.nar_net"  # 地方の通信の不調が 2 開催日続いた日。人が消すまで状態の先頭に出す(phase192、止めはしない)
 NAR_NET_WARN = ("地方の取得が 2 開催日続けて通信の不調(接続断・タイムアウト)。アクセスの制限かもしれないので、"
@@ -288,7 +301,28 @@ def due_jobs(now: datetime, st: DayState) -> list[tuple[str, list[str], str]]:
         # T3 の事後の区分(区分・紐付け・b1 の判断だけ。回収率・的中は出さない。phase132 O-5)。結果の取り込みの後
         add("odds_eval", ["scripts/odds_capture.py", "evaluate", "--date", day], "once")
     add("bets_settle", ["scripts/bets_settle.py"], every(now, (10, 0), (23, 50), minutes=(20,)))  # 自分の馬券の精算(phase126、1 時間ごと)
+    # ばんえいの記録(phase208)。いちばん後に置く(tick は先頭の 1 つだけを起こすので、他の子が due の間は回らない)
+    if (10, 0) <= hm(now) <= (19, 0):
+        add("banei_plan", ["scripts/banei_odds.py", "plan", "--date", day], "once")
+    if st.get("done:banei_plan:once"):
+        add("banei_snap", ["scripts/banei_odds.py", "snap", "--date", day], banei_snap_key(day, now))
     return jobs
+
+
+def banei_snap_key(day: str, now: datetime, d: Path | None = None) -> str | None:
+    """ばんえいの計画(logs/banei_odds/plan_<日>.json)の目標の時刻のうち、過ぎてから BANEI_LATE 以内の最後のもの(HH:MM)。
+    無ければ None。計画は banei_odds.py が書く(発走時刻が変われば書き直す)。"""
+    try:
+        plan = json.loads(((d or BANEI_DIR) / f"plan_{day}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    best = None
+    for r in (plan.get("races") or {}).values():
+        for _lab, t in r.get("targets") or []:
+            tt = datetime.fromisoformat(t)
+            if tt <= now <= tt + BANEI_LATE and (best is None or tt > best):
+                best = tt
+    return best.strftime("%H:%M") if best else None
 
 
 def odds_capture_morning_done(day: str, now: datetime, st: DayState, db: Path | None = None) -> bool:
@@ -691,7 +725,8 @@ class Launcher:
         budgets = []
         day = self.clock().date().isoformat()
         for label, p in (("中央の予想", LOGS / "jra_live" / f"budget_{day}.json"), ("中央の偏り", LOGS / "track_bias_live" / f"budget_{day}.json"),
-                         ("地方の偏り", LOGS / "nar_bias_live" / f"budget_{day}.json"), ("地方の30分前", LOGS / "nar_pre" / f"budget_{day}.json")):
+                         ("地方の偏り", LOGS / "nar_bias_live" / f"budget_{day}.json"), ("地方の30分前", LOGS / "nar_pre" / f"budget_{day}.json"),
+                         ("ばんえいの記録", BANEI_DIR / f"budget_{day}.json")):
             try:
                 budgets.append(f"{label} {json.loads(p.read_text(encoding='utf-8')).get('pages', 0)} ページ")
             except (OSError, ValueError):
@@ -866,7 +901,8 @@ class Launcher:
         elif act == TICK_SKIP:
             st.set(f"done:{name}:{key}", True)
             st.set(f"tries:{name}", 0)
-            st.warn(f"{name} は通信の不調で刻みを飛ばした(次の刻みで取り直す。地方 v4 の入力が欠けることがある)")  # 同じ文は 1 回だけ残る
+            if name == "nar_pre":  # ばんえいの snap は miss に残るので警告に出さない(phase208)
+                st.warn(f"{name} は通信の不調で刻みを飛ばした(次の刻みで取り直す。地方 v4 の入力が欠けることがある)")  # 同じ文は 1 回だけ残る
         elif act == DAY_STOP:
             self.stop_day(st, name, f"終了コード {rc}{f'({kind}、地方の名前解決以外がその日 {NAR_PRE_NET_DAY_LIMIT} 回)' if capped else ''}")
             if capped:
@@ -882,7 +918,7 @@ class Launcher:
         elif act == ALL_STOP:
             BLOCKED.write_text(f"{self.clock().isoformat()} {name} → 終了コード {rc}\n", encoding="utf-8")
             self.say(f"全体を止める({name} の終了コード {rc}。Bot 対策・取得の停止)")
-        if name != "jra_races":
+        if name != "jra_races" and name not in BANEI_JOBS:  # ばんえいの記録はサイトに出さない(phase208)
             self.need_build = True
 
     def read_races(self, day: str) -> int:
