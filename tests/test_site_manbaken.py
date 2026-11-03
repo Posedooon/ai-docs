@@ -104,6 +104,26 @@ def test_quantile_cuts():
     assert manbaken_fit.quantile_cuts(range(101), (0.5, 0.85)) == [50.0, 85.0]
 
 
+def test_jra_live_odds_uses_last_pre_race_prediction(tmp_path, monkeypatch):
+    """中央の境の入力は、サイトと同じく発走前の予想の最後の 1 件の odds_json(確定オッズの予想・期間の外は数えない)。"""
+    import sqlite3
+    import manbaken_fit
+    db = tmp_path / "keiba.db"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE predictions (prediction_id INTEGER, race_id TEXT, race_date TEXT, predicted_at TEXT, model_kind TEXT,"
+                 " pre_race_flag TEXT, odds_status TEXT, odds_json TEXT)")
+    rows = [(1, "r1", "2026-10-04", "2026-10-04T10:00", "a1:general", "auto", None, '{"a": 2.0, "b": 5.0}'),
+            (2, "r1", "2026-10-04", "2026-10-04T11:00", "a1:general", "auto", None, '{"a": 3.0, "b": 4.0}'),
+            (3, "r1", "2026-10-04", "2026-10-04T18:00", "a1:general", "auto", "final", '{"a": 9.0}'),
+            (4, "r2", "2026-09-27", "2026-09-27T11:00", "a1:general", "auto", None, '{"a": 2.0}'),
+            (5, "r3", "2026-10-05", "2026-10-05T11:00", "v2", "auto", None, '{"a": 2.0}')]
+    conn.executemany("INSERT INTO predictions VALUES (?,?,?,?,?,?,?,?)", rows)
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(manbaken_fit, "JRA_PRED_DB", db)
+    assert manbaken_fit.live_odds("jra", {}, "2026-10-01", "2026-11-02") == [[3.0, 4.0]]
+
+
 def test_jra_item_has_mb(monkeypatch):
     from test_site_soon import _row
     monkeypatch.setattr(sm, "load", lambda path=None: TAB)

@@ -9,8 +9,9 @@
 - 大・中・小の境 cuts_fit(当てはめの期間の見込みの 1/3・2/3)と、確かめの期間のその 3 帯の実績 thirds_check。
   直前の画面の節は「大」のレース。
 - DB は読み取り専用。常駐が書き込む地方の DB は月ごとの短い問い合わせに分ける。
-- --live(11/03、地方だけ): サイトの入力は発走前のオッズ(site_signals.nar_live_odds)で確定より平らなため、確定オッズの境では
-  「大」に偏る(11/1〜3 の 92 レースで見込みの平均 発走前 22.5%・確定 14.6%)。今の表の係数のまま、発走前のオッズで計算した
+- --live(11/03、地方と中央): サイトの入力は発走前のオッズ(地方 site_signals.nar_live_odds、中央 予想の時点の発売中オッズ)で
+  確定より平らなため、確定オッズの境では「大」に偏る(地方 11/1〜3 の 92 レースで見込みの平均 発走前 22.5%・確定 14.6%、
+  中央 10〜11 月の 221 レースで 44.4%・30.7%)。今の表の係数のまま、発走前のオッズで計算した
   見込みの分位 LIVE の q で境 cuts_live を作り、表に書き足す(係数・cuts_fit は変えない)。読むのは発走前の出馬表のオッズだけで、
   着順・配当・確定オッズは読まない。同じ分位の境を確定オッズの当てはめの期間で作り、確かめの期間の 3 帯の実績 levels_check も書く。
 
@@ -42,7 +43,11 @@ REGIONS = {
 }
 BINS = 5
 SCALES = (0.0, 0.25, 0.5, 0.75, 1.0)  # site_manbaken.score の scale の候補。当てはめの期間の対数損失で 1 つ選ぶ(確かめの期間は使わない)
-LIVE = {"nar": {"from": "2026-10-10", "q": (0.5, 0.85)}}  # 11/03 ユーザーの決定: 大 = 上位 15%・小 = 下半分。from は発走前の出馬表を貯め始めた日
+LIVE = {"nar": {"from": "2026-10-10", "q": (0.5, 0.85)},  # 11/03 ユーザーの決定: 大 = 上位 15%・小 = 下半分。from は発走前の出馬表を貯め始めた日
+        "jra": {"from": "2026-10-01", "q": (0.5, 0.85)}}  # 11/03「おすすめで」: 中央も同じ分位。入力は予想の時点の発売中オッズ(発走の約 1 時間前)
+JRA_PRED_DB = ROOT / "keiba.db"
+LIVE_ODDS_TEXT = {"nar": "発走の 60 分前〜発走の最後の出馬表の単勝(site_signals.nar_live_odds)",
+                  "jra": "発走前の A1 の予想のうちサイトが出す最後の 1 件の発売中オッズ(predictions.odds_json)"}
 
 
 def rows_of(cfg: dict, d_from: str, d_to: str, line_yen: int, pause: float = 0.2) -> tuple[list, str | None, int]:
@@ -123,28 +128,40 @@ def quantile_cuts(p, q) -> list[float]:
     return [round(float(np.quantile(np.asarray(p, float), x)), 4) for x in q]
 
 
-def live_ps(cfg: dict, reg: dict, d_from: str, d_to: str) -> list[float]:
-    """発走前のオッズ(サイトと同じ site_signals.nar_live_odds)で計算した見込み。対象は地方の予想があるレース(ばんえいを除く)。"""
+def live_odds(region: str, cfg: dict, d_from: str, d_to: str) -> list[list]:
+    """サイトと同じ入力のオッズ(レースごとの並び)。地方 = site_signals.nar_live_odds(予想があるレース、ばんえいを除く)、
+    中央 = 発走前の予想のうちサイトが出す最後の 1 件(build_site.pre_race_history の末尾)の odds_json。"""
+    if region == "jra":
+        import build_site
+        conn = sqlite3.connect(f"file:{JRA_PRED_DB.as_posix()}?mode=ro", uri=True, timeout=5)
+        rows = [rs[-1] for rs in build_site.pre_race_history(conn, "a1:general").values()]
+        conn.close()
+        return [list(json.loads(p["odds_json"]).values()) for p in rows if d_from <= (p["race_date"] or "") <= d_to and p["odds_json"]]
     import site_signals
-    bt = sm.BET_TYPES[0]
     conn = sqlite3.connect(f"file:{Path(cfg['db']).as_posix()}?mode=ro", uri=True, timeout=5)
     skip = tuple(cfg["skip_tracks"])
     q = ("SELECT race_id, MAX(post_time) FROM nar_predictions WHERE status = 'ok' AND race_date BETWEEN ? AND ?"
          + (f" AND track_code NOT IN ({','.join('?' * len(skip))})" if skip else "") + " GROUP BY race_id")
+    out = [list(site_signals.nar_live_odds(conn, rid, post)[0].values()) for rid, post in conn.execute(q, (d_from, d_to, *skip)).fetchall()]
+    conn.close()
+    return out
+
+
+def live_ps(region: str, cfg: dict, reg: dict, d_from: str, d_to: str) -> list[float]:
+    """発走前のオッズ(live_odds)で計算した見込み。5 頭未満は数えない。"""
+    bt = sm.BET_TYPES[0]
     out = []
-    for rid, post in conn.execute(q, (d_from, d_to, *skip)).fetchall():
-        odds, _ = site_signals.nar_live_odds(conn, rid, post)
-        raw = sm.raw_scores([v for v in odds.values() if isinstance(v, (int, float))], reg["line_yen"], {bt: reg[bt]["scale"]})
+    for odds in live_odds(region, cfg, d_from, d_to):
+        raw = sm.raw_scores([v for v in odds if isinstance(v, (int, float)) and v > 0], reg["line_yen"], {bt: reg[bt]["scale"]})
         if raw is not None:
             out.append(sm.calibrate(reg[bt]["w"], raw[bt], raw["n"]))
-    conn.close()
     return out
 
 
 def live_table(region: str, cfg: dict, reg: dict, d_to: str) -> dict:
     """reg(今の表の地域)に書き足す {"cuts_live", "live", "levels_check"}。"""
     bt, lv = sm.BET_TYPES[0], LIVE[region]
-    ps = live_ps(cfg, reg, lv["from"], d_to)
+    ps = live_ps(region, cfg, reg, lv["from"], d_to)
     if not ps:
         raise SystemExit(f"{region}: 発走前のオッズのあるレースが無い")
     k = SCALES.index(reg[bt]["scale"])
@@ -157,7 +174,7 @@ def live_table(region: str, cfg: dict, reg: dict, d_to: str) -> dict:
     y_chk = np.array([r[3][bt] for r in chk], float)
     return {"cuts_live": quantile_cuts(ps, lv["q"]),
             "live": {"from": lv["from"], "to": d_to, "races": len(ps), "q": list(lv["q"]), "pred_mean": round(float(np.mean(ps)), 4),
-                     "odds": "発走の 60 分前〜発走の最後の出馬表の単勝(site_signals.nar_live_odds)。着順・配当・確定オッズは読まない"},
+                     "odds": LIVE_ODDS_TEXT[region] + "。着順・配当・確定オッズは読まない"},
             "levels_check": {"cuts_fit_q": cuts_q, "thirds": thirds(y_chk, predict(w, design(chk, bt, k)), cuts_q)}}
 
 

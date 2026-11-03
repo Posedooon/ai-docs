@@ -134,7 +134,51 @@
       "act": 0.5193,
       "ratio": 1.015
      }
-    ]
+    ],
+    "cuts_live": [
+     0.4592,
+     0.7498
+    ],
+    "live": {
+     "from": "2026-10-01",
+     "to": "2026-11-02",
+     "races": 221,
+     "q": [
+      0.5,
+      0.85
+     ],
+     "pred_mean": 0.4436,
+     "odds": "発走前の A1 の予想のうちサイトが出す最後の 1 件の発売中オッズ(predictions.odds_json)。着順・配当・確定オッズは読まない"
+    },
+    "levels_check": {
+     "cuts_fit_q": [
+      0.3173,
+      0.5168
+     ],
+     "thirds": [
+      {
+       "n": 1336,
+       "events": 270,
+       "pred": 0.1928,
+       "act": 0.2021,
+       "ratio": 1.048
+      },
+      {
+       "n": 917,
+       "events": 390,
+       "pred": 0.4042,
+       "act": 0.4253,
+       "ratio": 1.052
+      },
+      {
+       "n": 315,
+       "events": 197,
+       "pred": 0.6119,
+       "act": 0.6254,
+       "ratio": 1.022
+      }
+     ]
+    }
    }
   },
   "nar": {
@@ -291,7 +335,7 @@
   }
  },
  "seconds": 38.1,
- "live_made_at": "2026-11-03T18:08:53",
- "live_script_sha256": "561b06306b174a0dc6607608441f21df4232841c501877c1a4efc667aac9628f",
+ "live_made_at": "2026-11-03T19:07:48",
+ "live_script_sha256": "c1edf87c8998f91a8fbf25ea18d3533f0b88b0df844791f17984c1f44bd78db5",
  "live_site_manbaken_sha256": "38cd71a0aaad12f83474f7b86b8fe640008f8c37816b5dd1e84754954f683bd6"
 }
