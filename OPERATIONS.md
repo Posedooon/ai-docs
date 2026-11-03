@@ -294,7 +294,7 @@ race_idが分からない場合は、対象日のレース一覧ページ
 
 #### 5.4.0 【2026-10-02 改修】予想の出力・推奨買い目・見送り判断(最新。5.4.1節の旧記述より優先)
 
-- 詳細: `reports/phase3b_design.md`、`reports/phase3b_report.md`。
+- 詳細: `reports/phase3b_design.md`、`reports/archive/phase3b_report.md`。
 - **期待値(EV)は使わない**(2026-10-02 のユーザー決定)。
   - EV のコードは削除した。5.4.1節の EV の説明は古い記述。
 

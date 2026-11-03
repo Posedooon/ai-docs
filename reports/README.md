@@ -1,31 +1,32 @@
-# reports の索引(2026-10-04 作成、reports/phase30_folder_cleanup.md)
+# reports の索引(2026-10-04 作成、reports/archive/phase30_folder_cleanup.md)
 
 - `phaseNN_…` のファイルは動かさない(コード・文書から `reports/phaseNN_…` と章番号で参照されているため)。新しいフェーズはこの表に1行足す。
+  例外: 2026-11-04 に、閉じた phase1〜74 のうちコード・台帳・事前登録・固定から名前の出ない 30 本を `archive/` へ移した(夜間の総点検 3 章 9、ユーザーの了承)。表の `archive/…` がそれ。
 - 日付付きの文書・古いまとめは `archive/` に置く(2026-10-14〜)。この索引の各行の結論の全文は `archive/README_full_2026-10-14.md`、最新の状態は各設計書の末尾の章を見る。
 - phaseNN_logs/ は各フェーズの集計の元データ(JSON)。confirm/ は確認期間の事前登録と週の報告。model_freeze.json は凍結の記録(中央の確認期間の基準)。
 
 | フェーズ | ファイル | 題名 | 状態・結論 |
 |---|---|---|---|
 | 1 | phase1_analysis.md | 解析 | 完了 |
-| 2 | phase2_design.md / phase2_review.md | ギャップ分析と改造計画 | 完了 |
-| 3a | phase3_report.md | オッズ取得と期待値計算の修正 | 完了(期待値は使わない方針へ) |
-| 3b | phase3b_design.md / phase3b_report.md | 1-2-3着率・推奨買い目・見送り判断 | 採用 |
-| 4 | phase4_model_design.md / phase4_report.md | 確率モデルの改善 | 採用 |
-| 5 | phase5_speed_figure_design.md / phase5_report.md | 自前の馬場差補正タイム指数 | 採用(v2 の特徴量) |
+| 2 | phase2_design.md / archive/phase2_review.md | ギャップ分析と改造計画 | 完了 |
+| 3a | archive/phase3_report.md | オッズ取得と期待値計算の修正 | 完了(期待値は使わない方針へ) |
+| 3b | phase3b_design.md / archive/phase3b_report.md | 1-2-3着率・推奨買い目・見送り判断 | 採用 |
+| 4 | phase4_model_design.md / archive/phase4_report.md | 確率モデルの改善 | 採用 |
+| 5 | phase5_speed_figure_design.md / archive/phase5_report.md | 自前の馬場差補正タイム指数 | 採用(v2 の特徴量) |
 | 6 | phase6_design.md | データ拡充・着順全体の学習・発売中オッズ | 完了 |
 | 7 | phase7_pace_design.md | 隊列予想と展開 | 採用(表示) |
-| 8 | phase8_scenario_design.md / phase8_report.md | 枠色・ペース手動切替・馬場切替 | 採用(表示) |
-| 9 | phase9_course_view_design.md | ゴールへ進むコース表示 | 採用(表示) |
+| 8 | phase8_scenario_design.md / archive/phase8_report.md | 枠色・ペース手動切替・馬場切替 | 採用(表示) |
+| 9 | archive/phase9_course_view_design.md | ゴールへ進むコース表示 | 採用(表示) |
 | 10 | phase10_course_map_design.md | 近似コース図 | 採用(表示) |
 | 11 | phase11_simulation_design.md | 展開シミュレーション | 不合格(表示しない) |
-| 12 | phase12_report.md | 全10場の拡充後の再評価・凍結 | 完了(★1 採用、v2 は影) |
+| 12 | archive/phase12_report.md | 全10場の拡充後の再評価・凍結 | 完了(★1 採用、v2 は影) |
 | 13 | phase13_redesign.md | シミュレーション/ペース切替の再設計 | v2 基準は合格・A1 基準は不合格 |
 | 14 | phase14_nar_design.md | 地方のデータ収集 | 完了(品質確認済み) |
 | 15 | (phase15_logs のみ) | JRA のクッション値 | 予測への効果なし・不採用 |
 | 16 | phase16_onsale_status_design.md | netkeiba の発売中オッズの扱い | 採用 |
 | 17 | phase17_jra_odds_design.md | JRA 公式の発売中オッズ | 採用 |
 | 18 | phase18_weekend_batch_design.md | 週末の一括処理と途中経過 | 採用(毎週運用) |
-| 19 | phase19_business_design.md / phase19_data_sources.md | 予想情報の販売 | **中止**(個人の私的利用に限る) |
+| 19 | archive/phase19_business_design.md / archive/phase19_data_sources.md | 予想情報の販売 | **中止**(個人の私的利用に限る) |
 | 20 | phase20_site_design.md | 個人用の予想サイト | 採用(v3 まで改修) |
 | 21 | phase21_plan_b_design.md | 連系の買い目B(参考) | 採用(参考表示) |
 | 22 | phase22_ana_model_design.md | 穴狙いモデル(オッズ使用) | 段階1で**不合格** |
@@ -33,16 +34,16 @@
 | 24 | phase24_jockey_lore_design.md | 騎手の経験則 49 項目 | BH 後に有意なし |
 | 25 | phase25_jockey_adj_and_history_design.md | 騎手補正(参考)と過去データ | 採用(参考表示) |
 | 26 | phase26_nar_conditions_design.md | 地方の条件・騎手の検証 | 該当なし |
-| 27 | phase27_nar_model_policy.md | 地方モデルの方針 | 決定済み |
+| 27 | archive/phase27_nar_model_policy.md | 地方モデルの方針 | 決定済み |
 | 28 | phase28_nar_model_design.md | 地方モデルの本設計 | **保留**(3着内の校正が合わず。判定の期間は未使用で残す) |
 | 29 | phase29_v3_draft.md | 中央モデル v3(長い履歴・血統・経験則) | 実装中(血統の取得後に調整) |
-| 30 | phase30_folder_cleanup.md | フォルダ構成の整理 | 進行中 |
-| 34 | phase34_site_danger_and_notes_design.md | サイト: 危険な人気馬の印・細かい注記の削除 | 採用(表示のみ) |
+| 30 | archive/phase30_folder_cleanup.md | フォルダ構成の整理 | 進行中 |
+| 34 | archive/phase34_site_danger_and_notes_design.md | サイト: 危険な人気馬の印・細かい注記の削除 | 採用(表示のみ) |
 | 33 | phase33_head_fixed_design.md | 危険な人気馬を頭に固定した連系(探索) | 根拠なし |
 | 32 | phase32_fade_design.md | 人気の割に来ない馬(危険な人気馬) | 印だけ(買い目Aからは外さない) |
 | 31 | phase31_horse_aptitude_design.md | 馬ごとの得意条件・着順に出ない好走 | 通過なし。H4 血統は取得後 |
 | 35 | phase35_blinker_design.md | 初ブリンカーの検証 | 確認できない |
-| 36 | phase36_research_survey.md | 研究計画 v1 の Step 1(検証できるかの調査) | 完了 |
+| 36 | archive/phase36_research_survey.md | 研究計画 v1 の Step 1(検証できるかの調査) | 完了 |
 | 37 | phase37_market_lore_design.md | 経験則4つ(減量騎手・連番・前走逃げ勝ち・馬体重) | 連番は確認できた / 前走逃げ勝ち 保留(前向きで確認)/ 他は超過なし |
 | 38 | phase38_track_bias_design.md | 当日の内外の偏り(H6 の深掘り) | 開発期間と準確認(2025)で再現。最終の判定は前向き |
 | 39 | phase39_track_bias_live_design.md | 当日の内外の偏りを発走直前に表示(参考) | 実装済み(表示だけ)。前向きの判定は 2026-12-28 の後に1回 |
@@ -54,28 +55,28 @@
 | 45 | phase45_h009c_escape_pressure_rework_design.md | H009c 逃げ圧力の作り直し(逃げ依存度を測り直す) | 探索で終了。FG-009。Issue #9 |
 | 46 | phase46_h011_class_change_design.md | H011 クラスの昇級・格下げ(中央) | 昇級初戦は確認できない。格下げは探索。FG-010。Issue #13 |
 | 47 | phase47_h013_field_style_pace_design.md | H013 出走馬全体の脚質の構成とペース | Q1a 不通過(2025、1回だけ)。FG-012 |
-| 48 | phase48_odds_capture_design.md / phase48_history.md | 発走前の固定の時点(約10分前)の JRA 公式オッズの記録(Stage 3 の土台) | 設計 v5(2026-10-09 承認)。試験 T0〜T3(18章)。実装はこれから |
+| 48 | phase48_odds_capture_design.md / archive/phase48_history.md | 発走前の固定の時点(約10分前)の JRA 公式オッズの記録(Stage 3 の土台) | 設計 v5(2026-10-09 承認)。試験 T0〜T3(18章)。実装はこれから |
 | 49 | phase49_training_time_design.md | 調教タイム(JRA-VAN の坂路・ウッド)の取り込みと探索 H014(Stage 1) | 取り込み 443.8 万行、JV-Link の 1 年分と完全に一致(照合は合格)。Dev(1 回だけ): 14 日の本数 T6 は市場に対して +1.55pt(+0.98〜+2.12)・v2 に対して +1.48pt、T2・T8 も正の向き。Stage 2 の検出力が 2 ブロックで 50% に届かず、T2・T6・T8 が P-待機、ほかは P-低(案)。回収率は計算していない |
 | 50 | phase50_training_fetch_trial_design.md | 調教データの取得の試行 | 試行中(〜11/20)、11/21 以降に trial_report を 1 回 |
 | 51 | phase51_nar_live_design.md | 地方の予想の実用化 | 採用 |
 | 52 | phase52_nar_bias_design.md | 地方の当日の偏りの参考表示 | 試行(10/11〜12)、設計 9 節 |
-| 53 | phase53_market_neglect_plan.md | 市場が軽視する馬の研究方針の整理 | 方針の案(13章で反映) |
-| 54 | phase54_display_calibration_plan.md | 表示の校正・研究 A・B の期間 | 計画(10章) |
+| 53 | archive/phase53_market_neglect_plan.md | 市場が軽視する馬の研究方針の整理 | 方針の案(13章で反映) |
+| 54 | archive/phase54_display_calibration_plan.md | 表示の校正・研究 A・B の期間 | 計画(10章) |
 | 55 | phase55_feature_group_comparison_design.md | 特徴量群を変えた複数モデルの比較 | 設計(M003 へ) |
-| 56〜58 | phase56_* / phase57_* / phase58_window_loader_and_ledger_drafts.md | 期間を絞るローダー db_window と oos_ledger | 採用(`scripts/db_window.py`) |
+| 56〜58 | archive/phase56_* / archive/phase57_* / archive/phase58_window_loader_and_ledger_drafts.md | 期間を絞るローダー db_window と oos_ledger | 採用(`scripts/db_window.py`) |
 | 59 | phase59_live_automation_design.md | 常時の自動運用 live_launcher | 採用(稼働中) |
 | 60 | phase60_passing_from_corner_table.md | 中央の通過順位の欠けを補う | 採用 |
-| 61 | phase61_nar_live_results_display.md | 地方の当日の結果の速報表示 | 採用 |
+| 61 | archive/phase61_nar_live_results_display.md | 地方の当日の結果の速報表示 | 採用 |
 | 62 | phase62_site_ui_spec_v1_design.md | 予想サイトを UI 仕様 v1 に合わせる(表示だけ) | 実装(62a 画面構成・結果状態・予想の履歴 / 62b 仕様 5.4 の回収率・的中率(中央・参考)/ 62c トップの要約は数字を出さない設定)。傾向分析・イチオシ馬・レース分類・地方の集計は見送り(5章) |
-| 63 | phase63_site_polish_design.md | サイトの見た目の調整 | 採用 |
-| 64 | phase64_m003_run.md | M003 の実行(H025) | G3・G2 P-待機、他は P-低 |
-| 65 | phase65_freeze_eol_investigation.md | 凍結のハッシュと改行コード | config を LF に戻して一致 |
+| 63 | archive/phase63_site_polish_design.md | サイトの見た目の調整 | 採用 |
+| 64 | archive/phase64_m003_run.md | M003 の実行(H025) | G3・G2 P-待機、他は P-低 |
+| 65 | archive/phase65_freeze_eol_investigation.md | 凍結のハッシュと改行コード | config を LF に戻して一致 |
 | 66 | phase66_nar_market_model_design.md | 地方の市場 + モデル | 上積みは確認できない(案C) |
 | 67 | phase67_h016_stage1_and_t6_plan.md / phase67_nar_beyond_market_design.md | H016 Stage 1・T6 の計画・地方の市場の外 | H016 P-不安定 |
 | 68 | phase68_nar_display_parity_design.md | 地方の表示を中央にそろえる | 採用、H028・H029 の記録を登録 |
-| 69〜72 | phase69_* / phase70_* / phase71_* / phase72_dirt_fig_correction_design.md | 条件別の重み・手動の重み・タイム指数・ダートの補正 | H030・H031・H033 P-低、H032 V1・V2・H034 P-待機(期限 2027-03-31) |
+| 69〜72 | archive/phase69_* / archive/phase70_* / archive/phase71_* / archive/phase72_dirt_fig_correction_design.md | 条件別の重み・手動の重み・タイム指数・ダートの補正 | H030・H031・H033 P-低、H032 V1・V2・H034 P-待機(期限 2027-03-31) |
 | 73 | phase73_nar_display_top3_design.md | 地方の3着内率の表示の補正 | 採用(10/16〜) |
-| 74 | phase74_site_mobile_redesign_design.md / phase74_history.md | スマートフォン向けのサイト | 採用 |
+| 74 | archive/phase74_site_mobile_redesign_design.md / archive/phase74_history.md | スマートフォン向けのサイト | 採用 |
 | 75 | phase75_race_shape_sim_design.md / phase75_history.md | 展開の連動(3連複、H035) | 登録・未実行、保留の見直しは 2027-07-31 まで |
 | 76 | phase76_t6_forward_prep_design.md | 調教 T6 の Forward の準備 | 11/21 以降に準備(10・11 章) |
 | 77 | phase77_h036_jockey_market_excess_design.md ほか | 騎手の人気超過(H036) | A の jc_all P-待機(期限 2027-03-31) |

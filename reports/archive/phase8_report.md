@@ -1,6 +1,6 @@
 # フェーズ8 報告: 隊列予想の改善(枠色・ペース手動切替・馬場切替)
 
-作成: 2026-10-02 / 設計: `phase8_scenario_design.md`(v2、reviewer 2回。指摘と対応は同9章)
+作成: 2026-10-02 / 設計: `reports/phase8_scenario_design.md`(v2、reviewer 2回。指摘と対応は同9章)
 
 ## 1. 結果の要点
 | 要望 | 結果 |

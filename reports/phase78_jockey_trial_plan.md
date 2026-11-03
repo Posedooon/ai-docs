@@ -16,7 +16,7 @@
 
 ## 1. 調べた資料
 - reports/phase24_logs/result.json(49 経験則、期間 P24 = 2023-12-31〜2026-09-27)、reports/phase25_logs/hist_recheck.json(探索 P25 = 2020-04〜2026-09、事前に固定した確かめ PRE = 2020-04〜2023-09)、scripts/jockey_lore.py(条件の作り)、src/keiba_ai/jockey_adj.py(R1〜R3)。
-- hypothesis_registry(H001・H007・H010・H030・H036)、feature_graveyard(FG-001・FG-003・FG-007)、phase64_m003_run.md(G4 騎手・調教師)、reports/h036_logs(counts・screen)、phase27_logs/jra_jockey_by_popularity.md、V1 計画書・統合計画。
+- hypothesis_registry(H001・H007・H010・H030・H036)、feature_graveyard(FG-001・FG-003・FG-007)、archive/phase64_m003_run.md(G4 騎手・調教師)、reports/h036_logs(counts・screen)、phase27_logs/jra_jockey_by_popularity.md、V1 計画書・統合計画。
 - Issue の本文は照合していない(番号は registry の記載: H007 #7・H010 #10・H036 #16)。
 
 ## 2. 候補の一覧
