@@ -1,0 +1,23 @@
+{
+ "registered_at": "2026-11-03T13:27:15+09:00",
+ "head": "d12bc9e7bdf4e99e8d1e80f49779d9b567899161",
+ "modules": {
+  "scripts/phase193_v4_look_side.py": "315b4cc86678d70257e3528488b00978d704dc1838dc5df231dea5948c871376",
+  "config/nar_market_base.json": "5961332b8736ce3f62e49133d8ee8570c49ac951529358508bcd2c846449af9e",
+  "scripts/nar_market_base.py": "14220cee93f3f2b324c8215db7784534e33f7ce1d01cb5e31224db26fec25621"
+ },
+ "v4_registration_sha256": "3ddbed995e55eaf856068b31a59542e575bf340277cb9d668b68905681a3761d",
+ "spec": {
+  "S": {
+   "S0": "登録の M0 − M0*",
+   "S1": "M0* − v4(τ なし、主と同じ)",
+   "S2": "素の q − v4(q = 写しの単勝の 1/オッズをレースで合計 1)",
+   "S3": "M0* − v4τ(config/nar_v4_model.json の tau、10/26 に固定)"
+  },
+  "races": "look k と同じ期間・同じ collect / to_row の全レース(主と同じ)。5 頭以上だけの S1 も並べて書く(記述)",
+  "interval": "主と同じ開催日のブロックのブートストラップ(nar_v4_registration の n_boot・seed)、95%",
+  "reading": "主の合否・影への昇格の流れは変えない。S1 か S2 の点が 0 以下なら、look の報告の最初に「作り直した見立て・素のオッズと比べると v4 の上積みは見えない(古い見立ての癖の分かもしれない)」と書く。S0〜S3 で続ける・止めるを決めない。「確認できた」「有意」とは書かない",
+  "rerun": "_started の後に落ちたら、ユーザーの承認で _started を消して 1 回だけやり直す(台帳に 1 行)"
+ },
+ "note": "phase193 地方 v4 の look の副(記述)。主の合否は変えない。設計 reports/phase193_v4_look_side_design.md"
+}
