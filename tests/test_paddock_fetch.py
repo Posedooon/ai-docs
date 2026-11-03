@@ -204,6 +204,12 @@ def test_check_day_passes_on_matching_db(tmp_path):
     assert all(res["pass"].values()), res
 
 
-def test_profile_is_git_ignored():
-    r = subprocess.run(["git", "check-ignore", "-q", "data/paddock/profile/Default/Preferences"], cwd=ROOT)
-    assert r.returncode == 0
+def test_profile_and_session_are_git_ignored():
+    for p in ("data/paddock/profile/Default/Preferences", "data/paddock/session.bin"):
+        assert subprocess.run(["git", "check-ignore", "-q", p], cwd=ROOT).returncode == 0
+
+
+def test_dpapi_roundtrip():
+    enc = fetch._dpapi(b'[{"name": "x"}]', protect=True)
+    assert b"name" not in enc
+    assert fetch._dpapi(enc, protect=False) == b'[{"name": "x"}]'

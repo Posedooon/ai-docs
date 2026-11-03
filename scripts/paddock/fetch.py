@@ -1,7 +1,7 @@
 """phase201 段 1: パドックアイの馬別動画の取得(設計 reports/phase201_paddock_design.md)。
 
-本体の venv で動かす(Playwright だけを使う)。plan と fetch は窓を開き、ログインが要れば
-ID とパスワードはユーザーが入れる(ログインの cookie は窓を閉じると消えるので、同じ窓で取る)。
+本体の venv で動かす(Playwright だけを使う)。plan と fetch は前回の cookie(DPAPI の暗号、
+data/paddock/session.bin)で入れれば窓を出さずに取る。切れていれば窓を開き、ID とパスワードはユーザーが入れる。
   uv run python scripts/paddock/fetch.py plan  --date 2026-11-01    一覧だけ読んで量を出す
   uv run python scripts/paddock/fetch.py fetch --date 2026-11-01 --max-clips 400
   uv run python scripts/paddock/fetch.py check --date 2026-11-01    手元の DB と照合(通信なし)
@@ -353,32 +353,77 @@ def _context(p, headless: bool):
     return p.chromium.launch_persistent_context(str(profile), headless=headless, user_agent=_user_agent(p))
 
 
-@contextmanager
-def _session(p):
-    """窓を開き、ログインを確かめてから同じ窓で取る。
+def _dpapi(data: bytes, protect: bool) -> bytes:
+    """Windows の DPAPI(このユーザー・この PC でだけ戻せる暗号)。"""
+    import ctypes
+    from ctypes import wintypes
 
-    パドックアイのログインの cookie は窓を閉じると消える種類なので、別の起動には持ち越せない
-    (11/03 に確認)。cookie をファイルに書き出すこともしない。
-    """
-    ctx = _context(p, headless=False)
+    class Blob(ctypes.Structure):
+        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+    buf = ctypes.create_string_buffer(data, len(data))
+    src, dst = Blob(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char))), Blob()
+    fn = ctypes.windll.crypt32.CryptProtectData if protect else ctypes.windll.crypt32.CryptUnprotectData
+    if not fn(ctypes.byref(src), None, None, None, None, 0x1, ctypes.byref(dst)):  # 0x1 = 画面を出さない
+        raise OSError("DPAPI に失敗")
     try:
-        page = ctx.pages[0] if ctx.pages else ctx.new_page()
-        page.goto(BASE + "/")
-        limiter = RateLimiter(min_interval=15.0)
-        deadline = time.monotonic() + 600
-        asked = False
-        while True:
-            limiter.wait(HOST)
-            if ctx.request.get(BASE + "/api/date-range").status == 200:
-                break
-            if not asked:
-                print("開いた窓でログインしてください(ID とパスワードはご自身で入れる)。最長 10 分待ちます。",
-                      flush=True)
-                asked = True
-            if time.monotonic() > deadline:
-                raise StopFetch("10 分でログインを確かめられなかった")
-        print("ログインを確かめた。終わるまで窓は閉じないでください。", flush=True)
+        return ctypes.string_at(dst.pbData, dst.cbData)
+    finally:
+        ctypes.windll.kernel32.LocalFree(ctypes.cast(dst.pbData, ctypes.c_void_p))
+
+
+def _save_cookies(ctx) -> None:
+    """jra-van.jp の cookie を DPAPI の暗号で残す(ログインの cookie は窓を閉じると消える種類のため。11/03)。"""
+    cookies = [c for c in ctx.cookies() if c["domain"].lstrip(".").endswith("jra-van.jp")]
+    (DATA / "session.bin").write_bytes(_dpapi(json.dumps(cookies).encode(), protect=True))
+
+
+def _restore_cookies(ctx) -> bool:
+    p = DATA / "session.bin"
+    if not p.exists():
+        return False
+    try:
+        ctx.add_cookies(json.loads(_dpapi(p.read_bytes(), protect=False)))
+    except (OSError, ValueError):
+        return False
+    return True
+
+
+def _logged_in(ctx, limiter: RateLimiter) -> bool:
+    limiter.wait(HOST)
+    return ctx.request.get(BASE + "/api/date-range").status == 200
+
+
+def _wait_login(ctx, limiter: RateLimiter) -> None:
+    page = ctx.pages[0] if ctx.pages else ctx.new_page()
+    page.goto(BASE + "/")
+    print("開いた窓でログインしてください(ID とパスワードはご自身で入れる)。最長 10 分待ちます。", flush=True)
+    deadline = time.monotonic() + 600
+    while not _logged_in(ctx, limiter):
+        if time.monotonic() > deadline:
+            raise StopFetch("10 分でログインを確かめられなかった")
+        time.sleep(12)
+
+
+@contextmanager
+def _session(p, limiter: RateLimiter):
+    """ログイン済みの context を渡す。前回の cookie で入れれば窓を出さず、切れていれば窓でログインを頼む。"""
+    ctx = _context(p, headless=True)
+    try:
+        ok = _restore_cookies(ctx) and _logged_in(ctx, limiter)
+    except BaseException:
+        ctx.close()
+        raise
+    if not ok:
+        ctx.close()
+        ctx = _context(p, headless=False)
+    try:
+        if not ok:
+            _wait_login(ctx, limiter)
+        _save_cookies(ctx)
+        print("ログインを確かめた。", flush=True)
         yield ctx
+        _save_cookies(ctx)
     finally:
         ctx.close()
 
@@ -388,8 +433,9 @@ def cmd_plan(args) -> int:
 
     d = ymd(args.date)
     check_dates(d, d)
-    with sync_playwright() as p, _session(p) as ctx:
-        ids = list_races(Client(ctx.request), d)
+    limiter = RateLimiter(min_interval=3.0)
+    with sync_playwright() as p, _session(p, limiter) as ctx:
+        ids = list_races(Client(ctx.request, limiter=limiter), d)
     est = len(ids) * 15
     print(json.dumps({"date": d, "races": len(ids), "clips_est": est,
                       "minutes_est": round((len(ids) + 2 * est) * 3 / 60),
@@ -417,8 +463,9 @@ def cmd_fetch(args) -> int:
     lock = _lock()
     started, res, client = now(), {}, None
     try:
-        with sync_playwright() as p, _session(p) as ctx:
-            client = Client(ctx.request)
+        limiter = RateLimiter(min_interval=3.0)
+        with sync_playwright() as p, _session(p, limiter) as ctx:
+            client = Client(ctx.request, limiter=limiter)
             res = fetch_day(client, d, args.max_clips)
     except StopFetch as e:
         res = {"stopped": str(e)}
