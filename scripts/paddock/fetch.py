@@ -411,6 +411,12 @@ def _session(p, limiter: RateLimiter):
     ctx = _context(p, headless=True)
     try:
         ok = _restore_cookies(ctx) and _logged_in(ctx, limiter)
+        if not ok:
+            # 窓を出す前に、裏でサイトを開いて JRA-VAN 側の印で入り直せるか試す(外から動かすとき用)
+            page = ctx.new_page()
+            page.goto(BASE + "/", wait_until="networkidle", timeout=60_000)
+            ok = _logged_in(ctx, limiter)
+            page.close()
     except BaseException:
         ctx.close()
         raise

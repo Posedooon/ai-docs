@@ -21,7 +21,7 @@
 
 ## 3. 取り方
 
-- Playwright の持続プロファイル `data/paddock/profile/`(gitignore)。パスワードの保存は切る(Chromium の設定 `credentials_enable_service=false`・`password_manager_enabled=false`)。パドックアイのログインの cookie は窓を閉じると消える種類(11/03 に確認)。毎回のログインを避けるため(ユーザーの要望 11/03)、ログインの後に jra-van.jp の cookie を **DPAPI の暗号**(このユーザー・この PC でだけ戻せる)で `data/paddock/session.bin` に残し、次の起動で戻して窓を出さずに取る。`/api/date-range` が 403 なら(サーバー側の期限切れ)窓を開き、ID とパスワードはユーザーが入れる(Claude は入力しない)。平文の cookie と要求ヘッダーはファイル・ログに出さない。
+- Playwright の持続プロファイル `data/paddock/profile/`(gitignore)。パスワードの保存は切る(Chromium の設定 `credentials_enable_service=false`・`password_manager_enabled=false`)。パドックアイのログインの cookie は窓を閉じると消える種類(11/03 に確認)。毎回のログインを避けるため(ユーザーの要望 11/03)、ログインの後に jra-van.jp の cookie を **DPAPI の暗号**(このユーザー・この PC でだけ戻せる)で `data/paddock/session.bin` に残し、次の起動で戻して窓を出さずに取る。戻した cookie で 403 なら、まず裏でサイトを開いて JRA-VAN 側の印(JVLAK、ログインを保つ印で約 60 日)で入り直せるかを試す。それでも 403 なら窓を開き、ID とパスワードはユーザーが入れる(Claude は入力しない)。平文の cookie と要求ヘッダーはファイル・ログに出さない。
 - mp4 は、動画の場所の API を呼んだ直後に、サイトの再生画面と同じくレースの画面(`/races/{race_id}/horses`)を Referer にして読む(Referer が無いと 404、API の前は 403。11/03 に確認)。404 で取れなかった物は次の実行で取り直す。
 - 取り置きの守り: `from`/`to` が 2026-01-01〜2026-09-30 にかかる要求と、その日付の race_id は入口で拒む。
 - 要求は 1 本ずつ、どの要求の間も 3 秒以上(既存の `fetcher.RateLimiter`)。1 回の実行の上限 `--max-clips`(段 1 は 400)。段 1 は開催の無い日に動かす。全量の 1 日の上限と開催中の扱いは段 3 で決める。
