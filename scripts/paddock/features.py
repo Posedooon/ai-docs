@@ -135,8 +135,20 @@ def _coco_model(device):
     return m.eval().to(device), list(w.meta["categories"])
 
 
-def near_people(boxes, labels, scores, cats) -> tuple[list | None, list]:
-    """一番大きい馬の枠と、その馬を引いていると見られる人の枠。"""
+def _inside(a, b) -> float:
+    """枠 a のうち枠 b の中にある割合。"""
+    w = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    h = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    area = (a[2] - a[0]) * (a[3] - a[1])
+    return w * h / area if area > 0 else 0.0
+
+
+def near_people(boxes, labels, scores, cats, head_left: bool | None = None) -> tuple[list | None, list]:
+    """一番大きい馬の枠と、その馬を引いていると見られる人の枠。
+
+    v2(11/04、11/01 の 42 頭を目で見て直した): 二重の枠をまとめ、頭の側にいて、足元が蹄の高さで、
+    背丈が馬と同じくらいの人だけを数える(隣の馬の人・後ろを歩く係員・遠くの関係者を外す)。
+    """
     import numpy as np
 
     hs = boxes[(labels == cats.index("horse")) & (scores >= PEOPLE_SCORE)]
@@ -145,9 +157,21 @@ def near_people(boxes, labels, scores, cats) -> tuple[list | None, list]:
     h = hs[np.argmax((hs[:, 2] - hs[:, 0]) * (hs[:, 3] - hs[:, 1]))]
     hw, hh = h[2] - h[0], h[3] - h[1]
     ps = boxes[(labels == cats.index("person")) & (scores >= PEOPLE_SCORE)]
-    near = [p for p in ps
-            if p[2] > h[0] - 0.15 * hw and p[0] < h[2] + 0.15 * hw  # 横の位置が馬と重なる
-            and p[3] >= h[1] + 0.6 * hh and p[3] - p[1] >= 0.4 * hh]  # 足元が馬の脚の高さ・小さすぎない
+    ps = sorted(ps, key=lambda p: -(p[2] - p[0]) * (p[3] - p[1]))
+    keep: list = []
+    for p in ps:
+        if not any(_inside(p, q) >= 0.7 for q in keep):  # 大きい枠の中にほぼ収まる枠は二重とみる
+            keep.append(p)
+    if head_left is True:
+        lo, hi = h[0] - 0.15 * hw, h[0] + 0.45 * hw
+    elif head_left is False:
+        lo, hi = h[2] - 0.45 * hw, h[2] + 0.15 * hw
+    else:
+        lo, hi = h[0] - 0.15 * hw, h[2] + 0.15 * hw
+    near = [p for p in keep
+            if lo <= (p[0] + p[2]) / 2 <= hi  # 頭の側(向きが分からなければ馬の幅)
+            and abs(p[3] - h[3]) <= 0.2 * hh  # 足元が蹄の高さ
+            and p[3] - p[1] >= 0.6 * hh]  # 背丈が馬と同じくらい(遠くの人は小さい)
     return h.tolist(), [p.tolist() for p in near]
 
 
@@ -163,6 +187,12 @@ def cmd_people(args) -> int:
     out.mkdir(parents=True, exist_ok=True)
     dst = out / f"{d}.jsonl"
     done = {json.loads(x)["clip"] for x in dst.read_text(encoding="utf-8").splitlines()} if dst.exists() else set()
+    feat_p = DATA / "features" / f"{d}.jsonl"  # 頭の向き(関節の位置から)。無ければ向きなしで数える
+    head = {}
+    if feat_p.exists():
+        for x in feat_p.read_text(encoding="utf-8").splitlines():
+            q = json.loads(x)
+            head[q["clip"]] = q.get("head_left")
     t0 = time.monotonic()
     for f in clips(d, args.limit):
         if f.stem in done:
@@ -184,14 +214,14 @@ def cmd_people(args) -> int:
                 batch = [torch.from_numpy(fr).permute(2, 0, 1).float().div(255).to(device) for _, fr in part]
                 for (idx, _), o in zip(part, model(batch)):
                     h, near = near_people(o["boxes"].cpu().numpy(), o["labels"].cpu().numpy(),
-                                          o["scores"].cpu().numpy(), cats)
+                                          o["scores"].cpu().numpy(), cats, head.get(f.stem))
                     if h is None:
                         continue
                     counts.append(len(near))
                     if best is None or len(near) > len(best["near"]):
                         best = {"frame": idx, "horse": [round(v) for v in h],
                                 "near": [[round(v) for v in p] for p in near]}
-        row = {"clip": f.stem, "det_frames": len(counts)}
+        row = {"clip": f.stem, "v": 2, "head_left": head.get(f.stem), "det_frames": len(counts)}
         if counts:
             c = np.array(counts)
             row.update(handlers=int(np.round(np.median(c))), handlers_max=int(c.max()),

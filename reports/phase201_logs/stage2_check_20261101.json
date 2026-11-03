@@ -1,0 +1,30 @@
+{
+ "date": "20261101",
+ "clips": 315,
+ "measured": 313,
+ "measured_rate": 0.994,
+ "fails": {
+  "横から写る続きのコマが 2 秒未満": 2
+ },
+ "short_measured": "13/13",
+ "cadence": {
+  "p5": 0.843,
+  "p25": 0.903,
+  "p50": 0.944,
+  "p75": 0.989,
+  "p95": 1.095
+ },
+ "cadence_in_range": 0.955,
+ "halves_measured": 310,
+ "halves_agree_15pct": 0.952,
+ "handlers": {
+  "0": 4,
+  "1": 301,
+  "2": 10
+ },
+ "pass": {
+  "measured_90": true,
+  "cadence_range": true,
+  "halves_80": true
+ }
+}

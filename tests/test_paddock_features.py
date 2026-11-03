@@ -53,6 +53,24 @@ def test_near_people_counts_handler_not_spectators():
     assert F.near_people(boxes[1:4], labels[1:4], scores[1:4], cats) == (None, [])
 
 
+def test_near_people_v2_drops_double_box_tail_side_and_small():
+    cats = ["__background__", "person", "horse"]
+    boxes = np.array([
+        [100, 100, 500, 400],  # 馬(頭は左)
+        [80, 150, 160, 410],  # 頭の側の引く人
+        [95, 200, 150, 405],  # 同じ人の二重の枠(大きい枠にほぼ収まる)
+        [170, 160, 240, 405],  # 頭の側のもう 1 人(二人引き)
+        [420, 150, 500, 410],  # 尻尾の側を歩く人(係員)
+        [200, 300, 230, 395],  # 遠くの人(小さい)
+    ], dtype=float)
+    labels = np.array([2, 1, 1, 1, 1, 1])
+    scores = np.full(6, 0.9)
+    _, near = F.near_people(boxes, labels, scores, cats, head_left=True)
+    assert near == [[80, 150, 160, 410], [170, 160, 240, 405]]
+    _, near_r = F.near_people(boxes, labels, scores, cats, head_left=False)
+    assert near_r == [[420, 150, 500, 410]]
+
+
 def test_longest_run():
     assert F._longest_run([False, True, True, False, True, True, True]) == (4, 7)
     assert F._longest_run([False, False]) == (0, 0)
