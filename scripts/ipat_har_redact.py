@@ -4,8 +4,9 @@
 
 4 つの値(INET-ID・加入者番号・暗証番号・P-ARS番号)をその場で尋ね(画面に出さない・保存しない)、
 生の値・URL エンコードの形をすべて {{IPAT_…}} に置き換え、Cookie・Set-Cookie・Authorization の値を消して
-data/ipat/capture/<name>.redacted.har に書く。書いた後に値が残っていないかを確かめ、残っていれば書いたものを消して止める。
-表示するのは置き換えの件数だけ。元の .har は確かめた後にユーザーが消す。
+data/ipat/capture/<name>.redacted.har に書く。同じ並びを含む数値(時間・大きさ)は {{NUMBER}} に替える。
+書く前に値が残っていないかを確かめ、残っていれば書かずに止めて場所だけ出す。
+表示するのは置き換えの件数と場所だけ(値は出さない)。元の .har は確かめた後にユーザーが消す。
 """
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ OUT_DIR = ROOT / "data" / "ipat" / "capture"  # git の外(.gitignore の data/i
 KEYS = ("IPAT_INET_ID", "IPAT_SUBSCRIBER", "IPAT_PIN", "IPAT_PARS")
 SENSITIVE_HEADERS = {"cookie", "set-cookie", "authorization", "proxy-authorization"}
 REDACTED = "{{REDACTED}}"
+NUM_MARK = "{{NUMBER}}"  # 時間・大きさなどの数値に、4 桁の番号と同じ並びが偶然あったとき(数値ごと消す)
 
 
 def variants(value: str) -> set[str]:
@@ -43,10 +45,16 @@ def scrub(obj, pats, counts: dict[str, int]):
             if n:
                 counts[ph] = counts.get(ph, 0) + n
         return obj
+    if isinstance(obj, (int, float)) and not isinstance(obj, bool):
+        # HAR の数値はブラウザの計測(時間・大きさ・行番号)で番号は入らないが、書き出す形に同じ並びがあれば消す
+        if any(pat.search(json.dumps(obj)) for pat, _ in pats):
+            counts[NUM_MARK] = counts.get(NUM_MARK, 0) + 1
+            return NUM_MARK
+        return obj
     if isinstance(obj, list):
         return [scrub(x, pats, counts) for x in obj]
     if isinstance(obj, dict):
-        return {k: scrub(v, pats, counts) for k, v in obj.items()}
+        return {scrub(k, pats, counts): scrub(v, pats, counts) for k, v in obj.items()}
     return obj
 
 
@@ -77,6 +85,18 @@ def leaks(text: str, secrets: dict[str, str]) -> list[str]:
     return [k for k, s in secrets.items() if any(v.lower() in low for v in variants(s))]
 
 
+def where(obj, secrets: dict[str, str], path: str = "log") -> list[str]:
+    """値が残っている場所を「鍵の名前: 道筋(型)」で返す(値は返さない)。消し切れなかったときの手がかり。"""
+    if isinstance(obj, dict):
+        return [x for k, v in obj.items() for x in where(v, secrets, f"{path}.{k}")]
+    if isinstance(obj, list):
+        return [x for i, v in enumerate(obj) for x in where(v, secrets, f"{path}[{i}]")]
+    if obj is None or isinstance(obj, bool):
+        return []
+    text = obj if isinstance(obj, str) else json.dumps(obj)
+    return [f"{k}: {path}({type(obj).__name__})" for k in leaks(text, secrets)]
+
+
 def main(argv=None, ask=getpass.getpass) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("har", type=Path)
@@ -95,7 +115,9 @@ def main(argv=None, ask=getpass.getpass) -> None:
     text = json.dumps(out, ensure_ascii=False, indent=1)
     left = leaks(text, secrets)
     if left:
-        raise SystemExit(f"消し切れなかった({', '.join(left)})。書き出していない")
+        spots = where(out.get("log", {}), secrets)
+        raise SystemExit(f"消し切れなかった({', '.join(left)})。書き出していない。場所(値は出さない):\n"
+                         + ("\n".join(spots[:10]) or "構造の外(文字の書き出しの形)"))
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     dest = OUT_DIR / f"{name}.redacted.har"
     dest.write_text(text, encoding="utf-8")

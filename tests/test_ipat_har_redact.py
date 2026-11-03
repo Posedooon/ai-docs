@@ -20,7 +20,8 @@ def har():
                      "cookies": [{"name": "sid", "value": "zzz"}],
                      "postData": {"text": "i=51234987&p=8642&r=9753&memo=a%2Fb", "params": [{"name": "p", "value": "8642"}]}},
          "response": {"headers": [{"name": "Set-Cookie", "value": "sid=yyy"}], "cookies": [],
-                      "content": {"text": base64.b64encode(page.encode()).decode(), "encoding": "base64"}}},
+                      "content": {"text": base64.b64encode(page.encode()).decode(), "encoding": "base64"}},
+         "timings": {"wait": 12.975300001, "send": 0.5}},
         {"request": {"url": "https://example.test/img.png", "headers": []},
          "response": {"headers": [], "content": {"text": base64.b64encode(b"\x89PNG\xff\xfe").decode(), "encoding": "base64"}}},
     ]}}
@@ -38,6 +39,20 @@ def test_redact_removes_all_and_keeps_shape():
     assert "{{IPAT_INET_ID}}" in e["response"]["content"]["text"]  # 小文字の形も消える・base64 の本文は戻して消す
     assert out["log"]["entries"][1]["response"]["content"]["encoding"] == "base64"  # 画像はそのまま
     assert counts["{{IPAT_PIN}}"] == 2
+    assert e["timings"] == {"wait": m.NUM_MARK, "send": 0.5}  # 時間の数値に偶然同じ並び(9753)があれば数値ごと消す
+    assert counts[m.NUM_MARK] == 1
+
+
+def test_main_shows_only_where_when_left(tmp_path, monkeypatch):
+    monkeypatch.setattr(m, "OUT_DIR", tmp_path / "cap")
+    monkeypatch.setattr(m, "redact", lambda h, s: (h, {}))  # 消し損ねたとき
+    src = tmp_path / "raw.har"
+    src.write_text(json.dumps(har()), encoding="utf-8")
+    with pytest.raises(SystemExit) as ex:
+        m.main([str(src), "--name", "t2"], ask=lambda p: SECRETS[p[:-2]])
+    msg = str(ex.value)
+    assert "IPAT_PARS: log.entries[0].timings.wait(float)" in msg and m.leaks(msg, SECRETS) == []
+    assert not (tmp_path / "cap").exists()
 
 
 def test_main_writes_only_redacted_and_prints_no_values(tmp_path, monkeypatch, capsys):
