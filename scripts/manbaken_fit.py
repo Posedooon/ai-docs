@@ -9,8 +9,13 @@
 - 大・中・小の境 cuts_fit(当てはめの期間の見込みの 1/3・2/3)と、確かめの期間のその 3 帯の実績 thirds_check。
   直前の画面の節は「大」のレース。
 - DB は読み取り専用。常駐が書き込む地方の DB は月ごとの短い問い合わせに分ける。
+- --live(11/03、地方だけ): サイトの入力は発走前のオッズ(site_signals.nar_live_odds)で確定より平らなため、確定オッズの境では
+  「大」に偏る(11/1〜3 の 92 レースで見込みの平均 発走前 22.5%・確定 14.6%)。今の表の係数のまま、発走前のオッズで計算した
+  見込みの分位 LIVE の q で境 cuts_live を作り、表に書き足す(係数・cuts_fit は変えない)。読むのは発走前の出馬表のオッズだけで、
+  着順・配当・確定オッズは読まない。同じ分位の境を確定オッズの当てはめの期間で作り、確かめの期間の 3 帯の実績 levels_check も書く。
 
 使い方: uv run python scripts/manbaken_fit.py [--out config/manbaken.json] [--show]
+        uv run python scripts/manbaken_fit.py --live [--live-to 2026-11-02]
 """
 from __future__ import annotations
 
@@ -21,7 +26,7 @@ import math
 import sqlite3
 import time
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +42,7 @@ REGIONS = {
 }
 BINS = 5
 SCALES = (0.0, 0.25, 0.5, 0.75, 1.0)  # site_manbaken.score の scale の候補。当てはめの期間の対数損失で 1 つ選ぶ(確かめの期間は使わない)
+LIVE = {"nar": {"from": "2026-10-10", "q": (0.5, 0.85)}}  # 11/03 ユーザーの決定: 大 = 上位 15%・小 = 下半分。from は発走前の出馬表を貯め始めた日
 
 
 def rows_of(cfg: dict, d_from: str, d_to: str, line_yen: int, pause: float = 0.2) -> tuple[list, str | None, int]:
@@ -113,6 +119,48 @@ def thirds(y: np.ndarray, p: np.ndarray, cuts: list[float]) -> list[dict]:
     return [summary(y[k == i], p[k == i]) if (k == i).any() else {"n": 0} for i in range(3)]
 
 
+def quantile_cuts(p, q) -> list[float]:
+    return [round(float(np.quantile(np.asarray(p, float), x)), 4) for x in q]
+
+
+def live_ps(cfg: dict, reg: dict, d_from: str, d_to: str) -> list[float]:
+    """発走前のオッズ(サイトと同じ site_signals.nar_live_odds)で計算した見込み。対象は地方の予想があるレース(ばんえいを除く)。"""
+    import site_signals
+    bt = sm.BET_TYPES[0]
+    conn = sqlite3.connect(f"file:{Path(cfg['db']).as_posix()}?mode=ro", uri=True, timeout=5)
+    skip = tuple(cfg["skip_tracks"])
+    q = ("SELECT race_id, MAX(post_time) FROM nar_predictions WHERE status = 'ok' AND race_date BETWEEN ? AND ?"
+         + (f" AND track_code NOT IN ({','.join('?' * len(skip))})" if skip else "") + " GROUP BY race_id")
+    out = []
+    for rid, post in conn.execute(q, (d_from, d_to, *skip)).fetchall():
+        odds, _ = site_signals.nar_live_odds(conn, rid, post)
+        raw = sm.raw_scores([v for v in odds.values() if isinstance(v, (int, float))], reg["line_yen"], {bt: reg[bt]["scale"]})
+        if raw is not None:
+            out.append(sm.calibrate(reg[bt]["w"], raw[bt], raw["n"]))
+    conn.close()
+    return out
+
+
+def live_table(region: str, cfg: dict, reg: dict, d_to: str) -> dict:
+    """reg(今の表の地域)に書き足す {"cuts_live", "live", "levels_check"}。"""
+    bt, lv = sm.BET_TYPES[0], LIVE[region]
+    ps = live_ps(cfg, reg, lv["from"], d_to)
+    if not ps:
+        raise SystemExit(f"{region}: 発走前のオッズのあるレースが無い")
+    k = SCALES.index(reg[bt]["scale"])
+    fit, _, _ = rows_of(cfg, *cfg["fit"], reg["line_yen"])
+    chk, max_chk, _ = rows_of(cfg, *cfg["check"], reg["line_yen"])
+    if (max_chk or "") > market_band_roi.LIMITS[region]:
+        raise SystemExit(f"{region}: 上限より後の日付を読んだ")
+    w = np.array(reg[bt]["w"])
+    cuts_q = quantile_cuts(predict(w, design(fit, bt, k)), lv["q"])  # 確定オッズで同じ分位の境(当てはめの期間だけで決める)
+    y_chk = np.array([r[3][bt] for r in chk], float)
+    return {"cuts_live": quantile_cuts(ps, lv["q"]),
+            "live": {"from": lv["from"], "to": d_to, "races": len(ps), "q": list(lv["q"]), "pred_mean": round(float(np.mean(ps)), 4),
+                     "odds": "発走の 60 分前〜発走の最後の出馬表の単勝(site_signals.nar_live_odds)。着順・配当・確定オッズは読まない"},
+            "levels_check": {"cuts_fit_q": cuts_q, "thirds": thirds(y_chk, predict(w, design(chk, bt, k)), cuts_q)}}
+
+
 def region_table(region: str, cfg: dict) -> dict:
     line = sm.LINE_YEN[region]
     lim = market_band_roi.LIMITS[region]
@@ -149,8 +197,24 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="万馬券の見込みの係数(phase179)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--show", action="store_true", help="サイトに出す(show=true)。付けなければ表だけ作る")
+    ap.add_argument("--live", action="store_true", help="今の表に発走前のオッズの境 cuts_live を書き足す(地方、係数は変えない)")
+    ap.add_argument("--live-to", default=(datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d"), help="発走前のオッズを読む最後の日(既定は昨日)")
     a = ap.parse_args(argv)
     t0 = time.time()
+    if a.live:
+        out = json.loads(Path(a.out).read_text(encoding="utf-8"))
+        for region in LIVE:
+            reg = out["regions"][region]
+            reg[sm.BET_TYPES[0]].update(live_table(region, REGIONS[region], reg, a.live_to))
+        out["live_made_at"] = datetime.now().isoformat(timespec="seconds")
+        out["live_script_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+        out["live_site_manbaken_sha256"] = hashlib.sha256(Path(sm.__file__).read_bytes()).hexdigest()
+        Path(a.out).write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        for region in LIVE:
+            t = out["regions"][region][sm.BET_TYPES[0]]
+            print(region, "cuts_live", t["cuts_live"], "live", t["live"]["races"], t["live"]["pred_mean"],
+                  "cuts_fit_q", t["levels_check"]["cuts_fit_q"], [(b.get("n"), b.get("pred"), b.get("act")) for b in t["levels_check"]["thirds"]])
+        return 0
     out = {"phase": "phase179", "made_at": datetime.now().isoformat(timespec="seconds"),
            "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
            "site_manbaken_sha256": hashlib.sha256(Path(sm.__file__).read_bytes()).hexdigest(),

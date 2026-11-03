@@ -86,6 +86,24 @@ def test_nar_mb_of(monkeypatch):
     assert site_nar.mb_of({"signals": {}}) is None and site_nar.mb_of({}) is None
 
 
+def test_live_cuts_override_fit_cuts():
+    """11/03: 表に cuts_live(発走前のオッズで並べた境)があればそちらで分け、title は分位の説明で % の境を出さない。"""
+    live = {**TAB, "regions": {**TAB["regions"], "nar": {**REG, "3連複": {**REG["3連複"], "cuts_fit": [0.09, 0.16],
+                                                                          "cuts_live": [0.99, 0.999], "live": {"q": [0.5, 0.85]}}}}}
+    fit = sm.chance(ODDS, "nar", TAB)
+    mb = sm.chance(ODDS, "nar", live)
+    assert abs(mb["3連複"] - fit["3連複"]) < 1e-12 and mb["cuts"] == [0.99, 0.999]  # 見込みは同じ、境だけ替わる
+    assert fit["level"] != "小" and mb["level"] == "小" and not mb["hot"]
+    html = sm.line_html(mb)
+    assert "上位 15% を大・下 50% を小" in html and "以上・小" not in html and "買い目ではない" in html
+    assert "大 16% 以上・小 9% 未満" in sm.line_html(fit)  # cuts_live の無い地域は今までどおり
+
+
+def test_quantile_cuts():
+    import manbaken_fit
+    assert manbaken_fit.quantile_cuts(range(101), (0.5, 0.85)) == [50.0, 85.0]
+
+
 def test_jra_item_has_mb(monkeypatch):
     from test_site_soon import _row
     monkeypatch.setattr(sm, "load", lambda path=None: TAB)

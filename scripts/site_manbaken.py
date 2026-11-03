@@ -4,7 +4,8 @@
 % と 3連単・普段の割合は出さない)。
 1/オッズを和 1 に直して Harville で組の確率 → 推定の配当 100 ×(1 − 控除)÷ 組の確率が線を超える度合いで重みをつけた
 組の確率の和 S(score)→ config/manbaken.json の係数で校正(p = σ(a + b·logit S + c·log 頭数))→ 当てはめの期間を 3 等分した
-境 cuts_fit で小・中・大。係数・scale・境は scripts/manbaken_fit.py が作る。
+境 cuts_fit で小・中・大。表に cuts_live があればそちらを使う(地方、11/03: サイトの入力は発走前のオッズで確定より平らなため、
+発走前のオッズで並べた境。大 = 上位 15%・小 = 下半分)。係数・scale・境は scripts/manbaken_fit.py が作る。
 買い目・判定・集計には使わない。
 """
 from __future__ import annotations
@@ -24,7 +25,7 @@ LINE_YEN = {"jra": 10000, "nar": 10000}  # 100 円あたりの線(11/01 ユー�
 MIN_HORSES = 5
 LABEL = "高配当期待"  # 11/01 ユーザーの決定(「万馬券」から変えた)
 LEVELS = ("小", "中", "大")
-TITLE = "3連複の払戻が 1 万円以上になる見込みを、単勝のオッズだけから計算し、過去のレースを 3 等分した境で大・中・小に分けた目安。買い目ではない"
+TITLE = "3連複の払戻が 1 万円以上になる見込みを、単勝のオッズだけから計算して大・中・小に分けた目安。買い目ではない"
 _cache: dict = {}
 
 
@@ -96,8 +97,8 @@ def calibrate(w: list[float], s: float, n: int) -> float:
 
 
 def chance(odds: list[float], region: str, table: dict | None = None) -> dict | None:
-    """見込み {"3連複": p, "level": 小・中・大, "cuts": 境, "line": 円, "hot": 大か}。表が無い・出さない・5 頭未満・表の
-    券種か境が無いときは None。画面に出すのは level だけ。"""
+    """見込み {"3連複": p, "level": 小・中・大, "cuts": 境, "line": 円, "hot": 大か, "how": 境の説明}。表が無い・出さない・5 頭未満・
+    表の券種か境が無いときは None。画面に出すのは level だけ。"""
     tab = table if table is not None else load()
     reg = ((tab or {}).get("regions") or {}).get(region)
     bt = BET_TYPES[0]
@@ -107,9 +108,18 @@ def chance(odds: list[float], region: str, table: dict | None = None) -> dict | 
     if raw is None:
         return None
     p = calibrate(reg[bt]["w"], raw[bt], raw["n"])
-    cuts = reg[bt]["cuts_fit"]
+    live = reg[bt].get("cuts_live")
+    cuts = live or reg[bt]["cuts_fit"]
     level = LEVELS[sum(p >= c for c in cuts)]
-    return {bt: p, "level": level, "cuts": cuts, "line": reg["line_yen"], "hot": level == LEVELS[-1]}
+    return {bt: p, "level": level, "cuts": cuts, "line": reg["line_yen"], "hot": level == LEVELS[-1],
+            "how": how_text(cuts, (reg[bt].get("live") or {}).get("q") if live else None)}
+
+
+def how_text(cuts: list[float], q: list[float] | None = None) -> str:
+    """境の説明(title)。q があれば発走前のオッズで並べた分位の境(見込みの % は確定オッズの尺度と違うので出さない)。"""
+    if q:
+        return f"発走前のオッズで計算した最近のレースの上位 {round(100 * (1 - q[1]))}% を大・下 {round(100 * q[0])}% を小"
+    return f"大 {pct(cuts[1])} 以上・小 {pct(cuts[0])} 未満"
 
 
 def yen_text(y: int) -> str:
@@ -124,8 +134,7 @@ def line_html(mb: dict | None) -> str:
     """「大」「中」「小」だけ(title に境)。mb が無ければ空。"""
     if not mb:
         return ""
-    c0, c1 = mb["cuts"]
-    return f"<span title='{e(TITLE)}(大 {pct(c1)} 以上・小 {pct(c0)} 未満)'><b>{e(mb['level'])}</b></span>"
+    return f"<span title='{e(TITLE)}({e(mb.get('how') or how_text(mb['cuts']))})'><b>{e(mb['level'])}</b></span>"
 
 
 def section_html(items: list[dict], table: dict | None = None) -> str:
