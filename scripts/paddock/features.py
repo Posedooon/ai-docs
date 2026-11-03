@@ -3,6 +3,8 @@
 別の環境で動かす(本体の依存を変えない):
   uv run --project tools/paddock_env python scripts/paddock/features.py pin
   uv run --project tools/paddock_env python scripts/paddock/features.py pose --date 2026-11-01 [--limit 10 --labeled]
+  ... pose --targets reports/phase201_logs/targets_3a.json / feat --targets ...(段 3a: 夜だけ、置き場は D、
+      数値は data/paddock/features/3a.jsonl に足していく)
 
 重みは DeepLabCut の SuperAnimal-Quadruped(公式の配布、版を固定)。sha256 を tools/paddock_env/models.lock.json に
 固定し、使う前に照らす。pickle 形式なので torch.load(weights_only=True) で開けること(安全な型だけ)を確かめてから渡す。
@@ -16,9 +18,13 @@ import json
 import os
 import sys
 import time
+import warnings
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+from paddock import guard  # noqa: E402
+
 DATA = ROOT / "data" / "paddock"
 LOCK = ROOT / "tools" / "paddock_env" / "models.lock.json"
 os.environ.setdefault("HF_HOME", str(DATA / "hf"))
@@ -93,24 +99,64 @@ def clips(d: str, limit: int | None) -> list[Path]:
     return fs
 
 
+def targets_by_date(path: str) -> dict[str, list[str]]:
+    """段 3a の対象を日付ごとの動画の名前(race_id_馬番)に。"""
+    out: dict[str, list[str]] = {}
+    for t in json.loads(Path(path).read_text(encoding="utf-8"))["clips"]:
+        out.setdefault(t["pid"][:8], []).append(f"{t['pid']}_{t['nn']}")
+    return out
+
+
+def _fps_dur(f: Path) -> tuple[float, float]:
+    import cv2
+
+    cap = cv2.VideoCapture(str(f))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 29.97
+    dur = cap.get(cv2.CAP_PROP_FRAME_COUNT) / fps
+    cap.release()
+    return fps, dur
+
+
 def cmd_pose(args) -> int:
     import deeplabcut
 
-    d = args.date.replace("-", "")
+    cfg = None
+    if args.targets:  # 段 3a: 取れた動画のうち関節の位置がまだ無い物。夜だけ・確約と空きで止まる
+        cfg = guard.ops()
+        guard.lower_priority()
+        jobs = []
+        for d, stems in sorted(targets_by_date(args.targets).items()):
+            raw, out = guard.day_dir("raw", d, cfg), guard.day_dir("pose", d, cfg)
+            jobs += [(raw / f"{s}.mp4", out) for s in stems
+                     if (raw / f"{s}.mp4").exists() and not list(out.glob(f"{s}_*.h5"))]
+    else:
+        d = args.date.replace("-", "")
+        out = DATA / "pose" / d
+        jobs = [(f, out) for f in clips(d, args.limit) if not list(out.glob(f"{f.stem}*.h5"))]
+    if not jobs:
+        print("関節の位置を出す動画は無い", flush=True)
+        return 0
     pose_ckpt, det_ckpt = checkpoints()
-    out = DATA / "pose" / d
-    out.mkdir(parents=True, exist_ok=True)
-    todo = [f for f in clips(d, args.limit) if not list(out.glob(f"{f.stem}*.h5"))]
-    t0 = time.monotonic()
-    for i in range(0, len(todo), 20):  # まとめて渡してモデルの読み直しを減らす。20 本ごとに止めても続きから
-        chunk = todo[i:i + 20]
-        deeplabcut.video_inference_superanimal(
-            [str(f) for f in chunk], "superanimal_quadruped", model_name="hrnet_w32",
-            detector_name="fasterrcnn_resnet50_fpn_v2", dest_folder=str(out), max_individuals=3,
-            customized_pose_checkpoint=str(pose_ckpt), customized_detector_checkpoint=str(det_ckpt),
-            batch_size=16, detector_batch_size=8, create_labeled_video=args.labeled, plot_bboxes=args.labeled,
-        )
-        print(f"{i + len(chunk)}/{len(todo)} {time.monotonic() - t0:.0f}s", flush=True)
+    t0, done = time.monotonic(), 0
+    for out in dict.fromkeys(o for _, o in jobs):
+        todo = [f for f, o in jobs if o == out]
+        out.mkdir(parents=True, exist_ok=True)
+        for i in range(0, len(todo), 20):  # まとめて渡してモデルの読み直しを減らす。20 本ごとに止めても続きから
+            if cfg is not None:
+                try:
+                    guard.check(cfg)
+                except guard.Stop as e:
+                    print(f"止めた: {e}({done}/{len(jobs)} 本済み)", flush=True)
+                    return 0
+            chunk = todo[i:i + 20]
+            deeplabcut.video_inference_superanimal(
+                [str(f) for f in chunk], "superanimal_quadruped", model_name="hrnet_w32",
+                detector_name="fasterrcnn_resnet50_fpn_v2", dest_folder=str(out), max_individuals=3,
+                customized_pose_checkpoint=str(pose_ckpt), customized_detector_checkpoint=str(det_ckpt),
+                batch_size=16, detector_batch_size=8, create_labeled_video=args.labeled, plot_bboxes=args.labeled,
+            )
+            done += len(chunk)
+            print(f"{done}/{len(jobs)} {time.monotonic() - t0:.0f}s", flush=True)
     return 0
 
 
@@ -364,25 +410,65 @@ def clip_features(h5: Path, fps: float) -> dict:
         return out
     h = (b - a) // 2
     c1, c2 = _step_freq(seg[:h], fps), _step_freq(seg[h:], fps)
-    w = slice(a, b)
+
+    def vals(lo: int, hi: int) -> dict:
+        w = slice(lo, hi)
+        with warnings.catch_warnings():  # 半分のどれかが全部抜けのときは値なし
+            warnings.simplefilter("ignore", RuntimeWarning)
+            v = {
+                "hind_spread": np.nanpercentile(hs[w], 90),
+                "hind_reach": np.nanpercentile(np.fmax(hl[w], hr[w]), 90),
+                "fore_reach": np.nanpercentile(np.fmax(fl[w], fr[w]), 90),
+                "fore_spread": np.nanpercentile(np.abs(fl[w] - fr[w]), 90),
+                "head_height": -np.nanmedian(nosey[w]),
+                "head_bob": np.nanpercentile(nosey[w], 90) - np.nanpercentile(nosey[w], 10),
+            }
+        return {k: round(float(x), 3) if np.isfinite(x) else None for k, x in v.items()}
+
     out.update({
         "cadence": round(cad, 3),
         "cadence_h1": None if c1 is None else round(c1, 3),
         "cadence_h2": None if c2 is None else round(c2, 3),
-        "hind_spread": round(float(np.nanpercentile(seg, 90)), 3),
-        "hind_reach": round(float(np.nanpercentile(np.fmax(hl[w], hr[w]), 90)), 3),
-        "fore_reach": round(float(np.nanpercentile(np.fmax(fl[w], fr[w]), 90)), 3),
-        "fore_spread": round(float(np.nanpercentile(np.abs(fl[w] - fr[w]), 90)), 3),
-        "head_height": round(float(-np.nanmedian(nosey[w])), 3),
-        "head_bob": round(float(np.nanpercentile(nosey[w], 90) - np.nanpercentile(nosey[w], 10)), 3),
+        **vals(a, b),  # 段 2 と同じ値
+        **{f"{k}_h1": x for k, x in vals(a, a + h).items()},  # 段 3a: 同じ映像の前半と後半(測りの精度)
+        **{f"{k}_h2": x for k, x in vals(a + h, b).items()},
     })
     return out
 
 
+def feat_targets(path: str, cfg: dict, data: Path = DATA) -> dict:
+    """段 3a: 関節の位置が出た対象の数値を features/3a.jsonl に足す(済んだ物は計算し直さない)。"""
+    dst = data / "features" / "3a.jsonl"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    have = {json.loads(x)["clip"] for x in dst.read_text(encoding="utf-8").splitlines()} if dst.exists() else set()
+    added = 0
+    with open(dst, "a", encoding="utf-8") as fh:
+        for d, stems in sorted(targets_by_date(path).items()):
+            raw, pose = guard.day_dir("raw", d, cfg, data), guard.day_dir("pose", d, cfg, data)
+            for s in stems:
+                h5 = next(pose.glob(f"{s}_*.h5"), None) if s not in have else None
+                if h5 is None:
+                    continue
+                fps, dur = _fps_dur(raw / f"{s}.mp4")
+                r = {"clip": s, "dur_s": round(dur, 2), "short": dur < 5, **clip_features(h5, fps)}
+                fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+                added += 1
+    return {"added": added, "total": len(have) + added}
+
+
 def cmd_feat(args) -> int:
-    import cv2
     import numpy as np
 
+    if args.targets:
+        cfg = guard.ops()
+        guard.lower_priority()
+        try:
+            guard.check(cfg)
+        except guard.Stop as e:
+            print(f"止めた: {e}", flush=True)
+            return 0
+        print(json.dumps(feat_targets(args.targets, cfg), ensure_ascii=False), flush=True)
+        return 0
     d = args.date.replace("-", "")
     people_p = DATA / "people" / f"{d}.jsonl"
     people = {}
@@ -393,10 +479,7 @@ def cmd_feat(args) -> int:
     rows = []
     for f in sorted((DATA / "raw" / d).glob("*.mp4")):
         h5 = next((DATA / "pose" / d).glob(f"{f.stem}_*.h5"), None)
-        cap = cv2.VideoCapture(str(f))
-        fps = cap.get(cv2.CAP_PROP_FPS) or 29.97
-        dur = cap.get(cv2.CAP_PROP_FRAME_COUNT) / fps
-        cap.release()
+        fps, dur = _fps_dur(f)
         r = {"clip": f.stem, "dur_s": round(dur, 2), "short": dur < 5}
         r.update(clip_features(h5, fps) if h5 else {"fail": "関節の位置が無い"})
         q = people.get(f.stem, {})
@@ -438,11 +521,15 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("pin")
     sp = sub.add_parser("pose")
-    sp.add_argument("--date", required=True)
+    gp = sp.add_mutually_exclusive_group(required=True)
+    gp.add_argument("--date")
+    gp.add_argument("--targets")
     sp.add_argument("--limit", type=int)
     sp.add_argument("--labeled", action="store_true")
     sf = sub.add_parser("feat")
-    sf.add_argument("--date", required=True)
+    gf = sf.add_mutually_exclusive_group(required=True)
+    gf.add_argument("--date")
+    gf.add_argument("--targets")
     sq = sub.add_parser("people")
     sq.add_argument("--date", required=True)
     sq.add_argument("--limit", type=int)

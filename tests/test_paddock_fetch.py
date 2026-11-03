@@ -25,7 +25,10 @@ def mp4(seconds=10.5, w=1280, h=720, tag=b"x") -> bytes:
     mvhd = b"\x00" * 12 + struct.pack(">II", 1000, int(seconds * 1000)) + b"\x00" * 80
     tkhd = b"\x00" * 76 + struct.pack(">II", w << 16, h << 16)
     moov = box(b"mvhd", mvhd) + box(b"trak", box(b"tkhd", tkhd))
-    return box(b"ftyp", b"isom\x00\x00\x00\x00") + box(b"moov", moov) + box(b"mdat", tag * 10)
+    return box(b"ftyp", b"isom\x00\x00\x00\x00") + box(b"moov", moov) + box(b"mdat", tag * 100_000)
+
+
+MP4 = {"content-type": "video/mp4"}
 
 
 class Resp:
@@ -82,7 +85,7 @@ def day_routes():
             {"race_id": RID, "rank": None, "winner_horse_name": "インサイドエッジ"}]}),
         f"/api/races/{RID}": Resp(200, race),
         f"/api/races/{RID}/horses/01/movie": Resp(200, {"url": "/movies/2654b1_p_eye/2654b1_01_p_eye_u.mp4"}),
-        "/movies/2654b1_p_eye/2654b1_01_p_eye_u.mp4": Resp(200, body=mp4()),
+        "/movies/2654b1_p_eye/2654b1_01_p_eye_u.mp4": Resp(200, body=mp4(), headers=MP4),
     }
 
 
@@ -157,7 +160,7 @@ def test_fetch_day_saves_scrubbed_and_resumes(tmp_path):
 def test_movie_sent_with_referer_and_404_is_retried(tmp_path):
     routes = day_routes()
     movie = "/movies/2654b1_p_eye/2654b1_01_p_eye_u.mp4"
-    routes[movie] = [Resp(404), Resp(200, body=mp4())]
+    routes[movie] = [Resp(404), Resp(200, body=mp4(), headers=MP4)]
     c, _ = client(routes, tmp_path)
     fetch.fetch_day(c, D, 10, data=tmp_path)
     assert c.request.headers[movie] == {"Referer": f"{fetch.BASE}/races/{RID}/horses"}
@@ -178,6 +181,50 @@ def test_max_clips_and_foreign_url(tmp_path):
     fetch.fetch_day(c2, D, 10, data=tmp_path)
     assert fetch.load_manifest(tmp_path)[(RID, "01")]["status"] == "bad_url"
     assert not any("example.com" in p for p in c2.request.calls)
+
+
+def test_html_page_with_200_stops_without_saving(tmp_path):
+    routes = day_routes()
+    routes["/movies/2654b1_p_eye/2654b1_01_p_eye_u.mp4"] = Resp(200, body=b"<html>login</html>",
+                                                              headers={"content-type": "text/html"})
+    c, _ = client(routes, tmp_path)
+    res = fetch.fetch_day(c, D, 10, data=tmp_path)
+    assert "動画でない応答" in res["stopped"]
+    assert not list((tmp_path / "raw" / D).glob("*.mp4"))
+    assert (RID, "01") not in fetch.load_manifest(tmp_path)
+
+
+def test_targets_only_listed_horses_and_not_found(tmp_path):
+    from datetime import datetime
+
+    c, _ = client(day_routes(), tmp_path)
+    targets = [{"pid": RID, "nn": "01"}, {"pid": RID, "nn": "09"}]
+    bulk = tmp_path / "bulk"
+    res = fetch.fetch_targets(c, targets, 10, data=tmp_path, cfg={"bulk_dir": str(bulk)},
+                              clock=lambda: datetime(2026, 11, 4, 22, 0))
+    assert res == {"clips": 1, "stopped": None}
+    rows = fetch.load_manifest(tmp_path)
+    assert rows[(RID, "01")]["status"] == "ok" and rows[(RID, "09")]["status"] == "not_found"
+    assert (RID, "02") not in rows  # 対象でない馬は取らない
+    assert (bulk / "raw" / D / f"{RID}_01.mp4").exists()  # C に無い日は D の置き場
+    n = len(c.request.calls)
+    fetch.fetch_targets(c, targets, 10, data=tmp_path, cfg={"bulk_dir": str(bulk)})
+    assert len(c.request.calls) == n  # 全部済んだ日は一覧も読まない
+
+
+def test_cap_counts_last_24_hours(tmp_path):
+    from datetime import datetime
+
+    for i in range(3):
+        fetch._append(tmp_path / "manifest.jsonl", {"race_id": "202510040501", "horse_number": f"0{i}",
+                                                    "status": "ok", "at": "2026-11-04T23:00:00"})
+    c, _ = client(day_routes(), tmp_path)
+    res = fetch.fetch_targets(c, [{"pid": RID, "nn": "01"}], 3, data=tmp_path, cfg=None,
+                              clock=lambda: datetime(2026, 11, 5, 1, 0))
+    assert res["stopped"].startswith("上限") and c.request.calls == []
+    res = fetch.fetch_targets(c, [{"pid": RID, "nn": "01"}], 3, data=tmp_path, cfg=None,
+                              clock=lambda: datetime(2026, 11, 6, 1, 0))  # 24 時間を過ぎれば取れる
+    assert res["clips"] == 1
 
 
 def test_probe_mp4(tmp_path):

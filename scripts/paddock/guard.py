@@ -1,0 +1,85 @@
+"""phase201 段 3a の守り(設計 reports/phase201_stage3a_design.md 3 章)。fetch.py と features.py の両方から使う。
+
+夜だけ動く・確約の残りと C/D の空きで止まる・優先度を下げる・動画と関節の出力の置き場を D に振り分ける。
+外の部品は使わない(本体の環境とパドックの環境の両方で読み込む)。値は config/paddock.json。
+"""
+
+from __future__ import annotations
+
+import ctypes
+import json
+import shutil
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "data" / "paddock"
+CONFIG = ROOT / "config" / "paddock.json"
+
+
+class Stop(Exception):
+    """止める(理由をそのまま人に見せる)。"""
+
+
+def ops(path: Path = CONFIG) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def in_window(now: datetime, window: list[str]) -> bool:
+    """21:30〜07:30 のように日をまたぐ時間帯にも対応する。"""
+    start, end = (datetime.strptime(x, "%H:%M").time() for x in window)
+    t = now.time()
+    return (t >= start or t < end) if start > end else (start <= t < end)
+
+
+def commit_free_gb() -> float:
+    """確約の残り(GlobalMemoryStatusEx の ullAvailPageFile)。"""
+
+    class MemoryStatus(ctypes.Structure):
+        _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+    m = MemoryStatus()
+    m.dwLength = ctypes.sizeof(MemoryStatus)
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
+        raise Stop("確約の残りが読めない")
+    return m.ullAvailPageFile / 1024**3
+
+
+def check(cfg: dict, now: datetime | None = None, data: Path = DATA, commit=commit_free_gb,
+          disk=shutil.disk_usage) -> None:
+    """止める条件のどれかに当たれば Stop。1 本ごと・まとまりごとに呼ぶ。"""
+    now = now or datetime.now()
+    if not in_window(now, cfg["window"]):
+        raise Stop(f"時間帯 {cfg['window'][0]}〜{cfg['window'][1]} の外")
+    if (data / "STOP").exists():
+        raise Stop("data/paddock/STOP がある")
+    if disk(data).free < cfg["min_free_c_gb"] * 1024**3:
+        raise Stop(f"C の空きが {cfg['min_free_c_gb']}GB 未満")
+    drive = Path(cfg["bulk_dir"]).anchor
+    if not Path(drive).exists():
+        raise Stop(f"{drive} が無い(外付けの HDD が外れている?)")
+    if disk(drive).free < cfg["min_free_bulk_gb"] * 1024**3:
+        raise Stop(f"{drive} の空きが {cfg['min_free_bulk_gb']}GB 未満")
+    if commit() < cfg["min_commit_free_gb"]:
+        raise Stop(f"確約の残りが {cfg['min_commit_free_gb']}GB 未満")
+
+
+def day_dir(kind: str, d: str, cfg: dict | None, data: Path = DATA) -> Path:
+    """kind は raw(動画)か pose(関節の出力)。C にある日(段 1・2 の 11/01)はそのまま、無い日は D の置き場。"""
+    here = data / kind / d
+    if here.exists() or cfg is None:
+        return here
+    return Path(cfg["bulk_dir"]) / kind / d
+
+
+def lower_priority() -> None:
+    """この処理の優先度を「通常以下」にする(live の記録の邪魔をしない)。"""
+    try:
+        k = ctypes.windll.kernel32
+        k.SetPriorityClass(k.GetCurrentProcess(), 0x4000)  # BELOW_NORMAL_PRIORITY_CLASS
+    except (AttributeError, OSError):
+        pass

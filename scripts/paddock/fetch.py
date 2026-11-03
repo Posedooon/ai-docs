@@ -5,6 +5,9 @@ data/paddock/session.bin)で入れれば窓を出さずに取る。切れてい�
   uv run python scripts/paddock/fetch.py plan  --date 2026-11-01    一覧だけ読んで量を出す
   uv run python scripts/paddock/fetch.py fetch --date 2026-11-01 --max-clips 400
   uv run python scripts/paddock/fetch.py check --date 2026-11-01    手元の DB と照合(通信なし)
+  uv run python scripts/paddock/fetch.py fetch --targets reports/phase201_logs/targets_3a.json
+      段 3a: 対象の馬の走だけ。夜(config/paddock.json の時間帯)だけ動き、24 時間の上限・確約と空きで止まる。
+      動画は D の置き場(guard.day_dir)
 
 守ること: 取り置き(中央 2026-01〜09)は拒む。着順と勝ち馬は保存の前に落とす。
 cookie と要求ヘッダーはファイル・ログに出さない。止めるには data/paddock/STOP を置く。
@@ -25,12 +28,14 @@ import time
 import unicodedata
 from collections import Counter
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
 from keiba_ai.fetcher import RateLimiter  # noqa: E402
+from paddock import guard  # noqa: E402
 
 BASE = "https://paddock-ai.jra-van.jp"
 HOST = "paddock-ai.jra-van.jp"
@@ -44,8 +49,8 @@ RETRY_STATUS = {429, 500, 502, 503, 504}
 MAX_TRIES = 3
 
 
-class StopFetch(Exception):
-    """取得を止める(理由をそのまま人に見せる)。"""
+StopFetch = guard.Stop  # 取得を止める(理由をそのまま人に見せる)
+MIN_MP4_BYTES = 100_000
 
 
 def now() -> str:
@@ -84,17 +89,19 @@ class Client:
     """1 本ずつ、間を 3 秒以上空けて読む。request は Playwright の APIRequestContext(テストでは偽物)。"""
 
     def __init__(self, request, data: Path = DATA, limiter: RateLimiter | None = None,
-                 sleep=time.sleep, free_bytes=None) -> None:
+                 sleep=time.sleep, free_bytes=None, guard_fn=None) -> None:
         self.request = request
         self.data = data
         self.limiter = limiter or RateLimiter(min_interval=3.0)
         self.sleep = sleep
         self.free_bytes = free_bytes or (lambda: shutil.disk_usage(self.data).free)
+        self.guard_fn = guard_fn or (lambda: None)  # 段 3a: 時間帯・確約・空き(guard.check)
         self.codes: Counter = Counter()
 
     def get(self, path: str, headers: dict | None = None):
         """200 は応答、404 は None。401・403 と、429・5xx が 3 回続いたときは StopFetch。"""
         for attempt in range(MAX_TRIES):
+            self.guard_fn()
             if (self.data / "STOP").exists():
                 raise StopFetch("data/paddock/STOP がある")
             if self.free_bytes() < MIN_FREE_BYTES:
@@ -128,7 +135,21 @@ def load_manifest(data: Path = DATA) -> dict[tuple[str, str], dict]:
 
 def _final(row: dict) -> bool:
     """取り直さない行。動画の場所が分かっていて取れなかった物は、次の実行で取り直す。"""
-    return row["status"] == "ok" or (row["status"] == "no_movie" and "url" not in row)
+    return row["status"] in ("ok", "not_found", "bad_url") or (row["status"] == "no_movie" and "url" not in row)
+
+
+def recent_ok(data: Path, now_: datetime, hours: int = 24) -> int:
+    """直近 24 時間に取れた本数(手動の起動が重なっても上限を越えないように、manifest の時刻で数える)。"""
+    since = now_ - timedelta(hours=hours)
+    return sum(1 for r in load_manifest(data).values()
+               if r.get("status") == "ok" and datetime.fromisoformat(r["at"]) >= since)
+
+
+def _check_mp4(v, body: bytes, url: str) -> None:
+    """動画でない応答(ログイン画面が 200 で返る場合など)は取り直さずに止める。"""
+    ctype = (v.headers or {}).get("content-type", "")
+    if "video/mp4" not in ctype or len(body) < MIN_MP4_BYTES or body[4:8] != b"ftyp":
+        raise StopFetch(f"動画でない応答({ctype or '種類なし'}・{len(body)} バイト): {url}")
 
 
 def _append(p: Path, row: dict) -> None:
@@ -161,15 +182,22 @@ def _movie_path(url: str | None) -> str | None:
     return url if url.startswith("/movies/") else None
 
 
-def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA) -> dict:
-    """1 日分を取る。取れた物は manifest で飛ばすので、止めても続きから取れる。"""
+def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA, only: set | None = None,
+              raw: Path | None = None) -> dict:
+    """1 日分を取る。取れた物は manifest で飛ばすので、止めても続きから取れる。
+
+    only を渡すと、その (race_id, 馬番) だけを取る(段 3a)。日を取り終えたとき、見つからなかった対象は not_found。
+    raw は動画の置き場(既定は data/raw/日付)。
+    """
     check_dates(d, d)
-    out = data / "raw" / d
+    out = raw or (data / "raw" / d)
     out.mkdir(parents=True, exist_ok=True)
     done = load_manifest(data)
     clips = 0
     try:
         race_ids = list_races(client, d)
+        if only is not None:
+            race_ids = [r for r in race_ids if any(k[0] == r for k in only)]
         for rid in race_ids:
             check_dates(rid[:8], rid[:8])
             rp = out / f"{rid}.json"
@@ -183,6 +211,8 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA) -> dict
                 rp.write_text(json.dumps(race, ensure_ascii=False, indent=1), encoding="utf-8")
             for h in race.get("racing_horse_list", []):
                 nn = h["horse_number"]
+                if only is not None and (rid, nn) not in only:
+                    continue
                 if (rid, nn) in done and _final(done[(rid, nn)]):
                     continue
                 if clips >= max_clips:
@@ -204,16 +234,48 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA) -> dict
                             row.update(status="no_movie", url=url)
                         else:
                             body = v.body()
+                            _check_mp4(v, body, url)
                             f = out / f"{rid}_{nn}.mp4"
-                            f.write_bytes(body)
+                            f.write_bytes(body)  # 書き込みの失敗(D が外れた等)はそのまま止まる
                             row.update(status="ok", url=url, bytes=len(body),
                                        sha256=hashlib.sha256(body).hexdigest(), file=f.name)
                             clips += 1
                 _append(data / "manifest.jsonl", row)
                 done[(rid, nn)] = row
+        for rid, nn in sorted(only or ()):
+            if (rid, nn) not in done:
+                row = {"race_id": rid, "horse_number": nn, "at": now(), "status": "not_found"}
+                _append(data / "manifest.jsonl", row)
+                done[(rid, nn)] = row
     except StopFetch as e:
         return {"clips": clips, "stopped": str(e)}
     return {"races": len(race_ids), "clips": clips, "stopped": None}
+
+
+def fetch_targets(client: Client, targets: list[dict], cap: int, data: Path = DATA, cfg: dict | None = None,
+                  clock=datetime.now) -> dict:
+    """段 3a: 対象の走を日付の古い順に取る。上限は直近 24 時間に取れた本数で数える。"""
+    by_date: dict[str, set] = {}
+    for t in targets:
+        by_date.setdefault(t["pid"][:8], set()).add((t["pid"], t["nn"]))
+    done = load_manifest(data)
+    left = cap - recent_ok(data, clock())
+    total = 0
+    for d in sorted(by_date):
+        keys = by_date[d]
+        if all(k in done and _final(done[k]) for k in keys):
+            continue
+        if left <= 0:
+            return {"clips": total, "stopped": f"上限 24 時間で {cap} 本"}
+        res = fetch_day(client, d, left, data=data, only=keys, raw=guard.day_dir("raw", d, cfg, data))
+        total += res.get("clips", 0)
+        left -= res.get("clips", 0)
+        if res.get("stopped"):
+            stopped = res["stopped"]
+            if stopped.startswith("上限"):
+                stopped = f"上限 24 時間で {cap} 本"
+            return {"clips": total, "stopped": stopped, "last_date": d}
+    return {"clips": total, "stopped": None}
 
 
 def probe_mp4(path: Path) -> tuple[float, int, int]:
@@ -463,26 +525,43 @@ def _lock() -> Path:
 def cmd_fetch(args) -> int:
     from playwright.sync_api import sync_playwright
 
-    d = ymd(args.date)
-    check_dates(d, d)
+    targets, cfg = None, None
+    if args.targets:  # 段 3a: 夜だけ・24 時間の上限・確約と空きで止まる
+        cfg = guard.ops()
+        targets = json.loads(Path(args.targets).read_text(encoding="utf-8"))["clips"]
+        for t in targets:
+            check_dates(t["pid"][:8], t["pid"][:8])
+        d = "targets"
+        guard.lower_priority()
+    else:
+        d = ymd(args.date)
+        check_dates(d, d)
     DATA.mkdir(parents=True, exist_ok=True)
-    lock = _lock()
     started, res, client = now(), {}, None
+    lock = None
     try:
+        if cfg is not None:
+            guard.check(cfg)
+        lock = _lock()
         limiter = RateLimiter(min_interval=3.0)
         with sync_playwright() as p, _session(p, limiter) as ctx:
-            client = Client(ctx.request, limiter=limiter)
-            res = fetch_day(client, d, args.max_clips)
+            client = Client(ctx.request, limiter=limiter,
+                            guard_fn=(lambda: guard.check(cfg)) if cfg is not None else None)
+            if targets is not None:
+                res = fetch_targets(client, targets, cfg["cap_per_24h"], cfg=cfg)
+            else:
+                res = fetch_day(client, d, args.max_clips)
     except StopFetch as e:
         res = {"stopped": str(e)}
     finally:
-        lock.unlink(missing_ok=True)
+        if lock is not None:
+            lock.unlink(missing_ok=True)
         run = {"date": d, "started": started, "ended": now(),
                "codes": {str(k): v for k, v in (client.codes if client else {}).items()}, **res}
         _append(DATA / "runs.jsonl", run)
         print(json.dumps(run, ensure_ascii=False))
     stopped = res.get("stopped")
-    return 0 if not stopped or stopped.startswith("上限") else 1
+    return 0 if not stopped or stopped.startswith("上限") or stopped.startswith("時間帯") else 1
 
 
 def cmd_check(args) -> int:
@@ -499,9 +578,13 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("plan", "fetch", "check"):
         sp = sub.add_parser(name)
-        sp.add_argument("--date", required=True)
         if name == "fetch":
+            g = sp.add_mutually_exclusive_group(required=True)
+            g.add_argument("--date")
+            g.add_argument("--targets", help="段 3a の対象(reports/phase201_logs/targets_3a.json)")
             sp.add_argument("--max-clips", type=int, default=400)
+        else:
+            sp.add_argument("--date", required=True)
     args = ap.parse_args(argv)
     return {"plan": cmd_plan, "fetch": cmd_fetch, "check": cmd_check}[args.cmd](args)
 

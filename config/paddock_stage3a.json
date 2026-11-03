@@ -1,0 +1,13 @@
+{
+ "_comment": "phase201 段 3a の物差し(設計 reports/phase201_stage3a_design.md 2・4 章)。取得の前に sha256 を oos_ledger 6 章の開始の行に書く。変えるなら設計を直して台帳に書く",
+ "period": ["2025-10-04", "2025-11-30"],
+ "pairs": "期間に 2 回以上出馬表に載った馬の、日付順の最初の 2 走。どちらかの数値が欠けたら除く",
+ "read_columns": ["races.race_id", "races.date", "races.track_code", "entries.horse_id", "entries.horse_number", "entries.horse_name"],
+ "features": ["cadence", "hind_spread", "hind_reach", "fore_reach", "fore_spread", "head_height", "head_bob"],
+ "center": "場×日(paddock の race_id の先頭 10 桁)の平均を引く",
+ "bootstrap": 2000,
+ "seed": 20261104,
+ "A_halves": {"point": 0.50, "lower": 0.40},
+ "B_pairs": {"point": 0.30, "lower": 0.20},
+ "min_complete": 0.80
+}

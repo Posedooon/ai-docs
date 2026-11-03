@@ -1,0 +1,9 @@
+{
+ "_comment": "phase201 段 3a の動かし方(設計 reports/phase201_stage3a_design.md 3 章)。上限はユーザーが JRA-VAN の会員の状態とメールを確かめてから 1000 に上げる",
+ "bulk_dir": "D:/keiba_paddock",
+ "window": ["21:30", "07:30"],
+ "cap_per_24h": 400,
+ "min_free_c_gb": 15,
+ "min_free_bulk_gb": 20,
+ "min_commit_free_gb": 4
+}
