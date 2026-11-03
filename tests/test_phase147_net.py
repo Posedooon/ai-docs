@@ -105,7 +105,7 @@ def la(tmp_path, monkeypatch):
     for k, v in {"DIR": tmp_path / "ll", "STATUS": tmp_path / "status.json", "BLOCKED": tmp_path / "blocked",
                  "STOP": tmp_path / "stop", "LOGS": tmp_path, "BATCH_LOCK": tmp_path / "wb.lock",
                  "CHILD_LOCKS": [], "TRAINING_DIR": tmp_path / "training",
-                 "NET_STOP_DAYS": tmp_path / "ll" / "net_stop_days.json"}.items():  # 本物の logs に書かない
+                 "NET_STOP_DAYS": tmp_path / "ll" / "net_stop_days.json", "NAR_NET_MARK": tmp_path / "nar_net"}.items():  # 本物の logs に書かない
         monkeypatch.setattr(ll, k, v)
     clock = {"t": datetime(2026, 10, 25, 13, 20, tzinfo=JST)}
     la = ll.Launcher(clock=lambda: clock["t"], spawn=_P, cmdlines=lambda: [], build_site=False,
@@ -134,7 +134,7 @@ def test_nar_pre_dns_skips_tick_without_escalation(la, tmp_path):
     for i in range(6):  # 名前解決の失敗は回数の上限なし
         _finish(la, st, "nar_pre", 28, "dns", key=f"13:{20 + i}")
         assert st.get(f"done:nar_pre:13:{20 + i}") and "nar_pre" not in st.get("day_stopped", [])
-    assert st.get("net28_skips:nar_pre") == 6 and not st.get("net28_other:nar_pre")
+    assert st.get("net28_skips:nar_pre") == 6 and not st.get("net28_other:nar")
     assert not ll.NET_STOP_DAYS.exists() and not (tmp_path / "blocked").exists()  # 格上げの数に入れない
     assert any("刻みを飛ばした" in w and "state" not in w for w in st.get("warnings"))
     st2 = _st(tmp_path, "2026-10-26")
@@ -152,18 +152,55 @@ def test_nar_pre_conn_day_total_stops(la, tmp_path):
     assert json.loads(ll.NET_STOP_DAYS.read_text(encoding="utf-8")) == ["2026-10-25"]
 
 
-def test_conn_once_on_two_days_blocks(la, tmp_path):
+def test_conn_on_two_days_marks_without_stop(la, tmp_path):
     _finish(la, _st(tmp_path), "nar_pre", 28, "conn")
-    assert not (tmp_path / "blocked").exists()
-    _finish(la, _st(tmp_path, "2026-10-26"), "nar_pre", 28, "timeout")
-    assert (tmp_path / "blocked").exists()  # 名前解決以外が 2 開催日 → 全体の停止(phase132 O-3 のまま)
+    assert not ll.NAR_NET_MARK.exists()
+    st2 = _st(tmp_path, "2026-10-26")
+    _finish(la, st2, "nar_pre", 28, "timeout")
+    # 名前解決以外が 2 開催日 → 印と警告だけ。全体も地方も止めない(phase192、ユーザー 11/03「止めないで」)
+    assert not (tmp_path / "blocked").exists() and "nar_pre" not in st2.get("day_stopped", [])
+    assert ll.NAR_NET_MARK.read_text(encoding="utf-8").split() == ["2026-10-26"]
+    _finish(la, _st(tmp_path, "2026-10-27"), "nar_bias", 28, "conn")
+    assert ll.NAR_NET_MARK.read_text(encoding="utf-8").split() == ["2026-10-26", "2026-10-27"]
+    la.st = st2
+    la.write_status()
+    warns = json.loads(ll.STATUS.read_text(encoding="utf-8"))["warnings"]
+    assert warns[0].startswith(ll.NAR_NET_WARN) and "2026-10-27" in warns[0]  # 日が変わっても人が消すまで先頭に出る
+
+
+def test_nar_children_share_day_limit(la, tmp_path):
+    st = _st(tmp_path)
+    _finish(la, st, "nar_bias", 28, "conn")
+    assert st.get("day_stopped") == ["nar_bias"]  # 表示だけの子は 1 回でその日の停止(今のまま)
+    _finish(la, st, "nar_predict", 28, "timeout", key="once")
+    assert "nar_predict" not in st.get("day_stopped", []) and st.get("retry_at:nar_predict")  # 取り直す
+    _finish(la, st, "nar_pre", 28, "conn", key="13:30")
+    # 3 つの子の合計が 3 回 → その日の地方を全部止める。中央と全体は止めない
+    assert set(st.get("day_stopped")) == set(ll.NAR_JOBS) and not (tmp_path / "blocked").exists()
+
+
+def test_nar_predict_net_retries_then_day_stop(la, tmp_path):
+    st = _st(tmp_path)
+    assert ll.action("nar_predict", 28) == ll.RETRY
+    _finish(la, st, "nar_predict", 28, "dns", key="once")
+    at = datetime.fromisoformat(st.get("retry_at:nar_predict"))
+    assert at - la.clock_box["t"] == timedelta(minutes=20) and not ll.NET_STOP_DAYS.exists()  # dns は数えない
+    for _ in range(3):
+        _finish(la, st, "nar_predict", 28, "dns", key="once")
+    assert "nar_predict" in st.get("day_stopped", []) and not (tmp_path / "blocked").exists()  # 4 回でその日の停止
+
+
+@pytest.mark.parametrize("job", ll.NAR_JOBS)
+@pytest.mark.parametrize("rc", [20, 22, 25])
+def test_stop_file_bot_http_still_all_stop(job, rc):
+    assert ll.action(job, rc) == ll.ALL_STOP  # 停止ファイル・Bot 対策・HTTP エラーの連続は今までどおり全体の停止
 
 
 @pytest.mark.parametrize("kind, at_offset", [(None, None), ("dns", timedelta(minutes=-5))])
 def test_missing_or_stale_file_is_conn(la, tmp_path, kind, at_offset):
     st = _st(tmp_path)
     _finish(la, st, "nar_pre", 28, kind, at_offset=at_offset or timedelta(0))
-    assert st.get("net28_other:nar_pre") == 1 and ll.NET_STOP_DAYS.exists()
+    assert st.get("net28_other:nar") == 1 and ll.NET_STOP_DAYS.exists()
 
 
 def test_nar_pre_broken_file_is_conn(la, tmp_path):
@@ -173,7 +210,7 @@ def test_nar_pre_broken_file_is_conn(la, tmp_path):
     p.write_text("{壊れた", encoding="utf-8")
     la.seq = ("nar_pre", "13:20", _P("nar_pre", [], None), la.clock_box["t"], st)
     la.finish_seq(28)
-    assert st.get("net28_other:nar_pre") == 1
+    assert st.get("net28_other:nar") == 1
 
 
 def test_nar_bias_dns_day_stop_without_escalation(la, tmp_path):

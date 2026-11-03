@@ -82,6 +82,13 @@ Register-ScheduledTask -TaskName "keiba-live-launcher" -Action $a -Trigger $t -S
 
 - 取り消すとき: `Unregister-ScheduledTask -TaskName keiba-live-launcher`
 - PC がスリープしている間は動かない。戻ったら、過ぎた回をまとめずに次の予定から続ける。
+- **2026-11-03 に 06:00 から 1 時間ごとのトリガーを足した**(ユーザーの指示「起動するようにして」。落ちても 1 時間以内に起き直す。動いていればタスクの「既に動いていれば新しく起動しない」で何もしない)。今のトリガーはログオン時と 1 時間ごとの 2 つ:
+
+```powershell
+$t1 = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+$t2 = New-ScheduledTaskTrigger -Once -At 06:00 -RepetitionInterval (New-TimeSpan -Hours 1)
+Set-ScheduledTask -TaskName keiba-live-launcher -Trigger $t1,$t2
+```
 
 ## 6. 研究の決まりとの関係
 
@@ -112,6 +119,7 @@ Register-ScheduledTask -TaskName "keiba-live-launcher" -Action $a -Trigger $t -S
   - **nar_pre の 28 は、その日の停止ではなく、その刻みを飛ばして次の 10 分で取り直す**。dns は回数の上限なし。dns 以外は、その日の累計 3 回でその日を止める。
   - **dns の 28 は、全体の停止への格上げに数えない**(要求が netkeiba に届かないため)。dns 以外は今までどおり 2 開催日で全体の停止。
   - サイトの警告「nar_pre は通信の不調で刻みを飛ばしている」が出たら、地方 v4 の入力が欠けている恐れがある(回数は `state_<日>.json` の `net28_skips:nar_pre`)。
+  - **phase192(2026-11-03、ユーザー「止めないで」。上の「2 開催日で全体の停止」はやめた)**: 名前解決以外の 28 が 2 開催日続いても全体は止めず、`logs/live_launcher.nar_net` に日を書いて状態の先頭に警告を出す(地方のページが開けるか確かめ、ユーザーが消す)。1 日の上限は地方の 3 つの子(nar_pre・nar_bias・nar_predict)の合計 3 回で、届いたらその日の地方を全部止める(翌日は動く)。nar_bias は今までどおり 1 回でその日の停止。nar_predict の 28 は全体の停止をやめ、20 分後に取り直す(4 回まで)。停止ファイル・Bot 対策・HTTP エラーの連続(20・22・25)は今までどおり全体の停止。中央は jra_live が 5 回続けての失敗でその日を止める。
 - 中央の 30 分前の版: 窓を過ぎたレースは journal に `missed_window`、発走時刻が 3 回読めなければ `no_post_time` を書く。
 - 夜(21:00〜、一括処理の後)に `odds_capture.py evaluate --date <日>` を子として動かす(区分・紐付け・b1 の判断だけ。回収率・的中は出さない)。
 - 自分の馬券: 取消・除外の馬を含む組は返還、券種の払戻の行が無いレースは未精算(理由つき)、発走の後に記録した行は `late` を付けて回収率から外す(発走時刻はサーバーの手元の記録から)。

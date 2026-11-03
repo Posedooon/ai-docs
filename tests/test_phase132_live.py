@@ -20,7 +20,7 @@ def test_o3_nar_network_stop_is_day_stop_and_escalates(tmp_path):
     p = tmp_path / "net.json"
     assert not ll.net_stop_escalates("2026-10-25", p)          # 1 日目
     assert not ll.net_stop_escalates("2026-10-25", p)          # 同じ日をもう一度
-    assert ll.net_stop_escalates("2026-10-26", p)              # 翌日も → 全体の停止に上げる
+    assert ll.net_stop_escalates("2026-10-26", p)              # 翌日も → 続いたとみなす(phase192 から印と警告だけ)
     assert not ll.net_stop_escalates("2026-11-05", p)          # 間が空けば上げない
     assert json.loads(p.read_text(encoding="utf-8")) == ["2026-10-25", "2026-10-26", "2026-11-05"]
 
