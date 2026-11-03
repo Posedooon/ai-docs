@@ -1,4 +1,4 @@
-# phase197 D5: JV-Link の保存先などのプロパティを読むだけで記録する(32bit の PowerShell)。
+﻿# phase197 D5: JV-Link の保存先などのプロパティを読むだけで記録する(32bit の PowerShell)。
 # 設定を変えるメソッド(JVSetUIProperties・JVSetServiceKey・JVSetSavePath・JVSetSaveFlag)・JVFiledelete は呼ばない。JVOpen もしない。
 param([Parameter(Mandatory = $true)][string]$SummaryPath)
 $ErrorActionPreference = "Stop"
