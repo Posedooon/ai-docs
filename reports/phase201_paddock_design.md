@@ -41,6 +41,7 @@
 - `.gitignore` に `data/paddock/`(ai-docs への送付からも外れる)。
 - 段 2 の torch(CUDA)・opencv・姿勢の部品は**別の環境** `tools/paddock_env/`(自分の pyproject と venv)。本体の `pyproject.toml`・`uv.lock` は変えない(凍結の出力と T3 の基準を動かさない)。重みは公式の配布元から取り、sha256 を固定し、safetensors か `weights_only` で読む。`scripts/paddock/features.py` はこの環境で動かす。
 - 固定の対象(model_freeze・登録)は触らない。
+- 置き場(ユーザー 11/04「必要なら D を使ってよい」): D は USB の外付け HDD(I-O DATA HDPC-U、298GB、空き 148GB)。段 3 の動画と関節の出力は新しいフォルダ `D:\keiba_paddock\` だけに置き、数値にしたら消す(D の他の物には触らない)。ログインのプロファイル・`session.bin`・記録(manifest・runs)・数値は本体の `data/paddock/` に残す。D が外れていたら止める(C に戻さない。manifest で続きから)。速さは GPU が律速(1 本約 21 秒、書き込みは 1 秒あたり 1MB 未満)で影響は小さい。段 2 は C のまま。
 
 ## 6. リスク
 
