@@ -1,0 +1,96 @@
+{
+ "kind": "counts",
+ "made_at": "2026-11-03T19:56:59+09:00",
+ "quiet_check": {
+  "checked_at": "2026-11-03T19:55:09+09:00",
+  "night_of": "2026-11-03",
+  "race_days_checked": [
+   "2026-11-03"
+  ]
+ },
+ "window": {
+  "max_date": "2024-12-28"
+ },
+ "post_table": {
+  "ok": 17278,
+  "changed_word": 0
+ },
+ "odds_ts": {
+  "races_queried": 17278,
+  "races_with_intermediate": 17276,
+  "max_announced_at": "2024-12-28T16:24:00+09:00"
+ },
+ "umaren": {
+  "reasons": {
+   "ok": 16645
+  },
+  "lag_min_q0_50_90_99_100": [
+   0.0,
+   1.0,
+   1.0,
+   1.0,
+   5.0
+  ],
+  "n": 16645
+ },
+ "by_year": {
+  "2020": {
+   "races_t10_win": 3329,
+   "with_umaren": 3329,
+   "sets": {
+    "fade_umaren_t10": 549,
+    "under_umaren_t10": 616,
+    "pop1to3_all": 9987,
+    "pop6plus_all": 29952
+   },
+   "missing_share": 0.0
+  },
+  "2021": {
+   "races_t10_win": 3329,
+   "with_umaren": 3329,
+   "sets": {
+    "fade_umaren_t10": 635,
+    "under_umaren_t10": 694,
+    "pop1to3_all": 9987,
+    "pop6plus_all": 29598
+   },
+   "missing_share": 0.0
+  },
+  "2022": {
+   "races_t10_win": 3331,
+   "with_umaren": 3331,
+   "sets": {
+    "fade_umaren_t10": 664,
+    "under_umaren_t10": 712,
+    "pop1to3_all": 9993,
+    "pop6plus_all": 29090
+   },
+   "missing_share": 0.0
+  },
+  "2023": {
+   "races_t10_win": 3329,
+   "with_umaren": 3329,
+   "sets": {
+    "fade_umaren_t10": 609,
+    "under_umaren_t10": 637,
+    "pop1to3_all": 9987,
+    "pop6plus_all": 29489
+   },
+   "missing_share": 0.0
+  },
+  "2024": {
+   "races_t10_win": 3327,
+   "with_umaren": 3327,
+   "sets": {
+    "fade_umaren_t10": 574,
+    "under_umaren_t10": 587,
+    "pop1to3_all": 9981,
+    "pop6plus_all": 29074
+   },
+   "missing_share": 0.0
+  }
+ },
+ "missing_share_2021_2024": 0.0,
+ "stop": false,
+ "note": "着順・払戻は読んでいない(keiba.db は着順の列を写さない窓)"
+}
