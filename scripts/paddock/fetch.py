@@ -1,7 +1,7 @@
 """phase201 段 1: パドックアイの馬別動画の取得(設計 reports/phase201_paddock_design.md)。
 
-本体の venv で動かす(Playwright だけを使う)。
-  uv run python scripts/paddock/fetch.py login                      窓を開く。ID とパスワードはユーザーが入れる
+本体の venv で動かす(Playwright だけを使う)。plan と fetch は窓を開き、ログインが要れば
+ID とパスワードはユーザーが入れる(ログインの cookie は窓を閉じると消えるので、同じ窓で取る)。
   uv run python scripts/paddock/fetch.py plan  --date 2026-11-01    一覧だけ読んで量を出す
   uv run python scripts/paddock/fetch.py fetch --date 2026-11-01 --max-clips 400
   uv run python scripts/paddock/fetch.py check --date 2026-11-01    手元の DB と照合(通信なし)
@@ -24,6 +24,7 @@ import sys
 import time
 import unicodedata
 from collections import Counter
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -346,26 +347,33 @@ def _context(p, headless: bool):
     return p.chromium.launch_persistent_context(str(profile), headless=headless, user_agent=_user_agent(p))
 
 
-def cmd_login(_args) -> int:
-    from playwright.sync_api import sync_playwright
+@contextmanager
+def _session(p):
+    """窓を開き、ログインを確かめてから同じ窓で取る。
 
-    with sync_playwright() as p:
-        ctx = _context(p, headless=False)
-        try:
-            page = ctx.pages[0] if ctx.pages else ctx.new_page()
-            page.goto(BASE + "/")
-            print("開いた窓でログインしてください(ID とパスワードはご自身で入れる)。最長 10 分待ちます。")
-            limiter = RateLimiter(min_interval=15.0)
-            deadline = time.monotonic() + 600
-            while time.monotonic() < deadline:
-                limiter.wait(HOST)
-                if ctx.request.get(BASE + "/api/date-range").status == 200:
-                    print("ログインを確かめた。窓を閉じます。")
-                    return 0
-            print("10 分でログインを確かめられなかった。")
-            return 1
-        finally:
-            ctx.close()
+    パドックアイのログインの cookie は窓を閉じると消える種類なので、別の起動には持ち越せない
+    (11/03 に確認)。cookie をファイルに書き出すこともしない。
+    """
+    ctx = _context(p, headless=False)
+    try:
+        page = ctx.pages[0] if ctx.pages else ctx.new_page()
+        page.goto(BASE + "/")
+        limiter = RateLimiter(min_interval=15.0)
+        deadline = time.monotonic() + 600
+        asked = False
+        while True:
+            limiter.wait(HOST)
+            if ctx.request.get(BASE + "/api/date-range").status == 200:
+                break
+            if not asked:
+                print("開いた窓でログインしてください(ID とパスワードはご自身で入れる)。最長 10 分待ちます。")
+                asked = True
+            if time.monotonic() > deadline:
+                raise StopFetch("10 分でログインを確かめられなかった")
+        print("ログインを確かめた。終わるまで窓は閉じないでください。")
+        yield ctx
+    finally:
+        ctx.close()
 
 
 def cmd_plan(args) -> int:
@@ -373,12 +381,8 @@ def cmd_plan(args) -> int:
 
     d = ymd(args.date)
     check_dates(d, d)
-    with sync_playwright() as p:
-        ctx = _context(p, headless=True)
-        try:
-            ids = list_races(Client(ctx.request), d)
-        finally:
-            ctx.close()
+    with sync_playwright() as p, _session(p) as ctx:
+        ids = list_races(Client(ctx.request), d)
     est = len(ids) * 15
     print(json.dumps({"date": d, "races": len(ids), "clips_est": est,
                       "minutes_est": round((len(ids) + 2 * est) * 3 / 60),
@@ -406,13 +410,11 @@ def cmd_fetch(args) -> int:
     lock = _lock()
     started, res, client = now(), {}, None
     try:
-        with sync_playwright() as p:
-            ctx = _context(p, headless=True)
-            try:
-                client = Client(ctx.request)
-                res = fetch_day(client, d, args.max_clips)
-            finally:
-                ctx.close()
+        with sync_playwright() as p, _session(p) as ctx:
+            client = Client(ctx.request)
+            res = fetch_day(client, d, args.max_clips)
+    except StopFetch as e:
+        res = {"stopped": str(e)}
     finally:
         lock.unlink(missing_ok=True)
         run = {"date": d, "started": started, "ended": now(),
@@ -435,14 +437,13 @@ def cmd_check(args) -> int:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("login")
     for name in ("plan", "fetch", "check"):
         sp = sub.add_parser(name)
         sp.add_argument("--date", required=True)
         if name == "fetch":
             sp.add_argument("--max-clips", type=int, default=400)
     args = ap.parse_args(argv)
-    return {"login": cmd_login, "plan": cmd_plan, "fetch": cmd_fetch, "check": cmd_check}[args.cmd](args)
+    return {"plan": cmd_plan, "fetch": cmd_fetch, "check": cmd_check}[args.cmd](args)
 
 
 if __name__ == "__main__":
