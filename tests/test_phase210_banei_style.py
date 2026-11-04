@@ -1,4 +1,5 @@
 """phase210 探索の特徴(scripts/phase210_banei_style.py)。合成のデータと合成の DB だけ。"""
+import json
 import sqlite3
 import sys
 from pathlib import Path
@@ -108,10 +109,24 @@ def test_fwd_count_reads_only_ids_and_dates(tmp_path):
 def test_confirm_ledger_guard():
     sha = "abcdef1234567890" * 4
     with pytest.raises(p210.WindowError):
-        p210.check_confirm_ledger("| 何か |", sha)
+        p210.check_confirm_ledger("| 何か |", sha, 1)
     with pytest.raises(p210.WindowError):
-        p210.check_confirm_ledger(f"| {p210.LEDGER_KEY} | 0000aaaa1111 |", sha)  # ハッシュが違う
-    p210.check_confirm_ledger(f"| {p210.LEDGER_KEY} | モデル abcdef123456… |", sha)
+        p210.check_confirm_ledger(f"| {p210.ledger_key(1)} | 0000aaaa1111 |", sha, 1)  # ハッシュが違う
+    with pytest.raises(p210.WindowError):
+        p210.check_confirm_ledger(f"| {p210.ledger_key(1)} | モデル abcdef123456… |", sha, 2)  # 回が違う
+    p210.check_confirm_ledger(f"| {p210.ledger_key(1)} | モデル abcdef123456… |", sha, 1)
+    assert p210.LOOKS == {1: (930, 2.797), 2: (1800, 1.977)}
+
+
+def test_verdict_two_looks():
+    strong = {"mean": 0.006, "lo": 0.0018, "hi": 0.0102}  # SE 約 0.00214、z 約 2.80
+    assert p210.verdict(strong, 1).startswith("上積みを確認")
+    mid = {"mean": 0.004, "lo": 0.0, "hi": 0.008}  # z 約 1.96
+    assert p210.verdict(mid, 1).startswith("1 回目の境に届かない") and "相談" not in p210.verdict(mid, 1)
+    assert p210.verdict({"mean": -0.001, "lo": -0.005, "hi": 0.003}, 1).endswith("閉じるかを相談(拘束しない)")
+    assert p210.verdict({"mean": 0.004, "lo": 0.0001, "hi": 0.0079}, 2).startswith("上積みを確認")  # z 約 2.01
+    assert p210.verdict({"mean": 0.002, "lo": -0.002, "hi": 0.006}, 2).startswith("弱い手がかり")
+    assert p210.verdict({"mean": -0.001, "lo": -0.005, "hi": 0.003}, 2).startswith("今回のデータからは")
     assert "202665110201" in p210.FWD_EXCLUDE and p210.FWD_START == "2026-10-01" and p210.FINAL_TRAIN[1] == "2026-06-30"
 
 
@@ -150,9 +165,13 @@ def test_final_steps_refuse_existing_output(tmp_path, monkeypatch):
     monkeypatch.setattr(p210, "MODEL_PATH", out)
     with pytest.raises(p210.WindowError):
         p210.fit_final()
-    monkeypatch.setattr(p210, "CONFIRM_OUT", out)
-    with pytest.raises(p210.WindowError):
-        p210.confirm()
+    monkeypatch.setattr(p210, "LOG_DIR", tmp_path)
+    (tmp_path / "confirm_look1.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(p210.WindowError, match="各回 1 回だけ"):
+        p210.confirm(1)
+    (tmp_path / "confirm_look1.json").write_text(json.dumps({"verdict": "上積みを確認(z 3.10 ≥ 2.797)"}), encoding="utf-8")
+    with pytest.raises(p210.WindowError, match="1 回目で確認して終わっている"):
+        p210.confirm(2)
 
 
 def test_scores_of_uses_leading_columns_for_base():

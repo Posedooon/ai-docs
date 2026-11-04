@@ -172,12 +172,21 @@ def explore(pass_db: Path = PASS_DB) -> dict:
 FINAL_TRAIN = ("2024-04-01", "2026-06-30")
 FINAL_L2 = 0.1  # 探索で選んだ物(M2 線形)
 MODEL_PATH = ROOT / "config" / "phase210_banei_model.json"
-CONFIRM_OUT = ROOT / "reports" / "phase210_logs" / "confirm.json"
+LOG_DIR = ROOT / "reports" / "phase210_logs"
 LEDGER = ROOT / "reports" / "oos_ledger.md"
-LEDGER_KEY = "phase210 確かめの開始"
 FWD_START = "2026-10-01"
 FWD_EXCLUDE = {"202665110201"}  # 11/2 の 1R(読み方の確かめで結果を見た)
-FWD_RACES = 930  # races の件数(race_id・日付だけ)がここに届いたら
+# 2 回見る(ユーザーの決め 11/04「C」)。(回, races の件数, z の境)。境は O'Brien-Fleming 型の 2 回・片側 0.025 相当(情報の割合 約 0.5)
+LOOKS = {1: (930, 2.797), 2: (1800, 1.977)}
+FWD_RACES = LOOKS[1][0]
+
+
+def confirm_out(look: int) -> Path:
+    return LOG_DIR / f"confirm_look{look}.json"
+
+
+def ledger_key(look: int) -> str:
+    return f"phase210 確かめ look {look} の開始"
 ODDS_DB = ROOT / "data" / "banei_odds" / "banei_odds.db"
 
 
@@ -251,7 +260,7 @@ def fit_final(pass_db: Path = PASS_DB) -> dict:
     return out
 
 
-def fwd_count(nar_db: Path = p209.ROOT / "keiba_nar.db", today: str | None = None) -> dict:
+def fwd_count(nar_db: Path = p209.ROOT / "keiba_nar.db", today: str | None = None, target: int | None = None) -> dict:
     """2026-10-01 以降のばんえいのレースの数(race_id と日付だけ。着順・オッズは読まない)。races の行は結果の取り込みで入るので
     レースの前には増えない。評価の終わり = 日付と race_id の順で FWD_RACES 番目のレースの開催日(その日は全部入れる。レビュー 4)。"""
     today = today or datetime.now().date().isoformat()
@@ -261,12 +270,13 @@ def fwd_count(nar_db: Path = p209.ROOT / "keiba_nar.db", today: str | None = Non
                          (FWD_START, today)).fetchall()
     finally:
         c.close()
+    target = target or FWD_RACES
     total, reached = 0, None
     for d, n in rows:
         total += n
-        if reached is None and total >= FWD_RACES:
+        if reached is None and total >= target:
             reached = d
-    return {"races": total, "days": len(rows), "target": FWD_RACES, "end_date": reached}
+    return {"races": total, "days": len(rows), "target": target, "end_date": reached}
 
 
 def load_direct(end: str, nar_db: Path = p209.ROOT / "keiba_nar.db") -> tuple[list[dict], dict]:
@@ -292,11 +302,24 @@ def load_direct(end: str, nar_db: Path = p209.ROOT / "keiba_nar.db") -> tuple[li
     return out, p209.read_moisture([r["race_id"] for r in out])
 
 
-def check_confirm_ledger(text: str, sha: str) -> None:
-    """台帳に「phase210 確かめの開始」の行があり、固定のモデルの sha256 の頭 12 字が書かれていること。"""
-    lines = [ln for ln in text.splitlines() if LEDGER_KEY in ln]
+def check_confirm_ledger(text: str, sha: str, look: int) -> None:
+    """台帳に「phase210 確かめ look k の開始」の行があり、固定のモデルの sha256 の頭 12 字が書かれていること。"""
+    key = ledger_key(look)
+    lines = [ln for ln in text.splitlines() if key in ln]
     if not any(sha[:12] in ln for ln in lines):
-        raise WindowError(f"台帳に「{LEDGER_KEY}」の行(モデルの sha256 の頭 12 字 {sha[:12]})が無い")
+        raise WindowError(f"台帳に「{key}」の行(モデルの sha256 の頭 12 字 {sha[:12]})が無い")
+
+
+def verdict(delta: dict, look: int) -> str:
+    """主の ΔD の読み方(設計 4.8)。z = 点 ÷ SE(開催日のまとまり)。"""
+    se = (delta["hi"] - delta["mean"]) / 1.96
+    z = delta["mean"] / se if se > 0 else float("nan")
+    bound = LOOKS[look][1]
+    if z >= bound:
+        return f"上積みを確認(z {z:.2f} ≥ {bound})"
+    if look == 1:
+        return f"1 回目の境に届かない(z {z:.2f} < {bound})。2 回目(1,800R)へ" + ("。点 ≤ 0 なので閉じるかを相談(拘束しない)" if delta["mean"] <= 0 else "")
+    return f"弱い手がかり(点 > 0、z {z:.2f} < {bound})" if delta["mean"] > 0 else "今回のデータからは上積みを確認できない(点 ≤ 0)"
 
 
 def pre_race_q(race_ids: list[str], db: Path = ODDS_DB, label: str = "m10") -> dict[str, dict[int, float]]:
@@ -318,14 +341,21 @@ def pre_race_q(race_ids: list[str], db: Path = ODDS_DB, label: str = "m10") -> d
 MIN_ELIGIBLE = 0.95  # 除外の後に残るレースの割合がこれ未満なら止めて相談(データの欠けを疑う)
 
 
-def confirm(pass_db: Path = PASS_DB, today: str | None = None) -> dict:
-    """固定の 2 つのモデルで 2026-10-01〜評価の終わり(fwd_count の end_date)を 1 回だけ評価する。当てはめ直さない。
+def confirm(look: int, pass_db: Path = PASS_DB, today: str | None = None) -> dict:
+    """固定の 2 つのモデルで 2026-10-01〜評価の終わり(fwd_count の end_date)を見る(各回 1 回だけ)。当てはめ直さない。
     主 = 同じレースの 対数損失(BASE)− 対数損失(BASE+EXTRA)。出力は決まった集計だけ(2026-07〜09 の値は出さない)。"""
-    if CONFIRM_OUT.exists():
-        raise WindowError(f"{CONFIRM_OUT} がある(1 回だけ)")
+    out_path = confirm_out(look)
+    if out_path.exists():
+        raise WindowError(f"{out_path} がある(各回 1 回だけ)")
+    if look == 2:
+        prev = confirm_out(1)
+        if not prev.exists():
+            raise WindowError("1 回目がまだ")
+        if json.loads(prev.read_text(encoding="utf-8"))["verdict"].startswith("上積みを確認"):
+            raise WindowError("1 回目で確認して終わっている")
     sha = model_sha()
-    check_confirm_ledger(LEDGER.read_text(encoding="utf-8"), sha)
-    cnt = fwd_count(today=today)
+    check_confirm_ledger(LEDGER.read_text(encoding="utf-8"), sha, look)
+    cnt = fwd_count(today=today, target=LOOKS[look][0])
     end = cnt["end_date"]
     if end is None:
         raise WindowError(f"件数が届いていない: {cnt}")
@@ -344,10 +374,11 @@ def confirm(pass_db: Path = PASS_DB, today: str | None = None) -> dict:
     d = p209.stack(ev)
     sb, se = scores_of(fixed["models"]["base"], d), scores_of(fixed["models"]["base+extra"], d)
     m1 = fixed["models"]["base"]["T"] * d["s0"]
-    res = {"phase": "phase210", "step": "confirm", "created_at": datetime.now().isoformat(timespec="seconds"), "code": code_hashes(),
+    main = paired_delta(d, sb, se)
+    res = {"phase": "phase210", "step": f"confirm look {look}", "created_at": datetime.now().isoformat(timespec="seconds"), "code": code_hashes(),
            "model_sha256": sha, "period": [FWD_START, end], "counts": cnt, "races_all": n_all, "races_eval": d["R"],
            "pass_coverage": coverage([r for r in races if r["race_id"] in {x["race_id"] for x in ev}], passes),
-           "main_delta_base_minus_extra": paired_delta(d, sb, se),
+           "main_delta_base_minus_extra": main, "bound_z": LOOKS[look][1], "verdict": verdict(main, look),
            "vs_market": {"base": p209.evaluate(d, m1, sb), "base+extra": p209.evaluate(d, m1, se)}}
     # 副 (a): 発走 10 分前の単勝を土台に(全頭の値があるレースだけ。モデルの log q の列も同じ時点の値に置き換える)
     pre = pre_race_q({r["race_id"] for r in ev})
@@ -368,14 +399,15 @@ def confirm(pass_db: Path = PASS_DB, today: str | None = None) -> dict:
         res["pre_m10"] = {"races": dp["R"], "delta_base_minus_extra": paired_delta(dp, sbp, sep),
                           "D_extra_vs_market": p209.cluster_mean(p209.race_ll(fixed["models"]["base"]["T"] * dp["s0"], dp)
                                                                  - p209.race_ll(sep, dp), dp["dates"])}
-    CONFIRM_OUT.parent.mkdir(parents=True, exist_ok=True)
-    CONFIRM_OUT.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     return res
 
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description="phase210 ばんえいの脚質・馬場の向きの探索と確かめ")
     ap.add_argument("step", choices=("explore", "fit-final", "counts", "confirm"))
+    ap.add_argument("--look", type=int, choices=(1, 2), default=None, help="confirm の回(1 = 930R、2 = 1,800R)")
     a = ap.parse_args(argv)
     if a.step == "explore":
         r = explore()
@@ -387,10 +419,12 @@ def main(argv: list[str]) -> int:
                           **{k: {"train_ll": v["train_ll"], "converged": v["converged"]} for k, v in r["models"].items()}},
                          ensure_ascii=False, indent=1), "model_sha256", model_sha())
     elif a.step == "counts":
-        print(json.dumps(fwd_count(), ensure_ascii=False))
+        print(json.dumps({k: fwd_count(target=n) for k, (n, _z) in LOOKS.items()}, ensure_ascii=False))
     else:
-        r = confirm()
-        print(json.dumps({k: r[k] for k in ("races_eval", "main_delta_base_minus_extra", "pre_m10") if k in r}, ensure_ascii=False, indent=1))
+        if a.look is None:
+            raise SystemExit("--look 1 か 2 が要る")
+        r = confirm(a.look)
+        print(json.dumps({k: r[k] for k in ("races_eval", "main_delta_base_minus_extra", "verdict", "pre_m10") if k in r}, ensure_ascii=False, indent=1))
     return 0
 
 
