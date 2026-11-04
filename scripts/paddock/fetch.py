@@ -6,9 +6,11 @@ data/paddock/session.bin)で入れれば窓を出さずに取る。切れてい�
   uv run python scripts/paddock/fetch.py fetch --date 2026-11-01 --max-clips 400
   uv run python scripts/paddock/fetch.py check --date 2026-11-01    手元の DB と照合(通信なし)
   uv run python scripts/paddock/fetch.py fetch --targets reports/phase201_logs/targets_3a.json
-      段 3a: 対象の馬の走だけ。夜(config/paddock.json の時間帯)だけ動き、24 時間の上限・確約と空きで止まる。
-      動画は D の置き場(guard.day_dir)。--auto-login はタスクの nightly.py だけが渡す(Claude は付けて動かさない)。
-      ユーザーが credential.py set で登録した ID とパスワードで 1 回だけ入り直す(設計 phase201_autologin_design.md)
+      段 3a: 対象の馬の走だけ。夜(config/paddock.json の時間帯)だけ動き、確約と空きで止まる(本数の上限は 11/05 に外した。
+      cap_per_24h に数を入れれば直近 24 時間で数える)。動画は D の置き場(guard.day_dir)。
+      --auto-login はタスクの nightly.py だけが渡す(Claude は付けて動かさない)。ユーザーが credential.py set で登録した
+      ID とパスワードで、起動のときと、途中でログインが切れたと確かめたときに入り直す(設計 phase201_autologin_design.md・
+      phase201_nocap_design.md)。拒まれた恐れで止めたときは data/paddock/FETCH_STOP を立て、消すまで取得しない。
 
 守ること: 取り置き(中央 2026-01〜09)は拒む。着順と勝ち馬は保存の前に落とす。
 cookie と要求ヘッダーはファイル・ログに出さない。止めるには data/paddock/STOP を置く。
@@ -54,6 +56,19 @@ MAX_TRIES = 3
 
 StopFetch = guard.Stop  # 取得を止める(理由をそのまま人に見せる)
 MIN_MP4_BYTES = 100_000
+FETCH_STOP = "FETCH_STOP"  # 段 3a: 拒まれた恐れで自動で立てる取得の止めの印(関節の推定は止めない。設計 phase201_nocap_design.md D2b)
+
+
+class AuthStop(StopFetch):
+    """401・403(ログインが切れたか拒まれた)。段 3a はログインが切れたと確かめられたときだけ入り直す。"""
+
+
+class RefusedStop(StopFetch):
+    """429・5xx が続いた(量の制限の恐れ)。段 3a は取得の止めの印を立てる。"""
+
+
+def _stop_kind(e: Exception) -> dict:
+    return {"stop_kind": "auth"} if isinstance(e, AuthStop) else {"stop_kind": "refused"} if isinstance(e, RefusedStop) else {}
 
 
 def now() -> str:
@@ -117,11 +132,13 @@ class Client:
             if r.status == 404:
                 return None
             if r.status in (401, 403):
-                raise StopFetch(f"{r.status}: ログインが切れたか拒まれた(login をやり直す)")
+                raise AuthStop(f"{r.status}: ログインが切れたか拒まれた(login をやり直す)")
             if r.status in RETRY_STATUS and attempt < MAX_TRIES - 1:
                 self.sleep(_retry_after(r.headers, attempt))
                 continue
             break
+        if r.status in RETRY_STATUS:
+            raise RefusedStop(f"{r.status}: {path} が続けて失敗")
         raise StopFetch(f"{r.status}: {path} が続けて失敗")
 
 
@@ -239,7 +256,9 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA, only: s
                             body = v.body()
                             _check_mp4(v, body, url)
                             f = out / f"{rid}_{nn}.mp4"
-                            f.write_bytes(body)  # 書き込みの失敗(D が外れた等)はそのまま止まる
+                            part = f.with_name(f.name + ".part")  # 書きかけを残さない(名前を変えてから manifest)
+                            part.write_bytes(body)  # 書き込みの失敗(D が外れた等)はそのまま止まる
+                            os.replace(part, f)
                             row.update(status="ok", url=url, bytes=len(body),
                                        sha256=hashlib.sha256(body).hexdigest(), file=f.name)
                             clips += 1
@@ -251,18 +270,18 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA, only: s
                 _append(data / "manifest.jsonl", row)
                 done[(rid, nn)] = row
     except StopFetch as e:
-        return {"clips": clips, "stopped": str(e)}
+        return {"clips": clips, "stopped": str(e), **_stop_kind(e)}
     return {"races": len(race_ids), "clips": clips, "stopped": None}
 
 
-def fetch_targets(client: Client, targets: list[dict], cap: int, data: Path = DATA, cfg: dict | None = None,
+def fetch_targets(client: Client, targets: list[dict], cap: int | None, data: Path = DATA, cfg: dict | None = None,
                   clock=datetime.now) -> dict:
-    """段 3a: 対象の走を日付の古い順に取る。上限は直近 24 時間に取れた本数で数える。"""
+    """段 3a: 対象の走を日付の古い順に取る。上限は直近 24 時間に取れた本数で数える(cap が None なら上限なし。11/05)。"""
     by_date: dict[str, set] = {}
     for t in targets:
         by_date.setdefault(t["pid"][:8], set()).add((t["pid"], t["nn"]))
     done = load_manifest(data)
-    left = cap - recent_ok(data, clock())
+    left = float("inf") if cap is None else cap - recent_ok(data, clock())
     total = 0
     for d in sorted(by_date):
         keys = by_date[d]
@@ -277,8 +296,66 @@ def fetch_targets(client: Client, targets: list[dict], cap: int, data: Path = DA
             stopped = res["stopped"]
             if stopped.startswith("上限"):
                 stopped = f"上限 24 時間で {cap} 本"
-            return {"clips": total, "stopped": stopped, "last_date": d}
+            return {"clips": total, "stopped": stopped, "last_date": d,
+                    **({"stop_kind": res["stop_kind"]} if res.get("stop_kind") else {})}
     return {"clips": total, "stopped": None}
+
+
+def hold_fetch(data: Path, why: str) -> None:
+    """取得の止めの印を立てる(次の晩から要求を出さずに止まる。ユーザーが確かめて消す)。"""
+    data.mkdir(parents=True, exist_ok=True)
+    (data / FETCH_STOP).write_text(json.dumps({"at": now(), "why": why}, ensure_ascii=False), encoding="utf-8")
+
+
+def _relogin_refusal(n: int, since_clips: int, fresh_at: float | None, t: float, cfg: dict) -> str | None:
+    """入り直さずに止める理由(無ければ None)。fresh_at は直近の新しいログインの時刻(cookie を戻しただけなら None)。"""
+    if n >= cfg.get("relogin_max", 3):
+        return f"入り直しが {n} 回に達した"
+    if fresh_at is not None:
+        if t - fresh_at < cfg.get("relogin_min_session_min", 15) * 60:
+            return f"直近のログインから {cfg.get('relogin_min_session_min', 15)} 分たたずに 401・403"
+        if since_clips < cfg.get("relogin_min_clips", 10):
+            return f"直近のログインの後に {since_clips} 本しか取れずに 401・403"
+    return None
+
+
+def run_targets(client: Client, targets: list[dict], cfg: dict, relogin=None, data: Path = DATA,
+                fresh_at: float | None = None, clock=time.monotonic) -> dict:
+    """段 3a の本体(設計 phase201_nocap_design.md D2)。401・403 で止まったら relogin で確かめ、切れていたときだけ入り直して続ける。
+
+    relogin はタスクの --auto-login のときだけ渡す。返すのは "still"(ログインは生きている)・"background"・"auto"・"failed"。
+    ログインが生きている 401・403、入った直後の 401・403、回数の上限、429・5xx の連続では止めて、取得の止めの印を立てる。
+    """
+    total, since_clips, relogins = 0, 0, []
+    while True:
+        res = fetch_targets(client, targets, cfg.get("cap_per_24h"), data=data, cfg=cfg)
+        total += res.get("clips", 0)
+        since_clips += res.get("clips", 0)
+        kind = res.pop("stop_kind", None)
+        if kind == "refused" and relogin is not None:
+            hold_fetch(data, res["stopped"])
+            res["stopped"] += "(取得の止めの印を立てた)"
+        if kind != "auth" or relogin is None:
+            break
+        why = _relogin_refusal(len(relogins), since_clips, fresh_at, clock(), cfg)
+        if why is None:
+            how = relogin()
+            relogins.append({"at": now(), "after": res["stopped"][:3], "how": how})
+            if how == "still":
+                why = "ログインは生きているのに 401・403(量の制限の恐れ)"
+            elif how == "failed":
+                res["stopped"] += "→ 入り直しに失敗"
+                break
+            else:
+                fresh_at, since_clips = clock(), 0
+                continue
+        hold_fetch(data, f"{res['stopped']}: {why}")
+        res["stopped"] += f"→ 入り直さずに止めた({why}。取得の止めの印を立てた)"
+        break
+    res["clips"] = total
+    if relogins:
+        res["relogins"] = relogins
+    return res
 
 
 def probe_mp4(path: Path) -> tuple[float, int, int]:
@@ -522,6 +599,34 @@ def _auto_login(ctx, limiter: RateLimiter, store=credential, submit=_submit_logi
     return True
 
 
+def _relogin(ctx, limiter: RateLimiter, auto=None) -> str:
+    """途中の 401・403 の後(タスクの --auto-login のときだけ)。設計 phase201_nocap_design.md D2。
+
+    まず何もせずに API を 1 回見て、200 なら "still"(ログイン切れではない。入り直さない)。
+    切れていれば裏でサイトを開いて確かめ("background")、だめなら登録の ID で 1 回("auto"・"failed")。
+    """
+    auto = auto or _auto_login
+    try:
+        if _logged_in(ctx, limiter):
+            return "still"
+        page = ctx.new_page()
+        try:
+            limiter.wait(HOST)
+            page.goto(BASE + "/", wait_until="networkidle", timeout=60_000)
+        finally:
+            page.close()
+        if _logged_in(ctx, limiter):
+            _save_cookies(ctx)
+            return "background"
+    except Exception as e:  # 通信の失敗は入り直しの失敗に数える(値は出さない)
+        print(f"入り直しの確かめで例外 {type(e).__name__}", flush=True)
+        return "failed"
+    if not auto(ctx, limiter):
+        return "failed"
+    _save_cookies(ctx)
+    return "auto"
+
+
 @contextmanager
 def _session(p, limiter: RateLimiter, auto_login: bool = False, wait_min: float = 10, info: dict | None = None):
     """ログイン済みの context を渡す。前回の cookie で入れれば窓を出さず、切れていれば(--auto-login なら登録で 1 回試し)窓でログインを頼む。"""
@@ -606,6 +711,9 @@ def cmd_fetch(args) -> int:
         wait_min = 10.0
         if cfg is not None:
             guard.check(cfg)
+            held = DATA / FETCH_STOP
+            if held.exists():  # 拒まれた恐れで前に止めた(D2b)。要求を 1 回も出さない
+                raise StopFetch(f"data/paddock/{FETCH_STOP} がある({held.read_text(encoding='utf-8')[:200]})。確かめて消す")
             wait_min = min(cfg.get("login_wait_min", 10), guard.minutes_left(datetime.now(), cfg["window"]))
         lock = _lock()
         limiter = RateLimiter(min_interval=3.0)
@@ -613,7 +721,9 @@ def cmd_fetch(args) -> int:
             client = Client(ctx.request, limiter=limiter,
                             guard_fn=(lambda: guard.check(cfg)) if cfg is not None else None)
             if targets is not None:
-                res = fetch_targets(client, targets, cfg["cap_per_24h"], cfg=cfg)
+                fresh = time.monotonic() if info.get("login") != "cookie" else None  # cookie を戻しただけは新しいログインに数えない
+                res = run_targets(client, targets, cfg, fresh_at=fresh,
+                                  relogin=(lambda: _relogin(ctx, limiter)) if args.auto_login else None)
             else:
                 res = fetch_day(client, d, args.max_clips)
     except StopFetch as e:
@@ -649,7 +759,7 @@ def main(argv: list[str] | None = None) -> int:
             g.add_argument("--targets", help="段 3a の対象(reports/phase201_logs/targets_3a.json)")
             sp.add_argument("--max-clips", type=int, default=400)
             sp.add_argument("--auto-login", action="store_true",
-                            help="タスクの nightly.py だけが渡す。登録の ID とパスワードで 1 回だけ入り直す")
+                            help="タスクの nightly.py だけが渡す。登録の ID とパスワードで、起動のときと途中で切れたときに入り直す")
         else:
             sp.add_argument("--date", required=True)
     args = ap.parse_args(argv)

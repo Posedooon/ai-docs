@@ -258,3 +258,159 @@ def test_dpapi_roundtrip():
     enc = fetch._dpapi(b'[{"name": "x"}]', protect=True)
     assert b"name" not in enc
     assert fetch._dpapi(enc, protect=False) == b'[{"name": "x"}]'
+
+
+# --- 上限なし・途中の入り直し(設計 reports/phase201_nocap_design.md、11/05) ---
+
+MOVIE = "/movies/2654b1_p_eye/2654b1_01_p_eye_u.mp4"
+TARGET = [{"pid": RID, "nn": "01"}]
+
+
+def _cfg(tmp_path, **kw):
+    return {"bulk_dir": str(tmp_path / "bulk"), "cap_per_24h": None, "relogin_max": 3,
+            "relogin_min_session_min": 15, "relogin_min_clips": 10, **kw}
+
+
+def test_no_cap_ignores_recent_clips(tmp_path):
+    from datetime import datetime
+
+    for i in range(500):
+        fetch._append(tmp_path / "manifest.jsonl", {"race_id": "202510040501", "horse_number": f"{i:03d}",
+                                                    "status": "ok", "at": "2026-11-05T01:00:00"})
+    c, _ = client(day_routes(), tmp_path)
+    res = fetch.fetch_targets(c, TARGET, None, data=tmp_path, cfg=_cfg(tmp_path),
+                              clock=lambda: datetime(2026, 11, 5, 2, 0))
+    assert res == {"clips": 1, "stopped": None}
+
+
+def test_relogin_after_403_takes_the_clip_once_and_leaves_no_part(tmp_path):
+    routes = day_routes()
+    routes[MOVIE] = [Resp(403), Resp(200, body=mp4(), headers=MP4)]
+    c, ck = client(routes, tmp_path)
+    calls = []
+    res = fetch.run_targets(c, TARGET, _cfg(tmp_path), relogin=lambda: calls.append(1) or "auto",
+                            data=tmp_path, fresh_at=None, clock=ck.clock)
+    assert res["clips"] == 1 and res["stopped"] is None and len(calls) == 1
+    assert res["relogins"][0]["how"] == "auto" and res["relogins"][0]["after"] == "403"
+    out = tmp_path / "bulk" / "raw" / D
+    assert [f.name for f in out.glob("*.mp4")] == [f"{RID}_01.mp4"]
+    assert not list(out.glob("*.part"))
+    rows = [json.loads(s) for s in (tmp_path / "manifest.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [r["status"] for r in rows if r["horse_number"] == "01"] == ["ok"]  # 二重に書かない
+    assert c.request.calls.count(f"/api/races/{RID}/horses/01/movie") == 2  # 動画の場所は入り直しの後に呼び直す
+    assert not (tmp_path / fetch.FETCH_STOP).exists()
+
+
+def test_403_while_still_logged_in_holds_without_relogin(tmp_path):
+    routes = day_routes()
+    routes[MOVIE] = Resp(403)
+    c, ck = client(routes, tmp_path)
+    res = fetch.run_targets(c, TARGET, _cfg(tmp_path), relogin=lambda: "still", data=tmp_path, clock=ck.clock)
+    assert res["clips"] == 0 and "量の制限" in res["stopped"] and "入り直さずに止めた" in res["stopped"]
+    assert "量の制限" in json.loads((tmp_path / fetch.FETCH_STOP).read_text(encoding="utf-8"))["why"]
+
+
+def test_403_right_after_a_fresh_login_stops_and_holds(tmp_path):
+    routes = day_routes()
+    routes[MOVIE] = Resp(403)
+    c, ck = client(routes, tmp_path)
+    res = fetch.run_targets(c, TARGET, _cfg(tmp_path), relogin=lambda: pytest.fail("入り直さない"),
+                            data=tmp_path, fresh_at=ck.clock(), clock=ck.clock)
+    assert "分たたずに" in res["stopped"] and (tmp_path / fetch.FETCH_STOP).exists()
+
+
+def test_403_again_after_relogin_stops_without_a_second_login(tmp_path):
+    routes = day_routes()
+    routes[MOVIE] = Resp(403)
+    c, ck = client(routes, tmp_path)
+    calls = []
+    res = fetch.run_targets(c, TARGET, _cfg(tmp_path), relogin=lambda: calls.append(1) or "auto",
+                            data=tmp_path, fresh_at=None, clock=ck.clock)
+    assert len(calls) == 1 and "入り直さずに止めた" in res["stopped"]
+    assert (tmp_path / fetch.FETCH_STOP).exists()
+
+
+def test_relogin_refusal_rules():
+    cfg = {"relogin_max": 3, "relogin_min_session_min": 15, "relogin_min_clips": 10}
+    assert fetch._relogin_refusal(0, 0, None, 100.0, cfg) is None  # cookie を戻しただけの起動の後の 1 回目
+    assert "分たたずに" in fetch._relogin_refusal(0, 50, 0.0, 600.0, cfg)
+    assert "本しか" in fetch._relogin_refusal(1, 5, 0.0, 3600.0, cfg)
+    assert fetch._relogin_refusal(1, 50, 0.0, 3600.0, cfg) is None
+    assert "3 回" in fetch._relogin_refusal(3, 500, 0.0, 99999.0, cfg)
+
+
+def test_repeated_429_holds_in_task_runs_only(tmp_path):
+    for relogin, held in ((lambda: pytest.fail("入り直さない"), True), (None, False)):
+        d = tmp_path / ("task" if held else "manual")
+        d.mkdir()
+        routes = day_routes()
+        routes[MOVIE] = [Resp(429), Resp(429), Resp(429)]
+        c, ck = client(routes, d)
+        res = fetch.run_targets(c, TARGET, _cfg(d), relogin=relogin, data=d, clock=ck.clock)
+        assert res["stopped"].startswith("429") and (d / fetch.FETCH_STOP).exists() is held
+
+
+def test_without_relogin_403_just_stops(tmp_path):
+    routes = day_routes()
+    routes[MOVIE] = Resp(403)
+    c, ck = client(routes, tmp_path)
+    res = fetch.run_targets(c, TARGET, _cfg(tmp_path), relogin=None, data=tmp_path, clock=ck.clock)
+    assert res["stopped"].startswith("403") and "relogins" not in res
+    assert not (tmp_path / fetch.FETCH_STOP).exists()
+
+
+def test_failed_relogin_stops_without_hold(tmp_path):
+    routes = day_routes()
+    routes[MOVIE] = Resp(403)
+    c, ck = client(routes, tmp_path)
+    res = fetch.run_targets(c, TARGET, _cfg(tmp_path), relogin=lambda: "failed", data=tmp_path, clock=ck.clock)
+    assert res["stopped"].endswith("入り直しに失敗") and res["relogins"][0]["how"] == "failed"
+    assert not (tmp_path / fetch.FETCH_STOP).exists()  # 自動ログインの失敗の印のほうで止まる
+
+
+class _Req:
+    def __init__(self, statuses):
+        self.statuses = list(statuses)
+
+    def get(self, url):
+        return Resp(self.statuses.pop(0))
+
+
+class _Ctx:
+    def __init__(self, statuses):
+        self.request, self.pages = _Req(statuses), []
+
+    def new_page(self):
+        return type("P", (), {"goto": lambda *a, **k: None, "close": lambda *a: None})()
+
+
+def test_relogin_checks_api_first_and_logs_in_only_when_logged_out(monkeypatch):
+    from types import SimpleNamespace
+
+    lim = SimpleNamespace(wait=lambda host: None)
+    monkeypatch.setattr(fetch, "_save_cookies", lambda ctx: None)
+    assert fetch._relogin(_Ctx([200]), lim, auto=lambda c, l: pytest.fail("入らない")) == "still"
+    assert fetch._relogin(_Ctx([403, 200]), lim, auto=lambda c, l: pytest.fail("入らない")) == "background"
+    assert fetch._relogin(_Ctx([403, 403]), lim, auto=lambda c, l: True) == "auto"
+    assert fetch._relogin(_Ctx([403, 403]), lim, auto=lambda c, l: False) == "failed"
+
+
+def test_fetch_stop_file_blocks_before_any_request(tmp_path, monkeypatch):
+    (tmp_path / fetch.FETCH_STOP).write_text('{"why": "テスト"}', encoding="utf-8")
+    tg = tmp_path / "t.json"
+    tg.write_text(json.dumps({"clips": TARGET}), encoding="utf-8")
+    monkeypatch.setattr(fetch, "DATA", tmp_path)
+    monkeypatch.setattr(fetch.guard, "ops", lambda: _cfg(tmp_path, window=["00:00", "23:59"]))
+    monkeypatch.setattr(fetch.guard, "check", lambda cfg: None)
+    monkeypatch.setattr(fetch.guard, "lower_priority", lambda: None)
+    monkeypatch.setattr(fetch, "_session", lambda *a, **k: pytest.fail("ログインもしない"))
+    assert fetch.main(["fetch", "--targets", str(tg)]) == 1
+    run = json.loads((tmp_path / "runs.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert fetch.FETCH_STOP in run["stopped"] and run["codes"] == {}
+    assert not (tmp_path / "fetch.lock").exists()
+
+
+def test_config_has_no_cap_and_relogin_limits():
+    cfg = json.loads((ROOT / "config" / "paddock.json").read_text(encoding="utf-8"))
+    assert cfg["cap_per_24h"] is None
+    assert cfg["relogin_max"] == 3 and cfg["relogin_min_session_min"] == 15 and cfg["relogin_min_clips"] == 10
