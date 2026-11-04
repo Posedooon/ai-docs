@@ -2,7 +2,6 @@
 
 import json
 import sqlite3
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -12,12 +11,11 @@ from keiba_ai import nar
 from keiba_ai import nar_model as nm
 from keiba_ai import storage
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import backfill_nar as bf  # noqa: E402
-import build_site  # noqa: E402
-import nar_predict as npd  # noqa: E402
-import site_nar  # noqa: E402
-import train_nar as tn  # noqa: E402
+import backfill_nar as bf
+import build_site
+import nar_predict as npd
+import site_nar
+import train_nar as tn
 
 NOW = npd.datetime(2026, 10, 11, 8, 0, tzinfo=npd.JST)
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "nar_shutuba_sample.html"

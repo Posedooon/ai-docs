@@ -1,20 +1,17 @@
 """phase154 /api/reads(読みのボタン)の受け口と、カード・「自分の馬券」のページの節。一時のサーバーと一時のファイルだけ(本物の reads.jsonl には書かない)。"""
 import json
-import sys
 import threading
 import urllib.error
 import urllib.request
 from datetime import datetime
-from pathlib import Path
 
 import pytest
 
 from keiba_ai import user_bets as ub
 from keiba_ai import user_reads as ur
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import site_reads  # noqa: E402
-import site_server  # noqa: E402
+import site_reads
+import site_server
 
 RID = "202605040812"
 READ = {"rid": RID, "kind": "jra", "date": "2026-10-25", "shape": "前残り", "upset": "固い", "horses": {"3": "来る", "5": "飛ぶ"}}
@@ -32,7 +29,7 @@ def srv(tmp_path, monkeypatch):
         (base / "site" / "index.html").write_text("hi", encoding="utf-8")
         kw.setdefault("post_min_sec", 0)
         s = site_server.make_server(0, base / "site", bets_path=base / "bets" / "bets.jsonl", **kw)
-        threading.Thread(target=s.serve_forever, daemon=True).start()
+        threading.Thread(target=s.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
         servers.append(s)
         return f"http://127.0.0.1:{s.server_address[1]}", base
 

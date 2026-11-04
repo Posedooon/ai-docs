@@ -1,11 +1,8 @@
 """phase160 H113(初出走馬の多い未勝利戦の既走の上位人気)の前向きの記録の部品のテスト。合成の入力だけ、本物の DB は読まない。"""
 
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-import h113_forward as h  # noqa: E402
+import h113_forward as h
 
 
 def test_is_maiden_excludes_newcomer_and_jump():

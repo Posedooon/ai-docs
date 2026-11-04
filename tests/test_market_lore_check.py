@@ -1,14 +1,11 @@
 """phase37 経験則4つの検証の部品のテスト(合成データ、DB・ネットワークなし)。"""
-import sys
 from itertools import permutations
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import market_lore_check as ml  # noqa: E402
+import market_lore_check as ml
 
 
 def test_mark_and_first_pos():

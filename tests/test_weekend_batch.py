@@ -2,7 +2,6 @@
 
 import json
 import sqlite3
-import sys
 from pathlib import Path
 
 import pytest
@@ -10,9 +9,8 @@ import pytest
 from keiba_ai import cli, storage
 from keiba_ai.cache import TwoStageCache
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import weekend_batch as wb  # noqa: E402
-import test_cli as tc  # noqa: E402
+import weekend_batch as wb
+import test_cli as tc
 
 
 def _predict(**kw):

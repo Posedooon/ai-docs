@@ -2,17 +2,13 @@
 import hashlib
 import re
 import sqlite3
-import sys
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import db_window as dw  # noqa: E402
-import fade_check as fc  # noqa: E402
-from hist_recheck import HIST_DB, MAIN_DB, TABLES  # noqa: E402
+import db_window as dw
+import fade_check as fc
+from hist_recheck import HIST_DB, MAIN_DB, TABLES
 
 # 本物の DB と同じ表の定義(2026-10-15 に sqlite_master で確認)
 DDL = [

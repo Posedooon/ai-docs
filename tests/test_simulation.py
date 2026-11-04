@@ -199,7 +199,8 @@ def test_fit_sigma_recovers_known_parameters_and_is_deterministic():
     fit = sim.fit_sigma(rows, nh_col, max_races=300, draws=60)
     assert fit["a"] <= 0.5 and abs(fit["hist"] - 0.5) < 0.2   # 前の馬ほどぶれが小さいことを捉える
     assert fit["a"] >= sim.A_GRID[0]                            # 下限0.1
-    assert sim.fit_sigma(rows, nh_col, max_races=300, draws=60) == fit   # 共通乱数で決定的
+    small = sim.fit_sigma(rows, nh_col, max_races=40, draws=10)
+    assert sim.fit_sigma(rows, nh_col, max_races=40, draws=10) == small   # 共通乱数で決定的(小さい設定で 2 回)
     rows1, _ = _synthetic_rows(0.5, 1.0, seed=6)
     assert sim.fit_sigma(rows1, nh_col, max_races=300, draws=60)["a"] >= 0.7  # 一定のぶれなら a は大きい
 

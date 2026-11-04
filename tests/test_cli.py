@@ -40,14 +40,6 @@ SAMPLE_HTML = """
 """
 
 
-@pytest.fixture
-def conn():
-    connection = sqlite3.connect(":memory:")
-    storage.init_db(connection)
-    yield connection
-    connection.close()
-
-
 def test_fetch_and_store_race_result_saves_race_and_entries(conn):
     url = cli.NETKEIBA_RESULT_URL.format(race_id="R001")
     fetcher = _FakeFetcher({url: SAMPLE_HTML})

@@ -1,6 +1,5 @@
 import json
 import subprocess
-import sys
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,7 +7,6 @@ from types import SimpleNamespace
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 from paddock import credential, fetch, guard, nightly  # noqa: E402
 
 SECRET = "dummy-pass-7Qx"

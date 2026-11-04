@@ -1,16 +1,11 @@
 """記録の書き込みの失敗を数える(scripts/record_errors.py、2026-11-03 の夜間の点検)と、launcher の警告・固定の毎時の点検。"""
 from __future__ import annotations
 
-import sys
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import live_launcher as ll  # noqa: E402
-import record_errors as re_  # noqa: E402
-import site_nar  # noqa: E402
+import live_launcher as ll
+import record_errors as re_
+import site_nar
 
 JST = timezone(timedelta(hours=9))
 NOW = datetime(2026, 11, 7, 12, 0, tzinfo=JST)

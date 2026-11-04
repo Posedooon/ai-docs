@@ -1,13 +1,10 @@
 """phase80 の件数と設計効果の部品のテスト(合成データ、DB・ネットワークなし)。"""
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import phase80_counts as pc  # noqa: E402
-import phase80_x5_deff as x5  # noqa: E402
+import phase80_counts as pc
+import phase80_x5_deff as x5
 
 
 def test_cluster_deff_independent_and_duplicated():

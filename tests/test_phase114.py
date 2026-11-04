@@ -1,10 +1,4 @@
-import sys
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import phase114_nar_transfer as p  # noqa: E402
+import phase114_nar_transfer as p
 
 JRA = [("2023-09-01", 2, "未勝利"), ("2023-11-05", 4, "1勝")]
 

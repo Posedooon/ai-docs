@@ -1,16 +1,13 @@
 """UI 仕様 v1 5.4 の印の買い目と回収率・的中率(scripts/site_stats.py、reports/phase62 2章)のテスト。値はテスト専用の合成値。"""
 
 import sqlite3
-import sys
-from pathlib import Path
 
 import pytest
 
 from keiba_ai import storage
 from keiba_ai.tracking import record_prediction
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import site_stats as ss  # noqa: E402
+import site_stats as ss
 
 
 def _probs(vals):

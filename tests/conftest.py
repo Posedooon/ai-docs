@@ -1,4 +1,25 @@
+import sqlite3
+import sys
+from pathlib import Path
+
 import pytest
+
+# scripts/ のモジュールをテストから import できるように、ここで 1 回だけ差し込む(phase213。
+# 以前は各テストのファイルの先頭で差し込んでいた。keiba_ai は editable で入っているので src は要らない)
+_SCRIPTS = str(Path(__file__).resolve().parents[1] / "scripts")
+if _SCRIPTS not in sys.path:
+    sys.path.insert(0, _SCRIPTS)
+
+
+@pytest.fixture
+def conn():
+    """init_db 済みのメモリの DB(test_backtest・test_cli・test_optimize・test_storage で共通)。"""
+    from keiba_ai import storage
+
+    connection = sqlite3.connect(":memory:")
+    storage.init_db(connection)
+    yield connection
+    connection.close()
 
 
 @pytest.fixture(autouse=True)

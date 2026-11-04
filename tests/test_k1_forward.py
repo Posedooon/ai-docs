@@ -2,16 +2,11 @@
 
 import json
 import sqlite3
-import sys
 from datetime import datetime
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-import k1_forward as k1  # noqa: E402
+import k1_forward as k1
 
 T = "202644111001"  # 対象のレース(大井)
 NOW = lambda: datetime(2026, 10, 29, 9, 0, tzinfo=k1.JST)  # noqa: E731

@@ -1,15 +1,7 @@
-import sys
-from pathlib import Path
-
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "tests"))
-
-import phase112_front_adjacent as p112  # noqa: E402
-import phase92_adjacent_pairs as p92  # noqa: E402
+import phase112_front_adjacent as p112
+import phase92_adjacent_pairs as p92
 
 Q = np.array([0.35, 0.2, 0.15, 0.12, 0.1, 0.08])
 

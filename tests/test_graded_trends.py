@@ -1,13 +1,9 @@
 import html
 import json
 import sqlite3
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-
-import graded_master as gm  # noqa: E402
-import graded_trends as gt  # noqa: E402
+import graded_master as gm
+import graded_trends as gt
 
 PAGE = "<div class='RaceName'>菊花賞<span class='Icon_GradeType Icon_GradeType{}'></span></div>"
 

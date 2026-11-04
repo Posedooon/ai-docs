@@ -1,17 +1,10 @@
 """phase132 O-1a・O-1b・O-1c・O-2: T3 の記録の欠けを減らす変更。合成の DB と偽の時計だけ(ネットワークなし)。"""
 import json
-import sys
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "tests"))
-
-from oddscap import capture, db, modules, state  # noqa: E402
+from oddscap import capture, db, modules, state
 
 JST = timezone(timedelta(hours=9))
 DAY = "2099-01-03"

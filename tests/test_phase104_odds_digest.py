@@ -1,13 +1,9 @@
 """phase104 の発走前の予想のオッズの指紋(scripts/phase104_odds_digest.py)。"""
 import json
 import sqlite3
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import phase104_odds_digest as od  # noqa: E402
+import phase104_odds_digest as od
 
 
 def _db(path: Path) -> Path:

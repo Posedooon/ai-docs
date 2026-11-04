@@ -2,19 +2,14 @@
 from __future__ import annotations
 
 import sqlite3
-import sys
 from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import phase146_retro as pr  # noqa: E402
-from jvodds import db as jdb  # noqa: E402
+import phase146_retro as pr
+from jvodds import db as jdb
 
 
 def test_parse_post():

@@ -1,15 +1,10 @@
 """phase122 地方 v4 の群の特徴のテスト(合成の入力だけ。DB は読まない)。"""
 
-import sys
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-
-from keiba_ai import nar_v4 as v4  # noqa: E402
-from keiba_ai.model_v2 import RaceRow  # noqa: E402
+from keiba_ai import nar_v4 as v4
+from keiba_ai.model_v2 import RaceRow
 
 
 def _row(odds, nums=None, rid="r1"):

@@ -1,11 +1,8 @@
 """phase106 サイトの見た目の整理(reports/phase106_site_ui_design.md)。"""
 
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-import build_site as bs  # noqa: E402
+import build_site as bs
 
 
 def test_nav_same_five_on_pc_and_mobile():

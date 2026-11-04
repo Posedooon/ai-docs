@@ -3,20 +3,15 @@
 db のページは 2026-11-02 の帯広 1R(9 頭、取得 2026-11-04)の実物を tests/phase210_data に置いた(手元のテスト専用)。
 """
 import sqlite3
-import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import banei_db_fetch as bd  # noqa: E402
-import live_launcher as ll  # noqa: E402
-from banei_odds import Budget  # noqa: E402
-from keiba_ai.odds import JST  # noqa: E402
+import banei_db_fetch as bd
+import live_launcher as ll
+from banei_odds import Budget
+from keiba_ai.odds import JST
 
 HTML = (Path(__file__).resolve().parent / "phase210_data" / "db_race_202665110201.html").read_text(encoding="utf-8")
 NOW = datetime(2026, 11, 5, 23, 0, tzinfo=JST)

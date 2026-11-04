@@ -1,12 +1,9 @@
 """phase46 H011 クラスの昇級・格下げの部品のテスト(合成データ・実際の条件の文字列の例)。"""
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import h011_class_change as hc  # noqa: E402
+import h011_class_change as hc
 
 
 def test_class_rank_fullwidth_and_special_races():

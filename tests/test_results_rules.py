@@ -2,15 +2,9 @@
 from __future__ import annotations
 
 import sqlite3
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-
-from keiba_ai import results_rules as rr  # noqa: E402
-from keiba_ai.model_v2 import split_runners  # noqa: E402
+from keiba_ai import results_rules as rr
+from keiba_ai.model_v2 import split_runners
 
 # (馬番, 着順, 単勝オッズ): 1〜3 着、競走中止(着順なし・オッズあり)、取消(両方なし)
 ROWS = [(1, 1, 2.5), (2, 2, 4.0), (3, 3, 4.0), (4, None, 12.0), (5, None, None)]

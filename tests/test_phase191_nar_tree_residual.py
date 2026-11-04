@@ -1,21 +1,15 @@
 """phase191 地方の M0* の上の木(scripts/phase191_nar_tree_residual.py)。合成の DB と合成のデータだけ。"""
 import json
 import sqlite3
-import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "tests"))
-
-import nar_market_base as nmb  # noqa: E402
-import phase191_nar_tree_residual as p191  # noqa: E402
-from db_window import WindowError  # noqa: E402
-from test_db_window import DDL  # noqa: E402
+import nar_market_base as nmb
+import phase191_nar_tree_residual as p191
+from db_window import WindowError
+from test_db_window import DDL
 
 CFG = json.loads(p191.CFG_PATH.read_text(encoding="utf-8"))  # M0*(読むだけ)
 DAYS = [f"2026-06-{d:02d}" for d in range(1, 31)] + ["2026-07-01"]
@@ -116,10 +110,11 @@ def _synth(n_races: int, seed: int, beta: float = 0.8):
 
 def test_conditional_boost_finds_signal_and_sums_to_one():
     dfit, dval = _synth(1500, 0), _synth(800, 1)
-    trees, info = p191.fit_b(dfit, dval, {"max_leaf_nodes": 7, "min_samples_leaf": 50}, nu=0.2, rounds=60, patience=15)
+    trees, info = p191.fit_b(dfit, dval, {"max_leaf_nodes": 7, "min_samples_leaf": 50}, nu=0.5, rounds=60, patience=5)
     base_ll = float(p191.race_ll(dval["s0"], dval).mean())
     assert info["best_rounds"] > 0 and info["ll_T1"] < base_ll - 0.01
-    s = p191.score_b(trees, dval, nu=0.2)
+    assert info["best_rounds"] < info["rounds_run"]  # 早止めが効き、止めた所までで切り出している
+    s = p191.score_b(trees, dval, nu=0.5)
     assert abs(float(p191.race_ll(s, dval).mean()) - info["ll_T1"]) < 1e-5  # 止めた所のスコアを作り直せる
     p = nmb.softmax_by_race(info["T"] * s, dval)
     assert np.allclose(np.add.reduceat(p, dval["starts"]), 1.0)

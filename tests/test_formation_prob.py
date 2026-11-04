@@ -1,17 +1,10 @@
 """phase168 位置の流れの見込み: 得点の向き・確率の合計・ハナの段・種の再現・区分の一致・当てはめの部品。"""
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-
-from keiba_ai import formation_prob as fp  # noqa: E402
-from keiba_ai import hana  # noqa: E402
+from keiba_ai import formation_prob as fp
+from keiba_ai import hana
 
 
 def test_run_last_and_base_values():

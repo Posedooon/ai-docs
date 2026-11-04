@@ -1,11 +1,7 @@
 """scripts/blinker_check.py(phase35)の判定のテスト。"""
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
-import blinker_check as bc  # noqa: E402
+import blinker_check as bc
 
 
 def test_status_of_unknown_when_race_not_ok_or_row_missing():

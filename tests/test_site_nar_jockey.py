@@ -3,14 +3,10 @@ from __future__ import annotations
 
 import html
 import json
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import site_nar  # noqa: E402
-import site_nar_jockey as snj  # noqa: E402
+import site_nar
+import site_nar_jockey as snj
 
 CFG = {"period": ["2023-10-01", "2026-06-30"], "threshold": 0.01,
        "half_check": {"plus": {"actual_second": 0.0088, "shrunk_first": 0.015},

@@ -1,17 +1,12 @@
 """phase63 予想サイトの見た目の調整(枠色・閲覧のサーバー・状態の欄)。合成のデータはテスト専用。"""
 
 import json
-import sys
 import threading
 import urllib.request
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import build_site as bs  # noqa: E402
-import site_nar  # noqa: E402
-import site_server  # noqa: E402
+import build_site as bs
+import site_nar
+import site_server
 
 
 def _res(entries):
@@ -76,7 +71,7 @@ def test_site_server_no_cache_etag_and_no_traversal(tmp_path):
     (tmp_path / "secret.txt").write_text("no", encoding="utf-8")
     srv = site_server.make_server(0, site)
     port = srv.server_address[1]
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
     try:
         r = urllib.request.urlopen(f"http://127.0.0.1:{port}/index.html")
         assert r.headers["Cache-Control"] == "no-cache" and r.headers["ETag"] and r.read() == b"hi"

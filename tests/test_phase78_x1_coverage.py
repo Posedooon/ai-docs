@@ -1,13 +1,9 @@
 import json
 import sqlite3
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-
-import phase78_x1_coverage as x1  # noqa: E402
+import phase78_x1_coverage as x1
 
 
 def _setup(tmp_path):

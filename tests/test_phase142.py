@@ -1,15 +1,9 @@
 """phase142 の計算の関数。"""
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import phase142_v4_value_bands as p  # noqa: E402
+import phase142_v4_value_bands as p
 
 
 def test_market_win_normalized():

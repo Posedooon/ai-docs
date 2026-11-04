@@ -1,13 +1,9 @@
 """scripts/fade_check.py(phase32)のテスト(合成データ)。"""
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
-import fade_check as fc  # noqa: E402
-import horse_aptitude as ha  # noqa: E402
-from keiba_ai.recommend import Bet, BetPlan  # noqa: E402
+import fade_check as fc
+import horse_aptitude as ha
+from keiba_ai.recommend import Bet, BetPlan
 
 
 def _race(rid, date, surface, runners):

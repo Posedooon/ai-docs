@@ -1,13 +1,9 @@
 import html
 import json
 import sqlite3
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-
-import build_site as bs  # noqa: E402
-import site_jockey_trial as sj  # noqa: E402
+import build_site as bs
+import site_jockey_trial as sj
 
 
 class FakeP(dict):

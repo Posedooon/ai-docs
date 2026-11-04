@@ -1,13 +1,10 @@
 """phase130 O1(時系列オッズ 単複枠)の読み取りと keiba_jv_odds.db の守り。合成のレコードだけ(実データ・ネットワークなし)。"""
-import sys
 from datetime import datetime
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from jvodds import db as jdb  # noqa: E402
-from jvodds import fetch, o1  # noqa: E402
+from jvodds import db as jdb
+from jvodds import fetch, o1
 
 
 def _rec(kind="1", mmddhhmm="10251420", wins=((1, "0025", "01"), (2, "0123", "02"), (3, "----", "  "), (4, "9999", "03")),

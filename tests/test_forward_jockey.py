@@ -2,14 +2,11 @@
 
 import json
 import sqlite3
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import forward_jockey as fj  # noqa: E402
-from keiba_ai import storage  # noqa: E402
+import forward_jockey as fj
+from keiba_ai import storage
 
 
 def test_adj_logloss(tmp_path):

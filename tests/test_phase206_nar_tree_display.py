@@ -2,15 +2,12 @@
 import hashlib
 import json
 import sqlite3
-import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
 
 import nar_market_base as nmb  # noqa: E402
 import nar_predict  # noqa: E402

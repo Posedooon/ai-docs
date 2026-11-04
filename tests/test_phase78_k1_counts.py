@@ -1,9 +1,4 @@
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-
-import phase78_k1_counts as k1  # noqa: E402
+import phase78_k1_counts as k1
 
 
 def test_conditions():

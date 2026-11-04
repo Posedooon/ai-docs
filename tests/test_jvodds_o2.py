@@ -1,13 +1,11 @@
 """phase155 O2(時系列オッズ 馬連)の読み取り・間引き・keiba_jv_umaren.db の守り。合成のレコードだけ(実データ・ネットワーク・JV-Link なし)。"""
 import gzip
-import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from jvodds import db_umaren as udb  # noqa: E402
-from jvodds import fetch_o2, o1, o2  # noqa: E402
+from jvodds import db_umaren as udb
+from jvodds import fetch_o2, o1, o2
 
 
 def _rec(kind="1", mmddhhmm="10251420", pairs=(("0102", "000025", "001"), ("0103", "001234", "002"), ("0104", "------", "---"),

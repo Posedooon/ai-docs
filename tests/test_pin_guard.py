@@ -2,14 +2,13 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
 import pin_guard as pg  # noqa: E402
 
@@ -28,17 +27,25 @@ def _write(repo: Path, rel: str, data: bytes) -> None:
 A = b"x = 1\ny = 2\n"
 
 
-@pytest.fixture
-def repo(tmp_path, monkeypatch):
-    _run(tmp_path, "init", "-q")
+@pytest.fixture(scope="module")
+def repo_template(tmp_path_factory):
+    """雛形のリポジトリをモジュールで 1 回だけ作る(git の 7 回の呼び出しをテストごとに繰り返さない)。"""
+    tpl = tmp_path_factory.mktemp("pin_guard_repo")
+    _run(tpl, "init", "-q")
     for k, v in (("user.name", "t"), ("user.email", "t@example.invalid"), ("core.autocrlf", "false"), ("core.hooksPath", "no-hooks")):
-        _run(tmp_path, "config", k, v)
-    _write(tmp_path, ".gitattributes", b"* -text\n")
-    _write(tmp_path, "scripts/a.py", A)
-    _write(tmp_path, "scripts/b.py", b"z = 3\n")
-    _write(tmp_path, "reports/t_logs/fixed.json", json.dumps({"hashes": {"scripts/a.py": pg.sha_lf(A)}}).encode())
-    _run(tmp_path, "add", "-A")
-    _run(tmp_path, "commit", "-q", "-m", "init")
+        _run(tpl, "config", k, v)
+    _write(tpl, ".gitattributes", b"* -text\n")
+    _write(tpl, "scripts/a.py", A)
+    _write(tpl, "scripts/b.py", b"z = 3\n")
+    _write(tpl, "reports/t_logs/fixed.json", json.dumps({"hashes": {"scripts/a.py": pg.sha_lf(A)}}).encode())
+    _run(tpl, "add", "-A")
+    _run(tpl, "commit", "-q", "-m", "init")
+    return tpl
+
+
+@pytest.fixture
+def repo(repo_template, tmp_path, monkeypatch):
+    shutil.copytree(repo_template, tmp_path, dirs_exist_ok=True)  # .git ごと複製(テストごとに独立)
     monkeypatch.setattr(pg, "ROOT", tmp_path)
     monkeypatch.setattr(pg, "LOG", tmp_path / "logs" / "pin_guard.log")
     monkeypatch.setattr(pg, "SOURCES", [pg.Source("t", "テストの記録", "戻す", r"reports/t_logs/fixed\.json",

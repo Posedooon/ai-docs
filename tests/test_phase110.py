@@ -1,15 +1,9 @@
 """phase110 前走の大敗(探索)の純粋な関数のテスト。手で作った値だけ。"""
 
-import sys
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import phase110_big_loss as p110  # noqa: E402
+import phase110_big_loss as p110
 
 
 def pv(pos="前", fin="4+", margin=2.0, dist=1600, side="不利"):

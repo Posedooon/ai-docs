@@ -1,11 +1,9 @@
 """phase68 地方の表示を中央にそろえる(判定・印・買い目・的中/外れ)。合成のデータはテスト専用。"""
 
 import json
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
 import site_nar  # noqa: E402
 from keiba_ai import nar_display as nd  # noqa: E402

@@ -3,15 +3,12 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import sys
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import jvlink_slots as S  # noqa: E402
 import phase200_race_update as U  # noqa: E402

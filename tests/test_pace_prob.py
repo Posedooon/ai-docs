@@ -3,18 +3,13 @@ from __future__ import annotations
 
 import gzip
 import sqlite3
-import sys
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-
-from keiba_ai import hana  # noqa: E402
-from keiba_ai import pace_prob as pp  # noqa: E402
-import phase173_pace_fit as fit  # noqa: E402
+from keiba_ai import hana
+from keiba_ai import pace_prob as pp
+import phase173_pace_fit as fit
 
 
 def ra_line(race_id: str, f3: str = "345", kind: str = "7", track: str = "17") -> bytes:

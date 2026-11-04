@@ -1,18 +1,12 @@
 """phase194 TM の点数の探索(scripts/phase194_tm_explore.py)のテスト。合成データだけ(C:\\TFJV・実 DB は読まない)。"""
 import copy
-import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import market_d_explore as mde  # noqa: E402
-import phase194_tm_explore as p194  # noqa: E402
-from keiba_ai import market_d as md  # noqa: E402
+import market_d_explore as mde
+import phase194_tm_explore as p194
+from keiba_ai import market_d as md
 
 
 def tm_line(date="20240106", place="06", kai="01", day="01", r="01", hm="0905", scores=None, kubun="7"):

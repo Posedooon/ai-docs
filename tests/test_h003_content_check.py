@@ -1,12 +1,9 @@
 """phase41 H003 を前走の中身で説明できるかの部品のテスト(合成データ)。"""
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import h003_content_check as hc  # noqa: E402
+import h003_content_check as hc
 
 
 def test_margin_and_class():

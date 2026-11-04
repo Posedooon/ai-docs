@@ -1,13 +1,11 @@
 """scripts/m003_group_compare.py(M003・H025)のテスト。合成のデータだけを使う(本物の DB は読まない)。"""
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
 import m003_group_compare as mg  # noqa: E402
 from keiba_ai import model_v2 as m2  # noqa: E402
@@ -168,7 +166,7 @@ def test_freeze_mismatches(tmp_path, monkeypatch):
 
 def test_counts_then_run_end_to_end(tmp_path, monkeypatch):
     """合成のデータで --counts → --run を通す(JSON への変換・キーの名前・守りの照合)。"""
-    races = _synthetic_races(n_races=160, seed=5)
+    races = _synthetic_races(n_races=100, seed=5)  # 1 年 25 レース > MIN_FOLD_RACES=10
     info = {"window": {"race_id_sha256": "abc"}, "excluded_no_full_odds": {}, "rows_all": len(races)}
     monkeypatch.setattr(mg, "OUT_DIR", tmp_path)
     monkeypatch.setattr(mg, "load_races", lambda: (races, info))

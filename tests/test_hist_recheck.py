@@ -1,12 +1,9 @@
 """過去データでの確かめ直し(phase25 B3)の結合と判定のテスト。合成の DB を使う。"""
 
 import sqlite3
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import hist_recheck as hr  # noqa: E402
-from keiba_ai import storage  # noqa: E402
+import hist_recheck as hr
+from keiba_ai import storage
 
 
 def _db(path, races):

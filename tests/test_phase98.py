@@ -1,16 +1,10 @@
 """phase98 隣の馬番 × 当日の内外の偏り(探索)の純粋な関数のテスト。手で作った値だけ。"""
 
-import sys
-from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import phase92_adjacent_pairs as p92  # noqa: E402
-import phase98_adjacent_bias as p98  # noqa: E402
+import phase92_adjacent_pairs as p92
+import phase98_adjacent_bias as p98
 
 
 def _lane(rid, date, R, resid, track="05", surface="芝"):

@@ -1,12 +1,9 @@
 """phase83 経験則の探索の判定のテスト(合成データ、DB・ネットワークなし)。"""
-import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import phase83_lore_explore as le  # noqa: E402
+import phase83_lore_explore as le
 
 
 def test_weight_and_sire():

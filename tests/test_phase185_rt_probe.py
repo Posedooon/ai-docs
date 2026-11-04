@@ -1,14 +1,12 @@
 """phase185 JV-Link 0B31・JRA 公式のページの試し。JV-Link・JRA の呼び出しと時計は差し替え(実データ・通信なし)。"""
 import json
-import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import phase185_rt_probe as m  # noqa: E402
+import phase185_rt_probe as m
 
 DAY = "2026-11-07"
 JRA_URL = "https://www.jra.go.jp/JRADB/accessO.html"

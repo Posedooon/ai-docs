@@ -1,14 +1,9 @@
 """phase115 A: A1 の確認期間の判定(scripts/confirm_report.py)。"""
-import sys
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import confirm_report as cr  # noqa: E402
+import confirm_report as cr
 
 JST = timezone(timedelta(hours=9))
 
@@ -82,6 +77,12 @@ def test_judgement_does_not_call_jockey_section(monkeypatch, tmp_path):
 
 
 def test_weekly_mentions_rule_but_not_verdict(monkeypatch):
+    import forward_jockey as fj
+
+    # 騎手補正の節は差し替える(本物の keiba.db を開かない・jl.END を書き換えない。このテストは主の報告の文言だけを見る)
+    stub = lambda today: ["## 騎手補正の前向きの確認", "- (テストの差し替え)", ""]  # noqa: E731
+    monkeypatch.setattr(fj, "section", stub)
+    monkeypatch.setattr(fj, "section_counts", stub)
     monkeypatch.setattr(cr, "evaluate_predictions", _fake_eval(0.05, 0.02, 0.08, 500))
     monkeypatch.setattr(cr, "honmei_agreement", lambda conn, kind, since: {"races_with_both": 0, "share": None, "differ": []})
     lines = cr.weekly(None, datetime(2026, 10, 26, 12, 0, tzinfo=JST))

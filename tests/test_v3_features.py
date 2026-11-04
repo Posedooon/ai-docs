@@ -2,13 +2,10 @@
 
 import math
 import sqlite3
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import v3_features as v3f  # noqa: E402
-from keiba_ai import model_v2 as m2  # noqa: E402
-from keiba_ai import storage  # noqa: E402
+import v3_features as v3f
+from keiba_ai import model_v2 as m2
+from keiba_ai import storage
 
 
 def _db(path):

@@ -1,12 +1,9 @@
 """直前の 1 画面(phase128)のテスト。合成のデータだけ。"""
-import sys
 from datetime import datetime
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import build_site  # noqa: E402
-import site_signals  # noqa: E402
-import site_soon  # noqa: E402
+import build_site
+import site_signals
+import site_soon
 
 NOW = datetime(2026, 10, 25, 14, 0, tzinfo=build_site.JST)
 

@@ -1,13 +1,10 @@
-import sys
 from collections import namedtuple
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-from paddock import guard  # noqa: E402
+from paddock import guard
 
 Usage = namedtuple("Usage", "total used free")
 GB = 1024**3

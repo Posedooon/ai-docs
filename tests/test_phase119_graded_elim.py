@@ -2,15 +2,10 @@
 from __future__ import annotations
 
 import inspect
-import sys
-from pathlib import Path
 from types import SimpleNamespace
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import graded_elim as ge  # noqa: E402
-import graded_trends as gt  # noqa: E402
+import graded_elim as ge
+import graded_trends as gt
 
 
 def _idx(prev=None, prev_race=None, prun=None):

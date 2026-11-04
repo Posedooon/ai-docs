@@ -2,21 +2,16 @@
 from __future__ import annotations
 
 import sqlite3
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import phase146_retro as pr  # noqa: E402
-import phase151_blinker_t10 as pb  # noqa: E402
-import phase153_k2_sasakawa as k2  # noqa: E402
-import phase153_k3_jockey as k3  # noqa: E402
-from db_window import WindowError  # noqa: E402
-from db_window_nar import NAR_LIMIT, load_window_nar  # noqa: E402
+import phase146_retro as pr
+import phase151_blinker_t10 as pb
+import phase153_k2_sasakawa as k2
+import phase153_k3_jockey as k3
+from db_window import WindowError
+from db_window_nar import NAR_LIMIT, load_window_nar
 
 
 # ---- K3 ---------------------------------------------------------------------------------

@@ -10,8 +10,6 @@ from types import SimpleNamespace
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "tests"))
 
 import build_site as bs  # noqa: E402
 import jra_live as jl  # noqa: E402

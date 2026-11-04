@@ -7,7 +7,6 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
 
 from keiba_ai import course_elevation as ce  # noqa: E402
 from keiba_ai import formation_prob as fp  # noqa: E402

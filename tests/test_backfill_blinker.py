@@ -1,12 +1,7 @@
 """scripts/backfill_blinker.py(phase35)の解析・保存のテスト(ネットワークなし、合成の HTML)。"""
 import sqlite3
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import backfill_blinker as bb  # noqa: E402
+import backfill_blinker as bb
 
 ROW = """<tr><td class="place">{place}</td><td class="waku"><img alt="枠1白"></td><td class="num">{num}</td>
 <td class="horse"><div class="horse"><a href="/JRADB/accessU.html?CNAME=pw01dud002019102632/59">{name}</a>{icon}</div></td>

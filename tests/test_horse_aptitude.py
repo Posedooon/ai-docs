@@ -1,14 +1,9 @@
 """scripts/horse_aptitude.py(phase31)の判定・前処理のテスト(合成データ)。"""
 import sqlite3
-import sys
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import horse_aptitude as ha  # noqa: E402
+import horse_aptitude as ha
 
 
 def _runner(hid, num, fin, odds=5.0, time=None, f3=None, corner=None, exp3=0.3, expw=0.1):

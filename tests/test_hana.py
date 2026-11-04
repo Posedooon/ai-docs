@@ -3,17 +3,11 @@ from __future__ import annotations
 
 import math
 import sqlite3
-import sys
-from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-
-from keiba_ai import hana  # noqa: E402
-import phase137_hana_fit as fitmod  # noqa: E402
+from keiba_ai import hana
+import phase137_hana_fit as fitmod
 
 
 def test_parse_run_positions():

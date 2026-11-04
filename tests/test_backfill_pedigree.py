@@ -1,11 +1,8 @@
 """血統の取得(phase29)の読み取りのテスト。合成の HTML を使う。ネットワークにはアクセスしない。"""
 
 import sqlite3
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import backfill_pedigree as bp  # noqa: E402
+import backfill_pedigree as bp
 
 HTML = """<table class="blood_table detail"><tr>
 <td rowspan="16"><a href="https://db.netkeiba.com/horse/2014106083/">スワーヴリチャード</a> 2014 <a href="https://db.netkeiba.com/horse/ped/2014106083/">血統</a></td>

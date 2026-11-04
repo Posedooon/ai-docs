@@ -1,15 +1,12 @@
 """phase179 万馬券の見込み(表示だけ。表示名は「高配当期待」、3連複 1 万円以上を大・中・小で)。合成のデータだけ。"""
-import sys
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import build_site  # noqa: E402
-import site_glance  # noqa: E402
-import site_manbaken as sm  # noqa: E402
-import site_soon  # noqa: E402
+import build_site
+import site_glance
+import site_manbaken as sm
+import site_soon
 
 ODDS = [2.1, 4.5, 6.0, 9.8, 15.0, 22.0, 40.0, 75.0]
 REG = {"line_yen": 10000, "3連複": {"w": [2.1, 1.4, -0.4], "rate_fit": 0.33, "scale": 0.5, "cuts_fit": [0.25, 0.4]}}

@@ -1,12 +1,9 @@
 """phase155 R1(馬連の品質の試験)。合成の DB だけ。payouts の馬連の行だけを読み、着順の列(entries)は開かないことを SQL の追跡で守る。"""
 import sqlite3
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from jvodds import db as odb  # noqa: E402
-from jvodds import db_umaren as udb  # noqa: E402
-from jvodds import r1_umaren as r1  # noqa: E402
+from jvodds import db as odb
+from jvodds import db_umaren as udb
+from jvodds import r1_umaren as r1
 
 
 def _umaren(tmp_path):

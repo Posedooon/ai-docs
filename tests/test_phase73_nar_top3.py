@@ -1,15 +1,10 @@
 """phase73 地方の3着内率の表示の補正。合成のデータはテスト専用。"""
 
 import json
-import sys
-from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-from keiba_ai import nar_display as nd  # noqa: E402
+from keiba_ai import nar_display as nd
 
 ISO = {"x": [0.0, 0.2, 0.5, 1.0], "y": [0.0, 0.1, 0.5, 1.0], "sha256": "t"}  # 弱い側だけ下げる合成の g
 

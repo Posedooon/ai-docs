@@ -1,13 +1,10 @@
 """phase145 物差しと市場の平均の表(site_market・market_band_roi)のテスト。合成のデータだけ(表のファイルは読まない物を主に)。"""
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import market_band_roi as mb  # noqa: E402
-import phase145_diag  # noqa: E402
-import site_market  # noqa: E402
-import site_stats  # noqa: E402
-import site_weekly  # noqa: E402
+import market_band_roi as mb
+import phase145_diag
+import site_market
+import site_stats
+import site_weekly
 
 def test_band():
     assert [site_market.band(p) for p in (1, 2, 3, 4, 5, 6, 9, 10, 18)] == ["1", "2", "3", "4-5", "4-5", "6-9", "6-9", "10+", "10+"]

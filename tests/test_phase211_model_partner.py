@@ -1,15 +1,10 @@
 """phase211 v1.1 案 c とモデルで選ぶ相手(scripts/phase211_model_partner.py)。合成のデータと合成の DB だけ。"""
 import sqlite3
-import sys
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import phase211_model_partner as pm  # noqa: E402
+import phase211_model_partner as pm
 
 
 def _runners(probs: dict[int, float | None], R: dict[int, dict] | None = None) -> list[dict]:

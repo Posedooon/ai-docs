@@ -1,13 +1,11 @@
 """phase116 配当特化のベース作り(scripts/phase116_payout_explore.py)の判定・買い目・払戻の照合のテスト。DB は読まない。"""
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
 import phase116_payout_explore as p  # noqa: E402
 

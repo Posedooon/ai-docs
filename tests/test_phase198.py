@@ -3,20 +3,16 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import sys
 from collections import namedtuple
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-from jvodds import db as jdb  # noqa: E402
-from jvodds import db_umaren as udb  # noqa: E402
-from jvodds import db_v2 as V  # noqa: E402
-import phase198_migrate as M  # noqa: E402
+from jvodds import db as jdb
+from jvodds import db_umaren as udb
+from jvodds import db_v2 as V
+import phase198_migrate as M
 
 FREE = namedtuple("Usage", "free")
 BIG = lambda _p: FREE(10 ** 15)  # noqa: E731

@@ -1,12 +1,10 @@
 """phase61 地方の結果・払戻の当日の表示(速報)。fixture は 2026-10-11 に実際に取得した結果ページ(テスト専用)。"""
 
 import sqlite3
-import sys
 import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
 import site_nar  # noqa: E402
 from keiba_ai import storage  # noqa: E402

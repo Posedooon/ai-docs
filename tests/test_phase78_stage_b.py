@@ -1,20 +1,15 @@
 """phase78 段 B: 固定・期間・評価の組み立てのテスト(合成データだけ。実データは読まない。計画書 8.5.4)。"""
 import dataclasses
 import json
-import sys
 from datetime import date
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-import jockey_lore as jl  # noqa: E402
-import m003_group_compare as mg  # noqa: E402
-import phase78_stage_b as sb  # noqa: E402
-from keiba_ai import model_v2 as m2  # noqa: E402
+import jockey_lore as jl
+import m003_group_compare as mg
+import phase78_stage_b as sb
+from keiba_ai import model_v2 as m2
 
 NF = len(mg.FEATS)
 

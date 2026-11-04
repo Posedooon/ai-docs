@@ -1,13 +1,10 @@
 """phase39 当日の内外の偏りの表示の部品のテスト(合成データ、ネットワークなし)。"""
 import sqlite3
-import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import track_bias_live as tl  # noqa: E402
+import track_bias_live as tl
 
 
 def _runner(num, fin, exp3=0.3):

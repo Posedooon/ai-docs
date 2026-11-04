@@ -1,18 +1,12 @@
 """phase210 探索の特徴(scripts/phase210_banei_style.py)。合成のデータと合成の DB だけ。"""
 import json
 import sqlite3
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import phase209_banei_model as p209  # noqa: E402
-import phase210_banei_style as p210  # noqa: E402
+import phase209_banei_model as p209
+import phase210_banei_style as p210
 
 HORSES = ["A", "B", "C", "D", "E"]
 

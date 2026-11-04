@@ -170,10 +170,18 @@ def _jra_race(conn, rid, d, horses, rng):
                                     "passing_order": f"{pos}-{pos}"})
 
 
+def _connect_fast(path) -> sqlite3.Connection:
+    """一時の DB 用。storage._upsert が 1 行ごとに commit するので、同期とジャーナルのファイルを省いて速くする(中身は同じ)。"""
+    conn = sqlite3.connect(path)
+    conn.execute("PRAGMA synchronous=OFF")
+    conn.execute("PRAGMA journal_mode=MEMORY")
+    return conn
+
+
 def _nar_dbs(tmp_path):
     nar, jra = tmp_path / "nar.db", tmp_path / "jra.db"
     rng = random.Random(1810)
-    cn, cj = sqlite3.connect(nar), sqlite3.connect(jra)
+    cn, cj = _connect_fast(nar), _connect_fast(jra)
     storage.init_db(cn)
     storage.init_db(cj)
     for k in range(N_DAYS):
@@ -201,7 +209,7 @@ def _nar_snapshot(nar, jra) -> dict:
 
 
 def _scramble_file(path, where, params) -> int:
-    conn = sqlite3.connect(path)
+    conn = _connect_fast(path)
     n = _scramble(conn, where, params)
     conn.close()
     return n
@@ -215,7 +223,7 @@ def test_nar_features_ignore_results_on_or_after_target_day(tmp_path):
     assert _scramble_file(nar, "date >= ?", (d,)) == 3 * (N_DAYS - N_TARGET_DAY)
     assert _scramble_file(jra, "date >= ?", (d,)) >= 2  # 対象の日より後の中央の走
     rng = random.Random(9)
-    cn, cj = sqlite3.connect(nar), sqlite3.connect(jra)
+    cn, cj = _connect_fast(nar), _connect_fast(jra)
     for k in range(N_DAYS, N_DAYS + 2):
         for tc, dist, r in N_COURSES:
             _nar_race(cn, _n_rid(k, tc, r), _n_date(k), tc, dist, rng.sample(N_HORSES, 10), rng)

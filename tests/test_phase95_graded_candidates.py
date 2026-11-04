@@ -1,15 +1,10 @@
 import sqlite3
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import fetch_graded_history as fg  # noqa: E402
-import graded_candidates as gc  # noqa: E402
-import graded_trends as gt  # noqa: E402
-import phase95_evaluate as ev  # noqa: E402
+import fetch_graded_history as fg
+import graded_candidates as gc
+import graded_trends as gt
+import phase95_evaluate as ev
 
 
 def _idx():

@@ -3,14 +3,9 @@
 import json
 import re
 import sqlite3
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import build_site as bs  # noqa: E402
-import site_nar  # noqa: E402
+import build_site as bs
+import site_nar
 
 
 def _text(html: str) -> str:

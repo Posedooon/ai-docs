@@ -1,15 +1,12 @@
 """phase140 地方の3着内を直接学ぶモデル(影)のテスト。"""
 import json
 import re
-import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
 
 from keiba_ai import nar_top3 as nt  # noqa: E402
 from keiba_ai.model_v2 import RaceRow  # noqa: E402

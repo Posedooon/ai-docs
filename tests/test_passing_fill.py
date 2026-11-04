@@ -2,11 +2,9 @@
 
 import json
 import sqlite3
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
 import passing_fill as pf  # noqa: E402
 from keiba_ai import cli, parser, storage  # noqa: E402

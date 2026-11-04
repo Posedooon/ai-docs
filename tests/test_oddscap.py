@@ -1,7 +1,6 @@
 """phase48 odds_capture の T0 のテスト(ネットワークなし。設計 14章)。"""
 import json
 import sqlite3
-import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -9,8 +8,6 @@ import pytest
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
 
 from oddscap import OPERATION_NOTE, capture, db, evaluate, gate, snapshot, state  # noqa: E402
 
@@ -512,9 +509,14 @@ def test_classify_changes():
     assert out == {"dirty": ["src/keiba_ai/model.py"], "dirty_other": ["reports/x.md", "data/zz.bin"], "unknown": []}
 
 
-def test_classify_changes_untracked_outside_predict_path_continues():
+def test_classify_changes_untracked_outside_predict_path_continues(monkeypatch):
     """10/18・10/24 に T3 を止めた未追跡のファイルは記録して続ける。名前を隠しうる .py だけ止める。"""
+    import functools
+    import importlib.metadata
     from oddscap import modules
+    # _may_shadow が .py ごとに呼ぶ一覧(1 回 0.25〜0.6 秒)を、このテストの中だけ 1 回の計算で使い回す(中身は同じ)
+    monkeypatch.setattr(importlib.metadata, "packages_distributions",
+                        functools.cache(importlib.metadata.packages_distributions))
     porcelain = ("?? scripts/phase78_k5_power.py\n?? data/graded_races.json\n?? file\n M .gitignore\n M scripts/build_site.py\n"
                  "?? scripts/json.py\n?? sqlite3.py\n?? scripts/oddscap/x.py\n?? config/new.json\n")
     out = modules.classify_changes(porcelain, {"modules": {}})

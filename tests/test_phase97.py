@@ -1,16 +1,10 @@
 """phase97 前に行く人気馬 × 前走の位置(探索)の純粋な関数のテスト。手で作った値だけ。"""
 
-import sys
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import phase97_front_prev as p97  # noqa: E402
-from keiba_ai.nar_formation import Run  # noqa: E402
+import phase97_front_prev as p97
+from keiba_ai.nar_formation import Run
 
 F = {"grp": "前", "leader": False, "lone": False}
 M = {"grp": "中", "leader": False, "lone": False}

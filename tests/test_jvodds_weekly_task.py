@@ -1,10 +1,7 @@
 """keiba_jv_odds_weekly の入口(scripts/jvodds/weekly_task.py、11/03)。"""
 import subprocess
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from jvodds import weekly_task  # noqa: E402
+from jvodds import weekly_task
 
 
 def test_runs_both_hidden_even_if_first_fails(tmp_path):

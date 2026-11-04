@@ -1,22 +1,15 @@
 """phase195 確定票数の券種の間の探索(scripts/phase195_votes_explore.py)のテスト。合成データだけ(C:\\TFJV・実 DB は読まない)。"""
 import copy
 import itertools
-import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-import market_d_explore as mde  # noqa: E402
-import phase195_votes_explore as p195  # noqa: E402
-from keiba_ai import market_d as md  # noqa: E402
-from test_jvhist import hr  # noqa: E402
+import market_d_explore as mde
+import phase195_votes_explore as p195
+from keiba_ai import market_d as md
+from test_jvhist import hr
 
 
 def block(k, n=4, w=None, rid="202406010101", date="20240106", kubun="5", flags="7777777", flag6="7", refund="0" * 28, bad_total=False):

@@ -1,17 +1,11 @@
 """phase132 O-3・O-4・O-5: 常駐の停止の分け方、中央の 30 分前の版の欠けの記録、T3 の事後の区分の子。ネットワークなし。"""
 import json
-import sys
 from datetime import datetime, timedelta
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import backfill_nar as bf  # noqa: E402
-import jra_live as jl  # noqa: E402
-import live_launcher as ll  # noqa: E402
-from keiba_ai.odds import JST  # noqa: E402
+import backfill_nar as bf
+import jra_live as jl
+import live_launcher as ll
+from keiba_ai.odds import JST
 
 
 def test_o3_nar_network_stop_is_day_stop_and_escalates(tmp_path):

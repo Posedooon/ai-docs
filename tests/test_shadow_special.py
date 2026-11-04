@@ -1,11 +1,9 @@
 """phase107 平場の影の記録(scripts/shadow_special.py・phase107_evaluate.py)。作った例だけ。"""
 import json
-import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
 import graded_special as gs  # noqa: E402
 import phase107_evaluate as ev  # noqa: E402

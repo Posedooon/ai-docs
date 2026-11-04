@@ -1,13 +1,10 @@
 """phase38 当日の内外の偏りの部品のテスト(合成データ)。"""
-import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import track_bias_check as tb  # noqa: E402
+import track_bias_check as tb
 
 
 def test_rnum_and_positions():

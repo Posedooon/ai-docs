@@ -1,11 +1,7 @@
 """phase133 P-2: 研究全体の集計(scripts/ledger_summary.py)。合成の台帳だけ。"""
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
-import ledger_summary as ls  # noqa: E402
+import ledger_summary as ls
 
 LEDGER = """# x
 ### 2.3 Forward

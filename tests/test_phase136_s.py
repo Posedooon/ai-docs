@@ -5,13 +5,10 @@ import hashlib
 import itertools
 import json
 import sqlite3
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
 
 import site_signals as ss  # noqa: E402
 

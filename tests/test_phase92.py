@@ -1,15 +1,10 @@
 """phase92 連番の仕組み・ワイドの参考の試算の純粋な関数のテスト。"""
 
-import sys
 from itertools import permutations
-from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import phase92_adjacent_pairs as p92  # noqa: E402
+import phase92_adjacent_pairs as p92
 
 
 def test_pair_top3_prob_matches_enumeration():

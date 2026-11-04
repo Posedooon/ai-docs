@@ -1,14 +1,9 @@
 """provision_desc のテスト(手で作ったデータだけ)。"""
 import json
 import sqlite3
-import sys
 from datetime import date
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-from training import daily, provision_desc as pd  # noqa: E402
+from training import daily, provision_desc as pd
 
 
 def _db(rows):

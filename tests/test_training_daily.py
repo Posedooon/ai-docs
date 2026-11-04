@@ -1,13 +1,9 @@
 """phase50 毎日の取得のテスト(手で作ったレコード・偽の起動・手で作ったログだけ。JV-Link・外部は使わない)。"""
 import json
-import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
 from training import daily, trial_launcher as tl  # noqa: E402
 

@@ -2,7 +2,6 @@
 import copy
 import json
 import sqlite3
-import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -10,8 +9,6 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
 
 import market_d_explore as mde  # noqa: E402
 from hist_recheck import TABLES  # noqa: E402

@@ -1,14 +1,7 @@
-import sys
-from pathlib import Path
-
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import phase99_adjacent_proximity as p99  # noqa: E402
-import phase113_first_corner as p113  # noqa: E402
+import phase99_adjacent_proximity as p99
+import phase113_first_corner as p113
 
 
 def test_classes():

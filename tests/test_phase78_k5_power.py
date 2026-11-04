@@ -1,10 +1,6 @@
 import math
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-
-import phase78_k5_power as k5  # noqa: E402
+import phase78_k5_power as k5
 
 
 def test_moments_match_taylor_for_small_d():

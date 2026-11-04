@@ -1,13 +1,9 @@
 """phase162 H114 の守りと読み(合成の記録だけ。DB・JV-Link は開かない)。"""
 import json
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-
-import h114_retro as r  # noqa: E402
+import h114_retro as r
 
 
 def _rec(date, group, marks, strict=False):

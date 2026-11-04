@@ -1,14 +1,8 @@
 """phase211 v1.2 モデルの印の流しと割安の相手(scripts/phase211_model_nagashi.py)。合成のデータだけ。"""
-import sys
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import phase211_model_nagashi as pn  # noqa: E402
+import phase211_model_nagashi as pn
 
 
 def _runners(t3: dict[int, float | None], win: dict[int, float | None] | None = None, R: dict[int, dict] | None = None) -> list[dict]:

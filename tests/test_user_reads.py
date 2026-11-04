@@ -1,7 +1,6 @@
 """phase154 読みのボタン: 入力の検査・判定・集計・毎時の答え合わせ(一時のファイルと一時の DB だけ。ネットワークなし)。"""
 import json
 import sqlite3
-import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -10,8 +9,7 @@ import pytest
 from keiba_ai import user_bets as ub
 from keiba_ai import user_reads as ur
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import bets_settle  # noqa: E402
+import bets_settle
 
 RID = "202605040812"
 NOW = datetime(2026, 10, 25, 15, 0, tzinfo=ub.JST)

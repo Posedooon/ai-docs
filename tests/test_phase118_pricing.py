@@ -1,15 +1,9 @@
 """phase118(scripts/phase118_pricing_explore.py)の確率・組の種類・種類の分け方・差と SE のテスト。DB は読まない。"""
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import phase118_pricing_explore as p  # noqa: E402
+import phase118_pricing_explore as p
 
 
 def test_probabilities_sum_to_one_and_match_phase92():

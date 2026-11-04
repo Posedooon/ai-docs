@@ -2,13 +2,11 @@ import json
 import sqlite3
 import struct
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 from paddock import fetch  # noqa: E402
 from keiba_ai.fetcher import RateLimiter  # noqa: E402
 

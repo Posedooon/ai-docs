@@ -1,22 +1,16 @@
 """phase206 地方の札「人気のわりに来そう」(scripts/site_nar_value.py と site_nar・site_glance の表示)。合成のデータと書き出しの JSON だけ。"""
 import json
-import sys
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingRegressor
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import build_site  # noqa: E402
-import phase206_nar_tree_display as p206  # noqa: E402
-import site_glance  # noqa: E402
-import site_nar  # noqa: E402
-import site_nar_value as snv  # noqa: E402
-from keiba_ai import nar_model as nm  # noqa: E402
+import build_site
+import phase206_nar_tree_display as p206
+import site_glance
+import site_nar
+import site_nar_value as snv
+from keiba_ai import nar_model as nm
 
 JST = timezone(timedelta(hours=9))
 NV1 = len(nm.FEATURES)

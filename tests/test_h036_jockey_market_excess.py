@@ -1,18 +1,13 @@
 """H036(phase77)の部品と、合成の DB での組み立てのテスト。実データは読まない。"""
 
 import sqlite3
-import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import h036_jockey_market_excess as h  # noqa: E402
-from keiba_ai import storage  # noqa: E402
+import h036_jockey_market_excess as h
+from keiba_ai import storage
 
 
 def test_tie_rules():
@@ -71,6 +66,8 @@ def test_helpers():
 
 def _synthetic_db(path: Path, flip_last_day: bool = False) -> sqlite3.Connection:
     conn = sqlite3.connect(path)
+    conn.execute("PRAGMA synchronous=OFF")  # storage._upsert が 1 行ごとに commit するので、一時の DB は同期とジャーナルのファイルを省く(中身は同じ)
+    conn.execute("PRAGMA journal_mode=MEMORY")
     storage.init_db(conn)
     days = ["2020-12-05", "2020-12-12", "2021-01-09", "2021-01-16", "2021-01-23"]
     rng = np.random.default_rng(0)

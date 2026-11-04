@@ -2,7 +2,6 @@
 import json
 import socket
 import sqlite3
-import sys
 import threading
 import time
 import urllib.error
@@ -14,10 +13,9 @@ import pytest
 
 from keiba_ai import user_bets as ub
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import bets_settle  # noqa: E402
-import jra_live  # noqa: E402
-import site_server  # noqa: E402
+import bets_settle
+import jra_live
+import site_server
 
 RID = "202605040812"
 
@@ -43,7 +41,7 @@ def srv(tmp_path, monkeypatch):
         bets = tmp_path / f"bets{len(servers)}" / "bets.jsonl"
         kw.setdefault("post_min_sec", 0)
         s = site_server.make_server(0, site, bets_path=bets, **kw)
-        threading.Thread(target=s.serve_forever, daemon=True).start()
+        threading.Thread(target=s.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
         servers.append(s)
         return f"http://127.0.0.1:{s.server_address[1]}", bets
 

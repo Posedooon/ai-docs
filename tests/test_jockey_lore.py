@@ -1,10 +1,7 @@
 """騎手の経験則の検証(phase24)の定義のテスト。データはテスト専用の合成値。"""
 
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import jockey_lore as jl  # noqa: E402
+import jockey_lore as jl
 
 
 def row(**kw):

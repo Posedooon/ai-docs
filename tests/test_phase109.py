@@ -1,15 +1,9 @@
 """phase109 前走の位置・着順・上がりの分解(探索)の純粋な関数のテスト。手で作った値だけ。"""
 
-import sys
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import phase109_prev_decompose as p109  # noqa: E402
+import phase109_prev_decompose as p109
 
 
 def pv(pos="前", fin="1", up="上", lead=False):

@@ -1,12 +1,8 @@
 """phase86 隊列予想 × 市場の見込み(探索)の判定の関数のテスト。"""
 
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
-import phase86_formation_market as p86  # noqa: E402
+import phase86_formation_market as p86
 
 
 def test_race_formation_groups_and_lone():

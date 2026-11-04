@@ -4,19 +4,14 @@
 """
 import json
 import sqlite3
-import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import banei_odds as bo  # noqa: E402
-import live_launcher as ll  # noqa: E402
-from keiba_ai.odds import JST  # noqa: E402
+import banei_odds as bo
+import live_launcher as ll
+from keiba_ai.odds import JST
 
 RID = "202665110201"
 FLAT = "202644110201"  # 大井(一覧に混ざっても計画に入らない)

@@ -1,11 +1,8 @@
 """phase109 8 章(C2 から H003 の形を抜いた版・検出力)のテスト。合成の入力だけ。"""
 
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-import phase109_c2_overlap as o  # noqa: E402
+import phase109_c2_overlap as o
 
 
 def pv(pos="前", fin="1", lead=False, up="下"):

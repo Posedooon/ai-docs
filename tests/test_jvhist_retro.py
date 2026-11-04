@@ -1,21 +1,18 @@
 """phase163 H115・H116 の共通の部品と counts / run の守り(合成の DB だけ。実データ・JV-Link なし)。"""
 import json
 import sqlite3
-import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from jvhist import load as L  # noqa: E402
-from jvhist import retro_common as rc  # noqa: E402
-from jvhist import retro_io as io  # noqa: E402
-from jvhist import rules as RU  # noqa: E402
-from test_jvhist import _o1, _raw, hr, ra, se  # noqa: E402
+from jvhist import load as L
+from jvhist import retro_common as rc
+from jvhist import retro_io as io
+from jvhist import rules as RU
+from test_jvhist import _o1, _raw, hr, ra, se
 
-import h115_s1_floor as h115  # noqa: E402
-import h116_danger_retro as h116  # noqa: E402
+import h115_s1_floor as h115
+import h116_danger_retro as h116
 
 
 def _db(tmp_path: Path) -> Path:

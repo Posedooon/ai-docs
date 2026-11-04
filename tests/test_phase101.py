@@ -1,9 +1,4 @@
-﻿import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-
-import phase101_jump_return as p  # noqa: E402
+﻿import phase101_jump_return as p  # noqa: E402
 
 
 def test_classify_last_two():

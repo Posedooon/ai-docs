@@ -1,17 +1,12 @@
 """phase183 地方の ◎ の複勝 1 点と買い目A の前向きの比べ(scripts/site_place_trial.py・nar_place_trial.py)。作った例だけ。"""
 import json
 import sqlite3
-import sys
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import nar_place_trial as npt  # noqa: E402
-import site_place_trial as spt  # noqa: E402
+import nar_place_trial as npt
+import site_place_trial as spt
 
 JST = timezone(timedelta(hours=9))
 POST = "2026-11-02T15:00:00+09:00"

@@ -1,20 +1,14 @@
 """phase147: 地方の常駐の子の通信の不調の種類(dns / conn / timeout)と、nar_pre の刻みの飛ばし。ネットワークなし。"""
 import json
-import sys
 from datetime import datetime, timedelta
-from pathlib import Path
 
 import pytest
 import requests
 from urllib3.exceptions import ConnectTimeoutError, MaxRetryError, NewConnectionError
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import backfill_nar as bf  # noqa: E402
-import live_launcher as ll  # noqa: E402
-from keiba_ai.odds import JST  # noqa: E402
+import backfill_nar as bf
+import live_launcher as ll
+from keiba_ai.odds import JST
 
 URL = "/race/shutuba.html?race_id=202611001101"  # 番号に 11001 を含んでも dns にしない
 

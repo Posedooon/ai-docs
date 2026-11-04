@@ -1,5 +1,3 @@
-import sqlite3
-
 import pytest
 
 from keiba_ai import storage
@@ -11,14 +9,6 @@ from keiba_ai.optimize import (
     fit_logistic_regression_advisor,
     split_rows_chronologically,
 )
-
-
-@pytest.fixture
-def conn():
-    connection = sqlite3.connect(":memory:")
-    storage.init_db(connection)
-    yield connection
-    connection.close()
 
 
 def _insert_race(conn, race_id: str, date: str, distance_m: int | None = None) -> None:

@@ -2,7 +2,6 @@
 
 import json
 import sqlite3
-import sys
 import time
 import zlib
 from datetime import datetime
@@ -12,12 +11,11 @@ import pytest
 
 from keiba_ai import storage
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import horse_aptitude as ha  # noqa: E402
-import nar_bias_check as nbc  # noqa: E402
-import nar_bias_live as nbl  # noqa: E402
-import nar_predict as npd  # noqa: E402
-import site_nar  # noqa: E402
+import horse_aptitude as ha
+import nar_bias_check as nbc
+import nar_bias_live as nbl
+import nar_predict as npd
+import site_nar
 
 JST = npd.JST
 

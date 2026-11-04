@@ -1,15 +1,9 @@
 """phase141 の判定の関数(結果の列は使わない)。"""
-import sys
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import horse_aptitude as ha  # noqa: E402
-import phase141_buried_three as p  # noqa: E402
+import horse_aptitude as ha
+import phase141_buried_three as p
 
 MIN = "2023-10-01"
 

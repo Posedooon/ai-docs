@@ -1,15 +1,9 @@
 """phase211 抜けた人気の相手のワイド(scripts/phase211_partner_wide.py)。合成のデータだけ。"""
-import sys
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import phase211_partner_wide as p211  # noqa: E402
-from db_window_nar import NAR_LIMIT  # noqa: E402
+import phase211_partner_wide as p211
+from db_window_nar import NAR_LIMIT
 
 
 def test_windows_keep_reserved_unread():

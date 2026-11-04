@@ -1,5 +1,3 @@
-import sqlite3
-
 import pytest
 
 from keiba_ai import storage
@@ -10,14 +8,6 @@ from keiba_ai.backtest import (
     run_walk_forward_backtest,
 )
 from keiba_ai.rating import EloRatingSystem
-
-
-@pytest.fixture
-def conn():
-    connection = sqlite3.connect(":memory:")
-    storage.init_db(connection)
-    yield connection
-    connection.close()
 
 
 def _insert_race(

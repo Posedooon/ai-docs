@@ -1,14 +1,11 @@
 """phase42 H009 逃げ圧力の部品のテスト(合成データ)。"""
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import h009_escape_pressure as hp  # noqa: E402
-from keiba_ai import model_v2 as m2  # noqa: E402
-from keiba_ai.probabilities import compute_finish_probabilities  # noqa: E402
+import h009_escape_pressure as hp
+from keiba_ai import model_v2 as m2
+from keiba_ai.probabilities import compute_finish_probabilities
 
 
 def test_first_ratio_and_straight():

@@ -1,15 +1,9 @@
 """phase139(H102)のテスト。手で作ったデータだけ。"""
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import h102_graded_fade_training as m  # noqa: E402
+import h102_graded_fade_training as m
 
 
 def rec(d, f4, l1=12.5, l21=12.8, ce=1, t="0600", p4=0.5, p1=0.5):

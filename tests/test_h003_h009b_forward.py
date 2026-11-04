@@ -1,18 +1,13 @@
 """scripts/h003_forward.py・h009b_forward.py の部品と守りのテスト(合成のデータだけ)。"""
 import sqlite3
-import sys
 from datetime import date
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import h003_forward as h3  # noqa: E402
-import h009b_forward as h9b  # noqa: E402
+import h003_forward as h3
+import h009b_forward as h9b
 
 
 def test_h003_verdict_axes_and_min_count():

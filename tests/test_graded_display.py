@@ -1,12 +1,7 @@
 import html
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import graded_display as gd  # noqa: E402
-import graded_trends as gt  # noqa: E402
+import graded_display as gd
+import graded_trends as gt
 
 
 def _info():

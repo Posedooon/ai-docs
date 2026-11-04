@@ -2,17 +2,14 @@
 
 import json
 import sqlite3
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import jockey_lore as jl  # noqa: E402
-import train_v3 as t3  # noqa: E402
-import v3_final as vf  # noqa: E402
-from keiba_ai import storage  # noqa: E402
+import jockey_lore as jl
+import train_v3 as t3
+import v3_final as vf
+from keiba_ai import storage
 
 
 def test_boot_ratio_point_and_interval():

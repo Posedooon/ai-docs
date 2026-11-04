@@ -1,17 +1,11 @@
 """scripts/m006_time_index.py の部品のテスト(合成のデータ、手計算の例)。"""
 import math
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import m006_time_index as m6  # noqa: E402
-from keiba_ai import model_v2 as m2  # noqa: E402
+import m006_time_index as m6
+from keiba_ai import model_v2 as m2
 
 
 def run(date, fig, dist):

@@ -1,10 +1,7 @@
 import subprocess
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-from paddock import nightly  # noqa: E402
+from paddock import nightly
 
 
 class Done:

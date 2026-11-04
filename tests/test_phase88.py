@@ -1,14 +1,9 @@
 """phase88 ポジション争い・内外の偏りの効き方の差(探索)の純粋な関数のテスト。"""
 
-import sys
-from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import phase88_position_battle as p88  # noqa: E402
+import phase88_position_battle as p88
 
 
 def test_race_info_counts_front_candidates():

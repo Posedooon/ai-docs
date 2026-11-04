@@ -1,15 +1,10 @@
 """scripts/training/trial_report.py(phase50 5章・11章)のテスト。手で作った版の表・ログだけを使う。"""
 import sqlite3
-import sys
 from datetime import date, datetime, timedelta
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-from training import daily, trial_report as tr  # noqa: E402
+from training import daily, trial_report as tr
 
 START = date(2026, 10, 10)
 

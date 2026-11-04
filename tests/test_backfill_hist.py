@@ -1,13 +1,10 @@
 """過去データの取得(phase25 B)の安全装置のテスト。ネットワークにはアクセスしない。"""
 
 import sqlite3
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import backfill_hist as bh  # noqa: E402
+import backfill_hist as bh
 
 
 def test_output_is_not_main_db():

@@ -1,17 +1,11 @@
 """phase209 ばんえいのモデルの上積み(scripts/phase209_banei_model.py)。合成のデータだけ。"""
 import json
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import phase209_banei_model as p209  # noqa: E402
-from db_window_nar import NAR_LIMIT  # noqa: E402
+import phase209_banei_model as p209
+from db_window_nar import NAR_LIMIT
 
 
 def _row(h, num, fin, odds, pop, wc=600.0, jockey="J1", time=120.0):

@@ -1,17 +1,14 @@
 """phase163 §8: TARGET の手元の SE_DATA・ES_DATA の写し・守り・登録の時の写し(合成のファイルだけ。C:\\TFJV は触らない)。"""
 import json
-import sys
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from jvhist import load as L  # noqa: E402
-from jvhist import records as R  # noqa: E402
-from jvhist import target_src as TS  # noqa: E402
-from test_jvhist import hr, ra, se  # noqa: E402
+from jvhist import load as L
+from jvhist import records as R
+from jvhist import target_src as TS
+from test_jvhist import hr, ra, se
 
 CRLF = b"\r\n"
 

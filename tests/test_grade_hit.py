@@ -1,13 +1,8 @@
 """判定ごとの買い目A の的中率(2026-10-23 ユーザーの依頼、phase80 1.1 の定義)のテスト。"""
 
 import re
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import build_site as bs  # noqa: E402
+import build_site as bs
 
 
 def test_plan_status_order():

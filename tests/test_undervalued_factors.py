@@ -1,12 +1,9 @@
 """過小評価の条件探し(phase23)の条件判定のテスト。データはテスト専用の合成値。"""
 
-import sys
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import undervalued_factors as uf  # noqa: E402
+import undervalued_factors as uf
 
 
 def run(date, finish=3, hc=16, f3_rank=None, pos=None, surface="芝", dist=1600, cond="良", weight=55.0, jockey="J1", waku=4,

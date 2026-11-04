@@ -1,11 +1,8 @@
 """phase121 危険度の束ね方(群の割り当て)のテスト。合成の入力だけ。"""
 
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-import phase121_danger_bundle as b  # noqa: E402
+import phase121_danger_bundle as b
 
 
 def test_j_danger():

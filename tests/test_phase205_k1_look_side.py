@@ -2,20 +2,14 @@
 import hashlib
 import json
 import sqlite3
-import sys
 from datetime import datetime
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import k1_forward as k1  # noqa: E402
-import phase205_k1_look_side as ps  # noqa: E402
-from keiba_ai import nar_model as nm  # noqa: E402
+import k1_forward as k1
+import phase205_k1_look_side as ps
+from keiba_ai import nar_model as nm
 
 JST = k1.JST
 LAM = {"method": "harville_lambda", "lam2": 0.8, "lam3": 0.6}

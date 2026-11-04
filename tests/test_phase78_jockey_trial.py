@@ -1,12 +1,8 @@
-import sys
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-
-import phase78_jockey_trial as tr  # noqa: E402
+import phase78_jockey_trial as tr
 
 
 @dataclass

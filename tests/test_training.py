@@ -1,11 +1,7 @@
 """phase49 調教タイムの取り込みのテスト。実際の JRA-VAN の行は使わない(手で作った行だけ)。"""
-import sys
 from pathlib import Path
 
 import pytest
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
 from training import ingest, jvdata  # noqa: E402
 

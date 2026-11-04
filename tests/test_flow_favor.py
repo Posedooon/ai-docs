@@ -1,16 +1,9 @@
 """phase176 段 4「誰に向く流れか」: 向きの計算・行の文・校正・表・サイトの行。"""
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-
-from keiba_ai import flow_favor as ff  # noqa: E402
+from keiba_ai import flow_favor as ff
 
 TAB = {"速め": {"前": -0.012, "中": 0.0, "後": 0.019}, "平均": {"前": 0.004, "中": 0.0, "後": -0.002},
        "遅め": {"前": 0.015, "中": -0.001, "後": -0.008}}

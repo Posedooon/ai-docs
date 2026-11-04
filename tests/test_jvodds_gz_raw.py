@@ -1,14 +1,12 @@
 """生のファイルの gzip(scripts/jvodds/gz_raw.py)。一時フォルダだけ。"""
 import gzip
 import os
-import sys
 import time
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from jvodds import gz_raw as G  # noqa: E402
+from jvodds import gz_raw as G
 
 
 def _old(p: Path, hours: float = 2.0) -> None:

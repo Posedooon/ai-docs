@@ -1,21 +1,18 @@
 """自分の馬券の記録(phase126)のテスト: 組の展開・検査・精算・集計・サーバーの口・サイトのカード。ネットワークにはアクセスしない。"""
 import json
 import sqlite3
-import sys
 import threading
 import urllib.error
 import urllib.request
 from datetime import datetime
-from pathlib import Path
 
 import pytest
 
 from keiba_ai import user_bets as ub
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import bets_settle  # noqa: E402
-import site_bets  # noqa: E402
-import site_server  # noqa: E402
+import bets_settle
+import site_bets
+import site_server
 
 
 def test_expand_counts_and_keys():
@@ -196,7 +193,7 @@ def _start(tmp_path, **kw):
     (site / "index.html").write_text("hi", encoding="utf-8")
     bets = tmp_path / "bets" / "bets.jsonl"
     srv = site_server.make_server(0, site, bets_path=bets, **kw)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
     return srv, f"http://127.0.0.1:{srv.server_address[1]}", bets
 
 

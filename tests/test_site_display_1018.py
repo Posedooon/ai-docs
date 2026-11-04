@@ -1,10 +1,7 @@
 """2026-10-18 の表示の直し(着順のバッジ・一覧の結果の行・全頭の一覧の左端・本命が違うのタグを出さない)。手で作った値だけ。"""
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
 
 import build_site as bs  # noqa: E402
 

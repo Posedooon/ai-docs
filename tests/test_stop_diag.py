@@ -1,12 +1,7 @@
 ﻿"""stop_diag のテスト(手で作ったログだけ)。"""
-import sys
 from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-from training import stop_diag as sd  # noqa: E402
+from training import stop_diag as sd
 
 JST = timezone(timedelta(hours=9))
 

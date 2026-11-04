@@ -1,13 +1,10 @@
 """phase129 サイトの一目の改善(判定の色の段・スマホの「次」ボタン・レース詳細の 3 行サマリ)。合成のデータだけ。"""
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import build_site  # noqa: E402
-import site_glance  # noqa: E402
-import site_nar  # noqa: E402
-import site_soon  # noqa: E402
-from test_site_soon import _row  # noqa: E402
+import build_site
+import site_glance
+import site_nar
+import site_soon
+from test_site_soon import _row
 
 
 def test_grade_class_on_buy_only():

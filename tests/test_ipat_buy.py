@@ -1,7 +1,6 @@
 """phase186 自動購入。ipatgo.exe・tasklist・時計は差し替え(本物の IPAT には触らない)。"""
 import json
 import subprocess
-import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,7 +8,6 @@ from types import SimpleNamespace
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 import ipat_buy as m  # noqa: E402
 
 DAY = "2026-11-08"

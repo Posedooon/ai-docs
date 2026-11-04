@@ -1,15 +1,9 @@
 """phase143 の判定と集計の関数。"""
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import phase143_danger_add as p  # noqa: E402
+import phase143_danger_add as p
 
 
 def test_stratum_and_r_new():

@@ -1,22 +1,16 @@
 """phase76 B・C・B0 のテスト(手で作ったデータだけ。実データ・成績は読まない)。"""
 import json
-import sys
 from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import h011_class_change as h11  # noqa: E402
-import h014_t6_b0_compare as b0  # noqa: E402
-import h014_t6_fit_ref as fr  # noqa: E402
-import h014_t6_forward as fw  # noqa: E402
-import h014_training_explore as hx  # noqa: E402
-from training import trial_report as tr  # noqa: E402
+import h011_class_change as h11
+import h014_t6_b0_compare as b0
+import h014_t6_fit_ref as fr
+import h014_t6_forward as fw
+import h014_training_explore as hx
+from training import trial_report as tr
 
 JST = timezone(timedelta(hours=9))
 W = "D-14..D-1"

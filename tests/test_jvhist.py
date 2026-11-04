@@ -1,16 +1,14 @@
 """phase163 蓄積系 RACE の読み取り・取り込み・R の規則・列の許可リスト(合成のレコードだけ。実データ・JV-Link なし)。"""
 import sqlite3
-import sys
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from jvhist import fetch as F  # noqa: E402
-from jvhist import load as L  # noqa: E402
-from jvhist import records as R  # noqa: E402
-from jvhist import rules as RU  # noqa: E402
+from jvhist import fetch as F
+from jvhist import load as L
+from jvhist import records as R
+from jvhist import rules as RU
 
 
 def _put(buf: bytearray, pos1: int, text: str, width: int | None = None, fill: bytes = b" ") -> None:

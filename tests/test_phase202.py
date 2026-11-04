@@ -2,17 +2,12 @@
 from __future__ import annotations
 
 import sqlite3
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-import phase197_build_jv_db as B  # noqa: E402
-import phase202_masters as M  # noqa: E402
-from keiba_ai import jvdata as J  # noqa: E402
-from test_jvdata import _with_laps, ra, se, um  # noqa: E402
+import phase197_build_jv_db as B
+import phase202_masters as M
+from keiba_ai import jvdata as J
+from test_jvdata import _with_laps, ra, se, um
 
 
 def _make(p: Path, *recs: bytes, add_null_laps_col_only: bool = False) -> Path:

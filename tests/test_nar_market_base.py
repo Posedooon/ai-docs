@@ -1,20 +1,14 @@
 """phase190 地方の市場の土台 M0*(scripts/nar_market_base.py)。合成のデータと合成の DB だけ。"""
 import sqlite3
-import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "tests"))
-
-import nar_market_base as mb  # noqa: E402
-from db_window import WindowError  # noqa: E402
-from keiba_ai import nar_model as nm  # noqa: E402
-from test_db_window import DDL  # noqa: E402
+import nar_market_base as mb
+from db_window import WindowError
+from keiba_ai import nar_model as nm
+from test_db_window import DDL
 
 
 def _races(n_races: int = 300, seed: int = 0) -> list[dict]:

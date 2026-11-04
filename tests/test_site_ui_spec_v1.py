@@ -3,9 +3,7 @@
 import json
 import re
 import sqlite3
-import sys
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import pytest
 
@@ -15,9 +13,8 @@ from keiba_ai.probabilities import compute_finish_probabilities
 from keiba_ai.recommend import Bet, BetPlan, SkipDecision
 from keiba_ai.tracking import record_prediction
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import build_site  # noqa: E402
-import site_nar  # noqa: E402
+import build_site
+import site_nar
 
 JST = timezone(timedelta(hours=9))
 NOW = datetime(2026, 10, 11, 12, 0, tzinfo=JST)

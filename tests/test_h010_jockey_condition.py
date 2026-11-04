@@ -1,12 +1,9 @@
 """phase43 H010 騎手 × 条件の部品のテスト(合成データ)。"""
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import h010_jockey_condition as hj  # noqa: E402
+import h010_jockey_condition as hj
 
 
 def test_levels():

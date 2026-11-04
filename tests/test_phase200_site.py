@@ -2,13 +2,9 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import build_site as bs  # noqa: E402
+import build_site as bs
 
 OK_PAR = {"races": {"jv": 48, "nk": 48, "both": 48, "only_jv": 0, "only_nk": 0}, "entries_only": [0, 0],
           "rare": {"中止": {"n": 1, "ok": 1}}, "payouts_amount_diff": 0, "fields_below_999": []}

@@ -1,19 +1,13 @@
 """phase193: 地方 v4 の look の副の比べ。合成のレースだけ(本物の DB・Forward の記録は開かない)。"""
 import hashlib
 import json
-import sys
 from datetime import datetime
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import nar_v4_forward as fw  # noqa: E402
-import phase193_v4_look_side as ps  # noqa: E402
+import nar_v4_forward as fw
+import phase193_v4_look_side as ps
 
 ART = json.loads(fw.MODEL_PATH.read_text(encoding="utf-8"))
 CFG = json.loads(ps.M0STAR.read_text(encoding="utf-8"))

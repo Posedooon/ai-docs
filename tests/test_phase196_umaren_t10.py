@@ -1,21 +1,15 @@
 """phase196 T−10 の馬連の票のずれ(scripts/phase196_umaren_t10_explore.py)のテスト。合成データと一時ファイルの DB だけ(実 DB は読まない)。"""
 import copy
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import market_d_explore as mde  # noqa: E402
-import phase194_tm_explore as p194  # noqa: E402
-import phase195_votes_explore as p195  # noqa: E402
-import phase196_umaren_t10_explore as p196  # noqa: E402
-from jvodds import db_umaren as udb  # noqa: E402
-from keiba_ai import market_d as md  # noqa: E402
+import market_d_explore as mde
+import phase194_tm_explore as p194
+import phase195_votes_explore as p195
+import phase196_umaren_t10_explore as p196
+from jvodds import db_umaren as udb
+from keiba_ai import market_d as md
 
 T10 = "2024-01-06T12:15:00+09:00"
 

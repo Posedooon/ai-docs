@@ -1,18 +1,12 @@
 """phase99 隣の馬番 × 2 頭の位置の近さ(探索)の純粋な関数のテスト。手で作った値だけ。"""
 
-import sys
-from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import phase92_adjacent_pairs as p92  # noqa: E402
-import phase99_adjacent_proximity as p99  # noqa: E402
-from keiba_ai import pace  # noqa: E402
-from keiba_ai.nar_formation import Run  # noqa: E402
+import phase92_adjacent_pairs as p92
+import phase99_adjacent_proximity as p99
+from keiba_ai import pace
+from keiba_ai.nar_formation import Run
 
 
 def test_pair_index_matches_phase92_gaps():

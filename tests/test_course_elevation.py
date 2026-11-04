@@ -1,12 +1,9 @@
 """phase167 コースの起伏: 書き写しの二重確認・回りの選び方・表示の文。"""
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
 
 from keiba_ai import course_elevation as ce  # noqa: E402
 from keiba_ai.course_map import load_master  # noqa: E402

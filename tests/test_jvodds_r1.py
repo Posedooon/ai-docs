@@ -1,11 +1,8 @@
 """phase130 R1 の検査が結果(着順・払戻)を開かないことと、一致率の数え方。合成の DB だけ。"""
 import sqlite3
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from jvodds import db as jdb  # noqa: E402
-from jvodds import r1_check  # noqa: E402
+from jvodds import db as jdb
+from jvodds import r1_check
 
 
 class _Guard:

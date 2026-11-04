@@ -1,16 +1,4 @@
-import sqlite3
-
-import pytest
-
 from keiba_ai import storage
-
-
-@pytest.fixture
-def conn():
-    connection = sqlite3.connect(":memory:")
-    storage.init_db(connection)
-    yield connection
-    connection.close()
 
 
 def test_init_db_creates_all_tables(conn):

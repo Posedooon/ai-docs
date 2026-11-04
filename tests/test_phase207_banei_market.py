@@ -1,17 +1,11 @@
 """phase207 ばんえいの市場の物差し(scripts/phase207_banei_market.py)。合成のデータと合成の DB だけ。"""
 import sqlite3
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import phase207_banei_market as p207  # noqa: E402
-from db_window_nar import NAR_LIMIT  # noqa: E402
+import phase207_banei_market as p207
+from db_window_nar import NAR_LIMIT
 
 
 def test_window_keeps_2026_unread():

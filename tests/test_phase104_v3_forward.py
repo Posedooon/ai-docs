@@ -1,7 +1,6 @@
 """phase104 v3 の Forward(scripts/v3_forward.py)と経験則の人気の置き換え(jockey_lore.POP_OVERRIDE)。"""
 import json
 import sqlite3
-import sys
 from datetime import date, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,7 +8,6 @@ from types import SimpleNamespace
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
 import jockey_lore as jl  # noqa: E402
 import v3_forward as fw  # noqa: E402

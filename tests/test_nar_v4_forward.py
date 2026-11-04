@@ -1,17 +1,12 @@
 """phase122 地方 v4 の Forward(境界・見切り・出馬表の窓・除外)のテスト。合成の入力だけ、DB は読まない。"""
 
 import sqlite3
-import sys
 import zlib
 from datetime import date
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-import nar_v4_forward as fw  # noqa: E402
+import nar_v4_forward as fw
 
 
 def test_spending_function():

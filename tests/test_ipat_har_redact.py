@@ -1,13 +1,10 @@
 """phase187 段 1: HAR から認証の値を消す道具(作り物の HAR だけ)。"""
 import base64
 import json
-import sys
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import ipat_har_redact as m  # noqa: E402
+import ipat_har_redact as m
 
 SECRETS = {"IPAT_INET_ID": "Ab3dEf7h", "IPAT_SUBSCRIBER": "51234987", "IPAT_PIN": "8642", "IPAT_PARS": "9753"}
 

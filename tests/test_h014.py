@@ -1,13 +1,7 @@
 """phase49 H014 の特徴と群の作りのテスト(手で作った調教の記録だけ。実際の JRA-VAN の行は使わない)。"""
-import sys
 from datetime import date
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import h014_training_explore as h  # noqa: E402
+import h014_training_explore as h
 
 
 def r(d, t="0600", kind="S", center=1, zf=0.0, zl=0.0, has=True):

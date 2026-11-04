@@ -1,12 +1,9 @@
 """phase44 H4 血統 × 馬場の部品のテスト(合成データ)。"""
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import h004_pedigree_going as hg  # noqa: E402
+import h004_pedigree_going as hg
 
 
 def test_going_and_decile():

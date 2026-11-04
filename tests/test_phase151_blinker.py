@@ -1,17 +1,11 @@
 """phase151_blinker_t10 の合成データのテスト(本物の DB は開かない)。"""
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import phase146_retro as pr  # noqa: E402
-import phase151_blinker_t10 as pb  # noqa: E402
+import phase146_retro as pr
+import phase151_blinker_t10 as pb
 
 
 def test_uses_phase35_classify():

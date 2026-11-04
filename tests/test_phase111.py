@@ -1,16 +1,10 @@
 """phase111 前の馬の印の同時のモデル(探索)の純粋な関数のテスト。手で作った値だけ。"""
 
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import phase111_front_signals as p111  # noqa: E402
+import phase111_front_signals as p111
 
 
 def pv(pos4=0.1, win=True, first=1, gap=30):

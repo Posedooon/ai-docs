@@ -1,13 +1,10 @@
 """phase133 P-5: 地方の期間を絞る読み込み load_window_nar。合成の DB だけ。中央の load_window は変えていないことも確かめる。"""
 import sqlite3
-import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "tests"))
 
 import db_window as dw  # noqa: E402
 import db_window_nar as dwn  # noqa: E402

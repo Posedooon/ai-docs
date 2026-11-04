@@ -1,10 +1,7 @@
 """週ごとの回収率(phase127)のテスト。合成の記録だけ。"""
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import site_stats  # noqa: E402
-import site_weekly  # noqa: E402
+import site_stats
+import site_weekly
 
 
 def _rec(d, win_pay=0, place_pay=0, quin_pay=0, verdict="買い", ok=True):
