@@ -32,12 +32,16 @@ MP4 = {"content-type": "video/mp4"}
 class Resp:
     def __init__(self, status, payload=None, body=b"", headers=None):
         self.status, self._p, self._b, self.headers = status, payload, body, headers or {}
+        self.disposed = 0
 
     def json(self):
         return self._p
 
     def body(self):
         return self._b
+
+    def dispose(self):
+        self.disposed += 1
 
 
 class FakeRequest:
@@ -49,7 +53,10 @@ class FakeRequest:
         self.calls.append(path)
         self.headers[path] = headers
         r = self.routes[path]
-        return r.pop(0) if isinstance(r, list) else r
+        item = r.pop(0) if isinstance(r, list) else r
+        if isinstance(item, Exception):  # 通信の切れ・タイムアウトの代わり
+            raise item
+        return item
 
 
 class Clock:
@@ -389,10 +396,48 @@ def test_relogin_checks_api_first_and_logs_in_only_when_logged_out(monkeypatch):
 
     lim = SimpleNamespace(wait=lambda host: None)
     monkeypatch.setattr(fetch, "_save_cookies", lambda ctx: None)
-    assert fetch._relogin(_Ctx([200]), lim, auto=lambda c, l: pytest.fail("入らない")) == "still"
-    assert fetch._relogin(_Ctx([403, 200]), lim, auto=lambda c, l: pytest.fail("入らない")) == "background"
+    no = lambda c, l: pytest.fail("ID を送らない")  # noqa: E731
+    assert fetch._relogin(_Ctx([200]), lim, auto=no) == "still"
+    assert fetch._relogin(_Ctx([403, 200]), lim, auto=no) == "background"
     assert fetch._relogin(_Ctx([403, 403]), lim, auto=lambda c, l: True) == "auto"
-    assert fetch._relogin(_Ctx([403, 403]), lim, auto=lambda c, l: False) == "failed"
+    assert fetch._relogin(_Ctx([401, 401]), lim, auto=lambda c, l: False) == "failed"
+    assert fetch._relogin(_Ctx([429]), lim, auto=no) == "refused"  # 量の制限・メンテナンスでは送らない
+    assert fetch._relogin(_Ctx([403, 503]), lim, auto=no) == "refused"
+
+
+def test_refused_api_on_relogin_holds(tmp_path):
+    routes = day_routes()
+    routes[MOVIE] = Resp(403)
+    c, ck = client(routes, tmp_path)
+    res = fetch.run_targets(c, TARGET, _cfg(tmp_path), relogin=lambda: "refused", data=tmp_path, clock=ck.clock)
+    assert "メンテナンス" in res["stopped"] and (tmp_path / fetch.FETCH_STOP).exists()
+
+
+def test_responses_are_disposed(tmp_path):
+    routes = day_routes()
+    c, _ = client(routes, tmp_path)
+    fetch.fetch_day(c, D, 10, data=tmp_path)
+    assert routes[MOVIE].disposed == 1 and routes[f"/api/races/{RID}/horses/01/movie"].disposed == 1
+    assert routes[LIST].disposed == 1 and routes[f"/api/races/{RID}"].disposed == 1
+
+
+def test_network_error_waits_and_continues_then_gives_up(tmp_path):
+    routes = day_routes()
+    routes[MOVIE] = [TimeoutError("timed out"), Resp(200, body=mp4(), headers=MP4)]
+    c, ck = client(routes, tmp_path)
+    res = fetch.run_targets(c, TARGET, _cfg(tmp_path), relogin=None, data=tmp_path, clock=ck.clock, sleep=ck.sleep)
+    assert res["clips"] == 1 and res["stopped"] is None and len(res["errors"]) == 1
+    assert "TimeoutError" in res["errors"][0]["what"] and 60 in ck.slept
+
+    d = tmp_path / "again"
+    d.mkdir()
+    routes = day_routes()
+    routes[MOVIE] = [TimeoutError("x")] * 4
+    c, ck = client(routes, d)
+    res = fetch.run_targets(c, TARGET, _cfg(d), relogin=lambda: pytest.fail("入り直さない"), data=d,
+                            clock=ck.clock, sleep=ck.sleep)
+    assert res["stopped"].startswith("例外 TimeoutError") and len(res["errors"]) == 3
+    assert not (d / fetch.FETCH_STOP).exists()
 
 
 def test_fetch_stop_file_blocks_before_any_request(tmp_path, monkeypatch):

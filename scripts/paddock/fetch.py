@@ -71,6 +71,15 @@ def _stop_kind(e: Exception) -> dict:
     return {"stop_kind": "auth"} if isinstance(e, AuthStop) else {"stop_kind": "refused"} if isinstance(e, RefusedStop) else {}
 
 
+def _dispose(r) -> None:
+    """Playwright の応答の本体を放す(呼ばないと context を閉じるまでメモリに残り、上限なしの晩で約 19GB になる)。"""
+    if r is not None and hasattr(r, "dispose"):
+        try:
+            r.dispose()
+        except Exception:  # noqa: BLE001  放せなくても取得は続ける
+            pass
+
+
 def now() -> str:
     return datetime.now().isoformat(timespec="seconds")
 
@@ -129,6 +138,7 @@ class Client:
             self.codes[r.status] += 1
             if r.status == 200:
                 return r
+            _dispose(r)
             if r.status == 404:
                 return None
             if r.status in (401, 403):
@@ -186,6 +196,7 @@ def list_races(client: Client, d: str) -> list[str]:
         if r is None:
             break
         j = r.json()
+        _dispose(r)
         ids += [it["race_id"] for it in j.get("items", [])]
         if page * j.get("per_page", 40) >= j.get("total", 0):
             break
@@ -228,6 +239,7 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA, only: s
                 if r is None:
                     continue
                 race = scrub(r.json())
+                _dispose(r)
                 rp.write_text(json.dumps(race, ensure_ascii=False, indent=1), encoding="utf-8")
             for h in race.get("racing_horse_list", []):
                 nn = h["horse_number"]
@@ -244,6 +256,7 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA, only: s
                 else:
                     m = client.get(f"/api/races/{rid}/horses/{nn}/movie")
                     raw_url = m.json().get("url") if m is not None else None
+                    _dispose(m)
                     url = _movie_path(raw_url)
                     if url is None:
                         row["status"] = "bad_url" if raw_url else "no_movie"
@@ -253,8 +266,11 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA, only: s
                         if v is None:
                             row.update(status="no_movie", url=url)
                         else:
-                            body = v.body()
-                            _check_mp4(v, body, url)
+                            try:
+                                body = v.body()
+                                _check_mp4(v, body, url)
+                            finally:
+                                _dispose(v)
                             f = out / f"{rid}_{nn}.mp4"
                             part = f.with_name(f.name + ".part")  # 書きかけを残さない(名前を変えてから manifest)
                             part.write_bytes(body)  # 書き込みの失敗(D が外れた等)はそのまま止まる
@@ -271,6 +287,10 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA, only: s
                 done[(rid, nn)] = row
     except StopFetch as e:
         return {"clips": clips, "stopped": str(e), **_stop_kind(e)}
+    except ValueError:  # 取り置きにかかる日・レースは外へ(拒む)
+        raise
+    except Exception as e:  # noqa: BLE001  通信の切れ・タイムアウトなど。文には要求の記録が付きうるので型の名前だけ
+        return {"clips": clips, "stopped": f"例外 {type(e).__name__}(通信の失敗など)", "stop_kind": "error"}
     return {"races": len(race_ids), "clips": clips, "stopped": None}
 
 
@@ -320,18 +340,23 @@ def _relogin_refusal(n: int, since_clips: int, fresh_at: float | None, t: float,
 
 
 def run_targets(client: Client, targets: list[dict], cfg: dict, relogin=None, data: Path = DATA,
-                fresh_at: float | None = None, clock=time.monotonic) -> dict:
+                fresh_at: float | None = None, clock=time.monotonic, sleep=time.sleep) -> dict:
     """段 3a の本体(設計 phase201_nocap_design.md D2)。401・403 で止まったら relogin で確かめ、切れていたときだけ入り直して続ける。
 
     relogin はタスクの --auto-login のときだけ渡す。返すのは "still"(ログインは生きている)・"background"・"auto"・"failed"。
     ログインが生きている 401・403、入った直後の 401・403、回数の上限、429・5xx の連続では止めて、取得の止めの印を立てる。
+    通信の切れ・タイムアウトなどの例外は、error_wait_sec(60)秒あけて error_retries(3)回まで続ける。
     """
-    total, since_clips, relogins = 0, 0, []
+    total, since_clips, relogins, errors = 0, 0, [], []
     while True:
         res = fetch_targets(client, targets, cfg.get("cap_per_24h"), data=data, cfg=cfg)
         total += res.get("clips", 0)
         since_clips += res.get("clips", 0)
         kind = res.pop("stop_kind", None)
+        if kind == "error" and len(errors) < cfg.get("error_retries", 3):
+            errors.append({"at": now(), "what": res["stopped"]})
+            sleep(cfg.get("error_wait_sec", 60))
+            continue
         if kind == "refused" and relogin is not None:
             hold_fetch(data, res["stopped"])
             res["stopped"] += "(取得の止めの印を立てた)"
@@ -343,6 +368,8 @@ def run_targets(client: Client, targets: list[dict], cfg: dict, relogin=None, da
             relogins.append({"at": now(), "after": res["stopped"][:3], "how": how})
             if how == "still":
                 why = "ログインは生きているのに 401・403(量の制限の恐れ)"
+            elif how == "refused":
+                why = "ログインの確かめの API が 200・401・403 以外(量の制限・メンテナンスの恐れ)"
             elif how == "failed":
                 res["stopped"] += "→ 入り直しに失敗"
                 break
@@ -355,6 +382,8 @@ def run_targets(client: Client, targets: list[dict], cfg: dict, relogin=None, da
     res["clips"] = total
     if relogins:
         res["relogins"] = relogins
+    if errors:
+        res["errors"] = errors
     return res
 
 
@@ -517,9 +546,16 @@ def _restore_cookies(ctx) -> bool:
     return True
 
 
-def _logged_in(ctx, limiter: RateLimiter) -> bool:
+def _api_status(ctx, limiter: RateLimiter) -> int:
     limiter.wait(HOST)
-    return ctx.request.get(BASE + "/api/date-range").status == 200
+    r = ctx.request.get(BASE + "/api/date-range")
+    st = r.status
+    _dispose(r)
+    return st
+
+
+def _logged_in(ctx, limiter: RateLimiter) -> bool:
+    return _api_status(ctx, limiter) == 200
 
 
 def _wait_login(ctx, limiter: RateLimiter, wait_min: float = 10, clock=time.monotonic, sleep=time.sleep) -> None:
@@ -603,21 +639,28 @@ def _relogin(ctx, limiter: RateLimiter, auto=None) -> str:
     """途中の 401・403 の後(タスクの --auto-login のときだけ)。設計 phase201_nocap_design.md D2。
 
     まず何もせずに API を 1 回見て、200 なら "still"(ログイン切れではない。入り直さない)。
-    切れていれば裏でサイトを開いて確かめ("background")、だめなら登録の ID で 1 回("auto"・"failed")。
+    401・403(ログアウト)のときだけ、裏でサイトを開いて確かめ("background")、だめなら登録の ID で 1 回("auto"・"failed")。
+    API が 200・401・403 以外(429・5xx など)なら "refused"(量の制限・メンテナンスの恐れ。ID は送らない)。
     """
     auto = auto or _auto_login
     try:
-        if _logged_in(ctx, limiter):
+        st = _api_status(ctx, limiter)
+        if st == 200:
             return "still"
+        if st not in (401, 403):
+            return "refused"
         page = ctx.new_page()
         try:
             limiter.wait(HOST)
             page.goto(BASE + "/", wait_until="networkidle", timeout=60_000)
         finally:
             page.close()
-        if _logged_in(ctx, limiter):
+        st = _api_status(ctx, limiter)
+        if st == 200:
             _save_cookies(ctx)
             return "background"
+        if st not in (401, 403):
+            return "refused"
     except Exception as e:  # 通信の失敗は入り直しの失敗に数える(値は出さない)
         print(f"入り直しの確かめで例外 {type(e).__name__}", flush=True)
         return "failed"
@@ -728,6 +771,10 @@ def cmd_fetch(args) -> int:
                 res = fetch_day(client, d, args.max_clips)
     except StopFetch as e:
         res = {"stopped": str(e)}
+    except ValueError:  # 取り置きにかかる日は外へ(拒む)
+        raise
+    except Exception as e:  # noqa: BLE001  ログイン中の通信の失敗など。記録は残す(文には要求の記録が付きうるので型の名前だけ)
+        res = {**res, "stopped": f"例外 {type(e).__name__}"}
     finally:
         if lock is not None:
             lock.unlink(missing_ok=True)
