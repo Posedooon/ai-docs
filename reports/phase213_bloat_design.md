@@ -20,19 +20,20 @@
 結果: 2,091 件すべて合格のまま、全体 146 → 84 秒(テストの合計 139 → 78 秒)。通ったテストの名前の集合は前後で同じ。テストどうしで import する 11 本は単独でも合格。pin_guard check は全部一致。
 今後の新しいテストは sys.path の差し込みが要らない(`tests/conftest.py` が scripts を通す。keiba_ai は editable)。
 
-## 2. ユーザーの確認待ち(推し順)
+## 2. ユーザーの確認の後(11/05 の答え)
 
-| ID | 中身 | 効果 | 注意 |
-|---|---|---|---|
-| B1 | phase198(時系列オッズの 2 つの DB の作り直し)の続き。設計 4.0 の手順 1〜4 | 約 −34 GB(元の *.v1.db を消した後) | 昼に、調教の枠(08:00・11:00・14:00・18:00・23:30)と週次を避け、各段の前に承認。単複の段は今の C: の空き(約 26 GiB)では verify の空きの確かめ(元×0.35+12 GiB)で止まる → 馬連の元を先に消すか、確かめを直すかの判断が要る |
-| D1 | logs の 11/03 より前の .log・.err 161 本を gzip(読み戻して一致を確かめてから元を消す) | −53 MB | 了承済みの規則は「30 日より前」。odds_capture.log・weekend_batch.log・jra_live.log・.json/.jsonl・lock は外す |
-| D10 | __pycache__ 393 本・.pytest_cache(作り直される) | −7.5 MB | |
-| D3・D4 | data/cache の v3_rows.pkl ほか 3 本を gzip(sha の一致を確かめ、gz は残す) | −223 MB | train_v3 は pkl が無いと黙って作り直すので、走らせる前に展開(STATUS に 1 行) |
-| D5 | phase163 の records_dry.jsonl 2 本を gzip | −18 MB | counts_dry の sha と一致を確かめる |
-| D6 | odds_ts の .txt 48 本を既存の gz_raw.py で圧縮 | −8 MB | 週次(火 22:00)と重ねない |
-| R3 | test_simulation の合成を n 300 → 100 | −11 秒 | 回復の判定の余裕が 0.504 → 0.474(壊した fit_sigma は n=100 でも落ちる) |
-| T7 | 閉じた phase211 のテスト 3 本と scripts 3 本を archive へ git mv | 24 件 | 前例 2713a34 |
-| T8 | phase194〜196 のテストと scripts を archive へ | 18 件 | 11/03 は「一旦スルー」。閉じてよいかの確認 |
+圧縮はどれも、元の sha を測る(記録があれば照らす)→ gzip → 読み戻した sha が一致したときだけ元を消す。.gz の更新時刻は元と同じ。
+
+| ID | 中身 | 結果 |
+|---|---|---|
+| D1 | logs の 11/03 より前の .log・.err を gzip。odds_capture.log・weekend_batch.log・jra_live.log と、名前に launcher を含む物(常駐の出力先の恐れ)は外す | 151 本・−52.5 MB(logs は 55 → 4.7 MB)。開かれていた training_2026-11-02.log 1 本は飛ばした。一覧と sha は logs/phase213_gz_logs.json |
+| D3・D4 | data/cache の v3_rows.pkl・v2_rows_keiba_final.pkl・phase47_rows_2025-12-31.pkl を gzip。元の sha は model_v3.json・final_counts.json・judge.json の記録と一致 | −222.9 MB。**train_v3(と archive の h013)は pkl が無いと黙って keiba.db から作り直すので、走らせる前に .gz を展開する** |
+| D5 | phase163 の records_dry.jsonl 2 本を gzip(counts_dry の records_sha と一致)。.gitignore に .gz の行 | −17.7 MB。run --dry をするなら展開 |
+| D6 | odds_ts の .txt 48 本を既存の gz_raw.py で | 9.2 → 1.5 MB(記録 reports/phase163_logs/gz_raw_20261105013050.json) |
+| D10 | __pycache__ 10 か所・.pytest_cache(.venv・tools の中は除く) | −7.0 MB(作り直される) |
+| T7・T8 | 閉じた phase211 と phase194〜196 のスクリプト・テスト 12 本を scripts/archive へ git mv(中身は不変、表は archive/README.md) | pytest の対象 2,091 → 2,049 件 |
+| R3 | test_simulation の合成を小さく | しない(ユーザーが選ばなかった) |
+| B1 | phase198(時系列オッズの 2 つの DB の作り直し、約 −34 GB)の続き | **11/05 の昼に馬連から**(ユーザーの了承)。設計 4.0 の手順 1〜4、調教の枠(08:00・11:00・14:00・18:00・23:30)と週次を避け、各段の前に状態を見せて承認。単複の段は今の C: の空き(約 26 GiB)では verify の空きの確かめ(元×0.35+12 GiB)で止まる → 馬連の後に、馬連の元を先に消すか確かめを直すかをユーザーに聞く |
 
 ## 3. しない物(反証で危ない・効果が小さい)
 

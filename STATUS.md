@@ -25,6 +25,7 @@
 
 ## 3. 次に動く日(各 1 回)
 
+- **11/5 の昼**: phase198(時系列オッズの DB の作り直し)を馬連から(ユーザー 11/05 了承。設計 4.0 の手順 1〜4、各段の前に承認。単複は C: の空きが足りないので馬連の後に相談。phase213 設計 2 章)。
 - **11/5 の朝**: phase210 の取得の残り `uv run python scripts/banei_db_fetch.py counts`(11/04 の昼に手で一括、2025 年までは取り切り・check 合格・探索済み)。残りと失敗が 0 か。
 - **11/6**: ばんえいの発売前の出馬表を 1 ページ(phase208 3 章 a、11/7 の 1R。発売の状態の印があるか)。**11/8 以降**: `uv run python scripts/banei_odds.py counts --date 2026-11-07`(時点ごとの数・遅れ・ページ数)と、keiba_nar.db の nar_shutuba にばんえいの行が 0 のままか。
 - **11/7(土)の昼**: `data/shadow_special/2026-11.jsonl` ができ、その日の行があるか(phase188。無ければ `pin_guard.py check` と build_site のログ)。
@@ -39,6 +40,7 @@
 
 - `reports/model_freeze.json` の main・display 区分のコードと config(ハッシュが変わると predict が止まる)、`src/keiba_ai/cli.py`。
 - 取り置き 中央 2026-01〜09・地方 2026-07〜09(過去走として読むだけ。research_policy 14.7)。事前登録・台帳・oos_ledger の既存の行(追記のみ)。
+- `data/cache/*.pkl` は 11/05 に .gz にした(phase213、sha は記録と一致)。train_v3 は pkl が無いと黙って作り直すので、走らせる前に展開する。
 - 固定の対象の一覧は `uv run python scripts/pin_guard.py check`。フックを `KEIBA_PIN_OK=パス` で通すのは、ユーザーの明示の承認のときだけ。
 - 登録の固定の対象: `reports/` の `v3_forward_registration.json`・`nar_v4_registration.json`・`h106_registration.json`・`h113_registration.json`・`phase163_logs/registration.json`・`phase183_logs/registration.json`(と `scripts/site_place_trial.py`・`nar_place_trial.py`)、phase95・96・78 段 B・H003・H009b のハッシュ。
 

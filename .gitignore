@@ -24,6 +24,7 @@ docs/jravan/
 *.db-shm
 # phase163 の dry-run の records(dev、0.8〜20 MB。counts_dry.json だけ残す)
 reports/phase163_logs/*/records_dry.jsonl
+reports/phase163_logs/*/records_dry.jsonl.gz
 # phase163 本番の records(0B41 の T−10 の値、H116 は 27 MB。手元だけ・消さない。sha は counts.json に固定)
 reports/phase163_logs/*/records.jsonl
 
