@@ -236,6 +236,7 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description="ばんえいの通過順位と上りの取得(phase210)")
     ap.add_argument("cmd", choices=("run", "counts", "check"))
     ap.add_argument("--max-pages", type=int, default=150)
+    ap.add_argument("--max-seconds", type=float, default=MAX_SECONDS, help="1 回の実時間の上限(秒)。0 なら上限なし(手で一括に取るとき)")
     a = ap.parse_args(argv)
     if a.cmd == "counts":
         print(json.dumps(counts(), ensure_ascii=False, indent=1))
@@ -254,7 +255,7 @@ def main(argv: list[str]) -> int:
         print(json.dumps({"error": f"lock が取れない({lock.name})"}, ensure_ascii=False))
         return EXIT_LOCK
     try:
-        code, summary = run(a.max_pages)
+        code, summary = run(a.max_pages, max_seconds=a.max_seconds if a.max_seconds > 0 else float("inf"))
     finally:
         lock.unlink(missing_ok=True)
     print(json.dumps(summary, ensure_ascii=False))
