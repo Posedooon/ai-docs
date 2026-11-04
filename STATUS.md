@@ -32,7 +32,7 @@
 - 11/21〜 調教 `trial_report.py`(確認の後)→ phase76。11/28〜 A1 の判定 `confirm_report.py --judge` → phase80 の中央の値・phase89。
 - 12/28〜 v4 look 1(先に台帳)→ 同じ日に続けて `scripts/phase193_v4_look_side.py side --k 1`(副の比べ。S1 か S2 が 0 以下なら報告の最初に書く)。12/29〜 `track_bias_check --forward`。2027-01 中旬の見込み phase183 look(2,000 に届いた後)。
 - K1(H106)の look(終わりの日の後、先に台帳)の前に `scripts/phase205_k1_look_side.py check`、look の直後に同じ日に `side --alpha <look の開始の行の α か none>`(phase205 の副。`note_after_main` があれば主の結論の直後に書く)。
-- **ばんえいの通過順位の確かめ phase210**(途中で見ない): `uv run python scripts/phase210_banei_style.py counts`(件数だけ、11/04 で 180R)が look 1 の 930R に届いた開催日の翌日以降(2027-03 下旬ごろ)に、台帳 6 章へ「phase210 確かめ look 1 の開始」(モデル 1a02aacafbd6)→ コミット → `confirm --look 1`。境を越えなければ 1,800R(2027-09 ごろ)で look 2(設計 4.8)。
+- **ばんえいの通過順位の確かめ phase210**(途中で見ない): `uv run python scripts/phase210_banei_style.py counts`(件数だけ、11/04 で 180R)が look 1 の 930R に届いた開催日の翌日以降(2027-03 下旬ごろ)に、台帳 6 章へ「phase210 確かめ look 1 の開始」(モデル 1a02aacafbd6)→ コミット → `confirm --look 1`。境を越えなければ 1,800R(2027-09 ごろ)で look 2(設計 4.8)。ai-docs の issue #50(look 1)・#51(look 2)。
 - 2027-01-15〜 H028・H029。2027-03 α(issue #47)・3/31〜 段 B・phase95。2027-04 v3 Forward・危険度 1 本の相談。2027-05-07〜 H003・H009b は `forward_guard.py` 経由。
 
 ## 4. 触ってはいけない物
