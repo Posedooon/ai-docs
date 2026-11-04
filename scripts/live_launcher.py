@@ -8,8 +8,8 @@
 地方の通信の不調が 2 開催日続いた印: logs/live_launcher.nar_net(知らせるだけで止めない。確かめたらユーザーが消す、phase192)。
 
 - 順番に動かす子(一度に一つ、終わるまで次を始めない): 中央の30分前 → 地方の30分前 → 地方の朝 → 中央の朝 → 開催の確認
-  → 地方の偏り → 中央の偏り → 夜の一括処理 → ばんえいの記録(phase208、いちばん後)。子が終わったらサイトを作り直す
-  (ばんえいの記録は除く)。
+  → 地方の偏り → 中央の偏り → 夜の一括処理 → ばんえいの記録(phase208)・通過順位の取得(phase210、夜だけ)をいちばん後。
+  子が終わったらサイトを作り直す(ばんえいの 3 つは除く)。
 - 夜の一括処理を逃した開催日(PC が止まっていた)は、次の中央の開催の無い日の 22 時台に取り戻す(2026-11-04、総点検 3 章 4)。
   次の日も開催日なら、その日の夜の一括処理が取り戻す(weekend_batch の「実行し忘れた開催日」)。
 - 常駐の子: 閲覧のサーバー(127.0.0.1:8765)・T3(odds_capture、中央の開催日)・調教の取得(trial_launcher)。
@@ -49,7 +49,7 @@ BATCH_LOCK = LOGS / "weekend_batch.lock"
 NAR_PAUSE = LOGS / "backfill_nar.pause"
 # 子が残す lock(14章 中M2)。PID が書かれていれば生死で、無ければ古さで判定して警告する(自動では消さない)
 CHILD_LOCKS = [LOGS / "odds_capture.lock", LOGS / "nar_predict.lock", LOGS / "nar_bias_live.lock", BATCH_LOCK, NAR_PAUSE,
-               LOGS / "jra_live" / "jra_live.lock", LOGS / "banei_odds" / "banei_odds.lock"]
+               LOGS / "jra_live" / "jra_live.lock", LOGS / "banei_odds" / "banei_odds.lock", LOGS / "banei_db" / "banei_db.lock"]
 TRAINING_DIR = ROOT / "data" / "raw" / "jravan" / "daily"
 NAR_DB = ROOT / "keiba_nar.db"
 ODDS_DB = ROOT / "keiba_odds.db"
@@ -97,7 +97,7 @@ def action(job: str, rc: int) -> str:
         if rc == 13:
             return SKIP
         if rc == 28:
-            return TICK_SKIP if job == "banei_snap" else RETRY
+            return RETRY if job == "banei_plan" else TICK_SKIP
         return ALL_STOP if rc >= 20 else DAY_STOP
     return DAY_STOP
 
@@ -107,7 +107,7 @@ NET_STOP_WINDOW_DAYS = 2  # この日数の中の別の日にも通信の不調(
 NET_FAIL_ENV = "KEIBA_NET_FAIL_FILE"  # backfill_nar.NET_FAIL_ENV と同じ(子が通信の不調の種類を書く場所、phase147 N-6)
 NAR_PRE_NET_DAY_LIMIT = 3  # 地方の子の名前解決以外の 28 がその日の合計でこの回数になったらその日の地方を止める(phase147 N-3、phase192 で 3 つの子の合計に)
 NAR_JOBS = ("nar_pre", "nar_bias", "nar_predict")  # nar.netkeiba.com を取る子
-BANEI_JOBS = ("banei_plan", "banei_snap")  # ばんえいの記録(phase208)。NAR_JOBS に入れない(通信の不調を平地に数えず、平地の子を止めない)
+BANEI_JOBS = ("banei_plan", "banei_snap", "banei_db")  # ばんえいの記録(phase208)と通過順位の取得(phase210)。NAR_JOBS に入れない(通信の不調を平地に数えず、平地の子を止めない)
 BANEI_DIR = LOGS / "banei_odds"
 BANEI_LATE = timedelta(minutes=4)  # banei_odds.LATE_DEFAULT と同じ。これより遅れた時点は snap が諦めて miss に書く
 TICK_SKIP = "tick_skip"  # その刻みを諦めて次の刻みへ(nar_pre の通信の不調、phase147 N-3)
@@ -306,6 +306,9 @@ def due_jobs(now: datetime, st: DayState) -> list[tuple[str, list[str], str]]:
         add("banei_plan", ["scripts/banei_odds.py", "plan", "--date", day], "once")
     if st.get("done:banei_plan:once"):
         add("banei_snap", ["scripts/banei_odds.py", "snap", "--date", day], banei_snap_key(day, now))
+    # ばんえいの通過順位の取得(phase210)。夜だけ 10 分ごとに 150 ページまで(取り切った後は前日までの増分だけ)
+    add("banei_db", ["scripts/banei_db_fetch.py", "run", "--max-pages", "150"],
+        every(now, (22, 10), (23, 50), step=10) or every(now, (0, 0), (7, 30), step=10))
     return jobs
 
 
@@ -726,7 +729,8 @@ class Launcher:
         day = self.clock().date().isoformat()
         for label, p in (("中央の予想", LOGS / "jra_live" / f"budget_{day}.json"), ("中央の偏り", LOGS / "track_bias_live" / f"budget_{day}.json"),
                          ("地方の偏り", LOGS / "nar_bias_live" / f"budget_{day}.json"), ("地方の30分前", LOGS / "nar_pre" / f"budget_{day}.json"),
-                         ("ばんえいの記録", BANEI_DIR / f"budget_{day}.json")):
+                         ("ばんえいの記録", BANEI_DIR / f"budget_{day}.json"),
+                         ("ばんえいの通過(夜)", LOGS / "banei_db" / f"budget_{(self.clock() - timedelta(hours=12)).date().isoformat()}.json")):
             try:
                 budgets.append(f"{label} {json.loads(p.read_text(encoding='utf-8')).get('pages', 0)} ページ")
             except (OSError, ValueError):
