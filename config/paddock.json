@@ -1,8 +1,9 @@
 {
- "_comment": "phase201 段 3a の動かし方(設計 reports/phase201_stage3a_design.md 3 章)。本数の上限は 11/05 にユーザーの決定で外した(null = 上限なし、数を入れれば直近 24 時間で数える。設計 reports/phase201_nocap_design.md)",
+ "_comment": "phase201 段 3a の動かし方(設計 reports/phase201_stage3a_design.md 3 章)。本数は直近 24 時間で cap_per_24h 本まで(11/05 朝ユーザー「1日1000件」)。1 本ごとに数え直し、足りなければ古い分が外れるまで cap_max_wait_min 分まで待つ。null は上限なしを明示するとき、無い・書き違いなら取得は起動しない(設計 reports/phase201_nocap_design.md 7 章)",
  "bulk_dir": "D:/keiba_paddock",
  "window": ["21:30", "07:30"],
- "cap_per_24h": null,
+ "cap_per_24h": 1000,
+ "cap_max_wait_min": 60,
  "relogin_max": 3,
  "relogin_min_session_min": 15,
  "relogin_min_clips": 10,

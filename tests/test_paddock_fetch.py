@@ -2,6 +2,7 @@ import json
 import sqlite3
 import struct
 import subprocess
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -455,7 +456,85 @@ def test_fetch_stop_file_blocks_before_any_request(tmp_path, monkeypatch):
     assert not (tmp_path / "fetch.lock").exists()
 
 
-def test_config_has_no_cap_and_relogin_limits():
+def test_config_caps_1000_per_24h_and_relogin_limits():
     cfg = json.loads((ROOT / "config" / "paddock.json").read_text(encoding="utf-8"))
-    assert cfg["cap_per_24h"] is None
+    assert cfg["cap_per_24h"] == 1000 and cfg["cap_max_wait_min"] == 60  # 11/05 朝ユーザー「1日1000件」
     assert cfg["relogin_max"] == 3 and cfg["relogin_min_session_min"] == 15 and cfg["relogin_min_clips"] == 10
+
+
+# --- 直近 24 時間で 1,000 本(1 本ごとに数え直して待つ。設計 7 章) ---
+
+class DClock:
+    """datetime で進む偽の時計(sleep で進む)。"""
+
+    def __init__(self, t):
+        self.t, self.slept = t, []
+
+    def now(self):
+        return self.t
+
+    def sleep(self, s):
+        self.slept.append(s)
+        self.t += timedelta(seconds=s)
+
+
+def test_quota_nights_do_not_alternate_and_never_exceed_cap_in_24h():
+    y = datetime(2026, 11, 5, 21, 30, 25)
+    yesterday = [y + timedelta(seconds=7 * i) for i in range(5)]  # 前の晩に 5 本
+    ck = DClock(datetime(2026, 11, 6, 21, 30, 0))  # 次の晩の 21:30 に起動
+    q = fetch.Quota(5, yesterday, clock=ck.now, sleep=ck.sleep, max_wait_min=60)
+    today = []
+    for _ in range(5):
+        assert q.before_clip() is None
+        today.append(ck.now())
+        q.add()
+        ck.t += timedelta(seconds=6)  # 1 本の取得
+    assert len(today) == 5  # 前の晩と同じ 5 本(881・119 のように交互にならない)
+    every = yesterday + today
+    for t in today:  # どの時点でも直近 24 時間は 5 本以下
+        assert sum(1 for s in every if t - timedelta(hours=24) < s <= t) <= 5
+    assert sum(ck.slept) < 60  # 待ちは前の晩の分が外れる間だけ
+
+
+def test_quota_stops_instead_of_long_wait_or_past_window():
+    t = datetime(2026, 11, 6, 21, 30)
+    late = [datetime(2026, 11, 6, 6, 0)] * 3  # 開始が遅れた朝に 3 本(外れるのは 11/07 06:00)
+    q = fetch.Quota(3, late, clock=lambda: t, sleep=lambda s: pytest.fail("待たない"), max_wait_min=60)
+    why = q.before_clip()
+    assert why.startswith("上限 24 時間で 3 本") and "11/07 06:00" in why
+    soon = [t - timedelta(hours=24) + timedelta(minutes=30)] * 3  # 30 分待てば外れるが、時間帯の残りは 10 分
+    q = fetch.Quota(3, soon, clock=lambda: t, sleep=lambda s: pytest.fail("待たない"), max_wait_min=60,
+                    minutes_left=lambda now: 10)
+    assert q.before_clip().startswith("上限")
+
+
+def test_unreadable_time_is_counted_as_now():
+    now_ = datetime(2026, 11, 6, 22, 0)
+    done = {("a", "01"): {"status": "ok", "at": "壊れた"}, ("a", "02"): {"status": "ok"},
+            ("a", "03"): {"status": "ok", "at": "2026-11-04T22:00:00"}, ("a", "04"): {"status": "no_movie", "at": "x"}}
+    assert fetch.ok_times(done, now_) == [now_, now_]
+
+
+def test_fetch_targets_waits_for_an_old_clip_then_takes_it(tmp_path):
+    ck = DClock(datetime(2026, 11, 6, 21, 30, 0))
+    fetch._append(tmp_path / "manifest.jsonl", {"race_id": "202510040501", "horse_number": "01", "status": "ok",
+                                                "at": "2026-11-05T21:30:30"})  # 30 秒後に 24 時間から外れる
+    c, _ = client(day_routes(), tmp_path)
+    res = fetch.fetch_targets(c, TARGET, 1, data=tmp_path, cfg=_cfg(tmp_path, cap_max_wait_min=60),
+                              clock=ck.now, sleep=ck.sleep)
+    assert res == {"clips": 1, "stopped": None} and 30 < sum(ck.slept) < 40
+
+
+@pytest.mark.parametrize("cfg_cap", [{}, {"cap_per_24h": "1000"}, {"cap_per_24h": 0}, {"cap_per_24h": True}])
+def test_bad_cap_config_stops_before_login(tmp_path, monkeypatch, cfg_cap):
+    tg = tmp_path / "t.json"
+    tg.write_text(json.dumps({"clips": TARGET}), encoding="utf-8")
+    cfg = {k: v for k, v in _cfg(tmp_path, window=["00:00", "23:59"]).items() if k != "cap_per_24h"}
+    monkeypatch.setattr(fetch, "DATA", tmp_path)
+    monkeypatch.setattr(fetch.guard, "ops", lambda: {**cfg, **cfg_cap})
+    monkeypatch.setattr(fetch.guard, "check", lambda cfg: None)
+    monkeypatch.setattr(fetch.guard, "lower_priority", lambda: None)
+    monkeypatch.setattr(fetch, "_session", lambda *a, **k: pytest.fail("ログインもしない"))
+    assert fetch.main(["fetch", "--targets", str(tg)]) == 1
+    run = json.loads((tmp_path / "runs.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert "cap_per_24h" in run["stopped"] and run["codes"] == {}

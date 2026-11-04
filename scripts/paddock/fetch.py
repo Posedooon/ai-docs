@@ -6,8 +6,9 @@ data/paddock/session.bin)で入れれば窓を出さずに取る。切れてい�
   uv run python scripts/paddock/fetch.py fetch --date 2026-11-01 --max-clips 400
   uv run python scripts/paddock/fetch.py check --date 2026-11-01    手元の DB と照合(通信なし)
   uv run python scripts/paddock/fetch.py fetch --targets reports/phase201_logs/targets_3a.json
-      段 3a: 対象の馬の走だけ。夜(config/paddock.json の時間帯)だけ動き、確約と空きで止まる(本数の上限は 11/05 に外した。
-      cap_per_24h に数を入れれば直近 24 時間で数える)。動画は D の置き場(guard.day_dir)。
+      段 3a: 対象の馬の走だけ。夜(config/paddock.json の時間帯)だけ動き、確約と空きで止まる。本数は直近 24 時間で
+      cap_per_24h(1,000)本まで。1 本ごとに数え直し、足りなければ古い分が外れるまで待つ(cap_max_wait_min 分まで。
+      設計 phase201_nocap_design.md 7 章)。動画は D の置き場(guard.day_dir)。
       --auto-login はタスクの nightly.py だけが渡す(Claude は付けて動かさない)。ユーザーが credential.py set で登録した
       ID とパスワードで、起動のときと、途中でログインが切れたと確かめたときに入り直す(設計 phase201_autologin_design.md・
       phase201_nocap_design.md)。拒まれた恐れで止めたときは data/paddock/FETCH_STOP を立て、消すまで取得しない。
@@ -29,7 +30,7 @@ import struct
 import sys
 import time
 import unicodedata
-from collections import Counter
+from collections import Counter, deque
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -168,11 +169,64 @@ def _final(row: dict) -> bool:
     return row["status"] in ("ok", "not_found", "bad_url") or (row["status"] == "no_movie" and "url" not in row)
 
 
+def ok_times(done: dict, now_: datetime, hours: int = 24) -> list[datetime]:
+    """manifest の ok の時刻のうち直近 hours 時間の物。読めない時刻は今として数える(多めに数える側)。"""
+    since = now_ - timedelta(hours=hours)
+    out = []
+    for r in done.values():
+        if r.get("status") != "ok":
+            continue
+        try:
+            t = datetime.fromisoformat(r["at"])
+        except (KeyError, TypeError, ValueError):
+            t = now_
+        if t.tzinfo is not None:  # 書き手はローカルの naive。念のためそろえる
+            t = t.astimezone().replace(tzinfo=None)
+        if t > since:
+            out.append(t)
+    return out
+
+
 def recent_ok(data: Path, now_: datetime, hours: int = 24) -> int:
     """直近 24 時間に取れた本数(手動の起動が重なっても上限を越えないように、manifest の時刻で数える)。"""
-    since = now_ - timedelta(hours=hours)
-    return sum(1 for r in load_manifest(data).values()
-               if r.get("status") == "ok" and datetime.fromisoformat(r["at"]) >= since)
+    return len(ok_times(load_manifest(data), now_, hours))
+
+
+class Quota:
+    """段 3a の上限(設計 phase201_nocap_design.md 7 章): 直近 hours 時間に取れた本数を 1 本ごとに数え直す。
+
+    cap に達していれば、古い分が外れるまで待つ(前の晩と同じ速さで外れていくので、毎晩ほぼ cap 本取れて交互にならず、
+    どの 24 時間でも cap を越えない)。待ちが max_wait_min 分を越える、または時間帯の終わり(minutes_left)を越えるなら、
+    待たずに止める理由を返す。
+    """
+
+    def __init__(self, cap: int, times, clock=datetime.now, sleep=time.sleep, max_wait_min: float = 0,
+                 minutes_left=None, hours: int = 24) -> None:
+        self.cap, self.clock, self.sleep, self.hours = cap, clock, sleep, hours
+        self.max_wait, self.minutes_left, self.span = max_wait_min * 60, minutes_left, timedelta(hours=hours)
+        self.times = deque(sorted(times))
+
+    def _trim(self, t: datetime) -> None:
+        while self.times and self.times[0] <= t - self.span:
+            self.times.popleft()
+
+    def before_clip(self) -> str | None:
+        """取ってよければ None(要るだけ待ってから)。やめるなら理由。"""
+        t = self.clock()
+        self._trim(t)
+        if len(self.times) < self.cap:
+            return None
+        free_at = self.times[len(self.times) - self.cap] + self.span
+        wait = (free_at - t).total_seconds() + 1
+        left = self.minutes_left(t) * 60 if self.minutes_left else float("inf")
+        if wait > self.max_wait or wait >= left:
+            return f"上限 {self.hours} 時間で {self.cap} 本(次に取れるのは {free_at:%m/%d %H:%M} ごろから)"
+        self.sleep(wait)
+        self._trim(self.clock())
+        return None
+
+    def add(self) -> None:
+        self.times.append(self.clock())
 
 
 def _check_mp4(v, body: bytes, url: str) -> None:
@@ -214,11 +268,11 @@ def _movie_path(url: str | None) -> str | None:
 
 
 def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA, only: set | None = None,
-              raw: Path | None = None) -> dict:
+              raw: Path | None = None, quota: Quota | None = None) -> dict:
     """1 日分を取る。取れた物は manifest で飛ばすので、止めても続きから取れる。
 
     only を渡すと、その (race_id, 馬番) だけを取る(段 3a)。日を取り終えたとき、見つからなかった対象は not_found。
-    raw は動画の置き場(既定は data/raw/日付)。
+    raw は動画の置き場(既定は data/raw/日付)。quota は段 3a の直近 24 時間の上限(動画のある馬の前に数え直す)。
     """
     check_dates(d, d)
     out = raw or (data / "raw" / d)
@@ -249,6 +303,10 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA, only: s
                     continue
                 if clips >= max_clips:
                     return {"races": len(race_ids), "clips": clips, "stopped": f"上限 {max_clips} 本"}
+                if quota is not None and h.get("movie_display_flag"):
+                    why = quota.before_clip()
+                    if why:
+                        return {"races": len(race_ids), "clips": clips, "stopped": why}
                 row = {"race_id": rid, "horse_number": nn, "horse_name": h.get("horse_name"),
                        "anomaly_name": h.get("anomaly_name", ""), "at": now()}
                 if not h.get("movie_display_flag"):
@@ -278,6 +336,8 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA, only: s
                             row.update(status="ok", url=url, bytes=len(body),
                                        sha256=hashlib.sha256(body).hexdigest(), file=f.name)
                             clips += 1
+                            if quota is not None:
+                                quota.add()
                 _append(data / "manifest.jsonl", row)
                 done[(rid, nn)] = row
         for rid, nn in sorted(only or ()):
@@ -295,28 +355,36 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA, only: s
 
 
 def fetch_targets(client: Client, targets: list[dict], cap: int | None, data: Path = DATA, cfg: dict | None = None,
-                  clock=datetime.now) -> dict:
-    """段 3a: 対象の走を日付の古い順に取る。上限は直近 24 時間に取れた本数で数える(cap が None なら上限なし。11/05)。"""
+                  clock=datetime.now, sleep=None) -> dict:
+    """段 3a: 対象の走を日付の古い順に取る。
+
+    上限は直近 24 時間に取れた本数で、1 本ごとに数え直す(Quota、設計 phase201_nocap_design.md 7 章。
+    cfg の cap_max_wait_min 分までは古い分が外れるのを待つ)。cap が None なら上限なし。
+    """
     by_date: dict[str, set] = {}
     for t in targets:
         by_date.setdefault(t["pid"][:8], set()).add((t["pid"], t["nn"]))
     done = load_manifest(data)
-    left = float("inf") if cap is None else cap - recent_ok(data, clock())
+    quota = None
+    if cap is not None:
+        win = (cfg or {}).get("window")
+        quota = Quota(cap, ok_times(done, clock()), clock=clock, sleep=sleep or client.sleep,
+                      max_wait_min=(cfg or {}).get("cap_max_wait_min", 0),
+                      minutes_left=(lambda t: guard.minutes_left(t, win)) if win else None)
     total = 0
     for d in sorted(by_date):
         keys = by_date[d]
         if all(k in done and _final(done[k]) for k in keys):
             continue
-        if left <= 0:
-            return {"clips": total, "stopped": f"上限 24 時間で {cap} 本"}
-        res = fetch_day(client, d, left, data=data, only=keys, raw=guard.day_dir("raw", d, cfg, data))
+        if quota is not None:
+            why = quota.before_clip()
+            if why:
+                return {"clips": total, "stopped": why}
+        res = fetch_day(client, d, float("inf"), data=data, only=keys, raw=guard.day_dir("raw", d, cfg, data),
+                        quota=quota)
         total += res.get("clips", 0)
-        left -= res.get("clips", 0)
         if res.get("stopped"):
-            stopped = res["stopped"]
-            if stopped.startswith("上限"):
-                stopped = f"上限 24 時間で {cap} 本"
-            return {"clips": total, "stopped": stopped, "last_date": d,
+            return {"clips": total, "stopped": res["stopped"], "last_date": d,
                     **({"stop_kind": res["stop_kind"]} if res.get("stop_kind") else {})}
     return {"clips": total, "stopped": None}
 
@@ -349,7 +417,7 @@ def run_targets(client: Client, targets: list[dict], cfg: dict, relogin=None, da
     """
     total, since_clips, relogins, errors = 0, 0, [], []
     while True:
-        res = fetch_targets(client, targets, cfg.get("cap_per_24h"), data=data, cfg=cfg)
+        res = fetch_targets(client, targets, cfg["cap_per_24h"], data=data, cfg=cfg)
         total += res.get("clips", 0)
         since_clips += res.get("clips", 0)
         kind = res.pop("stop_kind", None)
@@ -754,6 +822,9 @@ def cmd_fetch(args) -> int:
         wait_min = 10.0
         if cfg is not None:
             guard.check(cfg)
+            cap = cfg.get("cap_per_24h", "無い")  # 書き違いで黙って上限なしに戻らない(設計 7 章)
+            if not (cap is None or (type(cap) is int and cap > 0)):
+                raise StopFetch(f"config/paddock.json の cap_per_24h が正しくない({cap!r}。1 以上の数か null)")
             held = DATA / FETCH_STOP
             if held.exists():  # 拒まれた恐れで前に止めた(D2b)。要求を 1 回も出さない
                 raise StopFetch(f"data/paddock/{FETCH_STOP} がある({held.read_text(encoding='utf-8')[:200]})。確かめて消す")
