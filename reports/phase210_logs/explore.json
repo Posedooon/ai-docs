@@ -1,0 +1,302 @@
+{
+ "phase": "phase210",
+ "step": "explore",
+ "created_at": "2026-11-04T15:43:27",
+ "code_sha256": "9e87323d7caa2be6e880a2bd219c46ed44f67906511a6ef2098d0d81425391e3",
+ "coverage": {
+  "races": 3936,
+  "with_pass": 3936
+ },
+ "extra": [
+  "nige",
+  "pos2",
+  "climb",
+  "agari_pct",
+  "n_pass",
+  "field_nige",
+  "nige_rel",
+  "apt_today",
+  "apt_n_today",
+  "nige_x_moist",
+  "climb_x_moist",
+  "climb_x_load",
+  "agari_x_moist",
+  "apt_x_dev"
+ ],
+ "versions": {
+  "base": {
+   "races": {
+    "fit": 2070,
+    "val": 901
+   },
+   "selected": "M2_linear",
+   "lin_l2": 0.1,
+   "trees": [
+    {
+     "params": {
+      "max_leaf_nodes": 7,
+      "min_samples_leaf": 200
+     },
+     "rounds_run": 59,
+     "best_rounds": 9,
+     "ll_val": 1.768153
+    },
+    {
+     "params": {
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 400
+     },
+     "rounds_run": 57,
+     "best_rounds": 7,
+     "ll_val": 1.767163
+    }
+   ],
+   "val": {
+    "ll_m0": 1.771407,
+    "ll_m1": 1.770391,
+    "ll_sel": 1.766791,
+    "D": {
+     "mean": 0.0036,
+     "lo": -0.005791,
+     "hi": 0.01299,
+     "races": 901,
+     "days": 77,
+     "sd_per_race": 0.12375
+    },
+    "v_ge_edge": {
+     "horses": 212,
+     "per_race": 0.235,
+     "wins": 46,
+     "expected_m0": 35.05,
+     "expected_sel": 46.25,
+     "win_roi": {
+      "n": 212,
+      "roi": 1.0491,
+      "lo": 0.663,
+      "hi": 1.4351
+     },
+     "place_roi": {
+      "n": 212,
+      "roi": 0.9519,
+      "lo": 0.8019,
+      "hi": 1.1019
+     }
+    },
+    "D_by_moisture": {
+     "Q1": {
+      "mean": 0.002009,
+      "lo": -0.020547,
+      "hi": 0.024564,
+      "races": 165,
+      "days": 14,
+      "sd_per_race": 0.12573
+     },
+     "Q2": {
+      "mean": 0.007053,
+      "lo": -0.008615,
+      "hi": 0.022721,
+      "races": 280,
+      "days": 24,
+      "sd_per_race": 0.12378
+     },
+     "Q3": {
+      "mean": 0.007484,
+      "lo": -0.015271,
+      "hi": 0.03024,
+      "races": 166,
+      "days": 14,
+      "sd_per_race": 0.12189
+     },
+     "Q4": {
+      "mean": -0.001053,
+      "lo": -0.018853,
+      "hi": 0.016748,
+      "races": 290,
+      "days": 25,
+      "sd_per_race": 0.12346
+     }
+    }
+   },
+   "lin_weights_std": {
+    "log_q": 0.03157,
+    "wc": -0.00984,
+    "bw": -0.02178,
+    "bw_diff": 0.04191,
+    "load": -0.01131,
+    "moist": 0.0,
+    "moist_x_load": 0.00211,
+    "post": -0.07886,
+    "field_n": -0.0,
+    "log_prize1": 0.0,
+    "age": -0.03941,
+    "is_female": -0.01199,
+    "is_gelding": 0.03598,
+    "has_prev": -0.01345,
+    "d_wc": -0.01753,
+    "r_wc": -0.00073,
+    "prev_fin_pct": 0.05303,
+    "prev_log_odds": 0.02038,
+    "prev_time_behind": -0.0383,
+    "days_since": 0.01442,
+    "jockey_change": -2e-05,
+    "n_starts": -0.01414,
+    "avg3_fin_pct": 0.09841,
+    "top3_light": 0.01051,
+    "top3_heavy": 0.01363,
+    "n_light": -0.01043,
+    "n_heavy": -0.01557,
+    "j_win": 0.00051,
+    "j_top3": 0.00427,
+    "j_n": -0.00557
+   }
+  },
+  "base+extra": {
+   "races": {
+    "fit": 2070,
+    "val": 901
+   },
+   "selected": "M2_linear",
+   "lin_l2": 0.1,
+   "trees": [
+    {
+     "params": {
+      "max_leaf_nodes": 7,
+      "min_samples_leaf": 200
+     },
+     "rounds_run": 97,
+     "best_rounds": 47,
+     "ll_val": 1.764238
+    },
+    {
+     "params": {
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 400
+     },
+     "rounds_run": 54,
+     "best_rounds": 4,
+     "ll_val": 1.767191
+    }
+   ],
+   "val": {
+    "ll_m0": 1.771407,
+    "ll_m1": 1.770391,
+    "ll_sel": 1.761087,
+    "D": {
+     "mean": 0.009304,
+     "lo": -0.001496,
+     "hi": 0.020103,
+     "races": 901,
+     "days": 77,
+     "sd_per_race": 0.14775
+    },
+    "v_ge_edge": {
+     "horses": 404,
+     "per_race": 0.448,
+     "wins": 69,
+     "expected_m0": 56.82,
+     "expected_sel": 75.86,
+     "win_roi": {
+      "n": 404,
+      "roi": 0.7946,
+      "lo": 0.5464,
+      "hi": 1.0427
+     },
+     "place_roi": {
+      "n": 404,
+      "roi": 0.779,
+      "lo": 0.6743,
+      "hi": 0.8837
+     }
+    },
+    "D_by_moisture": {
+     "Q1": {
+      "mean": 0.007504,
+      "lo": -0.01964,
+      "hi": 0.034647,
+      "races": 165,
+      "days": 14,
+      "sd_per_race": 0.1488
+     },
+     "Q2": {
+      "mean": 0.02473,
+      "lo": 0.00603,
+      "hi": 0.04343,
+      "races": 280,
+      "days": 24,
+      "sd_per_race": 0.14022
+     },
+     "Q3": {
+      "mean": 0.005167,
+      "lo": -0.018765,
+      "hi": 0.029099,
+      "races": 166,
+      "days": 14,
+      "sd_per_race": 0.15171
+     },
+     "Q4": {
+      "mean": -0.002199,
+      "lo": -0.021192,
+      "hi": 0.016793,
+      "races": 290,
+      "days": 25,
+      "sd_per_race": 0.15063
+     }
+    }
+   },
+   "lin_weights_std": {
+    "log_q": 0.03262,
+    "wc": -0.01105,
+    "bw": -0.02224,
+    "bw_diff": 0.04249,
+    "load": -0.01268,
+    "moist": -0.0,
+    "moist_x_load": 0.00227,
+    "post": -0.07873,
+    "field_n": -0.0,
+    "log_prize1": -0.0,
+    "age": -0.04499,
+    "is_female": -0.0118,
+    "is_gelding": 0.0346,
+    "has_prev": -0.01306,
+    "d_wc": -0.01938,
+    "r_wc": -0.00276,
+    "prev_fin_pct": 0.05343,
+    "prev_log_odds": 0.01566,
+    "prev_time_behind": -0.04275,
+    "days_since": 0.01331,
+    "jockey_change": 0.00123,
+    "n_starts": -0.00976,
+    "avg3_fin_pct": 0.08264,
+    "top3_light": 0.01445,
+    "top3_heavy": 0.02269,
+    "n_light": -0.00726,
+    "n_heavy": -0.01067,
+    "j_win": -0.00212,
+    "j_top3": 0.00958,
+    "j_n": -0.00589,
+    "nige": 0.0,
+    "pos2": 0.07904,
+    "climb": -0.02632,
+    "agari_pct": -0.04534,
+    "n_pass": -0.00407,
+    "field_nige": -0.0005,
+    "nige_rel": -0.00023,
+    "apt_today": -0.02229,
+    "apt_n_today": -0.01634,
+    "nige_x_moist": -0.02463,
+    "climb_x_moist": -0.00979,
+    "climb_x_load": -0.03401,
+    "agari_x_moist": 0.00795,
+    "apt_x_dev": -0.01063
+   }
+  }
+ },
+ "delta_val_base_minus_extra": {
+  "mean": 0.005704,
+  "lo": 0.000992,
+  "hi": 0.010415,
+  "races": 901,
+  "days": 77,
+  "sd_per_race": 0.07838
+ }
+}
