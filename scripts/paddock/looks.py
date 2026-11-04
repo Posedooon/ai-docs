@@ -1,11 +1,13 @@
-"""phase201 見た目の調べ: 発汗・体の形・毛艶(設計 reports/phase201_looks_design.md)。通信なし・重みの取得なし。
+"""phase201 見た目の調べ: 発汗・体の形・毛艶(設計 reports/phase201_looks_design.md v1.2)。
 
+  uv run --project tools/paddock_env python scripts/paddock/looks.py pin     切り抜きの重みを取って固定(1 回)
   uv run --project tools/paddock_env python scripts/paddock/looks.py run --date 2026-11-01 [--limit 10]
   uv run --project tools/paddock_env python scripts/paddock/looks.py sheet --date 2026-11-01
   uv run python scripts/paddock/looks.py summary --date 2026-11-01    (本体の環境。repro の ICC を使う)
 
 着順・オッズ・払戻・人気は読まない。手元から読むのは馬番・性齢・馬体重と増減・毛色だけ(keiba_jv.db)。
-馬の切り抜きは OpenCV の GrabCut を関節の点で種にする。人の枠は段 2 の COCO の重み(features.py と同じ固定)。
+馬と人の切り抜きは torchvision 公式の Mask R-CNN(重みの取得はユーザーの許可 11/04、sha256 は models.lock.json)。
+v1.1(GrabCut)の数値と絵は data/paddock/looks_v1/ と reports/phase201_logs/looks_20261101_v1.json に残してある。
 """
 
 from __future__ import annotations
@@ -24,33 +26,39 @@ DATA = ROOT / "data" / "paddock"
 OUT = DATA / "looks"
 LOG = ROOT / "reports" / "phase201_logs"
 JV_DB = ROOT / "keiba_jv.db"
+VERSION = 2
 
-N_FRAMES = 8  # 横から写る一番長い続きから等間隔に(前半 4・後半 4)
-PERSON_SCORE = 0.7
+N_FRAMES = 16  # 横から写る一番長い続きから等間隔に(前半 8・後半 8。v1.2 で 8 から増やした)
+HORSE_SCORE, PERSON_SCORE = 0.5, 0.7
+BATCH = 4  # Mask R-CNN に一度に渡すコマ(GPU のメモリ)
+EDGE_PX = 3  # 馬の形が画面の左右の端からこれ以内に触れたら、頭かトモが切れているとして使わない
 OVERLAY_Y = 0.78  # 画面の下の字幕(馬名・馬体重・騎手)
 LABEL_BOX = (0.36, 0.14)  # 左上の場名と R
-SADDLE_U = (0.42, 0.95)  # ゼッケンと鞍の帯
+PERSON_PAD = 0.02  # 人の形を太らせる幅(体の長さに対して)
+# 泡と毛艶は馬の縁から EDGE_IN 内側だけ(たてがみの縁・腿の付け根の照りを泡と数えた、11/04)、頭の点から
+# HEAD_R 以内は首に入れない(顔の白い流星を泡と数えた、11/04)
+EDGE_IN, HEAD_R = 0.03, 0.2
+HEAD = ["nose", "upper_jaw", "lower_jaw", "mouth_end_right", "mouth_end_left", "right_eye", "left_eye",
+        "right_earbase", "left_earbase", "right_earend", "left_earend"]
 LEG_V = 0.5  # これより下は脚
-# u の下・上、v の下・上。泡はトモの下〜後脚の間(股)だけで数える。トモの上は日なたの照り返し、
-# 前は色付きゼッケンの白い文字が泡に見える(11/04)。ゼッケンの後ろの縁は u 0.4 前後
+# (u の下・上、v の下・上)。泡は股と首だけで数える。トモの上は日なたの照り返し、前は色付きゼッケンの白い文字が
+# 泡に見える(11/04)。ゼッケンの後ろの縁は u 0.4 前後。首は N の前で、頭は u 1.35 より先
 LATHER = (0.0, 0.32, 0.22, LEG_V)
+NECK = (1.0, 1.35, -0.35, 0.1)
 GLOSS = (0.02, 0.35, 0.0, 0.3)  # トモの面
-MID_U, FLANK_U = (0.5, 0.65), (0.2, 0.5)  # 腿の点が無いときの窓。ふだんは腿の点から決める(shape_windows)
-FLANK_Q = 10  # 腹の後ろは一番上がった所(後脚に当たる列は深く出るので自然に外れる)
-DEPTH_Q = 30  # 腹の線の深さは浅い方の分位(脚が重なる列を除く)
+MID_HALF = 0.07  # 腹の中ほどの窓の半分の幅(体の長さに対して)
+DEPTH_Q, FLANK_Q = 30, 10  # 腹の線: 中ほどは浅い方の 30% 点(脚の列を除く)、腹の後ろは一番上がった所
+TOP_RUN, UNDER_GAP = 0.03, 0.02  # 上の線とみなす馬の続き、腹の下とみなす背景の続き(体の長さに対して)
 WHITE_S, WHITE_V, WHITE_REL = 40, 170, 60  # 白い泡: 彩度 ≤ 40・明るさ ≥ 170・毛の中央値 + 60 以上(0〜255)
 OPEN_FRAC = 0.012  # 細い光の筋を除く形の大きさ(体の長さに対して)
-GC_SIDE = 400  # GrabCut の長い辺(速さのため縮める)
-MIN_PX = {"lather": 1500, "gloss": 1500}
+MIN_PX = {"lather": 1500, "lather_neck": 1500, "gloss": 1500}
 SKIP_COATS = {"芦毛", "白毛"}
 BODY = ["neck_base", "back_base", "back_middle", "back_end", "tail_base", "body_middle_right", "body_middle_left",
         "belly_bottom", "front_left_thai", "front_right_thai", "back_left_thai", "back_right_thai"]
-# GrabCut の「確かに馬」の種は毛の上に置く(背の中ほどの点はゼッケンの白に乗り、白を馬と覚えてしまう。11/04 栗毛で確認)
-COAT_SEEDS = [(0.12, 0.12), (0.22, 0.06), (0.32, 0.22)]  # (u, v): トモ・腰・腹の後ろ
-MEASURES = ["lather", "gloss_hi", "gloss_peak", "depth_mid", "depth_flank", "tuck"]
+MEASURES = ["lather", "lather_neck", "gloss_hi", "gloss_peak", "depth_mid", "tuck_rise"]
 
 
-# ---- 形と色の計算(numpy だけ。本体の環境のテストで確かめる) ----
+# ---- 形と色の計算(numpy と scipy だけ。本体の環境のテストで確かめる) ----
 
 def body_frame(tail, neck):
     """尾の付け根 → 首の付け根を u(長さ 1)、腹の側を v にする座標。(原点, u の向き, v の向き, 長さ L)。"""
@@ -76,18 +84,26 @@ def uv_grid(shape, origin, eu, ev, L, offset=(0, 0)):
     return (px * eu[0] + py * eu[1]) / L, (px * ev[0] + py * ev[1]) / L
 
 
-def visible(shape, offset, frame_wh, persons, L):
-    """測りに使ってよい画素: 人の枠(少し広げる)・画面の下の字幕・左上の場名を除く。"""
+def disk(k: int):
     import numpy as np
+
+    r = (k - 1) / 2
+    yy, xx = np.mgrid[0:k, 0:k]
+    return (xx - r) ** 2 + (yy - r) ** 2 <= r * r + 0.5
+
+
+def visible(shape, offset, frame_wh, person, L):
+    """測りに使ってよい画素: 人の形(少し太らせる)・画面の下の字幕・左上の場名を除く。person は切り抜きの大きさ。"""
+    import numpy as np
+    from scipy import ndimage
 
     h, w = shape
     W, H = frame_wh
     ys, xs = np.mgrid[0:h, 0:w]
     gx, gy = xs + offset[0], ys + offset[1]
     keep = (gy < OVERLAY_Y * H) & ~((gx < LABEL_BOX[0] * W) & (gy < LABEL_BOX[1] * H))
-    pad = 0.03 * L
-    for x0, y0, x1, y1 in persons:
-        keep &= ~((gx >= x0 - pad) & (gx <= x1 + pad) & (gy >= y0 - pad) & (gy <= y1 + pad))
+    if person is not None and person.any():
+        keep &= ~ndimage.binary_dilation(person, structure=disk(max(3, int(round(PERSON_PAD * L)) | 1)))
     return keep
 
 
@@ -96,12 +112,15 @@ def box_region(u, v, box):
     return (u >= u0) & (u <= u1) & (v >= v0) & (v <= v1)
 
 
-def disk(k: int):
+def near_points(shape, points, r):
+    """点のどれかから半径 r 以内の画素。"""
     import numpy as np
 
-    r = (k - 1) / 2
-    yy, xx = np.mgrid[0:k, 0:k]
-    return (xx - r) ** 2 + (yy - r) ** 2 <= r * r + 0.5
+    yy, xx = np.ogrid[0:shape[0], 0:shape[1]]
+    out = np.zeros(shape, bool)
+    for x, y in points:
+        out |= (xx - x) ** 2 + (yy - y) ** 2 <= r * r
+    return out
 
 
 def lather_mask(sat, val, region, L):
@@ -130,57 +149,83 @@ def gloss_vals(val, region):
     return hi, peak
 
 
-UNDER_STEP, UNDER_FG, UNDER_BG = 0.005, 10, 4  # 腹の線: 下から見て背景 4 点の後に馬が 10 点(0.05)続く所
-
-
-def underline_depth(mask, vis, origin, eu, ev, L, us, offset=(0, 0)):
-    """u ごとに、尾〜首の線から腹の線までの深さ(L が 1)。下(v = 0.8)から上へ見て、背景の後に馬の画素が
-    0.05 続けて始まる所を腹の線とする(ゼッケンの白が切り抜きから抜けても、その下で測れる)。脚が重なる列は
-    深く出るので、まとめるときに浅い方の分位を使う。腹の線が人の枠・字幕にあるか、線が切り抜きの外に出れば NaN。"""
+def col_lines(mask, vis, xs, L):
+    """列 x ごとの馬の上の線と腹の線(画面の y)。上の線は上から見て馬が TOP_RUN 続く所(鞍を含む)、腹の線は上の線
+    から下へ見て背景が UNDER_GAP 続く手前。Mask R-CNN はゼッケンも馬に含めるので上から探せる(下から探すと、
+    腹の下に伸びた前脚の蹄や、腹の前に立つ引く人の所を腹と数えた。11/04 の 315 本)。脚の付け根の列は蹄まで続いて
+    深く出る(まとめるときに浅い方の分位で外す)。線や腹の下の背景が人・字幕に当たる列は NaN。"""
     import numpy as np
 
-    ts = np.arange(0.8, 0.0, -UNDER_STEP)
-    out = np.full(len(us), np.nan)
-    h, w = mask.shape
-    for i, u0 in enumerate(us):
-        xi = np.round(origin[0] + u0 * L * eu[0] + ts * L * ev[0] - offset[0]).astype(int)
-        yi = np.round(origin[1] + u0 * L * eu[1] + ts * L * ev[1] - offset[1]).astype(int)
-        if (xi < 0).any() or (xi >= w).any() or (yi < 0).any() or (yi >= h).any():
+    top, bot = np.full(len(xs), np.nan), np.full(len(xs), np.nan)
+    rt, rg = max(2, int(TOP_RUN * L)), max(2, int(UNDER_GAP * L))
+    for i, x in enumerate(xs):
+        if not 0 <= x < mask.shape[1]:
             continue
-        m = mask[yi, xi].astype(bool)
-        bg = 0
-        for j in range(len(m) - UNDER_FG + 1):
-            if not m[j]:
-                bg += 1
-                continue
-            if bg >= UNDER_BG and m[j:j + UNDER_FG].all():
-                if vis[yi[j], xi[j]]:
-                    out[i] = ts[j]
-                break
-            bg = 0
-    return out
+        c = mask[:, x].astype(bool)
+        run = np.convolve(c.astype(int), np.ones(rt, int), "valid")
+        t = np.flatnonzero(run == rt)
+        if not len(t) or not vis[t[0], x]:
+            continue
+        top[i] = t[0]
+        gap = np.convolve((~c[t[0]:]).astype(int), np.ones(rg, int), "valid")
+        g = np.flatnonzero(gap == rg)
+        if not len(g):
+            continue
+        y = t[0] + g[0] - 1  # 背景の手前の、最後の馬の画素
+        if vis[y, x] and vis[y + 1, x]:
+            bot[i] = y
+    return top, bot
 
 
-def shape_windows(u_stifle: float | None, u_elbow: float | None) -> tuple:
-    """中ほど = 前後の腿の点の真ん中 ±0.07、腹の後ろ = 後ろの腿の点から真ん中まで。点が無ければ決まった窓。"""
-    if u_stifle is None or u_elbow is None or u_elbow - u_stifle < 0.3:
-        return MID_U, FLANK_U
-    c = (u_stifle + u_elbow) / 2
-    return (c - 0.07, c + 0.07), (u_stifle, c)
+def shape_windows(x_stifle: float | None, x_elbow: float | None, L: float):
+    """前後の腿の点(画面の x)から、腹の中ほどの窓(真ん中 ±0.07 L)と腹の後ろの窓(後ろの腿〜真ん中)。
+    点が無い・近すぎれば None。"""
+    if x_stifle is None or x_elbow is None or abs(x_elbow - x_stifle) < 0.3 * L:
+        return None
+    c = (x_stifle + x_elbow) / 2
+    return (c - MID_HALF * L, c + MID_HALF * L), (min(x_stifle, c), max(x_stifle, c))
 
 
-def shape_vals(depth, us, mid_win=MID_U, flank_win=FLANK_U):
-    """腹の中ほどの深さ(浅い方の分位)と、腹の後ろの一番上がった所の深さ、その比(巻き上がり。小さいほど上がる)。"""
+def shape_vals(top, bot, xs, wins, L):
+    """胴の深さ(中ほどの上の線〜腹の線の浅い方 30% 点 ÷ L)と、巻き上がり((中ほどの腹の線 − 腹の後ろの一番
+    上がった所) ÷ 中ほどの胴の高さ。大きいほど腹の後ろが上がる)。首の付け根の点の高さに頼らない。"""
     import numpy as np
 
-    def q(lo, hi, pct):
-        x = depth[(us >= lo) & (us <= hi)]
-        x = x[np.isfinite(x)]
-        return float(np.percentile(x, pct)) if len(x) >= 3 else None
+    if wins is None:
+        return None, None
+    (m0, m1), (f0, f1) = wins
+    mid, fl = (xs >= m0) & (xs <= m1), (xs >= f0) & (xs <= f1)
+    h = (bot - top)[mid]
+    h = h[np.isfinite(h)]
+    bm, bf = bot[mid][np.isfinite(bot[mid])], bot[fl][np.isfinite(bot[fl])]
+    if len(h) < 3 or len(bm) < 3:
+        return None, None
+    hm = float(np.percentile(h, DEPTH_Q))
+    if hm <= 0:
+        return None, None
+    if len(bf) < 3:
+        return hm / L, None
+    return hm / L, (float(np.percentile(bm, DEPTH_Q)) - float(np.percentile(bf, FLANK_Q))) / hm
 
-    mid, flank = q(*mid_win, DEPTH_Q), q(*flank_win, FLANK_Q)
-    tuck = flank / mid if mid and flank is not None else None
-    return mid, flank, tuck
+
+def pick_masks(labels, scores, masks, cats, pts):
+    """1 コマの Mask R-CNN の出力(numpy)から、体の点が一番多く入る馬の形と、人の形をまとめた 1 枚。
+    馬の形に体の点が 3 つ未満なら (None, None)。"""
+    import numpy as np
+
+    body = [pts[p] for p in BODY if p in pts]
+    best, best_key, person = None, (0, 0), None
+    for lb, sc, m in zip(labels, scores, masks):
+        if lb == cats.index("horse") and sc >= HORSE_SCORE:
+            h, w = m.shape
+            n = sum(1 for x, y in body if 0 <= int(y) < h and 0 <= int(x) < w and m[int(y), int(x)])
+            if (n, int(m.sum())) > best_key:
+                best, best_key = m, (n, int(m.sum()))
+        elif lb == cats.index("person") and sc >= PERSON_SCORE:
+            person = m.copy() if person is None else person | m
+    if best is None or best_key[0] < 3:
+        return None, None
+    return best, person if person is not None else np.zeros_like(best)
 
 
 # ---- 動画 → 数値(paddock の環境) ----
@@ -240,79 +285,97 @@ def read_frames(mp4: Path, want: list[int]) -> dict:
     return got
 
 
-def horse_mask(img, pts: dict, L: float, persons: list | None = None):
-    """関節の点を種にした GrabCut。体の点の凸包は「たぶん馬」、人の枠は「たぶん背景」、トモの毛の上は「確かに馬」。
-    返すのは切り抜きの左上 (x0, y0) と、切り抜きの大きさの馬の画素。"""
+def _mask_weights():
+    from torchvision.models.detection import MaskRCNN_ResNet50_FPN_V2_Weights
+
+    w = MaskRCNN_ResNet50_FPN_V2_Weights.COCO_V1
+    return w, DATA / "torch" / Path(w.url).name
+
+
+def cmd_pin(_args) -> int:
+    """切り抜きの重み(torchvision 公式の Mask R-CNN)を取り、URL の頭の hash で照らし、安全な型だけで開けるかを
+    確かめて sha256 を固定する(ユーザーの許可 11/04)。固定済みの物は照らすだけ(上書きしない)。"""
+    import torch
+    from paddock import features as F
+
+    w, p = _mask_weights()
+    if not p.exists():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        torch.hub.download_url_to_file(w.url, str(p), hash_prefix=p.stem.rsplit("-", 1)[-1])
+    torch.load(p, map_location="cpu", weights_only=True)  # 安全な型だけで開けなければここで落ちる
+    sha = F._sha256(p)
+    lock = json.loads(F.LOCK.read_text(encoding="utf-8"))
+    key = "coco_mask:" + p.name
+    if key in lock["files"] and lock["files"][key] != sha:
+        raise SystemExit(f"{p.name} の sha256 が固定と違う")
+    lock["files"][key] = sha
+    lock["coco_mask_url"] = w.url
+    F.LOCK.write_text(json.dumps(lock, indent=1), encoding="utf-8")
+    print(key, sha, round(p.stat().st_size / 1e6, 1), "MB", flush=True)
+    return 0
+
+
+def _mask_model(device):
+    import torch
+    from torchvision.models.detection import maskrcnn_resnet50_fpn_v2
+    from paddock import features as F
+
+    w, p = _mask_weights()
+    lock = json.loads(F.LOCK.read_text(encoding="utf-8"))
+    if not p.exists() or F._sha256(p) != lock["files"].get("coco_mask:" + p.name):
+        raise SystemExit(f"{p.name} が無いか sha256 が固定と違う(looks.py pin)")
+    m = maskrcnn_resnet50_fpn_v2(weights=None, weights_backbone=None, num_classes=len(w.meta["categories"]),
+                                 box_score_thresh=HORSE_SCORE)  # 低い検出の形まで作らない(GPU のメモリ)
+    m.load_state_dict(torch.load(p, map_location="cpu", weights_only=True))
+    return m.eval().to(device), list(w.meta["categories"])
+
+
+def frame_vals(img, pts: dict, horse, person) -> dict:
+    """1 コマの数値と、絵に使う中間の物。horse・person は画面の大きさの形。"""
     import cv2
     import numpy as np
-
-    origin, eu, ev, _ = body_frame(pts["tail_base"], pts["neck_base"])
-    H, W = img.shape[:2]
-    allp = np.array(list(pts.values()))
-    x0, y0 = np.maximum(allp.min(0) - 0.25 * L, 0).astype(int)
-    x1, y1 = np.minimum(allp.max(0) + 0.25 * L, [W, H]).astype(int)
-    crop = img[y0:y1, x0:x1]
-    s = min(1.0, GC_SIDE / max(crop.shape[:2]))
-    small = cv2.resize(crop, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
-    m = np.full(small.shape[:2], cv2.GC_PR_BGD, np.uint8)
-    m[:2, :] = m[-2:, :] = cv2.GC_BGD
-    m[:, :2] = m[:, -2:] = cv2.GC_BGD
-    body = [((x - x0) * s, (y - y0) * s) for p, (x, y) in pts.items() if p in BODY]
-    if len(body) >= 3:
-        cv2.fillConvexPoly(m, cv2.convexHull(np.array(body, np.int32)), cv2.GC_PR_FGD)
-    for bx0, by0, bx1, by1 in persons or []:
-        m[max(int((by0 - y0) * s), 0):max(int((by1 - y0) * s), 0),
-          max(int((bx0 - x0) * s), 0):max(int((bx1 - x0) * s), 0)] = cv2.GC_PR_BGD
-    r = max(2, int(0.035 * L * s))
-    for su, sv in COAT_SEEDS:
-        x, y = origin + L * (su * eu + sv * ev)
-        if any(bx0 <= x <= bx1 and by0 <= y <= by1 for bx0, by0, bx1, by1 in persons or []):
-            continue
-        cv2.circle(m, (int((x - x0) * s), int((y - y0) * s)), r, cv2.GC_FGD, -1)
-    if not np.isin(m, (cv2.GC_FGD, cv2.GC_PR_FGD)).any():  # 体の点が少なく、種がみな人の枠の中(11/04 に 1 本で落ちた)
-        return (int(x0), int(y0)), np.zeros((y1 - y0, x1 - x0), bool)
-    bg, fg = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
-    cv2.grabCut(small, m, None, bg, fg, 5, cv2.GC_INIT_WITH_MASK)
-    mask = np.isin(m, (cv2.GC_FGD, cv2.GC_PR_FGD)).astype(np.uint8)
-    mask = cv2.resize(mask, (x1 - x0, y1 - y0), interpolation=cv2.INTER_NEAREST)
-    return (int(x0), int(y0)), mask.astype(bool)
-
-
-def frame_vals(img, pts: dict, persons: list) -> dict:
-    """1 コマの数値と、絵に使う中間の物。"""
-    import cv2
-    import numpy as np
+    from scipy import ndimage
 
     if "tail_base" not in pts or "neck_base" not in pts:
         return {"fail": "尾か首の点が無い"}
+    H, W = img.shape[:2]
+    if horse[:, :EDGE_PX].any() or horse[:, -EDGE_PX:].any():
+        return {"fail": "馬が画面の端で切れている"}
     origin, eu, ev, L = body_frame(pts["tail_base"], pts["neck_base"])
-    (x0, y0), mask = horse_mask(img, pts, L, persons)
-    crop = img[y0:y0 + mask.shape[0], x0:x0 + mask.shape[1]]
+    ys, xs_ = np.nonzero(horse)
+    pad = int(0.05 * L)
+    x0, y0 = max(int(xs_.min()) - pad, 0), max(int(ys.min()) - pad, 0)
+    x1, y1 = min(int(xs_.max()) + pad + 1, W), min(int(ys.max()) + pad + 1, H)
+    mask, pm, crop = horse[y0:y1, x0:x1], person[y0:y1, x0:x1], img[y0:y1, x0:x1]
     hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
     sat, val = hsv[..., 1].astype(int), hsv[..., 2].astype(int)
-    H, W = img.shape[:2]
     u, v = uv_grid(mask.shape, origin, eu, ev, L, (x0, y0))
-    vis = visible(mask.shape, (x0, y0), (W, H), persons, L)
-    out = {"L": L}
-    lr = mask & vis & box_region(u, v, LATHER)
-    lm = lather_mask(sat, val, lr, L) if lr.sum() >= MIN_PX["lather"] else None
-    out["lather"] = float(lm.sum() / lr.sum()) if lm is not None else None
-    gl = mask & vis & box_region(u, v, GLOSS)
-    if lm is not None:
-        gl &= ~lm
+    vis = visible(mask.shape, (x0, y0), (W, H), pm, L)
+    inner = ndimage.binary_erosion(mask, structure=disk(max(3, int(round(EDGE_IN * L)) | 1))) & vis
+    head = near_points(mask.shape, [(pts[p][0] - x0, pts[p][1] - y0) for p in HEAD if p in pts], HEAD_R * L)
+    out, lm, px = {"L": L}, {}, {}
+    for key, box in (("lather", LATHER), ("lather_neck", NECK)):
+        r = inner & ~head & box_region(u, v, box)
+        px[key] = int(r.sum())
+        lm[key] = lather_mask(sat, val, r, L) if px[key] >= MIN_PX[key] else None
+        out[key] = float(lm[key].sum() / px[key]) if lm[key] is not None else None
+    gl = inner & box_region(u, v, GLOSS)
+    if lm["lather"] is not None:
+        gl &= ~lm["lather"]
+    px["gloss"] = int(gl.sum())
     out["gloss_hi"], out["gloss_peak"] = gloss_vals(val, gl)
-    us = np.round(np.arange(0.1, 0.951, 0.01), 3)
-    depth = underline_depth(mask, vis, origin, eu, ev, L, us, (x0, y0))
 
-    def u_of(names):
-        xs = [float(np.dot(np.subtract(pts[p], origin), eu) / L) for p in names if p in pts]
-        return float(np.mean(xs)) if xs else None
+    def x_of(names):
+        x = [pts[p][0] - x0 for p in names if p in pts]
+        return float(np.mean(x)) if x else None
 
-    wins = shape_windows(u_of(["back_left_thai", "back_right_thai"]), u_of(["front_left_thai", "front_right_thai"]))
-    out["depth_mid"], out["depth_flank"], out["tuck"] = shape_vals(depth, us, *wins)
-    out["px"] = {"lather": int(lr.sum()), "gloss": int(gl.sum())}
-    out["_draw"] = {"x0": x0, "y0": y0, "mask": mask, "lather": lm, "gloss": gl,
-                    "depth": depth, "us": us, "frame": (origin, eu, ev, L), "val": val}
+    wins = shape_windows(x_of(["back_left_thai", "back_right_thai"]), x_of(["front_left_thai", "front_right_thai"]), L)
+    cols = np.arange(0, mask.shape[1], max(1, int(0.01 * L)))
+    top, bot = col_lines(mask, vis, cols, L)
+    out["depth_mid"], out["tuck_rise"] = shape_vals(top, bot, cols, wins, L)
+    out["px"] = px
+    out["_draw"] = {"x0": x0, "y0": y0, "mask": mask, "lather": lm, "gloss": gl, "val": val,
+                    "cols": cols, "top": top, "bot": bot, "wins": wins}
     return out
 
 
@@ -328,12 +391,13 @@ def clip_vals(rows: list[dict]) -> dict:
             out[k + tag] = round(float(np.median(x)), 4) if x else None
     out["n_frames"] = len(rows)
     out["L_px"] = round(float(np.median([r["L"] for r in rows])), 1)
-    out["px"] = {k: int(np.median([r["px"][k] for r in rows])) for k in ("lather", "gloss")}
+    out["px"] = {k: int(np.median([r["px"][k] for r in rows])) for k in ("lather", "lather_neck", "gloss")}
     return out
 
 
-def thumb(img, fv: dict, pts: dict) -> tuple:
-    """並べた絵に使う切り抜き(そのまま、と印つき)。印: 白い泡の縁は赤、光った点は黄、腹の線は水色。"""
+def thumb(img, fv: dict) -> tuple:
+    """並べた絵に使う切り抜き(そのまま、と印つき)。印: 切り抜きの縁は緑、白い泡の縁は赤、光った点は黄、
+    上の線と腹の線は水色(窓の中だけ)。"""
     import cv2
     import numpy as np
 
@@ -341,20 +405,23 @@ def thumb(img, fv: dict, pts: dict) -> tuple:
     x0, y0, mask = d["x0"], d["y0"], d["mask"]
     crop = img[y0:y0 + mask.shape[0], x0:x0 + mask.shape[1]].copy()
     mark = crop.copy()
-    lm = d["lather"]
-    if lm is not None and lm.any():
-        cs, _ = cv2.findContours(lm.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-        cv2.drawContours(mark, cs, -1, (0, 0, 255), 2)
+    cs, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    cv2.drawContours(mark, cs, -1, (0, 200, 0), 1)
+    for lm in d["lather"].values():
+        if lm is not None and lm.any():
+            cs, _ = cv2.findContours(lm.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+            cv2.drawContours(mark, cs, -1, (0, 0, 255), 2)
     g = d["gloss"]
     if g.any():
         m = float(np.median(d["val"][g]))
-        hi = g & (d["val"] >= m + 0.5 * (255 - m))
-        mark[hi] = (0, 230, 255)
-    origin, eu, ev, L = d["frame"]
-    for u0, t in zip(d["us"], d["depth"]):
-        if np.isfinite(t):
-            px = origin + u0 * L * eu + t * L * ev - (x0, y0)
-            cv2.circle(mark, (int(px[0]), int(px[1])), 2, (255, 255, 0), -1)
+        mark[g & (d["val"] >= m + 0.5 * (255 - m))] = (0, 230, 255)
+    if d["wins"] is not None:
+        lo, hi = min(d["wins"][0][0], d["wins"][1][0]), max(d["wins"][0][1], d["wins"][1][1])
+        for x, t, b in zip(d["cols"], d["top"], d["bot"]):
+            if lo <= x <= hi:
+                for y in (t, b):
+                    if np.isfinite(y):
+                        cv2.circle(mark, (int(x), int(y)), 2, (255, 255, 0), -1)
     return crop, mark
 
 
@@ -362,7 +429,6 @@ def cmd_run(args) -> int:
     import cv2
     import numpy as np
     import torch
-    from paddock import features as F
     from paddock import guard
 
     d = args.date.replace("-", "")
@@ -373,7 +439,7 @@ def cmd_run(args) -> int:
     if args.limit:
         fs = fs[::max(1, len(fs) // args.limit)][:args.limit]  # レースが偏らないように(features.clips と同じ)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model, cats = F._coco_model(device)
+    model, cats = _mask_model(device)
     (OUT / "thumbs" / d).mkdir(parents=True, exist_ok=True)
     dst = OUT / f"{d}.jsonl"
     done = {json.loads(x)["clip"] for x in dst.read_text(encoding="utf-8").splitlines()} if dst.exists() else set()
@@ -381,38 +447,40 @@ def cmd_run(args) -> int:
     for f in fs:
         if f.stem in done:
             continue
-        row = {"clip": f.stem, "v": 1}
+        row = {"clip": f.stem, "v": VERSION}
         h5 = next(pose_dir.glob(f"{f.stem}_*fasterrcnn_resnet50_fpn_v2.h5"), None)
         plan = plan_frames(h5) if h5 else []
-        if not plan:
-            row["fail"] = "関節の続きが短い・無い"
-        else:
-            frames = read_frames(f, [i for i, _ in plan])
-            rows, rep = [], None
+        frames = read_frames(f, [i for i, _ in plan]) if plan else {}
+        plan = [p for p in plan if p[0] in frames]
+        rows, rep, fails = [], None, {}
+        for k in range(0, len(plan), BATCH):
+            part = plan[k:k + BATCH]
             with torch.inference_mode():
-                batch = [torch.from_numpy(np.ascontiguousarray(frames[i][:, :, ::-1])).permute(2, 0, 1).float()
-                         .div(255).to(device) for i, _ in plan if i in frames]
-                dets = model(batch) if batch else []
-            for (i, pts), o in zip([p for p in plan if p[0] in frames], dets):
-                keep = (o["labels"] == cats.index("person")) & (o["scores"] >= PERSON_SCORE)
-                persons = o["boxes"][keep].cpu().numpy().tolist()
-                fv = frame_vals(frames[i], pts, persons)
+                outs = model([torch.from_numpy(np.ascontiguousarray(frames[i][:, :, ::-1])).permute(2, 0, 1).float()
+                              .div(255).to(device) for i, _ in part])
+            for (i, pts), o in zip(part, outs):
+                horse, person = pick_masks(o["labels"].cpu().numpy(), o["scores"].cpu().numpy(),
+                                           (o["masks"][:, 0] > 0.5).cpu().numpy(), cats, pts)
+                fv = frame_vals(frames[i], pts, horse, person) if horse is not None else {"fail": "馬の形が無い"}
                 if "fail" in fv:
+                    fails[fv["fail"]] = fails.get(fv["fail"], 0) + 1
                     continue
                 rows.append(fv)
-                score = fv["_draw"]["gloss"].sum()
-                if rep is None or score > rep[0]:
-                    rep = (score, i, fv, pts)
-            if len(rows) < N_FRAMES // 2:
-                row["fail"] = "数値の出たコマが半分未満"
-            else:
-                row.update(clip_vals(rows))
-                _, i, fv, pts = rep
-                crop, mark = thumb(frames[i], fv, pts)
-                for tag, im in (("plain", crop), ("mark", mark)):  # imwrite は日本語のパスに書けない
-                    cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tofile(
-                        OUT / "thumbs" / d / f"{f.stem}_{tag}.jpg")
-                row["thumb_frame"] = i
+                if rep is None or fv["px"]["gloss"] > rep[0]:
+                    rep = (fv["px"]["gloss"], i, fv)
+        if not plan:
+            row["fail"] = "関節の続きが短い・無い"
+        elif len(rows) < N_FRAMES // 2:
+            row["fail"] = "数値の出たコマが半分未満"
+        else:
+            row.update(clip_vals(rows))
+            _, i, fv = rep
+            for tag, im in zip(("plain", "mark"), thumb(frames[i], fv)):  # imwrite は日本語のパスに書けない
+                cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tofile(
+                    OUT / "thumbs" / d / f"{f.stem}_{tag}.jpg")
+            row["thumb_frame"] = i
+        if fails:
+            row["frame_fails"] = fails
         with open(dst, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
         print(f"{f.stem} {row.get('fail', 'ok')} {time.monotonic() - t0:.0f}s", flush=True)
@@ -446,8 +514,9 @@ def load_rows(d: str) -> list[dict]:
         r.update(m.get(r["clip"], {}))
         r["race_no"] = int(r["clip"][10:12])  # 時刻の代わり(日が高い・傾く)
         if r.get("coat") in SKIP_COATS:  # 芦毛・白毛は白さで泡と見分けられない
-            for tag in ("", "_h1", "_h2"):
-                r["lather" + tag] = None
+            for k in ("lather", "lather_neck"):
+                for tag in ("", "_h1", "_h2"):
+                    r[k + tag] = None
     return rows
 
 
@@ -468,10 +537,11 @@ def race_centered(rows: list[dict], key: str) -> None:
 # ---- 並べた絵(paddock の環境)----
 
 # (数値, 題, 毛色を絞るなら, 小さい側の見出し, 大きい側の見出し)
-SHEETS = [("lather", "発汗(トモの下〜後脚の間の白い泡の割合)", None, "泡なし・少ない", "泡が多い"),
-          ("tuck", "体の形(腹の後ろの深さ ÷ 中ほどの深さ)", None, "腹の後ろが上がっている(巻き上がり)",
-           "腹の線が平ら"),
-          ("depth_mid", "体の形(腹の中ほどの深さ ÷ 体の長さ)", None, "腹が浅い", "腹が深い"),
+SHEETS = [("lather", "発汗(股: トモの下〜後脚の間の白い泡の割合)", None, "泡なし・少ない", "泡が多い"),
+          ("lather_neck", "発汗(首の白い泡の割合)", None, "泡なし・少ない", "泡が多い"),
+          ("tuck_rise", "体の形(腹の後ろの上がり方 ÷ 胴の高さ)", None, "腹の線が平ら",
+           "腹の後ろが上がっている(巻き上がり)"),
+          ("depth_mid", "体の形(胴の深さ: 鞍の上〜腹の線 ÷ 体の長さ)", None, "胴が浅い", "胴が深い"),
           ("gloss_peak_rel", "毛艶(トモの光り方 − 同じレースの中央値、鹿毛・黒鹿毛・青鹿毛・青毛)",
            {"鹿毛", "黒鹿毛", "青鹿毛", "青毛"}, "光りが弱い", "光りが強い")]
 
@@ -523,11 +593,13 @@ def cmd_summary(args) -> int:
     d = args.date.replace("-", "")
     rows = load_rows(d)
     rng = np.random.default_rng(201)
-    res: dict = {"date": d, "clips": len(rows), "ok": sum("fail" not in r for r in rows),
-                 "fail": {}, "note": "記述だけ。着順・オッズ・払戻・人気は読んでいない"}
+    res: dict = {"date": d, "version": VERSION, "clips": len(rows), "ok": sum("fail" not in r for r in rows),
+                 "fail": {}, "frame_fails": {}, "note": "記述だけ。着順・オッズ・払戻・人気は読んでいない"}
     for r in rows:
         if "fail" in r:
             res["fail"][r["fail"]] = res["fail"].get(r["fail"], 0) + 1
+        for k, n in r.get("frame_fails", {}).items():
+            res["frame_fails"][k] = res["frame_fails"].get(k, 0) + n
     res["coats"] = {}
     for r in rows:
         res["coats"][r.get("coat") or "不明"] = res["coats"].get(r.get("coat") or "不明", 0) + 1
@@ -542,8 +614,8 @@ def cmd_summary(args) -> int:
             "icc_half": round(repro.icc1(x), 3) if len(x) >= 3 else None,
             "icc_half_ci": repro.boot_ci(x, 2000, rng) if len(x) >= 3 else None, "n_pairs": int(len(x))}
 
-    def rel(a: str, b: str, filt=None) -> dict:
-        pr = [(r[a], r[b]) for r in rows if r.get(a) is not None and r.get(b) is not None and (filt is None or filt(r))]
+    def rel(a: str, b: str) -> dict:
+        pr = [(r[a], r[b]) for r in rows if r.get(a) is not None and r.get(b) is not None]
         if len(pr) < 10:
             return {"n": len(pr)}
         aa, bb = np.array(pr, float).T
@@ -551,10 +623,12 @@ def cmd_summary(args) -> int:
 
     res["relations"] = {
         "depth_mid~body_weight": rel("depth_mid", "body_weight"),
-        "tuck~body_weight": rel("tuck", "body_weight"),
+        "tuck_rise~body_weight": rel("tuck_rise", "body_weight"),
         "depth_mid~body_weight_diff": rel("depth_mid", "body_weight_diff"),
-        "tuck~body_weight_diff": rel("tuck", "body_weight_diff"),
+        "tuck_rise~body_weight_diff": rel("tuck_rise", "body_weight_diff"),
+        "depth_mid~tuck_rise": rel("depth_mid", "tuck_rise"),
         "gloss_hi~gloss_peak": rel("gloss_hi", "gloss_peak"),
+        "lather~lather_neck": rel("lather", "lather_neck"),
         "lather~race_no": rel("lather", "race_no"),
         "gloss_peak~race_no": rel("gloss_peak", "race_no"),
     }
@@ -571,12 +645,12 @@ def cmd_summary(args) -> int:
     res["gloss_peak_by_race"] = by("gloss_peak", lambda r: r["clip"][:12])
     res["depth_mid_by_age"] = by("depth_mid", lambda r: (r.get("sex_age") or "")[-1:] + "歳" if r.get("sex_age") else None)
     res["depth_mid_by_sex"] = by("depth_mid", lambda r: (r.get("sex_age") or "")[:1] or None)
-    res["tuck_by_sex"] = by("tuck", lambda r: (r.get("sex_age") or "")[:1] or None)
-    res["lather_pos"] = {"n_pos": sum(1 for r in rows if (r.get("lather") or 0) > 0),
-                         "n": sum(1 for r in rows if r.get("lather") is not None),
-                         "pos_any_half": sum(1 for r in rows if (r.get("lather_h1") or 0) > 0 or (r.get("lather_h2") or 0) > 0)}
+    res["tuck_rise_by_age"] = by("tuck_rise", lambda r: (r.get("sex_age") or "")[-1:] + "歳" if r.get("sex_age") else None)
+    res["tuck_rise_by_sex"] = by("tuck_rise", lambda r: (r.get("sex_age") or "")[:1] or None)
+    res["lather_pos"] = {k: {"n_pos": sum(1 for r in rows if (r.get(k) or 0) > 0),
+                             "n": sum(1 for r in rows if r.get(k) is not None)} for k in ("lather", "lather_neck")}
     LOG.mkdir(parents=True, exist_ok=True)
-    (LOG / f"looks_{d}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    (LOG / f"looks_{d}_v{VERSION}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(res, ensure_ascii=False, indent=1))
     return 0
 
@@ -584,6 +658,7 @@ def cmd_summary(args) -> int:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("pin").set_defaults(func=cmd_pin)
     p = sub.add_parser("run")
     p.add_argument("--date", required=True)
     p.add_argument("--limit", type=int)
