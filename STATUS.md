@@ -14,7 +14,7 @@
 - K1(H106): 終わった月が `reports/phase150_logs/records_manifest.json` に無ければ `uv run python scripts/k1_forward.py counts`(月末の 3 日後から)→ oos_ledger 5 章に 1 行 → コミット。
 - H113: 同じく `reports/phase160_logs/records_manifest.json` を見て `uv run python scripts/h113_forward.py counts`(火 22:00〜24:00 と 0B41 のタスクの実行中は避ける)→ 台帳 → コミット。
 - phase200 の試しの本取得(11/04 01:30)は ok で要約は `reports/phase200_logs/trial_check_20261104.md`。天気だけ新しく 99.9% 未満(41/288、netkeiba のページの値どおり)→「JV を正」と `keiba_jv.prev.db` を消すのはユーザーの返事の後。済んだらこの行を消す。
-- phase201 段 3a の期間中(タスク `keiba_paddock_nightly` 毎晩 21:30〜07:30): `logs/paddock/nightly.log` の最後の晩(止まった理由・確約の残り)と `data/paddock/runs.jsonl`、live の記録の欠けを見る。11/06 の朝にユーザーへ JRA-VAN のマイページとメールの確認を頼み、何も無ければ `config/paddock.json` の上限を 1000 に。4,360 本がそろったら `uv run python scripts/paddock/repro.py run`(1 回)→ 台帳に結果の行 → タスクを消す・D の動画を消すかを聞く。
+- phase201 段 3a の期間中(タスク `keiba_paddock_nightly` 毎晩 21:30〜07:30): `logs/paddock/nightly.log` の最後の晩(止まった理由・確約の残り)と `data/paddock/runs.jsonl`、live の記録の欠けを見る。11/06 の朝にユーザーへ JRA-VAN のマイページとメールの確認を頼み、何も無ければ `config/paddock.json` の上限を 1000 に。4,360 本がそろったら `uv run python scripts/paddock/repro.py run`(1 回)→ 台帳に結果の行 → タスクを消す・D の動画を消すかを聞く(消す前に `reports/phase201_variable_ideas.md` 4 章 2 の試しを相談)。
 - phase183(地方の ◎ の複勝 対 買い目A、R4): `uv run python scripts/nar_place_trial.py counts`(件数・抜けの率だけ)。記録の抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に「phase183 look の開始」の行 → コミット → `look`(1 回)。
 
 ## 2. いま動いている物
