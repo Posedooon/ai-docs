@@ -23,7 +23,7 @@
   - h113_forward(H113、as_of T−10。fetch_log も読むので、fetch_log はそのまま写す)
   - retro_common(phase163、2014〜19 年)
   - この 2 つの登録は db.py も固定する。
-- 固定なし: phase146_retro、market_d_explore(中間の回数も読む)、r1_*(全時点)、phase196。
+- 固定なし: phase146_retro、market_d_explore(中間の回数も読む)、r1_*(全時点)、phase196(11/05 に scripts/archive へ移した。phase213)。
 - 予想・サイトは読まない。書き手は fetch.py と fetch_o2.py だけ。pin_guard は全部一致。
 
 ## 3. 案

@@ -2,7 +2,7 @@
 
 閉じた phase の研究スクリプトと、そのテスト。動かす物ではない(記録として残す)。
 - 台帳・設計書は元のパス(scripts/xxx.py・tests/xxx.py)で書いてあるので、下の表で読み替える。
-- テストは scripts/archive/tests/ に置き、pytest の対象(tests/)から外した。動かすときは `uv run pytest scripts/archive/tests/xxx.py` の前に、そのテストの sys.path を scripts/archive に向け直す。
+- テストは scripts/archive/tests/ に置き、pytest の対象(tests/)から外した。動かすときは `uv run pytest scripts/archive/tests/xxx.py` の前に、そのテストの sys.path を scripts/archive に向け直す(11/05 に移したテストは、phase213 で差し込みの行を外した後の版なので、scripts/archive と tests を sys.path に足す)。
 - 移す前に、残るファイルからの import・子プロセスの起動・文書の手順に名前が無いことを確かめた(2026-11-03 の点検)。
 
 ## 2026-11-03 に移した物
@@ -81,3 +81,20 @@
 | tests/test_phase90.py | scripts/archive/tests/test_phase90.py |
 | tests/test_phase94_trial_review.py | scripts/archive/tests/test_phase94_trial_review.py |
 | tests/test_umaren_band_roi.py | scripts/archive/tests/test_umaren_band_roi.py |
+
+## 2026-11-05 に移した物(phase213、ユーザーの了承。phase211 は 11/04 に閉じた、phase194〜196 は 11/03「一旦スルー」を閉じた)
+
+| 旧パス | 新パス |
+|---|---|
+| scripts/phase194_tm_explore.py | scripts/archive/phase194_tm_explore.py |
+| scripts/phase195_votes_explore.py | scripts/archive/phase195_votes_explore.py |
+| scripts/phase196_umaren_t10_explore.py | scripts/archive/phase196_umaren_t10_explore.py |
+| scripts/phase211_model_nagashi.py | scripts/archive/phase211_model_nagashi.py |
+| scripts/phase211_model_partner.py | scripts/archive/phase211_model_partner.py |
+| scripts/phase211_partner_wide.py | scripts/archive/phase211_partner_wide.py |
+| tests/test_phase194_tm.py | scripts/archive/tests/test_phase194_tm.py |
+| tests/test_phase195_votes.py | scripts/archive/tests/test_phase195_votes.py |
+| tests/test_phase196_umaren_t10.py | scripts/archive/tests/test_phase196_umaren_t10.py |
+| tests/test_phase211_model_nagashi.py | scripts/archive/tests/test_phase211_model_nagashi.py |
+| tests/test_phase211_model_partner.py | scripts/archive/tests/test_phase211_model_partner.py |
+| tests/test_phase211_partner_wide.py | scripts/archive/tests/test_phase211_partner_wide.py |
