@@ -1,0 +1,80 @@
+{
+ "fromtime": "20261004000000",
+ "jv": {
+  "open_rc": 0,
+  "readcount": 135,
+  "downloadcount": 110,
+  "lastfiletimestamp": "20261102133654",
+  "read_rc": 0,
+  "records": 10977,
+  "kept": 5107,
+  "by_type": {
+   "H1": 312,
+   "H6": 312,
+   "HR": 312,
+   "O1": 312,
+   "O2": 312,
+   "O3": 312,
+   "O4": 312,
+   "O5": 312,
+   "O6": 312,
+   "RA": 312,
+   "SE": 4171,
+   "WF": 11,
+   "JG": 3675
+  },
+  "exception": null
+ },
+ "ok": true,
+ "error": null,
+ "counts": {
+  "HR_2": 312,
+  "skip_O1": 312,
+  "RA_7": 312,
+  "SE_7": 4171,
+  "finalize_dead_heat_margin": 89
+ },
+ "max_race_date": "2026-11-01",
+ "next_fromtime": "20261102133654",
+ "parity": {
+  "from": "2026-10-04",
+  "to": "2026-11-01",
+  "races": {
+   "jv": 288,
+   "nk": 288,
+   "both": 288,
+   "only_jv": 0,
+   "only_nk": 0
+  },
+  "entries_only": [
+   0,
+   0
+  ],
+  "rare": {
+   "中止": {
+    "n": 9,
+    "ok": 9
+   },
+   "取消": {
+    "n": 7,
+    "ok": 7
+   },
+   "同着": {
+    "n": 20,
+    "ok": 17
+   },
+   "競走除外": {
+    "n": 4,
+    "ok": 4
+   }
+  },
+  "payouts_amount_diff": 0,
+  "fields_below_999": [
+   "body_weight_diff",
+   "jockey_name",
+   "passing_order",
+   "trainer",
+   "weather"
+  ]
+ }
+}

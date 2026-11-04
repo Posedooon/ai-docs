@@ -1,0 +1,28 @@
+{
+ "made_at": "2026-11-04T09:55:49+09:00",
+ "recorded_now": [
+  "2026-10"
+ ],
+ "waiting_for_jv": {},
+ "high_marks_total": 0,
+ "n_target": 250,
+ "end": null,
+ "months": {
+  "2026-10": {
+   "sha": "1479e2018fb7dc6dc9f35e8680747548a0f2895eca85c801c8dfb46ff3e9e0db",
+   "races": 6,
+   "high_races": 0,
+   "low_races": 6,
+   "high_marks": 0,
+   "low_marks": 18,
+   "reasons": {
+    "no_post": 0,
+    "post_ambiguous": 0,
+    "no_t10": 0,
+    "few_alive": 0,
+    "no_hid": 0
+   }
+  }
+ },
+ "note": "件数だけ。着順・払戻の値は出していない"
+}

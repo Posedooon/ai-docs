@@ -1,0 +1,35 @@
+{
+ "months": {
+  "2026-10": {
+   "period": [
+    "2026-10-30",
+    "2026-10-31"
+   ],
+   "sha": "1479e2018fb7dc6dc9f35e8680747548a0f2895eca85c801c8dfb46ff3e9e0db",
+   "made_at": "2026-11-04T09:55:49+09:00",
+   "head": "d0ba568a86677a2c77b228c6b4d81c12c1e01a98",
+   "jv": {
+    "races": 24,
+    "fetched": 24,
+    "missing": 0
+   },
+   "races": 6,
+   "missing_share": 0.0,
+   "high_races": 0,
+   "low_races": 6,
+   "strict_races": 0,
+   "high_marks": 0,
+   "low_marks": 18,
+   "strict_marks": 0,
+   "t3_available": 6,
+   "reasons": {
+    "no_post": 0,
+    "post_ambiguous": 0,
+    "no_t10": 0,
+    "few_alive": 0,
+    "no_hid": 0
+   }
+  }
+ },
+ "end": null
+}

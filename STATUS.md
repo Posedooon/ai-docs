@@ -13,7 +13,7 @@
 - 調教の取得の試行: `data/raw/jravan/daily/status.json`(〜11/21。止まっていたら伝える)。ログの最後の行のハッシュを週 1 回 `reports/phase50_logs/log_head.txt` へ(次は 11/7 ごろ)。
 - K1(H106): 終わった月が `reports/phase150_logs/records_manifest.json` に無ければ `uv run python scripts/k1_forward.py counts`(月末の 3 日後から)→ oos_ledger 5 章に 1 行 → コミット。
 - H113: 同じく `reports/phase160_logs/records_manifest.json` を見て `uv run python scripts/h113_forward.py counts`(火 22:00〜24:00 と 0B41 のタスクの実行中は避ける)→ 台帳 → コミット。
-- 11/4 に 1 回: phase200 の試しの本取得(タスク `keiba_jv_race_trial`、11/04 01:30、07:00 で期限切れ)が動いたか。`logs\jvrace\race_weekly_task.log` と `logs\jvrace\update_*.json` の ok・件数・突き合わせ(まれな型・払戻の金額)を見て、要約を `reports/phase200_logs/` に写してコミット、問題が無ければ `keiba_jv.prev.db` を消して(許可済み)この行を消す。動いていなければ時間割の外に手で `uv run python scripts/phase200_race_update.py`。
+- phase200 の試しの本取得(11/04 01:30)は ok で要約は `reports/phase200_logs/trial_check_20261104.md`。天気だけ新しく 99.9% 未満(41/288、netkeiba のページの値どおり)→「JV を正」と `keiba_jv.prev.db` を消すのはユーザーの返事の後。済んだらこの行を消す。
 - phase201 段 3a の期間中(タスク `keiba_paddock_nightly` 毎晩 21:30〜07:30): `logs/paddock/nightly.log` の最後の晩(止まった理由・確約の残り)と `data/paddock/runs.jsonl`、live の記録の欠けを見る。11/06 の朝にユーザーへ JRA-VAN のマイページとメールの確認を頼み、何も無ければ `config/paddock.json` の上限を 1000 に。4,360 本がそろったら `uv run python scripts/paddock/repro.py run`(1 回)→ 台帳に結果の行 → タスクを消す・D の動画を消すかを聞く。
 - phase183(地方の ◎ の複勝 対 買い目A、R4): `uv run python scripts/nar_place_trial.py counts`(件数・抜けの率だけ)。記録の抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に「phase183 look の開始」の行 → コミット → `look`(1 回)。
 
