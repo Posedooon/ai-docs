@@ -7,7 +7,8 @@ data/paddock/session.bin)で入れれば窓を出さずに取る。切れてい�
   uv run python scripts/paddock/fetch.py check --date 2026-11-01    手元の DB と照合(通信なし)
   uv run python scripts/paddock/fetch.py fetch --targets reports/phase201_logs/targets_3a.json
       段 3a: 対象の馬の走だけ。夜(config/paddock.json の時間帯)だけ動き、24 時間の上限・確約と空きで止まる。
-      動画は D の置き場(guard.day_dir)
+      動画は D の置き場(guard.day_dir)。--auto-login はタスクの nightly.py だけが渡す(Claude は付けて動かさない)。
+      ユーザーが credential.py set で登録した ID とパスワードで 1 回だけ入り直す(設計 phase201_autologin_design.md)
 
 守ること: 取り置き(中央 2026-01〜09)は拒む。着順と勝ち馬は保存の前に落とす。
 cookie と要求ヘッダーはファイル・ログに出さない。止めるには data/paddock/STOP を置く。
@@ -35,10 +36,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 from keiba_ai.fetcher import RateLimiter  # noqa: E402
-from paddock import guard  # noqa: E402
+from paddock import credential, guard  # noqa: E402
 
 BASE = "https://paddock-ai.jra-van.jp"
 HOST = "paddock-ai.jra-van.jp"
+SSO = "https://app.jra-van.jp/sso/"
+SSO_HOST = "app.jra-van.jp"
 DATA = ROOT / "data" / "paddock"
 LOGS = ROOT / "reports" / "phase201_logs"
 UA_TAG = "keiba-ai-research/0.1 (personal, non-commercial)"  # cli.DEFAULT_USER_AGENT と同じ
@@ -417,21 +420,7 @@ def _context(p, headless: bool):
 
 def _dpapi(data: bytes, protect: bool) -> bytes:
     """Windows の DPAPI(このユーザー・この PC でだけ戻せる暗号)。"""
-    import ctypes
-    from ctypes import wintypes
-
-    class Blob(ctypes.Structure):
-        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
-
-    buf = ctypes.create_string_buffer(data, len(data))
-    src, dst = Blob(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char))), Blob()
-    fn = ctypes.windll.crypt32.CryptProtectData if protect else ctypes.windll.crypt32.CryptUnprotectData
-    if not fn(ctypes.byref(src), None, None, None, None, 0x1, ctypes.byref(dst)):  # 0x1 = 画面を出さない
-        raise OSError("DPAPI に失敗")
-    try:
-        return ctypes.string_at(dst.pbData, dst.cbData)
-    finally:
-        ctypes.windll.kernel32.LocalFree(ctypes.cast(dst.pbData, ctypes.c_void_p))
+    return credential.dpapi(data, protect)
 
 
 def _save_cookies(ctx) -> None:
@@ -456,29 +445,101 @@ def _logged_in(ctx, limiter: RateLimiter) -> bool:
     return ctx.request.get(BASE + "/api/date-range").status == 200
 
 
-def _wait_login(ctx, limiter: RateLimiter) -> None:
+def _wait_login(ctx, limiter: RateLimiter, wait_min: float = 10, clock=time.monotonic, sleep=time.sleep) -> None:
+    """窓でユーザーのログインを待つ。待つ間は URL だけを見て、API はパドックアイに戻ったとき(30 秒に 1 回まで)と 5 分ごとだけ。"""
     page = ctx.pages[0] if ctx.pages else ctx.new_page()
     page.goto(BASE + "/")
-    print("開いた窓でログインしてください(ID とパスワードはご自身で入れる)。最長 10 分待ちます。", flush=True)
-    deadline = time.monotonic() + 600
-    while not _logged_in(ctx, limiter):
-        if time.monotonic() > deadline:
-            raise StopFetch("10 分でログインを確かめられなかった")
-        time.sleep(12)
+    print(f"開いた窓でログインしてください(ID とパスワードはご自身で入れる)。最長 {wait_min:.0f} 分待ちます。", flush=True)
+    start = clock()
+    last_api = start
+    while True:
+        back = page.url.startswith(BASE) and "/login" not in page.url
+        t = clock()
+        if (back and t - last_api >= 30) or t - last_api >= 300:
+            last_api = t
+            if _logged_in(ctx, limiter):
+                return
+        if t - start > wait_min * 60:
+            raise StopFetch(f"{wait_min:.0f} 分でログインを確かめられなかった")
+        sleep(5)
+
+
+def _sso_fields(page):
+    """JRA-VAN の SSO の欄(ID・パスワード・送る画像)。行き先か形が違えば None(入れない)。"""
+    form = page.locator("form[action$='/sso/WSAlLgn0002.do']")
+    fields = (form.locator("input[type=text][name=login_id]"), form.locator("input[type=password][name=login_password]"),
+              form.get_by_alt_text("ログインして次へ進む", exact=True))
+    if not page.url.startswith(SSO) or form.count() != 1 or any(f.count() != 1 for f in fields):
+        return None
+    return fields
+
+
+def _submit_login(ctx, limiter: RateLimiter, login_id: str, password: str) -> str | None:
+    """裏で /login/ → JRA-VAN の SSO の欄に入れて送る。入ったら None、だめなら理由(値は含めない)。"""
+    page = ctx.new_page()
+    try:
+        limiter.wait(HOST)
+        page.goto(BASE + "/login/", wait_until="networkidle", timeout=60_000)
+        btn = page.get_by_role("button", name="ログイン", exact=True)
+        if btn.count() != 1:
+            return "パドックアイのログインのボタンが 1 つでない"
+        limiter.wait(HOST)
+        btn.click()
+        page.wait_for_load_state("networkidle", timeout=60_000)
+        fields = _sso_fields(page)
+        if fields is None:
+            return "JRA-VAN のログインの画面の形が違う"
+        fields[0].fill(login_id)
+        fields[1].fill(password)
+        limiter.wait(SSO_HOST)
+        fields[2].click()
+        page.wait_for_load_state("networkidle", timeout=60_000)
+    finally:
+        page.close()
+    return None if _logged_in(ctx, limiter) else "送った後も API が 200 にならない"
+
+
+def _auto_login(ctx, limiter: RateLimiter, store=credential, submit=_submit_login) -> bool:
+    """登録の ID とパスワードで 1 回だけ試す。送る前に印を書き、200 を確かめたときだけ消す(鍵がかかるのを防ぐ)。"""
+    why = store.blocked()
+    if why is not None:
+        print(f"自動ログインは試さない(前の失敗の印: {why}。credential.py set でやり直す)。", flush=True)
+        return False
+    cred = store.load()
+    if cred is None:
+        print("自動ログインの登録が無いか戻せない。", flush=True)
+        return False
+    store.mark("試行の途中で終わった(成功を確かめる前)")
+    try:
+        why = submit(ctx, limiter, *cred)
+    except Exception as e:  # 元の文には入れた値が混ざりうるので型の名前だけ
+        why = f"例外 {type(e).__name__}"
+    if why is not None:
+        store.mark(why)
+        print(f"自動ログインに失敗: {why}。以後は試さない。", flush=True)
+        return False
+    store.clear_mark()
+    return True
 
 
 @contextmanager
-def _session(p, limiter: RateLimiter):
-    """ログイン済みの context を渡す。前回の cookie で入れれば窓を出さず、切れていれば窓でログインを頼む。"""
+def _session(p, limiter: RateLimiter, auto_login: bool = False, wait_min: float = 10, info: dict | None = None):
+    """ログイン済みの context を渡す。前回の cookie で入れれば窓を出さず、切れていれば(--auto-login なら登録で 1 回試し)窓でログインを頼む。"""
+    info = {} if info is None else info
     ctx = _context(p, headless=True)
     try:
         ok = _restore_cookies(ctx) and _logged_in(ctx, limiter)
+        info["login"] = "cookie"
         if not ok:
             # 窓を出す前に、裏でサイトを開いて JRA-VAN 側の印で入り直せるか試す(外から動かすとき用)
             page = ctx.new_page()
             page.goto(BASE + "/", wait_until="networkidle", timeout=60_000)
             ok = _logged_in(ctx, limiter)
             page.close()
+            info["login"] = "background"
+        if not ok and auto_login:
+            ok = _auto_login(ctx, limiter)
+            info["login"] = "auto" if ok else "auto_failed"
     except BaseException:
         ctx.close()
         raise
@@ -487,7 +548,9 @@ def _session(p, limiter: RateLimiter):
         ctx = _context(p, headless=False)
     try:
         if not ok:
-            _wait_login(ctx, limiter)
+            _wait_login(ctx, limiter, wait_min)
+            info["login"] = "window"
+        info["login_at"] = now()
         _save_cookies(ctx)
         print("ログインを確かめた。", flush=True)
         yield ctx
@@ -537,14 +600,16 @@ def cmd_fetch(args) -> int:
         d = ymd(args.date)
         check_dates(d, d)
     DATA.mkdir(parents=True, exist_ok=True)
-    started, res, client = now(), {}, None
+    started, res, client, info = now(), {}, None, {}
     lock = None
     try:
+        wait_min = 10.0
         if cfg is not None:
             guard.check(cfg)
+            wait_min = min(cfg.get("login_wait_min", 10), guard.minutes_left(datetime.now(), cfg["window"]))
         lock = _lock()
         limiter = RateLimiter(min_interval=3.0)
-        with sync_playwright() as p, _session(p, limiter) as ctx:
+        with sync_playwright() as p, _session(p, limiter, args.auto_login, wait_min, info) as ctx:
             client = Client(ctx.request, limiter=limiter,
                             guard_fn=(lambda: guard.check(cfg)) if cfg is not None else None)
             if targets is not None:
@@ -556,7 +621,7 @@ def cmd_fetch(args) -> int:
     finally:
         if lock is not None:
             lock.unlink(missing_ok=True)
-        run = {"date": d, "started": started, "ended": now(),
+        run = {"date": d, "started": started, "ended": now(), **info,
                "codes": {str(k): v for k, v in (client.codes if client else {}).items()}, **res}
         _append(DATA / "runs.jsonl", run)
         print(json.dumps(run, ensure_ascii=False))
@@ -583,6 +648,8 @@ def main(argv: list[str] | None = None) -> int:
             g.add_argument("--date")
             g.add_argument("--targets", help="段 3a の対象(reports/phase201_logs/targets_3a.json)")
             sp.add_argument("--max-clips", type=int, default=400)
+            sp.add_argument("--auto-login", action="store_true",
+                            help="タスクの nightly.py だけが渡す。登録の ID とパスワードで 1 回だけ入り直す")
         else:
             sp.add_argument("--date", required=True)
     args = ap.parse_args(argv)

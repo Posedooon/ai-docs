@@ -9,7 +9,7 @@ from __future__ import annotations
 import ctypes
 import json
 import shutil
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,6 +30,16 @@ def in_window(now: datetime, window: list[str]) -> bool:
     start, end = (datetime.strptime(x, "%H:%M").time() for x in window)
     t = now.time()
     return (t >= start or t < end) if start > end else (start <= t < end)
+
+
+def minutes_left(now: datetime, window: list[str]) -> float:
+    """時間帯の終わりまでの分(外なら 0)。ログインの窓の待ちを時間帯の中に収める。"""
+    if not in_window(now, window):
+        return 0.0
+    end = datetime.combine(now.date(), datetime.strptime(window[1], "%H:%M").time())
+    if end <= now:
+        end += timedelta(days=1)
+    return (end - now).total_seconds() / 60
 
 
 def commit_free_gb() -> float:

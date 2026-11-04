@@ -2,8 +2,9 @@
 
 取得 → 関節の位置 → 数値 を順に動かす(GPU の重い処理を並べない)。どの段も時間帯(config/paddock.json、21:30〜07:30)・
 24 時間の上限・確約と空き・D の有無で自分で止まる。前の段が止まっても次の段は動かす(取れた分の関節と数値を進める)。
-タスクからは .venv\\Scripts\\pythonw.exe scripts\\paddock\\nightly.py で起こす。ログは logs/paddock/nightly.log。
-段 3a が終わったらタスクは消す。
+タスクからは .venv\\Scripts\\pythonw.exe scripts\\paddock\\nightly.py --auto-login で起こす。ログは logs/paddock/nightly.log。
+--auto-login はタスクの引数だけに付ける(取得に渡し、登録の ID とパスワードで 1 回だけ入り直す。
+設計 reports/phase201_autologin_design.md)。Claude は付けて動かさない。段 3a が終わったらタスクは消す。
 """
 from __future__ import annotations
 
@@ -24,6 +25,10 @@ STEPS = [
 ]
 
 
+def steps_for(auto_login: bool) -> list[list[str]]:
+    return [STEPS[0] + ["--auto-login"], *STEPS[1:]] if auto_login else STEPS
+
+
 def run_steps(steps=STEPS, run=subprocess.run, log: Path = LOG) -> int:
     rc = 0
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -39,4 +44,4 @@ def run_steps(steps=STEPS, run=subprocess.run, log: Path = LOG) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(run_steps())
+    sys.exit(run_steps(steps_for("--auto-login" in sys.argv[1:])))
