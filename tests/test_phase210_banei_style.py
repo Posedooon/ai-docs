@@ -84,6 +84,84 @@ def test_load_passes_only_window_and_coverage(tmp_path):
     assert p210.coverage([{"race_id": "202465010101"}, {"race_id": "202465010102"}], got) == {"races": 2, "with_pass": 1}
 
 
+def test_fwd_count_reads_only_ids_and_dates(tmp_path):
+    db = tmp_path / "nar.db"
+    c = sqlite3.connect(db)
+    c.execute("CREATE TABLE races (race_id TEXT, date TEXT)")
+    rows = [("202665093001", "2026-09-30")] + [(f"2026651001{i:02d}", "2026-10-01") for i in range(1, 13)] + \
+           [(f"2026651002{i:02d}", "2026-10-02") for i in range(1, 13)] + [("202644100301", "2026-10-03")]
+    c.executemany("INSERT INTO races VALUES (?,?)", rows)
+    c.commit()
+    c.close()
+    monkeypatch_target = 20
+    out = p210.fwd_count(db, today="2026-10-05")
+    assert out["races"] == 24 and out["days"] == 2 and out["end_date"] is None  # 9/30 と平地は数えない
+    old = p210.FWD_RACES
+    try:
+        p210.FWD_RACES = monkeypatch_target
+        assert p210.fwd_count(db, today="2026-10-05")["end_date"] == "2026-10-02"  # 20 番目のレースの開催日(その日は全部)
+        assert p210.fwd_count(db, today="2026-10-02")["races"] == 12  # 今日は数えない
+    finally:
+        p210.FWD_RACES = old
+
+
+def test_confirm_ledger_guard():
+    sha = "abcdef1234567890" * 4
+    with pytest.raises(p210.WindowError):
+        p210.check_confirm_ledger("| 何か |", sha)
+    with pytest.raises(p210.WindowError):
+        p210.check_confirm_ledger(f"| {p210.LEDGER_KEY} | 0000aaaa1111 |", sha)  # ハッシュが違う
+    p210.check_confirm_ledger(f"| {p210.LEDGER_KEY} | モデル abcdef123456… |", sha)
+    assert "202665110201" in p210.FWD_EXCLUDE and p210.FWD_START == "2026-10-01" and p210.FINAL_TRAIN[1] == "2026-06-30"
+
+
+def test_pre_race_q(tmp_path):
+    import banei_odds as bo
+    db = tmp_path / "o.db"
+    conn = bo.connect(db)
+    for label, odds in (("m10", (2.0, 4.0)), ("m30", (3.0, 3.0))):
+        sid = conn.execute("INSERT INTO snap (race_id, label, target_at, fetched_at, page_post_time, sale_state, sha256, body) "
+                           "VALUES ('r1', ?, '', '', '14:30', '不明', '', x'00')", (label,)).lastrowid
+        conn.executemany("INSERT INTO snap_win VALUES (?,?,?,?,?,?,?)", [(sid, i + 1, o, None, None, None, 0) for i, o in enumerate(odds)])
+    conn.commit()
+    conn.close()
+    assert p210.pre_race_q({"r1", "r2"}, db) == {"r1": {1: 2.0, 2: 4.0}}  # 10 分前だけ
+    assert p210.pre_race_q({"r1"}, tmp_path / "none.db") == {}
+
+
+def test_fit_fixed_finds_signal():
+    rng = np.random.default_rng(0)
+    rs = []
+    for k in range(400):
+        q = rng.dirichlet(np.ones(6) * 2)
+        X = rng.normal(size=(6, 3))
+        logit = np.log(q) + 0.5 * X[:, 1]
+        p = np.exp(logit) / np.exp(logit).sum()
+        rs.append({"race_id": f"r{k}", "date": "2024-05-01", "moist": 1.5, "n": 6, "w": int(rng.choice(6, p=p)), "q": q, "X": X,
+                   "win_pay": np.zeros(6), "place_pay": np.zeros(6)})
+    d = p209.stack(rs)
+    m = p210.fit_fixed(d, d["s0"], 1e-4)
+    assert m["converged"] and m["w"][1] > 0.2 and abs(m["w"][0]) < m["w"][1]
+
+
+def test_final_steps_refuse_existing_output(tmp_path, monkeypatch):
+    out = tmp_path / "m.json"
+    out.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(p210, "MODEL_PATH", out)
+    with pytest.raises(p210.WindowError):
+        p210.fit_final()
+    monkeypatch.setattr(p210, "CONFIRM_OUT", out)
+    with pytest.raises(p210.WindowError):
+        p210.confirm()
+
+
+def test_scores_of_uses_leading_columns_for_base():
+    d = {"s0": np.log(np.array([0.5, 0.5])), "X": np.array([[1.0, 2.0, 9.0], [0.0, 0.0, -9.0]])}
+    base = {"T": 1.0, "mean": [0.0, 0.0], "std": [1.0, 1.0], "w": [1.0, 0.0]}
+    s = p210.scores_of(base, d)  # 3 列目(EXTRA)は使わない
+    assert s == pytest.approx(np.log(0.5) + np.array([1.0, 0.0]))
+
+
 def test_explore_refuses_existing_output(tmp_path, monkeypatch):
     out = tmp_path / "explore.json"
     out.write_text("{}", encoding="utf-8")

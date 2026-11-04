@@ -19,6 +19,7 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
+from scipy.optimize import minimize
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -167,13 +168,229 @@ def explore(pass_db: Path = PASS_DB) -> dict:
     return res
 
 
+# ---- 確かめ(設計 4.6 v1.2): 今モデルを固定し、2026-10 以降の 930R の後に 1 回 ----------------------------
+FINAL_TRAIN = ("2024-04-01", "2026-06-30")
+FINAL_L2 = 0.1  # 探索で選んだ物(M2 線形)
+MODEL_PATH = ROOT / "config" / "phase210_banei_model.json"
+CONFIRM_OUT = ROOT / "reports" / "phase210_logs" / "confirm.json"
+LEDGER = ROOT / "reports" / "oos_ledger.md"
+LEDGER_KEY = "phase210 確かめの開始"
+FWD_START = "2026-10-01"
+FWD_EXCLUDE = {"202665110201"}  # 11/2 の 1R(読み方の確かめで結果を見た)
+FWD_RACES = 930  # races の件数(race_id・日付だけ)がここに届いたら
+ODDS_DB = ROOT / "data" / "banei_odds" / "banei_odds.db"
+
+
+def fit_fixed(d: dict, base: np.ndarray, l2: float) -> dict:
+    """phase209.fit_lin と同じ損失を、L2 を決め打ちで当てはめる(選びの期間は使わない)。"""
+    mean, std = p209.impute_stats(d["X"])
+    Z = p209.z(d["X"], mean, std)
+
+    def loss_grad(w):
+        p = p209.softmax_by_race(base + Z @ w, d)
+        loss = float(-np.log(np.clip(p[d["win"]], p209.EPS, None)).sum()) / d["R"] + l2 * w @ w
+        return loss, (Z.T @ (p - d["y"])) / d["R"] + 2 * l2 * w
+
+    res = minimize(loss_grad, np.zeros(Z.shape[1]), jac=True, method="L-BFGS-B")
+    return {"mean": mean, "std": std, "w": res.x, "converged": bool(res.success)}
+
+
+def model_sha(path: Path = MODEL_PATH) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+NB = len(p209.FEATURES)  # BASE は先頭の NB 列
+
+
+def code_hashes() -> dict:
+    """特徴を作るコードと確かめのコードのハッシュ(開始の行に書く)。"""
+    return {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest()
+            for p in ("scripts/phase209_banei_model.py", "scripts/phase210_banei_style.py", "scripts/banei_db_fetch.py",
+                      "scripts/phase207_banei_market.py", "scripts/db_window_nar.py")}
+
+
+def train_data(load_fn, end: str, pass_db: Path) -> tuple[list[dict], list[dict], dict, dict]:
+    """2023-10-01〜end を読み、(全レース, BASE+EXTRA の特徴つきの対象レース, 水分, 通過)。"""
+    races, moisture = load_fn(end)
+    passes = load_passes({r["race_id"] for r in races}, pass_db)
+    rs = p209.build(races, moisture)
+    return races, with_extra(rs, extra_features(races, moisture, passes, rs)), moisture, passes
+
+
+def scores_of(model: dict, d: dict) -> np.ndarray:
+    """固定のモデル(JSON の 1 つ)のスコア。BASE は先頭の NB 列だけ。"""
+    X = d["X"][:, :len(model["w"])]
+    return model["T"] * d["s0"] + p209.z(X, np.array(model["mean"]), np.array(model["std"])) @ np.array(model["w"])
+
+
+def fit_final(pass_db: Path = PASS_DB) -> dict:
+    """BASE と BASE+EXTRA を、線形・L2 0.1 で TRAIN(2024-04〜2026-06)に当てはめて JSON に固定する。2026-06-30 より後は読まない。
+    TRAIN のスコアのハッシュも残し、confirm で計算し直して同じでなければ止める(特徴のコード・データの変化を見つける。レビュー 3)。"""
+    if MODEL_PATH.exists():
+        raise WindowError(f"{MODEL_PATH} がある(1 回だけ)")
+    races, use, _m, passes = train_data(p209.load, FINAL_TRAIN[1], pass_db)
+    if races and races[-1]["date"] > FINAL_TRAIN[1]:
+        raise WindowError("2026-06-30 より後を読んだ")
+    cov = coverage(races, passes)
+    if cov["with_pass"] < cov["races"]:
+        raise WindowError(f"通過の取り残しがある: {cov}")
+    d = p209.stack(p209.split(use, FINAL_TRAIN))
+    T = p209.fit_temp(d["s0"], d)
+    models = {}
+    for name, ncol in (("base", NB), ("base+extra", NB + len(EXTRA))):
+        dd = {**d, "X": d["X"][:, :ncol]}
+        m = fit_fixed(dd, T * d["s0"], FINAL_L2)
+        mod = {"T": float(T), "mean": [float(x) for x in m["mean"]], "std": [float(x) for x in m["std"]], "w": [float(x) for x in m["w"]],
+               "converged": m["converged"], "features": (p209.FEATURES + EXTRA)[:ncol]}
+        s = scores_of(mod, d)
+        models[name] = {**mod, "train_ll": float(p209.race_ll(s, d).mean()), "train_score_sha256": p209.sha_scores(s)}
+    out = {"phase": "phase210", "step": "fit-final", "created_at": datetime.now().isoformat(timespec="seconds"), "code": code_hashes(),
+           "train": list(FINAL_TRAIN), "races": d["R"], "max_date": races[-1]["date"], "coverage": cov, "type": "M2_linear", "l2": FINAL_L2,
+           "train_ll_m1": float(p209.race_ll(T * d["s0"], d).mean()), "models": models}
+    MODEL_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
+
+
+def fwd_count(nar_db: Path = p209.ROOT / "keiba_nar.db", today: str | None = None) -> dict:
+    """2026-10-01 以降のばんえいのレースの数(race_id と日付だけ。着順・オッズは読まない)。races の行は結果の取り込みで入るので
+    レースの前には増えない。評価の終わり = 日付と race_id の順で FWD_RACES 番目のレースの開催日(その日は全部入れる。レビュー 4)。"""
+    today = today or datetime.now().date().isoformat()
+    c = sqlite3.connect(f"file:{nar_db.as_posix()}?mode=ro", uri=True, timeout=10)
+    try:
+        rows = c.execute("SELECT date, count(*) FROM races WHERE substr(race_id,5,2) = '65' AND date >= ? AND date < ? GROUP BY date ORDER BY date",
+                         (FWD_START, today)).fetchall()
+    finally:
+        c.close()
+    total, reached = 0, None
+    for d, n in rows:
+        total += n
+        if reached is None and total >= FWD_RACES:
+            reached = d
+    return {"races": total, "days": len(rows), "target": FWD_RACES, "end_date": reached}
+
+
+def load_direct(end: str, nar_db: Path = p209.ROOT / "keiba_nar.db") -> tuple[list[dict], dict]:
+    """confirm 用: 2023-10-01〜end のばんえい(load_window_nar は 2026-06-30 で止まるので、ばんえいだけを読み取り専用で直接読む)。"""
+    c = sqlite3.connect(f"file:{nar_db.as_posix()}?mode=ro", uri=True, timeout=10)
+    try:
+        races = {rid: {"race_id": rid, "date": d, "conditions": cond or "", "rows": [], "pay": {"単勝": {}, "複勝": {}}}
+                 for rid, d, cond in c.execute("SELECT race_id, date, conditions FROM races WHERE substr(race_id,5,2) = '65' AND date BETWEEN ? AND ?",
+                                               (p209.HIST_FROM, end))}
+        cols = ("horse_id", "horse_number", "post_position", "sex_age", "weight_carried", "jockey_id", "body_weight", "body_weight_diff",
+                "time", "finish_position", "win_odds", "popularity")
+        for row in c.execute(f"SELECT race_id, {', '.join(cols)} FROM entries WHERE substr(race_id,5,2) = '65'"):
+            if row[0] in races:
+                races[row[0]]["rows"].append(dict(zip(cols, row[1:])))
+        for rid, bt, comb, yen in c.execute("SELECT race_id, bet_type, combination, payout_yen FROM payouts WHERE substr(race_id,5,2) = '65' "
+                                            "AND bet_type IN ('単勝', '複勝')"):
+            if rid in races:
+                p = races[rid]["pay"][bt]
+                p[comb] = (p.get(comb, 0) or 0) + (yen or 0)
+    finally:
+        c.close()
+    out = sorted(races.values(), key=lambda r: (r["date"], r["race_id"]))
+    return out, p209.read_moisture([r["race_id"] for r in out])
+
+
+def check_confirm_ledger(text: str, sha: str) -> None:
+    """台帳に「phase210 確かめの開始」の行があり、固定のモデルの sha256 の頭 12 字が書かれていること。"""
+    lines = [ln for ln in text.splitlines() if LEDGER_KEY in ln]
+    if not any(sha[:12] in ln for ln in lines):
+        raise WindowError(f"台帳に「{LEDGER_KEY}」の行(モデルの sha256 の頭 12 字 {sha[:12]})が無い")
+
+
+def pre_race_q(race_ids: list[str], db: Path = ODDS_DB, label: str = "m10") -> dict[str, dict[int, float]]:
+    """phase208 の記録の発走 10 分前の単勝(race_id → {馬番: オッズ})。"""
+    if not db.exists():
+        return {}
+    c = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True, timeout=10)
+    try:
+        out: dict[str, dict[int, float]] = defaultdict(dict)
+        for rid, hn, o in c.execute("SELECT s.race_id, w.horse_number, w.win_odds FROM snap s JOIN snap_win w ON w.snap_id = s.id "
+                                    "WHERE s.label = ? AND w.win_odds IS NOT NULL", (label,)):
+            if rid in race_ids:
+                out[rid][hn] = o
+        return out
+    finally:
+        c.close()
+
+
+MIN_ELIGIBLE = 0.95  # 除外の後に残るレースの割合がこれ未満なら止めて相談(データの欠けを疑う)
+
+
+def confirm(pass_db: Path = PASS_DB, today: str | None = None) -> dict:
+    """固定の 2 つのモデルで 2026-10-01〜評価の終わり(fwd_count の end_date)を 1 回だけ評価する。当てはめ直さない。
+    主 = 同じレースの 対数損失(BASE)− 対数損失(BASE+EXTRA)。出力は決まった集計だけ(2026-07〜09 の値は出さない)。"""
+    if CONFIRM_OUT.exists():
+        raise WindowError(f"{CONFIRM_OUT} がある(1 回だけ)")
+    sha = model_sha()
+    check_confirm_ledger(LEDGER.read_text(encoding="utf-8"), sha)
+    cnt = fwd_count(today=today)
+    end = cnt["end_date"]
+    if end is None:
+        raise WindowError(f"件数が届いていない: {cnt}")
+    if (today or datetime.now().date().isoformat()) <= end:
+        raise WindowError("評価の終わりの日の結果がまだそろっていない(翌日以降に)")
+    fixed = json.loads(MODEL_PATH.read_text(encoding="utf-8"))
+    races, use, _m, passes = train_data(load_direct, end, pass_db)
+    dtrain = p209.stack(p209.split(use, FINAL_TRAIN))
+    for name, mod in fixed["models"].items():  # 特徴のコード・データが変わっていないか(レビュー 3)
+        if p209.sha_scores(scores_of(mod, dtrain)) != mod["train_score_sha256"]:
+            raise WindowError(f"TRAIN のスコアが固定の時と違う({name})。特徴のコードかデータが変わった")
+    ev = [r for r in use if FWD_START <= r["date"] <= end and r["race_id"] not in FWD_EXCLUDE]  # 2026-07〜09 は履歴だけ
+    n_all = sum(1 for r in races if FWD_START <= r["date"] <= end and r["race_id"] not in FWD_EXCLUDE)
+    if not n_all or len(ev) / n_all < MIN_ELIGIBLE:
+        raise WindowError(f"除外の後に残るレースが少ない: {len(ev)} / {n_all}(データの欠けを確かめて相談)")
+    d = p209.stack(ev)
+    sb, se = scores_of(fixed["models"]["base"], d), scores_of(fixed["models"]["base+extra"], d)
+    m1 = fixed["models"]["base"]["T"] * d["s0"]
+    res = {"phase": "phase210", "step": "confirm", "created_at": datetime.now().isoformat(timespec="seconds"), "code": code_hashes(),
+           "model_sha256": sha, "period": [FWD_START, end], "counts": cnt, "races_all": n_all, "races_eval": d["R"],
+           "pass_coverage": coverage([r for r in races if r["race_id"] in {x["race_id"] for x in ev}], passes),
+           "main_delta_base_minus_extra": paired_delta(d, sb, se),
+           "vs_market": {"base": p209.evaluate(d, m1, sb), "base+extra": p209.evaluate(d, m1, se)}}
+    # 副 (a): 発走 10 分前の単勝を土台に(全頭の値があるレースだけ。モデルの log q の列も同じ時点の値に置き換える)
+    pre = pre_race_q({r["race_id"] for r in ev})
+    by_id = {r["race_id"]: r for r in races}
+    sub = []
+    for r in ev:
+        nums = [x["horse_number"] for x in p209.starters(by_id[r["race_id"]]["rows"])]
+        o = pre.get(r["race_id"], {})
+        if nums and all(n in o for n in nums):
+            q = np.array([1.0 / o[n] for n in nums])
+            q = q / q.sum()
+            X = r["X"].copy()
+            X[:, p209.FEATURES.index("log_q")] = np.log(q)
+            sub.append({**r, "q": q, "X": X})
+    if sub:
+        dp = p209.stack(sub)
+        sbp, sep = scores_of(fixed["models"]["base"], dp), scores_of(fixed["models"]["base+extra"], dp)
+        res["pre_m10"] = {"races": dp["R"], "delta_base_minus_extra": paired_delta(dp, sbp, sep),
+                          "D_extra_vs_market": p209.cluster_mean(p209.race_ll(fixed["models"]["base"]["T"] * dp["s0"], dp)
+                                                                 - p209.race_ll(sep, dp), dp["dates"])}
+    CONFIRM_OUT.parent.mkdir(parents=True, exist_ok=True)
+    CONFIRM_OUT.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    return res
+
+
 def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(description="phase210 ばんえいの脚質・馬場の向きの探索")
-    ap.add_argument("step", choices=("explore",))
-    ap.parse_args(argv)
-    r = explore()
-    print(json.dumps({"coverage": r["coverage"], "delta": r["delta_val_base_minus_extra"],
-                      **{k: {"selected": v["selected"], "D": v["val"]["D"]} for k, v in r["versions"].items()}}, ensure_ascii=False, indent=1))
+    ap = argparse.ArgumentParser(description="phase210 ばんえいの脚質・馬場の向きの探索と確かめ")
+    ap.add_argument("step", choices=("explore", "fit-final", "counts", "confirm"))
+    a = ap.parse_args(argv)
+    if a.step == "explore":
+        r = explore()
+        print(json.dumps({"coverage": r["coverage"], "delta": r["delta_val_base_minus_extra"],
+                          **{k: {"selected": v["selected"], "D": v["val"]["D"]} for k, v in r["versions"].items()}}, ensure_ascii=False, indent=1))
+    elif a.step == "fit-final":
+        r = fit_final()
+        print(json.dumps({"train": r["train"], "races": r["races"], "max_date": r["max_date"], "coverage": r["coverage"], "train_ll_m1": r["train_ll_m1"],
+                          **{k: {"train_ll": v["train_ll"], "converged": v["converged"]} for k, v in r["models"].items()}},
+                         ensure_ascii=False, indent=1), "model_sha256", model_sha())
+    elif a.step == "counts":
+        print(json.dumps(fwd_count(), ensure_ascii=False))
+    else:
+        r = confirm()
+        print(json.dumps({k: r[k] for k in ("races_eval", "main_delta_base_minus_extra", "pre_m10") if k in r}, ensure_ascii=False, indent=1))
     return 0
 
 
