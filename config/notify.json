@@ -1,0 +1,16 @@
+{
+ "_doc": "phase212 の通知の設定(reports/phase212_notify_bet_design.md 3・4 章)。送り先の URL・トークンはここに置かない(scripts/notify/cred.py set で data/notify/cred.bin)。enabled はユーザーが試しの送信の後に true にし、切り替えたらコミットする(夜の launcher の未コミットの警告を出さないため)。時刻は JST の HH:MM。state はまとめに並べる行数・積む上限・1 回きりの鍵を覚える日数・見なくなった条件を忘れる日数・束に並べる行数。",
+ "enabled": false,
+ "quiet": ["23:30", "06:30"],
+ "sound_cap_per_day": 12,
+ "bundle": {"window_min": 10, "max": 5},
+ "digest_times": ["07:30", "22:30"],
+ "line": {"monthly_cap": 150, "levels": ["urgent"], "morning_digest": true},
+ "discord": {"max_chars": 2000, "retries_429": 2, "wait_cap_sec": 10},
+ "timeouts": {"discord": 5, "line": 5},
+ "outbox": {"backoff_sec": [30, 120, 600, 1800], "max_age_hours": 24},
+ "intervals_sec": {"watch": 30, "ops": 300, "disk": 1800, "bets": 30, "schedule": 60},
+ "disk_gb": {"C": {"digest": 20, "urgent": 15}, "D": {"digest": 25}, "recover": 2},
+ "state": {"digest_items": 10, "digest_keep": 100, "once_keep_days": 45, "stale_days": 7, "bundle_items": 8},
+ "extra_race_days": []
+}

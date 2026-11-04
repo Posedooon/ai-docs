@@ -1,0 +1,72 @@
+{
+ "_comment": "仮の値。Claude はログインして確かめられない。probe の後に埋め、ユーザーが verify する。ログインの URL(主催者から届く受付の URL)も確認できないので仮(example.invalid)。provisional を false にし仮の URL と仮_ の選び方を直すまで、本番の門は閉じたまま。直したら verify をやり直す(このファイルの sha256 が変わると門が閉じる)。scripts/nar_bet/spat4.py の problems() が形を確かめる。",
+ "_how": "marks は画面を見分ける印(全部あればその画面)。frame はその画面の要素が入っている iframe の選び方(無ければ null)。go・steps は手順の並び(do は click・check・fill・select・goto・each_number)。{venue_code} などの差し込みは spat4.py の FIELDS(each_number の中は {num}・{num_pad}・{pos} も)。秘密は差し込みに使えない(login・login_pin・confirm.pin の欄にだけ入れる)。confirm.items は確認の画面で読む 7 項目の選び方、confirm.expect は intent から作る期待の文字(全角→半角・空白・桁区切り・円を外して完全一致で比べる)。",
+ "provisional": true,
+ "timeouts": {"screen_sec": 20, "action_ms": 15000},
+ "login": {
+  "url": "https://example.invalid/spat4-login",
+  "frame": null,
+  "marks": ["#仮_ログインの印"],
+  "subscriber": "#仮_加入者番号",
+  "user_id": "#仮_利用者ID",
+  "submit": "#仮_ログインのボタン"
+ },
+ "home": {
+  "frame": null,
+  "marks": ["#仮_トップの印"],
+  "go": [{"do": "click", "sel": "#仮_トップへ"}]
+ },
+ "inquiry": {
+  "frame": null,
+  "go": [{"do": "click", "sel": "#仮_照会へ"}],
+  "marks": ["#仮_照会の印"],
+  "rows": ".仮_照会の行",
+  "match": ["{venue_label}", "{race_no}R"]
+ },
+ "entry": {
+  "frame": null,
+  "go": [{"do": "click", "sel": "#仮_投票へ"}],
+  "marks": ["#仮_投票の印"],
+  "steps": [
+   {"do": "select", "sel": "#仮_場", "value": "{venue_code}"},
+   {"do": "select", "sel": "#仮_レース", "value": "{race_no}"},
+   {"do": "select", "sel": "#仮_券種", "value": "{type_code}"},
+   {"do": "each_number", "steps": [{"do": "check", "sel": "#仮_馬番_{pos}_{num}"}]},
+   {"do": "fill", "sel": "#仮_金額", "value": "{amount_100}"},
+   {"do": "click", "sel": "#仮_セット"},
+   {"do": "click", "sel": "#仮_確認へ"}
+  ]
+ },
+ "confirm": {
+  "frame": null,
+  "marks": ["#仮_確認の印"],
+  "rows": ".仮_確認の行",
+  "items": {
+   "date": "#仮_確認_日付", "venue": "#仮_確認_場", "race": "#仮_確認_R", "type": "#仮_確認_券種",
+   "numbers": "#仮_確認_組番", "amount": "#仮_確認_金額", "total": "#仮_確認_合計"
+  },
+  "expect": {
+   "date": "{m}月{d}日", "venue": "{venue_label}", "race": "{race_no}R", "type": "{type_name}",
+   "numbers": "{nums}", "amount": "{amount}", "total": "{total}"
+  },
+  "pin": "#仮_暗証番号",
+  "submit": "#仮_投票のボタン"
+ },
+ "done": {
+  "frame": null,
+  "marks": ["#仮_受付の印"],
+  "receipt": "#仮_受付番号",
+  "receipt_pattern": "^[0-9A-Za-z-]{4,20}$"
+ },
+ "blockers": {
+  "captcha": ["iframe[src*='recaptcha']", "iframe[src*='hcaptcha']", "img[alt*='画像認証']", "input[name*='captcha' i]"],
+  "two_factor": ["input[autocomplete='one-time-code']", "text=ワンタイムパスワード", "text=認証コード"]
+ },
+ "names": {
+  "venue": {},
+  "type": {},
+  "type_code": {"TANSYO": "仮_単勝", "FUKUSHO": "仮_複勝", "UMAREN": "仮_馬連", "WIDE": "仮_ワイド",
+                "UMATAN": "仮_馬単", "SANRENPUKU": "仮_3連複", "SANRENTAN": "仮_3連単"},
+  "num_sep": {"unordered": "-", "ordered": "→"}
+ }
+}

@@ -50,3 +50,8 @@ config/site_token.txt
 # 自分の読みの記録と答え合わせ(phase154。手元だけ。消さない)
 data/reads/
 data/ipat/
+
+# phase212 通知と地方の投票の秘密(cred.bin)・記録・印・probe の出力(手元だけ。logs/notify/ は logs/ でも外れる)
+data/notify/
+data/nar_bet/
+logs/notify/

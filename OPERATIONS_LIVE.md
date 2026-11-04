@@ -125,3 +125,13 @@ Set-ScheduledTask -TaskName keiba-live-launcher -Trigger $t1,$t2
 - 夜(21:00〜、一括処理の後)に `odds_capture.py evaluate --date <日>` を子として動かす(区分・紐付け・b1 の判断だけ。回収率・的中は出さない)。
 - 自分の馬券: 取消・除外の馬を含む組は返還、券種の払戻の行が無いレースは未精算(理由つき)、発走の後に記録した行は `late` を付けて回収率から外す(発走時刻はサーバーの手元の記録から)。
 - 子の出力のファイルは日付ごと(`<名前>_<日>.log`)。古いファイルは自動では消さない。
+
+## 9. 通知(phase212、2026-11-05。設計 `reports/phase212_notify_bet_design.md`)
+
+- 運用の不調・購入・期日を Discord に知らせる(LINE は至急と朝のまとめだけ、月 150 通まで)。予想の中身・成績・払戻・残高は送らない。23:30〜06:30 は音なし(購入の至急だけは音あり)。朝 07:30 のまとめは毎日届く(届かなければ見張りが止まっている)。
+- 見張りはタスク `keiba-notify`(ログオン時と毎時、動いていれば起こさない): `.venv\Scripts\pythonw.exe scripts\notify\watch.py run`、作業フォルダは本体。`config/notify.json` の `enabled` が true でなければ何もせずに終わる。今どんな文が出るかは `uv run python scripts/notify/watch.py once --dry`(送らない・何も書かない)。
+- 送り始め(ユーザーが行う): ① `uv run python scripts/notify/cred.py set`(webhook の URL・LINE のトークンと userId。画面に出ない入力で `data/notify/cred.bin` に暗号化) → ② `uv run python scripts/notify/send.py test`(試しの 1 通。届いたか確かめる) → ③ `config/notify.json` の `enabled` を true にして**コミットする**(コミットしないと、夜の launcher が「未コミットの変更」と警告し続ける。朝の予想は止まらず、通知もこの phase212 の設定 4 つだけの警告は送らない)。秘密は環境変数からは読まない。
+- 止め方: `enabled` を false にする(見張りは次の回で終わる。これもコミットする)か `Stop-ScheduledTask -TaskName keiba-notify`。送り先を消すなら `cred.py clear`。送り直しの待ちは `send.py flush` で今送る。動いている間に `config/notify.json` を書き損じても見張りは前の設定で続け、3 回続けば知らせる。
+- 地方を手で買う: `uv run python scripts/nar_bet/manual.py plan --date <日> --race <12 桁> --type 馬連 --num 3-5 --amount 500 --route spat4 [--post 20:15]` → 上限・同じ買い目・締切 5 分前を確かめて記録し「【手で買う】」が届く → 自分で買い、`manual.py done --id <id>`(やめたら `skip --id <id>`)。記録しないままの分も使った額に数える。一覧は `manual.py list`。上限は `config/nar_bet.json`(1 点 1,000・1 レース 3,000・1 日 30,000 円)。
+- SPAT4 の自動操作(`scripts/nar_bet/spat4.py`)は既定で買わない(試しの記録だけ)。本番になるのは、ユーザーが ① `spat4.py probe`(窓で自分でログインし、画面の欄の名前を記録) → ② `config/spat4_selectors.json` の選び方を埋める → ③ `spat4.py verify`(VERIFY と打つ) → ④ `nar_bet/cred.py set` → ⑤ その日の `spat4.py arm --date <日> --day-cap <円>` までそろえたときだけ。選び方を直すと verify からやり直し。門の有無は `spat4.py check`。押す直前にも門を見直すので、途中の `disarm` でも動いている 1 件は押さない。`spat4_selectors.json`・`nar_bet.json` を直したらコミットする(上と同じ警告のため)。
+- `data/nar_bet/STOP` があれば地方の投票は全部止まる(買えたか分からない券・知らない画面のとき自分で作る)。照会で確かめてからユーザーが消す。送り直しはしない。

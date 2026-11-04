@@ -1,0 +1,10 @@
+{
+ "bet_max": 1000,
+ "race_max": 3000,
+ "day_max": 30000,
+ "deadline_sec": {"spat4_minami": 60, "spat4_other": 120, "jra_nar": 120},
+ "auto_margin_sec": 2,
+ "manual_margin_sec": 300,
+ "banei_jra_nar": false,
+ "_note": "phase212 地方の投票の守り(scripts/nar_bet/guard.py、設計 reports/phase212_notify_bet_design.md 5 章)。bet_max・race_max・day_max は 1 点・1 レース・1 日の上限の天井(円、100 円単位。自動の 1 日の上限は SPAT4 の arm で天井以下)。中央(config/ipat.json)とは別。deadline_sec は締切 = 発走の何秒前(SPAT4 の南関東 60・他地区 120、即PAT の地方 120。公式より短くはできない)。auto_margin_sec は自動が締切の何秒前まで送るか、manual_margin_sec は手で買う時間の見込み(締切のこの秒数前を過ぎた買い目は受けない)。banei_jra_nar は即PAT の地方でばんえいを受けるか(対象外の恐れがあるので既定は受けない)。"
+}
