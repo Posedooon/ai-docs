@@ -50,4 +50,5 @@
 - 取り込み(22:05、`phase217_logs/target_20261105220553.json`): 写し `D:\keiba_backup\phase217\keiba_jv.db`(sha 一致)の後、KS 1,566(区分 1 514・2 1,052)・CH 1,477(386・1,091)、空白行 0。
 - 確かめ(`check_20261105220554.json`): 2020〜の出走の騎手コード 341・調教師コード 367 は**全員マスタにあり、生年月日の欠けも 0**。レースの時点の名前と今の略称の一致は騎手 341/342・調教師 367/368(1 人ずつの違いは名前の変わった人とみられる。結合はコードだけなので影響なし)。
 - launcher を 22:06 に `Start-ScheduledTask keiba-live-launcher` で起こし直した(片付けはそれ以降)。朝の予想を止める未コミットの変更なし(`t3_worktree_block` が空)。
-- 残り: DIFN の CountOnly → 本取得 1 回 → enabled true(ユーザーの承認の後、J7)。11/09 21:00 の RACE の週次が部品で lock を取る最初の回。
+- **DIFN の件数だけの試し(22:15、ユーザー「いいよ」)**: `--spec DIFN --count-only`(fromtime 20261001000000)→ JVInit 0・JVOpen 0、readcount 76・downloadcount 54、lastfiletimestamp 20261105185233(提供は月曜だけでなく木曜にもある)。10 秒。phase203 の部品で lock を取り、終わった後は lock なし・mutex 空き(`logs/jvrace/count_difn_20261105221520.json`)。
+- 残り: 本取得 1 回 → enabled true(ユーザーの承認の後、J7)。11/09 21:00 の RACE の週次が部品で lock を取る最初の回。
