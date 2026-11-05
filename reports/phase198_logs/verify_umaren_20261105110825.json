@@ -1,0 +1,74 @@
+{
+ "kind": "umaren",
+ "old": {
+  "size": 11065282560,
+  "mtime_ns": 1793711562409254200
+ },
+ "checks": {
+  "races_equal": true,
+  "rows_by_year_equal": true,
+  "fetch_log_equal": true,
+  "meta_equal": true,
+  "race_thin_equal": true,
+  "race_sha_equal": true,
+  "aggregates_equal": true,
+  "as_of_equal": true,
+  "integrity_ok": true,
+  "user_version": true,
+  "no_full_scan": true,
+  "not_slower": true
+ },
+ "rows_by_year": {
+  "2020": 4280400,
+  "2021": 4194435,
+  "2022": 4125639,
+  "2023": 4434183,
+  "2024": 4372134,
+  "2025": 4515158,
+  "2026": 3750661
+ },
+ "as_of_calls": 126788,
+ "mismatch": {
+  "rows": [],
+  "agg": [],
+  "as_of": []
+ },
+ "plans": {
+  "old": {
+   "as_of_max": [
+    "SEARCH umaren_ts USING COVERING INDEX sqlite_autoindex_umaren_ts_1 (race_id=? AND data_kind=? AND announced_at<?)"
+   ],
+   "as_of_rows": [
+    "SEARCH umaren_ts USING INDEX sqlite_autoindex_umaren_ts_1 (race_id=? AND data_kind=? AND announced_at=?)"
+   ],
+   "max_any": [
+    "SEARCH umaren_ts USING COVERING INDEX idx_umaren_ts_race (race_id=?)"
+   ],
+   "fetch_log_ok": [
+    "SCAN fetch_log USING INDEX idx_fetch_log_race"
+   ]
+  },
+  "new": {
+   "as_of_max": [
+    "SEARCH b USING PRIMARY KEY (race_id=? AND data_kind=? AND announced_at<?)",
+    "SEARCH s USING INTEGER PRIMARY KEY (rowid=?)"
+   ],
+   "as_of_rows": [
+    "SEARCH b USING PRIMARY KEY (race_id=? AND data_kind=? AND announced_at=?)",
+    "SEARCH s USING INTEGER PRIMARY KEY (rowid=?)"
+   ],
+   "max_any": [
+    "SEARCH b USING PRIMARY KEY (race_id=?)",
+    "SEARCH s USING INTEGER PRIMARY KEY (rowid=?)"
+   ],
+   "fetch_log_ok": [
+    "SCAN fetch_log USING INDEX idx_fetch_log_race"
+   ]
+  }
+ },
+ "as_of_200_sec": {
+  "old": 0.332,
+  "new": 0.048
+ },
+ "pass": true
+}
