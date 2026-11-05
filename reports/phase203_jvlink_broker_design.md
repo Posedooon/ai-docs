@@ -1,6 +1,6 @@
-# phase203 設計 v0.1(下書き、reviewer 済み・6 章の対応が優先): JV-Link の窓口(2026-11-03)
+# phase203 設計 v1: JV-Link の窓口(2026-11-03 下書き、11/05 v1。**7 章が今回の決め**、6 章の対応が 2・3 章より優先)
 
-phase200 段 G。決定は候補(ユーザーの選び → reviewer → 実装)。
+phase200 段 G。ユーザー 11/05「B 5,6」で案 B の (1)・(2) の一部に進む。
 
 ## 1. 今 JV-Link を使う物(11/03 確認)
 
@@ -60,3 +60,17 @@ phase200 段 G。決定は候補(ユーザーの選び → reviewer → 実装)�
 | 4 | 週次の終わる時刻が動くと時刻で動く集計が欠けたデータを読む | 週次ごとに完了の印(期間・件数・ハッシュ)を書き、H113 の counts などの読み手は印が無ければ中止して台帳に残す(読み手の固定のコードに触るなら登録の扱いをユーザーと決める) |
 | 5 | 「前の週と件数を比べる」では同じ結果を示せない | 移す前に、固定した過去の 1 週を古い経路と新しい経路の両方で取り、件数と内容のハッシュの一致を確かめてから台帳 6 章に 1 行 |
 | 確認 | JVClose の後に放すか・速報の経路が部品を import すると T3 の基準・fetch.py は固定か・"wait": false の動き | 放すのは JVClose の後。段 C が予想の経路から部品を読むなら predict_modules.json を許可つきで作り直す。fetch.py・fetch_o2.py は固定の外(固定は jvodds/__init__.py・db.py だけ、11/03 確認)。"wait": false は今と同じ即失敗(順番札を無視して取ることはしない) |
+
+## 7. v1 の決め(11/05、今回の範囲 = 移す順の (1) と (2) の phase200 の週次だけ)
+
+| ID | 決定 |
+|---|---|
+| V1 | 部品 `scripts/jvlink_lock.py` の `hold(who, until=None)`。**新しい形の持ち主どうしは OS の排他**: 消さないファイル `data/raw/jravan/jvlink.mutex` を開いたまま `msvcrt.locking` で 1 バイトを持つ(プロセスが死ねば OS が外す)。その上で**今と同じ `jvlink.lock` を O_EXCL で作る**(旧の持ち主・読み手(H113・市場の探索・trial_launcher など)は今のまま「ファイルがあれば取得中」で動く)。中身は JSON(who・pid・started・until) |
+| V2 | 取れなければ 30 秒ごとに見て `until`(既定 = 時間割の deadline)まで待つ。過ぎたら LockBusy(**奪わない**)。待つ間も `jvlink_slots.blocked` の間(調教の枠の前 60 分〜後 15 分など)は取りに行かない(6 章 2) |
+| V3 | 残りの片付け: mutex を持った状態で見つけた `jvlink.lock` が **JSON(新しい形)** なら、書いた持ち主は mutex を放した(終わったか死んだ)ので `jvlink.lock.stale-<時刻>` に移してから作る(消さない)。**旧の形(テキスト)は触らない**(今と同じく人が確かめる) |
+| V4 | 放す: `jvlink.lock` が自分の pid の JSON のときだけ消す → mutex を放す |
+| V5 | `python scripts/jvlink_lock.py status`: 読むだけ。mutex が持たれているか・lock の中身と形・pid の生死(OpenProcess、分からなければ生きている扱い。os.kill は使わない)・経過 |
+| V6 | 戻すスイッチ: `config/jvlink_schedule.json` の `"broker": {"wait": false}` なら待たずに今と同じ即失敗 |
+| V7 | **今回移すのは phase200 の週次(RACE と phase217 の DIFN)だけ**。調教(試行 〜11/21)・0B41/0B42 の週次(6 章 4・5 の確かめが先)・phase185(11/7)・固定の jvodds/__init__.py・db.py は触らない。順番札・優先度(B1)は段 C の前に別に |
+
+テスト: 2 つのプロセスの取り合い(持ち主を強制終了すると mutex が外れる)、旧の形の lock があれば待って上限で止まる・消さない、JSON の残りは stale に移す、blocked の間は取りに行かない、wait false は即失敗、放すのは自分の lock だけ。
