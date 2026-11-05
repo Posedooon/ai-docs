@@ -213,6 +213,7 @@
 | 217 | phase217_jockey_trainer_difn_design.md | 騎手・調教師のマスタと DIFN の週次(phase200 段 B の後半) | 11/05 済み。TARGET の手元から騎手 1,566・調教師 1,477 人、今の値は `*_now` の表。DIFN の週次は 11/05 22:25 に有効(止めるのは `config/jvlink_schedule.json` の enabled) |
 | 218 | phase218_ipat_auto_design.md | 中央の自動投票の土台(計画 → 印 → 発走 5 分前に place) | 11/06 実装(reviewer 4 件を反映)。計画 `ipat_auto.py add` → `arm`(計画のハッシュと結びつく、1 日 1,000 円)→ タスク `keiba-ipat-auto` の `run`。何を買うかは R4 の後に別 phase。`cred set`・`arm`・本物の `run` はユーザー |
 | 219 | phase219_phase_pages_design.md | 開発の記録のページ(phase ごとのまとめと設計書の HTML を予想サイトに) | 11/06 実装。`phases.html`(この表を新しい順に、絞り込み)と `phases/*.html`(各文書)。表に無い phase も文書から並べる。元は `scripts/site_phases.py`、build_site の中で作る |
+| 220 | phase220_fade_jockey_cross_design.md | 地方の消し候補 × 人気ほど来ない騎手の重なり(記述、前半で騎手を選び後半で見る) | 11/06 済み、P-低の案。重なりの 1〜3 番人気は見込みより −4.2pt(R≥2 だけ −3.1pt、差は区間が 0 を含む)。1 番人気が重なりのレースの相手はワイド 2-3 の 85% が最高で 100% に届かない。表示・買い方は変えない |
 
 ## その他
 | ファイル | 中身 |
