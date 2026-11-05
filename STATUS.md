@@ -70,4 +70,4 @@
 | 研究を始める | `research_policy.md` 0章・15章、`hypothesis_status.md`、必要なら台帳と `oos_ledger.md` |
 | データ取得 | `docs/scraping_design.md`、オッズは phase48 の 1〜6 章、地方は phase14 |
 | 予想サイト | `scripts/build_site.py` の該当関数、phase20 |
-| 経緯・過去の結果 | `reports/README.md` → その phase の設計書。旧 STATUS は `reports/status_archive.md` |
+| 経緯・過去の結果 | `reports/README.md` → その phase の設計書。旧 STATUS は `reports/status_archive.md`。ユーザーが見るのはサイトの「記録」`http://127.0.0.1:8765/phases.html`(phase219。README の表と設計書の HTML) |

@@ -260,7 +260,7 @@ HL_SORT = "<div class='sortbar' data-hlsort></div>"  # 全頭の一覧の並べ�
 # 見方は成績ページの下に移した(guide.html は案内だけ)
 NAV_ITEMS = (("home", "予想ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
              ("soon", "直前", "soon.html"), ("past", "過去予想", "archive.html"), ("results", "成績", "results.html"),
-             ("bets", "自分の馬券", "mybets.html"))
+             ("bets", "自分の馬券", "mybets.html"), ("phases", "記録", "phases.html"))
 BOTTOM_NAV = (("home", "ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
               ("soon", "直前", "soon.html"), ("past", "過去", "archive.html"), ("results", "成績", "results.html"), ("bets", "馬券", "mybets.html"))
 try:  # 自分の馬券(phase126)。読めなくてもサイトは作る
@@ -280,6 +280,11 @@ try:  # 直前の 1 画面(phase128)。読めなくてもサイトは作る
     CSS += site_soon.CSS
 except Exception:  # noqa: BLE001
     site_soon = None
+try:  # 開発の記録(phase ごとのまとめ、phase219)。読めなくてもサイトは作る
+    import site_phases
+    CSS += site_phases.CSS
+except Exception:  # noqa: BLE001
+    site_phases = None
 # phase161: 説明文は隠す(.ex とパネルの見出しの下の説明。戻すときはこの 1 行を消す)。偏りの札(内有利・外有利)
 CSS += """
 .ex{display:none!important}.ph>div>p{display:none}
@@ -1038,6 +1043,12 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         except Exception as exc:  # noqa: BLE001
             (out / "mybets.html").write_text(page("自分の馬券", f"<div class='card warn'>作れませんでした: {e(f'{type(exc).__name__}: {exc}')}</div>",
                                                  active="bets"), encoding="utf-8")
+    if site_phases is not None:  # 開発の記録(phase219)。壊れても他のページは作る
+        try:
+            site_phases.write(out, page, write_page)
+        except Exception as exc:  # noqa: BLE001
+            (out / "phases.html").write_text(page("開発の記録", f"<div class='card warn'>作れませんでした: {e(f'{type(exc).__name__}: {exc}')}</div>",
+                                                  active="phases"), encoding="utf-8")
     # トラックバイアスのページ(trends_page)は作らない(phase106 11、ユーザーの決定 2026-10-25)。レースごとの図はレース詳細に残す
     write_today_pages(out, [d for d in by_date if d != "日付不明"], sorted({c["date"] for c in nar_cards}), today,
                       nar_error=nar_stats.get("error"), fresh=fresh)
@@ -3066,7 +3077,8 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
     days = ("<section class='panel callout' id='days' style='margin-top:14px'><h3>過去の予想</h3>"
             "<p>前の開催日の予想と結果は <a href='archive.html'>過去予想のページ →</a>(中央・地方の開催日の一覧)。"
             "地方だけの一覧は <a href='nar_index.html'>地方の予想 →</a>。"
-            "成績の集計は <a href='results.html'>成績のページ →</a></p></section>")
+            "成績の集計は <a href='results.html'>成績のページ →</a>。"
+            "開発の経緯(phase ごとの結論と設計書)は <a href='phases.html'>記録のページ →</a></p></section>")  # phase219
     # 閲覧の日が生成の日より後なら、空にせず生成の日の一覧を出す(phase106 2。TOP_JS)
     body = (f"<div id='top-meta' data-built='{today}' data-now='{now.isoformat()[:16]}' data-at='{now.strftime('%m/%d %H:%M')}' hidden></div>"
             + "<div id='stale' class='card warn' hidden></div><div class='stats' id='today-stats'></div>"  # 今日の集計は TOP_JS が出す
