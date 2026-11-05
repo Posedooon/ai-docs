@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from jvodds import db_umaren as udb  # noqa: E402
+from jvodds import db_v2 as V  # noqa: E402
 from jvodds import fetch as f0  # noqa: E402
 from jvodds import o1, o2  # noqa: E402
 
@@ -86,6 +87,8 @@ def ingest_text(conn: sqlite3.Connection, text: str, src_file: str, sha: str, fe
     特殊値(無投票・取消・登録なし)のオッズは NULL で flag に状態(レビュー 3)。区分 9・0 も行として残す(as_of は区分 1 だけ返す)。"""
     recs, bad = read_records(text)
     kept, thinned = thin(recs)
+    v2 = V.is_v2(conn)  # phase198: v2 の形なら本体と src の表へ(VIEW umaren_ts から見える行は同じ)
+    sid = V.src_id(conn, fetched_at, src_file, sha) if v2 and kept else None
     inserted = dup = 0
     kinds: dict[str, int] = {}
     flags: dict[str, int] = {}
@@ -97,12 +100,15 @@ def ingest_text(conn: sqlite3.Connection, text: str, src_file: str, sha: str, fe
         ats.add(at)
         for pair, ov, pop in r.pairs:
             flags[ov.flag] = flags.get(ov.flag, 0) + 1
-            cur = conn.execute(
-                "INSERT OR IGNORE INTO umaren_ts (race_id, data_kind, announced_at, fetched_at, pair, odds, flag, pop, "
-                "n_entries, n_runners, sale_flag, sold, src_file, src_sha256) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (r.race_id, r.data_kind, at, fetched_at, pair, ov.value, ov.flag, pop, r.n_entries, r.n_runners, r.sale_flag, r.sold,
-                 src_file, sha))
-            if cur.rowcount:
+            vals = (ov.value, ov.flag, pop, r.n_entries, r.n_runners, r.sale_flag, r.sold)
+            if v2:
+                n = V.insert(conn, "umaren", sid, (r.race_id, r.data_kind, at, pair), vals)
+            else:
+                n = conn.execute(
+                    "INSERT OR IGNORE INTO umaren_ts (race_id, data_kind, announced_at, fetched_at, pair, odds, flag, pop, "
+                    "n_entries, n_runners, sale_flag, sold, src_file, src_sha256) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (r.race_id, r.data_kind, at, fetched_at, pair, *vals, src_file, sha)).rowcount
+            if n:
                 inserted += 1
             else:
                 dup += 1
@@ -196,7 +202,7 @@ def failures_today(conn: sqlite3.Connection, race_id: str, today: str) -> tuple[
 
 
 def open_db() -> sqlite3.Connection:
-    conn = udb.connect()
+    conn = V.open_writer("umaren")  # phase198: ファイルの形を見て v2 か元の connect
     udb.record_meta(conn, "thin_rule", f"data_kind 1 は最後の中間の発表 − {udb.THIN_MINUTES} 分以降だけ。区分 2〜5 は全部。生の gz は全時点", "2026-10-29")
     return conn
 

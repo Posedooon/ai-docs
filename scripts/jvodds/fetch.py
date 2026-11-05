@@ -7,7 +7,7 @@
   python scripts/jvodds/fetch.py counts                   件数だけ(レース数・区分・欠け)
 
 守り: JV-Link の排他(data/raw/jravan/jvlink.lock)、調教の毎日の取得の枠(08:00・11:00・14:00・18:00・23:30 の後 15 分)は待つ、
-STOP ファイル(data/raw/jravan/odds_ts/STOP)で止まる、着順・払戻の表は開かない、同じレースの失敗は 1 日 1 回まで。
+STOP ファイル(data/raw/jravan/odds_ts/STOP)で止まる(空きが 10 GB を切ったら自分で置く)、着順・払戻の表は開かない、同じレースの失敗は 1 日 1 回まで。
 """
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -26,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from jvodds import db as jdb  # noqa: E402
+from jvodds import db_v2 as V  # noqa: E402
 from jvodds import o1  # noqa: E402
 
 JST = timezone(timedelta(hours=9))
@@ -46,6 +48,7 @@ OPEN_TEMP = {-411, -413, -421, -431, -504, -301}  # -301(認証)は同時使用�
 NO_DATA = {-1}
 TEMP_BACKOFF_SEC = 90.0
 TEMP_MAX_PER_DAY = 3
+MIN_FREE_GB = 10.0  # 空きがこれを切ったら STOP を置いて止まる(phase198 設計 4 の 2。fetch_o2 と同じ)
 
 
 def now_iso() -> str:
@@ -135,6 +138,8 @@ def run_ps(key: str, raw: Path, summary: Path, run=subprocess.run) -> dict:
 def ingest_file(conn: sqlite3.Connection, raw: Path, fetched_at: str) -> dict:
     """生のファイル(1 行 = filename<TAB>レコード)を odds_ts に追記。重複は無視して数える。"""
     sha = sha256_file(raw)
+    src_rel = str(raw.relative_to(ROOT))
+    v2, sid = V.is_v2(conn), None  # phase198: v2 の形なら本体と src の表へ(VIEW odds_ts から見える行は同じ)
     parsed = inserted = dup = bad = 0
     kinds: dict[str, int] = {}
     ats: set[str] = set()
@@ -156,16 +161,21 @@ def ingest_file(conn: sqlite3.Connection, raw: Path, fetched_at: str) -> dict:
         place = {p[0]: p for p in r.place}
         with conn:
             conn.execute("BEGIN IMMEDIATE")
+            if v2 and sid is None:
+                sid = V.src_id(conn, fetched_at, src_rel, sha)
             for num, w, pop in r.win:
                 pl = place.get(num)
-                cur = conn.execute(
-                    "INSERT OR IGNORE INTO odds_ts (race_id, data_kind, announced_at, fetched_at, horse_number, win_odds, win_flag, win_pop, "
-                    "place_low, place_high, place_flag, place_pop, n_entries, n_runners, win_sold, place_sold, src_file, src_sha256) "
-                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (r.race_id, r.data_kind, at, fetched_at, num, w.value, w.flag, pop,
-                     pl[1].value if pl else None, pl[2].value if pl else None, pl[1].flag if pl else None, pl[3] if pl else None,
-                     r.n_entries, r.n_runners, r.win_sold, r.place_sold, str(raw.relative_to(ROOT)), sha))
-                if cur.rowcount:
+                vals = (w.value, w.flag, pop, pl[1].value if pl else None, pl[2].value if pl else None, pl[1].flag if pl else None,
+                        pl[3] if pl else None, r.n_entries, r.n_runners, r.win_sold, r.place_sold)
+                if v2:
+                    n = V.insert(conn, "odds", sid, (r.race_id, r.data_kind, at, num), vals)
+                else:
+                    n = conn.execute(
+                        "INSERT OR IGNORE INTO odds_ts (race_id, data_kind, announced_at, fetched_at, horse_number, win_odds, win_flag, win_pop, "
+                        "place_low, place_high, place_flag, place_pop, n_entries, n_runners, win_sold, place_sold, src_file, src_sha256) "
+                        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (r.race_id, r.data_kind, at, fetched_at, num, *vals, src_rel, sha)).rowcount
+                if n:
                     inserted += 1
                 else:
                     dup += 1
@@ -219,13 +229,26 @@ def classify(summary: dict) -> str:
     return "ok" if (summary.get("records") or 0) > 0 else "no_data"
 
 
+def free_gb(path: Path = ROOT) -> float:
+    return shutil.disk_usage(str(path)).free / 1024 ** 3
+
+
+def stop_if_low_space(min_free_gb: float = MIN_FREE_GB) -> bool:
+    """空きが下限を切ったら STOP を置いて True(phase198 設計 4 の 2。fetch_o2 と同じ)。"""
+    if free_gb() < min_free_gb:
+        BASE.mkdir(parents=True, exist_ok=True)
+        STOP.write_text(f"low disk space {free_gb():.1f} GB < {min_free_gb} GB {now_iso()}", encoding="utf-8")
+        return True
+    return False
+
+
 def run_many(races: list[tuple[str, str]], mode: str, limit: int | None = None, sleep=time.sleep,
              interval: float = INTERVAL_SEC) -> dict:
     """古い順に 1 レースずつ。一時的な失敗(-413 など)は TEMP_BACKOFF_SEC 待って列の最後に回す(1 日 TEMP_MAX_PER_DAY 回まで)。
     恒久的な失敗(JVInit の失敗・例外・表に無いコード)は止める。該当データなし(-1)は 1 日 1 回で諦める。"""
     from collections import deque
 
-    conn = jdb.connect()
+    conn = V.open_writer("odds")  # phase198: ファイルの形を見て v2 か元の connect
     out = {"planned": len(races), "attempted": 0, "ok": 0, "no_data": 0, "temp": 0, "skipped_ok": 0, "skipped_failed_today": 0,
            "requeued": 0, "stopped": None}
     today = date.today().isoformat()
@@ -237,6 +260,9 @@ def run_many(races: list[tuple[str, str]], mode: str, limit: int | None = None, 
                 race_id, d = queue.popleft()
                 if STOP.exists():
                     out["stopped"] = "STOP ファイル"
+                    break
+                if stop_if_low_space():
+                    out["stopped"] = f"空きが {MIN_FREE_GB} GB 未満(STOP を置いた)"
                     break
                 if already_ok(conn, race_id):
                     out["skipped_ok"] += 1
@@ -280,7 +306,7 @@ def probe(race_id: str) -> dict:
     if not d:
         raise SystemExit(f"keiba.db・keiba_hist.db に無い race_id: {race_id}")
     row = (d,)
-    conn = jdb.connect()
+    conn = V.open_writer("odds")
     try:
         with Lock():
             wait_for_training_slot()

@@ -166,14 +166,89 @@ def test_swap_refuses_if_old_changed_after_verify(umaren, tmp_path):
     assert not M.paths("umaren", umaren)["v1"].exists()
 
 
-def test_swap_needs_ledger_and_writers(umaren, tmp_path):
+def test_swap_needs_ledger_and_writers(umaren, tmp_path, monkeypatch):
     M.build("umaren", base=umaren, free=BIG)
     vj = _verify_file("umaren", umaren, tmp_path)
-    with pytest.raises(SystemExit, match="open_writer|台帳"):
-        M.swap("umaren", vj, base=umaren, need_ledger=True, need_writers=True)
+    ledger, writer = tmp_path / "ledger.md", tmp_path / "w.py"
+    ledger.write_text("| 2026-11-05 | 別の行 |\n", encoding="utf-8")
+    writer.write_text("conn = udb.connect()\n", encoding="utf-8")
+    monkeypatch.setattr(M, "LEDGER", ledger)  # 本物の台帳・書き手の状態に左右されない(段 1・2 の後も守りを確かめる)
+    monkeypatch.setattr(M, "WRITERS", (writer,))
+    with pytest.raises(SystemExit, match="台帳"):
+        M.swap("umaren", vj, base=umaren, need_ledger=True, need_writers=False)
+    with pytest.raises(SystemExit, match="open_writer"):
+        M.swap("umaren", vj, base=umaren, need_ledger=False, need_writers=True)
+    assert not M.paths("umaren", umaren)["v1"].exists()
 
 
 def test_weekly_window():
     assert M.weekly_window(datetime(2026, 11, 3, 21, 40))  # 火
     assert M.weekly_window(datetime(2026, 11, 4, 0, 30))  # 水の 0 時台
     assert not M.weekly_window(datetime(2026, 11, 4, 10, 0))
+
+
+def test_fetch_ingest_same_rows_in_legacy_and_v2(tmp_path, monkeypatch):
+    """段 2: fetch.py は元の形なら今と同じ、v2 なら本体と src へ。VIEW から見える行・数え方・as_of が同じ。"""
+    from jvodds import fetch
+    from test_jvodds_o1 import _rec
+    monkeypatch.setattr(fetch, "ROOT", tmp_path)
+    raw = tmp_path / "r.txt"
+    raw.write_text("f1\t" + _rec(mmddhhmm="10251400") + "\nf1\t" + _rec(mmddhhmm="10251420") + "\nf1\t" + _rec(kind="4", mmddhhmm="        ") + "\n",
+                   encoding="cp932")
+    old = V.open_writer("odds", tmp_path / "old.db")  # 無ければ元の connect で作る
+    V.create(tmp_path / "new.db", "odds").close()
+    new = V.open_writer("odds", tmp_path / "new.db")
+    assert not V.is_v2(old) and V.is_v2(new)
+    a = fetch.ingest_file(old, raw, "2026-10-26T21:00:00+09:00")
+    b = fetch.ingest_file(new, raw, "2026-10-26T21:00:00+09:00")
+    assert a == b and a["inserted"] == 12 and a["dup_ignored"] == 0
+    q = "SELECT * FROM odds_ts ORDER BY race_id, data_kind, announced_at, horse_number"
+    assert old.execute(q).fetchall() == new.execute(q).fetchall()
+    assert new.execute("SELECT count(*) FROM src").fetchone()[0] == 1  # 1 回の取得に 1 行
+    again = fetch.ingest_file(new, raw, "2026-10-26T22:00:00+09:00")
+    assert again["inserted"] == 0 and again["dup_ignored"] == 12
+    for t in ("2026-10-25T14:25:00+09:00", "2026-10-25T14:10:00+09:00", "2026-10-25T13:00:00+09:00"):
+        assert jdb.as_of(old, "202605040811", t) == jdb.as_of(new, "202605040811", t)
+    old.close()
+    new.close()
+
+
+def test_fetch_o2_ingest_same_rows_in_legacy_and_v2(tmp_path, monkeypatch):
+    """段 2: fetch_o2.py も同じ。間引き・race_thin・meta(INSERT OR IGNORE)は v2 の追記だけの守りに当たらない。"""
+    from jvodds import fetch_o2
+    from test_jvodds_o2 import _rec
+    monkeypatch.setattr(fetch_o2, "ROOT", tmp_path)
+    raw = tmp_path / "r.txt"
+    raw.write_text("f1\t" + _rec(mmddhhmm="10251000") + "\nf1\t" + _rec(mmddhhmm="10251400") + "\nf1\t" + _rec(mmddhhmm="10251420") + "\nf1\t"
+                   + _rec(kind="4", mmddhhmm="        ") + "\n", encoding="cp932")
+    body = raw.read_bytes()
+    old = V.open_writer("umaren", tmp_path / "old.db")
+    V.create(tmp_path / "new.db", "umaren").close()
+    new = V.open_writer("umaren", tmp_path / "new.db")
+    res = []
+    for conn in (old, new):
+        if not raw.exists():
+            raw.write_bytes(body)  # ingest_file は生を gz にして消すので、同じ本文を置き直す(src_file・sha も同じ)
+        udb.record_meta(conn, "thin_rule", "x", "2026-10-29")
+        res.append(fetch_o2.ingest_file(conn, raw, "2026-10-26T21:00:00+09:00"))
+    assert res[0] == res[1] and res[0]["inserted"] == 15 and res[0]["thinned"] == 1
+    for q in ("SELECT * FROM umaren_ts ORDER BY race_id, data_kind, announced_at, pair", "SELECT * FROM race_thin ORDER BY race_id, fetched_at",
+              "SELECT * FROM meta ORDER BY key, set_at"):
+        assert old.execute(q).fetchall() == new.execute(q).fetchall()
+    assert new.execute("SELECT count(*) FROM src").fetchone()[0] == 1
+    for t in ("2026-10-25T14:25:00+09:00", "2026-10-25T14:10:00+09:00", "2026-10-25T10:30:00+09:00"):
+        assert udb.as_of_umaren(old, "202605040811", t) == udb.as_of_umaren(new, "202605040811", t)
+    old.close()
+    new.close()
+    assert M.writers_ready()  # 本物の 2 本が open_writer を通す(入れ替えの前提)
+
+
+def test_fetch_low_space_puts_stop(tmp_path, monkeypatch):
+    """段 2(設計 4 の 2): fetch.py も空きが 10 GB を切ったら STOP を置いて止まる(fetch_o2 と同じ)。"""
+    from jvodds import fetch
+    monkeypatch.setattr(fetch, "BASE", tmp_path / "o")
+    monkeypatch.setattr(fetch, "STOP", tmp_path / "o" / "STOP")
+    monkeypatch.setattr(fetch, "free_gb", lambda path=None: 5.0)
+    assert fetch.stop_if_low_space() is True and (tmp_path / "o" / "STOP").exists()
+    monkeypatch.setattr(fetch, "free_gb", lambda path=None: 50.0)
+    assert fetch.stop_if_low_space() is False and fetch.MIN_FREE_GB == 10.0
