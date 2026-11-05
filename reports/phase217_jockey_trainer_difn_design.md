@@ -43,3 +43,11 @@
 |---|---|---|
 | 5 | 略称は同姓の新人で変わる・免許交付日も短期免許で変わり得る。_now の過去レースへの使用は予想の経路の grep だけでは防げない | 略称・免許交付日は `jockeys_now`・`trainers_now` へ(J1 の表は名前・カナ・欧字・性別・生年月日だけ)。結合はコードだけ。grep のテストを `scripts/*.py`(archive を除く)にも広げ、`*_now` の表を読むのは phase217_masters.py だけにする |
 | 2(phase203) | RACE→DIFN で lock を 2 回取ると自分に阻まれる | 週次の 1 回の実行(RACE と DIFN)を 1 つの hold で囲む。fetch_race.ps1 は lock を取らない(確認済み) |
+
+## 7. 結果(11/05)
+
+- 実装 ebe38f1。テスト: `tests/test_phase217.py`・`tests/test_phase203.py` と関係する既存 86 件、全体 2,559 件合格(xdist -n 4)。
+- 取り込み(22:05、`phase217_logs/target_20261105220553.json`): 写し `D:\keiba_backup\phase217\keiba_jv.db`(sha 一致)の後、KS 1,566(区分 1 514・2 1,052)・CH 1,477(386・1,091)、空白行 0。
+- 確かめ(`check_20261105220554.json`): 2020〜の出走の騎手コード 341・調教師コード 367 は**全員マスタにあり、生年月日の欠けも 0**。レースの時点の名前と今の略称の一致は騎手 341/342・調教師 367/368(1 人ずつの違いは名前の変わった人とみられる。結合はコードだけなので影響なし)。
+- launcher を 22:06 に `Start-ScheduledTask keiba-live-launcher` で起こし直した(片付けはそれ以降)。朝の予想を止める未コミットの変更なし(`t3_worktree_block` が空)。
+- 残り: DIFN の CountOnly → 本取得 1 回 → enabled true(ユーザーの承認の後、J7)。11/09 21:00 の RACE の週次が部品で lock を取る最初の回。

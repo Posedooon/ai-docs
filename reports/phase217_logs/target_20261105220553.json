@@ -1,0 +1,18 @@
+{
+ "files": [
+  "TFJ_KISI.DAT",
+  "TFJ_CHOK.DAT"
+ ],
+ "lines": 3043,
+ "blank": 0,
+ "by_type": {
+  "CH_1": 386,
+  "CH_2": 1091,
+  "KS_1": 514,
+  "KS_2": 1052
+ },
+ "jockeys_jv": 1566,
+ "jockeys_now": 1566,
+ "trainers_jv": 1477,
+ "trainers_now": 1477
+}
