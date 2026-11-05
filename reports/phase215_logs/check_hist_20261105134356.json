@@ -1,0 +1,22 @@
+{
+ "kind": "hist",
+ "path": "C:\\Users\\kudou\\競馬AI\\keiba_hist.db",
+ "at": "2026-11-05T13:43:46+09:00",
+ "exists": true,
+ "journal_mode": "delete",
+ "has_index": false,
+ "counts": {
+  "entries": 179146,
+  "races": 12960
+ },
+ "plan": [
+  "SCAN e",
+  "SEARCH r USING INDEX sqlite_autoindex_races_1 (race_id=?)",
+  "USE TEMP B-TREE FOR ORDER BY"
+ ],
+ "size_mb": 1207.8,
+ "free_gb": 24.3,
+ "journal_file": false,
+ "wal_file": false,
+ "quick_check": "ok"
+}

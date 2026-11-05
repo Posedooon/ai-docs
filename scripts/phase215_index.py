@@ -175,6 +175,9 @@ def drop(kind: str, path: Path | None = None) -> dict:
 
 
 def recent_horses(conn: sqlite3.Connection, date: str, days: int = DAYS) -> list[str]:
+    """date までの days 日に出た馬。その期間にレースが無ければ(過去で終わった DB)、DB の最後の日までの days 日。"""
+    last = conn.execute("SELECT max(date) FROM races WHERE date <= ?", (date,)).fetchone()[0]
+    date = min(date, last) if last else date
     lo = (datetime.fromisoformat(date) - timedelta(days=days)).date().isoformat()
     return sorted({r[0] for r in conn.execute("SELECT DISTINCT e.horse_id FROM entries e JOIN races r USING(race_id) WHERE r.date >= ? AND r.date <= ?"
                                               " AND e.horse_id IS NOT NULL", (lo, date))})
