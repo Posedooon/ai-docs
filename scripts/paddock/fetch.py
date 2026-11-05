@@ -415,16 +415,22 @@ def run_targets(client: Client, targets: list[dict], cfg: dict, relogin=None, da
     ログインが生きている 401・403、入った直後の 401・403、回数の上限、429・5xx の連続では止めて、取得の止めの印を立てる。
     通信の切れ・タイムアウトなどの例外は、error_wait_sec(60)秒あけて error_retries(3)回まで続ける。
     """
-    total, since_clips, relogins, errors = 0, 0, [], []
+    total, since_clips, relogins, errors, streak = 0, 0, [], [], 0
     while True:
         res = fetch_targets(client, targets, cfg["cap_per_24h"], data=data, cfg=cfg)
         total += res.get("clips", 0)
         since_clips += res.get("clips", 0)
         kind = res.pop("stop_kind", None)
-        if kind == "error" and len(errors) < cfg.get("error_retries", 3):
-            errors.append({"at": now(), "what": res["stopped"]})
-            sleep(cfg.get("error_wait_sec", 60))
-            continue
+        if kind == "error":
+            # 1 本も取れないまま続く失敗は、切断に見える量の制限の恐れ(11/06 reviewer)。error_streak_max 回で今夜は止める
+            streak = streak + 1 if res.get("clips", 0) == 0 else 1
+            limit = cfg.get("error_streak_max", 3)
+            if len(errors) < cfg.get("error_retries", 3) and streak <= limit:
+                errors.append({"at": now(), "what": res["stopped"]})
+                sleep(cfg.get("error_wait_sec", 60))
+                continue
+            if streak > limit:
+                res["stopped"] += f"(1 本も取れないまま通信の失敗が {streak} 回続いた)"
         if kind == "refused" and relogin is not None:
             hold_fetch(data, res["stopped"])
             res["stopped"] += "(取得の止めの印を立てた)"

@@ -440,6 +440,17 @@ def test_network_error_waits_and_continues_then_gives_up(tmp_path):
     assert res["stopped"].startswith("例外 TimeoutError") and len(res["errors"]) == 3
     assert not (d / fetch.FETCH_STOP).exists()
 
+    # やり直しの回数が多くても、1 本も取れないまま error_streak_max 回を越えたら止める(印は立てない)
+    d = tmp_path / "streak"
+    d.mkdir()
+    routes = day_routes()
+    routes[MOVIE] = [TimeoutError("x")] * 6
+    c, ck = client(routes, d)
+    res = fetch.run_targets(c, TARGET, {**_cfg(d), "error_retries": 20, "error_streak_max": 2}, relogin=None,
+                            data=d, clock=ck.clock, sleep=ck.sleep)
+    assert "3 回続いた" in res["stopped"] and len(res["errors"]) == 2
+    assert not (d / fetch.FETCH_STOP).exists()
+
 
 def test_fetch_stop_file_blocks_before_any_request(tmp_path, monkeypatch):
     (tmp_path / fetch.FETCH_STOP).write_text('{"why": "テスト"}', encoding="utf-8")
@@ -456,9 +467,10 @@ def test_fetch_stop_file_blocks_before_any_request(tmp_path, monkeypatch):
     assert not (tmp_path / "fetch.lock").exists()
 
 
-def test_config_caps_1000_per_24h_and_relogin_limits():
+def test_config_caps_4000_per_24h_and_relogin_limits():
     cfg = json.loads((ROOT / "config" / "paddock.json").read_text(encoding="utf-8"))
-    assert cfg["cap_per_24h"] == 1000 and cfg["cap_max_wait_min"] == 60  # 11/05 朝ユーザー「1日1000件」
+    assert cfg["cap_per_24h"] == 4000 and cfg["cap_max_wait_min"] == 60  # 11/06 ユーザー「続けて 4000 件」
+    assert cfg["error_retries"] == 20 and cfg["error_streak_max"] == 5
     assert cfg["relogin_max"] == 3 and cfg["relogin_min_session_min"] == 15 and cfg["relogin_min_clips"] == 10
 
 
