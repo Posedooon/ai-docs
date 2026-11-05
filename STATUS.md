@@ -33,7 +33,7 @@
 - 12/28〜 v4 look 1(先に台帳)→ 同じ日に続けて `scripts/phase193_v4_look_side.py side --k 1`(副の比べ。S1 か S2 が 0 以下なら報告の最初に書く)。12/29〜 `track_bias_check --forward`。2027-01 中旬の見込み phase183 look(2,000 に届いた後)。
 - K1(H106)の look(終わりの日の後、先に台帳)の前に `scripts/phase205_k1_look_side.py check`、look の直後に同じ日に `side --alpha <look の開始の行の α か none>`(phase205 の副。`note_after_main` があれば主の結論の直後に書く)。
 - **ばんえいの通過順位の確かめ phase210**(途中で見ない): `uv run python scripts/phase210_banei_style.py counts`(件数だけ、11/04 で 180R)が look 1 の 930R に届いた開催日の翌日以降(2027-03 下旬ごろ)に、台帳 6 章へ「phase210 確かめ look 1 の開始」(モデル 1a02aacafbd6)→ コミット → `confirm --look 1`。境を越えなければ 1,800R(2027-09 ごろ)で look 2(設計 4.8)。ai-docs の issue #50(look 1)・#51(look 2)。
-- 2027-01-15〜 H028・H029。2027-03 α(issue #47)・3/31〜 段 B・phase95。2027-04 v3 Forward・危険度 1 本の相談。2027-05-07〜 H003・H009b は `forward_guard.py` 経由。
+- 2027-01-15〜 H028・H029。2027-03 α(issue #47)・3/31〜 段 B・phase95。2027-04 v3 Forward・危険度 1 本の相談・札の半年の棚卸し(research_policy 15.3 A4。全部の札の成績を記述で並べ、残す・外すをユーザーが決める。phase214「セリで高かった新馬」を足す候補に並べる)。2027-05-07〜 H003・H009b は `forward_guard.py` 経由。
 
 ## 4. 触ってはいけない物
 
@@ -56,7 +56,7 @@
 - **phase212 通知と地方の投票**(設計 `reports/phase212_notify_bet_design.md` v1.1・reviewer 2 回、11/05 実装、テスト 460 件): 通知(Discord・LINE。v1 は運用・購入・期日だけ、予想の中身・成績は送らない)の見張りはタスク `keiba-notify`(送らない状態で登録)。送り始めはユーザー(`scripts/notify/cred.py set` → `send.py test` → `config/notify.json` の enabled を true にしてコミット)。地方の手買い `scripts/nar_bet/manual.py`、SPAT4 の自動操作 `scripts/nar_bet/spat4.py` は既定で買わない(probe → 選び方を埋める → verify → cred → arm はユーザー。Claude は起こさない)。期日の表 `config/notify_schedule.json` は STATUS 3 章を直すときに一緒に直す。未決: 中央と地方を合わせた 1 日の上限を持つか、IPATGO の作者への地方の対応の問い合わせ(ユーザー)。
 - phase186・187 自動購入: 既定は買わない。ユーザーが IPATGOX を入れる → `check` → `stat --ask` → 単勝 100 円を 1 回。戦略はまだつながない(phase185 7 章の後)。phase187(直接通信)は 11/03 に中止(ユーザーの決定、IPATGO に絞る)。IPATGO は Ver6.00 を入れる(それより前は 2027-01 から動かない)。地方への対応は IPATGO の説明に無い。
 - **phase215 性能とサイズ**(設計 v1.1・reviewer 済み、11/05 承認待ち): サイトの作り直しが 1 回 350 秒 × 1 日 140 回。原因は keiba_nar.db・keiba.db・keiba_hist.db の `entries(horse_id)` の索引なし。索引を足すだけ(段 1 は keiba_nar.db、07:35〜08:25、D: に写しを置いて予行)。単複の phase198 は馬連の元を消した後(11/18 以降)を推奨。
-- **phase214 セリの価格と初出走**(11/05 済み、P-低、`reports/phase214_report.md`): 高く売れた初出走は発走 10 分前の見込みより少し来る向き(確定で半分ほど縮む)、外国産の初出走は来ない向き。控除は越えない。表示だけの札にするかは相談待ち(札は 12 で上限、出すなら外す札を先に決める)。
+- **phase214 セリの価格と初出走**(11/05 済み、P-低、`reports/phase214_report.md`): 高く売れた初出走は発走 10 分前の見込みより少し来る向き(確定で半分ほど縮む)、外国産の初出走は来ない向き。控除は越えない。札「セリで高かった新馬」(新馬戦・同じ世代のセリの上位 2 割、今の 2 歳は 2,530 万円以上、新馬戦で +1.8pt)は今は出さず、2027-04 の棚卸しで候補に並べる(ユーザー 11/05「a」)。外国産は新馬戦では区間が 0 をまたぐので札にしない。
 
 ## 6. 作業の種類ごとに読む文書
 
