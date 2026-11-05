@@ -1,0 +1,107 @@
+{
+ "kind": "nar",
+ "path": "D:\\keiba_backup\\phase215\\keiba_nar.db",
+ "mode": "self",
+ "at": "2026-11-05T13:13:35+09:00",
+ "date": "2026-11-05",
+ "targets": 519,
+ "without": {
+  "has_index": false,
+  "plan": [
+   "SCAN e",
+   "SEARCH r USING INDEX sqlite_autoindex_races_1 (race_id=?)",
+   "USE TEMP B-TREE FOR ORDER BY"
+  ],
+  "horses": 3437,
+  "query_seconds": 310.4,
+  "site_seconds": 210.6
+ },
+ "with": {
+  "has_index": true,
+  "plan": [
+   "SEARCH e USING INDEX idx_entries_horse_id (horse_id=?)",
+   "SEARCH r USING INDEX sqlite_autoindex_races_1 (race_id=?)",
+   "USE TEMP B-TREE FOR ORDER BY"
+  ],
+  "horses": 3437,
+  "query_seconds": 7.2,
+  "site_seconds": 35.8
+ },
+ "queries": {
+  "signals_prev": {
+   "same_order": false,
+   "same_sorted": true,
+   "rows": [
+    66216,
+    66216
+   ]
+  },
+  "fade_hist": {
+   "same_order": false,
+   "same_sorted": true,
+   "rows": [
+    66305,
+    66305
+   ]
+  },
+  "fade_jra_sorted": {
+   "same_order": true,
+   "same_sorted": true,
+   "rows": [
+    80238,
+    80238
+   ]
+  },
+  "hana": {
+   "same_order": false,
+   "same_sorted": true,
+   "rows": [
+    42391,
+    42391
+   ]
+  },
+  "pace": {
+   "same_order": false,
+   "same_sorted": true,
+   "rows": [
+    42391,
+    42391
+   ]
+  },
+  "lore_min": {
+   "same_order": true,
+   "same_sorted": true,
+   "rows": [
+    3436,
+    3436
+   ]
+  },
+  "h113_max": {
+   "same_order": true,
+   "same_sorted": true,
+   "rows": [
+    3436,
+    3436
+   ]
+  },
+  "k1_last": {
+   "same_order": true,
+   "same_sorted": true,
+   "rows": [
+    3435,
+    3435
+   ]
+  }
+ },
+ "site": {
+  "signals": {
+   "same": true,
+   "n": 519
+  },
+  "fade": {
+   "same": true,
+   "n": 519
+  }
+ },
+ "all_same": true
+}

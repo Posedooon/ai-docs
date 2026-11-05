@@ -1,0 +1,35 @@
+{
+ "kind": "nar",
+ "path": "C:\\Users\\kudou\\競馬AI\\keiba_nar.db",
+ "at": "2026-11-05T13:24:18+09:00",
+ "before": {
+  "counts": {
+   "entries": 487254,
+   "races": 47602
+  },
+  "has_index": false,
+  "plan": [
+   "SCAN e",
+   "SEARCH r USING INDEX sqlite_autoindex_races_1 (race_id=?)",
+   "USE TEMP B-TREE FOR ORDER BY"
+  ],
+  "journal_mode": "delete",
+  "size_mb": 3737.7
+ },
+ "after": {
+  "seconds": 0.38,
+  "index_mb": 8.9,
+  "has_index": true,
+  "plan": [
+   "SEARCH e USING INDEX idx_entries_horse_id (horse_id=?)",
+   "SEARCH r USING INDEX sqlite_autoindex_races_1 (race_id=?)",
+   "USE TEMP B-TREE FOR ORDER BY"
+  ],
+  "counts": {
+   "entries": 487254,
+   "races": 47602
+  },
+  "integrity_check": "ok"
+ },
+ "counts_same": true
+}
