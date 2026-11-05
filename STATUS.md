@@ -1,6 +1,6 @@
 # STATUS(作業の入口。これだけ読めば始められる)
 
-- 更新 2026-11-05。**3KB 前後に保つ**。結果の要約・経緯は書かない(phase の結論 `reports/README.md`、仮説 `reports/hypothesis_status.md`、旧版の全文 `reports/status_archive.md`、期日 ai-docs の issue)。
+- 更新 2026-11-06。**3KB 前後に保つ**。結果の要約・経緯は書かない(phase の結論 `reports/README.md`、仮説 `reports/hypothesis_status.md`、旧版の全文 `reports/status_archive.md`、期日 ai-docs の issue)。
 - 本体 `code` ブランチ。ai-docs は文書の鏡(本体を直してから同期)。
 
 ## 0. 方針
@@ -27,6 +27,7 @@
 
 - **11/11(水)の朝**: phase198 の馬連(11/05 11:18)と単複(11/05 18:58、ユーザー「すべて進めて」で前倒し)は新しい形へ入れ替え済み(照合すべて一致)。**元の v1 2 つ(42.3 GiB)は 11/05 19:10 にユーザー「今すぐ消す」で消した**(戻すなら生の gz から入れ直す)。火の週次の後に `fetch_o2.py counts` と `fetch.py counts` でレース数・行数が増え、期間の終わりが 11/08 になったか。生の gz の写しは `D:\keiba_raw\`(sha は `reports/phase198_logs/raw_gz_sha_20261105.json`)。
 - **11/10(火)の朝**: 11/09(月)21:00 の RACE の週次が ok か(`logs/jvrace/update_*.json`・`race_weekly_task.log`)。phase203 の部品(`scripts/jvlink_lock.py`)で lock を取る最初の回。続けて DIFN も動いたか(`logs/jvrace/difn_*.json` が ok)。
+- **11/06 朝(夜の作業の報告、Claude 04:40〜05:10)**: パドック 11/05 の夜は 213 本(00:52 自動ログイン → 01:17〜01:22 に通信の失敗が 6 回続いて止まった。403・429 なし・FETCH_STOP なし。関節の位置は 499 本まで)。`keiba_paddock_nightly` に 11/06 01:00 の 1 回きりの起動が残っている(消すかはユーザー)。テスト 2 件を phase219 に合わせて直した(34835cf)。phase216 の作り直しは 11/05 113 回(起こし直し後 18:20〜23:20 は 21 回・見送り 15)。
 - **11/6**: ばんえいの発売前の出馬表を 1 ページ(phase208 3 章 a、11/7 の 1R。発売の状態の印があるか)。**11/8 以降**: `uv run python scripts/banei_odds.py counts --date 2026-11-07`(時点ごとの数・遅れ・ページ数)と、keiba_nar.db の nar_shutuba にばんえいの行が 0 のままか。
 - **11/7(土)の昼**: `data/shadow_special/2026-11.jsonl` ができ、その日の行があるか(phase188。無ければ `pin_guard.py check` と build_site のログ)。
 - **11/7(土) phase185 の試し**(JV-Link 0B31 と JRA 公式のページ、設計 `reports/phase185_rt_odds_probe_design.md` v1.2・判定は 6.1): 朝に `scripts/phase185_rt_probe.py plan --date 2026-11-07` → ユーザーの承認 → `stage0`(08:15〜10:45、両方の側)→ `run`(12:15〜13:45 の 2 レース、背景で)→ `report` → 台帳 6 章に 1 行。lock・backfill が残っていれば 0B31 だけ呼ばない。「あり」なら全レースを記録し、10〜20 件見て傾向があれば取り入れる(検定なし、設計 7 章)。
@@ -59,6 +60,7 @@
 - **phase218 中央の自動投票の土台**(設計 `reports/phase218_ipat_auto_design.md`、reviewer 1 回、11/06 実装): 計画 `scripts/ipat_auto.py add` → 印 `ipat_auto.py arm`(計画と結びつく、1 日 1,000 円) → タスク `keiba-ipat-auto` の `run` が発走 5 分前に `ipat_buy.place()` で送る(窓 2 分、過ぎたら送らない)。認証は `ipat_auto.py cred set`(DPAPI)。何を買うかは決めていない(予想からの計画は R4 の後に別 phase)。使い方は OPERATIONS_LIVE 10 章。**ユーザーの順**: 手の buy 1 回 → cred set → 印なしで 1 日 → arm。Claude は cred set・arm・本物の run を起こさない。
 - **phase215 性能とサイズ**(設計 v1.1・reviewer 済み): サイトの作り直しが 1 回 350 秒 × 1 日 140 回。原因は keiba_nar.db・keiba.db・keiba_hist.db の `entries(horse_id)` の索引なし。**段 1・段 2 とも 11/05 に済み**(写し D:\keiba_backup\phase215、照合 全部一致、本命の回帰も一致、設計 9 章)。作り直しは 350 秒 → 64 秒(14:00 に実測)。D: の写し 3 つ(6.2 GB)はユーザーの判断で消してよい(11/05。フォルダの外で元に戻せない削除なので、消すのはユーザーの手で)。
 - **phase216 回数・書く量・読み直し(11/05、設計 `reports/phase216_site_rebuild_design.md`、ユーザー「すべて進めて」)**: 地方の結果は build_nar の間だけ覚える、CSS は `style-<sha>.css` 1 本、生成の時刻は `built.json` から JS、前の版と同じページはハードリンク(2 回目 49 秒・書くのは 14 ページ)、launcher は入力(DB 3 つ・馬券・読み)が変わらなければ作り直さない(1 時間に 1 回は作る。18:21 に起こし直し済み)。**翌日に** `logs/live_launcher/build_site_<日>.log` の回数(前は約 140)と launcher のログの「見送り」の数を見る。パドック 11/01 の raw・pose は D:\keiba_paddock へ移した(sha 一致、C は消した)。テストは `uv run --with pytest-xdist pytest -n 4 -p no:cacheprovider`(50 秒)。
+- **夜の探索 11/06(phase221・222、記述、P-待機)**: 市場の甘さはレース番号・売上より**クラス**で違う。未勝利の 1〜3 番人気は 3着内 +2.4pt・複勝 84%、人気薄の複勝 63%(穴バイアス +22pt)。他のクラスは穴バイアス +3〜+12pt で 1〜3 番人気は見込みどおりか少し下。売上(T−10 の票数)の差はメインに大きいレースが集まる分。回収率 100% に届く群はない。2027-04 の危険度の設計で「未勝利か否か」を校正の切り分けの候補に、棚卸しで札の成績をクラス別にも並べる。設計 `reports/phase221_pool_depth_design.md`・`phase222_class_split_design.md`。
 - **phase214 セリの価格と初出走**(11/05 済み、P-低、`reports/phase214_report.md`): 高く売れた初出走は発走 10 分前の見込みより少し来る向き(確定で半分ほど縮む)、外国産の初出走は来ない向き。控除は越えない。札「セリで高かった新馬」(新馬戦・同じ世代のセリの上位 2 割、今の 2 歳は 2,530 万円以上、新馬戦で +1.8pt)は今は出さず、2027-04 の棚卸しで候補に並べる(ユーザー 11/05「a」)。外国産は新馬戦では区間が 0 をまたぐので札にしない。
 
 ## 6. 作業の種類ごとに読む文書
