@@ -1,6 +1,6 @@
 {
  "_doc": "phase212 の通知の設定(reports/phase212_notify_bet_design.md 3・4 章)。送り先の URL・トークンはここに置かない(scripts/notify/cred.py set で data/notify/cred.bin)。enabled はユーザーが試しの送信の後に true にし、切り替えたらコミットする(夜の launcher の未コミットの警告を出さないため)。時刻は JST の HH:MM。state はまとめに並べる行数・積む上限・1 回きりの鍵を覚える日数・見なくなった条件を忘れる日数・束に並べる行数。",
- "enabled": false,
+ "enabled": true,
  "quiet": ["23:30", "06:30"],
  "sound_cap_per_day": 12,
  "bundle": {"window_min": 10, "max": 5},

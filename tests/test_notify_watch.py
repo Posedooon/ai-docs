@@ -75,18 +75,19 @@ def guard(monkeypatch):
     assert called == []
 
 
-@pytest.fixture
-def root(tmp_path):
-    (tmp_path / "config").mkdir()
-    shutil.copy(ROOT / "config" / "notify.json", tmp_path / "config" / "notify.json")
-    return tmp_path
-
-
 def enable(root, on=True):
     p = root / "config" / "notify.json"
     cfg = json.loads(p.read_text(encoding="utf-8"))
     cfg["enabled"] = on
     p.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
+
+
+@pytest.fixture
+def root(tmp_path):
+    (tmp_path / "config").mkdir()
+    shutil.copy(ROOT / "config" / "notify.json", tmp_path / "config" / "notify.json")
+    enable(tmp_path, False)  # 本物の enabled はユーザーが切り替えるので、写しは送らない状態から始める
+    return tmp_path
 
 
 def with_secrets(monkeypatch):

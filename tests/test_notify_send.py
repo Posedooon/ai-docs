@@ -52,6 +52,13 @@ def cfg_on(**over):
     return c
 
 
+def cfg_off():
+    """送らない設定(本物の config/notify.json の enabled はユーザーが切り替えるので頼らない)。"""
+    c = send.load_cfg(ROOT)
+    c["enabled"] = False
+    return c
+
+
 def logs(root):
     return root / "logs" / "notify"
 
@@ -85,16 +92,15 @@ def no_sleep_no_secret(monkeypatch):
 
 
 # ---- 既定は送らない ------------------------------------------------------------------------------
-def test_tracked_config_is_off_and_has_no_url():
+def test_tracked_config_has_no_url():
     raw = (ROOT / "config" / "notify.json").read_text(encoding="utf-8")
-    assert send.load_cfg(ROOT)["enabled"] is False
     assert "http" not in raw and "discord.com" not in raw and "api.line.me" not in raw
 
 
 def test_disabled_does_not_send_or_load_secrets(tmp_path):
     http = FakeHTTP()
     rs = send.notify(send.Message("テスト", "urgent", "N1:launcher"), root=tmp_path, now=NOW, http=http,
-                     cfg=send.load_cfg(ROOT))
+                     cfg=cfg_off())
     assert http.calls == []
     assert [(r.sender, r.ok, r.dry, r.error) for r in rs] == [("discord_urgent", False, True, "disabled"),
                                                               ("line", False, True, "disabled")]
@@ -314,7 +320,7 @@ def test_flush_when_disabled_does_not_load_secrets(tmp_path):
     send.notify(send.Message("x", "normal", "k"), root=tmp_path, now=NOW, http=FakeHTTP((502, {}, b"")), cfg=cfg_on(),
                 secrets=SECRETS)
     http = FakeHTTP()
-    assert send.flush_outbox(root=tmp_path, now=NOW + timedelta(minutes=5), http=http, cfg=send.load_cfg(ROOT)) == 0
+    assert send.flush_outbox(root=tmp_path, now=NOW + timedelta(minutes=5), http=http, cfg=cfg_off()) == 0
     assert http.calls == [] and len(outbox(tmp_path)) == 1
 
 

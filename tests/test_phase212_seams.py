@@ -44,6 +44,9 @@ def root(tmp_path):
     (tmp_path / "config").mkdir()
     for name in ("notify.json", "nar_bet.json"):
         shutil.copy(ROOT / "config" / name, tmp_path / "config" / name)
+    p = tmp_path / "config" / "notify.json"  # 本物の enabled はユーザーが切り替えるので、写しは送らない状態から始める
+    p.write_text(json.dumps({**json.loads(p.read_text(encoding="utf-8")), "enabled": False}, ensure_ascii=False),
+                 encoding="utf-8")
     return tmp_path
 
 
@@ -66,7 +69,7 @@ def test_config_has_every_key_the_modules_default_to():
     need = (_keys(send.DEFAULTS) | _keys(state.DEFAULTS) | {"disk_gb." + k for k in _keys(ops.DISK_DEFAULT)}
             | {"intervals_sec.disk", "extra_race_days"})
     assert need - _keys(cfg) == set()
-    assert cfg["enabled"] is False  # 送り始めはユーザー
+    assert isinstance(cfg["enabled"], bool)  # 送り始め・止めはユーザーが切り替える
     assert set(watch.MODULES) <= set(cfg["intervals_sec"])
     assert state.digest_times(state.complete(cfg)) == (state.hm("07:30", ""), state.hm("22:30", ""))
 
