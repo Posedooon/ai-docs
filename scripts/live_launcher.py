@@ -37,6 +37,7 @@ DIR = LOGS / "live_launcher"
 SITE_INPUTS = (ROOT / "keiba.db", ROOT / "keiba_nar.db", ROOT / "keiba_extra.db", ROOT / "data" / "bets" / "bets.jsonl",
                ROOT / "data" / "reads" / "reads.jsonl", ROOT / "data" / "reads" / "review.jsonl")
 BUILD_AT_LEAST_SEC = 3600
+JV_SWEEP_SEC = 300  # JV-Link の lock の残りの片付けの間隔(phase203 8 章 3)
 
 
 def site_inputs_stamp(paths=None) -> tuple:
@@ -694,8 +695,10 @@ def missing_records(st: "DayState", counts: dict[str, int], period: tuple[str, s
 # ---- 本体 ----------------------------------------------------------------------------------------
 class Launcher:
     def __init__(self, clock=lambda: datetime.now(JST), spawn=Proc, cmdlines=python_cmdlines, build_site=True,
-                 port_check=port_in_use, mono=time.monotonic, worktree_check=t3_worktree_block, pin_check=pin_problems):
+                 port_check=port_in_use, mono=time.monotonic, worktree_check=t3_worktree_block, pin_check=pin_problems,
+                 jv_sweep=None):
         self.clock = clock
+        self.jv_sweep = jv_sweep  # 本番は main が jvlink_lock.sweep を渡す(テストは本物の lock の場所に触れない、phase203 8 章 4)
         self.worktree_check = worktree_check
         self.pin_check = pin_check
         self.pins_day: str | None = None  # 固定を確かめた日(起動のときと日付が替わったときに 1 回)
@@ -711,6 +714,7 @@ class Launcher:
         self.need_build = False
         self.built_stamp: tuple | None = None  # 前の作り直しの始めの入力の印と時刻(phase216 D3)
         self.built_at = 0.0
+        self.jv_sweep_at: float | None = None  # JV-Link の lock の残りの片付けの最後(phase203 8 章 3)
         self.server = None
         self.server_fails = 0
         self.server_next = 0.0
@@ -1019,6 +1023,20 @@ class Launcher:
         if self.pin_found:
             self.warn(f"{PIN_WARN}: {'、'.join(self.pin_found[:5])}(記録・予想が黙って止まる。uv run python scripts/pin_guard.py check)")
 
+    def check_jvlink_stale(self) -> None:
+        """5 分ごとに、新しい形(phase203)の持ち主が親も子も死んだ jvlink.lock だけを stale へ移す。旧の形には触らない。"""
+        t = self.mono()
+        if self.jv_sweep is None or (self.jv_sweep_at is not None and t - self.jv_sweep_at < JV_SWEEP_SEC):
+            return
+        self.jv_sweep_at = t
+        try:
+            r = self.jv_sweep()
+        except Exception as exc:  # noqa: BLE001 - 片付けの失敗で launcher を止めない
+            self.say(f"JV-Link の lock の片付けに失敗: {type(exc).__name__}: {exc}")
+            return
+        if r.startswith("moved"):
+            self.say(f"JV-Link の lock の残り(持ち主の親も子も終わっていた)を {r[6:]} へ移した")
+
     def check_records(self, now: datetime) -> None:
         """12〜21 時台に 1 時間ごと、その日の影の記録(印・平場の影)が 0 件なら警告する(固定の不一致や例外で黙って止まるため)。"""
         if not (RECORD_CHECK_HOURS[0] <= now.hour <= RECORD_CHECK_HOURS[1]):
@@ -1067,6 +1085,7 @@ class Launcher:
         self.check_worktree(now)
         self.check_pins(now)
         self.check_records(now)
+        self.check_jvlink_stale()
         if BLOCKED.exists():
             if not self.st.get("blocked_built"):
                 self.st.set("blocked_built", True)
@@ -1146,7 +1165,8 @@ def main() -> int:
     if handle is None:
         print("live_launcher は既に動いています")
         return 13
-    Launcher().loop()
+    import jvlink_lock
+    Launcher(jv_sweep=jvlink_lock.sweep).loop()
     return 0
 
 

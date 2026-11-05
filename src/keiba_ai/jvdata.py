@@ -332,6 +332,49 @@ def parse_um(rec: bytes) -> dict[str, Any]:
     }
 
 
+KS_LEN, CH_LEN = 4171, 3860  # 騎手・調教師マスタ(仕様のレコード長 4173・3862 から CRLF を除いた物)
+PERSON_KINDS = {"1", "2", "0"}  # 新規登録・更新・削除
+PERSON_SEX = {"1": "男", "2": "女"}
+
+
+def _person_head(rec: bytes, length: int, rtype: str) -> tuple[str, str, str]:
+    rec_len = len(rec)
+    if rec_len != length:
+        raise ParseError(f"{rtype} の長さが {length} でない(長さ {rec_len})")
+    if record_type(rec) != rtype:
+        raise ParseError(f"種別が {rtype} でない: {rec[:2]!r}")
+    kind, made, code = _s(rec, 2, 3), _s(rec, 3, 11), _s(rec, 11, 16)
+    if kind not in PERSON_KINDS or not made.isdigit() or not code.isdigit():
+        raise ParseError(f"{rtype} の区分・作成日・コードが読めない: {kind!r} {made!r} {code!r}")
+    return kind, _ymd(made), code
+
+
+def parse_ks(rec: bytes) -> dict[str, Any]:
+    """騎手マスタ(phase217 J1〜J3・reviewer 5)。成績の累計・最近の重賞勝ち・初騎乗・初勝利は読まない(作成日の時点の累計)。
+    略称・免許交付日・抹消・騎乗資格・見習・東西・招待地域・所属厩舎は今の時点の値(_now)。"""
+    rec = body(rec)
+    kind, made, code = _person_head(rec, KS_LEN, "KS")
+    return {"code": code, "kind": kind, "made_on": made, "name": _txt(rec, 41, 75), "name_kana": _txt(rec, 109, 139),
+            "name_en": _txt(rec, 147, 227), "sex": PERSON_SEX.get(_s(rec, 227, 228)), "birth_date": _ymd(_s(rec, 33, 41)),
+            "now": {"name_short_now": _txt(rec, 139, 147), "licensed_on_now": _ymd(_s(rec, 17, 25)),
+                    "retired_now": _s(rec, 16, 17), "retired_on_now": _ymd(_s(rec, 25, 33)), "qual_now": _s(rec, 228, 229),
+                    "apprentice_now": _s(rec, 229, 230), "east_west_now": EAST_WEST.get(_s(rec, 230, 231)),
+                    "invite_area_now": _txt(rec, 231, 251),
+                    "stable_trainer_code_now": _s(rec, 251, 256).strip("0 ") and _s(rec, 251, 256) or None,
+                    "stable_trainer_now": _txt(rec, 256, 264)}}
+
+
+def parse_ch(rec: bytes) -> dict[str, Any]:
+    """調教師マスタ(phase217)。成績の累計・最近の重賞勝ちは読まない。略称・免許交付日・抹消・東西・招待地域は今の値。"""
+    rec = body(rec)
+    kind, made, code = _person_head(rec, CH_LEN, "CH")
+    return {"code": code, "kind": kind, "made_on": made, "name": _txt(rec, 41, 75), "name_kana": _txt(rec, 75, 105),
+            "name_en": _txt(rec, 113, 193), "sex": PERSON_SEX.get(_s(rec, 193, 194)), "birth_date": _ymd(_s(rec, 33, 41)),
+            "now": {"name_short_now": _txt(rec, 105, 113), "licensed_on_now": _ymd(_s(rec, 17, 25)),
+                    "retired_now": _s(rec, 16, 17), "retired_on_now": _ymd(_s(rec, 25, 33)),
+                    "east_west_now": EAST_WEST.get(_s(rec, 194, 195)), "invite_area_now": _txt(rec, 195, 215)}}
+
+
 # ---- keiba_jv.db ----------------------------------------------------------------------------------------------
 
 JV_SCHEMA = """
@@ -371,6 +414,24 @@ CREATE TABLE IF NOT EXISTS horses_jv (
 CREATE TABLE IF NOT EXISTS horses_now (
     horse_id TEXT PRIMARY KEY, made_on TEXT NOT NULL, sex_now TEXT, mark_now TEXT, owner_code_now TEXT, owner_now TEXT,
     trainer_code_now TEXT, trainer_now TEXT, east_west_now TEXT, retired_now TEXT, retired_on_now TEXT
+);
+-- 騎手・調教師のマスタ(phase217)。結合はコードだけ。*_now は作成日の時点の値で、過去のレースの特徴には使わない
+CREATE TABLE IF NOT EXISTS jockeys_jv (
+    jockey_code TEXT PRIMARY KEY, kind TEXT NOT NULL, made_on TEXT NOT NULL, name TEXT, name_kana TEXT, name_en TEXT,
+    sex TEXT, birth_date TEXT, src_file TEXT
+);
+CREATE TABLE IF NOT EXISTS jockeys_now (
+    jockey_code TEXT PRIMARY KEY, made_on TEXT NOT NULL, name_short_now TEXT, licensed_on_now TEXT, retired_now TEXT,
+    retired_on_now TEXT, qual_now TEXT, apprentice_now TEXT, east_west_now TEXT, invite_area_now TEXT,
+    stable_trainer_code_now TEXT, stable_trainer_now TEXT
+);
+CREATE TABLE IF NOT EXISTS trainers_jv (
+    trainer_code TEXT PRIMARY KEY, kind TEXT NOT NULL, made_on TEXT NOT NULL, name TEXT, name_kana TEXT, name_en TEXT,
+    sex TEXT, birth_date TEXT, src_file TEXT
+);
+CREATE TABLE IF NOT EXISTS trainers_now (
+    trainer_code TEXT PRIMARY KEY, made_on TEXT NOT NULL, name_short_now TEXT, licensed_on_now TEXT, retired_now TEXT,
+    retired_on_now TEXT, east_west_now TEXT, invite_area_now TEXT
 );
 CREATE TABLE IF NOT EXISTS load_log (
     seq INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, started_at TEXT NOT NULL, ended_at TEXT,
@@ -428,13 +489,34 @@ def _newer(rank: int, made: str, row: tuple | None, ranks: dict[str, int]) -> bo
 def load_record(conn: sqlite3.Connection, rec: bytes, src: str, counts: dict[str, int]) -> None:
     """1 レコードを設計 D3a の規則で積む。数えた結果は counts に足す(種別_区分 → 件数)。"""
     rtype = record_type(body(rec))
-    if rtype not in ("RA", "SE", "HR", "UM"):
+    if rtype not in ("RA", "SE", "HR", "UM", "KS", "CH"):
         counts[f"skip_{rtype}"] = counts.get(f"skip_{rtype}", 0) + 1
         return
-    parsed = {"RA": parse_ra, "SE": parse_se, "HR": parse_hr, "UM": parse_um}[rtype](rec)
+    parsed = {"RA": parse_ra, "SE": parse_se, "HR": parse_hr, "UM": parse_um, "KS": parse_ks, "CH": parse_ch}[rtype](rec)
     kind = parsed["kind"]
     counts[f"{rtype}_{kind}"] = counts.get(f"{rtype}_{kind}", 0) + 1
+    if rtype in ("KS", "CH"):
+        _load_person(conn, parsed, src, "jockey" if rtype == "KS" else "trainer")
+        return
     {"RA": _load_ra, "SE": _load_se, "HR": _load_hr, "UM": _load_um}[rtype](conn, parsed, src)
+
+
+def _load_person(conn: sqlite3.Connection, p: dict[str, Any], src: str, who: str) -> None:
+    """騎手・調教師: 作成日が同じか新しい方で上書き、区分 0 は作成日が同じか新しければ消す(UM と同じ規則、phase217 J4)。"""
+    key, main, now = f"{who}_code", f"{who}s_jv", f"{who}s_now"
+    row = conn.execute(f"SELECT made_on FROM {main} WHERE {key}=?", (p["code"],)).fetchone()
+    if row is not None and p["made_on"] < row[0]:
+        return
+    if p["kind"] == "0":
+        if row is not None:
+            for t in (main, now):
+                conn.execute(f"DELETE FROM {t} WHERE {key}=?", (p["code"],))
+        return
+    m = {key: p["code"], "kind": p["kind"], "made_on": p["made_on"], "name": p["name"], "name_kana": p["name_kana"],
+         "name_en": p["name_en"], "sex": p["sex"], "birth_date": p["birth_date"], "src_file": src}
+    conn.execute(f"INSERT OR REPLACE INTO {main} ({','.join(m)}) VALUES ({','.join('?' * len(m))})", tuple(m.values()))
+    n = {key: p["code"], "made_on": p["made_on"], **p["now"]}
+    conn.execute(f"INSERT OR REPLACE INTO {now} ({','.join(n)}) VALUES ({','.join('?' * len(n))})", tuple(n.values()))
 
 
 def _load_um(conn: sqlite3.Connection, um: dict[str, Any], src: str) -> None:

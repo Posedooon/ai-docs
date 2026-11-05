@@ -10,7 +10,9 @@
   {"name": "時系列オッズの週次 0B41→0B42(keiba_jv_odds_weekly)", "weekday": 1, "start": "22:00", "minutes": 180},
   {"name": "H113 の週次(keiba.db・keiba_jv_odds.db を読む)", "weekday": 1, "start": "22:00", "minutes": 120}
  ],
+ "broker": {"_doc": "phase203 v1 V6: true なら scripts/jvlink_lock.hold が締め切りまで待つ。false なら今までどおり即失敗", "wait": true},
  "jobs": [
-  {"name": "phase200_race_update(RACE の週次の更新)", "weekday": 0, "start": "21:00"}
+  {"name": "phase200_race_update(RACE の週次の更新)", "weekday": 0, "start": "21:00"},
+  {"name": "phase217 DIFN の週次(RACE の後に続ける。UM・KS・CH の変更分)", "weekday": 0, "start": "21:00", "enabled": false}
  ]
 }

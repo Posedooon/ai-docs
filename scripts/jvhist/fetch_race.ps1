@@ -17,6 +17,7 @@ param(
     [int]$StatusWaitSec = 7200
 )
 $ErrorActionPreference = "Stop"
+$Keep = @($Keep | ForEach-Object { $_ -split "," } | Where-Object { $_ })   # python から -Keep "UM,KS,CH" で渡す(-File では配列にならない。phase217)
 $sj = [Text.Encoding]::GetEncoding(932)
 $s = [ordered]@{ spec = $DataSpec; fromtime = $FromTime; option = $Option; count_only = [bool]$CountOnly;
     started = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss.fffzzz"); init_rc = $null; open_rc = $null; readcount = $null; downloadcount = $null;

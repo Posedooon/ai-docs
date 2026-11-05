@@ -36,3 +36,10 @@
 ## 5. 戻し
 
 - 表 4 つは DROP で消える(他の表に触らない)。困れば `D:\keiba_backup\phase217\` の写しに戻す。週次は `enabled` を false。
+
+## 6. reviewer の指摘と対応(11/05、この節が上の表より優先)
+
+| # | 指摘 | 対応 |
+|---|---|---|
+| 5 | 略称は同姓の新人で変わる・免許交付日も短期免許で変わり得る。_now の過去レースへの使用は予想の経路の grep だけでは防げない | 略称・免許交付日は `jockeys_now`・`trainers_now` へ(J1 の表は名前・カナ・欧字・性別・生年月日だけ)。結合はコードだけ。grep のテストを `scripts/*.py`(archive を除く)にも広げ、`*_now` の表を読むのは phase217_masters.py だけにする |
+| 2(phase203) | RACE→DIFN で lock を 2 回取ると自分に阻まれる | 週次の 1 回の実行(RACE と DIFN)を 1 つの hold で囲む。fetch_race.ps1 は lock を取らない(確認済み) |
