@@ -1,0 +1,22 @@
+{
+ "kind": "nar",
+ "path": "C:\\Users\\kudou\\競馬AI\\keiba_nar.db",
+ "at": "2026-11-05T12:47:04+09:00",
+ "exists": true,
+ "journal_mode": "delete",
+ "has_index": false,
+ "counts": {
+  "entries": 487254,
+  "races": 47602
+ },
+ "plan": [
+  "SCAN e",
+  "SEARCH r USING INDEX sqlite_autoindex_races_1 (race_id=?)",
+  "USE TEMP B-TREE FOR ORDER BY"
+ ],
+ "size_mb": 3737.5,
+ "free_gb": 24.2,
+ "journal_file": false,
+ "wal_file": false,
+ "quick_check": "ok"
+}
