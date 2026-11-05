@@ -1,0 +1,78 @@
+{
+ "kind": "odds",
+ "old": {
+  "size": 34373238784,
+  "mtime_ns": 1793711245830475900
+ },
+ "checks": {
+  "races_equal": true,
+  "rows_by_year_equal": true,
+  "fetch_log_equal": true,
+  "race_sha_equal": true,
+  "aggregates_equal": true,
+  "as_of_equal": true,
+  "integrity_ok": true,
+  "user_version": true,
+  "no_full_scan": true,
+  "not_slower": true
+ },
+ "rows_by_year": {
+  "2014": 4254953,
+  "2015": 7596431,
+  "2016": 7612070,
+  "2017": 7448042,
+  "2018": 7318003,
+  "2019": 7202122,
+  "2020": 7397712,
+  "2021": 7174668,
+  "2022": 7279131,
+  "2023": 7476541,
+  "2024": 7349006,
+  "2025": 7600673,
+  "2026": 6388537
+ },
+ "as_of_calls": 363458,
+ "mismatch": {
+  "rows": [],
+  "agg": [],
+  "as_of": []
+ },
+ "plans": {
+  "old": {
+   "as_of_max": [
+    "SEARCH odds_ts USING COVERING INDEX sqlite_autoindex_odds_ts_1 (race_id=? AND data_kind=? AND announced_at<?)"
+   ],
+   "as_of_rows": [
+    "SEARCH odds_ts USING INDEX sqlite_autoindex_odds_ts_1 (race_id=? AND data_kind=? AND announced_at=?)"
+   ],
+   "max_any": [
+    "SEARCH odds_ts USING COVERING INDEX idx_odds_ts_race (race_id=?)"
+   ],
+   "fetch_log_ok": [
+    "SCAN fetch_log USING INDEX idx_fetch_log_race"
+   ]
+  },
+  "new": {
+   "as_of_max": [
+    "SEARCH b USING PRIMARY KEY (race_id=? AND data_kind=? AND announced_at<?)",
+    "SEARCH s USING INTEGER PRIMARY KEY (rowid=?)"
+   ],
+   "as_of_rows": [
+    "SEARCH b USING PRIMARY KEY (race_id=? AND data_kind=? AND announced_at=?)",
+    "SEARCH s USING INTEGER PRIMARY KEY (rowid=?)"
+   ],
+   "max_any": [
+    "SEARCH b USING PRIMARY KEY (race_id=?)",
+    "SEARCH s USING INTEGER PRIMARY KEY (rowid=?)"
+   ],
+   "fetch_log_ok": [
+    "SCAN fetch_log USING INDEX idx_fetch_log_race"
+   ]
+  }
+ },
+ "as_of_200_sec": {
+  "old": 0.167,
+  "new": 0.095
+ },
+ "pass": true
+}
