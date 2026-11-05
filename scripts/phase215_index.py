@@ -180,54 +180,118 @@ def recent_horses(conn: sqlite3.Connection, date: str, days: int = DAYS) -> list
                                               " AND e.horse_id IS NOT NULL", (lo, date))})
 
 
+def _canon(o):
+    """set は並べる(json の出力を決める)。"""
+    if isinstance(o, (set, frozenset)):
+        return sorted(map(str, o))
+    if isinstance(o, dict):
+        return {str(k): _canon(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_canon(v) for v in o]
+    return o
+
+
+def _dumps(o) -> bytes:
+    return json.dumps(_canon(o), ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
+
+
 def query_hashes(conn: sqlite3.Connection, horses: list[str], date: str) -> dict:
-    """QUERIES を馬の一覧(CHUNK ずつ)で流し、行の一覧の sha256 と行数。K1 の形は馬ごと。"""
+    """QUERIES を馬の一覧(CHUNK ずつ)で流し、行の一覧の sha256(そのままの順と、並べ替えた順)と行数。K1 の形は馬ごと。
+    ORDER BY r.date, e.race_id は同じレースの別の馬の並びを決めないので、索引で「そのままの順」は変わりうる(読み手は馬ごとに読むので答えは同じ)。"""
     lo = (datetime.fromisoformat(date) - timedelta(days=365)).date().isoformat()
     out = {}
     for name, (sql, mode) in QUERIES.items():
-        h, n = hashlib.sha256(), 0
+        h, hs, n = hashlib.sha256(), hashlib.sha256(), 0
         for i in range(0, len(horses), CHUNK):
             part = horses[i:i + CHUNK]
             args = (*part, *({"date": (date,), "lo_date": (lo, date), "": ()}[mode]))
             rows = conn.execute(sql.format(q=",".join("?" * len(part))), args).fetchall()
             n += len(rows)
-            h.update(json.dumps(rows, ensure_ascii=False, default=str).encode("utf-8"))
-        out[name] = {"sha256": h.hexdigest(), "rows": n}
+            h.update(_dumps(rows))
+            hs.update(_dumps(sorted(rows, key=lambda r: json.dumps(r, default=str))))
+        out[name] = {"sha256": h.hexdigest(), "sorted_sha256": hs.hexdigest(), "rows": n}
     h, n = hashlib.sha256(), 0
     for hid in horses:
         row = conn.execute(K1_SQL, (hid, date)).fetchone()
         n += row is not None
-        h.update(json.dumps([hid, row], default=str).encode("utf-8"))
-    out["k1_last"] = {"sha256": h.hexdigest(), "rows": n}
+        h.update(_dumps([hid, row]))
+    out["k1_last"] = {"sha256": h.hexdigest(), "sorted_sha256": h.hexdigest(), "rows": n}
     return out
 
 
-def site_hashes(conn: sqlite3.Connection, today: str) -> dict:
-    """地方の印の重なり・消し候補(scripts/site_signals・site_fade)の出力(記録は書かない)。"""
+def load_targets(path: Path):
+    """地方の予想の行(site_nar._load)と印の対象。1 回読んで新旧の両方に使う。"""
     sys.path.insert(0, str(ROOT / "scripts"))
-    import site_fade
     import site_nar
     import site_signals
-    rows, _c = site_nar._load(DBS["nar"])  # 予想の行は元から(索引と無関係)。履歴の問い合わせだけ conn を使う
-    _c.close()
+    rows, c = site_nar._load(path)
+    if c is not None:
+        c.close()
     targets = [r for r in rows if r["status"] in ("ok", "ok_stale") and r["race_date"] >= site_signals.START]
-    jra_runs = site_signals.load_jra_runs(targets)
+    return targets, site_signals.load_jra_runs(targets)
+
+
+def site_hashes(conn: sqlite3.Connection, targets: list[dict], jra_runs: dict) -> dict:
+    """地方の印の重なり・消し候補(scripts/site_signals・site_fade)の出力(記録は書かない)。履歴の問い合わせだけ conn を使う。"""
+    import site_fade
+    import site_signals
     h1, h2, n1, n2 = hashlib.sha256(), hashlib.sha256(), 0, 0
     for r in targets:
+        r = dict(r)  # 関数が行に書き足しても次の回に持ち越さない
         try:
             sig = site_signals.nar(r, conn, jra_runs)
         except Exception as exc:  # noqa: BLE001
             sig = {"error": type(exc).__name__}
-        h1.update(json.dumps([r["race_id"], sig], ensure_ascii=False, sort_keys=True, default=str).encode("utf-8"))
+        h1.update(_dumps([r["race_id"], sig]))
         n1 += 1
         if sig and "error" not in sig:
             try:
                 fade = site_fade.nar(r, conn, sig)
             except Exception as exc:  # noqa: BLE001
                 fade = {"error": type(exc).__name__}
-            h2.update(json.dumps([r["race_id"], fade], ensure_ascii=False, sort_keys=True, default=str).encode("utf-8"))
+            h2.update(_dumps([r["race_id"], fade]))
             n2 += 1
     return {"signals": {"sha256": h1.hexdigest(), "races": n1}, "fade": {"sha256": h2.hexdigest(), "races": n2}}
+
+
+def verify_self(kind: str, path: Path, site: bool = False, date: str | None = None) -> dict:
+    """同じ写しの中で、索引なし → 索引あり の出力を比べる(中身は固定。元は触らない)。終わりは索引ありのまま。"""
+    p = Path(path)
+    if p.resolve() == DBS[kind].resolve():
+        raise ValueError("verify --self は写しにだけ")
+    date = date or datetime.now(JST).date().isoformat()
+    out = {"kind": kind, "path": str(p), "mode": "self", "at": now_s(), "date": date}
+    targets = jra_runs = None
+    if site:
+        targets, jra_runs = load_targets(p)
+        out["targets"] = len(targets)
+    res = {}
+    for label in ("without", "with"):
+        c = rw(p)
+        c.execute(f"DROP INDEX IF EXISTS {INDEX}" if label == "without" else INDEX_SQL)
+        c.close()
+        c = ro(p)
+        horses = recent_horses(c, date)
+        t = time.perf_counter()
+        r = {"has_index": has_index(c), "plan": plan(c), "horses": len(horses), "queries": query_hashes(c, horses, date)}
+        r["query_seconds"] = round(time.perf_counter() - t, 1)
+        if site:
+            t = time.perf_counter()
+            r["site"] = site_hashes(c, targets, jra_runs)
+            r["site_seconds"] = round(time.perf_counter() - t, 1)
+        c.close()
+        res[label] = r
+    a, b = res["without"], res["with"]
+    out["without"] = {k: a[k] for k in ("has_index", "plan", "horses", "query_seconds", *(["site_seconds"] if site else []))}
+    out["with"] = {k: b[k] for k in ("has_index", "plan", "horses", "query_seconds", *(["site_seconds"] if site else []))}
+    out["queries"] = {k: {"same_order": a["queries"][k]["sha256"] == b["queries"][k]["sha256"],
+                          "same_sorted": a["queries"][k]["sorted_sha256"] == b["queries"][k]["sorted_sha256"],
+                          "rows": (a["queries"][k]["rows"], b["queries"][k]["rows"])} for k in a["queries"]}
+    if site:
+        out["site"] = {k: {"same": a["site"][k] == b["site"][k], "n": a["site"][k]["races"]} for k in a["site"]}
+    out["all_same"] = (all(v["same_sorted"] and v["rows"][0] == v["rows"][1] for v in out["queries"].values())
+                       and all(v["same"] for v in out.get("site", {}).values()))
+    return out
 
 
 def verify(kind: str, other: Path, path: Path | None = None, site: bool = False, date: str | None = None) -> dict:
@@ -244,15 +308,17 @@ def verify(kind: str, other: Path, path: Path | None = None, site: bool = False,
     t = time.perf_counter()
     hb = query_hashes(b, horses, date)
     out["b_seconds"] = round(time.perf_counter() - t, 1)
-    out["queries"] = {k: {"same": ha[k] == hb[k], "rows": ha[k]["rows"]} for k in ha}
+    out["queries"] = {k: {"same": ha[k]["sorted_sha256"] == hb[k]["sorted_sha256"] and ha[k]["rows"] == hb[k]["rows"],
+                          "same_order": ha[k]["sha256"] == hb[k]["sha256"], "rows": ha[k]["rows"]} for k in ha}
     if site:
+        targets, jra_runs = load_targets(p)
         t = time.perf_counter()
-        sa = site_hashes(a, date)
+        sa = site_hashes(a, targets, jra_runs)
         out["site_a_seconds"] = round(time.perf_counter() - t, 1)
         t = time.perf_counter()
-        sb = site_hashes(b, date)
+        sb = site_hashes(b, targets, jra_runs)
         out["site_b_seconds"] = round(time.perf_counter() - t, 1)
-        out["site"] = {k: {"same": sa[k] == sb[k], "n": sa[k]} for k in sa}
+        out["site"] = {k: {"same": sa[k] == sb[k], "n": sa[k]["races"]} for k in sa}
     out["all_same"] = all(v["same"] for v in out["queries"].values()) and all(v["same"] for v in out.get("site", {}).values())
     a.close()
     b.close()
@@ -267,6 +333,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dest", type=Path, help="copy の置き場")
     ap.add_argument("--other", type=Path, help="verify で比べる写し")
     ap.add_argument("--site", action="store_true", help="verify で地方の印・消し候補の出力も比べる(数分)")
+    ap.add_argument("--self", dest="self_mode", action="store_true", help="verify を写し 1 つの中で(索引なし → あり)。中身がずれない")
     ap.add_argument("--date", help="verify の基準の日(既定は今日)")
     a = ap.parse_args(argv)
     if a.cmd == "check":
@@ -275,6 +342,8 @@ def main(argv: list[str] | None = None) -> int:
         out = copy(a.kind, a.dest, a.path)
     elif a.cmd == "rehearse":
         out = rehearse(a.kind, a.path)
+    elif a.cmd == "verify" and a.self_mode:
+        out = verify_self(a.kind, a.other, a.site, a.date)
     elif a.cmd == "verify":
         out = verify(a.kind, a.other, a.path, a.site, a.date)
     elif a.cmd == "add":

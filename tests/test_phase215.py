@@ -65,6 +65,17 @@ def test_verify_copy_vs_original(db, tmp_path):
     assert all(q["rows"] > 0 for k, q in v["queries"].items() if k != "fade_jra_sorted")
 
 
+def test_verify_self_on_copy(db, tmp_path):
+    other = (tmp_path / "bk2" / "keiba_nar.db")
+    pi.copy("nar", other.parent, db)
+    v = pi.verify_self("nar", other, site=False, date="2026-11-04")
+    assert v["all_same"] and not v["without"]["has_index"] and v["with"]["has_index"]
+    assert all(q["rows"][0] == q["rows"][1] for q in v["queries"].values())
+    assert pi.has_index(pi.ro(other))
+    with pytest.raises(ValueError):
+        pi.verify_self("nar", pi.DBS["nar"]) if pi.DBS["nar"].exists() else pytest.skip("元が無い")
+
+
 def test_drop_restores(db):
     pi.add("nar", db, need_lock=False)
     out = pi.drop("nar", db)

@@ -1,0 +1,75 @@
+{
+ "kind": "nar",
+ "a": "C:\\Users\\kudou\\競馬AI\\keiba_nar.db",
+ "b": "D:\\keiba_backup\\phase215\\keiba_nar.db",
+ "at": "2026-11-05T13:02:37+09:00",
+ "date": "2026-11-05",
+ "horses": 3437,
+ "a_has_index": false,
+ "b_has_index": true,
+ "a_plan": [
+  "SCAN e",
+  "SEARCH r USING INDEX sqlite_autoindex_races_1 (race_id=?)",
+  "USE TEMP B-TREE FOR ORDER BY"
+ ],
+ "b_plan": [
+  "SEARCH e USING INDEX idx_entries_horse_id (horse_id=?)",
+  "SEARCH r USING INDEX sqlite_autoindex_races_1 (race_id=?)",
+  "USE TEMP B-TREE FOR ORDER BY"
+ ],
+ "a_seconds": 292.7,
+ "b_seconds": 6.3,
+ "queries": {
+  "signals_prev": {
+   "same": false,
+   "rows": 66216
+  },
+  "fade_hist": {
+   "same": false,
+   "rows": 66305
+  },
+  "fade_jra_sorted": {
+   "same": true,
+   "rows": 80238
+  },
+  "hana": {
+   "same": false,
+   "rows": 42391
+  },
+  "pace": {
+   "same": false,
+   "rows": 42391
+  },
+  "lore_min": {
+   "same": true,
+   "rows": 3436
+  },
+  "h113_max": {
+   "same": true,
+   "rows": 3436
+  },
+  "k1_last": {
+   "same": true,
+   "rows": 3435
+  }
+ },
+ "site_a_seconds": 214.3,
+ "site_b_seconds": 39.8,
+ "site": {
+  "signals": {
+   "same": false,
+   "n": {
+    "sha256": "545cff5f7533280452a6d0629adbb34d633acb965275a43277ce990ad8f82b6e",
+    "races": 519
+   }
+  },
+  "fade": {
+   "same": false,
+   "n": {
+    "sha256": "479ccafbc309166414235d063563cdbfa9b02e87e15769bc7518035c8227b559",
+    "races": 519
+   }
+  }
+ },
+ "all_same": false
+}

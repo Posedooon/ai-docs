@@ -1,0 +1,14 @@
+{
+ "kind": "nar",
+ "src": "C:\\Users\\kudou\\競馬AI\\keiba_nar.db",
+ "dst": "D:\\keiba_backup\\phase215\\keiba_nar.db",
+ "at": "2026-11-05T13:00:08+09:00",
+ "seconds": 731.3,
+ "dst_sha256": "4d15dde9dee1958a78c1fc8fdea253f8d73424911f6660ae318d074d90244f8f",
+ "dst_size_mb": 3737.5,
+ "dst_counts": {
+  "entries": 487254,
+  "races": 47602
+ },
+ "dst_quick_check": "ok"
+}
