@@ -1,4 +1,4 @@
-# phase215 設計 v1: 性能とサイズの最適化(サイトの作り直し・phase198 単複・phase213 の続き)(2026-11-05)
+# phase215 設計 v1.1: 性能とサイズの最適化(サイトの作り直し・phase198 単複・phase213 の続き)(2026-11-05)
 
 ユーザー 11/05「設計的に最適化(性能・サイズ込み)。Opus の案を流用して深める」。対象は 3 つ全部。phase198(容量)・phase213(肥大化)は Opus の設計を引き継ぎ、新しく測って見つけた物を足した。測った値は 11/05 昼(launcher の子が動いている中)。
 
@@ -30,15 +30,16 @@
 
 ## 2. 決め(索引)
 
-| ID | 決定 |
+| ID | 決定(v1.1、reviewer の後) |
 |---|---|
-| I1 | `CREATE INDEX IF NOT EXISTS idx_entries_horse_id ON entries(horse_id)` を keiba_nar.db・keiba.db・keiba_hist.db に。大きさは各 10〜20 MB の見込み |
-| I2 | 読み手・書き手のコードは変えない(site_signals・site_fade・nar_formation・hana・jra_live・nar_pre ほか)。固定の確認: 登録の json(nar_v4・h106・phase183・phase210)と forward のスクリプトに DB ファイルのハッシュは無い(grep)。pin_guard は全部一致のまま |
-| I3 | 時間: launcher の子がこの 3 つに書かない 07:35〜08:25 か 22:05〜23:50(中央の開催日の 09:00〜17:00 は jra_live が keiba.db に書くので避ける)。作る間は `logs/weekend_batch.lock` を置く(launcher はその間サイトを作らない。子は動く)。各 DB は数秒〜十数秒の見込み |
-| I4 | 戻し: `DROP INDEX`(ファイルの中身は索引以外変わらない)。前後に `PRAGMA integrity_check` と `entries`・`races` の件数 |
-| I5 | 照合: 計測スクリプトで 519 レースの印の重なり・消し候補・値の出力のハッシュを前後で出し、**一致したときだけ**終わり。`EXPLAIN QUERY PLAN` が SEARCH になったことも記録 |
-| I6 | 記録の流れ(phase105・183・206 の record)は触らない。作り直しが速くなっても 1 日の回数の上限は変えない(C は後回し) |
-| I7 | スクリプト `scripts/phase215_index.py`(check・add・drop・verify)、テスト(fixture の DB で索引の前後の結果が同じ・計画が SEARCH)。記録は `reports/phase215_logs/` |
+| I1 | `CREATE INDEX IF NOT EXISTS idx_entries_horse_id ON entries(horse_id)`。**2 段**: 段 1 は keiba_nar.db だけ(190 秒のうち約 165 秒がここ)。段 2 は keiba.db・keiba_hist.db(残り約 36 秒。段 1 の翌日以降、同じ手順)。行数は 487,254・147,080・179,146 で、索引は各 10〜20 MB・作る間の一時領域も同程度(C: の空きの問題にならない) |
+| I2 | 読み手・書き手のコードは変えない。**行の並び**: `horse_id` で絞る問い合わせは grep で 12 か所。全部 `ORDER BY r.date, r.race_id`(hana・pace_prob・site_signals・site_fade・k1_forward)か集計(nar_lore_adj・h113 の max・GROUP BY)で、同じ馬が同じレースに 2 行あることは無いので並びは変わらない。site_fade の中央の走(ORDER BY なし)は日付ごとの dict で、同じ馬が同じ日に 2 走は無い。凍結の学習(nar_model・nar_v4)は horse_id で絞らず全行を読む |
+| I3 | **DB ファイルのハッシュ**: reports・config・scripts・src を grep。v3 の `db_fingerprint` は行の中身を ORDER BY つきで数える(train_v3.py 211)、登録の指紋は race_id の一覧(nar_market_base)・行の中身で、ファイルのバイト列を数える物は無い。phase100 の sha256 は nar_shutuba の行の本文。pin_guard は全部一致 |
+| I4 | **写しと予行**: 作る前に対象の DB をそのまま `D:\keiba_backup\phase215\` に写し sha256 を記録(D: への書き込みはユーザーの承認)。まず**写しに索引を作って**時間と大きさを測り、I6 の照合を「写し(索引あり)対 元(索引なし)」で通す。元に作るのはその後 |
+| I5 | 時間と書き手: タスクは 5 つ(live_launcher・notify・jv_odds_weekly・jv_race_weekly・paddock_nightly)。この 3 つの DB に書くのは launcher の子(nar_pre 09:30〜21:50・nar_bias 09:45〜22:00・nar_predict 08:30、中央の開催日は jra_live 09:00〜17:00)だけで、全部 busy_timeout 30 秒。jv の週次は keiba_jv*.db、paddock は D: と data/paddock、backfill は止まっている(NAR_PAUSE)。**07:35〜08:25** に作る(写しで測った時間が 20 秒を超えるなら見直す)。`logs/weekend_batch.lock` を置いて作り直しを止め、並ぶ会話が無いことをユーザーに確かめる |
+| I6 | 照合(一致したときだけ元に作る・終わる): (a) 計測スクリプトで 519 レースの印の重なり・消し候補・値の出力のハッシュ、(b) I2 の 12 の問い合わせをそのままの SQL で、直近 7 日の全馬について新旧に出して行の一覧のハッシュ、(c) 段 2 では `scripts/regression_snapshot.py`(本命の出力、読むだけ)を前後で。`EXPLAIN QUERY PLAN` が SEARCH になったことも記録 |
+| I7 | 戻し: `DROP INDEX` → それでも駄目なら I4 の写しを書き戻す(2 段)。前後に `PRAGMA integrity_check`・`PRAGMA journal_mode` の確認・entries と races の件数 |
+| I8 | 記録の流れ(phase105・183・206 の record)は触らない。作り直しの 1 日の回数は変えない(C は後回し)。スクリプト `scripts/phase215_index.py`(check・copy・rehearse・add・verify・drop)、テスト(fixture の DB で前後の結果が同じ・計画が SEARCH)。記録は `reports/phase215_logs/` |
 
 ## 3. phase198 単複の段(設計 4.0 の 4 の深掘り)
 
@@ -60,11 +61,12 @@
 
 ## 6. 手順(承認の後)
 
-1. この設計をコミット → reviewer(DB の構造)→ 指摘を 7 章に。
+1. 設計をコミット → reviewer(済み、8 章)→ ユーザーの承認(D: への写しも)。
 2. `scripts/phase215_index.py` とテスト → コミット。
-3. I3 の時間に `check` → `add`(3 つ)→ `verify`(I5 の照合、一致しなければ `drop`)→ 記録をコミット。
-4. 翌日の build_site の見出しの時刻と `viz/site` の更新時刻で 1 回の長さを見る(見込み 70 秒)。
-5. phase198 単複は 3 章の P1 の日に、設計 4.0 の 4 のとおり。
+3. 段 1(keiba_nar.db): `copy`(D:)→ `rehearse`(写しに索引、時間・大きさ・I6 の照合)→ 07:35〜08:25 に `check` → `add` → `verify`(一致しなければ `drop`)→ 記録をコミット。
+4. 翌日の build_site の見出しの時刻と `viz/site` の更新時刻で 1 回の長さを見る(見込み 350 → 約 105 秒)。
+5. 段 2(keiba.db・keiba_hist.db)を同じ手順で(見込み 約 70 秒)。
+6. phase198 単複は 3 章の P1 の日に、設計 4.0 の 4 のとおり。
 
 ## 7. 後回しの案(やるなら別の phase)
 
@@ -72,6 +74,13 @@
 - D: 書く量を減らす(CSS を 1 ファイル `style-<hash>.css` に = −35 MB/回、生成の時刻を JS で入れて変わらないページは書かない)。表示の形は同じだが、サイトの作りを変えるので先に聞く。
 - 印の重なりが同じ前走を 2 回読む件(B)は、索引の後は数秒なので直さない。
 
-## 8. reviewer の指摘と対応
+## 8. reviewer の指摘と対応(11/05、往復 1 回)
 
-(レビューの後に記入)
+| # | 指摘 | 対応 |
+|---|---|---|
+| 1 | 索引で実行計画が変わり、並びを決めない問い合わせの答えが変わりうる。照合がサイトの 3 関数だけ | I2: horse_id で絞る 12 か所を grep し、全部 ORDER BY か集計で並びに頼らないことを確認。I6(b) でその SQL を新旧に出して比べる、段 2 では regression_snapshot も |
+| 2 | DB ファイルのハッシュを持つ場所の探し方が狭い | I3: reports・config・scripts・src を grep。v3 の db_fingerprint・登録の指紋は行の中身で、バイト列を数える物は無い |
+| 3 | DROP INDEX ではバイト列が戻らない | I4・I7: D: に写しを置き、戻しは 2 段 |
+| 4 | 一時領域と C: の空き | I1: 行数 48.7 万・14.7 万・17.9 万で索引・一時領域とも各 10〜20 MB |
+| 5 | lock で止まるのは launcher の子だけ | I5: 5 つのタスクと書き手を一覧にし、この 3 つに書くのは launcher の子だけ(busy_timeout 30 秒)。写しで時間を測ってから 07:35〜08:25 に |
+| 確認 | keiba_hist.db まで要るか | I1: 2 段に分け、段 1 は keiba_nar.db だけ |
