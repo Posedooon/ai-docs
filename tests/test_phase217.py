@@ -171,10 +171,11 @@ def test_race_command_has_no_keep_and_race_spec(tmp_path):
     assert calls[0][calls[0].index("-DataSpec") + 1] == "RACE" and "-Keep" not in calls[0]
 
 
-def test_difn_is_disabled_in_repo_config_and_main_runs_race_only(monkeypatch):
+def test_difn_switch_follows_config_and_main_runs_race_first(monkeypatch):
     sched = json.loads((ROOT / "config" / "jvlink_schedule.json").read_text(encoding="utf-8"))
-    assert [j["enabled"] for j in sched["jobs"] if j["name"].startswith("phase217")] == [False]
-    assert U.difn_enabled() is False
+    flags = [j["enabled"] for j in sched["jobs"] if j["name"].startswith("phase217")]
+    assert len(flags) == 1 and isinstance(flags[0], bool) and U.difn_enabled() is flags[0]  # 11/05 に true(試しと本取得の後)
+    monkeypatch.setattr(U, "difn_enabled", lambda: False)
     ran, saved = [], []
     monkeypatch.setattr(U, "_guard", lambda now: 3600)
     monkeypatch.setattr(U, "_jv_hold", lambda who, guards: __import__("contextlib").nullcontext())
