@@ -83,6 +83,7 @@
 - 元: lock を置いて `add`、**0.38 秒**・8.9 MB、integrity ok、件数同じ(`add_nar_20261105132425.json`)。lock は外した。
 - 索引ありで初めての作り直し(13:30:19 開始 → index.html 13:32:04): **106 秒**(前は 350 秒、見込み 105)。ページ数 1,464 で同じ。
 - **段 2(13:56、ユーザー「進める」)**: 写し keiba.db(281 秒、sha 730f0e29…)・keiba_hist.db(233 秒、sha 121ab8fc…)。照合 `--self` は両方とも全部一致(1,082 頭・952 頭、問い合わせ 27 秒 → 0.7 秒。`recent_horses` は DB の最後の日を基準にするよう直した)。元: lock を置いて `add`、keiba.db 0.08 秒・2.7 MB、keiba_hist.db 0.09 秒・3.2 MB、integrity ok、件数同じ。`regression_snapshot.py`(本命の出力)は凍結の基準 `phase13_logs/regression_before.json` と**一致**。写しは D: に残す(戻しの 2 段目)。
+- 索引 3 つがそろった後の最初の作り直し(14:00:41 → 14:01:44): **64 秒**(前は 350 秒、見込み 70)。
 
 ## 8. reviewer の指摘と対応(11/05、往復 1 回)
 
