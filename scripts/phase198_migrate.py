@@ -61,8 +61,10 @@ def weekly_window(now: datetime) -> bool:
     return (now.weekday() == 1 and h >= 21.5) or (now.weekday() == 2 and h < 1)
 
 
-def preconditions(kind: str, base: Path | None = None, now: datetime | None = None, free=shutil.disk_usage) -> list[str]:
-    """始めてはいけない理由の一覧(空なら通る)。"""
+def preconditions(kind: str, base: Path | None = None, now: datetime | None = None, free=shutil.disk_usage,
+                  need_space: bool = True) -> list[str]:
+    """始めてはいけない理由の一覧(空なら通る)。空き(S7)は build のときだけ見る(verify・swap は大きな物を書かない。
+    単複は v2 を作った後の空きが 14.8 GiB で、同じ条件だと照合に入れなかった、11/05)。"""
     p = paths(kind, base)
     bad = []
     if weekly_window(now or datetime.now()):
@@ -74,7 +76,7 @@ def preconditions(kind: str, base: Path | None = None, now: datetime | None = No
     for suf in ("-journal", "-wal"):
         if Path(str(p["old"]) + suf).exists():
             bad.append(f"{p['old'].name}{suf} がある(書き込みの途中)")
-    if p["old"].exists() and free(p["old"].parent).free < p["old"].stat().st_size * 0.35 + FREE_MIN:
+    if need_space and p["old"].exists() and free(p["old"].parent).free < p["old"].stat().st_size * 0.35 + FREE_MIN:
         bad.append("C: の空きが v2 の見込み + 12 GB より少ない")
     return bad
 
@@ -304,7 +306,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     LOG.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d%H%M%S")
-    bad = preconditions(a.kind)
+    bad = preconditions(a.kind, need_space=a.cmd in ("check", "build"))
     if a.cmd == "check":
         print(json.dumps({"ok": not bad, "reasons": bad, "ledger_start": ledger_has_start(), "writers_ready": writers_ready()},
                          ensure_ascii=False))

@@ -49,6 +49,6 @@ def test_bottom_nav_next_button():
     html = build_site.page("t", "<div class='race' data-date='2026-10-25'><span class='rtime'>14:30</span></div>", active="soon")
     assert "<a href='soon.html' class='bn-next active'><i>次<small id='bn-left'></small></i><b>直前</b></a>" in html
     assert html.count("<nav class=\"bnav\"") == 1 and html.split('<nav class="bnav"')[1].split("</nav>")[0].count("<a ") == 7
-    assert "repeat(7,1fr)" in html and "bn-left" in html.split("</nav>")[1]  # 一覧のページには NEXT_JS
+    assert "repeat(7,1fr)" in build_site.CSS and "bn-left" in html.split("</nav>")[1]  # 一覧のページには NEXT_JS(CSS は 1 ファイル、phase216)
     assert "getElementById('bn-left')" not in build_site.page("t", "<p>レース詳細</p>", active="home")  # 一覧でないページには入れない
     assert "class='bn-next'" in build_site.page("t", "", active="home")

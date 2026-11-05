@@ -5,6 +5,7 @@
   uv run --project tools/paddock_env python scripts/paddock/features.py pose --date 2026-11-01 [--limit 10 --labeled]
   ... pose --targets reports/phase201_logs/targets_3a.json / feat --targets ...(段 3a: 夜だけ、置き場は D、
       数値は data/paddock/features/3a.jsonl に足していく)
+動画と関節の置き場は guard.day_dir(C にある日はそのまま、無い日は D:/keiba_paddock)。11/01 の分も 11/05 に D へ移した(phase216)。
 
 重みは DeepLabCut の SuperAnimal-Quadruped(公式の配布、版を固定)。sha256 を tools/paddock_env/models.lock.json に
 固定し、使う前に照らす。pickle 形式なので torch.load(weights_only=True) で開けること(安全な型だけ)を確かめてから渡す。
@@ -92,7 +93,7 @@ def checkpoints() -> tuple[Path, Path]:
 
 
 def clips(d: str, limit: int | None) -> list[Path]:
-    fs = sorted((DATA / "raw" / d).glob("*.mp4"))
+    fs = sorted(guard.day_dir("raw", d, guard.ops(), DATA).glob("*.mp4"))  # 11/01 の動画も D に移した(phase216 D4)
     if limit:
         step = max(1, len(fs) // limit)  # レースが偏らないように間を空けて選ぶ
         fs = fs[::step][:limit]
@@ -131,7 +132,7 @@ def cmd_pose(args) -> int:
                      if (raw / f"{s}.mp4").exists() and not list(out.glob(f"{s}_*.h5"))]
     else:
         d = args.date.replace("-", "")
-        out = DATA / "pose" / d
+        out = guard.day_dir("pose", d, guard.ops(), DATA)
         jobs = [(f, out) for f in clips(d, args.limit) if not list(out.glob(f"{f.stem}*.h5"))]
     if not jobs:
         print("関節の位置を出す動画は無い", flush=True)
@@ -478,8 +479,9 @@ def cmd_feat(args) -> int:
             q = json.loads(x)
             people[q["clip"]] = q
     rows = []
-    for f in sorted((DATA / "raw" / d).glob("*.mp4")):
-        h5 = next((DATA / "pose" / d).glob(f"{f.stem}_*.h5"), None)
+    raw_dir, pose_dir = guard.day_dir("raw", d, guard.ops(), DATA), guard.day_dir("pose", d, guard.ops(), DATA)
+    for f in sorted(raw_dir.glob("*.mp4")):
+        h5 = next(pose_dir.glob(f"{f.stem}_*.h5"), None)
         fps, dur = _fps_dur(f)
         r = {"clip": f.stem, "dur_s": round(dur, 2), "short": dur < 5}
         r.update(clip_features(h5, fps) if h5 else {"fail": "関節の位置が無い"})

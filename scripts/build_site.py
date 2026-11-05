@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import os
@@ -287,6 +288,12 @@ CSS += """
 .bb.in{color:#5ec8ff;background:#5ec8ff1a}.bb.out{color:#ffb547;background:#ffb5471a}.bb.strong{box-shadow:0 0 0 1px currentColor inset}
 .bb.in.strong{background:#5ec8ff40}.bb.out.strong{background:#ffb54740}.bb.none{color:var(--muted);border-color:#ffffff22;font-weight:700}
 """
+# phase216 D2: CSS は 1 ファイル(build が書く)にして各ページは link で読む。生成の時刻は built.json から JS で入れる(ページの中身を
+# 作り直しのたびに変えない)。前の版と同じ中身のページは書かずにハードリンクで指す(write_page)
+CSS_FILE = f"style-{hashlib.sha256(CSS.encode('utf-8')).hexdigest()[:10]}.css"
+BUILT_JS = ("<script>fetch('built.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){"
+            "var b=document.getElementById('built');if(b&&j.label)b.textContent='生成 '+j.label}).catch(function(){})</script>")
+PREV = {"dir": None, "linked": 0, "written": 0}  # 前の版(viz/site)の場所と、今回リンクした/書いた数
 
 
 def bias_badge(side, strong: bool = False, n=None) -> str:
@@ -311,7 +318,7 @@ def page(title: str, body: str, freshness: str = "", nav: str | None = None, act
     モックにあるページ下の注記も同じ理由で置かない)。nav を渡すとヘッダーの下に1行のリンクを出す(地方のページ)。"""
     active = "jra" if active == "detail" else active  # 中央のレース詳細は「中央」の扱い
     tabs = "".join(f"<a href='{href}'{' class=active' if key == active else ''}>{e(label)}</a>" for key, label, href in NAV_ITEMS)
-    built = f"<span class='mock'>生成 {e(BUILT['label'])}</span>" if BUILT["label"] else ""
+    built = "<span class='mock' id='built'></span>"  # 生成の時刻は built.json から JS で入れる(phase216 D2)
     sub = f"<div class='links' style='margin:10px 0 0'>{nav}</div>" if nav else ""  # 地方のページの地方用のリンク(phase51 12章 中8d)
     bnav = "".join(bottom_nav_item(key, label, href, key == active) for key, label, href in BOTTOM_NAV)
     bet_js = BET_JS if "data-bet=" in body else ""  # 自分の馬券のフォームがあるページだけ(phase126)
@@ -319,10 +326,10 @@ def page(title: str, body: str, freshness: str = "", nav: str | None = None, act
     read_js += (site_reads.REVIEW_JS if site_reads is not None and "data-review=" in body else "")  # 見返しのカード(phase159)
     next_js = NEXT_JS if ("data-post=" in body or "class='rtime'" in body) else ""  # 一覧のページだけ「あと n 分」(phase129 1b)
     return f"""<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow"><title>{e(title)}</title><style>{CSS}</style></head><body><div class="wrap">
+<meta name="robots" content="noindex,nofollow"><title>{e(title)}</title><link rel="stylesheet" href="{CSS_FILE}"></head><body><div class="wrap">
 <header class="top"><a class="brand" href="index.html"><span class="logo">K</span><span>KEIBA LAB<small>RACE ANALYSIS CONSOLE</small></span></a>
 <nav class="nav">{tabs}</nav>{built}</header>{sub}
-<main class="page">{body}</main></div><nav class="bnav" aria-label="ページ">{bnav}</nav>{SORT_JS}{bet_js}{read_js}{next_js}</body></html>"""
+<main class="page">{body}</main></div><nav class="bnav" aria-label="ページ">{bnav}</nav>{SORT_JS}{bet_js}{read_js}{next_js}{BUILT_JS}</body></html>"""
 
 
 def bottom_nav_item(key: str, label: str, href: str, active: bool) -> str:
@@ -866,6 +873,23 @@ def pick_shown(pre, auto, bat):
     return bat, "batch"
 
 
+def write_page(out: Path, name: str, html: str) -> None:
+    """ページを out に置く。前の版(PREV["dir"] = viz/site)に同じ中身のファイルがあれば書かずにハードリンクで指す(phase216 D2)。
+    write_text と同じバイト列(改行は OS の物)にして比べる。リンクできなければ書く。"""
+    data = html.replace("\n", os.linesep).encode("utf-8")
+    dst, prev = out / name, (PREV["dir"] / name if PREV["dir"] is not None else None)
+    if prev is not None:
+        try:
+            if prev.is_file() and prev.stat().st_size == len(data) and prev.read_bytes() == data:
+                os.link(prev, dst)
+                PREV["linked"] += 1
+                return
+        except OSError:
+            pass
+    dst.write_bytes(data)
+    PREV["written"] += 1
+
+
 def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, status_html: str = "",
           now: datetime | None = None) -> dict:
     now = now or datetime.now(JST)
@@ -886,6 +910,10 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
             raise RuntimeError(f"出力先が想定外です: {out}")
         shutil.rmtree(out)
     out.mkdir(parents=True)
+    prev = viz / "site"
+    PREV.update(dir=prev if prev.is_dir() and prev.resolve() != out.resolve() else None, linked=0, written=0)
+    (out / CSS_FILE).write_text(CSS, encoding="utf-8")
+    (out / "built.json").write_text(json.dumps({"label": BUILT["label"]}, ensure_ascii=False), encoding="utf-8")
     rules = {}
     for prof, fn in (("A1", "betting_rules.json"), ("v2", "betting_rules_v2.json")):
         try:
@@ -985,8 +1013,8 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         for i, row in enumerate(rows):
             prev_r = rows[i - 1] if i > 0 and rows[i - 1]["tcode"] == row["tcode"] else None
             next_r = rows[i + 1] if i + 1 < len(rows) and rows[i + 1]["tcode"] == row["tcode"] else None
-            (out / f"race_{row['rid']}.html").write_text(race_page(row, rules, prev_r, next_r, fresh), encoding="utf-8")
-        (out / f"day_{date.replace('-', '')}.html").write_text(day_page(date, rows, rules, fresh), encoding="utf-8")
+            write_page(out, f"race_{row['rid']}.html", race_page(row, rules, prev_r, next_r, fresh))
+        write_page(out, f"day_{date.replace('-', '')}.html", day_page(date, rows, rules, fresh))
     # 地方(phase51 6章): 例外は受け止めて中央の生成は続ける(地方の一覧ページにエラーを出す)。トップの地方の一覧のため先に作る
     try:
         import site_nar
@@ -997,24 +1025,24 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
                                                  f"{e(nar_stats['error'])}</div>"), encoding="utf-8")
     nar_cards = nar_stats.pop("cards", [])
     nar_roi = nar_stats.pop("roi_records", [])
-    (out / "index.html").write_text(index_page(by_date, fresh, status_html, nar_cards=nar_cards, nar_error=nar_stats.get("error"),
-                                               now=now), encoding="utf-8")
-    (out / "results.html").write_text(results_page(conn, fresh, rows_all, nar_roi, rules), encoding="utf-8")
-    (out / "archive.html").write_text(archive_page(by_date, nar_cards, fresh, top_summary(rows_all) + top_summary_nar(nar_roi)), encoding="utf-8")
-    (out / "guide.html").write_text(guide_page(rules, fresh), encoding="utf-8")
+    write_page(out, "index.html", index_page(by_date, fresh, status_html, nar_cards=nar_cards, nar_error=nar_stats.get("error"), now=now))
+    write_page(out, "results.html", results_page(conn, fresh, rows_all, nar_roi, rules))
+    write_page(out, "archive.html", archive_page(by_date, nar_cards, fresh, top_summary(rows_all) + top_summary_nar(nar_roi)))
+    write_page(out, "guide.html", guide_page(rules, fresh))
     if site_soon is not None:  # 直前の 1 画面(phase128)
-        (out / "soon.html").write_text(soon_page_html(by_date.get(today, []), nar_cards, now), encoding="utf-8")
+        write_page(out, "soon.html", soon_page_html(by_date.get(today, []), nar_cards, now))
     if site_bets is not None:  # 自分の馬券(phase126)
         try:
             reads = site_reads.section_html() if site_reads is not None else ""  # 読みの答え合わせ(phase154)
-            (out / "mybets.html").write_text(site_bets.mybets_page(page, *site_bets.CACHE, reads=reads), encoding="utf-8")
+            write_page(out, "mybets.html", site_bets.mybets_page(page, *site_bets.CACHE, reads=reads))
         except Exception as exc:  # noqa: BLE001
             (out / "mybets.html").write_text(page("自分の馬券", f"<div class='card warn'>作れませんでした: {e(f'{type(exc).__name__}: {exc}')}</div>",
                                                  active="bets"), encoding="utf-8")
     # トラックバイアスのページ(trends_page)は作らない(phase106 11、ユーザーの決定 2026-10-25)。レースごとの図はレース詳細に残す
     write_today_pages(out, [d for d in by_date if d != "日付不明"], sorted({c["date"] for c in nar_cards}), today,
                       nar_error=nar_stats.get("error"), fresh=fresh)
-    return {"races": len(rows_all), "pages": len(list(out.glob("*.html"))), "days": len(by_date), "nar": nar_stats}
+    return {"races": len(rows_all), "pages": len(list(out.glob("*.html"))), "days": len(by_date), "nar": nar_stats,
+            "linked": PREV["linked"], "written": PREV["written"]}  # 前の版と同じでリンクした数・書いた数(phase216)
 
 
 # 先頭が成績の回収率の選択の既定(2026-11-04 ユーザー「そうだね」で発走前に。夜間の総点検 3 章 6)
@@ -3499,4 +3527,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # スクリプトとして走らせても、読み込まれた側の build_site(site_nar が import する物)で動かす。
+    # 2 つの写しに分かれると PREV(前の版の場所・数)と BUILT が別になり、地方のページがリンクされない(phase216、11/05 の 1 回目で確認)
+    import build_site as _mod
+
+    raise SystemExit(_mod.main())

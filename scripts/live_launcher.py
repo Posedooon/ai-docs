@@ -33,6 +33,23 @@ ROOT = Path(__file__).resolve().parents[1]
 PY = str(ROOT / ".venv" / "Scripts" / "python.exe")
 LOGS = ROOT / "logs"
 DIR = LOGS / "live_launcher"
+# phase216 D3: 子の後の作り直しは、サイトが読む物が前の作り直しの始めから変わっていなければ見送る(1 時間に 1 回は作る)
+SITE_INPUTS = (ROOT / "keiba.db", ROOT / "keiba_nar.db", ROOT / "keiba_extra.db", ROOT / "data" / "bets" / "bets.jsonl",
+               ROOT / "data" / "reads" / "reads.jsonl", ROOT / "data" / "reads" / "review.jsonl")
+BUILD_AT_LEAST_SEC = 3600
+
+
+def site_inputs_stamp(paths=None) -> tuple:
+    """サイトの入力の (名前, 大きさ, 更新時刻) の並び(-wal も)。SQLite は変わる行が無い commit ではファイルを書かない(11/05 nar_pre で確認)。"""
+    out = []
+    for p in (SITE_INPUTS if paths is None else paths):
+        for q in (p, Path(f"{p}-wal")):
+            try:
+                s = q.stat()
+                out.append((q.name, s.st_size, s.st_mtime_ns))
+            except OSError:
+                out.append((q.name, None, None))
+    return tuple(out)
 LOCK = LOGS / "live_launcher.lock"
 PIDFILE = LOGS / "live_launcher.pid"
 STOP = LOGS / "live_launcher.stop"
@@ -692,6 +709,8 @@ class Launcher:
         self.seq = None  # (name, key, proc, started_at, DayState)
         self.build = None  # build_site の子(打ち切らずに終わるのを待つ)
         self.need_build = False
+        self.built_stamp: tuple | None = None  # 前の作り直しの始めの入力の印と時刻(phase216 D3)
+        self.built_at = 0.0
         self.server = None
         self.server_fails = 0
         self.server_next = 0.0
@@ -923,7 +942,7 @@ class Launcher:
             BLOCKED.write_text(f"{self.clock().isoformat()} {name} → 終了コード {rc}\n", encoding="utf-8")
             self.say(f"全体を止める({name} の終了コード {rc}。Bot 対策・取得の停止)")
         if name != "jra_races" and name not in BANEI_JOBS:  # ばんえいの記録はサイトに出さない(phase208)
-            self.need_build = True
+            self.mark_build(name)
 
     def read_races(self, day: str) -> int:
         """jra_live races の結果(logs/jra_live/races_<日>.json)。無ければ 0。"""
@@ -940,6 +959,14 @@ class Launcher:
         st.warn(f"{self.clock():%H:%M} {name} をその日は止めた({why})")
         self.say(f"{name} をその日は止めた({why})")
 
+    def mark_build(self, name: str) -> None:
+        """子の後の作り直し。サイトの入力(DB・馬券・読み)が前の作り直しの始めから変わっていなければ見送る(phase216 D3)。
+        1 時間に 1 回は作る。警告(warn)・止めたとき(BLOCKED)・長い子の終わりは今までどおり need_build を直に立てる。"""
+        if self.built_stamp is None or site_inputs_stamp() != self.built_stamp or self.mono() - self.built_at >= BUILD_AT_LEAST_SEC:
+            self.need_build = True
+        else:
+            self.say(f"{name} の後の作り直しは見送り(サイトの入力に変化なし)")
+
     def maybe_build(self) -> None:
         """サイトを作り直す。一括処理の lock の間はしない(既存の決まり)。前の作り直しが終わるまで次を始めない。"""
         if self.build is not None:
@@ -951,6 +978,7 @@ class Launcher:
         if not (self.need_build and self.build_site_enabled) or BATCH_LOCK.exists():
             return
         self.need_build = False
+        self.built_stamp, self.built_at = site_inputs_stamp(), self.mono()  # 作り直しが読む前の印(途中で変われば次の子で作る)
         self.write_status()
         self.build = self.spawn("build_site", ["scripts/build_site.py"], DIR / "build_site.log")
 

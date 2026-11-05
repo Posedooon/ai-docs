@@ -84,7 +84,23 @@ BET_ORDER = ("単勝", "複勝", "枠連", "馬連", "ワイド", "馬単", "3�
 _HEADS = re.compile(r"(\d+)頭")
 
 
+_RESULT_MEMO: dict | None = None  # build_nar の間だけ有効。同じレースの結果を race_page・card・stats_record・一覧で約 5 回読み直していた(phase216 D1)
+
+
 def race_result(conn, rid: str, race_date: str, today: str | None = None) -> dict | None:
+    """レースの結果(_race_result)。build_nar の間は (race_id, 日付, today) ごとに 1 回だけ読む。呼び手は結果を書き換えない。"""
+    if conn is None:
+        return None
+    key = (rid, race_date, today or datetime.now(JST).date().isoformat())
+    if _RESULT_MEMO is not None and key in _RESULT_MEMO:
+        return _RESULT_MEMO[key]
+    res = _race_result(conn, rid, race_date, key[2])
+    if _RESULT_MEMO is not None:
+        _RESULT_MEMO[key] = res
+    return res
+
+
+def _race_result(conn, rid: str, race_date: str, today: str | None = None) -> dict | None:
     """レースの結果。出どころはレース単位で決める(正式な取り込みがあればそれだけ、無ければ当日の結果ページ)。
     {"source": "official"/"live", "finish": {馬番: 着順 or None}(ページ・表に載っている馬だけ), "pays": [(券種, 組番, 円, 人気)],
      "cancelled": bool, "note": str}。何も無ければ None。"""
@@ -1100,6 +1116,16 @@ def card(r: dict, conn, today: str | None) -> dict:
 
 
 def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
+    """地方のページを作る。間だけ race_result を覚える(phase216 D1)。"""
+    global _RESULT_MEMO
+    _RESULT_MEMO = {}
+    try:
+        return _build_nar(nar_db, out, today)
+    finally:
+        _RESULT_MEMO = None
+
+
+def _build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
     rows, conn = _load(nar_db)
     attach_formation(rows, conn)  # 隊列の予想(phase85、表示だけ)
     attach_hana(rows, conn, today)  # ハナの見込み(phase137、表示だけ)
@@ -1115,15 +1141,15 @@ def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
         for i, r in enumerate(rs_sorted):
             prev_r = rs_sorted[i - 1] if i > 0 and rs_sorted[i - 1]["track"] == r["track"] else None
             next_r = rs_sorted[i + 1] if i + 1 < len(rs_sorted) and rs_sorted[i + 1]["track"] == r["track"] else None
-            (out / f"nar_race_{r['race_id']}.html").write_text(race_page(r, conn, prev_r, next_r, today), encoding="utf-8")
+            _bs().write_page(out, f"nar_race_{r['race_id']}.html", race_page(r, conn, prev_r, next_r, today))
             cards.append(card(r, conn, today))
             rec = stats_record(r, conn, today)
             if rec is not None:
                 roi.append(rec)
             record_place_trial(r)
-        (out / f"nar_day_{d.replace('-', '')}.html").write_text(day_page(d, rs, conn), encoding="utf-8")
-    (out / "nar_index.html").write_text(index_page(by_date), encoding="utf-8")
-    (out / "nar_guide.html").write_text(guide_page(), encoding="utf-8")
+        _bs().write_page(out, f"nar_day_{d.replace('-', '')}.html", day_page(d, rs, conn))
+    _bs().write_page(out, "nar_index.html", index_page(by_date))
+    _bs().write_page(out, "nar_guide.html", guide_page())
     if conn is not None:
         conn.close()
     return {"races": len(rows), "days": len(by_date), "cards": cards, "roi_records": roi}

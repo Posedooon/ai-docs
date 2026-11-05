@@ -10,7 +10,7 @@ def test_nav_same_five_on_pc_and_mobile():
     # 5 つ → phase126 で「自分の馬券」、phase128 で「直前」が加わり 7 つ(上と下は同じ並び)
     assert [k for k, _, _ in bs.NAV_ITEMS] == [k for k, _, _ in bs.BOTTOM_NAV] == ["home", "jra", "nar", "soon", "past", "results", "bets"]
     assert "index.html#races" not in html and "trends.html" not in html  # バイアスのページはやめた(phase106 11)
-    assert html.count("class=active>") == 2 and "repeat(7,1fr)" in html
+    assert html.count("class=active>") == 2 and "repeat(7,1fr)" in bs.CSS and f'href="{bs.CSS_FILE}"' in html  # CSS は 1 ファイル(phase216)
     assert "<a href='jra_today.html'>中央</a>" in html and "nar_today.html' class=active>地方" in html and "guide.html" not in html
 
 
