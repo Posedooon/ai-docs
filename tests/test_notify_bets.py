@@ -481,3 +481,34 @@ def test_purchase_urgent_sounds_at_night_with_state(root):
     out, _ = state.apply(bets.check(root, night, {}, {}), state.fresh(), night, {"quiet": ["23:30", "06:30"]})
     (m,) = [m for m in out if "買えたか分からない" in m.text]
     assert m.level == "critical" and m.silent is False  # 購入の至急は夜も音あり
+
+
+# ---- P8 phase218 の送り手の見守り(計画・状態は件数だけ読む)--------------------------------------------
+def test_p8_plan_without_arm_no_post_and_stale_runner(root):
+    mem = {}
+    plan = [json.dumps({"id": "a1", "at": at(T), "race_id": RID, "bet_type": "TANSYO", "numbers": [5], "amount": 100}),
+            json.dumps({"id": "a2", "at": at(T), "race_id": RID2, "bet_type": "TANSYO", "numbers": [6], "amount": 100}),
+            json.dumps({"kind": "drop", "id": "a2"}), "{broken"]
+    mk(root, f"data/ipat/plan_{YMD}.jsonl", "\n".join(plan) + "\n")
+
+    def run(t):
+        return {(e.cond, e.target): e for e in bets.check(root, t, {}, mem)}
+
+    assert ("P8", f"ipat:p8:noarm:{YMD}") not in run(datetime(2026, 11, 7, 9, 0))  # 09:30 の前
+    e = run(datetime(2026, 11, 7, 9, 30))[("P8", f"ipat:p8:noarm:{YMD}")]
+    assert e.level == "warning" and "計画が 1 件" in e.text and "印が無い" in e.text  # drop と壊れた行は数えない
+    assert ("P8", f"ipat:p8:noarm:{YMD}") not in run(datetime(2026, 11, 7, 9, 35))  # 1 日 1 回
+    st = {"at": at(datetime(2026, 11, 7, 9, 30)), "day": "2026-11-07", "plan": 1, "pending": 1, "no_post": 1, "done": False,
+          "note": f"{S}_STATUS"}
+    mk(root, f"data/ipat/auto_{YMD}.json", json.dumps(st))
+    got = run(datetime(2026, 11, 7, 10, 0))
+    assert "1 件は発走時刻が分からず" in got[("P8", f"ipat:p8:nopost:{YMD}")].text
+    stale = got[("P8", "ipat:p8:stale")]
+    assert stale.bad is True and stale.level == "warning" and "5 分以上" in stale.text and S not in stale.text
+    mk(root, f"data/ipat/auto_{YMD}.json", json.dumps({**st, "at": at(datetime(2026, 11, 7, 10, 0))}))
+    assert run(datetime(2026, 11, 7, 10, 2))[("P8", "ipat:p8:stale")].bad is False
+    mk(root, f"data/ipat/auto_{YMD}.json", json.dumps({**st, "done": True}))
+    assert run(datetime(2026, 11, 7, 11, 0))[("P8", "ipat:p8:stale")].bad is False  # 終わった日は見ない
+    arm(root, cap=1000)
+    mem2 = {}
+    assert ("P8", f"ipat:p8:noarm:{YMD}") not in {(e.cond, e.target) for e in bets.check(root, datetime(2026, 11, 7, 9, 30), {}, mem2)}

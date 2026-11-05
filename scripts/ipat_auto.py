@@ -1,0 +1,537 @@
+"""phase218: 中央の自動投票の土台(計画のファイル → phase186 の守り → IPATGO)。設計 reports/phase218_ipat_auto_design.md。
+
+  uv run python scripts/ipat_auto.py add --date 2026-11-08 --race 202605050601 --type TANSYO --num 5 --amount 100 [--post 10:05]
+  uv run python scripts/ipat_auto.py list --date 2026-11-08 | drop --date … --id <id>
+  uv run python scripts/ipat_auto.py arm --date 2026-11-08 --day-cap 1000     印(その時点の計画のハッシュと行数も書く。ユーザー)
+  uv run python scripts/ipat_auto.py cred set | status | clear                認証(DPAPI、ユーザー)
+  uv run python scripts/ipat_auto.py run [--date …] [--dry] [--once]          送り手(タスク keiba-ipat-auto から pythonw で)
+
+計画 data/ipat/plan_<日>.jsonl は追記だけ(取り消しは drop の行)。run は各行を発走 − send_before_sec で ipat_buy.place() に 1 件ずつ渡す。
+守り(arm が無ければ dry・STOP・上限・締切・同じ鍵 1 日 1 回・不明で STOP・lock)は place() のまま。ここで足すのは
+auto.bet_max、印と計画の結びつき(印の後の行は送らない)、送る窓(過ぎたら送らない)、発走の食い違い・範囲、台帳からの済みの引き直し。
+認証の値は arm がある日だけ DPAPI から戻し place(env=…) に渡す(記録・状態・ログ・例外の文に出さない)。Claude は cred set・本物の run・arm を起こさない。
+"""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import hashlib
+import json
+import os
+import sys
+import time
+from datetime import datetime, time as dtime, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import ipat_buy as ipat  # noqa: E402  phase186 の守り(変えない)
+from paddock.credential import dpapi  # noqa: E402
+
+try:
+    import msvcrt
+except ImportError:  # Windows の外(テスト用)
+    msvcrt = None
+    import fcntl
+
+JST = ipat.JST
+AUTO_DEFAULTS = {"bet_max": 100, "send_before_sec": 300, "late_sec": 120, "poll_sec": 20, "end_time": "17:30",
+                 "post_range": ["09:00", "18:30"]}
+ENTROPY = b"keiba-ai phase218 ipat"
+CRED_KEYS = ipat.ENV_KEYS  # INET-ID・加入者番号・暗証番号・P-ARS 番号(ipatgo の引数の順)
+CRED_LABELS = {"IPAT_INET_ID": "INET-ID", "IPAT_SUBSCRIBER": "加入者番号", "IPAT_PIN": "暗証番号", "IPAT_PARS": "P-ARS 番号"}
+# run が台帳に書く断りの理由(place の物とは別): after_arm・plan_changed・too_late_for_auto・post_conflict・post_out_of_range・
+# over_auto_bet_cap・no_post_time。通知の言葉は notify/bets.py の REASON_WORDS
+RETRY_REASONS = ("lock",)  # place がこの理由で断った行は、窓の中なら次の回にもう一度渡す
+
+
+class PlanError(ValueError):
+    pass
+
+
+# ---- 置き場・設定 -------------------------------------------------------------------------------
+def _dir() -> Path:
+    return ipat.DIR  # テストは ipat_buy.DIR を差し替える
+
+
+def plan_path(day: str) -> Path:
+    return _dir() / f"plan_{ipat.ymd(day)}.jsonl"
+
+
+def status_path(day: str) -> Path:
+    return _dir() / f"auto_{ipat.ymd(day)}.json"
+
+
+def auto_config(path: Path | None = None) -> dict:
+    """config/ipat.json の auto(無い鍵は既定)。型が違えば既定。"""
+    p = path or ipat.CONFIG
+    cfg = dict(AUTO_DEFAULTS)
+    if p.exists():
+        a = json.loads(p.read_text(encoding="utf-8")).get("auto")
+        if isinstance(a, dict):
+            for k, v in a.items():
+                if k in cfg and type(v) is type(cfg[k]):
+                    cfg[k] = v
+    return cfg
+
+
+def _hm(s: str) -> dtime:
+    h, m = str(s).split(":")
+    return dtime(int(h), int(m))
+
+
+# ---- 認証(DPAPI。値は出さない)--------------------------------------------------------------------
+def cred_path() -> Path:
+    return _dir() / "cred.bin"
+
+
+def _shape_ok(v) -> bool:
+    return isinstance(v, str) and 0 < len(v) <= 64 and v.isascii() and v.isprintable() and not any(c.isspace() for c in v)
+
+
+def load_cred() -> dict | None:
+    """4 つそろっていれば {環境変数の名前: 値}。無い・戻せない・欠けていれば None(理由も値も出さない)。"""
+    p = cred_path()
+    if not p.exists():
+        return None
+    try:
+        d = json.loads(dpapi(p.read_bytes(), protect=False, entropy=ENTROPY))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+    d = {k: d.get(k) for k in CRED_KEYS} if isinstance(d, dict) else {}
+    return d if all(_shape_ok(v) for v in d.values()) else None
+
+
+def save_cred(d: dict) -> None:
+    d = {k: d[k] for k in CRED_KEYS}
+    if not all(_shape_ok(v) for v in d.values()):
+        raise ValueError("形が違う(値は出さない)")
+    p = cred_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_bytes(dpapi(json.dumps(d).encode(), protect=True, entropy=ENTROPY))
+    os.replace(tmp, p)
+
+
+def cmd_cred(args, ask=getpass.getpass) -> int:
+    if args.sub == "status":
+        d = load_cred()
+        print(json.dumps({"登録": cred_path().exists(), "戻せる": d is not None}, ensure_ascii=False))
+        return 0
+    if args.sub == "clear":
+        cred_path().unlink(missing_ok=True)
+        print("登録を消した。")
+        return 0
+    cur = load_cred() or {}
+    new = {}
+    for k in CRED_KEYS:
+        mark = "登録あり。Enter で今のまま" if k in cur else "未登録"
+        v = ask(f"{CRED_LABELS[k]}({mark}。画面に出ません): ").strip()
+        if not v and k in cur:
+            v = cur[k]
+        if not _shape_ok(v):
+            print(f"{CRED_LABELS[k]}: 空か形が違うので登録しない(値は出さない)。")
+            return 1
+        if k == "IPAT_PIN" and v != cur.get(k) and ask("暗証番号をもう一度: ").strip() != v:
+            print("暗証番号が一致しないので登録しない。")
+            return 1
+        new[k] = v
+    save_cred(new)
+    print(f"登録した({cred_path()})。本番は arm がある日の run だけが使う。")
+    return 0
+
+
+# ---- 計画 ---------------------------------------------------------------------------------------
+def _append(p: Path, row: dict) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def _lines(p: Path) -> list[str]:
+    if not p.exists():
+        return []
+    return [x for x in p.read_text(encoding="utf-8").split("\n") if x.strip()]
+
+
+def row_bet(day: str, r: dict) -> ipat.Bet:
+    """計画の行 → Bet(形は to_line で確かめる)。"""
+    try:
+        nums = tuple(int(x) for x in r["numbers"])
+        b = ipat.Bet(day, str(r["race_id"]), str(r["bet_type"]), nums, int(r["amount"]), str(r.get("strategy") or "auto"),
+                     r.get("post") or None)
+    except (KeyError, TypeError, ValueError) as e:
+        raise PlanError(f"行の形が違う: {type(e).__name__}") from None
+    ipat.to_line(b)
+    if b.amount <= 0 or b.amount % 100:
+        raise PlanError("金額は 100 円単位")
+    return b
+
+
+def read_plan(day: str) -> tuple[list[dict], list[str]]:
+    """(生きている行の並び(drop を除く、入れた順)、ファイルの全行)。壊れた行は飛ばす。"""
+    lines = _lines(plan_path(day))
+    rows: dict[str, dict] = {}
+    for i, ln in enumerate(lines):
+        try:
+            r = json.loads(ln)
+        except ValueError:
+            continue
+        if not isinstance(r, dict):
+            continue
+        if r.get("kind") == "drop":
+            rows.pop(str(r.get("id")), None)
+        elif r.get("id") and r.get("race_id"):
+            rows[str(r["id"])] = {**r, "_line": i}
+    return list(rows.values()), lines
+
+
+def add_plan(day: str, race_id: str, bet_type: str, numbers, amount: int, strategy: str = "auto",
+             post: str | None = None, now=lambda: datetime.now(JST)) -> dict:
+    """守りの形と auto.bet_max と重複を確かめて 1 行足す。"""
+    t = now()
+    post_iso = f"{day}T{post}:00+09:00" if post and len(post) == 5 else post
+    row = {"race_id": race_id, "bet_type": bet_type, "numbers": [int(x) for x in numbers], "amount": int(amount),
+           "strategy": strategy, "post": post_iso}
+    b = row_bet(day, row)
+    cap = auto_config()["bet_max"]
+    if b.amount > cap:
+        raise PlanError(f"1 点 {cap} 円まで(config/ipat.json の auto.bet_max)")
+    live, _ = read_plan(day)
+    if any(k == b.key() for k in (row_bet(day, r).key() for r in live if _safe(day, r))):
+        raise PlanError("同じ買い目が計画にある(2 口なら額を増やす)")
+    row["id"] = hashlib.sha1(f"{b.key()}|{t.isoformat()}".encode()).hexdigest()[:10]
+    row["at"] = t.isoformat(timespec="seconds")
+    _append(plan_path(day), row)
+    return row
+
+
+def _safe(day: str, r: dict) -> bool:
+    try:
+        row_bet(day, r)
+        return True
+    except (PlanError, ipat.BetError):
+        return False
+
+
+def drop_plan(day: str, rid: str, now=lambda: datetime.now(JST)) -> bool:
+    live, _ = read_plan(day)
+    if not any(r["id"] == rid for r in live):
+        return False
+    _append(plan_path(day), {"kind": "drop", "id": rid, "at": now().isoformat(timespec="seconds")})
+    return True
+
+
+def plan_digest(lines: list[str], n: int | None = None) -> str:
+    xs = lines if n is None else lines[:n]
+    return hashlib.sha256("\n".join(xs).encode("utf-8")).hexdigest()
+
+
+# ---- 印(計画と結びつける)-------------------------------------------------------------------------
+def arm(day: str, day_cap: int, now=lambda: datetime.now(JST)) -> dict:
+    cfg = ipat.load_config()
+    if not 100 <= day_cap <= cfg["day_max"]:
+        raise PlanError(f"1 日の上限は 100〜{cfg['day_max']} 円(config/ipat.json の day_max)")
+    _, lines = read_plan(day)
+    obj = {"date": day, "day_cap": int(day_cap), "at": now().isoformat(timespec="seconds"),
+           "plan_lines": len(lines), "plan_sha256": plan_digest(lines)}
+    _dir().mkdir(parents=True, exist_ok=True)
+    ipat.arm_path(day).write_text(json.dumps(obj), encoding="utf-8")
+    return obj
+
+
+def read_arm(day: str) -> dict | None:
+    p = ipat.arm_path(day)
+    if not p.exists():
+        return None
+    try:
+        obj = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return obj if isinstance(obj, dict) else None
+
+
+# ---- 送り手 -------------------------------------------------------------------------------------
+def _post_of(day: str, r: dict, posts: dict) -> tuple[datetime | None, str | None]:
+    """(発走, 断る理由)。行の post と記録の両方があって食い違えば post_conflict。"""
+    cands = []
+    for iso in (r.get("post"), posts.get(str(r.get("race_id")))):
+        if not iso:
+            continue
+        try:
+            t = datetime.fromisoformat(str(iso))
+        except ValueError:
+            return None, "post_out_of_range"
+        cands.append(t if t.tzinfo else t.replace(tzinfo=JST))
+    if not cands:
+        return None, None
+    if len(cands) == 2 and cands[0] != cands[1]:
+        return None, "post_conflict"
+    return cands[0], None
+
+
+def _in_range(post: datetime, day: str, cfg: dict) -> bool:
+    lo, hi = (_hm(x) for x in cfg["post_range"])
+    return post.astimezone(JST).date().isoformat() == day and lo <= post.astimezone(JST).time() <= hi
+
+
+def _done_keys(day: str, live: bool) -> set[str]:
+    """台帳から、もう扱った鍵(intent と断り。lock の断りだけは次の回にもう一度)。送った直後に落ちて起き直しても 2 回渡さない。"""
+    out = set()
+    for r in ipat.read_ledger(day):
+        if r.get("live") is not live:
+            continue
+        if r.get("kind") == "intent" or (r.get("kind") == "refused" and str(r.get("reason") or "") not in RETRY_REASONS):
+            out.add(r.get("key"))
+    return out
+
+
+def _refuse(day: str, b: ipat.Bet, reason: str, live: bool, t: datetime) -> dict:
+    row = {"at": t.isoformat(timespec="seconds"), "key": b.key(), "race_id": b.race_id, "strategy": b.strategy,
+           "kind": "refused", "reason": reason, "live": live, "auto": True}
+    ipat.append(day, row)
+    return row
+
+
+def _write_status(day: str, st: dict) -> None:
+    p = status_path(day)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def _bound(day: str, lines: list[str], armed: dict | None) -> tuple[int | None, bool]:
+    """印と計画の結びつき: (印の時点の行数(無ければ None)、計画が書き換わったか)。"""
+    if not armed:
+        return None, False
+    n, sha = armed.get("plan_lines"), armed.get("plan_sha256")
+    if isinstance(n, int) and not isinstance(n, bool) and isinstance(sha, str):
+        return n, plan_digest(lines, n) != sha or len(lines) < n
+    return None, False
+
+
+def once(day: str, t: datetime, cfg: dict, *, place=ipat.place, env=os.environ, cred=load_cred,
+         posts=None, dry: bool = False) -> dict:
+    """1 回分: 計画を読み、送る時刻の行を place に渡す。戻り値は状態(件数だけ)。"""
+    st = {"at": t.isoformat(timespec="seconds"), "day": day, "plan": 0, "armed": False, "live": False, "sent": 0, "dry": 0,
+          "refused": 0, "pending": 0, "no_post": 0, "done": False, "stopped": False}
+    if ipat.STOP.exists():
+        st.update(stopped=True, done=True)
+        return st
+    rows, lines = read_plan(day)
+    icfg = ipat.load_config()
+    cap = ipat.armed_cap(day, icfg)
+    armed = read_arm(day) if cap is not None else None
+    live = cap is not None and not dry
+    st.update(plan=len(rows), armed=cap is not None, live=live)
+    bound_n, changed = _bound(day, lines, armed)
+    arm_at = None
+    if armed and bound_n is None:
+        try:
+            arm_at = datetime.fromisoformat(str(armed.get("at")))
+        except ValueError:
+            arm_at = None
+    done = _done_keys(day, live)
+    posts = posts if posts is not None else ipat.jra_live.post_times(day)
+    secrets = None
+    end = datetime.combine(t.astimezone(JST).date(), _hm(cfg["end_time"]), tzinfo=JST)
+    for r in rows:
+        try:
+            b = row_bet(day, r)
+        except (PlanError, ipat.BetError):
+            st["refused"] += 1
+            continue
+        if b.key() in done:
+            continue
+        why = None
+        if changed:
+            why = "plan_changed"
+        elif bound_n is not None and r["_line"] >= bound_n:
+            why = "after_arm"
+        elif arm_at is not None:  # ipat_buy.py arm で作った印(ハッシュ無し): 印より後に足した行は送らない
+            try:
+                if datetime.fromisoformat(str(r.get("at"))) > arm_at:
+                    why = "after_arm"
+            except ValueError:
+                why = "after_arm"
+        if why is None and b.amount > cfg["bet_max"]:
+            why = "over_auto_bet_cap"
+        post, perr = (None, None) if why else _post_of(day, r, posts)
+        if why is None and perr:
+            why = perr
+        if why is None and post is None:
+            if t >= end:
+                why = "no_post_time"
+            else:
+                st["pending"] += 1
+                st["no_post"] += 1
+                continue
+        if why is None and not _in_range(post, day, cfg):
+            why = "post_out_of_range"
+        if why:
+            _refuse(day, b, why, live, t)
+            done.add(b.key())
+            st["refused"] += 1
+            continue
+        open_at = post - timedelta(seconds=cfg["send_before_sec"])
+        if t < open_at:
+            st["pending"] += 1
+            continue
+        if t > open_at + timedelta(seconds=cfg["late_sec"]):
+            _refuse(day, b, "too_late_for_auto", live, t)
+            done.add(b.key())
+            st["refused"] += 1
+            continue
+        e = env
+        if live:
+            if secrets is None:
+                secrets = cred() or {}
+            e = {**env, **secrets}  # プロセスの環境には出さない。place → call が ipatgo の引数にするだけ
+        res = place([ipat.Bet(day, b.race_id, b.bet_type, b.numbers, b.amount, b.strategy, post.isoformat())], env=e)
+        done.add(b.key())
+        for x in res:
+            k, s = x.get("kind"), x.get("status")
+            if k == "result" and s == "dry":
+                st["dry"] += 1
+            elif k == "result":
+                st["sent"] += 1
+            elif k == "refused":
+                st["refused"] += 1
+        if ipat.STOP.exists():
+            st["stopped"] = True
+            break
+    st["done"] = st["stopped"] or (st["pending"] == 0) or t >= end
+    return st
+
+
+def acquire(p: Path):
+    """自分の lock(先頭の 1 バイト。プロセスが終われば解ける)。取れなければ None。"""
+    p.parent.mkdir(parents=True, exist_ok=True)
+    f = p.open("a+b")
+    try:
+        f.seek(0)
+        if msvcrt is not None:
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        return None
+    return f
+
+
+def release(h) -> None:
+    if h is None:
+        return
+    try:
+        h.seek(0)
+        if msvcrt is not None:
+            msvcrt.locking(h.fileno(), msvcrt.LK_UNLCK, 1)
+    except OSError:
+        pass
+    h.close()
+
+
+def _note(e: BaseException) -> None:
+    """回の外の例外を型の名前だけ残す(文には引数や env が入りうる)。"""
+    try:
+        _dir().mkdir(parents=True, exist_ok=True)
+        with (_dir() / "auto.log").open("a", encoding="utf-8") as f:
+            f.write(f"{datetime.now(JST).isoformat(timespec='seconds')} {type(e).__name__}\n")
+    except OSError:
+        pass
+
+
+def run(day: str | None = None, *, now=lambda: datetime.now(JST), sleep=time.sleep, place=ipat.place, env=os.environ,
+        cred=load_cred, posts=None, dry: bool = False, max_loops: int | None = None, cfg: dict | None = None) -> int:
+    """常駐(当日の end_time まで)。計画・印・発走の記録が何も無い日はすぐ終わる。"""
+    t = now()
+    day = day or t.astimezone(JST).date().isoformat()
+    cfg = cfg or auto_config()
+    if not plan_path(day).exists() and ipat.armed_cap(day, ipat.load_config()) is None \
+            and not (posts if posts is not None else ipat.jra_live.post_times(day)):
+        return 0
+    h = acquire(_dir() / "auto.lock")
+    if h is None:
+        return 13
+    loops = 0
+    try:
+        while True:
+            t = now()
+            try:
+                st = once(day, t, cfg, place=place, env=env, cred=cred, posts=posts, dry=dry)
+                _write_status(day, st)
+            except Exception as e:  # noqa: BLE001 1 回の失敗で止めない(次の回で引き直す)
+                _note(e)
+                st = None
+            loops += 1
+            if st is not None and st["done"]:
+                break
+            if max_loops is not None and loops >= max_loops:
+                break
+            sleep(float(cfg["poll_sec"]))
+    finally:
+        release(h)
+    return 0
+
+
+# ---- 命令 ---------------------------------------------------------------------------------------
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("add")
+    a.add_argument("--date", required=True)
+    a.add_argument("--race", required=True)
+    a.add_argument("--type", required=True, choices=sorted(ipat.BET_TYPES))
+    a.add_argument("--num", type=int, nargs="+", required=True)
+    a.add_argument("--amount", type=int, required=True)
+    a.add_argument("--strategy", default="auto")
+    a.add_argument("--post", help="発走 HH:MM(jra_live の記録に無いとき)")
+    ls = sub.add_parser("list")
+    ls.add_argument("--date", required=True)
+    d = sub.add_parser("drop")
+    d.add_argument("--date", required=True)
+    d.add_argument("--id", required=True)
+    ar = sub.add_parser("arm")
+    ar.add_argument("--date", required=True)
+    ar.add_argument("--day-cap", type=int, required=True)
+    c = sub.add_parser("cred")
+    c.add_argument("sub", choices=["set", "status", "clear"])
+    r = sub.add_parser("run")
+    r.add_argument("--date")
+    r.add_argument("--dry", action="store_true", help="印があっても送らない(dry の記録だけ)")
+    r.add_argument("--once", action="store_true", help="1 回だけ見て終わる")
+    args = ap.parse_args(argv)
+    try:
+        if args.cmd == "add":
+            row = add_plan(args.date, args.race, args.type, args.num, args.amount, args.strategy, args.post)
+            print(json.dumps({"id": row["id"], "race_id": row["race_id"], "bet_type": row["bet_type"], "numbers": row["numbers"],
+                              "amount": row["amount"]}, ensure_ascii=False))
+        elif args.cmd == "list":
+            rows, _ = read_plan(args.date)
+            for x in rows:
+                print(json.dumps({k: x.get(k) for k in ("id", "at", "race_id", "bet_type", "numbers", "amount", "strategy", "post")},
+                                 ensure_ascii=False))
+            print(f"{len(rows)} 件")
+        elif args.cmd == "drop":
+            print("取り消した。" if drop_plan(args.date, args.id) else "その id は計画に無い。")
+        elif args.cmd == "arm":
+            obj = arm(args.date, args.day_cap)
+            print(f"{args.date} は本番(1 日 {obj['day_cap']} 円まで、計画 {obj['plan_lines']} 行と結びつけた)。"
+                  f"止めるのは ipat_buy.py disarm か {ipat.STOP}")
+        elif args.cmd == "cred":
+            return cmd_cred(args)
+        elif args.cmd == "run":
+            return run(args.date, dry=args.dry, max_loops=1 if args.once else None)
+    except (PlanError, ipat.BetError) as e:
+        print(f"断った: {e}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

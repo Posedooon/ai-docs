@@ -135,3 +135,12 @@ Set-ScheduledTask -TaskName keiba-live-launcher -Trigger $t1,$t2
 - 地方を手で買う: `uv run python scripts/nar_bet/manual.py plan --date <日> --race <12 桁> --type 馬連 --num 3-5 --amount 500 --route spat4 [--post 20:15]` → 上限・同じ買い目・締切 5 分前を確かめて記録し「【手で買う】」が届く → 自分で買い、`manual.py done --id <id>`(やめたら `skip --id <id>`)。記録しないままの分も使った額に数える。一覧は `manual.py list`。上限は `config/nar_bet.json`(1 点 1,000・1 レース 3,000・1 日 30,000 円)。
 - SPAT4 の自動操作(`scripts/nar_bet/spat4.py`)は既定で買わない(試しの記録だけ)。本番になるのは、ユーザーが ① `spat4.py probe`(窓で自分でログインし、画面の欄の名前を記録) → ② `config/spat4_selectors.json` の選び方を埋める → ③ `spat4.py verify`(VERIFY と打つ) → ④ `nar_bet/cred.py set` → ⑤ その日の `spat4.py arm --date <日> --day-cap <円>` までそろえたときだけ。選び方を直すと verify からやり直し。門の有無は `spat4.py check`。押す直前にも門を見直すので、途中の `disarm` でも動いている 1 件は押さない。`spat4_selectors.json`・`nar_bet.json` を直したらコミットする(上と同じ警告のため)。
 - `data/nar_bet/STOP` があれば地方の投票は全部止まる(買えたか分からない券・知らない画面のとき自分で作る)。照会で確かめてからユーザーが消す。送り直しはしない。
+
+## 10. 中央の自動投票(phase186・218、2026-11-06。設計 `reports/phase186_ipat_buy_design.md`・`phase218_ipat_auto_design.md`)
+
+- 道具は IPATGO(`C:\umagen\ipatgo\ipatgo.exe`)。守りは `scripts/ipat_buy.py`(既定は買わない=dry、印 `arm` がある日だけ本番、上限の天井 1 点 1,000・1 レース 3,000・1 日 30,000 円、締切は発走 1 分前、同じ買い目は 1 日 1 回、買えたか分からなければ `data/ipat/STOP` を自分で作って止まる)。
+- 送り手(phase218): 計画のファイルに買い目を置くと、発走 5 分前に 1 件ずつ送る。① `uv run python scripts/ipat_auto.py add --date <日> --race <12 桁> --type TANSYO --num 5 --amount 100 [--post 10:05]`(1 点 100 円まで=`config/ipat.json` の auto.bet_max、同じ買い目は断る。`list`・`drop --id`) → ② `uv run python scripts/ipat_auto.py arm --date <日> --day-cap 1000`(印。その時点の計画と結びつく。**印の後に足した行は送らない**、取り消しは受ける) → ③ タスク `keiba-ipat-auto`(毎日 08:45 から毎時、動いていれば起こさない)が `scripts\ipat_auto.py run` で当日の分を見て送る。送る窓は発走 5 分前から 2 分(PC が寝ていて過ぎたら送らない)。発走は朝の launcher の出馬表の記録(無ければ `--post`)。
+- 認証は `uv run python scripts/ipat_auto.py cred set`(INET-ID・加入者番号・暗証番号・P-ARS 番号。画面に出ない入力で `data/ipat/cred.bin` に暗号化)。印がある日の送り手だけが使う。環境変数には置かない。`cred status`(有無だけ)・`cred clear`。
+- 最初の本番(ユーザー): `ipat_buy.py check` → `stat --ask` → 朝の早いレースで `ipat_buy.py buy … --amount 100 --ask`(単勝 100 円を 1 回) → `history --ask` で受付 → `cred set` → 計画 1〜2 件を **印なし**で 1 日(台帳に dry が並ぶのを見る) → 次の開催日に `arm --day-cap 1000`。即PAT の入金は少額に(最後の歯止め)。IPATGO の使用許諾(連携が主目的のソフトからの利用は禁止)の解釈は本番の前に自分で判断する。
+- 知らせ: 受け付け・断り・買えたか分からない・止めの印は通知(9 章)の P1〜P7、送り手の見守り(09:30 に計画があるのに印が無い・10:00 に発走が分からない行・送り手が 5 分止まった)は P8。今の様子は `data/ipat/auto_<日>.json`(件数だけ)と `ipat_buy.py check`。
+- 止め方: `ipat_buy.py disarm --date <日>`(以後は dry)、`data/ipat/STOP` を作る(全部止まる。消すのはユーザー)、`Stop-ScheduledTask -TaskName keiba-ipat-auto`。

@@ -187,7 +187,9 @@ def test_ask_only_missing():
 
 
 def test_not_reachable_from_web_or_launcher():
-    # 設計 1.1: 閲覧のサーバー(Funnel → 8765)・launcher・予想の経路から ipat_buy を呼べる形にしない
-    hits = [p for p in list((ROOT / "scripts").rglob("*.py")) + list((ROOT / "src").rglob("*.py"))
-            if p.name != "ipat_buy.py" and "ipat_buy" in p.read_text(encoding="utf-8", errors="ignore")]
-    assert hits == []
+    # 設計 1.1: 閲覧のサーバー(Funnel → 8765)・launcher・予想の経路から ipat_buy を呼べる形にしない。
+    # phase218 の送り手 ipat_auto.py だけが呼べる(それを呼べる物も無い)
+    files = list((ROOT / "scripts").rglob("*.py")) + list((ROOT / "src").rglob("*.py"))
+    for word, allowed in (("ipat_buy", {"ipat_buy.py", "ipat_auto.py"}), ("ipat_auto", {"ipat_auto.py"})):
+        hits = [p for p in files if p.name not in allowed and word in p.read_text(encoding="utf-8", errors="ignore")]
+        assert hits == [], word

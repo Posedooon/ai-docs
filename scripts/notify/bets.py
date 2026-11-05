@@ -21,7 +21,7 @@ import json
 import re
 import sys
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, time as dtime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,13 +46,17 @@ REASON_WORDS = {
     "not_today": "今日でない日付", "stop": "止めの印", "lock": "他の購入が動いている", "bad_bet": "買い目の形が違う",
     "banei_jra_nar": "ばんえいは即PAT の地方で買えない恐れ", "ledger_broken": "記録が読めない",
     "ledger_write_failed": "記録が書けない", "bad_config": "設定が読めない",
+    # phase218 の送り手(scripts/ の自動の送り手の run)が送らずに断った理由
+    "after_arm": "本番の印の後に足した買い目(送らない)", "plan_changed": "本番の印の後に計画が書き換わった(全部止めた)",
+    "too_late_for_auto": "送る時刻を過ぎていた(送らない)", "post_conflict": "発走時刻が記録と食い違う",
+    "post_out_of_range": "発走時刻が当日の範囲の外", "over_auto_bet_cap": "自動の 1 点の上限を超える",
     # SPAT4 の画面の自動操作(nar_bet/spat4.py)が押す前に止まった理由
     "existing_in_inquiry": "照会に同じレースの券が既にある", "confirm_mismatch": "確認の画面の中身が買い目と合わない",
     "unknown_screen": "知らない画面", "captcha": "画像の認証が出た", "two_factor": "二段階の認証が出た",
     "not_one": "画面の部品が 1 つに決まらない", "error": "途中の例外",
     "gate_changed": "押す前に本番の印か確かめの記録が外れた(押していない)",
     "gate": "本番の門が閉じている(秘密・確かめの記録・選び方のどれかが無く、試しで終わった)"}
-URGENT_REFUSE = frozenset({"secrets_missing", "exe_missing", "gate"})  # critical(買うはずが買えていない)
+URGENT_REFUSE = frozenset({"secrets_missing", "exe_missing", "gate", "plan_changed"})  # critical(買うはずが買えていない)
 LEDGER_REFUSE = frozenset({"ledger_broken", "ledger_unreadable"})  # warning(台帳が読めない)
 DIGEST_REFUSE = frozenset({"duplicate", "not_today", "stop", "lock"})  # info(件数だけ)
 MAX_ROWS = 2000
@@ -430,6 +434,56 @@ def _m1_m2(side: _Side, s: dict, now: datetime, ev: list) -> None:
                                "買ったかを done か skip で記録してください(記録が無い分も使った額に数えます)。"))
 
 
+P8_STALE = timedelta(minutes=5)
+
+
+def _plan_count(p: Path) -> int:
+    """phase218 の計画(plan_<日>.jsonl)の生きている行の数(drop を引く)。読めなければ 0。"""
+    try:
+        raw = read_small(p).decode("utf-8") if p.exists() else ""
+    except (OSError, ValueError):
+        return 0
+    ids: set[str] = set()
+    for ln in raw.split("\n"):
+        try:
+            r = json.loads(ln) if ln.strip() else None
+        except ValueError:
+            continue
+        if not isinstance(r, dict):
+            continue
+        if r.get("kind") == "drop":
+            ids.discard(str(r.get("id")))
+        elif r.get("id") and r.get("race_id"):
+            ids.add(str(r["id"]))
+    return len(ids)
+
+
+def _p8(side: _Side, s: dict, now: datetime, ev: list, d: Path, ymd: str) -> None:
+    """phase218 の送り手(タスク keiba-ipat-auto)の見守り: 計画があるのに印が無い(09:30)、発走が分からない行(10:00)、
+    送り手が 5 分止まった(計画が残っているのに状態が更新されない)。件数だけ。"""
+    n = _plan_count(d / f"plan_{ymd}.jsonl")
+    if n and not side.armed and now.time() >= dtime(9, 30):
+        _once(s, ev, Event("P8", f"{side.key}:p8:noarm:{ymd}", None, "warning",
+                           f"今日の{side.title}の計画が {n} 件ありますが、本番の印が無いので試し(dry)の記録だけになります。"))
+    st = None
+    p = d / f"auto_{ymd}.json"
+    if p.exists():
+        try:
+            st = json.loads(read_small(p).decode("utf-8"))
+        except (OSError, ValueError):
+            st = None
+    st = st if isinstance(st, dict) else {}
+    pend, nopost, done = _amount(st.get("pending")), _amount(st.get("no_post")), st.get("done") is True
+    if nopost and now.time() >= dtime(10, 0):
+        _once(s, ev, Event("P8", f"{side.key}:p8:nopost:{ymd}", None, "warning",
+                           f"{side.title}の計画のうち {nopost} 件は発走時刻が分からず、このままでは送れません。"))
+    at = parse_t(st.get("at"))
+    stale = bool(st) and not done and bool(pend) and at is not None and now - at > P8_STALE
+    ev.append(Event("P8", f"{side.key}:p8:stale", stale, "warning",
+                    f"{side.title}の送り手が 5 分以上動いていません(計画が {pend or 0} 件残っています)。タスク keiba-ipat-auto を確かめてください。",
+                    f"{side.title}の送り手が戻りました。"))
+
+
 # ---- 入口 ---------------------------------------------------------------------------------------
 def _ipat(root: Path, now: datetime, mem: dict) -> list[Event]:
     d = root / "data" / "ipat"
@@ -453,6 +507,7 @@ def _ipat(root: Path, now: datetime, mem: dict) -> list[Event]:
     _p5(side, s, ev)
     _p6(side, s, ev)
     _p7(side, now, ev)
+    _p8(side, s, now, ev, d, ymd)
     return ev
 
 
