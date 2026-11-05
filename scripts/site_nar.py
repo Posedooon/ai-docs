@@ -486,6 +486,29 @@ def front_many(r: dict) -> int | None:
 TAG_MAX_DETAIL = 5  # 1 頭のレース詳細の札の上限(研究方針 15.3 A3)
 
 
+def jockey_soon(r: dict, pop_of: dict, cfg: dict | None = None) -> tuple[list[int], list[tuple]]:
+    """直前の画面の騎手の札(phase189。2026-11-06 ユーザー「いったん出しておく」、phase220 の後)。
+    − の騎手は 1〜3 番人気だけ危ない人気馬の理由に、+ の騎手は馬番の順の一覧に。作れなければ空(参考の表示)。"""
+    try:
+        import site_nar_jockey
+        tc = (r.get("race") or {}).get("track_code") or str(r.get("race_id") or "")[4:6]
+        minus, plus = [], []
+        for h in sorted(r["horses"], key=lambda h: h.get("horse_number") or 99):
+            num = h.get("horse_number")
+            if not num or h.get("scratched"):
+                continue
+            en = site_nar_jockey.lookup(tc, h.get("jockey_id"), cfg)
+            if not en:
+                continue
+            if en["sign"] < 0 and pop_of.get(int(num), 99) <= 3:
+                minus.append(int(num))
+            elif en["sign"] > 0:
+                plus.append((int(num), h.get("post_position"), h.get("horse_name") or ""))
+        return minus, plus
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return [], []
+
+
 def jockey_tag(r: dict, h: dict, tags: list[str]) -> list[str]:
     """騎手の札(phase189、表示だけ)。優先順位は一番下で、その行の札がすでに上限なら出さない。"""
     if sum(t.count("class='tag") for t in tags) >= TAG_MAX_DETAIL:
@@ -1029,6 +1052,9 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
         for h in r["horses"]:
             if h.get("lore_adj") and pop_of.get(h.get("horse_number"), 99) <= 3:
                 add(h["horse_number"], "転入の補正")
+        jminus, jplus = jockey_soon(r, pop_of)  # 騎手の札(phase189)を直前の画面にも(2026-11-06)
+        for num in jminus:
+            add(num, "人気ほど来ない騎手(この場)")
         dangers = site_soon.danger_rows(dacc, bs.soon_helpers())
         b = load_bias(conn, r) if conn is not None else None
         if b is None or b.get("stage") == "hidden":
@@ -1053,7 +1079,7 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
                 "r": r["race_number"], "name": r["race"].get("race_name") or "", "signal": signal(jd),
                 "top": {"num": top.get("horse_number"), "frame": top.get("post_position"), "name": top.get("horse_name"),
                         "top3": top.get("top3"), "pop": pop_of.get(top.get("horse_number"))},
-                "dangers": dangers, "ups": ups, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None,
+                "dangers": dangers, "ups": ups, "jplus": jplus, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None,
                 "bias_side": b_side, "bias_strong": bool(b_side and b.get("strong")), "bias_n": b.get("n_prior") if b_side else None,
                 "s1": s1, "mb": mb_of(r), "value": value_item(r)}
     except Exception:  # noqa: BLE001

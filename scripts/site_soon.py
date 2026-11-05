@@ -63,6 +63,15 @@ def danger_rows(acc: dict, helpers: dict) -> list[str]:
     return out
 
 
+JPLUS_NOTE = ("この場で、オッズの見込みより3着内に来る向きの騎手(phase189、2023-10〜2026-06、差は 1pt 前後)。"
+              "人気ほど来ない騎手は、1〜3 番人気なら「危ない人気馬」の理由に出す。予想・判定・買い目には使っていない")
+
+
+def jplus_html(it: dict, helpers: dict) -> str:
+    """地方の直前の画面の「人気以上に来る騎手」の行(phase189、2026-11-06)。jplus = [(馬番, 枠, 馬名)]。"""
+    return "、".join(f"{_chip(n, f, helpers)} {e(nm)}" for n, f, nm in it["jplus"]) if it.get("jplus") else "該当なし"
+
+
 def dangers_html(it: dict) -> str:
     return f"<span class='dgs'>{''.join(it['dangers'])}</span>" if it["dangers"] else "該当なし"
 
@@ -202,7 +211,8 @@ def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
             + (f"<div><span class='lbl'>{S1_LABEL}</span>{s1_line(it, helpers)}</div>" if it.get("s1") else "")
             + f"<div><span class='lbl'>危ない人気馬</span>{dang}</div>"
             f"<div><span class='lbl'>上がり好走</span>{ups}</div>"
-            f"<div><span class='lbl'>展開</span>{front}<span style='margin-left:12px'>{bias_html(it)}</span></div></div></a>")
+            + (f"<div><span class='lbl' title='{e(JPLUS_NOTE)}'>人気以上に来る騎手</span>{jplus_html(it, helpers)}</div>" if it.get("jplus") is not None else "")
+            + f"<div><span class='lbl'>展開</span>{front}<span style='margin-left:12px'>{bias_html(it)}</span></div></div></a>")
 
 
 # 2026-11-03: スマホで小さかった文字を一段大きく(本文 12→13px、注記 11→12px)、「あと N 分」を目立たせる
