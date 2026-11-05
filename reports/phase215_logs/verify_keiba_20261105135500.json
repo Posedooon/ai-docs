@@ -1,0 +1,94 @@
+{
+ "kind": "keiba",
+ "path": "D:\\keiba_backup\\phase215\\keiba.db",
+ "mode": "self",
+ "at": "2026-11-05T13:54:30+09:00",
+ "date": "2026-11-05",
+ "without": {
+  "has_index": false,
+  "plan": [
+   "SCAN e",
+   "SEARCH r USING INDEX sqlite_autoindex_races_1 (race_id=?)",
+   "USE TEMP B-TREE FOR ORDER BY"
+  ],
+  "horses": 1082,
+  "query_seconds": 27.0
+ },
+ "with": {
+  "has_index": true,
+  "plan": [
+   "SEARCH e USING INDEX idx_entries_horse_id (horse_id=?)",
+   "SEARCH r USING INDEX sqlite_autoindex_races_1 (race_id=?)",
+   "USE TEMP B-TREE FOR ORDER BY"
+  ],
+  "horses": 1082,
+  "query_seconds": 0.7
+ },
+ "queries": {
+  "signals_prev": {
+   "same_order": false,
+   "same_sorted": true,
+   "rows": [
+    9441,
+    9441
+   ]
+  },
+  "fade_hist": {
+   "same_order": false,
+   "same_sorted": true,
+   "rows": [
+    9461,
+    9461
+   ]
+  },
+  "fade_jra_sorted": {
+   "same_order": true,
+   "same_sorted": true,
+   "rows": [
+    9461,
+    9461
+   ]
+  },
+  "hana": {
+   "same_order": false,
+   "same_sorted": true,
+   "rows": [
+    5285,
+    5285
+   ]
+  },
+  "pace": {
+   "same_order": false,
+   "same_sorted": true,
+   "rows": [
+    5285,
+    5285
+   ]
+  },
+  "lore_min": {
+   "same_order": true,
+   "same_sorted": true,
+   "rows": [
+    1081,
+    1081
+   ]
+  },
+  "h113_max": {
+   "same_order": true,
+   "same_sorted": true,
+   "rows": [
+    1081,
+    1081
+   ]
+  },
+  "k1_last": {
+   "same_order": true,
+   "same_sorted": true,
+   "rows": [
+    1080,
+    1080
+   ]
+  }
+ },
+ "all_same": true
+}

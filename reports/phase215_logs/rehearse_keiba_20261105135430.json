@@ -1,0 +1,18 @@
+{
+ "kind": "keiba",
+ "path": "D:\\keiba_backup\\phase215\\keiba.db",
+ "at": "2026-11-05T13:53:05+09:00",
+ "seconds": 21.35,
+ "index_mb": 2.7,
+ "has_index": true,
+ "plan": [
+  "SEARCH e USING INDEX idx_entries_horse_id (horse_id=?)",
+  "SEARCH r USING INDEX sqlite_autoindex_races_1 (race_id=?)",
+  "USE TEMP B-TREE FOR ORDER BY"
+ ],
+ "counts": {
+  "entries": 147080,
+  "races": 10695
+ },
+ "integrity_check": "ok"
+}
