@@ -116,7 +116,7 @@ def test_p1_unknown_and_stop_are_one_message(root):
     mem = {}
     got = run(root, T + timedelta(seconds=5), mem)
     e = got[("P1", "ipat:stop")]
-    assert e.bad is True and e.level == "urgent" and e.night_sound is True
+    assert e.bad is True and e.level == "critical" and e.night_sound is True
     assert "東京 11R 単勝 5 100円" in e.text and S not in e.text and "rc" not in e.text
     assert not [x for x in got if x[1].startswith("ipat:unknown")]  # 2 つは 1 通に
     got = run(root, T + timedelta(seconds=35), mem)
@@ -132,7 +132,7 @@ def test_p1_unknown_without_stop_is_separate_once(root):
     mem = {}
     got = run(root, T, mem)
     e = got[("P1", f"ipat:unknown:{bets._hid(k, True)}")]
-    assert e.level == "urgent" and e.night_sound and "東京 11R 単勝 7 300円" in e.text
+    assert e.level == "critical" and e.night_sound and "東京 11R 単勝 7 300円" in e.text
     assert not once_events(run(root, T + timedelta(seconds=30), mem))
 
 
@@ -167,7 +167,7 @@ def test_p2_no_result_after_120s_unless_lock_is_busy(root, procs):
     procs.clear()
     got = once_events(run(root, T + timedelta(seconds=230), mem))
     e = got[("P2", f"ipat:noresult:{bets._hid(k, True)}")]
-    assert e.level == "urgent" and e.night_sound and "東京 11R 単勝 5 100円" in e.text and len(got) == 1
+    assert e.level == "critical" and e.night_sound and "東京 11R 単勝 5 100円" in e.text and len(got) == 1
     lock.unlink()
     assert not once_events(run(root, T + timedelta(seconds=260), mem))  # 1 回だけ
 
@@ -177,7 +177,7 @@ def test_p3_arm_made_changed_invalid_removed_and_eve(root):
     assert not once_events(run(root, T, mem))
     arm(root, cap=3000)
     (e,) = once_events(run(root, T + timedelta(minutes=1), mem)).values()
-    assert e.cond == "P3" and e.level == "normal" and "できました" in e.text and "3,000 円" in e.text and S not in e.text
+    assert e.cond == "P3" and e.level == "info" and "できました" in e.text and "3,000 円" in e.text and S not in e.text
     arm(root, cap=5000)
     (e,) = once_events(run(root, T + timedelta(minutes=2), mem)).values()
     assert "変わりました" in e.text and "5,000 円" in e.text
@@ -242,11 +242,11 @@ def test_p5_levels_by_reason_and_no_details(root):
          refused(T, ikey(nums="05"), "secrets_missing:IPAT_PIN,IPAT_PARS"),
          refused(T, ikey(nums="06"), f"bad_bet:{S}_DETAIL"), refused(T, ikey(nums="07"), f"weird_new_reason:{S}"))
     got = {k[1].split(":")[-1]: e for k, e in once_events(run(root, T, {})).items() if k[0] == "P5"}
-    assert got["after_deadline"].level == "normal" and "締切に間に合わない" in got["after_deadline"].text
-    assert got["duplicate"].level == "digest" and "2 件" in got["duplicate"].text
+    assert got["after_deadline"].level == "warning" and "締切に間に合わない" in got["after_deadline"].text
+    assert got["duplicate"].level == "info" and "2 件" in got["duplicate"].text
     sm = got["secrets_missing"]
-    assert sm.level == "urgent" and sm.night_sound is True and "IPAT" not in sm.text
-    assert got["bad_bet"].level == "digest" and got["weird_new_reason"].level == "normal"
+    assert sm.level == "critical" and sm.night_sound is True and "IPAT" not in sm.text
+    assert got["bad_bet"].level == "info" and got["weird_new_reason"].level == "warning"
     assert "そのほかの理由" in got["weird_new_reason"].text
     for e in got.values():
         assert S not in e.text
@@ -254,7 +254,7 @@ def test_p5_levels_by_reason_and_no_details(root):
     (root2 / "data" / "ipat").mkdir(parents=True)
     ipat(root2, refused(T, ikey(), "after_deadline", live=False))
     (e,) = [e for k, e in once_events(run(root2, T, {})).items() if k[0] == "P5"]
-    assert e.level == "digest"  # 本番でない日の断りは件数だけ
+    assert e.level == "info"  # 本番でない日の断りは件数だけ
 
 
 def test_p6_eighty_percent_once(root):
@@ -274,9 +274,9 @@ def test_p7_stale_lock(root, procs):
     lock = mk(root, "data/ipat/ipat.lock", "ipat 5555 x")
     utime(lock, T - timedelta(minutes=11))
     e = run(root, T, {})[("P7", "ipat:lock")]
-    assert e.bad is True and e.level == "digest" and "lock" in e.text
+    assert e.bad is True and e.level == "info" and "lock" in e.text
     arm(root)
-    assert run(root, T, {})[("P7", "ipat:lock")].level == "normal"  # 本番の日
+    assert run(root, T, {})[("P7", "ipat:lock")].level == "warning"  # 本番の日
     procs.add(5555)
     assert run(root, T, {})[("P7", "ipat:lock")].bad is False
     procs.clear()
@@ -306,11 +306,11 @@ def test_m1_m2_manual_deadline(root):
     got = once_events(run(root, datetime(2026, 11, 7, 20, 5), mem))
     assert list(got) == [("M1", f"nar:m1:{a['id']}")]
     e = got[("M1", f"nar:m1:{a['id']}")]
-    assert e.level == "normal" and "大井 11R 馬連 3-5 500円 締切 20:14(SPAT4)" in e.text and a["id"] not in e.text
+    assert e.level == "warning" and "大井 11R 馬連 3-5 500円 締切 20:14(SPAT4)" in e.text and a["id"] not in e.text
     assert not once_events(run(root, datetime(2026, 11, 7, 20, 9), mem))
     got = once_events(run(root, datetime(2026, 11, 7, 20, 14), mem))
     assert set(got) == {("M2", f"nar:m2:{a['id']}"), ("M2", f"nar:m2:{b['id']}")}
-    assert all(e.level == "digest" for e in got.values())
+    assert all(e.level == "info" for e in got.values())
     assert not once_events(run(root, datetime(2026, 11, 7, 20, 30), mem))
 
 
@@ -332,7 +332,7 @@ def test_nar_spat4_stop_unknown_ok_refused(root):
     assert "地方の自動投票(SPAT4)を受け付けました: 大井 11R ワイド 1-2 1,000円" in p4.text
     assert "今日の使用 1,600 円 / 上限 3,000 円" in p4.text  # 不明・断った分も intent の額は数える(地方の守りと同じ)
     p5 = got[("P5", f"nar:refused:{YMD}:over_day_cap")]
-    assert p5.level == "normal" and "1 日の上限を超える" in p5.text and "大井 11R 単勝 4 100円" in p5.text
+    assert p5.level == "warning" and "1 日の上限を超える" in p5.text and "大井 11R 単勝 4 100円" in p5.text
     assert not [k for k in got if k[0] == "P2"]
     for e in got.values():
         assert S not in e.text and "876543" not in e.text and "765432" not in e.text
@@ -345,7 +345,7 @@ def test_spat4_closed_gate_on_live_day_is_urgent(root):
     assert not [k for k in run(root, t, {}) if k[0] == "P5"]  # arm の無い日の試しは知らせない
     mk(root, f"data/nar_bet/armed_spat4_{YMD}.json", json.dumps({"date": YMD, "day_cap": 3000}))
     (e,) = [e for k, e in run(root, t, {}).items() if k[0] == "P5"]
-    assert e.level == "urgent" and e.night_sound and "本番の門が閉じている" in e.text and "大井 11R 馬連 3-5 500円" in e.text
+    assert e.level == "critical" and e.night_sound and "本番の門が閉じている" in e.text and "大井 11R 馬連 3-5 500円" in e.text
     assert S not in e.text and "verified" not in e.text
 
 
@@ -406,7 +406,7 @@ def test_allowlist_no_outside_fields_in_texts_or_mem(root):
     for now in (T, T + timedelta(minutes=5), datetime(2026, 11, 7, 20, 10), datetime(2026, 11, 7, 21, 10),
                 datetime(2026, 11, 7, 21, 40)):
         for e in bets.check(root, now, {}, mem):
-            assert isinstance(e, state.Event) and e.level in ("urgent", "normal", "digest")
+            assert isinstance(e, state.Event) and e.level in ("critical", "warning", "info", "debug")
             texts_ += [e.text, e.recover_text or ""]
             if e.bad is not False:
                 conds.add(e.cond)
@@ -480,4 +480,4 @@ def test_purchase_urgent_sounds_at_night_with_state(root):
     night = datetime(2026, 11, 7, 2, 0)
     out, _ = state.apply(bets.check(root, night, {}, {}), state.fresh(), night, {"quiet": ["23:30", "06:30"]})
     (m,) = [m for m in out if "買えたか分からない" in m.text]
-    assert m.level == "urgent" and m.silent is False  # 購入の至急は夜も音あり
+    assert m.level == "critical" and m.silent is False  # 購入の至急は夜も音あり

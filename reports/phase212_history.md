@@ -260,3 +260,21 @@ P5 の重さ(断った理由ごと)
 - 粗探し 3 観点(秘密・お金・通知)で 18 件(重め 5・軽め 13)。直しの担当がコードで確かめて 18 件とも起きると判断し、全部直した。主な物: 秘密を環境変数から読まない(設計の「勧めない」を「読まない」に)、probe の写しから title・path・a の文言を外し数字・額を伏せる、確認の画面の組番を数字の並びでも比べる(1→12 と 11→2 の取り違え)、押す直前に門を全部見直す、止めの印が作れなければ同じ起動の残りを押さない、lock の PID の使い回し、N6 の重さが金曜の夜に上がる・phase212 の設定 4 つだけの未コミットは送らない、state の保存の失敗で送り直さない、待ち行列の送り直しが静かな時間を見る、締切 10 分前の手買いの知らせを音の上限の外に。
 - 確かめ(本体): テスト 460 件(phase212 の 13 ファイル・test_ipat_buy・test_paddock_autologin)、`watch.py once --dry` は何も書かず、まとめに 3 件(未コミットの変更・パドックの夜の取得の止まり 2 回)。秘密の置き場は git check-ignore で全部無視。
 - 途中で別の会話が phase213(テストの整理・conftest)と phase201 の上限の撤廃をコミットした。phase212 の差分には入れていない。
+## 6. 重さの 4 段階(v1.2、11/05 夜)
+
+ユーザー「お知らせ: というだけじゃわかんない。ログレベルを info・debug・warning・critical の 4 段階に分けて、今知らせる予定のものを分類して」→ 下の表を出し「まあいいんじゃないか」で確定。「お知らせ:」の文字はコードに無く、Discord 側の webhook の名前が見出しに出ていた物。本文の先頭に `[CRITICAL]` などの札を付けて見出しだけでも分かるようにした。
+
+| レベル | 意味 | 届き方 |
+|---|---|---|
+| critical | 今すぐ手を動かす(お金・取り返せない物) | 急ぎ、音あり、23:30〜06:30 も鳴る |
+| warning | 今日中に見る | 急ぎ、音あり。夜は音なしで送り、06:30 に残っていればもう 1 回 |
+| info | 知っておけばよい | 朝 7:30・夜 22:30 のまとめに 1 行。音なし |
+| debug | 記録にだけ残す | 送らない。`watch.py once --dry` と state.json の debug で見える |
+
+直った知らせは info、critical が直った分だけ warning。★は前(至急・普通・まとめ)から変えた物。
+
+運用: N1 プロセス無し critical/止めの印で止めた info/開催日の 06:30 critical、N2 critical、★N3 warning、★N4 warning、N5 critical、N6 金・土(翌朝が開催日)critical・ほか warning、N7 開催日 critical・ほか info(odds_stop は critical)、N8 ★C<15 warning・C<20/D<25 info・★D が見えない warning、N9 ★止めの規則 info・プロセス無し warning・★最後の回 info、N10 止まった理由 info・自動ログインの失敗 21:30〜23:30 warning ほか info・止めの印 info、N11 warning、見張りの失敗・設定が読めない warning、★そのほかの警告 n 件 debug。
+購入: P1・P2 critical(夜も音)、★P3 info、★P4 info(買えた音が欲しければ warning に)、P5 秘密なし・exe なし・門が閉じている critical/★台帳が読めない warning/重複・今日でない・止めの印・lock・無効な値・本番でない日 info/ほか warning、P6 warning、P7 本番の日 warning・ほか info、M1 warning(待たせない)、M2 info、★手買いの予定の記録(manual.py)warning。
+期日: S1・S2 info、★S4 info(朝のまとめの「まだ」が毎朝つく)、S5 届いた warning・★割合 info・変わったコード warning、S6 warning。
+
+実装: `send.LEVELS`・`OLD_LEVELS`(古い名前の読み替え。state.json・待ち行列の古い行はそのまま動く)・`TAGS`・`tagged()`・`level_of()`、`state.RANK`・`recover_level()`・`debug` の積み場(50 件)、`ops.WARN_LEVELS`・`DISK_DEFAULT` の段の名前、`bets.LEDGER_REFUSE`、config の `line.levels`・`disk_gb`。送り先の鍵(discord_urgent・discord_digest)は cred.bin に登録済みなので変えない。

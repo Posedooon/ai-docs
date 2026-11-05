@@ -34,7 +34,7 @@ PID_SLACK_SEC = 120  # launcher は起動の後に pid のファイルを書く�
 MAX_JSON = 1 << 20
 MAX_READ = 4 << 20  # 1 回に読む JSONL の上限(残りは次の回)
 TAIL = 64 * 1024  # 初めての回は JSONL の終わりのこれだけから読む
-DISK_DEFAULT = {"C": {"digest": 20, "urgent": 15}, "D": {"digest": 25}, "recover": 2}
+DISK_DEFAULT = {"C": {"info": 20, "warning": 15}, "D": {"info": 25}, "recover": 2}  # 段の名前は重さ(11/05 の 4 段階)
 SENDERS = {"discord_urgent": "Discord の急ぎ", "discord_digest": "Discord のまとめ", "line": "LINE"}
 
 
@@ -266,14 +266,14 @@ def _n1(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
     by_user = (logs / "live_launcher.stop").exists()
     text = ("自動運用は止めの印で止まっています(意図して止めたなら、そのままで構いません)。" if by_user else
             "自動運用が止まっています(プロセスが見当たりません)。\n毎時のタスクで起き直すのを待つか、起動し直してください。")
-    ev = [Event("N1", "launcher", bad, "digest" if by_user else "urgent", text, "自動運用が動いています(直りました)。")]
+    ev = [Event("N1", "launcher", bad, "info" if by_user else "critical", text, "自動運用が動いています(直りました)。")]
     today = now.date()
     since = parse_t(m.get("since"))
     night = datetime.combine(today - timedelta(days=1), dtime(23, 30))  # 静かな時間に止まった分は state が 06:30 に送り直す
     if (bad and race_day(today, cfg) and dtime(6, 30) <= now.time() < dtime(9, 0) and since is not None and since < night
             and m.get("reminded") != today.isoformat()):
         m["reminded"] = today.isoformat()
-        ev.append(Event("N1", f"0630:{today.isoformat()}", None, "urgent",
+        ev.append(Event("N1", f"0630:{today.isoformat()}", None, "critical",
                         "今日は中央の開催日ですが、自動運用が止まったままです。起動し直してください。"))
     return ev
 
@@ -282,10 +282,10 @@ def _n1(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
 def _n2_n3(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
     logs = root / "logs"
     return [
-        Event("N2", "blocked", (logs / "live_launcher.blocked").exists(), "urgent",
+        Event("N2", "blocked", (logs / "live_launcher.blocked").exists(), "critical",
               "自動運用の全体が止まっています(Bot 対策・取得の停止の印)。\n原因を確かめてから印を消し、起動し直してください。",
               "自動運用の全体の停止の印が消えました。"),
-        Event("N3", "nar_net", (logs / "live_launcher.nar_net").exists(), "urgent",
+        Event("N3", "nar_net", (logs / "live_launcher.nar_net").exists(), "warning",
               "地方の取得が 2 開催日続けて通信の不調です(アクセスの制限かもしれません)。\n地方のページが開けるか確かめてから印を消してください。",
               "地方の通信の不調の印が消えました。"),
     ]
@@ -307,6 +307,8 @@ COND_HEADS = (("固定が合わない", "N4"), ("影の記録が 0 件", "N5"), 
 WARN_NAMES = {"N4": "固定のハッシュの不一致", "N5": "発走前の記録の欠け", "N6": "朝の中央の予想を止める未コミットの変更",
               "N7": "中央のオッズの記録の失敗"}
 WARN_ADD = {"N4": "固定を確かめてください。", "N6": "コミットか片づけをしてください。"}
+# launcher の警告から見る条件の重さ(11/05 の表)。N6 は翌朝が開催日かで critical・warning を毎回決め直す
+WARN_LEVELS = {"N4": "warning", "N5": "critical", "N6": "warning", "N7": "critical"}
 # phase212 の設定(ユーザーが切り替える物)。launcher は config/ の下を全部「未コミット」と警告するが、朝の予想
 # (oddscap の blocking_changes)はこれらでは止まらない。これだけの警告は N6 にしない
 OWN_CONFIGS = frozenset({"config/notify.json", "config/notify_schedule.json", "config/nar_bet.json",
@@ -383,12 +385,12 @@ def _n_warn(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
                 cur[tgt] = m[tgt]  # 窓の外は前の状態のまま
             continue
         if c == "W":
-            cur[tgt] = {"cond": "W", "level": "digest", "text": texts.plain(w), "recover": None}
+            cur[tgt] = {"cond": "W", "level": "info", "text": texts.plain(w), "recover": None}
             continue
-        level = "urgent"
+        level = WARN_LEVELS[c]
         if c == "N6":
             nxt = now.date() + timedelta(days=1) if now.hour >= 18 else now.date()
-            level = "urgent" if race_day(nxt, cfg) else "normal"  # 金・土の夜と追加の開催日の前夜は至急
+            level = "critical" if race_day(nxt, cfg) else "warning"  # 金・土の夜と追加の開催日の前夜は critical
         text = (texts.plain(w) or WARN_NAMES[c]) + WARN_ADD.get(c, "")
         cur[tgt] = {"cond": c, "level": level, "text": text, "recover": f"直りました: {WARN_NAMES[c]}の警告が消えました。"}
         if c == "N6" and paths is not None:
@@ -399,7 +401,7 @@ def _n_warn(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
                 more.append(Event("N6", f"{tgt}:more:{_short([','.join(short)])[0]}", None, level,
                                   "未コミットの変更が増えました。次の中央の朝の予想が止まります。" + WARN_ADD["N6"]))
     if others:
-        cur["other"] = {"cond": "W", "level": "digest", "recover": None,
+        cur["other"] = {"cond": "W", "level": "debug", "recover": None,  # 記録にだけ残す(送らない)
                         "text": f"そのほかの警告が {others} 件あります(文は送りません。自動運用の状態のページで確かめてください)。"}
     ev = more
     for tgt, e in cur.items():
@@ -429,7 +431,7 @@ def _n5_file(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
     if not isinstance(d, dict):
         return []
     n = sum(v["n"] for v in d.values() if isinstance(v, dict) and isinstance(v.get("n"), int) and not isinstance(v["n"], bool))
-    return [_day_event(mem, "N5", "record_errors", now.date(), n > 0, "urgent",
+    return [_day_event(mem, "N5", "record_errors", now.date(), n > 0, "critical",
                        f"発走前の記録の書き込みに失敗したレースが今日 {n} レースあります。記録は後から作れません。",
                        "直りました: 発走前の記録の書き込みの失敗が消えました。")]
 
@@ -446,11 +448,11 @@ def _n7(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
         known = isinstance(jra, int) and not isinstance(jra, bool)
         raceday = (known and jra > 0) or (not known and race_day(today, cfg))
         names = "・".join(dict.fromkeys(texts.JOBS.get(x, "中央の処理") for x in stopped))
-        ev.append(_day_event(mem, "N7", "day_stop", today, bool(stopped), "urgent" if raceday else "digest",
+        ev.append(_day_event(mem, "N7", "day_stop", today, bool(stopped), "critical" if raceday else "info",
                              f"{names}を今日は止めました(続けての失敗)。\n中央の予想と記録が今日は出ないかもしれません。",
                              "直りました: 中央の処理の止めが外れました。"))
     stop = (logs / f"odds_capture_stop_{today:%Y%m%d}.json").exists()
-    ev.append(_day_event(mem, "N7", "odds_stop", today, stop, "urgent",
+    ev.append(_day_event(mem, "N7", "odds_stop", today, stop, "critical",
                          "中央のオッズの記録が、続けての失敗の印で今日は止まりました。",
                          "直りました: 中央のオッズの記録の止めの印が消えました。"))
     return ev
@@ -477,11 +479,11 @@ def _n8(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
     for drive in drives:
         free = free_all.get(drive)
         if drive == "D":
-            ev.append(Event("N8", "D:missing", free is None, "normal",
+            ev.append(Event("N8", "D:missing", free is None, "warning",
                             "外付けの D ドライブが見えません(パドック映像の置き場)。つながっているか確かめてください。",
                             "D ドライブが見えるようになりました。"))
-        top = None  # 今の段(urgent が先)。段が上がったときの 1 回は state が足す
-        for stage in ("urgent", "digest"):
+        top = None  # 今の段(重い方が先)。段が上がったときの 1 回は state が足す
+        for stage in ("critical", "warning", "info"):
             th = g[drive].get(stage)
             if not isinstance(th, (int, float)) or isinstance(th, bool):
                 continue
@@ -498,7 +500,7 @@ def _n8(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
             stages[k] = bad
             if bad and top is None:
                 top = (stage, th)
-        level, th = top or ("digest", None)
+        level, th = top or ("info", None)
         ev.append(Event("N8", drive, top is not None, level,
                         f"{drive} ドライブの空きが {_gb(free)}GB です({th}GB を切りました)。",
                         f"{drive} ドライブの空きが {_gb(free)}GB に戻りました。"))
@@ -513,7 +515,7 @@ def _n9(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
     s = read_json(d / "status.json", default={}, broken=None)
     if isinstance(s, dict):
         state = s.get("state")
-        ev.append(Event("N9", "stopped", state == "stopped", "normal",
+        ev.append(Event("N9", "stopped", state == "stopped", "info",
                         "調教の取得が止まっています(止めの規則による。再開はユーザーの判断です)。",
                         "調教の取得が止めの状態から戻りました。"))
         st = read_json(root / "logs" / "live_launcher_status.json", default=None, broken=None)
@@ -521,7 +523,7 @@ def _n9(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
             job = (st.get("jobs") or {}).get("調教の取得") or {}
             gone = state == "running" and "プロセスが見当たらない" in str(job.get("last_result") or "")
             m["gone"] = int(m.get("gone", 0)) + 1 if gone else 0
-            ev.append(Event("N9", "no_process", m["gone"] >= 2, "normal",
+            ev.append(Event("N9", "no_process", m["gone"] >= 2, "warning",
                             "調教の取得が動いているはずなのに、プロセスが見当たりません。",
                             "調教の取得のプロセスが見えるようになりました。"))
     rows, _ = read_new(d / "fetch_log.jsonl", mem.setdefault("pos", {}), "fetch_log", tail=TAIL)
@@ -530,7 +532,7 @@ def _n9(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
             summ = r.get("summary") if isinstance(r.get("summary"), dict) else {}
             m["last_bad"] = bool(r.get("stuck") is True or summ.get("exception"))
     if "last_bad" in m:
-        ev.append(Event("N9", "last_run", m["last_bad"], "normal",
+        ev.append(Event("N9", "last_run", m["last_bad"], "info",
                         "調教の取得の最後の回が途中で止まりました(応答待ちの打ち切りか例外)。",
                         "調教の取得の次の回は普通に終わりました。"))
     return ev
@@ -567,10 +569,10 @@ def _n10(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
             continue
         clips = r.get("clips")
         n = f"この回に取れたのは {clips} 本です。" if isinstance(clips, int) and not isinstance(clips, bool) else ""
-        ev.append(Event("N10", f"run:{str(r.get('started'))[:19]}", None, "digest",
+        ev.append(Event("N10", f"run:{str(r.get('started'))[:19]}", None, "info",
                         f"パドック映像の夜の取得が途中で止まりました(理由: {why})。{n}"))
     f = d / "autologin_failed.json"
-    level = "normal" if dtime(21, 30) <= now.time() < dtime(23, 30) else "digest"  # 夜の取得の始まりの 2 時間は普通
+    level = "warning" if dtime(21, 30) <= now.time() < dtime(23, 30) else "info"  # 夜の取得の始まりの 2 時間は warning
     text = ("パドック映像の自動ログインに失敗した印があります。印がある間は自動ログインを試しません。\n"
             "ID とパスワードを登録し直すと印が消えます。")
     recover = "パドック映像の自動ログインの失敗の印が消えました。"
@@ -584,7 +586,7 @@ def _n10(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
             ev.append(Event("N10", "autologin", True, level, text, recover))
     else:
         ev.append(Event("N10", "autologin", False, level, text, recover))
-    ev.append(Event("N10", "stop", (d / "STOP").exists(), "digest", "パドック映像の取得の止めの印があります(取得は止まっています)。",
+    ev.append(Event("N10", "stop", (d / "STOP").exists(), "info", "パドック映像の取得の止めの印があります(取得は止まっています)。",
                     "パドック映像の取得の止めの印が消えました。"))
     return ev
 
@@ -616,13 +618,13 @@ def _n11(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
     broken = read_json(d / "broken.json", default={}, broken=None)
     if isinstance(broken, dict):
         for s, name in SENDERS.items():
-            ev.append(Event("N11", f"broken:{s}", s in broken, "normal",
+            ev.append(Event("N11", f"broken:{s}", s in broken, "warning",
                             f"通知の送り先({name})が使えなくなりました(送り先が消されたか、認証が切れた)。送り先を登録し直してください。",
                             f"通知の送り先({name})が使えるようになりました。"))
     ob = _outbox_oldest(d / "outbox.jsonl")
     if ob is not None:
         oldest, n = ob
-        ev.append(Event("N11", "outbox", oldest is not None and now - oldest > timedelta(hours=1), "normal",
+        ev.append(Event("N11", "outbox", oldest is not None and now - oldest > timedelta(hours=1), "warning",
                         f"通知の送り直しの待ちが 1 時間を超えています({n} 件)。通信か送り先を確かめてください。",
                         "通知の送り直しの待ちが片づきました。"))
     streak = mem.setdefault("n11", {}).setdefault("streak", {})
@@ -636,7 +638,7 @@ def _n11(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
         elif res in ("fail", "outbox"):  # 壊れた印(broken)の回は broken:<送り先> が知らせるので数えない
             streak[s] = int(streak.get(s, 0)) + 1
     for s, name in SENDERS.items():
-        ev.append(Event("N11", f"fail:{s}", int(streak.get(s, 0)) >= 3, "normal",
+        ev.append(Event("N11", f"fail:{s}", int(streak.get(s, 0)) >= 3, "warning",
                         f"通知を {name} へ 3 回続けて送れませんでした。通信か送り先を確かめてください。",
                         f"通知を {name} へ送れるようになりました。"))
     return ev

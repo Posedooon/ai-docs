@@ -9,9 +9,9 @@ run は 30 秒ごとに回り、運用(ops)は 5 分・購入(bets)は 30 秒・
 自分の lock(logs/notify/watch.lock)で二重に動かない。config/notify.json の enabled が true でなければすぐ終わる
 (動いている間に false にすれば次の回で終わる)。enabled が true でない間の once は dry と同じ(状態を進めない)。
 動いている間に config/notify.json が読めなくなった(書き損じ)ときは、前の回の設定のまま続け、3 回続いたら
-普通の重さで 1 回知らせる(読めるようになったらもう 1 回)。値の型の誤りは既定に戻す(send.fix_types)。
+warning の重さで 1 回知らせる(読めるようになったらもう 1 回)。値の型の誤りは既定に戻す(send.fix_types)。
 状態(state.json)が書けなかった回は、その状態を手元に持って次の回に使う(同じ知らせを毎回送り直さない)。
-条件のモジュールが例外を出しても続け、3 回続いたら普通の重さで 1 回知らせる(戻ったらもう 1 回)。
+条件のモジュールが例外を出しても続け、3 回続いたら warning の重さで 1 回知らせる(戻ったらもう 1 回)。
 """
 
 from __future__ import annotations
@@ -115,10 +115,10 @@ def _gather(root: Path, now: datetime, cfg: dict, st: dict, gate: bool, checks: 
             st["errors"][name] = {"n": n, "type": fail, "at": state.iso(now)}
             if n >= ERR_AFTER:
                 what = f"見張りの一部({NAMES[name]})" + ("で、条件の一部" if partial else "")
-                events.append(state.Event("watch", name, True, "normal", f"{what}が {n} 回続けて失敗しています。"))
+                events.append(state.Event("watch", name, True, "warning", f"{what}が {n} 回続けて失敗しています。"))
         elif err:
             st["errors"].pop(name, None)
-            events.append(state.Event("watch", name, False, "normal", "",
+            events.append(state.Event("watch", name, False, "warning", "",
                                       recover_text=f"見張りの一部({NAMES[name]})が戻りました。"))
         st["last_run"][name] = state.iso(now)
     return events
@@ -214,7 +214,7 @@ def run(root: Path = ROOT, *, sleep=time.sleep, clock=None, max_loops: int | Non
                 if cfg.get("enabled") is not True:
                     break
                 last = cfg
-            note = state.Event("watch", "config", bad >= CFG_BAD_AFTER, "normal",
+            note = state.Event("watch", "config", bad >= CFG_BAD_AFTER, "warning",
                                "通知の設定(config/notify.json)が読めません。前の設定のまま見張りを続けています。直してください。",
                                "通知の設定が読めるようになりました。")
             try:
@@ -235,22 +235,26 @@ def run(root: Path = ROOT, *, sleep=time.sleep, clock=None, max_loops: int | Non
 
 
 # ---- 命令 ---------------------------------------------------------------------------------------
-def _show(msgs: list[send.Message], root: Path, pile: list | None = None) -> None:
-    """送るはずの文と、次のまとめに積んだ物(静かな時間の普通・まとめの重さ。dry の表示だけ)。"""
+def _show(msgs: list[send.Message], root: Path, pile: list | None = None, debug: list | None = None) -> None:
+    """送るはずの文と、次のまとめに積んだ物(静かな時間の warning・info の重さ)と、送らない debug(dry の表示だけ)。"""
     pile = [x for x in (pile or []) if isinstance(x, dict) and isinstance(x.get("text"), str)]
+    debug = [x for x in (debug or []) if isinstance(x, dict) and isinstance(x.get("text"), str)]
     if not msgs:
-        _say("今すぐ送る物はありません。" if pile else "送る物はありません。")
+        _say("今すぐ送る物はありません。" if pile or debug else "送る物はありません。")
     cfg = send.load_cfg(root)
     for m in msgs:
-        tag = {"urgent": "至急", "normal": "普通", "digest": "まとめ"}.get(m.level, m.level)
+        tag = send.level_of(m.level).upper()
         line = "・LINE にも" if "line" in send.planned(m, cfg) else ""
-        _say(f"--- {tag}{'・音なし' if m.silent else ''}{line}\n{m.text}")
-    if pile:
-        _say(f"--- 次のまとめ(朝 7:30・夜 22:30)に載る物 {len(pile)} 件")
-        for x in pile[:10]:
+        _say(f"--- {tag}{'・音なし' if m.silent else ''}{line}\n{send.tagged(m.level, m.text)}")
+    for title, xs in ((f"次のまとめ(朝 7:30・夜 22:30)に載る物 {len(pile)} 件", pile),
+                      (f"送らない DEBUG(記録にだけ残す){len(debug)} 件", debug)):
+        if not xs:
+            continue
+        _say("--- " + title)
+        for x in xs[:10]:
             _say("・" + x["text"])
-        if len(pile) > 10:
-            _say(f"ほか {len(pile) - 10} 件")
+        if len(xs) > 10:
+            _say(f"ほか {len(xs) - 10} 件")
 
 
 def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
@@ -266,8 +270,9 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
         if not args.dry:
             _say("enabled が true でないので、dry と同じく文を出すだけにします。")
         peek: dict = {}
+        before = len(state.load_state(root).get("debug") or [])
         msgs = once(root, dry=True, peek=peek)
-        _show(msgs, root, peek.get("digest"))
+        _show(msgs, root, peek.get("digest"), (peek.get("debug") or [])[before:])
         return 0
     h = acquire(root)
     if h is None:

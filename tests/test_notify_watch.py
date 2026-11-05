@@ -99,7 +99,7 @@ def files(root):
 
 
 def urgent(text="自動運用が止まっています。"):
-    return Event("N1", "launcher", True, "urgent", text, recover_text="自動運用が戻りました。")
+    return Event("N1", "launcher", True, "critical", text, recover_text="自動運用が戻りました。")
 
 
 # ---- dry と送らない状態 -----------------------------------------------------------------------------
@@ -110,7 +110,7 @@ def test_once_dry_writes_nothing_and_never_touches_secrets(root, monkeypatch):
     monkeypatch.setattr(send, "flush_outbox", lambda *a, **k: sends.append(a))
     before = files(root)
     msgs = watch.once(root, NOON, dry=True, checks=checks(ops=fixed(urgent())))
-    assert [(m.level, m.text) for m in msgs] == [("urgent", "自動運用が止まっています。")]
+    assert [(m.level, m.text) for m in msgs] == [("critical", "自動運用が止まっています。")]
     assert files(root) == before and sends == []  # 状態・待ち行列・送った記録を書かない
     msgs = watch.once(root, NOON, dry=True, checks=checks(ops=fixed(urgent())))
     assert len(msgs) == 1  # 状態を進めないので、もう一度見ても同じ文が出る
@@ -158,16 +158,18 @@ def test_module_exception_is_counted_reported_and_recovered(root, monkeypatch):
     with_secrets(monkeypatch)
     http = FakeHTTP()
     bad_ops = raising(RuntimeError("https://example.invalid/secret-in-message"))
-    c = checks(ops=bad_ops, bets=fixed(Event("P4", "20261107|44|11", None, "normal", "受け付けました。")))
+    c = checks(ops=bad_ops, bets=fixed(Event("P4", "20261107|44|11", None, "info", "受け付けました。")))
     for i in range(3):
         watch.once(root, NOON + timedelta(minutes=5 * i), http=http, checks=c)
     texts = [c_.body["content"] for c_ in http.calls]
-    assert texts == ["受け付けました。", "見張りの一部(運用の見回り)が 3 回続けて失敗しています。"]
+    assert texts == ["[WARNING] 見張りの一部(運用の見回り)が 3 回続けて失敗しています。"]
     st = state.load_state(root)
+    assert "受け付けました。" in [d["text"] for d in st["digest"]]  # 情報の重さ(P4)は朝のまとめへ
     assert st["errors"]["ops"]["n"] == 3 and st["errors"]["ops"]["type"] == "RuntimeError"
     c["ops"] = fixed()
     watch.once(root, NOON + timedelta(minutes=15), http=http, checks=c)
-    assert http.calls[-1].body["content"] == "見張りの一部(運用の見回り)が戻りました。"
+    assert len(http.calls) == 1  # 直った知らせは情報の重さなので、すぐは送らず朝のまとめへ
+    assert "見張りの一部(運用の見回り)が戻りました。" in [d["text"] for d in state.load_state(root)["digest"]]
     assert "ops" not in state.load_state(root)["errors"]
     raw = "".join(p.read_text(encoding="utf-8") for p in (root / "logs").rglob("*") if p.is_file())
     assert "secret-in-message" not in raw
@@ -197,11 +199,11 @@ def test_morning_digest_end_to_end(root, monkeypatch):
     with_secrets(monkeypatch)
     http = FakeHTTP()
     msgs = watch.once(root, datetime(2026, 11, 7, 7, 30), http=http, checks=checks(schedule=schedule.check))
-    assert len(msgs) == 1 and msgs[0].level == "digest"
+    assert len(msgs) == 1 and msgs[0].level == "info"
     assert http.urls() == [HOOK_D, send.LINE_URL]
     d, line = http.calls
     assert d.body["flags"] == 4096 and line.body["notificationDisabled"] is True
-    assert d.body["content"].startswith("朝のまとめ 11月7日(土)")
+    assert d.body["content"].startswith("[INFO] 朝のまとめ 11月7日(土)")
     watch.once(root, datetime(2026, 11, 7, 7, 31), http=http, checks=checks(schedule=schedule.check))
     assert len(http.calls) == 2  # 朝のまとめは 1 日 1 回
 
@@ -295,16 +297,17 @@ def test_broken_config_keeps_watching_and_tells_once(root, monkeypatch):
         loops.append(sec)
         if len(loops) == 1:
             p.write_text(good.rstrip().rstrip("}") + ",}", encoding="utf-8")  # 末尾のカンマ
-            live.append(Event("P1", "nar:stop", True, "urgent", "地方の投票を止めの印で止めています。", night_sound=True))
+            live.append(Event("P1", "nar:stop", True, "critical", "地方の投票を止めの印で止めています。", night_sound=True))
         if len(loops) == 5:
             p.write_text(good, encoding="utf-8")
 
     http = FakeHTTP()
     assert watch.run(root, sleep=sleep, clock=_ticks(6), max_loops=6, http=http, checks=checks(bets=bets_check)) == 0
     texts = [c.body.get("content") or c.body["messages"][0]["text"] for c in http.calls]
-    assert texts == ["地方の投票を止めの印で止めています。", "地方の投票を止めの印で止めています。",
-                     "通知の設定(config/notify.json)が読めません。前の設定のまま見張りを続けています。直してください。",
-                     "通知の設定が読めるようになりました。"]
+    # 至急は Discord と LINE に 1 通ずつ。設定の読めない知らせは警告。直った知らせは情報なので朝のまとめへ
+    assert texts == ["[CRITICAL] 地方の投票を止めの印で止めています。", "[CRITICAL] 地方の投票を止めの印で止めています。",
+                     "[WARNING] 通知の設定(config/notify.json)が読めません。前の設定のまま見張りを続けています。直してください。"]
+    assert "通知の設定が読めるようになりました。" in [d["text"] for d in state.load_state(root)["digest"]]
     assert send.read_cfg(root) is not None
 
 
@@ -327,7 +330,7 @@ def test_cli_once_prints_without_writing(root, monkeypatch, capsys):
     monkeypatch.setattr(watch, "_check_fn", lambda name: fixed(urgent()) if name == "ops" else fixed())
     assert watch.main(["once", "--dry"], root=root) == 0
     out = capsys.readouterr().out
-    assert "至急" in out and "LINE にも" in out and "自動運用が止まっています。" in out
+    assert "--- CRITICAL" in out and "LINE にも" in out and "[CRITICAL] 自動運用が止まっています。" in out
     assert watch.main(["once"], root=root) == 0  # enabled=false の間は dry と同じ
     assert "dry と同じ" in capsys.readouterr().out
     assert files(root) == ["config/notify.json"]

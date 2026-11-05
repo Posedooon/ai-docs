@@ -4,11 +4,15 @@ apply(events, st, now, cfg) が、条件のモジュール(ops・bets・schedule
 - 状態の条件(bad=True/False): 正常→異常で 1 回、異常が続く間は送らない、段が上がったら 1 回足す
   (その異常の間の一番上の段より上がったときだけ)。異常→正常で recover_text を 1 回(無ければ黙って消す)。
 - 1 回きりの出来事(bad=None): 鍵(cond|target)で 1 回。
-- 静かな時間(既定 23:30〜06:30): night_sound の至急(購入)は音ありですぐ。ほかの至急は音なしですぐ送り、
-  明けに続いていれば音ありでもう 1 回。普通はまとめへ。
-- 音ありは 1 日 12 通(至急は数えない)。超えた分はまとめに回し、まとめに件数を書く。
-- 10 分に 5 件を超えたら 1 通に束ねる。束ねた後の同じ 10 分の普通は次の束まで待たせる(至急は待たせない)。
-- 時間で意味の消える普通(TIMELY: M1 の手買いの締切 10 分前)は、音の上限と束ねの待ちの外(数えるが止めない)。
+- 重さは 4 段階(11/05 ユーザーの決め): critical=今すぐ手を動かす(急ぎ・音あり・夜も鳴る)、warning=今日中に見る
+  (急ぎ・音あり、夜は音なしで送り明けにもう 1 回)、info=知っておけばよい(朝・夜のまとめに 1 行)、debug=記録にだけ残す
+  (送らない。state.json の debug に最近の分)。古い名前 urgent・normal・digest は読み替える(send.OLD_LEVELS)。
+- 静かな時間(既定 23:30〜06:30): night_sound の critical(購入)は音ありですぐ。ほかの critical は音なしですぐ送り、
+  明けに続いていれば音ありでもう 1 回。warning はまとめへ。
+- 音ありは 1 日 12 通(critical は数えない)。超えた分はまとめに回し、まとめに件数を書く。
+- 10 分に 5 件を超えたら 1 通に束ねる。束ねた後の同じ 10 分の warning は次の束まで待たせる(critical は待たせない)。
+- 時間で意味の消える warning(TIMELY: M1 の手買いの締切 10 分前)は、音の上限と束ねの待ちの外(数えるが止めない)。
+- 直った知らせは info(critical が直った分だけ warning)。
 - まとめの重さは積み上げ、期日のモジュールの S1(朝)・S2(夜)で 1 通にする(朝は知らせが無くても送る)。
 状態は logs/notify/state.json(このモジュールだけが書く。置き換えで書く)。
 """
@@ -26,10 +30,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-from notify.send import Message, fix_types  # noqa: E402
+from notify.send import Message, fix_types, level_of  # noqa: E402
 
 JST = timezone(timedelta(hours=9))
-RANK = {"digest": 0, "normal": 1, "urgent": 2}
+RANK = {"debug": 0, "info": 1, "warning": 2, "critical": 3}
+DEBUG_KEEP = 50  # state.json に残す debug の行数
 TIMELY = frozenset({"M1"})  # 時間で意味の消える知らせの条件(音の上限・束ねの待ちの外)
 DIGESTS = {"S1": "朝", "S2": "夜"}  # 期日のモジュールが出す、まとめを送る合図
 WEEK = "月火水木金土日"
@@ -50,10 +55,10 @@ class Event:
     cond: str
     target: str
     bad: bool | None  # True/False は状態の条件、None は 1 回きりの出来事
-    level: str  # "urgent"・"normal"・"digest"
+    level: str  # "critical"・"warning"・"info"・"debug"
     text: str
     recover_text: str | None = None
-    night_sound: bool = False  # 静かな時間でも音ありですぐ(購入の至急)
+    night_sound: bool = False  # 静かな時間でも音ありですぐ(購入の critical)
 
     @property
     def key(self) -> str:
@@ -125,7 +130,7 @@ def first_line(text: str, n: int = 100) -> str:
 # ---- 状態のファイル --------------------------------------------------------------------------------
 def fresh() -> dict:
     return {"v": 1, "day": None, "sound": 0, "overflow": 0, "conds": {}, "once": {}, "recent": [],
-            "last_bundle": None, "bundle": [], "digest": [], "digest_dropped": 0, "remind": [],
+            "last_bundle": None, "bundle": [], "digest": [], "digest_dropped": 0, "remind": [], "debug": [],
             "mem": {}, "last_run": {}, "errors": {}}
 
 
@@ -145,9 +150,13 @@ def _norm(st) -> dict:
         elif isinstance(x, type(v)):
             out[k] = x
     out["conds"] = {k: c for k, c in out["conds"].items() if isinstance(c, dict)}
-    for k in ("bundle", "digest", "remind"):
+    for c in out["conds"].values():  # 古い名前(urgent・normal・digest)は読み替える
+        for f in ("level", "top"):
+            if f in c:
+                c[f] = level_of(c[f])
+    for k in ("bundle", "digest", "remind", "debug"):
         out[k] = [x for x in out[k] if isinstance(x, dict) and isinstance(x.get("text"), str)]
-    out["bundle"] = [_item(x["level"] if x.get("level") in ("urgent", "normal") else "normal", x["text"],
+    out["bundle"] = [_item("critical" if level_of(x.get("level")) == "critical" else "warning", x["text"],
                            str(x.get("key", "")), bool(x.get("night"))) for x in out["bundle"]]
     return out
 
@@ -209,6 +218,18 @@ def _to_digest(st: dict, item: dict, now: datetime, s: dict, over: bool = False)
         st["digest_dropped"] += 1
 
 
+def _to_debug(st: dict, item: dict, now: datetime) -> None:
+    """debug は送らない。state.json に最近の分だけ残す(dry の表示で見える)。"""
+    st["debug"].append({"at": iso(now), "key": item["key"], "text": first_line(item["text"])})
+    while len(st["debug"]) > DEBUG_KEEP:
+        st["debug"].pop(0)
+
+
+def recover_level(top: str) -> str:
+    """直った知らせの重さ: critical が直った分だけ warning、ほかは info(debug の条件は debug)。"""
+    return "warning" if top == "critical" else "debug" if top == "debug" else "info"
+
+
 def _transition(ev: Event, level: str, st: dict, now: datetime) -> list[dict]:
     """状態を進め、送る候補を返す(重さはまだ見ない)。"""
     key = ev.key
@@ -223,7 +244,7 @@ def _transition(ev: Event, level: str, st: dict, now: datetime) -> list[dict]:
             st["conds"][key] = {"level": level, "top": level, "since": iso(now), "seen": iso(now),
                                 "text": first_line(ev.text)}
             return [_item(level, ev.text, key, ev.night_sound)]
-        top = c.get("top") if c.get("top") in RANK else "digest"
+        top = c.get("top") if c.get("top") in RANK else "info"
         c.update(level=level, seen=iso(now), text=first_line(ev.text))
         if RANK[level] > RANK[top]:  # 段が上がった(この異常の間で初めての段)
             c["top"] = level
@@ -235,15 +256,17 @@ def _transition(ev: Event, level: str, st: dict, now: datetime) -> list[dict]:
     st["remind"] = [r for r in st["remind"] if r.get("key") != key]
     if not ev.recover_text:
         return []
-    top = c.get("top") if c.get("top") in RANK else "normal"
-    return [_item("normal" if RANK[top] >= RANK["normal"] else "digest", ev.recover_text, key + "|ok")]
+    top = c.get("top") if c.get("top") in RANK else "warning"
+    return [_item(recover_level(top), ev.recover_text, key + "|ok")]
 
 
 def _route(item: dict, st: dict, now: datetime, quiet: bool, s: dict, urgent: list, normal: list) -> None:
     lv = item["level"]
-    if lv == "digest" or (lv == "normal" and quiet):
+    if lv == "debug":
+        _to_debug(st, item, now)
+    elif lv == "info" or (lv == "warning" and quiet):
         _to_digest(st, item, now, s)
-    elif lv == "urgent":
+    elif lv == "critical":
         item["silent"] = quiet and not item["night"]
         if item["silent"] and item["key"] in st["conds"]:
             st["remind"] = [r for r in st["remind"] if r.get("key") != item["key"]]
@@ -254,21 +277,21 @@ def _route(item: dict, st: dict, now: datetime, quiet: bool, s: dict, urgent: li
 
 
 def _remind(st: dict, urgent: list) -> None:
-    """静かな時間に音なしで送った至急のうち、明けても続いている物をもう 1 回(音あり)。"""
+    """静かな時間に音なしで送った critical のうち、明けても続いている物をもう 1 回(音あり)。"""
     left = [r for r in st["remind"] if r.get("key") in st["conds"]]
     st["remind"] = []
     if not left:
         return
     if len(left) == 1:
-        text = "夜のあいだに音なしで送った至急が、まだ続いています。\n" + left[0]["text"]
+        text = "夜のあいだに音なしで送った CRITICAL が、まだ続いています。\n" + left[0]["text"]
     else:
-        text = (f"夜のあいだに音なしで送った至急が {len(left)} 件、まだ続いています。\n"
+        text = (f"夜のあいだに音なしで送った CRITICAL が {len(left)} 件、まだ続いています。\n"
                 + "\n".join("・" + first_line(r["text"]) for r in left))
-    urgent.append(_item("urgent", text, "remind"))
+    urgent.append(_item("critical", text, "remind"))
 
 
 def _night(x: dict) -> bool:
-    return x["level"] == "urgent" and bool(x.get("night"))
+    return x["level"] == "critical" and bool(x.get("night"))
 
 
 def _timely(x: dict) -> bool:
@@ -280,7 +303,7 @@ def _message(group: list[dict], s: dict) -> Message:
         x = group[0]
         return Message(x["text"], x["level"], x["key"], silent=bool(x["silent"]), night_sound=_night(x))
     k = int(s["state"]["bundle_items"])
-    lv = "urgent" if any(x["level"] == "urgent" for x in group) else "normal"
+    lv = "critical" if any(x["level"] == "critical" for x in group) else "warning"
     lines = [f"知らせが {len(group)} 件重なったので、1 通にまとめました。"]
     lines += ["・" + first_line(x["text"]) for x in group[:k]]
     if len(group) > k:
@@ -290,7 +313,7 @@ def _message(group: list[dict], s: dict) -> Message:
 
 
 def _flush(st: dict, now: datetime, s: dict, urgent: list, normal: list) -> list[Message]:
-    """束ねと音の上限。至急と TIMELY(締切つきの普通)は待たせない。"""
+    """束ねと音の上限。critical と TIMELY(締切つきの warning)は待たせない。"""
     win = timedelta(minutes=float(s["bundle"]["window_min"]))
     mx = int(s["bundle"]["max"])
     cap = int(s["sound_cap_per_day"])
@@ -315,12 +338,12 @@ def _flush(st: dict, now: datetime, s: dict, urgent: list, normal: list) -> list
         groups = []
     out = []
     for g in groups:
-        if not any(x["level"] == "urgent" for x in g):
+        if not any(x["level"] == "critical" for x in g):
             if st["sound"] >= cap and not any(_timely(x) for x in g):
                 for x in g:
                     _to_digest(st, x, now, s, over=True)
                 continue
-            st["sound"] += 1  # 締切つきの普通は上限を超えても送る(数えはする)
+            st["sound"] += 1  # 締切つきの warning は上限を超えても送る(数えはする)
         out.append(_message(g, s))
         recent.append(iso(now))
     st["recent"] = recent
@@ -334,9 +357,9 @@ def _digest(ev: Event, st: dict, now: datetime, s: dict) -> Message | None:
     lines = [f"{DIGESTS[ev.cond]}のまとめ {now.month}月{now.day}日({WEEK[now.weekday()]})"]
     if morning:
         day_ago = now - timedelta(days=1)
-        urg = [c for c in st["conds"].values() if c.get("level") == "urgent" and (parse(c.get("seen")) or now) >= day_ago]
+        urg = [c for c in st["conds"].values() if c.get("level") == "critical" and (parse(c.get("seen")) or now) >= day_ago]
         if urg:
-            lines.append(f"続いている至急 {len(urg)} 件:")
+            lines.append(f"続いている CRITICAL {len(urg)} 件:")
             lines += ["・" + first_line(c.get("text", "")) for c in urg[:k]]
             if len(urg) > k:
                 lines.append(f"ほか {len(urg) - k} 件")
@@ -357,7 +380,7 @@ def _digest(ev: Event, st: dict, now: datetime, s: dict) -> Message | None:
     if len(lines) == 1:
         return None  # 夜は書くことが無ければ送らない
     to_line = bool(s["line"].get("morning_digest")) if morning else False
-    return Message("\n".join(lines), "digest", ev.key, silent=True, to_line=to_line)
+    return Message("\n".join(lines), "info", ev.key, silent=True, to_line=to_line)
 
 
 def apply(events, st: dict, now: datetime | None, cfg: dict | None) -> tuple[list[Message], dict]:
@@ -367,7 +390,7 @@ def apply(events, st: dict, now: datetime | None, cfg: dict | None) -> tuple[lis
     st = _norm(copy.deepcopy(st))
     _roll(st, now, s)
     quiet = in_quiet(now, s)
-    if quiet and st["bundle"]:  # 待たせていた普通は、静かな時間に入ったらまとめへ
+    if quiet and st["bundle"]:  # 待たせていた warning は、静かな時間に入ったらまとめへ
         for x in st["bundle"]:
             _to_digest(st, x, now, s)
         st["bundle"] = []
@@ -378,7 +401,7 @@ def apply(events, st: dict, now: datetime | None, cfg: dict | None) -> tuple[lis
         if ev.cond in DIGESTS and ev.bad is None:
             digests.append(ev)
             continue
-        level = ev.level if ev.level in RANK else "normal"
+        level = level_of(ev.level)
         for item in _transition(ev, level, st, now):
             _route(item, st, now, quiet, s, urgent, normal)
     if not quiet:

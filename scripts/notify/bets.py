@@ -52,8 +52,9 @@ REASON_WORDS = {
     "not_one": "画面の部品が 1 つに決まらない", "error": "途中の例外",
     "gate_changed": "押す前に本番の印か確かめの記録が外れた(押していない)",
     "gate": "本番の門が閉じている(秘密・確かめの記録・選び方のどれかが無く、試しで終わった)"}
-URGENT_REFUSE = frozenset({"secrets_missing", "exe_missing", "gate"})
-DIGEST_REFUSE = frozenset({"duplicate", "not_today", "stop", "lock", "ledger_broken", "ledger_unreadable"})
+URGENT_REFUSE = frozenset({"secrets_missing", "exe_missing", "gate"})  # critical(買うはずが買えていない)
+LEDGER_REFUSE = frozenset({"ledger_broken", "ledger_unreadable"})  # warning(台帳が読めない)
+DIGEST_REFUSE = frozenset({"duplicate", "not_today", "stop", "lock"})  # info(件数だけ)
 MAX_ROWS = 2000
 P2_WAIT = timedelta(seconds=120)
 LOCK_STALE = timedelta(minutes=10)
@@ -281,16 +282,16 @@ def _p1(side: _Side, s: dict, now: datetime, mem: dict, ev: list) -> None:
     if folded:
         lines.append("買えたか分からない券: " + _labels([intents.get(u["id"], u) for u in folded], side.nar))
     lines.append("照会で確かめてから印を消してください(送り直しはしません)。")
-    ev.append(Event("P1", f"{side.key}:stop", stop, "urgent", "\n".join(lines), f"{side.title}の止めの印が消えました。",
+    ev.append(Event("P1", f"{side.key}:stop", stop, "critical", "\n".join(lines), f"{side.title}の止めの印が消えました。",
                     night_sound=True))
     for u in unknown:
         if u not in folded:
-            _once(s, ev, Event("P1", f"{side.key}:unknown:{u['id']}", None, "urgent",
+            _once(s, ev, Event("P1", f"{side.key}:unknown:{u['id']}", None, "critical",
                                f"{side.title}で買えたか分からない券があります: {label(intents.get(u['id'], u), side.nar)}。\n"
                                "照会で確かめてください(送り直しはしません)。", night_sound=True))
     since = parse_t(mem.get(k))
     if stop and side.armed and 9 <= now.hour <= 20 and since and now - since >= timedelta(minutes=50):
-        _once(s, ev, Event("P1", f"{side.key}:remind:{now:%Y%m%d%H}", None, "urgent",
+        _once(s, ev, Event("P1", f"{side.key}:remind:{now:%Y%m%d%H}", None, "critical",
                            f"{side.title}の止めの印が残っています(今日は本番の日)。照会で確かめてから印を消してください。",
                            night_sound=True))
 
@@ -305,7 +306,7 @@ def _p2(side: _Side, s: dict, now: datetime, ev: list) -> None:
         at = parse_t(r.get("at"))
         if (r["kind"] == "intent" and r.get("live") is True and r.get("mode") != "manual" and r["id"] not in have
                 and at is not None and now - at > P2_WAIT):
-            _once(s, ev, Event("P2", f"{side.key}:noresult:{r['id']}", None, "urgent",
+            _once(s, ev, Event("P2", f"{side.key}:noresult:{r['id']}", None, "critical",
                                f"{side.auto_title}で、送る前の記録の後に結果の記録がありません: {label(r, side.nar)}。\n"
                                "買えたかを照会で確かめてください(知らせるだけで、送り直しはしません)。", night_sound=True))
 
@@ -336,12 +337,12 @@ def _p3(side: _Side, s: dict, now: datetime, ev: list, today_path: Path, today_c
     s["arm"] = sig
     if text:
         s["arm_n"] = int(s.get("arm_n", 0)) + 1
-        _once(s, ev, Event("P3", f"{side.key}:arm:{s['day']}:{s['arm_n']}", None, "normal", text))
+        _once(s, ev, Event("P3", f"{side.key}:arm:{s['day']}:{s['arm_n']}", None, "info", text))
     ymd, path, cap = tomorrow
     if now.hour >= 21:
         sig_t = _arm_sig(path, cap)
         if sig_t != "none":
-            _once(s, ev, Event("P3", f"{side.key}:eve:{ymd}", None, "normal",
+            _once(s, ev, Event("P3", f"{side.key}:eve:{ymd}", None, "info",
                                f"明日は{t}の本番の日です(1 日 {cap:,} 円まで)。" if sig_t != "invalid" else
                                f"明日の{t}の本番の印が無効です(日付か上限が違うので買いません)。"))
 
@@ -366,7 +367,7 @@ def _p4(side: _Side, s: dict, ev: list) -> None:
         sp = _spent(rows, side.nar)
         tail = f" / 上限 {side.cap:,} 円" if side.cap else ""
         head = f"{side.auto_title}を受け付けました" + (f"(同じレースでもう {len(items)} 点)" if more else "")
-        _once(s, ev, Event("P4", tgt, None, "normal",
+        _once(s, ev, Event("P4", tgt, None, "info",
                            f"{head}: {_labels(items, side.nar, 1)}。\n今日の使用 {sp:,} 円{tail}。"))
 
 
@@ -381,28 +382,29 @@ def _p5(side: _Side, s: dict, ev: list) -> None:
         if r["kind"] == "refused" or (r["kind"] == "result" and r.get("status") == "refused") or gate:
             groups.setdefault(r.get("reason") or "other", []).append(intents.get(r["id"], r) if r["kind"] == "result" else r)
     for code, items in groups.items():
-        level = ("urgent" if code in URGENT_REFUSE else
-                 "digest" if code in DIGEST_REFUSE or code.startswith("bad_") or not side.armed else "normal")
+        level = ("critical" if code in URGENT_REFUSE else
+                 "warning" if code in LEDGER_REFUSE else
+                 "info" if code in DIGEST_REFUSE or code.startswith("bad_") or not side.armed else "warning")
         word = REASON_WORDS.get(code, "そのほかの理由")
-        if level == "digest":
+        if level == "info":
             text = f"{side.title}で断った分があります(理由: {word}、今日 {len(items)} 件)。"
         else:
             text = f"{side.title}を断りました(理由: {word}): {label(items[-1], side.nar)}。"
         _once(s, ev, Event("P5", f"{side.key}:refused:{s['day']}:{code}", None, level, text,
-                           night_sound=level == "urgent"))
+                           night_sound=level == "critical"))
 
 
 def _p6(side: _Side, s: dict, ev: list) -> None:
     """1 日の上限の 8 割(結果の無い分・不明も使ったとみなす)。"""
     sp = _spent(s["rows"], side.nar)
     if side.cap and sp >= 0.8 * side.cap:
-        _once(s, ev, Event("P6", f"{side.key}:80:{s['day']}", None, "normal",
+        _once(s, ev, Event("P6", f"{side.key}:80:{s['day']}", None, "warning",
                            f"{side.title}の今日の使用が 1 日の上限の 8 割を超えました({sp:,} 円 / {side.cap:,} 円)。"))
 
 
 def _p7(side: _Side, now: datetime, ev: list) -> None:
     """lock が 10 分を超えて残り、書いた PID が動いていない(本番の日は普通、ほかはまとめ)。"""
-    ev.append(Event("P7", f"{side.key}:lock", lock_state(side.lock, now) == "stale", "normal" if side.armed else "digest",
+    ev.append(Event("P7", f"{side.key}:lock", lock_state(side.lock, now) == "stale", "warning" if side.armed else "info",
                     f"{side.title}の lock が 10 分を超えて残っています(作った処理は終わっています)。確かめてから消してください。",
                     f"{side.title}の残っていた lock が消えました。"))
 
@@ -419,11 +421,11 @@ def _m1_m2(side: _Side, s: dict, now: datetime, ev: list) -> None:
             continue
         route = nar_guard.ROUTES.get(r.get("route"), "")
         if dl - timedelta(minutes=10) <= now < dl and (at is None or at < dl - timedelta(minutes=10)):
-            _once(s, ev, Event("M1", f"nar:m1:{r['id']}", None, "normal",
+            _once(s, ev, Event("M1", f"nar:m1:{r['id']}", None, "warning",
                                f"【手で買う・締切 10 分前】{label(r, True)} 締切 {dl:%H:%M}({route})\n"
                                "まだ記録がありません。買ったら done、やめたら skip を記録してください。"))
         elif now >= dl:
-            _once(s, ev, Event("M2", f"nar:m2:{r['id']}", None, "digest",
+            _once(s, ev, Event("M2", f"nar:m2:{r['id']}", None, "info",
                                f"手で買う予定の券が、記録の無いまま締切を過ぎました: {label(r, True)}(締切 {dl:%H:%M})。\n"
                                "買ったかを done か skip で記録してください(記録が無い分も使った額に数えます)。"))
 

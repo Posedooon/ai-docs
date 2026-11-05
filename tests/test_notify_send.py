@@ -142,7 +142,7 @@ def test_discord_body_mentions_off_silent_and_cut(tmp_path):
     assert c.body["allowed_mentions"] == {"parse": []} and c.body["flags"] == 4096
     assert len(c.body["content"]) == 2000 and c.body["content"].endswith("…")
     assert c.headers["User-Agent"].startswith("keiba-ai-notify")
-    assert sent_rows(tmp_path)[0]["chars"] == len(text)
+    assert sent_rows(tmp_path)[0]["chars"] == len(send.TAGS["warning"] + text)  # 札を含んだ長さ
 
     send.notify(send.Message("音あり", "urgent", "k", to_line=False), root=tmp_path, now=NOW, http=http,
                 cfg=cfg_on(), secrets=SECRETS)
@@ -227,12 +227,12 @@ def test_outbox_resend_in_quiet_is_silent_except_purchase_urgent(tmp_path):
                 send.Message("買えたか分からない券", "urgent", "P1", to_line=False, night_sound=True)):
         send.notify(msg, root=tmp_path, now=late, http=FakeHTTP((500, {}, b"")), cfg=cfg_on(), secrets=SECRETS)
     rows = outbox(tmp_path)
-    assert [(r["level"], r["night"]) for r in rows] == [("normal", False), ("urgent", True)]
+    assert [(r["level"], r["night"]) for r in rows] == [("warning", False), ("critical", True)]
     http = FakeHTTP()
     assert send.flush_outbox(root=tmp_path, now=datetime(2026, 11, 8, 1, 0), http=http, cfg=cfg_on(),
                              secrets=SECRETS) == 2
     flags = {c.body["content"]: c.body.get("flags") for c in http.calls}
-    assert flags == {"普通の知らせ": 4096, "買えたか分からない券": None}
+    assert flags == {"[WARNING] 普通の知らせ": 4096, "[CRITICAL] 買えたか分からない券": None}
     other = tmp_path / "day"
     send.notify(send.Message("普通の知らせ", "normal", "N9"), root=other, now=late, http=FakeHTTP((500, {}, b"")),
                 cfg=cfg_on(), secrets=SECRETS)
@@ -265,7 +265,7 @@ def test_bad_value_types_in_config_fall_back_to_defaults(tmp_path):
                          "line": {"levels": "urgent", "monthly_cap": None}, "outbox": {"backoff_sec": []},
                          "timeouts": {"discord": "5"}})
     assert cfg["discord"]["max_chars"] == 2000 and cfg["discord"]["retries_429"] == 2
-    assert cfg["line"]["levels"] == ["urgent"] and cfg["line"]["monthly_cap"] == 150
+    assert cfg["line"]["levels"] == ["critical"] and cfg["line"]["monthly_cap"] == 150
     assert cfg["outbox"]["backoff_sec"] == [30, 120, 600, 1800] and cfg["timeouts"]["discord"] == 5
     http = FakeHTTP()
     rs = send.notify(send.Message("至急", "urgent", "k"), root=tmp_path, now=NOW, http=http,
@@ -287,7 +287,7 @@ def test_5xx_goes_to_outbox_and_flush_resends(tmp_path):
                      secrets=SECRETS)
     assert not rs[0].ok and rs[0].status == 503
     (row,) = outbox(tmp_path)
-    assert row["text"] == "至急の文" and row["sender"] == "discord_urgent" and row["tries"] == 1
+    assert row["text"] == "[WARNING] 至急の文" and row["sender"] == "discord_urgent" and row["tries"] == 1
     assert "url" not in row and HOOK_U not in json.dumps(row)
 
     http2 = FakeHTTP((200, {}, b"{}"))
@@ -335,7 +335,7 @@ def test_flush_keeps_rows_added_while_sending(tmp_path):
 
     assert send.flush_outbox(root=tmp_path, now=NOW + timedelta(minutes=1), http=http, cfg=cfg_on(),
                              secrets=SECRETS) == 1
-    assert [r["text"] for r in outbox(tmp_path)] == ["二"]
+    assert [r["text"] for r in outbox(tmp_path)] == ["[WARNING] 二"]
 
 
 # ---- LINE -------------------------------------------------------------------------------------
@@ -346,7 +346,7 @@ def test_line_push_body_and_retry_key_kept_in_outbox(tmp_path):
     assert [(r.sender, r.ok) for r in rs] == [("discord_urgent", True), ("line", False)]
     c = http.calls[1]
     assert c.url == send.LINE_URL and c.headers["Authorization"] == "Bearer " + LINE_TOKEN
-    assert c.body == {"to": LINE_TO, "messages": [{"type": "text", "text": "至急"}], "notificationDisabled": True}
+    assert c.body == {"to": LINE_TO, "messages": [{"type": "text", "text": "[CRITICAL] 至急"}], "notificationDisabled": True}
     key = c.headers["X-Line-Retry-Key"]
     (row,) = outbox(tmp_path)
     assert row["sender"] == "line" and row["retry_key"] == key

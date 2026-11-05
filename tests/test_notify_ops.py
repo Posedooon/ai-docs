@@ -18,7 +18,7 @@ from notify import ops, state, texts  # noqa: E402
 
 SAT = datetime(2026, 11, 7, 14, 0)  # 土曜
 TUE = datetime(2026, 11, 10, 14, 0)  # 火曜
-CFG = {"disk_gb": {"C": {"digest": 20, "urgent": 15}, "D": {"digest": 25}, "recover": 2},
+CFG = {"disk_gb": {"C": {"info": 20, "warning": 15}, "D": {"info": 25}, "recover": 2},
        "intervals_sec": {"disk": 1800}, "extra_race_days": []}
 PID_T = datetime(2026, 11, 7, 6, 0, tzinfo=ops.JST)
 
@@ -79,7 +79,7 @@ def test_n1_two_misses_then_recover(root, fakes):
     e1 = run(root, SAT, mem)[("N1", "launcher")]
     assert e1.bad is False  # 1 回目は数えるだけ
     e2 = run(root, SAT + timedelta(minutes=5), mem)[("N1", "launcher")]
-    assert e2.bad is True and e2.level == "urgent" and "止まっています" in e2.text
+    assert e2.bad is True and e2.level == "critical" and "止まっています" in e2.text
     fakes["proc"] = {4242: (True, PID_T.timestamp() - 3)}
     e3 = run(root, SAT + timedelta(minutes=10), mem)[("N1", "launcher")]
     assert e3.bad is False and e3.recover_text and mem["n1"]["miss"] == 0
@@ -100,7 +100,7 @@ def test_n1_missing_pidfile_and_stop_mark(root, fakes):
     mem = {}
     run(root, TUE, mem)
     e = run(root, TUE + timedelta(minutes=5), mem)[("N1", "launcher")]
-    assert e.bad is True and e.level == "digest" and "止めの印" in e.text
+    assert e.bad is True and e.level == "info" and "止めの印" in e.text
 
 
 def test_n1_raceday_0630_once_only_when_down_before_night(root, fakes):
@@ -144,7 +144,7 @@ def test_n2_n3_marks(root):
     mk(root, "logs/live_launcher.blocked", "2026-11-10T10:00 nar_pre → 終了コード 13\n")
     mk(root, "logs/live_launcher.nar_net", "2026-11-10\n")
     got = run(root, TUE, mem)
-    assert got[("N2", "blocked")].bad is True and got[("N2", "blocked")].level == "urgent"
+    assert got[("N2", "blocked")].bad is True and got[("N2", "blocked")].level == "critical"
     assert got[("N3", "nar_net")].bad is True and "13" not in got[("N2", "blocked")].text
 
 
@@ -165,14 +165,14 @@ def test_warnings_map_skip_and_count_unknown(root):
     warn(root, *WARNS)
     got = run(root, TUE, {})
     n4 = got[("N4", texts.head(WARNS[0]))]
-    assert n4.bad is True and n4.level == "urgent" and "固定" in n4.text and n4.recover_text
-    assert got[("N5", texts.head(WARNS[1]))].level == "urgent"
+    assert n4.bad is True and n4.level == "warning" and "固定" in n4.text and n4.recover_text
+    assert got[("N5", texts.head(WARNS[1]))].level == "critical"
     conds = {k[0] for k in got}
     assert "N7" in conds  # 日の状態は無いが、odds_stop の行は出る(bad=False)
     assert all(not (k[0] == "W" and "jra_pre" in k[1]) for k in got)  # jra の止めは N7 が日の状態から見る
     w = {k: e for k, e in got.items() if k[0] == "W"}
     assert any("地方の30分前の確かめ" in e.text for e in w.values())  # nar の止めは表の言葉で、まとめへ
-    assert all(e.level == "digest" and e.recover_text is None for e in w.values())
+    assert all(e.level == ("debug" if k[1] == "other" else "info") and e.recover_text is None for k, e in w.items())
     other = got[("W", "other")]
     assert "2 件" in other.text and "謎" not in other.text and "example" not in other.text
     for k, e in got.items():  # 別の条件が見る物(全体の停止・自動購入の止め・記録の失敗)は警告から出さない
@@ -232,18 +232,18 @@ def test_state_warnings_are_read_too(root):
            {"warnings": ["10:05 T3(odds_capture)が終了コード 3 で終わった(ログ logs/odds_capture.log を確かめる)"]})
     got = run(root, TUE, {})
     n7 = [e for k, e in got.items() if k[0] == "N7" and e.bad]
-    assert len(n7) == 1 and n7[0].level == "urgent" and "logs" not in n7[0].text
+    assert len(n7) == 1 and n7[0].level == "critical" and "logs" not in n7[0].text
 
 
 def test_n6_level_by_next_morning(root):
     w = "次の T3 の朝の予想が止まる未コミットの変更: src/keiba_ai/x.py(コミットか片づけを)"
     warn(root, w)
     tgt = ("N6", texts.head(w))
-    assert run(root, datetime(2026, 11, 6, 22, 0), {})[tgt].level == "urgent"  # 金曜の夜
-    assert run(root, datetime(2026, 11, 7, 3, 0), {})[tgt].level == "urgent"  # 土曜の朝
-    assert run(root, datetime(2026, 11, 10, 22, 0), {})[tgt].level == "normal"  # 火曜の夜
+    assert run(root, datetime(2026, 11, 6, 22, 0), {})[tgt].level == "critical"  # 金曜の夜
+    assert run(root, datetime(2026, 11, 7, 3, 0), {})[tgt].level == "critical"  # 土曜の朝
+    assert run(root, datetime(2026, 11, 10, 22, 0), {})[tgt].level == "warning"  # 火曜の夜
     cfg = {**CFG, "extra_race_days": ["2026-11-11"]}
-    assert run(root, datetime(2026, 11, 10, 22, 0), {}, cfg)[tgt].level == "urgent"  # 追加の開催日の前夜
+    assert run(root, datetime(2026, 11, 10, 22, 0), {}, cfg)[tgt].level == "critical"  # 追加の開催日の前夜
     assert tgt not in run(root, datetime(2026, 11, 10, 10, 0), {})  # 窓の外で初めて見た物は出さない
     mem = {}
     run(root, datetime(2026, 11, 10, 6, 50), mem)
@@ -269,7 +269,7 @@ def test_n6_level_rises_from_thursday_to_friday_night(root):
     warn(root, _n6("src/keiba_ai/x.py"))
     sent, _ = _walk(root, datetime(2026, 11, 5, 20, 0), datetime(2026, 11, 6, 22, 0), 30, {}, state.fresh())
     n6 = [(t, m.level) for t, m in sent if "朝の予想" in m.text]
-    assert n6 == [(datetime(2026, 11, 5, 20, 0), "normal"), (datetime(2026, 11, 6, 18, 0), "urgent")]
+    assert n6 == [(datetime(2026, 11, 5, 20, 0), "warning"), (datetime(2026, 11, 6, 18, 0), "critical")]
 
 
 def test_n6_from_phase212_configs_only_is_not_reported(root):
@@ -282,7 +282,7 @@ def test_n6_from_phase212_configs_only_is_not_reported(root):
     assert not any(k[0] == "N6" for k in run(root, datetime(2026, 11, 10, 23, 0), mem))
     warn(root, _n6("config/notify.json", "src/keiba_ai/x.py"))
     sent, st = _walk(root, datetime(2026, 11, 13, 22, 0), datetime(2026, 11, 13, 22, 0), 5, mem, st)
-    assert [m.level for _, m in sent if "朝の予想" in m.text] == ["urgent"]
+    assert [m.level for _, m in sent if "朝の予想" in m.text] == ["critical"]
     # 止める変更が増えたら、もう 1 回(パスは文にも mem にも残さない)
     warn(root, _n6("config/notify.json", "src/keiba_ai/x.py", "src/keiba_ai/y.py"))
     sent, st = _walk(root, datetime(2026, 11, 13, 23, 0), datetime(2026, 11, 13, 23, 10), 5, mem, st)
@@ -321,10 +321,10 @@ def test_n7_day_stop_and_odds_stop(root):
     mkjson(root, "logs/odds_capture_stop_20261107.json", {"stop_kind": "failure_streak", "reason": "transient"})
     got = run(root, SAT, {})
     ds = got[("N7", "day_stop")]
-    assert ds.bad is True and ds.level == "urgent" and "中央の30分前の版" in ds.text and "nar" not in ds.text
+    assert ds.bad is True and ds.level == "critical" and "中央の30分前の版" in ds.text and "nar" not in ds.text
     assert got[("N7", "odds_stop")].bad is True and "transient" not in got[("N7", "odds_stop")].text
     mkjson(root, "logs/live_launcher/state_2026-11-10.json", {"jra_races": 0, "day_stopped": ["jra_races"]})
-    assert run(root, TUE, {})[("N7", "day_stop")].level == "digest"  # 開催の無い平日
+    assert run(root, TUE, {})[("N7", "day_stop")].level == "info"  # 開催の無い平日
 
 
 # ---- N8 ディスク -----------------------------------------------------------------------------------
@@ -339,16 +339,16 @@ def test_n8_stages_hysteresis_and_interval(root, fakes):
         return run(root, t, mem)
 
     e = step(18.0)[("N8", "C")]
-    assert e.bad is True and e.level == "digest"
-    assert step(14.0)[("N8", "C")].level == "urgent"
-    assert step(16.0)[("N8", "C")].level == "urgent"  # 15 + 2 に戻るまで段を保つ
+    assert e.bad is True and e.level == "info"
+    assert step(14.0)[("N8", "C")].level == "warning"
+    assert step(16.0)[("N8", "C")].level == "warning"  # 15 + 2 に戻るまで段を保つ
     e = step(18.0)[("N8", "C")]
-    assert e.bad is True and e.level == "digest"
+    assert e.bad is True and e.level == "info"
     assert step(21.0)[("N8", "C")].bad is True  # 20 + 2 にまだ届かない
     e = step(22.5)[("N8", "C")]
     assert e.bad is False and "22" in e.recover_text
     got = step(30.0, None)
-    assert got[("N8", "D:missing")].bad is True and got[("N8", "D:missing")].level == "normal"
+    assert got[("N8", "D:missing")].bad is True and got[("N8", "D:missing")].level == "warning"
     calls = fakes["disk_calls"]
     run(root, t + timedelta(minutes=5), mem)  # 30 分の間は測り直さない
     assert fakes["disk_calls"] == calls
@@ -404,7 +404,7 @@ def test_n10_runs_reasons_without_raw_text(root):
     mk(root, "data/paddock/runs.jsonl", "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
     got = {k: e for k, e in run(root, now, {}).items() if k[0] == "N10" and k[1].startswith("run:")}
     texts_ = sorted(e.text for e in got.values())
-    assert len(got) == 4 and all(e.bad is None and e.level == "digest" for e in got.values())
+    assert len(got) == 4 and all(e.bad is None and e.level == "info" for e in got.values())
     joined = "\n".join(texts_)
     assert "止めの印" in joined and "ログイン" in joined and "動画でない応答" in joined and "そのほかの理由" in joined
     assert "example" not in joined and "token" not in joined and "paddock" not in joined and "C:" not in joined
@@ -415,9 +415,9 @@ def test_n10_autologin_mark_waits_while_trying(root):
     mkjson(root, p, {"at": "2026-11-10T21:50:00", "reason": "試行の途中で終わった(成功を確かめる前)"})
     assert ("N10", "autologin") not in run(root, datetime(2026, 11, 10, 21, 55), {})
     e = run(root, datetime(2026, 11, 10, 22, 10), {})[("N10", "autologin")]
-    assert e.bad is True and e.level == "normal"  # 21:30〜23:30 は普通
+    assert e.bad is True and e.level == "warning"  # 21:30〜23:30 は warning
     mkjson(root, p, {"at": "2026-11-10T01:00:00", "reason": "ID かパスワードが違う"})
-    assert run(root, datetime(2026, 11, 10, 9, 0), {})[("N10", "autologin")].level == "digest"
+    assert run(root, datetime(2026, 11, 10, 9, 0), {})[("N10", "autologin")].level == "info"
     mk(root, "data/paddock/STOP")
     assert run(root, TUE, {})[("N10", "stop")].bad is True
 
@@ -545,7 +545,7 @@ def test_texts_plain_short_and_no_paths(root, fakes):
     bad = [e for e in evs if e.bad is not False]
     assert {e.cond for e in bad} >= {"N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "N10", "N11", "W"}
     for e in evs:
-        assert e.level in ("urgent", "normal", "digest") and isinstance(e, state.Event)
+        assert e.level in ("critical", "warning", "info", "debug") and isinstance(e, state.Event)
         for t in (e.text, e.recover_text or ""):
             assert t.count("\n") <= 3
             for bad_word in ("/", "\\", "http", ".json", ".py", "logs", "jra_", "nar_", "T3", "phase", "lock の中身"):

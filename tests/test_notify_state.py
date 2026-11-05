@@ -37,11 +37,11 @@ def evening(now, body=""):
 # ---- 状態の遷移 ---------------------------------------------------------------------------------
 def test_transition_once_and_recover_once():
     m, st = ap([bad()])
-    assert [(x.level, x.silent, x.text) for x in m] == [("urgent", False, "自動運用が止まっています。")]
+    assert [(x.level, x.silent, x.text) for x in m] == [("critical", False, "自動運用が止まっています。")]
     m, st = ap([bad()], st, NOON + timedelta(minutes=5))
     assert m == []  # 続く間は送らない
     m, st = ap([ok()], st, NOON + timedelta(minutes=10))
-    assert [(x.level, x.text) for x in m] == [("normal", "自動運用が戻りました。")]
+    assert [(x.level, x.text) for x in m] == [("warning", "自動運用が戻りました。")]
     m, st = ap([ok()], st, NOON + timedelta(minutes=15))
     assert m == [] and st["conds"] == {}
     m, st = ap([bad()], st, NOON + timedelta(minutes=20))
@@ -53,19 +53,19 @@ def test_recover_without_text_is_quiet_and_unknown_inputs_are_ignored():
     m, st = ap([ok(recover=None)], st, NOON + timedelta(minutes=1))
     assert m == [] and st["conds"] == {}
     m, st = ap([Event("N9", "y", True, "なぞ", "調教の取得が止まっています。")], st, NOON + timedelta(minutes=2))
-    assert [x.level for x in m] == ["normal"]  # 知らない重さは普通
+    assert [x.level for x in m] == ["warning"]  # 知らない重さは warning(古い名前の読み替えと同じ)
 
 
 def test_level_up_adds_once_and_going_down_does_not():
     m, st = ap([bad("N8", "C", "digest", "C の空きが 20 GB を切りました。")])
     assert m == [] and len(st["digest"]) == 1
     m, st = ap([bad("N8", "C", "urgent", "C の空きが 15 GB を切りました。")], st, NOON + timedelta(minutes=5))
-    assert [x.level for x in m] == ["urgent"]
+    assert [x.level for x in m] == ["critical"]
     m, st = ap([bad("N8", "C", "digest", "C の空きが 20 GB を切りました。")], st, NOON + timedelta(minutes=10))
     m2, st = ap([bad("N8", "C", "urgent", "C の空きが 15 GB を切りました。")], st, NOON + timedelta(minutes=15))
     assert m == [] and m2 == []  # 同じ異常の間に上下しても足さない
     m, st = ap([ok("N8", "C", "C の空きが戻りました。")], st, NOON + timedelta(minutes=20))
-    assert [(x.level, x.text) for x in m] == [("normal", "C の空きが戻りました。")]
+    assert [(x.level, x.text) for x in m] == [("warning", "C の空きが戻りました。")]
 
 
 def test_one_shot_by_key():
@@ -81,18 +81,18 @@ def test_one_shot_by_key():
 # ---- 静かな時間 ---------------------------------------------------------------------------------
 def test_quiet_purchase_urgent_sounds_now():
     m, st = ap([bad("P1", "20261107", night_sound=True, text="買えたか分かりません。")], now=datetime(2026, 11, 8, 2, 0))
-    assert [(x.level, x.silent) for x in m] == [("urgent", False)]
+    assert [(x.level, x.silent) for x in m] == [("critical", False)]
     assert st["remind"] == []
 
 
 def test_quiet_other_urgent_silent_then_reminded_at_0630_once():
     night = datetime(2026, 11, 8, 2, 0)
     m, st = ap([bad()], now=night)
-    assert [(x.level, x.silent) for x in m] == [("urgent", True)]
+    assert [(x.level, x.silent) for x in m] == [("critical", True)]
     m, st = ap([bad()], st, datetime(2026, 11, 8, 6, 29))
     assert m == []
     m, st = ap([], st, datetime(2026, 11, 8, 6, 30))
-    assert [(x.level, x.silent) for x in m] == [("urgent", False)]
+    assert [(x.level, x.silent) for x in m] == [("critical", False)]
     assert "まだ続いています" in m[0].text and "自動運用が止まっています。" in m[0].text
     m, st = ap([], st, datetime(2026, 11, 8, 6, 31))
     assert m == []
@@ -115,7 +115,7 @@ def test_quiet_normal_goes_to_morning_digest():
     m, st = ap([morning(t)], st, t)
     assert len(m) == 1
     d = m[0]
-    assert (d.level, d.silent, d.to_line) == ("digest", True, True)
+    assert (d.level, d.silent, d.to_line) == ("info", True, True)
     assert "調教の取得が止まっています。" in d.text and "ディスクの空き" in d.text
     assert st["digest"] == []
 
@@ -126,7 +126,7 @@ def test_morning_digest_always_and_lists_unresolved_urgent():
     assert len(m) == 1 and "新しい知らせはありません" in m[0].text
     _, st = ap([bad()], now=datetime(2026, 11, 8, 7, 0))
     m, st = ap([morning(t)], st, t)
-    assert "続いている至急 1 件" in m[0].text and "自動運用が止まっています。" in m[0].text
+    assert "続いている CRITICAL 1 件" in m[0].text and "自動運用が止まっています。" in m[0].text
     m, st = ap([morning(t)], st, t + timedelta(minutes=1))
     assert m == []  # 同じ日の朝のまとめは 1 回
 
@@ -154,7 +154,7 @@ def test_sound_cap_12_then_digest_and_urgent_not_counted():
         sent += m
     assert len(sent) == 12 and st["sound"] == 12 and st["overflow"] == 1
     m, st = ap([bad("N2", "x", "urgent", "全体が止まっています。")], st, t + timedelta(minutes=11 * 13))
-    assert [x.level for x in m] == ["urgent"]
+    assert [x.level for x in m] == ["critical"]
     e = datetime(2026, 11, 7, 22, 30)
     m, st = ap([evening(e)], st, e)
     assert "普通の知らせ 12" in m[0].text and "音の上限を超えてここに回した 1 件" in m[0].text
@@ -169,7 +169,7 @@ def test_day_rollover_resets_sound_count():
 
 def test_bundle_over_5_in_10_minutes():
     m, st = ap([bad("N9", f"t{i}", "normal", f"知らせ {i}") for i in range(7)])
-    assert len(m) == 1 and m[0].key == "bundle" and m[0].level == "normal"
+    assert len(m) == 1 and m[0].key == "bundle" and m[0].level == "warning"
     assert "7 件" in m[0].text and "知らせ 6" in m[0].text
 
 
@@ -183,7 +183,7 @@ def test_bundle_waits_after_bundle_but_urgent_does_not():
     m, st = ap([bad("N9", "c1", "normal", "知らせ 7")], st, t0 + timedelta(minutes=6))
     assert m == [] and len(st["bundle"]) == 1  # 束の後の同じ 10 分は待つ
     m, st = ap([bad("N2", "x", "urgent", "全体が止まっています。")], st, t0 + timedelta(minutes=7))
-    assert len(m) == 1 and m[0].level == "urgent" and "知らせ 7" in m[0].text  # 至急は待たない(待っていた分も載せる)
+    assert len(m) == 1 and m[0].level == "critical" and "知らせ 7" in m[0].text  # 至急は待たない(待っていた分も載せる)
     m, st = ap([bad("N9", "d1", "normal", "知らせ 8")], st, t0 + timedelta(minutes=8))
     assert m == []
     m, st = ap([], st, t0 + timedelta(minutes=18))
@@ -198,7 +198,7 @@ def test_m1_after_sound_cap_is_sent_now_not_in_evening_digest():
     m1 = Event("M1", "nar:m1:20261107-abcdef12", None, "normal", "【手で買う・締切 10 分前】大井 11R 馬連 3-5 500円")
     p4 = Event("P4", "nar:ok:20261107:x", None, "normal", "受け付けました。")
     m, st = ap([m1, p4], st, t)
-    assert [x.text for x in m] == [m1.text] and m[0].level == "normal" and not m[0].silent
+    assert [x.text for x in m] == [m1.text] and m[0].level == "warning" and not m[0].silent
     assert [d["text"] for d in st["digest"]] == ["受け付けました。"] and st["sound"] == 13
 
 
@@ -292,4 +292,5 @@ def test_texts_made_here_have_no_internal_words():
     for m in msgs:
         for line in m.text.splitlines():
             if not line.startswith("・"):  # 見出しの行(条件の文はそれぞれの担当が確かめる)
-                assert not own.search(line), line
+                # 札と大文字の重さの名前(CRITICAL 等)はユーザーが決めた表示なので許す
+                assert not own.search(re.sub(r"\b(CRITICAL|WARNING|INFO|DEBUG)\b", "", line)), line

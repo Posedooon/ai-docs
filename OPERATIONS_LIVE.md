@@ -128,7 +128,7 @@ Set-ScheduledTask -TaskName keiba-live-launcher -Trigger $t1,$t2
 
 ## 9. 通知(phase212、2026-11-05。設計 `reports/phase212_notify_bet_design.md`)
 
-- 運用の不調・購入・期日を Discord に知らせる(LINE は至急と朝のまとめだけ、月 150 通まで)。予想の中身・成績・払戻・残高は送らない。23:30〜06:30 は音なし(購入の至急だけは音あり)。朝 07:30 のまとめは毎日届く(届かなければ見張りが止まっている)。
+- 運用の不調・購入・期日を Discord に知らせる(LINE は critical と朝のまとめだけ、月 150 通まで)。予想の中身・成績・払戻・残高は送らない。重さは本文の先頭の札で分かる(11/05 の 4 段階): `[CRITICAL]` 今すぐ手を動かす(急ぎ・音あり・夜も鳴る)、`[WARNING]` 今日中に見る(急ぎ・音あり。23:30〜06:30 は音なしで送り 06:30 にもう 1 回)、`[INFO]` 朝 07:30・夜 22:30 のまとめに 1 行、debug は送らない(`once --dry` で見える)。朝のまとめは毎日届く(届かなければ見張りが止まっている)。条件ごとの重さは `reports/phase212_history.md` 6 章。
 - 見張りはタスク `keiba-notify`(ログオン時と毎時、動いていれば起こさない): `.venv\Scripts\pythonw.exe scripts\notify\watch.py run`、作業フォルダは本体。`config/notify.json` の `enabled` が true でなければ何もせずに終わる。今どんな文が出るかは `uv run python scripts/notify/watch.py once --dry`(送らない・何も書かない)。
 - 送り始め(ユーザーが行う): ① `uv run python scripts/notify/cred.py set`(webhook の URL・LINE のトークンと userId。画面に出ない入力で `data/notify/cred.bin` に暗号化) → ② `uv run python scripts/notify/send.py test`(試しの 1 通。届いたか確かめる) → ③ `config/notify.json` の `enabled` を true にして**コミットする**(コミットしないと、夜の launcher が「未コミットの変更」と警告し続ける。朝の予想は止まらず、通知もこの phase212 の設定 4 つだけの警告は送らない)。秘密は環境変数からは読まない。
 - 止め方: `enabled` を false にする(見張りは次の回で終わる。これもコミットする)か `Stop-ScheduledTask -TaskName keiba-notify`。送り先を消すなら `cred.py clear`。送り直しの待ちは `send.py flush` で今送る。動いている間に `config/notify.json` を書き損じても見張りは前の設定で続け、3 回続けば知らせる。

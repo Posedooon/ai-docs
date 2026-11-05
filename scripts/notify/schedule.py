@@ -124,7 +124,7 @@ def monthly(root: Path, now: datetime) -> tuple[list[Event], list[str]]:
             missing = mon not in man["months"]
             label = f"{int(mon[:4])} 年 {int(mon[5:])} 月分"
             text = f"{name}の {label}を数える日です(数えたら台帳に 1 行)。{note}".strip()
-            events.append(Event("S4", f"{key}:{mon}", missing, "normal", text))
+            events.append(Event("S4", f"{key}:{mon}", missing, "info", text))  # 朝のまとめの「まだ」が毎朝つく
             if missing:
                 pending.append(f"{name}の {label}を数える")
     return events, pending
@@ -143,16 +143,16 @@ def place_trial(root: Path) -> list[Event]:
     target, n = _int(r.get("n_target")), _int(r.get("target_races"))
     if target and n is not None:
         reached = r.get("reached_on") is not None or n >= target
-        out.append(Event("S5", "reached", reached, "normal",
+        out.append(Event("S5", "reached", reached, "warning",
                          f"{PLACE}が {target:,} レースに届きました(いま {n:,} レース)。"
                          "台帳に開始の行を書いてから、確かめを 1 回します。"))
     rate = (r.get("coverage") or {}).get("rate") if isinstance(r.get("coverage"), dict) else None
     if isinstance(rate, (int, float)) and not isinstance(rate, bool):
-        out.append(Event("S5", "coverage", rate < 1, "normal",
+        out.append(Event("S5", "coverage", rate < 1, "info",
                          f"{PLACE}で、発走前の記録が取れた割合が {rate:.1%} です(抜けがあります)。"))
     ch = r.get("changed_modules")
     if isinstance(ch, list):
-        out.append(Event("S5", "changed", bool(ch), "normal",
+        out.append(Event("S5", "changed", bool(ch), "warning",
                          f"{PLACE}で、登録の後に変わったコードが {len(ch)} 個あります。"))
     return out
 
@@ -172,7 +172,7 @@ def paddock(root: Path, now: datetime, mem: dict, morning) -> list[Event]:
         after = datetime.combine(night + timedelta(days=1), morning)
         if total[night] >= PADDOCK_NIGHT_CLIPS and after <= now and (now.date() - night).days <= 3:
             mem["s6_done"] = night.isoformat()
-            return [Event("S6", night.isoformat(), None, "normal",
+            return [Event("S6", night.isoformat(), None, "warning",
                           f"パドック映像が {night.month} 月 {night.day} 日の夜に {total[night]} 本取れました。"
                           "JRA-VAN のマイページとメールを確かめてください(何も無ければ 1 晩の上限を 1,000 本に上げる相談へ)。")]
     return []
@@ -236,8 +236,8 @@ def check(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
     today, t = now.date().isoformat(), now.time()
     if morning <= t < evening and mem.get("s1") != today:
         mem["s1"] = today
-        events.append(Event("S1", today, None, "digest", morning_body(root, now, s, pending)))
+        events.append(Event("S1", today, None, "info", morning_body(root, now, s, pending)))
     if t >= evening and mem.get("s2") != today:
         mem["s2"] = today
-        events.append(Event("S2", today, None, "digest", evening_body(root, now)))
+        events.append(Event("S2", today, None, "info", evening_body(root, now)))
     return events

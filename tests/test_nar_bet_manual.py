@@ -50,7 +50,7 @@ def test_plan_records_and_notifies_once(tmp_path):
     assert (row["mode"], row["live"], row["route"], row["key"]) == ("manual", False, "spat4", "20261105|44|11|UMAREN|03-05")
     rows = guard.read_rows(tmp_path, DAY)
     assert rows == [row] and guard.status_of(row, guard.last_status(rows)) == "planned"  # 結果は書かない
-    assert fake.calls == [("【手で買う】大井 11R 馬連 3-5 500円 締切 20:14(SPAT4)", "normal",
+    assert fake.calls == [("【手で買う】大井 11R 馬連 3-5 500円 締切 20:14(SPAT4)", "warning",
                            "M0:20261105|44|11|UMAREN|03-05")]
 
 
@@ -97,7 +97,7 @@ def test_default_notify_uses_notify_send_message(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, "notify.send", send)
     res = plan(tmp_path, None)
     assert res["notified"] == "sent"
-    assert got == [Message(text="【手で買う】大井 11R 馬連 3-5 500円 締切 20:14(SPAT4)", level="normal",
+    assert got == [Message(text="【手で買う】大井 11R 馬連 3-5 500円 締切 20:14(SPAT4)", level="warning",
                            key="M0:20261105|44|11|UMAREN|03-05")]
     assert got[0].to_line is None and got[0].silent is False
 

@@ -42,15 +42,17 @@ for _name in ("urllib3", "requests"):  # 通信の部品の記録に URL を出�
     logging.getLogger(_name).setLevel(logging.WARNING)
 
 JST = timezone(timedelta(hours=9))
-LEVELS = ("urgent", "normal", "digest")
-DISCORD = ("discord_urgent", "discord_digest")
+LEVELS = ("critical", "warning", "info", "debug")  # 11/05 ユーザーの決めで 4 段階(至急・普通・まとめ → 下の OLD_LEVELS)
+OLD_LEVELS = {"urgent": "critical", "normal": "warning", "digest": "info"}  # 古い名前(state.json・待ち行列・設定)の読み替え
+TAGS = {"critical": "[CRITICAL] ", "warning": "[WARNING] ", "info": "[INFO] ", "debug": "[DEBUG] "}  # 本文の先頭の札
+DISCORD = ("discord_urgent", "discord_digest")  # 送り先の鍵(cred.bin に登録済みなので変えない): 急ぎ=critical・warning、まとめ=info
 LINE_URL = "https://api.line.me/v2/bot/message/push"
 LINE_MAX_CHARS = 5000
 UA = "keiba-ai-notify/1.0 (private)"
 DEFAULTS = {
     "enabled": False,
     "discord": {"max_chars": 2000, "retries_429": 2, "wait_cap_sec": 10},
-    "line": {"monthly_cap": 150, "levels": ["urgent"], "morning_digest": True},
+    "line": {"monthly_cap": 150, "levels": ["critical"], "morning_digest": True},
     "timeouts": {"discord": 5, "line": 5},
     "outbox": {"backoff_sec": [30, 120, 600, 1800], "max_age_hours": 24},
 }
@@ -59,11 +61,17 @@ DEFAULTS = {
 @dataclass
 class Message:
     text: str
-    level: str  # "urgent"・"normal"・"digest"
+    level: str  # "critical"・"warning"・"info"(debug は送らない)
     key: str
     silent: bool = False
-    to_line: bool | None = None  # None は config の line.levels(既定は urgent だけ)
-    night_sound: bool = False  # 静かな時間でも音あり(購入の至急)。待ち行列の送り直しで使う
+    to_line: bool | None = None  # None は config の line.levels(既定は critical だけ)
+    night_sound: bool = False  # 静かな時間でも音あり(購入の critical)。待ち行列の送り直しで使う
+
+
+def level_of(v) -> str:
+    """重さの名前をそろえる(古い名前は読み替え、知らない物は warning)。"""
+    s = OLD_LEVELS.get(v, v)
+    return s if s in LEVELS else "warning"
 
 
 @dataclass
@@ -220,7 +228,8 @@ def _retry_after(headers: dict | None, body: bytes | None) -> float:
 def _line_wanted(msg: Message, cfg: dict) -> bool:
     if msg.to_line is not None:
         return bool(msg.to_line)
-    return msg.level in (cfg.get("line") or {}).get("levels", ["urgent"])
+    want = (cfg.get("line") or {}).get("levels", ["critical"])
+    return level_of(msg.level) in {level_of(x) for x in (want if isinstance(want, list) else [])}
 
 
 def _discord_order(first: str) -> tuple[str, str]:
@@ -393,17 +402,23 @@ def _cap_notice(ctx: _Ctx) -> None:
     except OSError:
         return
     cap = int(ctx.cfg["line"]["monthly_cap"])
-    _send(ctx, {"sender": DISCORD[0], "key": "line_cap", "silent": False, "level": "normal", "night": False,
-                "text": f"LINE の今月の通数が上限({cap} 通)に届いたので、今月の残りは LINE に送りません。Discord には届きます。"})
+    _send(ctx, {"sender": DISCORD[0], "key": "line_cap", "silent": False, "level": "warning", "night": False,
+                "text": TAGS["warning"] + f"LINE の今月の通数が上限({cap} 通)に届いたので、今月の残りは LINE に送りません。Discord には届きます。"})
 
 
 # ---- 口 -----------------------------------------------------------------------------------------
 def planned(msg: Message, cfg: dict) -> list[str]:
     """秘密を見ずに分かる送り先(dry の記録用)。"""
-    out = [DISCORD[1] if msg.level == "digest" else DISCORD[0]]
+    out = [DISCORD[1] if level_of(msg.level) == "info" else DISCORD[0]]
     if _line_wanted(msg, cfg):
         out.append("line")
     return out
+
+
+def tagged(level: str, text: str) -> str:
+    """本文の先頭に重さの札([CRITICAL] など)。もう付いていれば付けない。"""
+    t = text or ""
+    return t if t.startswith(tuple(TAGS.values())) else TAGS[level_of(level)] + t
 
 
 def notify(msg: Message, *, root: Path = ROOT, now: datetime | None = None, http=None, cfg: dict | None = None,
@@ -417,17 +432,21 @@ def notify(msg: Message, *, root: Path = ROOT, now: datetime | None = None, http
             secrets = cred.load(root) if secrets is None else secrets
             if not secrets:
                 reason = "no_secret"
-        level = msg.level if msg.level in LEVELS else "normal"
+        level = level_of(msg.level)
+        if level == "debug":  # 記録にだけ残す(送らない)
+            _log(root, now, msg.key, "none", "debug", None, len(msg.text or ""), None)
+            return [Result("none", False, True, None, "debug")]
+        text = tagged(level, msg.text)
         if reason:
             out = []
             for s in planned(msg, cfg):
-                _log(root, now, msg.key, s, "dry", None, len(msg.text or ""), reason)
+                _log(root, now, msg.key, s, "dry", None, len(text), reason)
                 out.append(Result(s, False, True, None, reason))
             return out
         ctx = _Ctx(root, now, http or urllib_http, cfg, secrets)
-        base = {"key": msg.key, "text": msg.text, "silent": bool(msg.silent), "level": level,
+        base = {"key": msg.key, "text": text, "silent": bool(msg.silent), "level": level,
                 "night": bool(getattr(msg, "night_sound", False))}
-        out = [_send(ctx, {"sender": DISCORD[1] if level == "digest" else DISCORD[0], **base})]
+        out = [_send(ctx, {"sender": DISCORD[1] if level == "info" else DISCORD[0], **base})]
         if _line_wanted(msg, cfg) or (_discord_down(ctx) and _line_ready(ctx)):
             out.append(_send(ctx, {"sender": "line", **base}))  # Discord が全部壊れていれば重さを問わず LINE へ
         return out
@@ -492,8 +511,8 @@ def _flush(root: Path, now: datetime, http, cfg: dict | None, secrets: dict | No
             quiet = _in_quiet(now, cfg)
             for r in due:
                 item = r
-                if quiet and not (r.get("level") == "urgent" and r.get("night") is True):
-                    item = {**r, "silent": True}  # 静かな時間の送り直しは、購入の至急のほかは音なし
+                if quiet and not (level_of(r.get("level")) == "critical" and r.get("night") is True):
+                    item = {**r, "silent": True}  # 静かな時間の送り直しは、購入の critical のほかは音なし
                 sender, res, status, err, wait = _deliver(ctx, item)
                 if item is not r and "retry_key" in item:
                     r["retry_key"] = item["retry_key"]
@@ -539,9 +558,9 @@ def cmd_test(args, root: Path = ROOT) -> int:
     if not secrets:
         print("送り先が未登録(uv run python scripts/notify/cred.py set で入れる)。")
         return 1
-    msgs = [Message("競馬AI の通知の試しです。届いていれば急ぎの送り先は使えます。", "urgent", "test", to_line=True)]
+    msgs = [Message("競馬AI の通知の試しです。届いていれば急ぎの送り先は使えます。", "critical", "test", to_line=True)]
     if secrets.get(DISCORD[1]):
-        msgs.append(Message("競馬AI の通知の試しです(まとめの送り先)。", "digest", "test", silent=True, to_line=False))
+        msgs.append(Message("競馬AI の通知の試しです(まとめの送り先)。", "info", "test", silent=True, to_line=False))
     ok = True
     for m in msgs:
         for r in notify(m, root=root, cfg=cfg, secrets=secrets):

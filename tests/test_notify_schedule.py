@@ -72,7 +72,7 @@ def test_morning_digest_once_a_day_with_today_items_and_disk(root):
     mem = {}
     assert by(schedule.check(root, datetime(2026, 11, 7, 7, 29), {}, mem), "S1") == []
     ev = by(schedule.check(root, datetime(2026, 11, 7, 7, 30), {}, mem), "S1")
-    assert len(ev) == 1 and ev[0].bad is None and ev[0].level == "digest"
+    assert len(ev) == 1 and ev[0].bad is None and ev[0].level == "info"
     assert "今日の期日:" in ev[0].text and "直前のオッズの取り方の試し。" in ev[0].text
     assert "あしたの期日" not in ev[0].text
     assert "ディスクの空き: C 123 GB・D は見えません" in ev[0].text
@@ -86,7 +86,7 @@ def test_morning_digest_is_sent_even_with_nothing(tmp_path):
     msgs, _ = state.apply(schedule.check(tmp_path, t, {}, {}), state.fresh(), t, {})
     assert len(msgs) == 1
     m = msgs[0]
-    assert (m.level, m.silent, m.to_line) == ("digest", True, True)
+    assert (m.level, m.silent, m.to_line) == ("info", True, True)
     assert m.text.startswith("朝のまとめ 11月7日(土)") and "新しい知らせはありません" in m.text
 
 
@@ -144,7 +144,7 @@ def test_monthly_counts_due_from_third_day(root):
     due = [e for e in ev if e.bad]
     assert sorted(e.target for e in due) == ["h113:2026-11", "k1:2026-11"]
     for e in due:
-        assert plain_ok(e.text) and "2026 年 11 月分を数える日です" in e.text and e.level == "normal"
+        assert plain_ok(e.text) and "2026 年 11 月分を数える日です" in e.text and e.level == "info"
     s1 = by(schedule.check(root, datetime(2026, 12, 3, 7, 30), {}, {}), "S1")[0]
     assert s1.text.count("・まだ: ") == 2
 
@@ -153,7 +153,8 @@ def test_monthly_counts_once_then_resolves(root):
     manifests(root)
     t = datetime(2026, 12, 3, 9, 0)
     msgs, st = state.apply(schedule.check(root, t, {}, {}), state.fresh(), t, {})
-    assert len([m for m in msgs if "月分を数える日" in m.text]) == 2
+    # 情報の重さは朝のまとめへ回すので、2 行とも 1 通のまとめに入る(件数は変えない)
+    assert len(msgs) == 1 and msgs[0].text.count("月分を数える日") == 2
     msgs, st = state.apply(schedule.check(root, t.replace(hour=10), {}, {}), st, t.replace(hour=10), {})
     assert [m for m in msgs if "月分を数える日" in m.text] == []
     manifests(root, ("2026-10", "2026-11"))
@@ -197,7 +198,8 @@ def test_place_trial_reached_coverage_changed_without_result_words(root):
                                      coverage={"predicted": 2003, "rate": 0.987}, changed_modules=["a", "b"])]
     jsonl(root / schedule.PLACE_COUNTS, rows, tail='{"made_at": "書きかけ')
     ev = {e.target: e for e in by(schedule.check(root, datetime(2027, 1, 21, 12, 0), {}, {}), "S5")}
-    assert all(e.bad is True and e.level == "normal" for e in ev.values())
+    assert all(e.bad is True for e in ev.values())
+    assert {k: e.level for k, e in ev.items()} == {"reached": "warning", "coverage": "info", "changed": "warning"}
     assert "2,000 レースに届きました(いま 2,003 レース)" in ev["reached"].text
     assert "98.7%" in ev["coverage"].text and "2 個" in ev["changed"].text
     for e in ev.values():
@@ -232,7 +234,7 @@ def test_paddock_400_night_next_morning_once(root, monkeypatch):
     mem = {}
     assert by(schedule.check(root, datetime(2026, 11, 7, 7, 29), {}, mem), "S6") == []
     ev = by(schedule.check(root, datetime(2026, 11, 7, 7, 30), {}, mem), "S6")
-    assert len(ev) == 1 and ev[0].bad is None and ev[0].target == "2026-11-06" and ev[0].level == "normal"
+    assert len(ev) == 1 and ev[0].bad is None and ev[0].target == "2026-11-06" and ev[0].level == "warning"
     assert "11 月 6 日の夜に 400 本" in ev[0].text and plain_ok(ev[0].text)
     assert mem["s6_done"] == "2026-11-06"
     assert by(schedule.check(root, datetime(2026, 11, 8, 7, 30), {}, mem), "S6") == []

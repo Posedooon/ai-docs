@@ -99,10 +99,11 @@ def test_watch_reports_errors_swallowed_inside_a_module(root, monkeypatch):
     noon = datetime(2026, 11, 7, 12, 0)
     for i in range(3):
         watch.once(root, noon + timedelta(minutes=5 * i), http=http, checks=checks)
-    assert calls == ["見張りの一部(運用の見回り)で、条件の一部が 3 回続けて失敗しています。"]
+    assert calls == ["[WARNING] 見張りの一部(運用の見回り)で、条件の一部が 3 回続けて失敗しています。"]
     assert state.load_state(root)["errors"]["ops"]["type"] == "n8:OSError"
     watch.once(root, noon + timedelta(minutes=15), http=http, checks=checks)
-    assert calls[-1] == "見張りの一部(運用の見回り)が戻りました。"
+    assert len(calls) == 1  # 直った知らせは情報の重さなので、すぐは送らず朝のまとめへ
+    assert "見張りの一部(運用の見回り)が戻りました。" in [d["text"] for d in state.load_state(root)["digest"]]
     assert "ops" not in state.load_state(root)["errors"]
 
 
@@ -129,7 +130,7 @@ def test_bets_and_schedule_read_what_guard_manual_and_spat4_write(root):
     dl = datetime.fromisoformat(row["deadline"])
     got = _run_bets(root, dl - timedelta(minutes=5), mem)
     m1 = got[("M1", f"nar:m1:{row['id']}")]
-    assert "大井 11R 馬連 3-5 500円" in m1.text and f"締切 {dl:%H:%M}(SPAT4)" in m1.text and m1.level == "normal"
+    assert "大井 11R 馬連 3-5 500円" in m1.text and f"締切 {dl:%H:%M}(SPAT4)" in m1.text and m1.level == "warning"
 
     # SPAT4: arm はあるが門(秘密・選び方・確かめ)が閉じている → 試し(dry)。本番の日なので P5 の至急
     spat4.arm(root, DAY, 3000, lambda: NOW)
@@ -139,7 +140,7 @@ def test_bets_and_schedule_read_what_guard_manual_and_spat4_write(root):
     got = _run_bets(root, datetime(2026, 11, 5, 20, 6, tzinfo=JST), mem)
     assert "本番の印ができました(1 日 3,000 円まで)" in got[("P3", f"nar:arm:{DAY}:1")].text
     p5 = got[("P5", f"nar:refused:{DAY}:gate")]
-    assert p5.level == "urgent" and p5.night_sound and "本番の門が閉じている" in p5.text and "馬単 5→3" in p5.text
+    assert p5.level == "critical" and p5.night_sound and "本番の門が閉じている" in p5.text and "馬単 5→3" in p5.text
 
     # 自動の本番で買えたか分からない(受付番号は記録にだけ)→ P1 の 1 通にまとめる。受付番号は出ない
     bet2 = guard.Bet(DAY, OI11, "WIDE", (7, 8), 200, "spat4", "spat4", datetime(2026, 11, 5, 20, 15, tzinfo=JST))
@@ -148,10 +149,10 @@ def test_bets_and_schedule_read_what_guard_manual_and_spat4_write(root):
     guard.write_result(root, it["id"], "unknown", now=NOW, reason="receipt_not_found", receipt="987654321098")
     got = _run_bets(root, datetime(2026, 11, 5, 20, 7, tzinfo=JST), mem)
     p1 = got[("P1", "nar:stop")]
-    assert p1.bad is True and p1.level == "urgent" and p1.night_sound
+    assert p1.bad is True and p1.level == "critical" and p1.night_sound
     assert "大井 11R ワイド 7-8 200円" in p1.text and "987654321098" not in p1.text and "receipt" not in p1.text
     msgs, _ = state.apply(list(got.values()), state.fresh(), datetime(2026, 11, 5, 23, 50), {})
-    assert any(m.level == "urgent" and not m.silent and "止めの印" in m.text for m in msgs)  # 夜でも音あり
+    assert any(m.level == "critical" and not m.silent and "止めの印" in m.text for m in msgs)  # 夜でも音あり
 
     # 夜のまとめの使った額は guard の数え方と同じ(試しは数えない。手買いの予定・不明は数える)
     rows = guard.read_rows(root, DAY)
@@ -162,7 +163,7 @@ def test_bets_and_schedule_read_what_guard_manual_and_spat4_write(root):
 
 def test_dry_at_night_also_shows_what_goes_to_the_next_digest(root, capsys):
     """静かな時間の普通はまとめへ回るので、dry の表示に「次のまとめに載る物」も出す(書かない)。"""
-    ev = state.Event("N9", "stopped", True, "normal", "調教の取得が止まっています。", "戻りました。")
+    ev = state.Event("N9", "stopped", True, "info", "調教の取得が止まっています。", "戻りました。")
     checks = {"ops": lambda *a: [ev], "bets": lambda *a: [], "schedule": lambda *a: []}
     before = sorted(p.relative_to(root).as_posix() for p in root.rglob("*"))
     peek = {}
@@ -180,5 +181,5 @@ def test_watch_dry_with_real_modules_on_tmp_root_writes_nothing(root):
     (root / "data" / "nar_bet").mkdir(parents=True)
     before = sorted(p.relative_to(root).as_posix() for p in root.rglob("*"))
     msgs = watch.once(root, datetime(2026, 11, 5, 7, 30), dry=True)
-    assert [m.level for m in msgs] == ["digest"] and msgs[0].text.startswith("朝のまとめ 11月5日(木)")
+    assert [m.level for m in msgs] == ["info"] and msgs[0].text.startswith("朝のまとめ 11月5日(木)")
     assert sorted(p.relative_to(root).as_posix() for p in root.rglob("*")) == before

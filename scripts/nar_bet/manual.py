@@ -77,7 +77,7 @@ def notify_default(text: str, level: str, key: str, root: Path = ROOT):
 def _send(fn, text: str, key: str) -> str:
     """通知を 1 回。sent・dry・not_sent・failed(例外は型も持たない。記録は既に残っている)。"""
     try:
-        res = fn(text, "normal", key)
+        res = fn(text, "warning", key)  # 手買いの予定(締切つきなので急ぎへ。11/05 の 4 段階)
     except Exception:  # noqa: BLE001
         return "failed"
     res = res or []
