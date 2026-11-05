@@ -70,7 +70,8 @@ def test_build_writes_css_file_and_built_json(tmp_path):
     # 2 回目: 前の版(viz/site)と同じページはリンク
     (tmp_path / "site").mkdir()
     for p in out.iterdir():
-        os.link(p, tmp_path / "site" / p.name)
+        if p.is_file():  # phases/(phase219)の下は前の版に無くてもよい(ディレクトリはハードリンクできない)
+            os.link(p, tmp_path / "site" / p.name)
     out2 = tmp_path / "site_new_2"
     stats2 = build_site.build(db, out2, tmp_path, nar_db=None, now=datetime(2026, 11, 5, 18, 40, tzinfo=build_site.JST))
     assert stats2["linked"] >= 1 and os.stat(out2 / "guide.html").st_nlink >= 2
