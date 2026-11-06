@@ -1,0 +1,77 @@
+{
+ "made_at": "2026-11-06T22:45:17+09:00",
+ "head": "fb19151",
+ "ratings_sha": "e71a066b88dd",
+ "ratings_rows": 8951,
+ "ratings_months": [
+  "2018-01",
+  "2026-10"
+ ],
+ "db": {
+  "db": {
+   "path": "keiba_jv.db",
+   "purpose": "research",
+   "source": "keiba_jv.db",
+   "jv_max_date": "2026-11-01",
+   "nk_max_result_date": null,
+   "reason": "ok"
+  },
+  "races": 16647,
+  "max_date": "2024-12-28"
+ },
+ "t10_reasons": {
+  "t10_ok": 16644,
+  "no_t10": 2,
+  "few_runners": 1
+ },
+ "dup_names": 20,
+ "rows_skipped_dup": 1,
+ "qc": {
+  "page_races": 1783,
+  "race_ok": 1783,
+  "race_ok_rate": 1.0,
+  "names": 7131,
+  "name_ok": 7131,
+  "name_ok_rate": 1.0,
+  "pass": true,
+  "unmatched": []
+ },
+ "coverage": {
+  "重賞_lag14": {
+   "races": 645,
+   "runners": 9665,
+   "rated": 6022,
+   "rate": 0.6231
+  },
+  "重賞_lag7": {
+   "races": 645,
+   "runners": 9665,
+   "rated": 6031,
+   "rate": 0.624
+  },
+  "重賞_lag0": {
+   "races": 645,
+   "runners": 9665,
+   "rated": 6032,
+   "rate": 0.6241
+  },
+  "OP_lag14": {
+   "races": 665,
+   "runners": 9112,
+   "rated": 4078,
+   "rate": 0.4475
+  },
+  "OP_lag7": {
+   "races": 665,
+   "runners": 9112,
+   "rated": 4088,
+   "rate": 0.4486
+  },
+  "OP_lag0": {
+   "races": 665,
+   "runners": 9112,
+   "rated": 4089,
+   "rate": 0.4487
+  }
+ }
+}

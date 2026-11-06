@@ -41,7 +41,7 @@ COUNTS, OUT = LOGS / "counts.json", LOGS / "run.json"
 URL = "https://www.jra.go.jp/datafile/ranking/jyusyo/{y}/{m:02d}.html"
 ORIGIN = "https://www.jra.go.jp/"
 MAX_REQUESTS = 120
-LAGS = (14, 7, 0)  # 主は 14 日(設計 3 章)
+LAGS = (14, 7, 0)  # 主は 14 日(設計 3 章)。0 は「前日まで」(当日のレース自身の評価は使わない)
 QC_GATE = 0.99
 RANK_GROUPS = (("1", 1, 1), ("2-3", 2, 3), ("4-6", 4, 6), ("7+", 7, 999))
 DIFF_GROUPS = (("0", 0, 0), ("-1..-3", -3, -1), ("-4..-7", -7, -4), ("-8-", -9999, -8))
@@ -224,7 +224,7 @@ def best365(idx: dict, name: str, t: date, lag: int) -> int | None:
     lst = idx.get(name)
     if not lst:
         return None
-    hi, lo = t - timedelta(days=lag), t - timedelta(days=365)
+    hi, lo = t - timedelta(days=max(lag, 1)), t - timedelta(days=365)  # lag 0 でも当日のレース自身の評価は使わない(前日まで)
     vals = [r for d, r in lst if lo <= d <= hi]
     return max(vals) if vals else None
 
