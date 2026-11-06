@@ -348,6 +348,24 @@ def banei_snap_key(day: str, now: datetime, d: Path | None = None) -> str | None
     return best.strftime("%H:%M") if best else None
 
 
+BANEI_BUILD_LABELS = ("m60", "m5")  # phase229 Q1 案 a(ユーザー 11/07「おすすめ」)
+
+
+def banei_builds(name: str, key: str | None, day: str, d: Path | None = None) -> bool:
+    """ばんえいの子のうち、終わったらサイトを作り直す物(phase229): 朝の計画(banei_plan)と、目標の時刻 key(HH:MM)が
+    どれかのレースの 60 分前・5 分前に当たる banei_snap。通過の取得(banei_db)と他の時点は作り直さない。"""
+    if name == "banei_plan":
+        return True
+    if name != "banei_snap" or not key:
+        return False
+    try:
+        plan = json.loads(((d or BANEI_DIR) / f"plan_{day}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return any(lab in BANEI_BUILD_LABELS and t[11:16] == key
+               for r in (plan.get("races") or {}).values() for lab, t in (r.get("targets") or []))
+
+
 def odds_capture_morning_done(day: str, now: datetime, st: DayState, db: Path | None = None) -> bool:
     """T3 の朝の予想が終わったか(14章 中M6): weekend_batch.lock が無く、keiba_odds.db に当日の朝の予想がある。
     T3 をこの起動スクリプトが起動していない日・時刻が読めない・30 分を過ぎた場合は進む(ログとサイトに出す)。"""
@@ -949,6 +967,8 @@ class Launcher:
             BLOCKED.write_text(f"{self.clock().isoformat()} {name} → 終了コード {rc}\n", encoding="utf-8")
             self.say(f"全体を止める({name} の終了コード {rc}。Bot 対策・取得の停止)")
         if name != "jra_races" and name not in BANEI_JOBS:  # ばんえいの記録はサイトに出さない(phase208)
+            self.mark_build(name)
+        elif act == OK and banei_builds(name, key, st.day):  # ばんえいの表示(phase229): 朝の計画と 60・5 分前の記録の後だけ
             self.mark_build(name)
 
     def read_races(self, day: str) -> int:

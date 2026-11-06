@@ -260,7 +260,7 @@ HL_SORT = "<div class='sortbar' data-hlsort></div>"  # 全頭の一覧の並べ�
 # 「中央」「地方」はその日の場ごとの一覧(日別のページの写し jra_today.html・nar_today.html。build の最後に作る)。
 # 見方は成績ページの下に移した(guide.html は案内だけ)
 NAV_ITEMS = (("home", "予想ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
-             ("soon", "直前", "soon.html"), ("past", "過去予想", "archive.html"), ("results", "成績", "results.html"),
+             ("banei", "ばんえい", "banei_today.html"), ("soon", "直前", "soon.html"), ("past", "過去予想", "archive.html"), ("results", "成績", "results.html"),
              ("bets", "自分の馬券", "mybets.html"), ("phases", "記録", "phases.html"))
 BOTTOM_NAV = (("home", "ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
               ("soon", "直前", "soon.html"), ("past", "過去", "archive.html"), ("results", "成績", "results.html"), ("bets", "馬券", "mybets.html"))
@@ -281,6 +281,11 @@ try:  # 直前の 1 画面(phase128)。読めなくてもサイトは作る
     CSS += site_soon.CSS
 except Exception:  # noqa: BLE001
     site_soon = None
+try:  # ばんえい(帯広、phase229。予想なし)。読めなくてもサイトは作る
+    import site_banei
+    CSS += site_banei.CSS
+except Exception:  # noqa: BLE001
+    site_banei = None
 try:  # 開発の記録(phase ごとのまとめ、phase219)。読めなくてもサイトは作る
     import site_phases
     CSS += site_phases.CSS
@@ -896,7 +901,8 @@ def write_page(out: Path, name: str, html: str) -> None:
 
 
 def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, status_html: str = "",
-          now: datetime | None = None) -> dict:
+          now: datetime | None = None, banei_db: Path | None = None) -> dict:
+    """banei_db: ばんえいのオッズの記録(phase229)。None ならばんえいのページは作らない(テストで本物の記録を読まない)。"""
     now = now or datetime.now(JST)
     today = now.date().isoformat()
     BUILT["label"] = now.strftime("%m/%d %H:%M")
@@ -1030,7 +1036,17 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
                                                  f"{e(nar_stats['error'])}</div>"), encoding="utf-8")
     nar_cards = nar_stats.pop("cards", [])
     nar_roi = nar_stats.pop("roi_records", [])
-    write_page(out, "index.html", index_page(by_date, fresh, status_html, nar_cards=nar_cards, nar_error=nar_stats.get("error"), now=now))
+    banei_stats = {"cards": []}
+    if site_banei is not None and banei_db is not None:  # ばんえい(phase229)。例外は受け止めて他は続ける
+        try:
+            banei_stats = site_banei.build_banei(out, today=today, odds_db=banei_db, nar_db=nar_db)
+        except Exception as exc:  # noqa: BLE001
+            banei_stats = {"cards": [], "error": f"{type(exc).__name__}: {exc}"}
+            write_page(out, "banei_today.html", page("ばんえい", f"<div class='card warn'>ばんえいのページを作れませんでした: {e(banei_stats['error'])}</div>",
+                                                     active="banei"))
+    banei_cards = banei_stats.pop("cards", [])
+    write_page(out, "index.html", index_page(by_date, fresh, status_html, nar_cards=nar_cards, nar_error=nar_stats.get("error"), now=now,
+                                             banei_cards=banei_cards))
     write_page(out, "results.html", results_page(conn, fresh, rows_all, nar_roi, rules))
     write_page(out, "archive.html", archive_page(by_date, nar_cards, fresh, top_summary(rows_all) + top_summary_nar(nar_roi)))
     write_page(out, "guide.html", guide_page(rules, fresh))
@@ -1052,7 +1068,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
     # トラックバイアスのページ(trends_page)は作らない(phase106 11、ユーザーの決定 2026-10-25)。レースごとの図はレース詳細に残す
     write_today_pages(out, [d for d in by_date if d != "日付不明"], sorted({c["date"] for c in nar_cards}), today,
                       nar_error=nar_stats.get("error"), fresh=fresh)
-    return {"races": len(rows_all), "pages": len(list(out.glob("*.html"))), "days": len(by_date), "nar": nar_stats,
+    return {"races": len(rows_all), "pages": len(list(out.glob("*.html"))), "days": len(by_date), "nar": nar_stats, "banei": banei_stats,
             "linked": PREV["linked"], "written": PREV["written"]}  # 前の版と同じでリンクした数・書いた数(phase216)
 
 
@@ -2771,6 +2787,7 @@ all('.alert').forEach(function(a){a.hidden=!fit(a.dataset)});
 var shown=function(q){return all(q).filter(function(c){return !c.hidden}).length};
 split(d);$('rec-none').hidden=shown('#rec-list .race,#done-list .race')>0;$('alert-none').hidden=shown('#alert-list .alert')>0;
 var mn=shown('#more .race');$('more-n').textContent=mn+'レース';$('more').hidden=mn===0;
+if($('banei-sec'))$('banei-sec').hidden=shown('#banei-sec .race')===0;
 all('.chips .filter').forEach(function(b){b.hidden=!!b.dataset.track&&!all('.race').some(function(c){return c.dataset.date===d&&c.dataset.track===b.dataset.track})});
 var narShown=all('.race[data-region="nar"]').some(function(c){return !c.hidden});
 all('.race-note').forEach(function(n){n.hidden=!(n.dataset.date===d&&narShown)});
@@ -2820,8 +2837,8 @@ def race_card(c: dict, hide: str) -> str:
     """一覧のレースのカード(phase74 3章 2。表をやめて縦に積む)。1行目 場・R・発走と判定、2行目 レース名、3行目 ◎と荒れのタグ、
     結果の行(確定後、◎の着順を先に)、4行目 距離・頭数・状態。買い目の点数は出さない(Issue #18)。
     c の値は呼ぶ側で作る(HTML の部品は呼ぶ側でエスケープ済み)。"""
-    region = "<span class='tag'>中央</span>" if c["region"] == "jra" else "<span class='tag nar'>地方</span>"
-    pick = (f"<b class='mark'>◎</b>{num_chip(c['top_num'], c.get('top_frame'))} <span>{e(c['top_name'] or '')}</span>"
+    region = {"jra": "<span class='tag'>中央</span>", "banei": "<span class='tag banei'>ばんえい</span>"}.get(c["region"], "<span class='tag nar'>地方</span>")
+    pick = c["pick_html"] if c.get("pick_html") else (f"<b class='mark'>◎</b>{num_chip(c['top_num'], c.get('top_frame'))} <span>{e(c['top_name'] or '')}</span>"
             f"<span class='note'>{upset_tag(c.get('top3'))} 3着内率 {pct(c['top3'])}</span>") if c.get("top_num") or c.get("top_name") else "<span class='note'>予想なし</span>"
     meta = [e(x) for x in (c.get("course"), f"{c['heads']}頭" if c.get("heads") else None) if x]
     meta += [x for x in c.get("marks", []) if x]
@@ -2998,7 +3015,7 @@ def recent_review(by_date: dict) -> str:
 
 
 def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | None = None, nar_error: str | None = None,
-               now: datetime | None = None) -> str:
+               now: datetime | None = None, banei_cards: list | None = None) -> str:
     """トップ(モックの「予想ホーム」に準拠。phase62 10章)。今日だけ(Issue #17): 左に今日のレース一覧(おすすめを先に、
     残りは発走時刻順。中央 → 地方)、右に次に発走するおすすめと次の開催日 → 過去予想・成績のページへのリンク。
     集計のタイル(対象レース・買い判定・結果確定)は置かない。過去成績と直近の振り返りは過去予想のページへ移した。
@@ -3006,6 +3023,8 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
     now = now or datetime.now(JST)
     today = now.date().isoformat()
     nar_cards = nar_cards or []
+    banei_cards = banei_cards or []  # ばんえい(phase229): 予想なし。自分の欄に発走の順で置き、買い判定・集計には入れない
+    banei_html: list[str] = []
     dates = [today]  # ホームは今日だけ。過去の日は過去予想(archive.html)、次の開催日はリンクで(Issue #17)
     rec_html, other_html, alerts, notes, feats, msgs = [], [], [], [], [], []
     for d in dates:
@@ -3018,6 +3037,7 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
                  + [(c["post_time"] or "99:99", c["track"], c["r"], bool(c.get("rec")), nar_row(c, hide)) for c in ncs])
         for t, _tr, _r, rec, h in sorted(items, key=lambda x: x[:3]):
             (rec_html if rec else other_html).append(h)
+        banei_html += [race_card(c, hide) for c in sorted((c for c in banei_cards if c["date"] == d), key=lambda c: (c["post_time"] or "99:99", c["r"]))]
         alerts += [a for a in (alert_item(r, hide) for r in rows) if a]
         if ncs:
             notes.append(f"<details class='more race-note' data-date='{e(d)}'{hide}><summary>地方(暫定版・未承認モデル)について</summary>"
@@ -3035,16 +3055,18 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
     has_default = any(" hidden" not in f.split(">", 1)[0] for f in feats)
     jra_today = by_date.get(today, [])
     nar_today = [c for c in nar_cards if c["date"] == today]
+    banei_today = [c for c in banei_cards if c["date"] == today]
     tracks = list(dict.fromkeys(sorted({r["track"] for d in dates for r in by_date.get(d, [])})
-                                + sorted({c["track"] for c in nar_cards if c["date"] in dates})))
-    # 件数を添え、0 件の中央・地方は押せない(2026-10-26)
-    n_kind = {"all": len(jra_today) + len(nar_today), "jra": len(jra_today), "nar": len(nar_today)}
-    n_track = {t: sum(1 for r in jra_today if r["track"] == t) + sum(1 for c in nar_today if c["track"] == t) for t in tracks}
+                                + sorted({c["track"] for c in nar_cards + banei_cards if c["date"] in dates})))
+    # 件数を添え、0 件の中央・地方は押せない(2026-10-26)。ばんえいは 0 件なら出さない(phase229)
+    n_kind = {"all": len(jra_today) + len(nar_today) + len(banei_today), "jra": len(jra_today), "nar": len(nar_today), "banei": len(banei_today)}
+    n_track = {t: sum(1 for r in jra_today if r["track"] == t) + sum(1 for c in nar_today + banei_today if c["track"] == t) for t in tracks}
+    kinds = (("all", "すべて"), ("jra", "中央"), ("nar", "地方")) + ((("banei", "ばんえい"),) if n_kind["banei"] else ())
     cnt = lambda n: f"<span class='cnt'>{n}</span>"
     # 中央・地方と場の切り替えは 1 行にまとめる(スマホで一覧が下に押し出されないように、2026-10-26)
     filters = ("<div class='fbar'><div class='seg' role='group' aria-label='中央・地方'>"
                + "".join(f"<button class='filter{' active' if k == 'all' else ''}' data-filter='{k}'{' disabled' if not n_kind[k] else ''}>{t}{cnt(n_kind[k])}</button>"
-                         for k, t in (("all", "すべて"), ("jra", "中央"), ("nar", "地方")))
+                         for k, t in kinds)
                + f"</div><span class='sep'></span><div class='chips' role='group' aria-label='競馬場'><button class='filter active' data-track=''>すべての場{cnt(n_kind['all'])}</button>"
                + "".join(f"<button class='filter' data-track='{e(t)}'>{e(t)}{cnt(n_track[t])}</button>" for t in tracks) + "</div></div>"
                "<div class='legend'><span>左の線: <i style='background:var(--lime)'></i>的中 <i style='background:#4a5864'></i>不的中 "
@@ -3065,7 +3087,9 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
              f"<h3 class='sec plain'>危険な人気馬・騎手補正(中央・参考)</h3><div id='alert-list'>{''.join(alerts)}"
              "<p class='empty' id='alert-none' hidden>該当なし</p></div>"
              f"<details class='more' id='more'><summary>そのほかのレース(見送りなど) <span id='more-n'></span></summary>{''.join(other_html)}</details>"
-             f"{''.join(notes)}</div>")
+             + (f"<div id='banei-sec'><h3 class='sec plain' style='color:var(--amber)'>ばんえい(予想なし・参考)</h3>{''.join(banei_html)}</div>"
+                if banei_html else "")
+             + f"{''.join(notes)}</div>")
     listing = panel("今日のレース一覧", "買い判定のレースを先に。見送りなどは下の折りたたみの中。どれも発走時刻の順",
                     f"<span class='tag' id='day-tag'>{e(today)}(今日)</span>", filters + races, " id='races'")
     none_msg = "今日のおすすめ(発走前の予想で「買い」「少額」)はない"
@@ -3529,7 +3553,8 @@ def main() -> int:
     # 自動起動の作り直しと手で走らせた作り直しが同時に動くと、同じ site_new を消し合って止まった(2026-10-22・23)。プロセスごとに分ける
     new = viz / f"site_new_{os.getpid()}"
     try:
-        stats = build(ROOT / "keiba.db", new, viz, nar_db=ROOT / "keiba_nar.db", status_html=status_section())
+        stats = build(ROOT / "keiba.db", new, viz, nar_db=ROOT / "keiba_nar.db", status_html=status_section(),
+                      banei_db=site_banei.ODDS_DB if site_banei is not None else None)
         ok = swap_in(new, viz / "site")
     finally:
         if new.exists():

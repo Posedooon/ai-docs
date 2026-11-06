@@ -156,7 +156,8 @@ def list_html(recs: list[dict], settled: dict, with_race: bool = False) -> str:
     head = ("<th>レース</th>" if with_race else "") + "<th>券種</th><th>買い目</th><th>点数</th><th>金額</th><th>理由</th><th>結果</th>"
     trs = []
     for b in recs:
-        race = (f"<td><a href='{'nar_race_' if b.get('kind') == 'nar' else 'race_'}{e(b['rid'])}.html'>{e(b.get('date'))} {e(b.get('track'))}{e(b.get('r'))}R</a></td>"
+        pre = ("banei_race_" if str(b.get("rid") or "")[4:6] == "65" else "nar_race_") if b.get("kind") == "nar" else "race_"  # 帯広は phase229
+        race = (f"<td><a href='{pre}{e(b['rid'])}.html'>{e(b.get('date'))} {e(b.get('track'))}{e(b.get('r'))}R</a></td>"
                 if with_race else "")
         trs.append(f"<tr>{race}<td>{_wallet_tag(b)}{e(b['bet_type'])} {e(b['method'])}</td><td>{e(_combo_text(b))}</td><td>{b['points']}点</td>"
                    f"<td>{b['total_yen']:,}円</td><td>{e('・'.join(b.get('tags') or []))}<div class='bet-note'>{e(b.get('note'))}</div></td>"
