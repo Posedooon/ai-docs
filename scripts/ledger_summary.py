@@ -4,12 +4,14 @@
 1. Forward の判定の α の 3 族の一覧(research_policy 14.2 の表をそのまま写し、ブロックごとの片側 α の合計を足す)。
 2. oos_ledger の節 × 種類(判定・探索・件数だけ・参考・記録など)の行数。
 3. 仮説台帳の優先度(P-有望・P-待機・P-低・P-不安定・P-終了)の件数と、P-有望・P-待機の ID。
-**途中閲覧の除外の規則(14.4)**: oos_ledger の result の列・note の列は読まない(出力に写さない)。Forward 中の物は件数と状態だけ。
+4. oos_ledger の索引(reports/oos_ledger_index.md。行番号・日付・節・phase/H の番号・種類・名前の先頭 40 字。review_2026-11-06 10 章 8 番)。
+**途中閲覧の除外の規則(14.4)**: oos_ledger の result の列・note の列(6 章は result_one_line)は読まない(出力に写さない)。索引でも同じ。Forward 中の物は件数と状態だけ。
 
-使い方: uv run python scripts/ledger_summary.py   → reports/ledger_summary.md
+使い方: uv run python scripts/ledger_summary.py   → reports/ledger_summary.md と reports/oos_ledger_index.md
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import sys
 from collections import Counter, defaultdict
@@ -24,12 +26,17 @@ LEDGER = ROOT / "reports" / "oos_ledger.md"
 POLICY = ROOT / "reports" / "research_policy.md"
 REGISTRY = ROOT / "reports" / "hypothesis_registry.md"
 OUTPUT = ROOT / "reports" / "ledger_summary.md"
+INDEX_OUTPUT = ROOT / "reports" / "oos_ledger_index.md"
 
 KIND_RULES = (("判定", "判定"), ("探索", "探索"), ("開発", "探索"), ("件数だけ", "件数だけ"), ("参考", "参考"),
               ("固定", "固定・記録"), ("記録", "固定・記録"), ("読み方", "固定・記録"), ("用途", "固定・記録"), ("訂正", "固定・記録"),
               ("補修", "固定・記録"), ("お試し", "固定・記録"), ("R0", "固定・記録"))
 PRIORITIES = ("P-有望", "P-待機", "P-低", "P-不安定", "P-終了")
 ALPHA_RE = re.compile(r"(\d+(?:\.\d+)?)")
+DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+ID_RE = re.compile(r"(?<![A-Za-z0-9])(phase\d+|H\d{3}[a-z]?)(?![A-Za-z0-9])")
+SECTION_RE = re.compile(r"^#+\s*(\d+(?:\.\d+)*)\.?")
+NAME_HEAD = 40
 
 
 def _cells(line: str) -> list[str]:
@@ -66,6 +73,74 @@ def ledger_counts(text: str) -> dict[str, Counter]:
         kind = cells[header.index("kind")] if "kind" in header and len(cells) > header.index("kind") else ""
         out[section][kind_of(kind)] += 1
     return out
+
+
+def _col(header: list[str], *prefixes: str) -> int | None:
+    """見出しの列名の先頭が prefixes のどれかに一致する最初の列の位置(6 章の「kind(札・探索・外した)」のような括弧つきにも合う)。"""
+    for i, name in enumerate(header):
+        if any(name.startswith(p) for p in prefixes):
+            return i
+    return None
+
+
+def _is_ledger_header(cells: list[str]) -> bool:
+    """1〜5 章(period … kind …)か 6 章(date | kind(…) | name …)の表の見出し行か。1 章の列の定義の表(| period | 期間の名前 |)は違う。"""
+    if not cells:
+        return False
+    if cells[0] == "period":
+        return "kind" in cells
+    return cells[0] == "date" and _col(cells, "kind") is not None and "name" in cells
+
+
+def index_rows(text: str) -> list[dict[str, str]]:
+    """oos_ledger の表のデータ行 1 つ = 索引 1 行。見る列は looked_at/date・kind・hypothesis_id/name だけ(result・note・result_one_line は読まない)。"""
+    rows: list[dict[str, str]] = []
+    section, header, cols = "—", None, (None, None, None)
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if line.startswith("#"):
+            m = SECTION_RE.match(line)
+            section, header = (m.group(1) if m else "—"), None
+            continue
+        if not line.startswith("|"):
+            header = None
+            continue
+        cells = _cells(line)
+        if _is_ledger_header(cells):
+            header = cells
+            cols = (_col(cells, "looked_at", "date"), _col(cells, "kind"), _col(cells, "hypothesis_id", "name"))
+            continue
+        if header is None or set(cells[0]) <= {"-", ":"}:
+            continue
+
+        def cell(i: int | None) -> str:
+            return cells[i] if i is not None and i < len(cells) else ""
+
+        date_cell, kind_cell, name_cell = (cell(i) for i in cols)
+        dm = DATE_RE.search(date_cell)
+        ids = list(dict.fromkeys(ID_RE.findall(name_cell)))
+        name = re.sub(r"\s+", " ", name_cell.replace("**", "")).replace("|", "/").strip()
+        rows.append({"行": str(lineno), "日付": dm.group(0) if dm else "—", "節": section,
+                     "番号": "・".join(ids) if ids else "—", "種類": kind_of(kind_cell), "名前の先頭": name[:NAME_HEAD].rstrip() or "—"})
+    return rows
+
+
+def render_index(ledger_text: str) -> str:
+    digest = hashlib.sha256(ledger_text.encode("utf-8")).hexdigest()[:12]
+    n_lines = len(ledger_text.splitlines())
+    rows = index_rows(ledger_text)
+    cols = ["行", "日付", "節", "番号", "種類", "名前の先頭"]
+    lines = ["# oos_ledger の索引(自動生成。手で直さない)", "",
+             "- 自動生成(`uv run python scripts/ledger_summary.py`)。手で直さない。台帳(`reports/oos_ledger.md`)の行番号で引く。",
+             f"- 元の oos_ledger.md: sha256 の先頭 12 桁 `{digest}`、{n_lines} 行。索引の行数 {len(rows)}(表のデータ行だけ。見出し・区切り・箇条書きは入れない)。",
+             "- 列: 行 = 台帳の 1 始まりの行番号、日付 = looked_at(6 章は date)の最初の YYYY-MM-DD、節 = 見出しの番号、番号 = hypothesis_id(6 章は name)の phase/H、種類 = kind の先頭の語、名前の先頭 = hypothesis_id(6 章は name)の先頭 40 字。",
+             "- **途中閲覧の除外(research_policy 14.4)**: result・note・result_one_line の列は読まない・写さない。", "",
+             "## 1. 索引", "", "| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
+    lines += ["| " + " | ".join(r[c] for c in cols) + " |" for r in rows]
+    per_section = Counter(r["節"] for r in rows)
+    lines += ["", "## 2. 節ごとの行数", "", "| 節 | 行数 |", "|---|---|"]
+    lines += [f"| {sec} | {per_section[sec]} |" for sec in dict.fromkeys(r["節"] for r in rows)]
+    lines.append(f"| **計** | {len(rows)} |")
+    return "\n".join(lines) + "\n"
 
 
 def families(policy_text: str) -> list[dict[str, str]]:
@@ -141,9 +216,12 @@ def render(ledger_text: str, policy_text: str, registry_text: str) -> str:
 
 
 def main() -> int:
-    text = render(LEDGER.read_text(encoding="utf-8"), POLICY.read_text(encoding="utf-8"), REGISTRY.read_text(encoding="utf-8"))
+    ledger_text = LEDGER.read_text(encoding="utf-8")
+    text = render(ledger_text, POLICY.read_text(encoding="utf-8"), REGISTRY.read_text(encoding="utf-8"))
     OUTPUT.write_text(text, encoding="utf-8", newline="\n")
     print(f"{OUTPUT.relative_to(ROOT)} に書いた")
+    INDEX_OUTPUT.write_text(render_index(ledger_text), encoding="utf-8", newline="\n")
+    print(f"{INDEX_OUTPUT.relative_to(ROOT)} に書いた")
     return 0
 
 

@@ -31,7 +31,7 @@
 |---|---|
 | regression_snapshot.py | 本命の出力の回帰確認(cli.py を変えたとき) |
 | freeze_models.py | 凍結の記録(reports/model_freeze.json。変えるのはユーザーの承認のとき) |
-| hypothesis_status.py・ledger_summary.py | 仮説の状態と研究全体の集計の文書を作る |
+| hypothesis_status.py・ledger_summary.py | 仮説の状態と研究全体の集計の文書を作る(ledger_summary は oos_ledger の索引 reports/oos_ledger_index.md も書く) |
 | backfill_hist.py・backfill_nar.py・backfill_pedigree.py・fetch_graded_history.py | 過去の結果・血統の取り直し(netkeiba、間隔は 3 秒。一括処理の実行中は止まる) |
 | nar_rules.py・nar_top3_display_fit.py・manbaken_fit.py・market_band_roi.py・nar_jockey_track.py など `*_fit.py` | 表示や判定で使う config を作り直す(作り直しは各設計書の手順で) |
 
