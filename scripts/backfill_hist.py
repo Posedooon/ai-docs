@@ -43,6 +43,8 @@ log = logging.getLogger("backfill_hist")
 
 
 class HistRunner(bn.Runner):
+    stop_file = STOP_FILE  # 名前解決の待ちの間もこの停止ファイルで止まる(phase225)
+
     def __init__(self, conn: sqlite3.Connection, interval: float, jra_pause: bool = True):
         super().__init__(conn, interval)
         self.jra_pause = jra_pause  # False: JRA の開催時間帯も止まらない(ユーザー指示 2026-10-04)

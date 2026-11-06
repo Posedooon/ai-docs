@@ -38,7 +38,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
-from keiba_ai.fetcher import RateLimiter  # noqa: E402
+from keiba_ai.fetcher import RateLimiter, is_dns_failure  # noqa: E402
 from paddock import credential, guard  # noqa: E402
 
 BASE = "https://paddock-ai.jra-van.jp"
@@ -350,6 +350,8 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA, only: s
     except ValueError:  # 取り置きにかかる日・レースは外へ(拒む)
         raise
     except Exception as e:  # noqa: BLE001  通信の切れ・タイムアウトなど。文には要求の記録が付きうるので型の名前だけ
+        if is_dns_failure(e):  # 名前解決の失敗は要求が届いていない。run_targets が数えずに待って続ける(phase225)
+            return {"clips": clips, "stopped": f"名前解決の失敗 {type(e).__name__}", "stop_kind": "dns"}
         return {"clips": clips, "stopped": f"例外 {type(e).__name__}(通信の失敗など)", "stop_kind": "error"}
     return {"races": len(race_ids), "clips": clips, "stopped": None}
 
@@ -414,13 +416,22 @@ def run_targets(client: Client, targets: list[dict], cfg: dict, relogin=None, da
     relogin はタスクの --auto-login のときだけ渡す。返すのは "still"(ログインは生きている)・"background"・"auto"・"failed"。
     ログインが生きている 401・403、入った直後の 401・403、回数の上限、429・5xx の連続では止めて、取得の止めの印を立てる。
     通信の切れ・タイムアウトなどの例外は、error_wait_sec(60)秒あけて error_retries(3)回まで続ける。
+    名前解決の失敗(DNS)は要求が届いていないので errors・streak に数えず、同じ間をあけて上限なしで続ける(窓の終わり・STOP・FETCH_STOP で止まる。phase225)。
     """
-    total, since_clips, relogins, errors, streak = 0, 0, [], [], 0
+    total, since_clips, relogins, errors, streak, dns_waits = 0, 0, [], [], 0, 0
     while True:
         res = fetch_targets(client, targets, cfg["cap_per_24h"], data=data, cfg=cfg)
         total += res.get("clips", 0)
         since_clips += res.get("clips", 0)
         kind = res.pop("stop_kind", None)
+        if kind == "dns":
+            if (data / FETCH_STOP).exists():
+                res["stopped"] += f"(data/paddock/{FETCH_STOP} がある)"
+                break
+            dns_waits += 1
+            print(f"名前解決の失敗({dns_waits} 回目)。{cfg.get('error_wait_sec', 60)} 秒あけて続ける(数えない)", flush=True)
+            sleep(cfg.get("error_wait_sec", 60))
+            continue
         if kind == "error":
             # 1 本も取れないまま続く失敗は、切断に見える量の制限の恐れ(11/06 reviewer)。error_streak_max 回で今夜は止める
             streak = streak + 1 if res.get("clips", 0) == 0 else 1
@@ -458,6 +469,8 @@ def run_targets(client: Client, targets: list[dict], cfg: dict, relogin=None, da
         res["relogins"] = relogins
     if errors:
         res["errors"] = errors
+    if dns_waits:
+        res["dns_waits"] = dns_waits
     return res
 
 

@@ -16,7 +16,7 @@ INTERVAL_SEC = 3.0    # 最低の間隔(ユーザーの決定)
 TRANSIENT_LIMIT = 3   # タイムアウト等の連続(レース)。暫定
 PARSE_LIMIT = 2       # 読み取りの失敗の連続(レース)。暫定
 REJECT_STATUS = (401, 403, 429, 451, 503)
-TRANSIENT = {"timeout", "http_5xx", "connection", "time_budget"}
+TRANSIENT = {"timeout", "http_5xx", "connection", "time_budget"}  # "dns"(名前解決の失敗)は入れない。要求が届いていないので連続の失敗に数えない(phase225)
 PARSE = {"parse_error", "unexpected_page", "no_as_of"}  # no_as_of もページの形の変化の症状になり得る(再レビュー)
 
 

@@ -67,6 +67,8 @@ def reason_of(snap_reason: str | None, status_code: int | None) -> tuple[str, in
         return "time_budget", 1
     if r.startswith("jra_error:"):
         name = r.split(":", 1)[1]
+        if name == "dns":
+            return "dns", 1  # 名前解決の失敗(要求は届いていない)。state.TRANSIENT に入れず連続の失敗に数えない(phase225)
         if name in ("StoppedError", "GateError"):
             return "blocked", 1
         if "Timeout" in name:

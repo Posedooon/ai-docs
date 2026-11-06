@@ -81,6 +81,8 @@ def target_ids(extra: sqlite3.Connection) -> list[str]:
 
 
 class PedRunner(bn.Runner):
+    stop_file = STOP_FILE  # 名前解決の待ちの間もこの停止ファイルで止まる(phase225)
+
     def __init__(self, conn, interval: float):
         super().__init__(conn, interval, pause_window=((0, 0), (0, 0)))  # JRA の開催時間帯も止まらない
 

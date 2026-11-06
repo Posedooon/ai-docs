@@ -270,6 +270,8 @@ def parse_horse_detail(html: str) -> list[dict] | None:
 
 
 class GradedRunner(bn.Runner):
+    stop_file = STOP_FILE  # 名前解決の待ちの間もこの停止ファイルで止まる(phase225)
+
     def wait_if_paused(self) -> None:
         announced = False
         while True:

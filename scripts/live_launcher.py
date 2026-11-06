@@ -874,8 +874,10 @@ class Launcher:
             act = RETRY  # 予想の行が無い(例外で落ちた等)
         kind = ""
         capped = False
+        # 名前解決の失敗(dns)は要求が届いていないので、どの子でも回数に数えず取り直す(phase225、ユーザー 11/06「制限なく」)
+        dns = rc not in (0, 13) and net_fail_kind_of(name, started) == "dns"
         if name in NAR_JOBS and rc == 28:
-            kind = net_fail_kind_of(name, started)
+            kind = "dns" if dns else net_fail_kind_of(name, started)
             if kind != "dns":
                 # 名前解決の失敗は要求が netkeiba に届かないので数えない(phase147 N-4)
                 if net_stop_escalates(st.day):
@@ -886,11 +888,11 @@ class Launcher:
                 capped = st.count("net28_other:nar") >= NAR_PRE_NET_DAY_LIMIT
             if capped:
                 act = DAY_STOP
-            elif name == "nar_pre":
-                act = TICK_SKIP  # その刻みを諦めて次の刻みで取り直す(phase147 N-3)
-            if name == "nar_pre":
+            elif name == "nar_pre" or (name == "nar_bias" and kind == "dns"):
+                act = TICK_SKIP  # その刻みを諦めて次の刻みで取り直す(phase147 N-3。nar_bias は dns のときだけ、phase225)
+            if name == "nar_pre" or act == TICK_SKIP:
                 st.count(f"net28_skips:{name}")
-        self.say(f"終了 {name}({key}): 終了コード {rc}{f'({kind})' if kind else ''} → {act}")
+        self.say(f"終了 {name}({key}): 終了コード {rc}{f'({kind})' if kind else '(dns)' if dns else ''} → {act}")
         self.record(name, rc, act)
         if act in (OK, SKIP):
             st.set(f"done:{name}:{key}", True)
@@ -913,6 +915,11 @@ class Launcher:
         elif act == RETRY:
             if name == "jra_pre":
                 pass  # 5 分ごとの刻みが再試行になる(他のレースを止めない、15章)
+            elif dns:
+                # 名前解決の失敗は回数(tries)に数えず、10 分後(nar_predict は 20 分後)に取り直す。上限なし(phase225)
+                wait = 20 if name == "nar_predict" else 10
+                st.set(f"retry_at:{name}", (self.clock() + timedelta(minutes=wait)).isoformat())
+                st.count(f"dns_retries:{name}")
             else:
                 n = st.count(f"tries:{name}")
                 # 中央の開催の確認は朝の通信の不調 3 回でその日の中央が全部止まっていた(10/26)。10 分おきに 08:30 ごろまで(2026-11-03)
@@ -928,7 +935,7 @@ class Launcher:
         elif act == TICK_SKIP:
             st.set(f"done:{name}:{key}", True)
             st.set(f"tries:{name}", 0)
-            if name == "nar_pre":  # ばんえいの snap は miss に残るので警告に出さない(phase208)
+            if name in ("nar_pre", "nar_bias"):  # ばんえいの snap は miss に残るので警告に出さない(phase208)
                 st.warn(f"{name} は通信の不調で刻みを飛ばした(次の刻みで取り直す。地方 v4 の入力が欠けることがある)")  # 同じ文は 1 回だけ残る
         elif act == DAY_STOP:
             self.stop_day(st, name, f"終了コード {rc}{f'({kind}、地方の名前解決以外がその日 {NAR_PRE_NET_DAY_LIMIT} 回)' if capped else ''}")

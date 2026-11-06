@@ -452,6 +452,26 @@ def test_network_error_waits_and_continues_then_gives_up(tmp_path):
     assert not (d / fetch.FETCH_STOP).exists()
 
 
+def test_dns_failure_waits_without_counting(tmp_path):
+    # 名前解決の失敗(Playwright の ERR_NAME_NOT_RESOLVED)は errors・streak に数えず、60 秒あけて上限なしで続ける(phase225)
+    routes = day_routes()
+    routes[MOVIE] = [Exception("Page.goto: net::ERR_NAME_NOT_RESOLVED at https://x/")] * 4 + [Resp(200, body=mp4(), headers=MP4)]
+    c, ck = client(routes, tmp_path)
+    res = fetch.run_targets(c, TARGET, {**_cfg(tmp_path), "error_retries": 0, "error_streak_max": 0}, relogin=None,
+                            data=tmp_path, clock=ck.clock, sleep=ck.sleep)
+    assert res["clips"] == 1 and res["stopped"] is None and "errors" not in res and res["dns_waits"] == 4
+    assert ck.slept.count(60) == 4 and not (tmp_path / fetch.FETCH_STOP).exists()
+
+    d = tmp_path / "held"  # FETCH_STOP があれば待たずに止める
+    d.mkdir()
+    routes = day_routes()
+    routes[MOVIE] = [Exception("net::ERR_NAME_NOT_RESOLVED")] * 3
+    (d / fetch.FETCH_STOP).write_text("{}", encoding="utf-8")
+    c, ck = client(routes, d)
+    res = fetch.run_targets(c, TARGET, _cfg(d), relogin=None, data=d, clock=ck.clock, sleep=ck.sleep)
+    assert fetch.FETCH_STOP in res["stopped"] and res["clips"] == 0 and 60 not in ck.slept
+
+
 def test_fetch_stop_file_blocks_before_any_request(tmp_path, monkeypatch):
     (tmp_path / fetch.FETCH_STOP).write_text('{"why": "テスト"}', encoding="utf-8")
     tg = tmp_path / "t.json"

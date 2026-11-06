@@ -184,6 +184,9 @@ def fetch_jra_snapshot(race_id: str, race_date: str, fetcher, breaker: JraBreake
         if status in (429, 503):
             breaker.trip(f"http_{status}")
             return _unavailable(race_id, f"jra_http_{status}")
+        from keiba_ai.fetcher import is_dns_failure
+        if is_dns_failure(exc):
+            return _unavailable(race_id, "jra_error:dns")  # 名前解決の失敗(要求は届いていない。T3 は連続の失敗に数えない、phase225)
         return _unavailable(race_id, f"jra_error:{type(exc).__name__}")
     current = (now or datetime.now(JST))
     if snap.post_time and current >= datetime.fromisoformat(snap.post_time):

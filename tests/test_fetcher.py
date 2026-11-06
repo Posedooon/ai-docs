@@ -227,6 +227,84 @@ def test_fetcher_gives_up_after_max_retries():
         assert m.call_count == 3
 
 
+# ---- 名前解決の失敗(DNS)は失敗に数えず取り直す(phase225) ----
+_URL = "https://db.netkeiba.com/race/1/"
+
+
+def _dns_exc():
+    from urllib3.exceptions import MaxRetryError, NameResolutionError
+    return requests.ConnectionError(MaxRetryError(None, "/race/1/", reason=NameResolutionError(
+        "db.netkeiba.com", None, OSError(11001, "getaddrinfo failed"))))
+
+
+def test_fetcher_retries_dns_failure_without_counting():
+    sleeps: list[float] = []
+    fetcher = _make_fetcher(sleep=sleeps.append, dns_wait=60.0)
+    with requests_mock.Mocker() as m:
+        m.get(_URL, [{"exc": _dns_exc()}, {"exc": _dns_exc()}, {"text": "ok"}])
+        assert fetcher.get(_URL).text == "ok"
+        assert m.call_count == 3
+    assert sum(sleeps) == 120 and max(sleeps) == 10  # 60 秒 × 2 を 10 秒刻みで
+    assert fetcher._request_count == 1 and fetcher.dns_retries == 2  # 届いた要求だけ数える
+
+
+def test_fetcher_dns_max_wait_then_raises():
+    fetcher = _make_fetcher(sleep=lambda _s: None, dns_wait=60.0, dns_max_wait=120.0)
+    with requests_mock.Mocker() as m:
+        m.get(_URL, exc=_dns_exc())
+        with pytest.raises(requests.ConnectionError):
+            fetcher.get(_URL)
+        assert m.call_count == 3  # 最初 + 60 秒 × 2 で上限
+    assert fetcher._request_count == 0
+
+
+def test_fetcher_dns_unlimited_by_default_and_stop_breaks_wait():
+    flags = {"stop": False}
+    sleeps: list[float] = []
+
+    def sleep(s):
+        sleeps.append(s)
+        flags["stop"] = len(sleeps) >= 25  # 4 回目の待ちの途中で停止ファイル
+
+    fetcher = _make_fetcher(sleep=sleep, dns_wait=60.0, dns_stop=lambda: flags["stop"])
+    assert fetcher.dns_max_wait is None
+    with requests_mock.Mocker() as m:
+        m.get(_URL, exc=_dns_exc())
+        with pytest.raises(requests.ConnectionError):
+            fetcher.get(_URL)
+        assert m.call_count == 5 and len(sleeps) == 25
+
+
+def test_fetcher_non_dns_connection_error_is_not_retried():
+    fetcher = _make_fetcher(sleep=lambda _s: None)
+    with requests_mock.Mocker() as m:
+        m.get(_URL, exc=requests.ConnectionError("[WinError 10061] 接続できませんでした"))
+        with pytest.raises(requests.ConnectionError):
+            fetcher.get(_URL)
+        assert m.call_count == 1
+
+
+def test_is_dns_failure_prefers_response_errors():
+    import socket
+
+    from keiba_ai.fetcher import BotBlockedError, is_dns_failure
+
+    dns = _dns_exc()
+    assert is_dns_failure(dns)
+    resp = requests.Response()
+    resp.status_code = 403
+    err = requests.HTTPError("403", response=resp)
+    err.__cause__ = dns
+    assert not is_dns_failure(err)  # 応答のある例外は cause に dns が残っていても dns ではない
+    blocked = BotBlockedError("403")
+    blocked.__context__ = dns
+    assert not is_dns_failure(blocked)
+    assert not is_dns_failure(requests.ConnectionError("dns"))  # 文字の「dns」だけでは判定しない
+    assert not is_dns_failure(requests.ConnectionError("[WinError 10061] 接続できませんでした"))
+    assert is_dns_failure(Exception("Page.goto: net::ERR_NAME_NOT_RESOLVED at https://race.netkeiba.com/"))  # Playwright
+    assert is_dns_failure(socket.gaierror(11001, "getaddrinfo failed"))
+
+
 def test_fetcher_detects_bot_block_page_via_403():
     fetcher = _make_fetcher()
     with requests_mock.Mocker() as m:

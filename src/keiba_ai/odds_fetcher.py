@@ -113,6 +113,8 @@ def fetch_odds_snapshot(
     retry_waits: Sequence[float] = (5.0, 15.0),
     sleep: Callable[[float], None] = time.sleep,
     renderer: Callable[[str, str, float, float], _RenderResult] | None = None,
+    dns_wait: float | None = None,
+    dns_max_wait: float | None = None,
 ) -> OddsSnapshot:
     """オッズページを描画し、単勝(と、あれば複勝)の OddsSnapshot を返す。
 
@@ -124,14 +126,22 @@ def fetch_odds_snapshot(
     retry_waits: 例外(タイムアウト・ネットワークエラー等)時の再試行前の待機秒数。
         要素数が再試行回数になる。Bot対策ページ検知時は再試行しない。
     renderer: テスト用の差し替えフック。
+    dns_wait / dns_max_wait: 名前解決の失敗(DNS)は試行の数に数えず dns_wait 秒あけて取り直す(上限 dns_max_wait 秒。
+        既定は fetcher.DNS_WAIT・LIVE_DNS_MAX_WAIT = 60 秒・300 秒。常駐の予想の中で使うので上限あり。phase225)。
     """
+    from keiba_ai.fetcher import DNS_WAIT, LIVE_DNS_MAX_WAIT, is_dns_failure
+
     url = NETKEIBA_ODDS_URL.format(race_id=race_id)
     render = renderer or _render_with_playwright
     attempts = 1 + len(retry_waits)
+    dns_wait = DNS_WAIT if dns_wait is None else dns_wait
+    dns_max_wait = LIVE_DNS_MAX_WAIT if dns_max_wait is None else dns_max_wait
+    attempt, dns_waited, wait_before = 0, 0.0, 0.0
 
-    for attempt in range(attempts):
-        if attempt > 0:
-            sleep(retry_waits[attempt - 1])
+    while attempt < attempts:
+        if wait_before:
+            sleep(wait_before)
+            wait_before = 0.0
         if rate_limiter is not None:
             rate_limiter.wait(urlsplit(url).hostname or "")
         else:
@@ -146,10 +156,22 @@ def fetch_odds_snapshot(
             )
             return unavailable_snapshot(race_id, "playwright_unavailable", source_url=url)
         except Exception as exc:  # noqa: BLE001 - 理由をログに残し再試行/UNAVAILABLEにする
+            if is_dns_failure(exc):
+                if dns_waited >= dns_max_wait:
+                    logger.warning("race_id=%s: 名前解決の失敗が %d 秒続いたのでオッズは取れない(確認できない)。", race_id, int(dns_waited))
+                    return unavailable_snapshot(race_id, "dns_failed", source_url=url)
+                logger.warning("race_id=%s: 名前解決の失敗。%d 秒後に取り直す(試行に数えない、累計 %d 秒): %s",
+                               race_id, int(dns_wait), int(dns_waited), exc)
+                sleep(dns_wait)
+                dns_waited += dns_wait
+                continue
             logger.warning(
                 "race_id=%s: オッズページの描画に失敗しました(試行%d/%d): %s",
                 race_id, attempt + 1, attempts, exc, exc_info=True,
             )
+            attempt += 1
+            if attempt < attempts:
+                wait_before = retry_waits[attempt - 1]
             continue
 
         fetched_at = now_jst_iso()
@@ -250,7 +272,8 @@ def fetch_best_odds(race_id: str, race_date: str | None, entries: Sequence[dict]
         try:
             jra = jra_fetch()
         except Exception as exc:  # noqa: BLE001 - JRA の失敗で予想を止めない
-            jra = jra_odds._unavailable(race_id, f"jra_error:{type(exc).__name__}")
+            from keiba_ai.fetcher import is_dns_failure
+            jra = jra_odds._unavailable(race_id, "jra_error:dns" if is_dns_failure(exc) else f"jra_error:{type(exc).__name__}")
         if jra.status == OddsStatus.INTERIM and not _jra_matches_entries(jra, entries):
             jra = replace(jra, status=OddsStatus.UNAVAILABLE, reason="jra_mismatch")
         attempts.append(f"jra:{jra.status.value if jra.status == OddsStatus.INTERIM else jra.reason}")

@@ -6,10 +6,18 @@
 
 from __future__ import annotations
 
+import json
+import logging
+import os
+import socket
 import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import requests
+
+logger = logging.getLogger(__name__)
 
 
 class RobotsDisallowedError(Exception):
@@ -22,6 +30,51 @@ class BotBlockedError(Exception):
     scraping_design.md 3.6節: 通常のHTTPエラーとは区別し、より長い休止・
     人間へのアラートが必要な状況として扱う。
     """
+
+
+# ---- 名前解決の失敗(DNS)の扱い(phase225、ユーザー 2026-11-06「DNS 障害なら制限なく取り直す」) ----
+DNS_WAIT = 60.0  # 名前解決の失敗の待ち(秒)。要求はサイトに届いていないので失敗にも要求数にも数えない
+LIVE_DNS_MAX_WAIT = 300.0  # 常駐の子の 1 回の実行の中の待ちの上限(秒)。越えたら諦めて次の刻みで取り直す(launcher は回数に数えない)
+NET_FAIL_ENV = "KEIBA_NET_FAIL_FILE"  # live_launcher が子ごとに渡す、通信の不調の種類を書く場所(phase147 N-1・N-6)
+_JST = timezone(timedelta(hours=9))
+_DNS_TEXT = ("getaddrinfo failed", "[Errno 11001]", "Name or service not known", "nodename nor servname",
+             "Temporary failure in name resolution", "No address associated with hostname",
+             "ERR_NAME_NOT_RESOLVED")  # 最後は Playwright(パドック映像・netkeiba のオッズの描画)
+
+
+def is_dns_failure(exc: BaseException) -> bool:
+    """名前解決の失敗か。応答のある例外(HTTPError・response 付き・Bot 対策・robots)は、cause に DNS の例外が残っていても
+    先に「違う」とする(403・429 を DNS と取り違えて取り直さない、phase225 reviewer 4)。
+    urllib3 2.x は NameResolutionError、1.x の Windows は NewConnectionError の「getaddrinfo failed」で出るので、
+    例外の入れ子(reason・__cause__・__context__・args)をたどって名前と文で見る。文字の「dns」だけでは判定しない。"""
+    if isinstance(exc, (requests.HTTPError, BotBlockedError, RobotsDisallowedError)) or getattr(exc, "response", None) is not None:
+        return False
+    seen: set[int] = set()
+    stack: list[BaseException | None] = [exc]
+    while stack:
+        e = stack.pop()
+        if e is None or id(e) in seen:
+            continue
+        seen.add(id(e))
+        if isinstance(e, socket.gaierror) or type(e).__name__ == "NameResolutionError" or any(t in str(e) for t in _DNS_TEXT):
+            return True
+        stack += [getattr(e, "reason", None), e.__cause__, e.__context__,
+                  *(a for a in getattr(e, "args", ()) if isinstance(a, BaseException))]
+    return False
+
+
+def write_net_fail(kind: str, kinds: list[str] | None = None) -> None:
+    """launcher から場所を渡された子だけ、通信の不調の種類(dns / conn / timeout)を書く(launcher の外の取得は書かない。失敗しても止めない)。"""
+    path = os.environ.get(NET_FAIL_ENV)
+    if not path:
+        return
+    try:
+        p = Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"at": datetime.now(_JST).isoformat(timespec="seconds"), "kind": kind, "kinds": kinds or [kind],
+                                 "pid": os.getpid()}), encoding="utf-8")
+    except OSError as exc:
+        logger.warning("通信の不調の種類を書けなかった: %s", exc)
 
 
 def _domain_group(hostname: str) -> str:
@@ -136,6 +189,8 @@ class PoliteFetcher:
     - 429/503時はRetry-Afterを尊重し、なければ指数バックオフ(上限max_retries回)
     - 1日あたりの総リクエスト数上限
     - Bot対策ページ(403)の検知
+    - 名前解決の失敗(DNS)は要求が届いていないので失敗にも要求数にも数えず、dns_wait 秒あけて取り直す
+      (上限 dns_max_wait 秒、None = なし。待ちの間は 10 秒ごとに dns_stop を見る。phase225)
     """
 
     def __init__(
@@ -149,6 +204,9 @@ class PoliteFetcher:
         backoff_base: float = 1.0,
         max_requests_per_day: int | None = None,
         session: requests.Session | None = None,
+        dns_wait: float = DNS_WAIT,
+        dns_max_wait: float | None = None,
+        dns_stop=None,
     ) -> None:
         self._user_agent = user_agent
         self._rate_limiter = rate_limiter
@@ -160,6 +218,10 @@ class PoliteFetcher:
         self._max_requests_per_day = max_requests_per_day
         self._session = session or requests.Session()
         self._request_count = 0
+        self.dns_wait = dns_wait
+        self.dns_max_wait = dns_max_wait  # 常駐の子は LIVE_DNS_MAX_WAIT を入れる(構築の後に属性で変えてよい)
+        self.dns_stop = dns_stop  # 真を返したら待ちをやめて元の例外を投げる(停止ファイル)
+        self.dns_retries = 0  # 名前解決の失敗で取り直した回数(記録用)
 
     def get(self, url: str) -> requests.Response:
         return self._request("GET", url)
@@ -183,11 +245,8 @@ class PoliteFetcher:
 
         headers = {"User-Agent": self._user_agent}
         for attempt in range(self._max_retries + 1):
-            self._request_count += 1
-            if method == "POST":
-                response = self._session.post(url, data=data, headers=headers, timeout=self._timeout)
-            else:
-                response = self._session.get(url, headers=headers, timeout=self._timeout)
+            response = self._send(method, url, data, headers)
+            self._request_count += 1  # 届いた要求だけ数える(名前解決の失敗は届いていない)
 
             if response.status_code == 403:
                 raise BotBlockedError(f"possible bot-block page detected: {url}")
@@ -208,3 +267,37 @@ class PoliteFetcher:
             return response
 
         raise RuntimeError(f"unreachable: retries exhausted for {url}")
+
+    def _send(self, method: str, url: str, data: dict | None, headers: dict) -> requests.Response:
+        """1 回の送信。名前解決の失敗だけ、dns_wait 秒あけて取り直す(上限 dns_max_wait、dns_stop で中断)。他の例外はそのまま。"""
+        waited = 0.0
+        while True:
+            try:
+                if method == "POST":
+                    return self._session.post(url, data=data, headers=headers, timeout=self._timeout)
+                return self._session.get(url, headers=headers, timeout=self._timeout)
+            except requests.ConnectionError as exc:
+                if not is_dns_failure(exc):
+                    raise
+                if self.dns_max_wait is not None and waited >= self.dns_max_wait:
+                    logger.warning("名前解決の失敗が %d 秒続いたので諦める(%s)", int(waited), urlsplit(url).hostname)
+                    raise
+                if self._dns_stop_requested():
+                    raise
+                self.dns_retries += 1
+                logger.warning("名前解決の失敗(%s)。%d 秒後に取り直す(%d 回目、累計 %d 秒。要求は届いていないので失敗に数えない)",
+                               urlsplit(url).hostname, int(self.dns_wait), self.dns_retries, int(waited))
+                remaining = float(self.dns_wait)
+                while remaining > 0:
+                    step = min(10.0, remaining)
+                    self._sleep(step)
+                    remaining -= step
+                    if self._dns_stop_requested():
+                        raise
+                waited += self.dns_wait
+
+    def _dns_stop_requested(self) -> bool:
+        try:
+            return bool(self.dns_stop is not None and self.dns_stop())
+        except OSError:
+            return False

@@ -8,7 +8,7 @@ track_bias_live.py は凍結(model_freeze display、H006 の判定が import)の
 
 使い方: python scripts/track_bias_fetch.py --date YYYY-MM-DD [--no-fetch]
 終了コード: 0 成功 / 1 その他の例外 / 2 Bot 対策・403 / 13 lock(weekend_batch.lock)が取れない / 14 1日の上限
-          / 16 前の開催日の結果が DB にそろっていない(その日の偏りは止める)
+          / 16 前の開催日の結果が DB にそろっていない(その日の偏りは止める) / 28 名前解決の失敗が 5 分続いた(回数に数えず次の刻みで、phase225)
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ import track_bias_live as tbl  # noqa: E402
 
 JST = tbl.JST
 PARTIAL_AFTER = timedelta(minutes=60)
-EXIT_OK, EXIT_ERROR, EXIT_BLOCKED, EXIT_LOCK, EXIT_BUDGET, EXIT_PREV_MISSING = 0, 1, 2, 13, 14, 16
+EXIT_OK, EXIT_ERROR, EXIT_BLOCKED, EXIT_LOCK, EXIT_BUDGET, EXIT_PREV_MISSING, EXIT_NET = 0, 1, 2, 13, 14, 16, 28
 JRA_LIVE_DIR = ROOT / "logs" / "jra_live"
 _HEADS = re.compile(r"(\d+)頭")
 
@@ -89,7 +89,11 @@ def fetch_day(conn, iso: str, memo: dict, budget: Budget, now: datetime, fetcher
     from keiba_ai.cache import TwoStageCache
     from keiba_ai.jra_odds import JRA_TRACK_CODES
 
-    fetcher = fetcher or cli.build_default_fetcher(min_interval_seconds=tbl.INTERVAL, max_requests_per_day=tbl.DAILY_PAGES)
+    if fetcher is None:
+        from keiba_ai.fetcher import LIVE_DNS_MAX_WAIT
+
+        fetcher = cli.build_default_fetcher(min_interval_seconds=tbl.INTERVAL, max_requests_per_day=tbl.DAILY_PAGES)
+        fetcher.dns_max_wait = LIVE_DNS_MAX_WAIT  # 常駐の子: 名前解決の失敗は 5 分で諦めて 28(phase225)
     cache = TwoStageCache(conn)
     if not memo.get("race_ids"):
         budget.take()
@@ -165,7 +169,7 @@ def prev_day_missing(iso: str, conn, jra_dir: Path = JRA_LIVE_DIR) -> str | None
 
 
 def run(iso: str, fetch: bool, now: datetime | None = None, fetcher=None) -> tuple[int, dict]:
-    from keiba_ai.fetcher import BotBlockedError
+    from keiba_ai.fetcher import BotBlockedError, is_dns_failure, write_net_fail
 
     now = now or datetime.now(JST)
     cfg = json.loads(tbl.CONFIG.read_text(encoding="utf-8"))
@@ -201,6 +205,11 @@ def run(iso: str, fetch: bool, now: datetime | None = None, fetcher=None) -> tup
             return EXIT_BLOCKED, {**out, "error": "Bot 対策・403 を検知した"}
         except BudgetExceeded as exc:
             return EXIT_BUDGET, {**out, "error": str(exc)}
+        except Exception as exc:  # noqa: BLE001
+            if is_dns_failure(exc):  # 名前解決の失敗は回数に数えず、次の刻みで取り直す(phase225)
+                write_net_fail("dns")
+                return EXIT_NET, {**out, "error": f"名前解決の失敗が続く(次の刻みで取り直す): {type(exc).__name__}"}
+            raise
         finally:
             memo_path.write_text(json.dumps(memo, ensure_ascii=False), encoding="utf-8")
             if paused and tbl.NAR_PAUSE.exists():

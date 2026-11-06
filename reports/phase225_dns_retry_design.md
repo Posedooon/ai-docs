@@ -46,4 +46,6 @@
 
 ## 6. 今の状態
 
-- 2026-11-06 設計。reviewer → 実装 → launcher の起こし直し(ユーザー)。
+- 2026-11-06 設計 → reviewer 5 件の反映 → 実装済み(テスト全体 2,607 件、新しい試験は `tests/test_phase225_dns.py`・test_fetcher・test_phase147_net・test_oddscap・test_paddock_fetch・test_odds)。
+- 子の側はコミットから効く。**launcher の側(dns を回数に数えない)は起こし直し(22 時以降、OPERATIONS_LIVE 2 章)から効く**。パドックの夜のタスクは次の起動から。
+- 次の DNS の不調のとき `logs/live_launcher/<日>.log` に「(dns) → tick_skip / retry」が出て、その日の停止・全体の停止が出ないことを見る。

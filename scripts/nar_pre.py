@@ -119,7 +119,7 @@ def run(day: str, db_path: Path = npd.NAR_DB, runner_factory=npd.LiveRunner, clo
         budget = budget or Budget(day, log_dir=log_dir)
         runner = runner_factory(conn)
         runner.net_retries = npd.bf.LIVE_NET_RETRIES  # 通信の不調は 10 分で諦める(phase132 O-3)
-        runner.dns_wait = npd.bf.LIVE_DNS_WAIT  # 名前解決の失敗は約 2 分で諦め、次の刻みで取り直す(phase147 N-2・N-3)
+        runner.dns_max_wait = npd.bf.LIVE_DNS_MAX_WAIT  # 名前解決の失敗は 5 分で諦め、次の刻みで取り直す(回数に数えない。phase147 N-3・phase225)
         parsed = []
         for rid in targets:
             budget.take()

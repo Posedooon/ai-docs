@@ -302,6 +302,18 @@ def test_reason_mapping():
     assert capture.reason_of("jra_time_not_found", 200) == ("no_as_of", 2)
     assert capture.reason_of("jra_error:StoppedError", None) == ("blocked", 1)
     assert capture.reason_of("weird", None) == ("unclassified", 1)
+    assert capture.reason_of("jra_error:dns", None) == ("dns", 1) and "dns" not in state.TRANSIENT  # phase225
+
+
+def test_dns_failures_do_not_count_in_failure_streak(env):
+    # 名前解決の失敗(要求は届いていない)は連続の失敗に数えない(phase225)
+    state.add_event(env.conn, DAY, "start", {}, "host")
+    add_run(env.conn, "r1", "2099-01-03T10:00:00+09:00", "failed", "timeout")
+    add_run(env.conn, "r2", "2099-01-03T10:30:00+09:00", "failed", "dns")
+    add_run(env.conn, "r3", "2099-01-03T11:00:00+09:00", "failed", "dns")
+    add_run(env.conn, "r4", "2099-01-03T11:30:00+09:00", "failed", "dns")
+    add_run(env.conn, "r5", "2099-01-03T12:00:00+09:00", "failed", "connection")
+    assert state.stop_reason(env.conn, DAY) is None and state.failure_streak(env.conn, DAY) == (1, 0)
 
 
 def test_pick_morning(env):

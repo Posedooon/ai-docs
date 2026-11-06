@@ -269,7 +269,7 @@ def run(day: str, tracks: set[str] | None, db: Path = npd.NAR_DB, runner_factory
     try:
         runner = runner_factory(conn)
         runner.net_retries = npd.bf.LIVE_NET_RETRIES  # 通信の不調は 10 分で諦める(phase132 O-3)
-        runner.dns_wait = npd.bf.LIVE_DNS_WAIT  # 名前解決の失敗は約 2 分で諦める(phase147 N-2)
+        runner.dns_max_wait = npd.bf.LIVE_DNS_MAX_WAIT  # 名前解決の失敗は 5 分で諦め、次の刻みで取り直す(回数に数えない。phase225)
         fetched = fetch_results(conn, day, tg, runner, budget or Budget(day), now)
     except npd.bf.Stop as stop:
         return npd.EXIT_STOP_BASE + stop.code, {"error": f"取得の停止: {stop}"}

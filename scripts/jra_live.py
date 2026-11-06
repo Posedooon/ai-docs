@@ -13,6 +13,7 @@
 - 記録: logs/jra_live/<日>.jsonl(レース・版・結果)。
 
 終了コード: 0 成功 / 1 その他の例外・一部の失敗 / 2 Bot 対策・403 / 13 lock / 14 1日の上限 / 15 5 回続けての失敗(その日を止める)
+          / 28 名前解決の失敗が 5 分続いた(失敗に数えない。launcher が回数に数えず取り直す、phase225)
 """
 from __future__ import annotations
 
@@ -40,7 +41,7 @@ PAGES_PER_RACE = 2
 PRE_WINDOW = (timedelta(minutes=10), timedelta(minutes=30))  # 発走の 30〜10 分前
 NO_RECORD_BEFORE = timedelta(minutes=5)  # 発走の 5 分前を過ぎたら記録しない
 MAX_FAILS = 5
-EXIT_OK, EXIT_ERROR, EXIT_BLOCKED, EXIT_LOCK, EXIT_BUDGET, EXIT_FAILS = 0, 1, 2, 13, 14, 15
+EXIT_OK, EXIT_ERROR, EXIT_BLOCKED, EXIT_LOCK, EXIT_BUDGET, EXIT_FAILS, EXIT_NET = 0, 1, 2, 13, 14, 15, 28
 BLOCK_REASONS = ("bot_block_suspected", "http_403", "http_429", "http_503")
 log = logging.getLogger("jra_live")
 
@@ -301,16 +302,23 @@ def race_ids_for(day: str, fetcher, budget: Budget) -> list[str]:
 def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, dict]:
     from keiba_ai import cli, storage
     from keiba_ai.cache import TwoStageCache
-    from keiba_ai.fetcher import BotBlockedError, RateLimiter
+    from keiba_ai.fetcher import LIVE_DNS_MAX_WAIT, BotBlockedError, RateLimiter, is_dns_failure, write_net_fail
 
     if day != now_fn().date().isoformat():
         return EXIT_ERROR, {"error": "当日だけ実行する(発走前の予想のため)"}
     if not acquire_lock():
         return EXIT_LOCK, {"error": f"lock が取れない({LOCK})"}
     summary = {"command": command, "date": day, "recorded": 0, "skipped": 0, "failed": 0}
+
+    def net_dns(exc: BaseException) -> tuple[int, dict]:
+        # 名前解決の失敗は要求が届いていないので失敗に数えず、28 で終わって launcher に取り直してもらう(phase225)
+        write_net_fail("dns")
+        return EXIT_NET, {**summary, "error": f"名前解決の失敗が続く(次の起動で取り直す): {type(exc).__name__}"}
+
     try:
         rl = RateLimiter(min_interval=3.0)
         fetcher = cli.build_default_fetcher(rate_limiter=rl)
+        fetcher.dns_max_wait = LIVE_DNS_MAX_WAIT  # 常駐の子: 名前解決の失敗は 5 分で諦めて 28(phase225)
         budget = Budget(day)
         conn = sqlite3.connect(ROOT / "keiba.db", timeout=30)
         conn.execute("PRAGMA busy_timeout = 30000")
@@ -320,6 +328,10 @@ def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, 
             rids = race_ids_for(day, fetcher, budget)
         except BotBlockedError as exc:
             return EXIT_BLOCKED, {**summary, "error": f"Bot 対策・403: {exc}"}
+        except Exception as exc:  # noqa: BLE001
+            if is_dns_failure(exc):
+                return net_dns(exc)
+            raise
         if command == "races":
             return EXIT_OK, {**summary, "races": len(rids)}
         if not rids:
@@ -337,6 +349,10 @@ def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, 
             return EXIT_BLOCKED, {**summary, "error": f"Bot 対策・403: {exc}"}
         except BudgetExceeded as exc:
             return EXIT_BUDGET, {**summary, "error": str(exc)}
+        except Exception as exc:  # noqa: BLE001
+            if is_dns_failure(exc):
+                return net_dns(exc)
+            raise
         if command == "morning":
             targets = [r for r in rids if r not in already
                        and not (posts.get(r) and now_fn() > datetime.fromisoformat(posts[r]) - NO_RECORD_BEFORE)]
@@ -357,6 +373,11 @@ def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, 
                 write_journal(day, {"race_id": rid, "version": version, "result": "skipped", "why": str(exc)})
                 return EXIT_BUDGET, {**summary, "error": str(exc)}
             except Exception as exc:  # noqa: BLE001 - そのレースは「確認できない」として次へ
+                if is_dns_failure(exc):
+                    # 名前解決の失敗は failed(連続の失敗 MAX_FAILS)に数えない。残りのレースは次の起動で(phase225)
+                    write_journal(day, {"race_id": rid, "version": version, "result": "skipped", "why": "名前解決の失敗(次の起動で取り直す)"})
+                    summary["skipped"] += 1
+                    return net_dns(exc)
                 log.warning("race_id=%s の予想に失敗", rid, exc_info=True)
                 rec = {"race_id": rid, "version": version, "result": "failed", "why": f"{type(exc).__name__}: {exc}"[:300]}
             write_journal(day, rec)

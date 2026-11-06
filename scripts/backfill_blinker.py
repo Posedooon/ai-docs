@@ -169,7 +169,8 @@ class Crawler:
     def __init__(self, interval: float = INTERVAL):
         session = requests.Session()
         self.fetcher = PoliteFetcher(user_agent=DEFAULT_USER_AGENT, rate_limiter=RateLimiter(min_interval=interval),
-                                     robots_checker=RobotsChecker(session=session), session=session, backoff_base=60.0)
+                                     robots_checker=RobotsChecker(session=session), session=session, backoff_base=60.0,
+                                     dns_stop=STOP_FILE.exists)  # 名前解決の失敗は上限なしで取り直す(停止ファイルで止まる。phase225)
         self.slowed = False
         self.fail = 0
 

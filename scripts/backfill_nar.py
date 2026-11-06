@@ -32,7 +32,10 @@ sys.path.insert(0, str(ROOT / "src"))
 from keiba_ai import nar, storage  # noqa: E402
 from keiba_ai.cache import TwoStageCache  # noqa: E402
 from keiba_ai.cli import DEFAULT_USER_AGENT  # noqa: E402
-from keiba_ai.fetcher import BotBlockedError, PoliteFetcher, RateLimiter, RobotsChecker  # noqa: E402
+from keiba_ai.fetcher import (  # noqa: E402
+    DNS_WAIT, LIVE_DNS_MAX_WAIT, NET_FAIL_ENV, BotBlockedError, PoliteFetcher, RateLimiter, RobotsChecker, is_dns_failure,
+    write_net_fail,
+)
 
 DB_PATH = ROOT / "keiba_nar.db"
 FROM, TO = "2025-10-01", "2026-09-30"
@@ -48,10 +51,8 @@ JST = timezone(timedelta(hours=9))
 PAUSE_START, PAUSE_END = (8, 30), (19, 0)
 NET_RETRIES, NET_WAIT = 12, 300
 LIVE_NET_RETRIES = 2  # 常駐の子は 10 分で諦めて終了コード 28(live_launcher はその日だけ止める。phase132 O-3)
-LIVE_DNS_WAIT = 60  # 常駐の子の名前解決の失敗の待ち(要求は netkeiba に届かない。phase147 N-2)
-NET_FAIL_ENV = "KEIBA_NET_FAIL_FILE"  # live_launcher が子ごとに渡す、通信の不調の種類を書く場所(phase147 N-1・N-6)
-_DNS_TEXT = ("getaddrinfo failed", "[Errno 11001]", "Name or service not known", "nodename nor servname",
-             "Temporary failure in name resolution", "No address associated with hostname")
+LIVE_DNS_WAIT = DNS_WAIT  # 名前解決の失敗の待ち(60 秒)。一括も常駐も同じ(phase225。前は一括 300 秒)
+# NET_FAIL_ENV・write_net_fail・LIVE_DNS_MAX_WAIT は keiba_ai.fetcher にある(phase225 で移した。名前はここからも使える)
 
 log = logging.getLogger("backfill_nar")
 
@@ -64,34 +65,10 @@ class Stop(Exception):
 
 
 def net_fail_kind(exc: BaseException) -> str:
-    """通信の不調の種類。判定の順は dns(名前解決の失敗)→ conn(接続断)→ timeout(phase147 N-1)。
-    urllib3 2.x は NameResolutionError、1.x の Windows は NewConnectionError の「getaddrinfo failed」で出るので、
-    例外の入れ子(reason・__cause__・__context__・args)をたどって名前と文で見る。"""
-    seen, stack = set(), [exc]
-    while stack:
-        e = stack.pop()
-        if e is None or id(e) in seen:
-            continue
-        seen.add(id(e))
-        if type(e).__name__ == "NameResolutionError" or any(t in str(e) for t in _DNS_TEXT):
-            return "dns"
-        stack += [getattr(e, "reason", None), e.__cause__, e.__context__,
-                  *(a for a in getattr(e, "args", ()) if isinstance(a, BaseException))]
+    """通信の不調の種類。判定の順は dns(名前解決の失敗、keiba_ai.fetcher.is_dns_failure)→ conn(接続断)→ timeout(phase147 N-1)。"""
+    if is_dns_failure(exc):
+        return "dns"
     return "timeout" if isinstance(exc, requests.Timeout) else "conn"
-
-
-def write_net_fail(kind: str, kinds: list[str]) -> None:
-    """launcher から場所を渡された子だけ、通信の不調の種類を書く(launcher の外の取得は書かない。失敗しても止めない)。"""
-    path = os.environ.get(NET_FAIL_ENV)
-    if not path:
-        return
-    try:
-        p = Path(path)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps({"at": datetime.now(JST).isoformat(timespec="seconds"), "kind": kind, "kinds": kinds,
-                                 "pid": os.getpid()}), encoding="utf-8")
-    except OSError as exc:
-        log.warning("通信の不調の種類を書けなかった: %s", exc)
 
 
 def months(start: str, end: str):
@@ -103,7 +80,9 @@ def months(start: str, end: str):
 
 class Runner:
     net_retries = NET_RETRIES  # 常駐の子(nar_pre・nar_bias_live)は LIVE_NET_RETRIES に下げる(phase132 O-3)
-    dns_wait = NET_WAIT  # 常駐の子は LIVE_DNS_WAIT に下げる(phase147 N-2)
+    dns_wait = DNS_WAIT  # 名前解決の失敗の待ち(秒)。失敗に数えない(phase225)
+    dns_max_wait: float | None = None  # 名前解決の失敗の待ちの上限(秒)。一括は None = 上限なし、常駐の子は LIVE_DNS_MAX_WAIT(phase225)
+    stop_file = STOP_FILE  # 名前解決の待ちの間に見る停止ファイル(backfill_hist 等の子は自分の物に差し替える)
 
     def __init__(self, conn: sqlite3.Connection, interval: float = INTERVAL, pause_window=(PAUSE_START, PAUSE_END)):
         self.pause_window = pause_window
@@ -112,7 +91,11 @@ class Runner:
         session = requests.Session()
         self.fetcher = PoliteFetcher(user_agent=DEFAULT_USER_AGENT, rate_limiter=RateLimiter(min_interval=interval),
                                      robots_checker=RobotsChecker(session=session), session=session,
-                                     max_requests_per_day=MAX_REQUESTS, backoff_base=60.0)
+                                     max_requests_per_day=MAX_REQUESTS, backoff_base=60.0,
+                                     dns_wait=self.dns_wait, dns_max_wait=self.dns_max_wait, dns_stop=self._dns_stop)
+
+    def _dns_stop(self) -> bool:
+        return self.stop_file.exists()
         self.jra_days: set[str] = set()
         self.jra_loaded_on: str | None = None
 
@@ -192,9 +175,13 @@ class Runner:
         return n_e > 0 and n_p > 0
 
     def _with_network_retry(self, call):
-        """名前解決の失敗・接続断・タイムアウト(サイト側の拒否ではない一時的な通信の不調)は、失敗に数えず
+        """接続断・タイムアウト(サイト側の拒否ではない一時的な通信の不調)は、失敗に数えず
         5分ごとに最大12回(1時間)再試行する。続けば終了コード8(2026-10-02 実行時に DNS の一時的な失敗で発見)。
-        名前解決の失敗の待ちは dns_wait。全部の試行が dns のときだけ種類を dns にする(phase147 N-1・N-2)。"""
+        名前解決の失敗は PoliteFetcher が dns_wait 秒あけて取り直す(一括は上限なし、常駐の子は dns_max_wait まで。phase225)。
+        ここに dns が届くのは上限で諦めた後(常駐の子)か停止ファイルがあるときだけで、回数に数えず即 8(dns)。"""
+        if hasattr(self, "fetcher"):  # 子が後から属性で変えた値を取得の部品に渡す(テストの差し替えは fetcher を持たない)
+            self.fetcher.dns_wait = self.dns_wait
+            self.fetcher.dns_max_wait = self.dns_max_wait
         retries = self.net_retries
         kinds: list[str] = []
         waited = 0
@@ -203,16 +190,22 @@ class Runner:
                 return call()
             except (requests.ConnectionError, requests.Timeout) as exc:
                 kinds.append(net_fail_kind(exc))
+                if kinds[-1] == "dns":
+                    if self.stop_file.exists():
+                        raise Stop(0, "停止ファイルがあるため終了します(再実行で続きから再開)") from exc
+                    write_net_fail("dns", kinds)
+                    raise Stop(8, f"名前解決の失敗が {int(self.dns_max_wait or 0) // 60} 分続いたため諦めます(次の刻み・再実行で取り直す。"
+                                  f"回数には数えない): {exc}", kind="dns") from exc
                 if attempt >= retries:
-                    kind = "dns" if all(k == "dns" for k in kinds) else "conn" if "conn" in kinds else "timeout"
+                    kind = "conn" if "conn" in kinds else "timeout"
                     write_net_fail(kind, kinds)
                     raise Stop(8, f"通信の不調({kind})が {waited // 60} 分続いたため停止します(再実行で続きから再開): {exc}",
                                kind=kind) from exc
-                wait = self.dns_wait if kinds[-1] == "dns" else NET_WAIT
+                wait = NET_WAIT
                 waited += wait
                 log.warning("通信の不調(%s・%s)。%d秒後に再試行します(%d/%d)", type(exc).__name__, kinds[-1], wait, attempt + 1, retries)
                 for _ in range(max(1, wait // 10)):
-                    if STOP_FILE.exists():
+                    if self.stop_file.exists():
                         raise Stop(0, "停止ファイルがあるため終了します(再実行で続きから再開)") from exc
                     time.sleep(10)
 

@@ -191,6 +191,31 @@ def test_fetch_odds_snapshot_retries_then_unavailable(caplog):
     assert "失敗" in caplog.text
 
 
+def test_fetch_odds_snapshot_dns_retries_without_counting():
+    # 名前解決の失敗は試行に数えず 60 秒あけて取り直し、上限で dns_failed(phase225)
+    calls, sleeps = [], []
+
+    def boom(url, ua, wait, timeout):
+        calls.append(url)
+        if len(calls) <= 2:
+            raise Exception("Page.goto: net::ERR_NAME_NOT_RESOLVED at https://race.netkeiba.com/")  # noqa: TRY002
+        raise TimeoutError("timeout")
+
+    snap = odds_fetcher.fetch_odds_snapshot("r", "ua", sleep=sleeps.append, renderer=boom, retry_waits=(5.0, 15.0),
+                                            dns_wait=60.0, dns_max_wait=600.0)
+    assert len(calls) == 5 and sleeps.count(60.0) == 2 and 5.0 in sleeps and 15.0 in sleeps
+    assert snap.status == OddsStatus.UNAVAILABLE and snap.reason == "render_failed"
+
+    calls.clear()
+
+    def dns(url, ua, wait, timeout):
+        calls.append(url)
+        raise Exception("net::ERR_NAME_NOT_RESOLVED")  # noqa: TRY002
+
+    snap = odds_fetcher.fetch_odds_snapshot("r", "ua", sleep=lambda s: None, renderer=dns, dns_wait=60.0, dns_max_wait=120.0)
+    assert snap.status == OddsStatus.UNAVAILABLE and snap.reason == "dns_failed" and len(calls) == 3
+
+
 def test_fetch_odds_snapshot_bot_block_stops_without_retry():
     calls = []
 
