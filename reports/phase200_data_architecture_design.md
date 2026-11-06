@@ -71,3 +71,11 @@
 | 4 | 版の上書き・fromtime の取りこぼし・リーク | A4: 冪等、成功の後にだけ fromtime を進める。A4a: 速報は別の表、確定を優先、段 D は as-of を条件に |
 | 5 | 段 E の条件が日付 | A8: 登録物がすべて終わるか、同値を示して移すことの承認の後 |
 | 確認 | 表の形と番号が同じか | 同じ(storage.init_db、phase197 で番号 100% 一致)。A2 に明記 |
+
+## 今の状態(2026-11-06、STATUS から移した)
+
+- 中央の正は `keiba_jv.db`(phase197 段 1 で netkeiba 版と全件一致)。新しい物は `sources.central_db(purpose)` を通す。固定・記録中の物は keiba.db のまま、netkeiba の中央の取得は A8 の条件まで続ける。
+- 段 A(週次の更新 `scripts/phase200_race_update.py`・時間割 `config/jvlink_schedule.json`・タスク 2 つ、11/03 ユーザーの許可)は実装済み。初回の本取得は 11/04 01:30 に ok(天気は JV を正・prev.db は消した)。サイトの「自動の更新」に週次の更新の 1 行。
+- 段 B: 前半 phase202(馬のマスタ・ラップ)11/03 済み。後半 phase217(騎手 1,566・調教師 1,477 人を TARGET の手元 TFJ_KISI/CHOK から。今の値は `*_now` の表)11/05 済み。DIFN(馬・騎手・調教師のマスタの変更分)の週次は 11/05 22:25 に有効(止めるのは `config/jvlink_schedule.json` の enabled を false)。
+- 窓口 phase203 v1(部品 `scripts/jvlink_lock.py`、phase200 の週次だけ移した、launcher が 5 分ごとに新しい形の残りを片付ける)。JV-Link の option 4 はこの PC で -301 なので全件はとれない。過去を 2007 年まで延ばすのは phase204 で「今はしない」案。地方は phase199(問い合わせの下書き `reports/phase199_inquiry_draft.md`、送るのはユーザー)。
+- 11/06 の決定(`review_2026-11-06.md` 4 章): 2027-05 に「同値の証明」1 回で運用の読み手を keiba_jv.db へ移す(H113 の終わりは待たない)。段 C(当日の速報 0B11 等)は phase185(11/7)の後に進める。

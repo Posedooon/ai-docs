@@ -42,3 +42,9 @@
 - 送る時刻は発走の 5 分前で固定(オッズの最終は見ない。土台なので)。締切 10 分前から回線が混む(phase186 4 章)ので、送り直しはしない(不明は STOP)。
 - 発走時刻は朝の launcher の出馬表の取得に頼る。launcher が止まっている日は行の `post` で手で入れるか、送られない(P8 ②で知る)。
 - 何を買うかはこの phase では決めない。予想の経路から計画を書く段は、R4(お金の判断の基準)を通してから別の phase で。
+
+## 今の状態(2026-11-06、STATUS から移した。phase186・187・218)
+
+- 既定は買わない。IPATGOX は入っていて `version` が通る(11/05)。本物の 1 回(`stat --ask` → 単勝 100 円の `buy`)はまだ。phase187(直接通信)は 11/03 に中止(IPATGO に絞る)。IPATGO は Ver6.00(それより前は 2027-01 から動かない)。地方への対応は IPATGO の説明に無い。
+- phase218: 計画 `scripts/ipat_auto.py add` → 印 `ipat_auto.py arm`(計画と結びつく、1 日 1,000 円)→ タスク `keiba-ipat-auto` の `run` が発走 5 分前に `ipat_buy.place()` で送る(窓 2 分、過ぎたら送らない)。認証は `ipat_auto.py cred set`(DPAPI)。何を買うかは決めていない(予想からの計画は R4 の後に別 phase)。使い方は OPERATIONS_LIVE 10 章。
+- ユーザーの順: 手の buy 1 回 → cred set → 印なしで 1 日 → arm。Claude は cred set・arm・本物の run を起こさない。タスクはまだ 1 回も動いていない(11/06)。

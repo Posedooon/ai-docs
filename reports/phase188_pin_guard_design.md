@@ -58,3 +58,7 @@
 | 5 `KEIBA_PIN_OK=1` では今回の誤りを防げない | 固定の元を同じコミットで更新したとき、またはパスの名指しとログのときだけ通す |
 | 確認: git の中身から取る sha・renormalize の前提・A1 の確認 | 中身から取るのは forward_guard だけ(LF にそろえるので影響なし)。前提は `git status` が空と ignore-cr の差分が空。`confirm_report` はハッシュを使わない |
 | (自分の訂正)改行は phase107 の原因ではない | 1 章と 2.1 を直した(`sha256_file` が LF にそろえる) |
+
+## 今の状態(2026-11-06、STATUS から移した)
+
+- 平場の影は 10/31〜11/03 が 0 件(補わない)。11/7(土)の昼に `data/shadow_special/2026-11.jsonl` ができ、その日の行があるかを確かめる(無ければ `pin_guard.py check` と build_site のログ)。

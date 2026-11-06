@@ -71,3 +71,10 @@
 |---|---|
 | 11/05 21:4x | 送り始め(Discord の急ぎ・まとめ、enabled=true)。LINE は未登録 |
 | 11/05 夜 | v1.2: 重さを critical・warning・info・debug の 4 段階に(ユーザー「お知らせ: というだけじゃわかんない」→ 表を出して「まあいいんじゃないか」)。条件ごとの重さは history 6 章。送り先の鍵(discord_urgent・discord_digest)は変えない |
+
+## 今の状態(2026-11-06、STATUS から移した)
+
+- 通知(Discord・LINE。v1 は運用・購入・期日だけ、予想の中身・成績は送らない)の見張りはタスク `keiba-notify`(ログオン時と毎時)。11/05 21:4x に送り始めた(Discord の急ぎ・まとめ、enabled=true。LINE は未登録)。重さは critical・warning・info・debug の 4 段階、本文の先頭に札(v1.2、表は history 6 章)。止めるのは enabled を false にしてコミット。
+- 地方の手買い `scripts/nar_bet/manual.py`、SPAT4 の自動操作 `scripts/nar_bet/spat4.py` は既定で買わない(probe → 選び方を埋める → verify → cred → arm はユーザー。Claude は起こさない)。
+- 期日の表 `config/notify_schedule.json` は 11/06 から STATUS 3 章の正(STATUS には直近 3 つだけ)。直すときはテスト `tests/test_notify_schedule.py`(日付と文だけ・普通の言葉・日付順)。
+- 未決: 中央と地方を合わせた 1 日の上限を持つか、IPATGO の作者への地方の対応の問い合わせ(ユーザー)。11/06 の決定: 週次の失敗は通知の条件に足さない。
