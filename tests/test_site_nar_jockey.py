@@ -18,7 +18,7 @@ CFG = {"period": ["2023-10-01", "2026-06-30"], "threshold": 0.01,
 def test_plus_and_minus():
     plus = snj.tag_html("46", "j1", html.escape, CFG)
     minus = snj.tag_html("46", "j2", html.escape, CFG)
-    assert "tag blue" in plus and "人気以上に来る騎手(この場)" in plus and "+0.9pt" in plus
+    assert "tag blue" in plus and "人気以上に来る騎手(この場)" in plus and "人気以上に3着に来ている騎手" in plus  # 説明は短く(phase228)
     assert "tag warn" in minus and "人気ほど来ない騎手(この場)" in minus and "1,244" not in minus
     assert "pt</span>" not in plus  # 札の文字に数字は出さない
 

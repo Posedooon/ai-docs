@@ -317,6 +317,9 @@ def nar(r: dict, conn, jra_runs: dict | None = None) -> dict:
 
 # ---- 表示 -----------------------------------------------------------------------------------
 NEW_CODES = ("H069", "H070", "H003")  # 今までのサイトに無かった印だけタグを足す(ほかは今のタグのまま)
+# 押したときの説明(phase228、2026-11-07 ユーザー「説明が冗長」)。NOTE は記録・他の画面のために残す
+SHORT_NOTE = "探索で向きが見えた印の数。+ は来やすい、− は来にくい向き。"
+NEW_NOTE = "探索で、人気のわりに3着に来にくい向きが見えた印。"
 
 
 S_NOTE = ("印の合成 S(試験・phase136、地方だけ): 予想で前・前走で前・前走1着・前走逃げ勝ち・1〜3番人気・逃げ候補3頭以上と"
@@ -337,9 +340,9 @@ def tag_html(sigs: list[Signal] | None, esc, s_pt: float | None = None) -> str:
     st = s_tag(s_pt, esc)
     if not sigs:
         return " " + st if st else ""
-    tags = [f"<span class='tag warn' title='{esc(NOTE)}'>{esc(s.label)}(探索)</span>" for s in sigs if s.code in NEW_CODES]
+    tags = [f"<span class='tag warn' title='{esc(NEW_NOTE)}'>{esc(s.label)}(探索)</span>" for s in sigs if s.code in NEW_CODES]
     plus, minus = count(sigs)
-    title = NOTE + "。当たった印: " + "、".join(s.label for s in sigs)
+    title = SHORT_NOTE + "当たった印: " + "、".join(s.label for s in sigs)  # 押したときの説明(phase228 で短くした)
     summary = f"<span class='tag' title='{esc(title)}'>印 +{plus} −{minus}</span>"
     return " " + " ".join(tags + [summary] + ([st] if st else []))
 

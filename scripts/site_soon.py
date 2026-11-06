@@ -107,7 +107,7 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
     fade = row.get("fade") or {}
     for k, en in fade.items():
         if en and en.get("fade") and k in probs:
-            add(k, en.get("reason") or f"消し候補 R={en['sum']}")  # reason は中央だけ(H116 の形なら「2014〜19年で来にくい」を添える)
+            add(k, en.get("reason") or "人気ほど来ない")  # 当たった印の言葉(phase228。H116 の形なら「(2014〜19年で来にくい)」を添える)
     ups = []
     for k, en in fade.items():  # 上がり好走(H103、phase144)
         if en and en.get("up") and k in probs:

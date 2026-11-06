@@ -166,9 +166,10 @@ def site_spec(cid: str) -> dict:
 def tag_html(cid: str, esc) -> str:
     spec = site_spec(cid)
     sign = "minus" if spec["size"] < 0 else "plus"
-    size = f"{spec['size'] * 100:+.1f}pt({'3着内率' if spec['kind'] == 'top3' else ('勝率' if spec['kind'] == 'win' else '勝ちの割合')})"
-    note = SITE_OVERRIDES.get(cid, {}).get("note", "")
-    title = f"{GROUP[spec['group']]}。仮の補正量 {size}。{STAGE_A_WARN.get(cid, '')}{note}"
+    kind = "3着内率" if spec["kind"] == "top3" else ("勝率" if spec["kind"] == "win" else "勝ちの割合")
+    # 押したときの説明は 1〜2 文(phase228)。区分・段 A の詳しい注記は書かない
+    title = (f"過去の兆候から選んだ騎手の傾向。{kind}を{spec['size'] * 100:+.1f}ポイントと仮に見ている。"
+             + (STAGE_A_WARN[cid].split("(")[0] + "。" if cid in STAGE_A_WARN else ""))
     warn = " ⚠" if cid in STAGE_A_WARN else ""
     cls = "warn" if sign == "minus" else "blue"
     return f"<span class='tag {cls}' title='{esc(title)}'>{esc(LABELS[cid])}{warn}</span>"

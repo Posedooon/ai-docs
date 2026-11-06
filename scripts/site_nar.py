@@ -472,9 +472,8 @@ def value_tag(r: dict, num) -> list[str]:
 
 
 FRONT_MANY = 3  # phase88 の「争いあり」と同じ(phase125、結果の後に変えない)
-FRONT_NOTE = ("逃げ候補が 3 頭以上(phase88・124 の探索): 地方の過去のレースでは、予想で前の 1〜3 番人気は市場の見込みより "
-              "3着内が約 1.7pt 少なかった。中・後ろの人気馬に差はなく、レース全体が荒れるとは言えない。"
-              "効果は未確認で、予想・判定・買い目には使っていない")
+FRONT_NOTE = ("逃げ候補が3頭以上のレース。前に行く1〜3番人気は、オッズの見込みより3着内が約2ポイント少なかった。"
+              "レース全体が荒れるとは言えない。")  # 押したときの説明(phase228 で短くした)
 
 
 def front_many(r: dict) -> int | None:
@@ -507,6 +506,20 @@ def jockey_soon(r: dict, pop_of: dict, cfg: dict | None = None) -> tuple[list[in
         return minus, plus
     except Exception:  # noqa: BLE001 - 参考の表示
         return [], []
+
+
+def distgate_tag(r: dict, h: dict, tags: list[str]) -> list[str]:
+    """距離を大きく縮めて外枠(phase227、表示だけ)。優先順位は騎手の札の前。その行の札がすでに上限なら出さない。"""
+    if sum(t.count("class='tag") for t in tags) >= TAG_MAX_DETAIL:
+        return []
+    try:
+        import site_nar_distgate
+        if "distgate" not in r:
+            r["distgate"] = site_nar_distgate.pick(r)
+        t = site_nar_distgate.tag_html(r["distgate"], h.get("horse_number"), _bs().e)
+        return [t] if t else []
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return []
 
 
 def jockey_tag(r: dict, h: dict, tags: list[str]) -> list[str]:
@@ -616,8 +629,8 @@ def lore_tag(a: dict, h: dict) -> str:
     """経験則の補正のタグ(phase84 7 章)。補正前の 3着内率を title に。"""
     bs = _bs()
     pre = h.get("top3_pre_adj")
-    title = (f"探索の結果に基づく補正(効果は未確認)。3着内率 {a['d_top3'] * 100:+.0f}pt"
-             + (f"、補正前 {bs.pct(pre)}" if pre is not None else ""))
+    title = (f"経験則で3着内率を{a['d_top3'] * 100:+.0f}ポイント補正した。"
+             + (f"補正前は {bs.pct(pre)}。" if pre is not None else ""))  # 押したときの説明は短く(phase228)
     return f"<span class='tag warn' title='{bs.e(title)}'>⚠ {bs.e(a['label'])}({a['d_top3'] * 100:+.0f}pt)</span>"
 
 
@@ -677,6 +690,7 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
                 + ([t] if (t := signal_tags(r, h.get("horse_number"))) else [])
                 + value_tag(r, h.get("horse_number"))  # 合成 S の位置(phase206)
                 + ([t2] if (t2 := fade_tag(r, h.get("horse_number"))) else []))
+        tags += distgate_tag(r, h, tags)  # 距離を大きく縮めて外枠(phase227)
         rows.append(bs.hl_row(mark_of.get(id(h), ""), h.get("horse_number"), h.get("post_position"),
                               f"<b>{e(h.get('horse_name') or '')}</b>", who, pct(h["top3"]), "推定3着内率",
                               [f"勝率 {pct(h['win'])}", f"連対※ {pct(h['top2'])}"] + pop_text(h.get("horse_number"))
@@ -1035,7 +1049,7 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
             pop_of.get(int(num)), why)
         for num, en in (r.get("fade") or {}).items():
             if en and en.get("fade"):
-                add(num, f"消し候補 R={en['sum']}")
+                add(num, en.get("reason") or "人気ほど来ない")  # 当たった印の言葉(phase228)
         for num, en in (r.get("fade") or {}).items():  # 転入の札(H088、phase178)。直前の画面は 1〜3 番人気だけ
             if en and en.get("transfer") and pop_of.get(int(num), 99) <= 3:
                 add(num, "人気ほど走らない(転入)")

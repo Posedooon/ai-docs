@@ -103,7 +103,7 @@ def test_compute_out_of_scope_and_unknown():
 def test_tag_and_glance_rendering():
     info = snv.compute(_race(NUMS, [2], ODDS), _fake_art())
     tag = snv.tag_html(info, 2, site_nar._bs().e)
-    assert "class='tag blue'" in tag and snv.LABEL in tag and "回収率は87%・78%" in tag
+    assert "class='tag blue'" in tag and snv.LABEL in tag and "回収率は87%" in tag  # 説明は短く(phase228)
     assert snv.tag_html(info, 3, site_nar._bs().e) == "" and snv.tag_html({"unknown": "no_odds"}, 2, str) == ""
     assert site_glance.VALUE_LABEL == snv.LABEL
     r = {**_race(NUMS, [2], ODDS), "value": info}

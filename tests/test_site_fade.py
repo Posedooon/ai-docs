@@ -81,16 +81,20 @@ def test_central_h116_checked_label():
     # h1: R2・R4(+ R1)→ H116 の形。h2: R3 だけ。h3: 4 番人気
     assert out["h1"]["checked"] is True and out["h2"]["checked"] is False and out["h3"]["checked"] is False
     t = sf.tag_html(out["h1"], lambda s: s)
-    assert f"消し候補 R=3({sf.CHECK_LABEL})</span>" in t and sf.CHECK_NOTE in t and "(探索)</span>" not in t
-    assert out["h1"]["reason"] == f"消し候補 R=3({sf.CHECK_LABEL})" and out["h2"]["reason"] == "消し候補 R=1"
+    assert f"人気ほど来ない: 先行しそう・前走逃げ切り・休み明け({sf.CHECK_LABEL})</span>" in t and sf.CHECK_NOTE in t and "R=" not in t
+    assert out["h1"]["reason"] == f"先行しそう・前走逃げ切り・休み明け({sf.CHECK_LABEL})" and out["h2"]["reason"] == "前走大敗"
     # R1 + R2 + R9 の 1 番人気: 消し候補だが R2〜R4 は 1 つ → 付けない
     en = sf.entry({"R1": True, "R2": True, "R3": False, "R4": False, "R9": True}, sf.NAMES_JRA, 1)
     en["checked"] = sf.past_checked(en["R"], 1)
-    assert en["fade"] and not en["checked"] and "(探索)</span>" in sf.tag_html(en, lambda s: s) and sf.CHECK_NOTE not in sf.tag_html(en, lambda s: s)
+    t2 = sf.tag_html(en, lambda s: s)
+    assert en["fade"] and not en["checked"] and "人気ほど来ない: 先行しそう・前走逃げ切り・買われすぎの本命</span>" in t2 and sf.CHECK_NOTE not in t2
     assert sf.past_checked({"R2": True, "R3": True}, 3) and sf.past_checked({"R3": True, "R4": True}, 1)
     assert not sf.past_checked({"R2": True, "R3": True}, 4) and not sf.past_checked({"R2": True, "R4": True}, None)
     assert not sf.past_checked({"R2": True, "R3": None, "R4": False}, 1)
-    assert sf.fade_reason({"sum": 2}) == "消し候補 R=2"  # 地方の entry(checked が無い)
+    # phase228: 含む印は 1 語にまとめ、含まれる印の位置に書く(先行争い ⊃ 先行しそう、転入のシルバーステート産駒 ⊃ 転入)
+    assert sf.fade_reason({"hits": ["R1", "R3", "R7"]}) == "先行争い・前走大敗"
+    assert sf.fade_reason({"hits": ["R5", "R6", "R8"]}) == "転入のシルバーステート産駒・休み明け2走目"
+    assert sf.fade_reason({"hits": ["R7"]}) == "先行争い" and sf.fade_reason({}) == ""
 
 
 def test_r9_and_model_top_rules():
@@ -143,8 +147,9 @@ def test_nar_flags(monkeypatch):
     assert b["R1"] is False and b["R2"] is False and b["R3"] is None and b["R4"] is False and not out[2]["fade"]
     assert out[4]["R"]["R1"] is None and out[4]["sum"] == 0 and not out[4]["fade"]
     assert out[3]["R"]["R6"] is None  # 転入馬でない(中央の走が読めない)と R6 は判定しない
-    assert "R=" in sf.tag_html(out[1], lambda s: s) and sf.tag_html(out[2], lambda s: s) == ""
-    assert sf.card_extra(out, lambda s: s) and not sf.card_extra({2: out[2]}, lambda s: s)
+    assert "人気ほど来ない: 先行争い・前走逃げ切り・休み明け</span>" in sf.tag_html(out[1], lambda s: s) and sf.tag_html(out[2], lambda s: s) == ""
+    assert out[1]["reason"] == "先行争い・前走逃げ切り・休み明け"  # 地方も直前の画面の理由を持つ(phase228)
+    assert sf.CARD_LABEL in sf.card_extra(out, lambda s: s)[0] and not sf.card_extra({2: out[2]}, lambda s: s)
     # phase144 R8(H104): b は前々走 6/1 → 前走 10/1(122 日)→ 今回 19 日 → 休み明け 2 走目。a は走が 1 つ → None
     assert out[2]["R"]["R8"] is True and out[2]["sum"] == 1 and not out[2]["fade"]
     assert out[1]["R"]["R8"] is None

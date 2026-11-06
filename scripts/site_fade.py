@@ -30,22 +30,22 @@ NAMES_JRA = p116.R_NAMES_JRA + ("R9",)
 SS = p114.SS
 LABELS = {"R1": "予想で前", "R2": "前走逃げ勝ち", "R3": "前走大敗", "R4": "休み明け90日以上", "R5": "転入", "R6": "転入×シルバーステート", "R7": "逃げ候補多の前",
           "R8": "休み明け2走目", "R9": "モデルも1位の人気馬"}
-NOTE = ("消し候補(探索、phase116・117・143): 1〜3 番人気で、過去の探索で市場の見込みより 3着内が少なかった印が 2 つ以上重なる馬。"
-        "地方の開発期間では印 3 つ以上の 1 番人気は見込みより 3着内が 5.7pt 少なかったが、回収率を上げる効果は確認できていない。"
-        "印には phase143 で足した材料(地方の休み明け2走目・中央のモデルも1位の人気馬)を含む。予想・判定・買い目には使っていない")
-UP_NOTE = ("上がり好走(探索、phase141・144): 前走 3着内で上がり 3 位以内。開発期間の探索では、市場の見込みにもモデルの見込みにも対して"
-           "3着内が多かった(中央 +2.8pt・地方 +4.3pt)。回収率は確かめていない。予想・判定・買い目には使っていない")
+# 札の言葉(phase228、2026-11-07 ユーザーの決定 案 1): 当たった印の中身を札に並べる。押したときの説明は 1〜2 文(括弧の補足は書かない)
+WORDS = {"R1": "先行しそう", "R2": "前走逃げ切り", "R3": "前走大敗", "R4": "休み明け", "R5": "転入", "R6": "転入のシルバーステート産駒",
+         "R7": "先行争い", "R8": "休み明け2走目", "R9": "買われすぎの本命"}
+COVERS = {"R7": "R1", "R6": "R5"}  # 左があれば右は書かない(先行争いは先行しそうを必ず含む。転入のシルバーステート産駒は転入を含む)
+FADE_HEAD = "人気ほど来ない"
+CARD_LABEL = "1番人気が危ない"
+NOTE = ("1〜3番人気で、人気のわりに3着に来にくかった形が重なる馬。地方の過去のレースでは、形が3つ以上重なる1番人気は、"
+        "オッズの見込みより3着内が約6ポイント少なかった。")
+UP_NOTE = "前走3着以内で、上がり3ハロンがそのレースの3位以内だった馬。過去はオッズの見込みより3着内が3〜4ポイント多かった。"
 TRANSFER_LABEL = "人気ほど走らない(転入)"
-TRANSFER_NOTE = ("中央の最後のレースで 5 番人気以内だった馬が、地方に移って 3 走目まで。地方の 2024-01〜2026-06(2,502 走)では、"
-                 "オッズから見込める 3着内より 3.4pt 少なかった。初めての地方のレースの分を抜くと 2.6pt に縮み、2026 年は逆の向き。"
-                 "回収率は確かめていない。予想・買い目には使っていない")
+TRANSFER_NOTE = "中央で5番人気以内だった馬が、地方に移って3走目まで。オッズの見込みより3着内が約3ポイント少なかった。"
 # phase163 H116(2026-11-02 に残す規則を満たした)の組み合わせ: 中央の 1〜3 番人気で R2・R3・R4 のうち 2 つ以上。
 # サイトの消し候補(R1・R9 も足す)の一部だけに付ける(11/02 ユーザーの決定「1」= 当てはまる馬にだけ一言足す)。
 CHECK_KEYS = ("R2", "R3", "R4")
 CHECK_LABEL = "2014〜19年で来にくい"
-CHECK_NOTE = ("この馬は前走逃げ勝ち・前走大敗・休み明け90日以上のうち 2 つ以上が重なる。この組み合わせの 1〜3 番人気は、"
-              "2014〜2019 年の中央のレース(527 走)で、オッズから見込めるより 3着以内に来る割合が約 9 ポイント低かった"
-              "(結果を見る前に決めた基準で 1 回だけ確かめた)。儲かるかは確かめていない。予想・判定・買い目には使っていない")
+CHECK_NOTE = "この組み合わせは、2014〜19年の中央でもオッズの見込みより3着内が約9ポイント少なかった。"
 
 
 # ---- 判定(テストあり) ------------------------------------------------------------------------
@@ -58,9 +58,16 @@ def past_checked(flags: dict, pop: int | None) -> bool:
     return pop is not None and pop <= MAX_POP and sum(1 for k in CHECK_KEYS if flags.get(k)) >= 2
 
 
+def fade_words(hits) -> list[str]:
+    """当たった印の言葉(phase228)。印の順のまま。含む側(COVERS の左)は、含まれる側の位置に 1 語で書く。"""
+    hs = list(hits or [])
+    cover_of = {v: k for k, v in COVERS.items() if k in hs}  # 含まれる印 → 含む印
+    return [WORDS.get(cover_of.get(k, k), k) for k in hs if not (k in COVERS and COVERS[k] in hs)]
+
+
 def fade_reason(en: dict) -> str:
-    """危ない人気馬の行の理由の 1 語(site_soon)。H116 の形なら「2014〜19年で来にくい」を添える。"""
-    return f"消し候補 R={en['sum']}" + (f"({CHECK_LABEL})" if en.get("checked") else "")
+    """危ない人気馬の行の理由(site_soon。「前走大敗・休み明け」)。H116 の形なら「(2014〜19年で来にくい)」を添える。"""
+    return "・".join(fade_words(en.get("hits"))) + (f"({CHECK_LABEL})" if en.get("checked") else "")
 
 
 def up_good(fin, l3f_rank: int | None) -> bool | None:
@@ -266,6 +273,7 @@ def nar(r: dict, conn, sig: dict | None) -> dict | None:
         flags["R8"] = p141.j_rest2(run_dates, r["race_date"], NAR_FROM)
         transfer = p114.j_main(ti, info.get("pop") or 0)  # H088(phase178)。地方の人気では絞らない
         out[num] = entry(flags, NAMES_NAR, info.get("pop"), up, transfer)
+        out[num]["reason"] = fade_reason(out[num])
     return out
 
 
@@ -275,10 +283,9 @@ def tag_html(en: dict | None, esc) -> str:
         return ""
     out = []
     if en.get("fade"):
-        title = NOTE + "。当たった印: " + "、".join(LABELS.get(k, k) for k in en["hits"])
-        if en.get("checked"):
-            title += "。" + CHECK_NOTE
-        out.append(f"<span class='tag warn' title='{esc(title)}'>消し候補 R={en['sum']}({CHECK_LABEL if en.get('checked') else '探索'})</span>")
+        title = NOTE + (CHECK_NOTE if en.get("checked") else "")
+        label = f"{FADE_HEAD}: " + "・".join(fade_words(en.get("hits"))) + (f"({CHECK_LABEL})" if en.get("checked") else "")
+        out.append(f"<span class='tag warn' title='{esc(title)}'>{esc(label)}</span>")
     if en.get("transfer"):
         out.append(f"<span class='tag warn' title='{esc(TRANSFER_NOTE)}'>{TRANSFER_LABEL}</span>")
     if en.get("up"):
@@ -296,5 +303,5 @@ def card_extra(fade: dict | None, esc) -> list[str]:
     if not fade:
         return []
     if any(en.get("fade") and en.get("pop") == 1 for en in fade.values()):
-        return [f"<span class='tag warn' title='{esc(NOTE)}'>消し候補あり(1番人気)</span>"]
+        return [f"<span class='tag warn' title='{esc(NOTE)}'>{CARD_LABEL}</span>"]
     return []

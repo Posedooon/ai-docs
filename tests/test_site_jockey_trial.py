@@ -92,7 +92,7 @@ def test_kawada_site_override_minus_over_1800(tmp_path):
         t = sj.trial_hits(row, None, tmp_path / "none")
         assert ("H-c" in t["hits"].get("h3", [])) is hit
     tag = sj.tag_html("H-c", html.escape)
-    assert "tag warn" in tag and "1801m以上 −" in tag and "-3.0pt" in tag
+    assert "tag warn" in tag and "1801m以上 −" in tag and "-3.0ポイント" in tag
     import phase78_jockey_trial as tr
     assert tr.CANDIDATES["H-c"]["size"] == 0.030  # 段 B の定義は変えない
 

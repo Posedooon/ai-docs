@@ -31,14 +31,10 @@ def lookup(track_code, jockey_id, cfg: dict | None = None) -> dict | None:
 
 
 def note(en: dict, cfg: dict) -> str:
-    p = cfg.get("period") or ["", ""]
-    hc = (cfg.get("half_check") or {}).get("plus" if en["sign"] > 0 else "minus") or {}
-    back = (f"前半の値で選んだ騎手は、後半で {hc['actual_second'] * 100:+.1f}pt(選んだときの見込み {hc['shrunk_first'] * 100:+.1f}pt)"
-            "だったので、実際の差はこれより小さいと読む。" if hc else "")
-    return (f"この場の {p[0][:7]}〜{p[1][:7]}: {en['n']:,} 騎乗・勝率 {en['win'] * 100:.1f}%・"
-            f"3着内 {en['top3'] * 100:.1f}%(オッズからの見込み {en['exp_top3'] * 100:.1f}%)。"
-            f"同じ場の他の騎手と比べて、オッズの見込みより3着内に{'来る' if en['sign'] > 0 else '来ない'}向き"
-            f"(騎乗数で割り引いた差 {en['shrunk'] * 100:+.1f}pt)。{back}予想・判定・買い目には使っていない")
+    """押したときの説明(phase228 で 1〜2 文に短くした)。"""
+    if en["sign"] > 0:
+        return "この場で、人気以上に3着に来ている騎手。3着内はオッズの見込みより約1ポイント多い。"
+    return "この場で、人気ほど3着に来ていない騎手。3着内はオッズの見込みより約1ポイント少ない。"
 
 
 def tag_html(track_code, jockey_id, esc, cfg: dict | None = None) -> str:

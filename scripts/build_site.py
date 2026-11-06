@@ -185,6 +185,7 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .bnav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;color:var(--muted);font-size:11px;font-weight:800;text-decoration:none;text-align:center}
 .bnav a.active{color:var(--lime);background:#c5f36b14}}
 .tag[title],.fin[title]{cursor:pointer}
+.hl-tags .tag[title]::after{content:" ▾";opacity:.7}/* phase228: 馬の行の札は押すと説明が出ると分かるように */
 .tip{position:absolute;z-index:40;max-width:min(340px,calc(100vw - 16px));background:#1d2a34;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12.5px;font-weight:500;line-height:1.55;box-shadow:0 8px 24px #0009;white-space:normal}
 /* 2026-10-26: 見た目の統一(余白・判定の位置・右の列・絞り込みの行・文字の大きさ) */
 .mt{margin-top:14px}.eyebrow.ref{color:var(--red)}
@@ -558,8 +559,7 @@ def danger_check(row, idx: X1Index | None) -> tuple[dict, str | None, str | None
     return out, source, None, unknown
 
 
-DANGER_TITLE = ("芝⇔ダート替わりの1〜5番人気。オッズから見た期待より3着内に来にくい(3つの期間で再現、−1.6〜−2.4pt。"
-                "1〜5番人気では −4.8pt、2021〜23 の1期間・参考の集計)。勝ちは人気並み〜やや上。モデルの確率は補正していない")
+DANGER_TITLE = "芝とダートを替わる1〜5番人気。オッズの見込みより3着内が約2ポイント少なかった。"  # phase228 で短くした
 
 
 def honmei(probs: dict):
@@ -1572,7 +1572,7 @@ def graded_tags(info, key: str) -> str:
         up = sum(1 for _, good in items if good)
         down = len(items) - up
         cls = " blue" if up > down else " warn" if down > up else ""
-        title = "重賞の傾向(参考): " + "・".join(lb for lb, _ in items) + "。くわしくは上の「重賞の傾向」の馬ごとの印"
+        title = "同じ重賞の過去の回で当たった傾向: " + "・".join(lb for lb, _ in items)  # 押したときの説明(phase228 で短くした)
         return f" <span class='tag{cls}' title='{e(title)}'>重賞の傾向 ↑{up} ↓{down}</span>"
     except Exception:  # noqa: BLE001
         return ""
@@ -3326,7 +3326,7 @@ def guide_cards_html(rules: dict) -> str:
          "オッズ(人気とのズレ・期待値)は判定に使わない。見送りのレースの買い目は参考。"),
         ("騎手補正マーク", "既存の記録が示す補正を馬名の近くに「騎手補正(参考)」と出す。対象の騎手がいないレースと計算できなかったレースは記録で区別できないため、"
                     "どちらも「該当なし(または計算できず)」。買い目・判定には使っていない。"),
-        ("危険な人気馬", f"{e(DANGER_TITLE)}。前走は芝・ダートの平地のレース(新馬戦を除く、5頭以上)の直近の1走。人気は発走前のオッズ"
+        ("危険な人気馬", f"{e(DANGER_TITLE)}前走は芝・ダートの平地のレース(新馬戦を除く、5頭以上)の直近の1走。人気は発走前のオッズ"
                    "(一括の予想は確定オッズ、発走前でオッズが無い予想は判定しない)。参考情報で、既存の買い判定を自動で否定する用途にはしない"
                    "。印の付く馬がいなければ「該当なし」、判定の条件に当たらなければ「判定できない(理由)」。"),
         ("結果・評価期間", "予想時点と結果確定後を分ける。成績は事前登録どおり一括の予想で数え、評価期間・対象数・指標の定義を明記する。"

@@ -25,7 +25,7 @@ def test_glance_card_jra_and_nar():
                             [{"num": i, "corners": [i, i]} for i in range(1, 9)], h)
     html = site_glance.glance_card(it, h)
     assert html.count("glance-row") == 2 and "土台" not in html and "A1 が強気" not in html and "割安" not in html  # 土台は 10/31 に外した
-    assert "回収率" not in html and "×1.4" not in html and "アア<small>1番人気・消し候補 R=2・印 −1</small>" in html
+    assert "回収率" not in html and "×1.4" not in html and "アア<small>1番人気・人気ほど来ない・印 −1</small>" in html
     assert html.count("class='dg'") == 2  # 馬ごとに 1 行(phase180)
     assert "逃げ候補 2頭" in html and "tag warn" not in html and "内が来ている(強)" in html and site_soon.NOTE[:10] in html
     assert "該当なし" in site_glance.glance_card({**it, "dangers": []}, h)
@@ -39,9 +39,9 @@ def test_glance_card_jra_and_nar():
 
 def test_glance_html_post_hoc():
     row = _row()
-    assert "消し候補" in build_site.glance_html(row) and "回収率" not in build_site.glance_html(row)
+    assert "人気ほど来ない" in build_site.glance_html(row) and "回収率" not in build_site.glance_html(row)
     html = build_site.glance_html({**row, "post_hoc": True})  # 一括の予想だけでもカードは出る
-    assert "消し候補" in html and "土台" not in html
+    assert "人気ほど来ない" in html and "土台" not in html
     assert build_site.glance_html({**row, "a1": None}) == ""
 
 
