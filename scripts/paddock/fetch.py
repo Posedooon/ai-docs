@@ -9,7 +9,7 @@ data/paddock/session.bin)で入れれば窓を出さずに取る。切れてい�
       段 3a: 対象の馬の走だけ。夜(config/paddock.json の時間帯)だけ動き、確約と空きで止まる。本数は直近 24 時間で
       cap_per_24h(1,000)本まで。1 本ごとに数え直し、足りなければ古い分が外れるまで待つ(cap_max_wait_min 分まで。
       設計 phase201_nocap_design.md 7 章)。動画は D の置き場(guard.day_dir)。
-      --auto-login はタスクの nightly.py だけが渡す(Claude は付けて動かさない)。ユーザーが credential.py set で登録した
+      --auto-login はタスクの nightly.py だけが渡す(再開はタスクを手で起こす。11/06 ユーザーの決定)。ユーザーが credential.py set で登録した
       ID とパスワードで、起動のときと、途中でログインが切れたと確かめたときに入り直す(設計 phase201_autologin_design.md・
       phase201_nocap_design.md)。拒まれた恐れで止めたときは data/paddock/FETCH_STOP を立て、消すまで取得しない。
 
