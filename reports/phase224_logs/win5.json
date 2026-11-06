@@ -1,0 +1,317 @@
+{
+ "files": 908,
+ "held": 894,
+ "skipped": {
+  "中止(空)": 10,
+  "不成立(返還)": 4
+ },
+ "period": [
+  "20110424",
+  "20261004"
+ ],
+ "carry_mismatch": [],
+ "all": {
+  "n": 894,
+  "e_mean": 0.696,
+  "e_median": 0.7,
+  "e_ge_1.0": 4,
+  "e_ge_1.2": 0,
+  "nowin": 11,
+  "sales_median_yen": 692087650,
+  "payout_median": 2436300,
+  "payout_max": 562521610,
+  "years": {
+   "2011": 37,
+   "2012": 54,
+   "2013": 54,
+   "2014": 53,
+   "2015": 56,
+   "2016": 56,
+   "2017": 56,
+   "2018": 55,
+   "2019": 56,
+   "2020": 56,
+   "2021": 55,
+   "2022": 57,
+   "2023": 56,
+   "2024": 60,
+   "2025": 69,
+   "2026": 64
+  }
+ },
+ "c_in_gt0": {
+  "n": 17,
+  "e_mean": 0.915,
+  "e_median": 0.934,
+  "e_ge_1.0": 4,
+  "e_ge_1.2": 0,
+  "nowin": 0,
+  "sales_median_yen": 2263003500,
+  "payout_median": 1541710,
+  "payout_max": 475171040,
+  "years": {
+   "2011": 2,
+   "2012": 2,
+   "2013": 2,
+   "2014": 4,
+   "2018": 1,
+   "2019": 1,
+   "2020": 1,
+   "2025": 2,
+   "2026": 2
+  }
+ },
+ "c_ratio_ge_0.3": {
+  "n": 4,
+  "e_mean": 1.0593,
+  "e_median": 1.0553,
+  "e_ge_1.0": 4,
+  "e_ge_1.2": 0,
+  "nowin": 0,
+  "sales_median_yen": 1427199950,
+  "payout_median": 713105,
+  "payout_max": 1541710,
+  "years": {
+   "2011": 1,
+   "2013": 2,
+   "2014": 1
+  }
+ },
+ "c_ratio_ge_0.5": {
+  "n": 0
+ },
+ "c_ratio_prev_ge_0.3": {
+  "n": 14,
+  "e_mean": 0.9248,
+  "e_median": 0.9486,
+  "e_ge_1.0": 4,
+  "e_ge_1.2": 0,
+  "nowin": 0,
+  "sales_median_yen": 2319091000,
+  "payout_median": 1389990,
+  "payout_max": 475171040,
+  "years": {
+   "2011": 2,
+   "2013": 2,
+   "2014": 3,
+   "2018": 1,
+   "2019": 1,
+   "2020": 1,
+   "2025": 2,
+   "2026": 2
+  }
+ },
+ "c_ratio_prev_ge_0.5": {
+  "n": 11,
+  "e_mean": 0.9057,
+  "e_median": 0.9019,
+  "e_ge_1.0": 3,
+  "e_ge_1.2": 0,
+  "nowin": 0,
+  "sales_median_yen": 2361770700,
+  "payout_median": 1541710,
+  "payout_max": 475171040,
+  "years": {
+   "2011": 1,
+   "2013": 1,
+   "2014": 2,
+   "2018": 1,
+   "2019": 1,
+   "2020": 1,
+   "2025": 2,
+   "2026": 2
+  }
+ },
+ "e_ge_1.0_rounds": [
+  {
+   "date": "20110911",
+   "sales_yen": 2832750300,
+   "c_in": 852808741,
+   "winners": 2920,
+   "payout_max": 1008010,
+   "rate": 0.738,
+   "e": 1.0391,
+   "c_ratio": 0.3011,
+   "c_ratio_prev": 0.738
+  },
+  {
+   "date": "20130512",
+   "sales_yen": 1704710300,
+   "c_in": 536130284,
+   "winners": 15730,
+   "payout_max": 114070,
+   "rate": 0.7381,
+   "e": 1.0526,
+   "c_ratio": 0.3145,
+   "c_ratio_prev": 0.738
+  },
+  {
+   "date": "20131013",
+   "sales_yen": 1082035600,
+   "c_in": 378258280,
+   "winners": 2814,
+   "payout_max": 418200,
+   "rate": 0.738,
+   "e": 1.0876,
+   "c_ratio": 0.3496,
+   "c_ratio_prev": 0.4828
+  },
+  {
+   "date": "20141124",
+   "sales_yen": 1149689600,
+   "c_in": 411631640,
+   "winners": 789,
+   "payout_max": 1541710,
+   "rate": 0.7,
+   "e": 1.058,
+   "c_ratio": 0.358,
+   "c_ratio_prev": 0.7
+  }
+ ],
+ "by_year": {
+  "2011": {
+   "n": 37,
+   "nowin": 1,
+   "c_in_gt0": 2,
+   "e_ge_1.0": 1,
+   "rate_median": 0.738,
+   "rate_gt_0.71_n": 35,
+   "sales_median_yen": 1197773600
+  },
+  "2012": {
+   "n": 54,
+   "nowin": 0,
+   "c_in_gt0": 2,
+   "e_ge_1.0": 0,
+   "rate_median": 0.738,
+   "rate_gt_0.71_n": 48,
+   "sales_median_yen": 921195300
+  },
+  "2013": {
+   "n": 54,
+   "nowin": 1,
+   "c_in_gt0": 2,
+   "e_ge_1.0": 2,
+   "rate_median": 0.738,
+   "rate_gt_0.71_n": 50,
+   "sales_median_yen": 733713650
+  },
+  "2014": {
+   "n": 53,
+   "nowin": 2,
+   "c_in_gt0": 4,
+   "e_ge_1.0": 1,
+   "rate_median": 0.7,
+   "rate_gt_0.71_n": 20,
+   "sales_median_yen": 685701800
+  },
+  "2015": {
+   "n": 56,
+   "nowin": 0,
+   "c_in_gt0": 0,
+   "e_ge_1.0": 0,
+   "rate_median": 0.7,
+   "rate_gt_0.71_n": 0,
+   "sales_median_yen": 638370550
+  },
+  "2016": {
+   "n": 56,
+   "nowin": 0,
+   "c_in_gt0": 0,
+   "e_ge_1.0": 0,
+   "rate_median": 0.7,
+   "rate_gt_0.71_n": 0,
+   "sales_median_yen": 640211150
+  },
+  "2017": {
+   "n": 56,
+   "nowin": 0,
+   "c_in_gt0": 0,
+   "e_ge_1.0": 0,
+   "rate_median": 0.7,
+   "rate_gt_0.71_n": 1,
+   "sales_median_yen": 583910850
+  },
+  "2018": {
+   "n": 55,
+   "nowin": 1,
+   "c_in_gt0": 1,
+   "e_ge_1.0": 0,
+   "rate_median": 0.7,
+   "rate_gt_0.71_n": 1,
+   "sales_median_yen": 620935100
+  },
+  "2019": {
+   "n": 56,
+   "nowin": 1,
+   "c_in_gt0": 1,
+   "e_ge_1.0": 0,
+   "rate_median": 0.7,
+   "rate_gt_0.71_n": 2,
+   "sales_median_yen": 598728800
+  },
+  "2020": {
+   "n": 56,
+   "nowin": 1,
+   "c_in_gt0": 1,
+   "e_ge_1.0": 0,
+   "rate_median": 0.7,
+   "rate_gt_0.71_n": 3,
+   "sales_median_yen": 744833000
+  },
+  "2021": {
+   "n": 55,
+   "nowin": 0,
+   "c_in_gt0": 0,
+   "e_ge_1.0": 0,
+   "rate_median": 0.7,
+   "rate_gt_0.71_n": 2,
+   "sales_median_yen": 792065800
+  },
+  "2022": {
+   "n": 57,
+   "nowin": 0,
+   "c_in_gt0": 0,
+   "e_ge_1.0": 0,
+   "rate_median": 0.7,
+   "rate_gt_0.71_n": 2,
+   "sales_median_yen": 704282300
+  },
+  "2023": {
+   "n": 56,
+   "nowin": 0,
+   "c_in_gt0": 0,
+   "e_ge_1.0": 0,
+   "rate_median": 0.7,
+   "rate_gt_0.71_n": 3,
+   "sales_median_yen": 677021150
+  },
+  "2024": {
+   "n": 60,
+   "nowin": 0,
+   "c_in_gt0": 0,
+   "e_ge_1.0": 0,
+   "rate_median": 0.7,
+   "rate_gt_0.71_n": 2,
+   "sales_median_yen": 659613750
+  },
+  "2025": {
+   "n": 69,
+   "nowin": 2,
+   "c_in_gt0": 2,
+   "e_ge_1.0": 0,
+   "rate_median": 0.7,
+   "rate_gt_0.71_n": 3,
+   "sales_median_yen": 735431600
+  },
+  "2026": {
+   "n": 64,
+   "nowin": 2,
+   "c_in_gt0": 2,
+   "e_ge_1.0": 0,
+   "rate_median": 0.7,
+   "rate_gt_0.71_n": 0,
+   "sales_median_yen": 703688650
+  }
+ }
+}
