@@ -95,7 +95,9 @@ def test_nar_result_line_official_and_live():
 def test_bottom_nav_and_viewport():
     html = bs.page("t", "<p>x</p>", active="results")
     assert "<nav class=\"bnav\"" in html and "viewport-fit=cover" in html
-    assert "class=active>成績</a>" in html and html.count("class=active>") == 2  # 上のタブと下のナビの両方
+    assert "class=active>自分用</a>" in html and html.count("class=active>") == 2  # 上のタブと下のナビの両方(phase229 で成績・馬券をまとめた)
+    assert "class='on' aria-current=page>成績</a>" in html and "href='mybets.html' class=''>自分の馬券" in html  # 中の切り替え
+    assert "class=active>自分用</a>" in bs.page("t", "", active="bets")
     assert "class=active>中央</a>" in bs.page("t", "", active="detail")  # 中央のレース詳細は「中央」の扱い
 
 

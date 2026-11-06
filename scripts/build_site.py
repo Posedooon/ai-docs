@@ -179,6 +179,9 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .betcard{padding:10px 2px;border-bottom:1px solid #ffffff0c}.betcard:last-child{border:0}.bc-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}.bc-h b{font-size:14px}
 .bk{display:inline-block;white-space:nowrap;border:1px solid var(--line);border-radius:6px;padding:2px 7px;margin:2px 4px 2px 0;font-size:12px;font-variant-numeric:tabular-nums}.bk.hit{border-color:var(--lime);color:var(--lime);font-weight:800}
 .bnav{display:none}
+.mine-sw{display:inline-flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.links .mine-sw a{padding:8px 16px;margin:0;border:0;border-radius:7px;background:none;color:var(--muted);font-weight:800;text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
+.links .mine-sw a.on{background:var(--lime);color:#17210c}
 @media(max-width:800px){.top .nav{display:none}.top{min-height:58px}.page{padding-top:14px}.heading{margin:4px 0 12px}.heading h1{font-size:22px}
 .stats{gap:8px}.stat{padding:10px 12px}.stat strong{font-size:20px;margin:2px 0}.stat small{font-size:10px}body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 .bnav{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
@@ -259,11 +262,13 @@ HL_SORT = "<div class='sortbar' data-hlsort></div>"  # 全頭の一覧の並べ�
 # ヘッダーのタブとスマホの画面下の固定ナビ(800px 以下では上のタブの代わり)は同じ 5 つ(phase106 1・11)。レース詳細はホームの扱い
 # 「中央」「地方」はその日の場ごとの一覧(日別のページの写し jra_today.html・nar_today.html。build の最後に作る)。
 # 見方は成績ページの下に移した(guide.html は案内だけ)
+# 成績と自分の馬券は自分用なので 1 つのタブ「自分用」にまとめ、空いた下のナビの枠にばんえい(phase229、ユーザー 11/07「おすすめで」)
 NAV_ITEMS = (("home", "予想ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
-             ("banei", "ばんえい", "banei_today.html"), ("soon", "直前", "soon.html"), ("past", "過去予想", "archive.html"), ("results", "成績", "results.html"),
-             ("bets", "自分の馬券", "mybets.html"), ("phases", "記録", "phases.html"))
+             ("banei", "ばんえい", "banei_today.html"), ("soon", "直前", "soon.html"), ("past", "過去予想", "archive.html"),
+             ("mine", "自分用", "results.html"), ("phases", "記録", "phases.html"))
 BOTTOM_NAV = (("home", "ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
-              ("soon", "直前", "soon.html"), ("past", "過去", "archive.html"), ("results", "成績", "results.html"), ("bets", "馬券", "mybets.html"))
+              ("banei", "ばんえい", "banei_today.html"), ("soon", "直前", "soon.html"), ("past", "過去", "archive.html"), ("mine", "自分用", "results.html"))
+MINE_PAGES = (("results", "成績", "results.html"), ("bets", "自分の馬券", "mybets.html"))  # 「自分用」の中の切り替え
 try:  # 自分の馬券(phase126)。読めなくてもサイトは作る
     import site_bets
     CSS += site_bets.CSS
@@ -328,7 +333,12 @@ def page(title: str, body: str, freshness: str = "", nav: str | None = None, act
     """モックの枠(ヘッダーのロゴ・タブ)。freshness は使わない(ページ下の注記・取得時刻はユーザー指示で削除、phase34。
     モックにあるページ下の注記も同じ理由で置かない)。nav を渡すとヘッダーの下に1行のリンクを出す(地方のページ)。"""
     active = "jra" if active == "detail" else active  # 中央のレース詳細は「中央」の扱い
-    tabs = "".join(f"<a href='{href}'{' class=active' if key == active else ''}>{e(label)}</a>" for key, label, href in NAV_ITEMS)
+    if active in ("results", "bets"):  # 成績・自分の馬券はタブ「自分用」の中(phase229)。上に切り替えを出す
+        nav = (f"<span class='mine-sw' role='group' aria-label='自分用'>"
+               + "".join(f"<a href='{h}' class='{'on' if k == active else ''}'{' aria-current=page' if k == active else ''}>{e(t)}</a>"
+                         for k, t, h in MINE_PAGES) + "</span>" + (nav or ""))
+        active = "mine"
+    tabs ="".join(f"<a href='{href}'{' class=active' if key == active else ''}>{e(label)}</a>" for key, label, href in NAV_ITEMS)
     built = "<span class='mock' id='built'></span>"  # 生成の時刻は built.json から JS で入れる(phase216 D2)
     sub = f"<div class='links' style='margin:10px 0 0'>{nav}</div>" if nav else ""  # 地方のページの地方用のリンク(phase51 12章 中8d)
     bnav = "".join(bottom_nav_item(key, label, href, key == active) for key, label, href in BOTTOM_NAV)
