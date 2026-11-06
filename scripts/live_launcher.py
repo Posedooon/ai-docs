@@ -98,12 +98,13 @@ def action(job: str, rc: int) -> str:
         if rc == 13:
             return SKIP
         if rc >= 20:
-            # backfill_nar の Stop のコード。8(通信の不調: 名前解決・接続断・タイムアウト)だけその日の停止にし、
-            # 2 開催日続けば finish_seq で全体の停止に上げる(phase132 O-3)。0(停止ファイル)・2(Bot 対策)・5(HTTP の連続)などは今のまま全体
-            return DAY_STOP if rc - 20 == 8 else ALL_STOP
+            # backfill_nar の Stop のコード。8(通信の不調: 名前解決・接続断・タイムアウト)は刻みを飛ばして次の刻みで取り直す
+            # (回数に数えない。phase225 v1.1。前は nar_pre が刻みの飛ばし・nar_bias がその日の停止)。
+            # 0(停止ファイル)・2(Bot 対策)・5(HTTP の連続)などは今のまま全体の停止
+            return TICK_SKIP if rc - 20 == 8 else ALL_STOP
         return RETRY if rc == 1 else DAY_STOP
-    if job in ("jra_races", "jra_morning", "jra_pre", "jra_bias"):
-        return {13: SKIP, 1: RETRY, 2: ALL_STOP, 14: DAY_STOP, 15: DAY_STOP, 16: DAY_STOP}.get(rc, RETRY)
+    if job in JRA_JOBS:
+        return {13: SKIP, 1: RETRY, 2: ALL_STOP, 14: DAY_STOP, 15: DAY_STOP, 16: DAY_STOP}.get(rc, RETRY)  # 28(通信の不調)も RETRY
     if job in ("weekend_batch", "batch_catchup"):
         return DAY_STOP  # 開始の前に lock が無いことを確かめているので、失敗は再試行しない(14章 中M5、15章)
     if job == "odds_digest":
@@ -123,8 +124,9 @@ def action(job: str, rc: int) -> str:
 NET_STOP_DAYS = DIR / "net_stop_days.json"
 NET_STOP_WINDOW_DAYS = 2  # この日数の中の別の日にも通信の不調(28)があれば「続いた」とみなす
 NET_FAIL_ENV = "KEIBA_NET_FAIL_FILE"  # backfill_nar.NET_FAIL_ENV と同じ(子が通信の不調の種類を書く場所、phase147 N-6)
-NAR_PRE_NET_DAY_LIMIT = 3  # 地方の子の名前解決以外の 28 がその日の合計でこの回数になったらその日の地方を止める(phase147 N-3、phase192 で 3 つの子の合計に)
+NET_WARN_DAY_LIMIT = 3  # 名前解決以外の 28 がその日の合計でこの回数になったら警告を 1 回出す(止めない。phase225 v1.1。前は地方をその日止めた)
 NAR_JOBS = ("nar_pre", "nar_bias", "nar_predict")  # nar.netkeiba.com を取る子
+JRA_JOBS = ("jra_races", "jra_morning", "jra_pre", "jra_bias")  # 中央の子(28 = 通信の不調を返す)
 BANEI_JOBS = ("banei_plan", "banei_snap", "banei_db")  # ばんえいの記録(phase208)と通過順位の取得(phase210)。NAR_JOBS に入れない(通信の不調を平地に数えず、平地の子を止めない)
 BANEI_DIR = LOGS / "banei_odds"
 BANEI_LATE = timedelta(minutes=4)  # banei_odds.LATE_DEFAULT と同じ。これより遅れた時点は snap が諦めて miss に書く
@@ -873,26 +875,24 @@ class Launcher:
         if name == "nar_predict" and act == OK and nar_ok_rows(st.day) == 0:
             act = RETRY  # 予想の行が無い(例外で落ちた等)
         kind = ""
-        capped = False
-        # 名前解決の失敗(dns)は要求が届いていないので、どの子でも回数に数えず取り直す(phase225、ユーザー 11/06「制限なく」)
-        dns = rc not in (0, 13) and net_fail_kind_of(name, started) == "dns"
-        if name in NAR_JOBS and rc == 28:
-            kind = "dns" if dns else net_fail_kind_of(name, started)
+        # 通信の不調(28: 名前解決の失敗・接続断・タイムアウト)は、どの子でも回数・その日の停止・全体の停止に数えず取り直す
+        # (phase225、ユーザー 11/06「DNS は制限なく」「接続断も広げて」)。403・Bot 対策・HTTP の連続(20・22・25)は今までどおり全体の停止
+        net = rc == 28 and name in NAR_JOBS + JRA_JOBS + BANEI_JOBS
+        if net:
+            kind = net_fail_kind_of(name, started)
             if kind != "dns":
-                # 名前解決の失敗は要求が netkeiba に届かないので数えない(phase147 N-4)
-                if net_stop_escalates(st.day):
-                    # 名前解決以外が 2 開催日続いた: アクセスの制限の可能性があるので人に知らせる。全体は止めない
-                    # (phase192、ユーザー 11/03「止めないで」。phase132 O-3 の全体の停止をやめた。中央は jra_live が 5 回続けての失敗で止める)
+                # 名前解決の失敗は要求が届かないので数えない(phase147 N-4)。名前解決以外は印と警告だけ(止めない)
+                if name in NAR_JOBS and net_stop_escalates(st.day):
+                    # 2 開催日続いた: アクセスの制限の可能性があるので人に知らせる(phase192、ユーザー 11/03「止めないで」)
                     mark_nar_net(st.day)
-                # 地方の 3 つの子の合計がその日 3 回になったら、その日の地方を全部止める(phase147 N-3 を phase192 で合計に)
-                capped = st.count("net28_other:nar") >= NAR_PRE_NET_DAY_LIMIT
-            if capped:
-                act = DAY_STOP
-            elif name == "nar_pre" or (name == "nar_bias" and kind == "dns"):
-                act = TICK_SKIP  # その刻みを諦めて次の刻みで取り直す(phase147 N-3。nar_bias は dns のときだけ、phase225)
-            if name == "nar_pre" or act == TICK_SKIP:
+                group = "nar" if name in NAR_JOBS else "jra" if name in JRA_JOBS else "banei"
+                # ばんえいは miss に残るので警告に出さない(phase208)。地方・中央は 3 回で警告 1 回(止めない)
+                if st.count(f"net28_other:{group}") == NET_WARN_DAY_LIMIT and group != "banei":
+                    st.warn(f"{group} の通信の不調(名前解決以外)がその日 {NET_WARN_DAY_LIMIT} 回(止めずに取り直している。"
+                            "ページが開けるか・拒まれていないかを確かめる)")
+            if act == TICK_SKIP:
                 st.count(f"net28_skips:{name}")
-        self.say(f"終了 {name}({key}): 終了コード {rc}{f'({kind})' if kind else '(dns)' if dns else ''} → {act}")
+        self.say(f"終了 {name}({key}): 終了コード {rc}{f'({kind})' if kind else ''} → {act}")
         self.record(name, rc, act)
         if act in (OK, SKIP):
             st.set(f"done:{name}:{key}", True)
@@ -915,11 +915,11 @@ class Launcher:
         elif act == RETRY:
             if name == "jra_pre":
                 pass  # 5 分ごとの刻みが再試行になる(他のレースを止めない、15章)
-            elif dns:
-                # 名前解決の失敗は回数(tries)に数えず、10 分後(nar_predict は 20 分後)に取り直す。上限なし(phase225)
+            elif net:
+                # 通信の不調は回数(tries)に数えず、10 分後(nar_predict は 20 分後)に取り直す。上限なし(phase225)
                 wait = 20 if name == "nar_predict" else 10
                 st.set(f"retry_at:{name}", (self.clock() + timedelta(minutes=wait)).isoformat())
-                st.count(f"dns_retries:{name}")
+                st.count(f"net_retries:{name}")
             else:
                 n = st.count(f"tries:{name}")
                 # 中央の開催の確認は朝の通信の不調 3 回でその日の中央が全部止まっていた(10/26)。10 分おきに 08:30 ごろまで(2026-11-03)
@@ -938,11 +938,7 @@ class Launcher:
             if name in ("nar_pre", "nar_bias"):  # ばんえいの snap は miss に残るので警告に出さない(phase208)
                 st.warn(f"{name} は通信の不調で刻みを飛ばした(次の刻みで取り直す。地方 v4 の入力が欠けることがある)")  # 同じ文は 1 回だけ残る
         elif act == DAY_STOP:
-            self.stop_day(st, name, f"終了コード {rc}{f'({kind}、地方の名前解決以外がその日 {NAR_PRE_NET_DAY_LIMIT} 回)' if capped else ''}")
-            if capped:
-                for other_job in NAR_JOBS:
-                    if other_job != name:
-                        self.stop_day(st, other_job, f"地方の通信の不調(名前解決以外)がその日 {NAR_PRE_NET_DAY_LIMIT} 回")
+            self.stop_day(st, name, f"終了コード {rc}")
             if name in ("jra_pre", "jra_morning") and rc == 15:
                 self.stop_day(st, "jra_pre" if name == "jra_morning" else "jra_morning", "中央の予想が続けて失敗した")
             if name == "weekend_batch":

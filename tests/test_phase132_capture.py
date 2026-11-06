@@ -63,33 +63,18 @@ def test_o1a_failed_morning_still_captured_with_jra_live_post(cap_env):
     assert clk.t.hour == 17
 
 
-def test_o1b_auto_pause_and_single_resume(cap_env, monkeypatch):
+def test_o1b_transient_streak_no_longer_stops(cap_env):
+    # phase225 v1.1(ユーザー「接続断も広げて」): 通信の揺れの連続では止めず、30 分の休止も自動の再開もしない(phase132 O-1b をやめた)
     conn, clk, jl, cap, calls = cap_env
     _morning(conn, "R1", "2099-01-03T10:00:00+09:00")
     _morning(conn, "R2", "2099-01-03T11:00:00+09:00")
-    stop = {"v": "failure_streak:transient"}
-
-    def ensure(c, d, h):
-        return stop["v"]
-
-    def resume(c, d, h, note):
-        state.add_event(c, d, "resume", {"note": note}, h)
-        stop["v"] = None
-        return "再開しました"
-    monkeypatch.setattr(state, "ensure_stop_file", ensure)
-    monkeypatch.setattr(state, "resume_after_failure", resume)
+    for i, (rid, reason) in enumerate([("X1", "dns"), ("X2", "timeout"), ("X3", "connection"), ("X4", "http_5xx")]):
+        conn.execute("INSERT INTO odds_capture_runs (race_id, date, request_started_at, capture_status, capture_reason) VALUES (?,?,?,?,?)",
+                     (rid, DAY, f"2099-01-03T08:{i}0:00+09:00", "failed", reason))
+    assert state.failure_streak(conn, DAY) == (3, 0) and state.stop_reason(conn, DAY) is None
     summary = cap.run()
-    assert summary["auto_resumed"] and len(state.events(conn, DAY, "auto_pause")) == 1
-    # R1 は 30 分の休止で窓を過ぎて late、R2 は取れる
-    assert [c[0] for c in calls] == ["R2"]
-    assert conn.execute("SELECT capture_reason FROM odds_capture_runs WHERE race_id='R1'").fetchone()[0] in ("late", "resume_late")
-    # 2 回目の連続の失敗では休止しない(再開は 1 日 1 回)
-    stop["v"] = "failure_streak:transient"
-    _morning(conn, "R3", "2099-01-03T12:00:00+09:00")
-    cap2 = capture.Capture(conn, DAY, "ua", sleep=clk.sleep, clock=clk.ts, mono=clk.ts, session=object())
-    cap2.start = lambda: None
-    s2 = cap2.run()
-    assert s2["stopped"] == "failure_streak:transient" and len(state.events(conn, DAY, "auto_pause")) == 1
+    assert [c[0] for c in calls] == ["R1", "R2"] and summary["stopped"] is None and "auto_resumed" not in summary
+    assert not state.events(conn, DAY, "auto_pause") and not state.events(conn, DAY, "resume") and not state.stop_file(DAY).exists()
 
 
 def test_o1c_blocking_changes_only_for_predict_freeze_and_t3_code():
@@ -120,7 +105,7 @@ def test_o2_exit_code_when_stopped(tmp_path, monkeypatch):
     monkeypatch.setattr(capture, "Capture", FakeCap)
     import keiba_ai.cli as cli
     monkeypatch.setattr(cli, "build_default_fetcher", lambda **k: None)
-    FakeCap.stopped = "failure_streak:transient"
+    FakeCap.stopped = "failure_streak:parse"
     assert oc.main(["run"]) == oc.EXIT_STOPPED == 4
     FakeCap.stopped = None
     assert oc.main(["run"]) == 0

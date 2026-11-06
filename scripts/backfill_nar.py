@@ -8,6 +8,7 @@
 - 間隔6秒。JRA の開催日の 8:30〜19:00(日本時間)は自動で止まる(開催日は起動時に JRA のカレンダーから取得。失敗したら始めない)。
 - logs/backfill_nar.pause がある間は待つ。logs/backfill_nar.stop があれば区切りのよいところで終了する。
 - 403・Bot 対策 → 終了コード2。429・503 は 60/120/240 秒待って再試行し、だめなら終了コード5。連続10件の失敗 → 3。上限 → 4。
+- 通信の不調(名前解決の失敗・接続断・タイムアウト)は失敗に数えず、60〜300 秒あけて上限なしで取り直す(停止ファイルで止まる。phase225)。
 - カレンダー・過去の一覧ページは keiba_nar.db の page_cache に保存して使い回す。page_cache は消さない(ばんえい等の読み直し用)。
 """
 
@@ -33,8 +34,8 @@ from keiba_ai import nar, storage  # noqa: E402
 from keiba_ai.cache import TwoStageCache  # noqa: E402
 from keiba_ai.cli import DEFAULT_USER_AGENT  # noqa: E402
 from keiba_ai.fetcher import (  # noqa: E402
-    DNS_WAIT, LIVE_DNS_MAX_WAIT, NET_FAIL_ENV, BotBlockedError, PoliteFetcher, RateLimiter, RobotsChecker, is_dns_failure,
-    write_net_fail,
+    LIVE_NET_MAX_WAIT, NET_FAIL_ENV, NET_WAIT, BotBlockedError, PoliteFetcher, RateLimiter, RobotsChecker, is_dns_failure,
+    is_net_failure, write_net_fail,
 )
 
 DB_PATH = ROOT / "keiba_nar.db"
@@ -49,10 +50,8 @@ STOP_FILE = ROOT / "logs" / "backfill_nar.stop"
 JRA_CALENDAR_URL = "https://race.netkeiba.com/top/calendar.html?year={y}&month={m}"
 JST = timezone(timedelta(hours=9))
 PAUSE_START, PAUSE_END = (8, 30), (19, 0)
-NET_RETRIES, NET_WAIT = 12, 300
-LIVE_NET_RETRIES = 2  # 常駐の子は 10 分で諦めて終了コード 28(live_launcher はその日だけ止める。phase132 O-3)
-LIVE_DNS_WAIT = DNS_WAIT  # 名前解決の失敗の待ち(60 秒)。一括も常駐も同じ(phase225。前は一括 300 秒)
-# NET_FAIL_ENV・write_net_fail・LIVE_DNS_MAX_WAIT は keiba_ai.fetcher にある(phase225 で移した。名前はここからも使える)
+# 通信の不調(名前解決の失敗・接続断・タイムアウト)の取り直しは PoliteFetcher が行う(phase225 v1.1。前は Runner が 12 回 × 5 分)。
+# NET_FAIL_ENV・write_net_fail・NET_WAIT・LIVE_NET_MAX_WAIT は keiba_ai.fetcher にある(名前はここからも使える)
 
 log = logging.getLogger("backfill_nar")
 
@@ -79,10 +78,9 @@ def months(start: str, end: str):
 
 
 class Runner:
-    net_retries = NET_RETRIES  # 常駐の子(nar_pre・nar_bias_live)は LIVE_NET_RETRIES に下げる(phase132 O-3)
-    dns_wait = DNS_WAIT  # 名前解決の失敗の待ち(秒)。失敗に数えない(phase225)
-    dns_max_wait: float | None = None  # 名前解決の失敗の待ちの上限(秒)。一括は None = 上限なし、常駐の子は LIVE_DNS_MAX_WAIT(phase225)
-    stop_file = STOP_FILE  # 名前解決の待ちの間に見る停止ファイル(backfill_hist 等の子は自分の物に差し替える)
+    net_wait = NET_WAIT  # 通信の不調の最初の待ち(秒)。失敗に数えない(phase225)
+    net_max_wait: float | None = None  # 通信の不調の待ちの合計の上限(秒)。一括は None = 上限なし、常駐の子は LIVE_NET_MAX_WAIT(phase225)
+    stop_file = STOP_FILE  # 通信の不調の待ちの間に見る停止ファイル(backfill_hist 等の子は自分の物に差し替える)
 
     def __init__(self, conn: sqlite3.Connection, interval: float = INTERVAL, pause_window=(PAUSE_START, PAUSE_END)):
         self.pause_window = pause_window
@@ -92,9 +90,9 @@ class Runner:
         self.fetcher = PoliteFetcher(user_agent=DEFAULT_USER_AGENT, rate_limiter=RateLimiter(min_interval=interval),
                                      robots_checker=RobotsChecker(session=session), session=session,
                                      max_requests_per_day=MAX_REQUESTS, backoff_base=60.0,
-                                     dns_wait=self.dns_wait, dns_max_wait=self.dns_max_wait, dns_stop=self._dns_stop)
+                                     net_wait=self.net_wait, net_max_wait=self.net_max_wait, net_stop=self._net_stop)
 
-    def _dns_stop(self) -> bool:
+    def _net_stop(self) -> bool:
         return self.stop_file.exists()
         self.jra_days: set[str] = set()
         self.jra_loaded_on: str | None = None
@@ -175,39 +173,23 @@ class Runner:
         return n_e > 0 and n_p > 0
 
     def _with_network_retry(self, call):
-        """接続断・タイムアウト(サイト側の拒否ではない一時的な通信の不調)は、失敗に数えず
-        5分ごとに最大12回(1時間)再試行する。続けば終了コード8(2026-10-02 実行時に DNS の一時的な失敗で発見)。
-        名前解決の失敗は PoliteFetcher が dns_wait 秒あけて取り直す(一括は上限なし、常駐の子は dns_max_wait まで。phase225)。
-        ここに dns が届くのは上限で諦めた後(常駐の子)か停止ファイルがあるときだけで、回数に数えず即 8(dns)。"""
+        """通信の不調(名前解決の失敗・接続断・タイムアウト、サイト側の拒否ではない)は PoliteFetcher が失敗に数えず取り直す
+        (一括は上限なし、常駐の子は net_max_wait まで。phase225 v1.1。前は Runner が 5 分ごとに 12 回)。
+        ここに届くのは上限で諦めた後(常駐の子)か停止ファイルがあるときだけで、回数に数えず即 8(種類 dns / conn / timeout)。"""
         if hasattr(self, "fetcher"):  # 子が後から属性で変えた値を取得の部品に渡す(テストの差し替えは fetcher を持たない)
-            self.fetcher.dns_wait = self.dns_wait
-            self.fetcher.dns_max_wait = self.dns_max_wait
-        retries = self.net_retries
-        kinds: list[str] = []
-        waited = 0
-        for attempt in range(retries + 1):
-            try:
-                return call()
-            except (requests.ConnectionError, requests.Timeout) as exc:
-                kinds.append(net_fail_kind(exc))
-                if kinds[-1] == "dns":
-                    if self.stop_file.exists():
-                        raise Stop(0, "停止ファイルがあるため終了します(再実行で続きから再開)") from exc
-                    write_net_fail("dns", kinds)
-                    raise Stop(8, f"名前解決の失敗が {int(self.dns_max_wait or 0) // 60} 分続いたため諦めます(次の刻み・再実行で取り直す。"
-                                  f"回数には数えない): {exc}", kind="dns") from exc
-                if attempt >= retries:
-                    kind = "conn" if "conn" in kinds else "timeout"
-                    write_net_fail(kind, kinds)
-                    raise Stop(8, f"通信の不調({kind})が {waited // 60} 分続いたため停止します(再実行で続きから再開): {exc}",
-                               kind=kind) from exc
-                wait = NET_WAIT
-                waited += wait
-                log.warning("通信の不調(%s・%s)。%d秒後に再試行します(%d/%d)", type(exc).__name__, kinds[-1], wait, attempt + 1, retries)
-                for _ in range(max(1, wait // 10)):
-                    if self.stop_file.exists():
-                        raise Stop(0, "停止ファイルがあるため終了します(再実行で続きから再開)") from exc
-                    time.sleep(10)
+            self.fetcher.net_wait = self.net_wait
+            self.fetcher.net_max_wait = self.net_max_wait
+        try:
+            return call()
+        except requests.RequestException as exc:
+            if not is_net_failure(exc):
+                raise
+            if self.stop_file.exists():
+                raise Stop(0, "停止ファイルがあるため終了します(再実行で続きから再開)") from exc
+            kind = net_fail_kind(exc)
+            write_net_fail(kind, [kind])
+            raise Stop(8, f"通信の不調({kind})が {int(self.net_max_wait or 0) // 60} 分続いたため諦めます(次の刻み・再実行で取り直す。"
+                          f"回数には数えない): {exc}", kind=kind) from exc
 
     def get_bytes(self, url: str) -> bytes:
         """照合用(db.netkeiba は EUC-JP なのでバイト列で受け取る)。"""

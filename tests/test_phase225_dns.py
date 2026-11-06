@@ -35,7 +35,7 @@ def _jl(tmp_path, monkeypatch):
     monkeypatch.setenv(NET_FAIL_ENV, str(tmp_path / "nf.json"))
 
     class F:
-        dns_max_wait = None
+        net_max_wait = None
     monkeypatch.setattr(cli, "build_default_fetcher", lambda **kw: F())
     return jl
 
@@ -51,15 +51,20 @@ def test_jra_live_races_dns_exits_28_and_releases_lock(tmp_path, monkeypatch):
     jl = _jl(tmp_path, monkeypatch)
     monkeypatch.setattr(jl, "race_ids_for", _raise(_dns()))
     code, out = jl.run("races", DAY, now_fn=lambda: NOW)
-    assert code == jl.EXIT_NET == 28 and "名前解決" in out["error"] and not jl.LOCK.exists()
+    assert code == jl.EXIT_NET == 28 and "通信の不調(dns)" in out["error"] and not jl.LOCK.exists()
     assert json.loads((tmp_path / "nf.json").read_text(encoding="utf-8"))["kind"] == "dns"
     monkeypatch.setattr(jl, "race_ids_for", _raise(requests.ConnectionError("[WinError 10061] 接続できませんでした")))
+    code, out = jl.run("races", DAY, now_fn=lambda: NOW)  # 接続断も同じ(v1.1)
+    assert code == 28 and "(conn)" in out["error"] and json.loads((tmp_path / "nf.json").read_text(encoding="utf-8"))["kind"] == "conn"
+    monkeypatch.setattr(jl, "race_ids_for", _raise(requests.ReadTimeout("read timed out")))
+    assert jl.run("races", DAY, now_fn=lambda: NOW)[0] == 28
+    monkeypatch.setattr(jl, "race_ids_for", _raise(requests.exceptions.SSLError("certificate verify failed")))
     try:
         jl.run("races", DAY, now_fn=lambda: NOW)
-    except requests.ConnectionError:
-        pass  # dns でない通信の失敗は今までどおり外へ(終了コード 1)
+    except requests.exceptions.SSLError:
+        pass  # 通信の不調でない失敗は今までどおり外へ(終了コード 1)
     else:
-        raise AssertionError("dns でない失敗が握りつぶされた")
+        raise AssertionError("通信の不調でない失敗が握りつぶされた")
 
 
 def test_jra_live_pre_dns_is_skipped_not_failed(tmp_path, monkeypatch):
@@ -72,10 +77,10 @@ def test_jra_live_pre_dns_is_skipped_not_failed(tmp_path, monkeypatch):
     monkeypatch.setattr(jl, "write_journal", lambda day, rec, log_dir=None: journal.append(rec))
     monkeypatch.setattr(jl, "fail_streak", lambda day, log_dir=None: 4)  # 連続の失敗が 4 でも
     monkeypatch.setattr(jl, "done", lambda day, version, log_dir=None: set())
-    monkeypatch.setattr(jl, "predict_and_record", _raise(_dns()))
+    monkeypatch.setattr(jl, "predict_and_record", _raise(requests.ConnectionError("[WinError 10054] 既存の接続はリモート ホストに強制的に切断されました")))
     code, out = jl.run("pre", DAY, now_fn=lambda: NOW)
     assert code == 28 and out["skipped"] == 1 and out["failed"] == 0  # 5 回目にならない(15 にしない)
-    assert journal == [{"race_id": "r1", "version": "pre30", "result": "skipped", "why": "名前解決の失敗(次の起動で取り直す)"}]
+    assert journal == [{"race_id": "r1", "version": "pre30", "result": "skipped", "why": "通信の不調(次の起動で取り直す)"}]
 
 
 def test_jra_live_sets_live_dns_cap(tmp_path, monkeypatch):
@@ -83,7 +88,7 @@ def test_jra_live_sets_live_dns_cap(tmp_path, monkeypatch):
     seen = {}
 
     def ids(day, fetcher, budget):
-        seen["cap"] = fetcher.dns_max_wait
+        seen["cap"] = fetcher.net_max_wait
         return []
     monkeypatch.setattr(jl, "race_ids_for", ids)
     assert jl.run("races", DAY, now_fn=lambda: NOW)[0] == 0 and seen["cap"] == 300
@@ -103,12 +108,13 @@ def test_track_bias_dns_exits_28_and_releases_lock_and_pause(tmp_path, monkeypat
     monkeypatch.setattr(tbf, "ROOT", tmp_path)
     monkeypatch.setattr(tbf, "prev_day_missing", lambda *a: None)
     monkeypatch.setattr(tbf.time, "sleep", lambda s: None)
-    monkeypatch.setattr(tbf, "fetch_day", _raise(_dns()))
     monkeypatch.setenv(NET_FAIL_ENV, str(tmp_path / "nf.json"))
-    code, out = tbf.run(DAY, True, now=NOW, fetcher=object())
-    assert code == tbf.EXIT_NET == 28 and "名前解決" in out["error"]
-    assert not (tmp_path / "wb.lock").exists() and not (tmp_path / "nar.pause").exists()
-    assert json.loads((tmp_path / "nf.json").read_text(encoding="utf-8"))["kind"] == "dns"
+    for exc, kind in [(_dns(), "dns"), (requests.ReadTimeout("t"), "timeout"), (ConnectionResetError(10054, "reset"), "conn")]:
+        monkeypatch.setattr(tbf, "fetch_day", _raise(exc))
+        code, out = tbf.run(DAY, True, now=NOW, fetcher=object())
+        assert code == tbf.EXIT_NET == 28 and f"通信の不調({kind})" in out["error"]
+        assert not (tmp_path / "wb.lock").exists() and not (tmp_path / "nar.pause").exists()
+        assert json.loads((tmp_path / "nf.json").read_text(encoding="utf-8"))["kind"] == kind
 
 
 def test_jra_odds_dns_reason(monkeypatch):

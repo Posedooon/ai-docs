@@ -42,9 +42,8 @@ def test_kind_real_nesting_and_order():
 
 class _R(bf.Runner):
     def __init__(self):
-        self.net_retries = bf.LIVE_NET_RETRIES
-        self.dns_wait = bf.LIVE_DNS_WAIT
-        self.dns_max_wait = bf.LIVE_DNS_MAX_WAIT  # fetcher は持たない(dns は fetcher が上限まで待った後に届く想定、phase225)
+        self.net_wait = bf.NET_WAIT
+        self.net_max_wait = bf.LIVE_NET_MAX_WAIT  # fetcher は持たない(通信の不調は fetcher が上限まで待った後に届く想定、phase225)
 
 
 def _run(excs, monkeypatch, env_path=None):
@@ -63,20 +62,24 @@ def _run(excs, monkeypatch, env_path=None):
     return ei.value, sum(sleeps)
 
 
-@pytest.mark.parametrize("excs, kind, waited", [
-    ((_dns_2x(), _dns_2x(), _dns_2x()), "dns", 0),         # dns は fetcher が上限まで待った後に届くので、ここでは待たず即 8(dns)(phase225)
-    ((_conn(), _conn(), _dns_2x()), "dns", 600),           # conn の後の dns も dns(回数に数えない)
-    ((_dns_1x(), _conn(), _dns_2x()), "dns", 0),
-    ((_conn(),) * 3, "conn", 600),
-    ((requests.ReadTimeout("t"),) * 3, "timeout", 600),
+@pytest.mark.parametrize("excs, kind", [
+    ((_dns_2x(),), "dns"),  # 通信の不調は fetcher が上限まで待った後に届くので、Runner は待たず即 8(種類つき)(phase225 v1.1)
+    ((_dns_1x(),), "dns"),
+    ((_conn(),), "conn"),
+    ((requests.ReadTimeout("t"),), "timeout"),
+    ((requests.ConnectTimeout(MaxRetryError(None, URL, reason=ConnectTimeoutError(None, "timed out"))),), "timeout"),
 ])
-def test_retry_kind_wait_and_file(tmp_path, monkeypatch, excs, kind, waited):
+def test_retry_kind_wait_and_file(tmp_path, monkeypatch, excs, kind):
     f = tmp_path / "nf" / "nar_pre.json"
     stop, slept = _run(excs, monkeypatch, f)
-    assert stop.code == 8 and stop.kind == kind and slept == waited
+    assert stop.code == 8 and stop.kind == kind and slept == 0
     d = json.loads(f.read_text(encoding="utf-8"))
-    n = next((i + 1 for i, e in enumerate(excs) if bf.net_fail_kind(e) == "dns"), len(excs))
-    assert d["kind"] == kind and len(d["kinds"]) == n and datetime.fromisoformat(d["at"]).tzinfo is not None
+    assert d["kind"] == kind and d["kinds"] == [kind] and datetime.fromisoformat(d["at"]).tzinfo is not None
+
+
+def test_ssl_error_is_not_a_net_failure(monkeypatch):
+    with pytest.raises(requests.exceptions.SSLError):  # 取り直しても治らない物は Stop 8 にしない(外へ)
+        _run((requests.exceptions.SSLError("certificate verify failed"),), monkeypatch)
 
 
 def test_no_file_without_env(tmp_path, monkeypatch):
@@ -84,10 +87,10 @@ def test_no_file_without_env(tmp_path, monkeypatch):
     assert stop.kind == "dns" and not list(tmp_path.iterdir())
 
 
-def test_bulk_runner_dns_unlimited(monkeypatch):
-    # 一括の取得: 名前解決の失敗は上限なし(停止ファイルで止まる)、接続断・タイムアウトは今までどおり 12 回(phase225)
-    assert bf.Runner.dns_wait == bf.DNS_WAIT == bf.LIVE_DNS_WAIT == 60 and bf.Runner.dns_max_wait is None
-    assert bf.Runner.net_retries == bf.NET_RETRIES and bf.LIVE_DNS_MAX_WAIT == 300 and bf.Runner.stop_file == bf.STOP_FILE
+def test_bulk_runner_net_unlimited(monkeypatch):
+    # 一括の取得: 通信の不調は上限なし(停止ファイルで止まる)。常駐の子は 5 分(phase225 v1.1)
+    assert bf.Runner.net_wait == bf.NET_WAIT == 60 and bf.Runner.net_max_wait is None
+    assert bf.LIVE_NET_MAX_WAIT == 300 and bf.Runner.stop_file == bf.STOP_FILE
 
 
 # ---- launcher -------------------------------------------------------------------------------------
@@ -141,13 +144,14 @@ def test_nar_pre_dns_skips_tick_without_escalation(la, tmp_path):
     assert not (tmp_path / "blocked").exists()  # 2 日続いても dns なら全体を止めない
 
 
-def test_nar_pre_conn_day_total_stops(la, tmp_path):
+def test_nar_pre_conn_never_stops_day_but_warns_at_three(la, tmp_path):
+    # 名前解決以外(接続断・タイムアウト)も止めない(phase225 v1.1、ユーザー「接続断も広げて」)。3 回で警告だけ 1 回
     st = _st(tmp_path)
-    for i, (rc, kind) in enumerate([(28, "conn"), (0, None), (28, "conn"), (0, None)]):
+    for i, (rc, kind) in enumerate([(28, "conn"), (0, None), (28, "timeout"), (0, None), (28, "conn"), (28, "conn"), (28, "conn")]):
         _finish(la, st, "nar_pre", rc, kind, key=f"14:{i}0")
-        assert "nar_pre" not in st.get("day_stopped", [])
-    _finish(la, st, "nar_pre", 28, "conn", key="14:40")  # 成功を挟んでも累計 3 回で止める
-    assert "nar_pre" in st.get("day_stopped", []) and not (tmp_path / "blocked").exists()
+        assert "nar_pre" not in st.get("day_stopped", []) and st.get(f"done:nar_pre:14:{i}0")
+    assert st.get("net28_other:nar") == 5 and st.get("net28_skips:nar_pre") == 5 and not (tmp_path / "blocked").exists()
+    assert sum("通信の不調(名前解決以外)がその日 3 回" in w for w in st.get("warnings")) == 1
     assert json.loads(ll.NET_STOP_DAYS.read_text(encoding="utf-8")) == ["2026-10-25"]
 
 
@@ -167,29 +171,30 @@ def test_conn_on_two_days_marks_without_stop(la, tmp_path):
     assert warns[0].startswith(ll.NAR_NET_WARN) and "2026-10-27" in warns[0]  # 日が変わっても人が消すまで先頭に出る
 
 
-def test_nar_children_share_day_limit(la, tmp_path):
+def test_nar_children_net_failures_never_stop_day(la, tmp_path):
     st = _st(tmp_path)
     _finish(la, st, "nar_bias", 28, "conn")
-    assert st.get("day_stopped") == ["nar_bias"]  # 表示だけの子は 1 回でその日の停止(今のまま)
+    assert not st.get("day_stopped") and st.get("done:nar_bias:13:20") and st.get("net28_skips:nar_bias") == 1  # 刻みを飛ばすだけ
     _finish(la, st, "nar_predict", 28, "timeout", key="once")
     assert "nar_predict" not in st.get("day_stopped", []) and st.get("retry_at:nar_predict")  # 取り直す
     _finish(la, st, "nar_pre", 28, "conn", key="13:30")
-    # 3 つの子の合計が 3 回 → その日の地方を全部止める。中央と全体は止めない
-    assert set(st.get("day_stopped")) == set(ll.NAR_JOBS) and not (tmp_path / "blocked").exists()
+    # 3 つの子の合計が 3 回でも止めない(前はその日の地方を全部止めた)。警告だけ
+    assert not st.get("day_stopped") and not (tmp_path / "blocked").exists() and st.get("net28_other:nar") == 3
+    assert any("nar の通信の不調(名前解決以外)がその日 3 回" in w for w in st.get("warnings"))
 
 
-def test_nar_predict_net_retries_then_day_stop(la, tmp_path):
+def test_nar_predict_net_retries_uncounted_then_other_failures_count(la, tmp_path):
     st = _st(tmp_path)
     assert ll.action("nar_predict", 28) == ll.RETRY
-    for i in range(6):  # dns は回数に数えず 20 分後に取り直す(上限なし、phase225)
-        _finish(la, st, "nar_predict", 28, "dns", key="once")
+    for kind in ["dns"] * 6 + ["timeout"] * 4:  # 通信の不調は回数に数えず 20 分後に取り直す(上限なし、phase225)
+        _finish(la, st, "nar_predict", 28, kind, key="once")
         at = datetime.fromisoformat(st.get("retry_at:nar_predict"))
-        assert at - la.clock_box["t"] == timedelta(minutes=20) and not ll.NET_STOP_DAYS.exists()
+        assert at - la.clock_box["t"] == timedelta(minutes=20)
         assert "nar_predict" not in st.get("day_stopped", []) and not st.get("tries:nar_predict")
-    assert st.get("dns_retries:nar_predict") == 6
+    assert st.get("net_retries:nar_predict") == 10 and not (tmp_path / "blocked").exists()
     for _ in range(4):
-        _finish(la, st, "nar_predict", 28, "timeout", key="once")
-    assert "nar_predict" in st.get("day_stopped", []) and not (tmp_path / "blocked").exists()  # 名前解決以外は 4 回でその日の停止
+        _finish(la, st, "nar_predict", 12, None, key="once")  # 履歴の欠け(12)は今までどおり 4 回でその日の停止
+    assert "nar_predict" in st.get("day_stopped", [])
 
 
 @pytest.mark.parametrize("job", ll.NAR_JOBS)
@@ -226,17 +231,20 @@ def test_nar_bias_dns_skips_tick_without_day_stop(la, tmp_path):
     assert not (tmp_path / "blocked").exists()
 
 
+@pytest.mark.parametrize("kind", ["dns", "conn", "timeout"])
 @pytest.mark.parametrize("job, key, wait", [("jra_morning", "once", 10), ("jra_races", "once", 10), ("jra_bias", "13:22", 10)])
-def test_jra_children_dns_retry_uncounted(la, tmp_path, job, key, wait):
-    # 中央の子の名前解決の失敗(28、kind=dns)は tries に数えず、10 分後に取り直す。その日の停止にならない(phase225)
+def test_jra_children_net_retry_uncounted(la, tmp_path, job, key, wait, kind):
+    # 中央の子の通信の不調(28)は tries に数えず、10 分後に取り直す。その日の停止にならない(phase225)
     st = _st(tmp_path)
     assert ll.action(job, 28) == ll.RETRY
     for _ in range(15):
-        _finish(la, st, job, 28, "dns", key=key)
+        _finish(la, st, job, 28, kind, key=key)
         assert job not in st.get("day_stopped", []) and not st.get(f"tries:{job}") and not st.get(f"done:{job}:{key}")
         assert datetime.fromisoformat(st.get(f"retry_at:{job}")) - la.clock_box["t"] == timedelta(minutes=wait)
-    assert st.get(f"dns_retries:{job}") == 15 and not (tmp_path / "blocked").exists()
-    _finish(la, st, job, 1, None, key=key)  # dns でない失敗は今までどおり tries に数える
+    assert st.get(f"net_retries:{job}") == 15 and not (tmp_path / "blocked").exists() and not ll.NAR_NET_MARK.exists()
+    if kind != "dns":
+        assert sum("jra の通信の不調(名前解決以外)がその日 3 回" in w for w in st.get("warnings")) == 1
+    _finish(la, st, job, 1, None, key=key)  # 通信の不調でない失敗は今までどおり tries に数える
     assert st.get(f"tries:{job}") == 1
 
 

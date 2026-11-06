@@ -218,8 +218,7 @@ def run_plan(day: str, db: Path = DB, runner_factory=npd.LiveRunner, clock=lambd
     try:
         budget = budget or Budget(day, log_dir=log_dir)
         runner = runner_factory(conn)
-        runner.net_retries = npd.bf.LIVE_NET_RETRIES
-        runner.dns_max_wait = npd.bf.LIVE_DNS_MAX_WAIT  # 名前解決の失敗は 5 分で諦める(回数に数えない。phase225)
+        runner.net_max_wait = npd.bf.LIVE_NET_MAX_WAIT  # 通信の不調は 5 分で諦める(回数に数えない。phase225)
         ymd = day.replace("-", "")
         budget.take()
         keep, _skip = nar.discover_nar_race_ids(runner.get(nar.NAR_RACE_LIST_URL.format(date=ymd), cache=False), ymd)
@@ -268,8 +267,7 @@ def run_snap(day: str, db: Path = DB, runner_factory=npd.LiveRunner, clock=lambd
             return EXIT_OK, summary
         budget = budget or Budget(day, log_dir=log_dir)
         runner = runner_factory(conn)
-        runner.net_retries = npd.bf.LIVE_NET_RETRIES
-        runner.dns_max_wait = npd.bf.LIVE_DNS_MAX_WAIT  # 名前解決の失敗は 5 分で諦める(回数に数えない。phase225)
+        runner.net_max_wait = npd.bf.LIVE_NET_MAX_WAIT  # 通信の不調は 5 分で諦める(回数に数えない。phase225)
         races = {rid: r["post"] for rid, r in plan["races"].items()}
         for rid, lab, t in take:
             if clock() >= datetime.fromisoformat(f"{day}T{races[rid]}:00+09:00"):

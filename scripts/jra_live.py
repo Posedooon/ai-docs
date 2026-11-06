@@ -13,7 +13,7 @@
 - 記録: logs/jra_live/<日>.jsonl(レース・版・結果)。
 
 終了コード: 0 成功 / 1 その他の例外・一部の失敗 / 2 Bot 対策・403 / 13 lock / 14 1日の上限 / 15 5 回続けての失敗(その日を止める)
-          / 28 名前解決の失敗が 5 分続いた(失敗に数えない。launcher が回数に数えず取り直す、phase225)
+          / 28 通信の不調(名前解決の失敗・接続断・タイムアウト)が 5 分続いた(失敗に数えない。launcher が回数に数えず取り直す、phase225)
 """
 from __future__ import annotations
 
@@ -302,7 +302,7 @@ def race_ids_for(day: str, fetcher, budget: Budget) -> list[str]:
 def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, dict]:
     from keiba_ai import cli, storage
     from keiba_ai.cache import TwoStageCache
-    from keiba_ai.fetcher import LIVE_DNS_MAX_WAIT, BotBlockedError, RateLimiter, is_dns_failure, write_net_fail
+    from keiba_ai.fetcher import LIVE_NET_MAX_WAIT, BotBlockedError, RateLimiter, is_dns_failure, is_net_failure, write_net_fail
 
     if day != now_fn().date().isoformat():
         return EXIT_ERROR, {"error": "当日だけ実行する(発走前の予想のため)"}
@@ -311,14 +311,15 @@ def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, 
     summary = {"command": command, "date": day, "recorded": 0, "skipped": 0, "failed": 0}
 
     def net_dns(exc: BaseException) -> tuple[int, dict]:
-        # 名前解決の失敗は要求が届いていないので失敗に数えず、28 で終わって launcher に取り直してもらう(phase225)
-        write_net_fail("dns")
-        return EXIT_NET, {**summary, "error": f"名前解決の失敗が続く(次の起動で取り直す): {type(exc).__name__}"}
+        # 通信の不調(名前解決の失敗・接続断・タイムアウト)は失敗に数えず、28 で終わって launcher に取り直してもらう(phase225)
+        kind = "dns" if is_dns_failure(exc) else "timeout" if "Timeout" in type(exc).__name__ else "conn"
+        write_net_fail(kind)
+        return EXIT_NET, {**summary, "error": f"通信の不調({kind})が続く(次の起動で取り直す): {type(exc).__name__}"}
 
     try:
         rl = RateLimiter(min_interval=3.0)
         fetcher = cli.build_default_fetcher(rate_limiter=rl)
-        fetcher.dns_max_wait = LIVE_DNS_MAX_WAIT  # 常駐の子: 名前解決の失敗は 5 分で諦めて 28(phase225)
+        fetcher.net_max_wait = LIVE_NET_MAX_WAIT  # 常駐の子: 通信の不調は 5 分で諦めて 28(phase225)
         budget = Budget(day)
         conn = sqlite3.connect(ROOT / "keiba.db", timeout=30)
         conn.execute("PRAGMA busy_timeout = 30000")
@@ -329,7 +330,7 @@ def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, 
         except BotBlockedError as exc:
             return EXIT_BLOCKED, {**summary, "error": f"Bot 対策・403: {exc}"}
         except Exception as exc:  # noqa: BLE001
-            if is_dns_failure(exc):
+            if is_net_failure(exc):
                 return net_dns(exc)
             raise
         if command == "races":
@@ -350,7 +351,7 @@ def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, 
         except BudgetExceeded as exc:
             return EXIT_BUDGET, {**summary, "error": str(exc)}
         except Exception as exc:  # noqa: BLE001
-            if is_dns_failure(exc):
+            if is_net_failure(exc):
                 return net_dns(exc)
             raise
         if command == "morning":
@@ -373,9 +374,9 @@ def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, 
                 write_journal(day, {"race_id": rid, "version": version, "result": "skipped", "why": str(exc)})
                 return EXIT_BUDGET, {**summary, "error": str(exc)}
             except Exception as exc:  # noqa: BLE001 - そのレースは「確認できない」として次へ
-                if is_dns_failure(exc):
-                    # 名前解決の失敗は failed(連続の失敗 MAX_FAILS)に数えない。残りのレースは次の起動で(phase225)
-                    write_journal(day, {"race_id": rid, "version": version, "result": "skipped", "why": "名前解決の失敗(次の起動で取り直す)"})
+                if is_net_failure(exc):
+                    # 通信の不調は failed(連続の失敗 MAX_FAILS)に数えない。残りのレースは次の起動で(phase225)
+                    write_journal(day, {"race_id": rid, "version": version, "result": "skipped", "why": "通信の不調(次の起動で取り直す)"})
                     summary["skipped"] += 1
                     return net_dns(exc)
                 log.warning("race_id=%s の予想に失敗", rid, exc_info=True)

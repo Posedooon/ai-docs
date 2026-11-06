@@ -21,7 +21,6 @@ WIN_HI = timedelta(minutes=6)
 LINK_MAX = timedelta(hours=12)               # 紐付けの上限(暫定)
 FUTURE_TOL = 60.0                            # 未来の表示の時刻のしきい値(秒、暫定)
 JRA_LIVE_LOGS = Path(__file__).resolve().parents[2] / "logs" / "jra_live"
-AUTO_PAUSE_SEC = 30 * 60                     # failure_streak:transient の自動の休止(phase132 O-1b)。再開は 1 日 1 回(state.resume_after_failure)
 POST_GIVE_UP = (17, 0)                       # 発走時刻が分からないレースを諦める時刻(phase132 O-1a)
 POST_WAIT_SEC = 60.0
 
@@ -299,8 +298,7 @@ class Capture:
                 ms = {"reason": f"morning_failed:{type(exc).__name__}"}
         skipped = self.record_morning_skipped(ms)
         items = self.plan()
-        summary = {"planned": len(items), "captured": 0, "not_attempted": skipped, "stopped": reason, "without_prediction": 0,
-                   "auto_resumed": False}
+        summary = {"planned": len(items), "captured": 0, "not_attempted": skipped, "stopped": reason, "without_prediction": 0}
         last_mono, last_wall = self.mono(), self.clock()
         pending = []
         for item in items:
@@ -334,14 +332,8 @@ class Capture:
                 self.sleep(min(30.0, target - self.clock()))  # 待つ間に新しい発走時刻が分かったレースが前に入りうる
                 continue
             pending.remove(item)
+            # 通信の揺れの連続(transient)では止めない(phase225 v1.1。phase132 O-1b の 30 分の休止と自動の再開は不要になった)
             stop = state.ensure_stop_file(self.conn, self.day, self.host)
-            if stop == "failure_streak:transient" and not state.events(self.conn, self.day, "resume"):
-                # 通信の揺れによる連続の失敗は 30 分休んで 1 回だけ自動で再開(phase132 O-1b)。2 回目の連続の失敗で止まる
-                state.add_event(self.conn, self.day, "auto_pause", {"seconds": AUTO_PAUSE_SEC}, self.host)
-                self.sleep(AUTO_PAUSE_SEC)
-                state.resume_after_failure(self.conn, self.day, self.host, "自動の再開(30 分の休止の後。phase132 O-1b)")
-                summary["auto_resumed"] = True
-                stop = state.ensure_stop_file(self.conn, self.day, self.host)
             if stop:
                 self.record_not_attempted(rid, "blocked" if stop.startswith(("reject", "tamper")) else stop.split(":")[0], post)
                 summary["not_attempted"] += 1

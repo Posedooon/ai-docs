@@ -268,8 +268,7 @@ def run(day: str, tracks: set[str] | None, db: Path = npd.NAR_DB, runner_factory
         return 0, {"note": "その日の地方の予想が無い(nar_predict を先に実行する)"}
     try:
         runner = runner_factory(conn)
-        runner.net_retries = npd.bf.LIVE_NET_RETRIES  # 通信の不調は 10 分で諦める(phase132 O-3)
-        runner.dns_max_wait = npd.bf.LIVE_DNS_MAX_WAIT  # 名前解決の失敗は 5 分で諦め、次の刻みで取り直す(回数に数えない。phase225)
+        runner.net_max_wait = npd.bf.LIVE_NET_MAX_WAIT  # 通信の不調は 5 分で諦め、次の刻みで取り直す(回数に数えない。phase225)
         fetched = fetch_results(conn, day, tg, runner, budget or Budget(day), now)
     except npd.bf.Stop as stop:
         return npd.EXIT_STOP_BASE + stop.code, {"error": f"取得の停止: {stop}"}

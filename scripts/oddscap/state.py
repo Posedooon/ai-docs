@@ -13,10 +13,10 @@ JST = timezone(timedelta(hours=9))
 BUDGET = None         # 1日の上限なし(2026-10-10 ユーザーの判断。件数は記録する)。数を入れれば上限として働く
 BUDGET_WARN = None    # 上限なしのため警告もなし
 INTERVAL_SEC = 3.0    # 最低の間隔(ユーザーの決定)
-TRANSIENT_LIMIT = 3   # タイムアウト等の連続(レース)。暫定
-PARSE_LIMIT = 2       # 読み取りの失敗の連続(レース)。暫定
+TRANSIENT_LIMIT = None  # タイムアウト等の連続では止めない(phase225 v1.1、ユーザー 11/06「接続断も広げて」。前は 3 で止め 30 分後に 1 回だけ自動で再開)
+PARSE_LIMIT = 2       # 読み取りの失敗の連続(レース)。暫定(ページの形の変化の疑いなので今までどおり止める)
 REJECT_STATUS = (401, 403, 429, 451, 503)
-TRANSIENT = {"timeout", "http_5xx", "connection", "time_budget"}  # "dns"(名前解決の失敗)は入れない。要求が届いていないので連続の失敗に数えない(phase225)
+TRANSIENT = {"timeout", "http_5xx", "connection", "time_budget"}  # 数えるだけ(gate の status に出す)。"dns" は入れない
 PARSE = {"parse_error", "unexpected_page", "no_as_of"}  # no_as_of もページの形の変化の症状になり得る(再レビュー)
 
 
@@ -137,9 +137,13 @@ def stop_reason(conn, day: str) -> str | None:
     if BUDGET is not None and len(reqs) >= BUDGET:
         return "budget:limit"
     t, p = failure_streak(conn, day)
-    if t >= TRANSIENT_LIMIT or p >= PARSE_LIMIT:
-        return f"failure_streak:{'transient' if t >= TRANSIENT_LIMIT else 'parse'}"
+    if _transient_stop(t) or p >= PARSE_LIMIT:
+        return f"failure_streak:{'transient' if _transient_stop(t) else 'parse'}"
     return None
+
+
+def _transient_stop(t: int) -> bool:
+    return TRANSIENT_LIMIT is not None and t >= TRANSIENT_LIMIT
 
 
 def write_stop(conn, day: str, stop_kind: str, reason: str, host: str | None, last: dict | None = None) -> None:
@@ -176,10 +180,10 @@ def resume_after_failure(conn, day: str, host: str | None, note: str) -> str:
 def ensure_streak_stop(conn, day: str, host: str | None) -> None:
     """連続の失敗が基準に達していて、最後の再開の後にまだ停止のイベントが無ければ書く(停止ファイルも)。"""
     t, p = failure_streak(conn, day)
-    if t < TRANSIENT_LIMIT and p < PARSE_LIMIT:
+    if not _transient_stop(t) and p < PARSE_LIMIT:
         return
     resume = _last_resume_at(conn, day) or ""
     for _seq, at, _k, detail in events(conn, day, "stop"):
         if at > resume and json.loads(detail or "{}").get("stop_kind") == "failure_streak":
             return
-    write_stop(conn, day, "failure_streak", "transient" if t >= TRANSIENT_LIMIT else "parse", host)
+    write_stop(conn, day, "failure_streak", "transient" if _transient_stop(t) else "parse", host)

@@ -258,7 +258,8 @@ class Jra:
             session = requests.Session()
             self.pf = PoliteFetcher(user_agent=DEFAULT_USER_AGENT, rate_limiter=RateLimiter(min_interval=3.0),
                                     robots_checker=RobotsChecker(session=session), session=session, timeout=15.0,
-                                    max_retries=0, max_requests_per_day=JRA_PROC_REQUESTS)
+                                    max_retries=0, max_requests_per_day=JRA_PROC_REQUESTS,
+                                    net_max_wait=0)  # 設計どおり再送なし(phase225 の通信の不調の取り直しをこの試しには使わない)
             self.breaker = jra_odds.JraBreaker()
         fetcher.inner = self.pf
         return jra_odds.fetch_jra_snapshot(race_id, race_date, fetcher, breaker=self.breaker, now=now)

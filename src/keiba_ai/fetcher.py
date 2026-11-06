@@ -32,10 +32,12 @@ class BotBlockedError(Exception):
     """
 
 
-# ---- 名前解決の失敗(DNS)の扱い(phase225、ユーザー 2026-11-06「DNS 障害なら制限なく取り直す」) ----
-DNS_WAIT = 60.0  # 名前解決の失敗の待ち(秒)。要求はサイトに届いていないので失敗にも要求数にも数えない
-LIVE_DNS_MAX_WAIT = 300.0  # 常駐の子の 1 回の実行の中の待ちの上限(秒)。越えたら諦めて次の刻みで取り直す(launcher は回数に数えない)
+# ---- 通信の不調(名前解決の失敗・接続断・タイムアウト)の扱い(phase225、ユーザー 2026-11-06「DNS 障害なら制限なく取り直す」「接続断も広げて」) ----
+NET_WAIT = 60.0  # 通信の不調の最初の待ち(秒)。続けば 120 → 240 → 300 秒に伸ばす(止めない。reviewer v1.1 3)
+NET_WAIT_MAX = 300.0  # 1 回の待ちの上限(秒)
+LIVE_NET_MAX_WAIT = 300.0  # 常駐の子の 1 回の実行の中の待ちの合計の上限(秒)。越えたら諦めて次の刻みで取り直す(launcher は回数に数えない)
 NET_FAIL_ENV = "KEIBA_NET_FAIL_FILE"  # live_launcher が子ごとに渡す、通信の不調の種類を書く場所(phase147 N-1・N-6)
+_NET_TEXT_NO = ("ERR_CERT_", "ERR_SSL_")  # Playwright の証明書・SSL の失敗は取り直しても治らない
 _JST = timezone(timedelta(hours=9))
 _DNS_TEXT = ("getaddrinfo failed", "[Errno 11001]", "Name or service not known", "nodename nor servname",
              "Temporary failure in name resolution", "No address associated with hostname",
@@ -61,6 +63,31 @@ def is_dns_failure(exc: BaseException) -> bool:
         stack += [getattr(e, "reason", None), e.__cause__, e.__context__,
                   *(a for a in getattr(e, "args", ()) if isinstance(a, BaseException))]
     return False
+
+
+def is_net_failure(exc: BaseException) -> bool:
+    """通信の不調(名前解決の失敗・接続断・タイムアウト)か。失敗に数えず取り直す対象(phase225 v1.1)。
+    許可リストで判定する(reviewer v1.1 1): 応答のある例外・SSL・プロキシ・JSON・ディスクの OSError・sqlite3 は入れない。
+    Playwright は型の名前 TimeoutError と文の `net::ERR_*`(証明書・SSL を除く)。"""
+    if is_dns_failure(exc):
+        return True
+    if isinstance(exc, (requests.HTTPError, BotBlockedError, RobotsDisallowedError)) or getattr(exc, "response", None) is not None:
+        return False
+    if isinstance(exc, (requests.exceptions.SSLError, requests.exceptions.ProxyError)):
+        return False
+    if isinstance(exc, (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError)):
+        return True
+    if isinstance(exc, (ConnectionError, TimeoutError)):  # 組み込み(ConnectionResetError など、socket.timeout)
+        return True
+    text = str(exc)
+    if type(exc).__name__ == "TimeoutError":  # Playwright
+        return True
+    return "net::ERR_" in text and not any(t in text for t in _NET_TEXT_NO)
+
+
+def net_wait_for(n: int) -> float:
+    """n 回目(1 から)の取り直しの前の待ち(秒)。60 → 120 → 240 → 300 → 300…"""
+    return min(NET_WAIT * (2 ** (n - 1)), NET_WAIT_MAX)
 
 
 def write_net_fail(kind: str, kinds: list[str] | None = None) -> None:
@@ -189,8 +216,9 @@ class PoliteFetcher:
     - 429/503時はRetry-Afterを尊重し、なければ指数バックオフ(上限max_retries回)
     - 1日あたりの総リクエスト数上限
     - Bot対策ページ(403)の検知
-    - 名前解決の失敗(DNS)は要求が届いていないので失敗にも要求数にも数えず、dns_wait 秒あけて取り直す
-      (上限 dns_max_wait 秒、None = なし。待ちの間は 10 秒ごとに dns_stop を見る。phase225)
+    - 通信の不調(名前解決の失敗・接続断・タイムアウト、is_net_failure)は失敗に数えず、net_wait 秒(60 → 120 → 240 → 300)
+      あけて取り直す(待ちの合計の上限 net_max_wait 秒、None = なし。待ちの間は 10 秒ごとに net_stop を見る。phase225)。
+      名前解決の失敗は要求が届いていないので要求数に数えず、接続断・タイムアウトは届いた恐れがあるので数える
     """
 
     def __init__(
@@ -204,9 +232,9 @@ class PoliteFetcher:
         backoff_base: float = 1.0,
         max_requests_per_day: int | None = None,
         session: requests.Session | None = None,
-        dns_wait: float = DNS_WAIT,
-        dns_max_wait: float | None = None,
-        dns_stop=None,
+        net_wait: float = NET_WAIT,
+        net_max_wait: float | None = None,
+        net_stop=None,
     ) -> None:
         self._user_agent = user_agent
         self._rate_limiter = rate_limiter
@@ -218,10 +246,10 @@ class PoliteFetcher:
         self._max_requests_per_day = max_requests_per_day
         self._session = session or requests.Session()
         self._request_count = 0
-        self.dns_wait = dns_wait
-        self.dns_max_wait = dns_max_wait  # 常駐の子は LIVE_DNS_MAX_WAIT を入れる(構築の後に属性で変えてよい)
-        self.dns_stop = dns_stop  # 真を返したら待ちをやめて元の例外を投げる(停止ファイル)
-        self.dns_retries = 0  # 名前解決の失敗で取り直した回数(記録用)
+        self.net_wait = net_wait  # 最初の待ち。以後は net_wait_for で伸ばす
+        self.net_max_wait = net_max_wait  # 常駐の子は LIVE_NET_MAX_WAIT を入れる(構築の後に属性で変えてよい)。0 = 取り直さない
+        self.net_stop = net_stop  # 真を返したら待ちをやめて元の例外を投げる(停止ファイル)
+        self.net_retried = 0  # 通信の不調で取り直した回数(記録用)
 
     def get(self, url: str) -> requests.Response:
         return self._request("GET", url)
@@ -269,35 +297,43 @@ class PoliteFetcher:
         raise RuntimeError(f"unreachable: retries exhausted for {url}")
 
     def _send(self, method: str, url: str, data: dict | None, headers: dict) -> requests.Response:
-        """1 回の送信。名前解決の失敗だけ、dns_wait 秒あけて取り直す(上限 dns_max_wait、dns_stop で中断)。他の例外はそのまま。"""
-        waited = 0.0
+        """1 回の送信。通信の不調(is_net_failure)だけ、待ってから取り直す(待ちの合計の上限 net_max_wait、net_stop で中断)。
+        他の例外(SSL・プロキシ・応答のある物)はそのまま。"""
+        waited, n = 0.0, 0
         while True:
             try:
                 if method == "POST":
                     return self._session.post(url, data=data, headers=headers, timeout=self._timeout)
                 return self._session.get(url, headers=headers, timeout=self._timeout)
-            except requests.ConnectionError as exc:
-                if not is_dns_failure(exc):
+            except requests.RequestException as exc:
+                if not is_net_failure(exc):
                     raise
-                if self.dns_max_wait is not None and waited >= self.dns_max_wait:
-                    logger.warning("名前解決の失敗が %d 秒続いたので諦める(%s)", int(waited), urlsplit(url).hostname)
+                dns = is_dns_failure(exc)
+                if not dns:
+                    self._request_count += 1  # 接続断・タイムアウトは届いた恐れがあるので要求数に数える(reviewer v1.1 3)
+                if self.net_max_wait is not None and waited >= self.net_max_wait:
+                    logger.warning("通信の不調が %d 秒続いたので諦める(%s: %s)", int(waited), urlsplit(url).hostname, type(exc).__name__)
                     raise
-                if self._dns_stop_requested():
+                if self._net_stop_requested():
                     raise
-                self.dns_retries += 1
-                logger.warning("名前解決の失敗(%s)。%d 秒後に取り直す(%d 回目、累計 %d 秒。要求は届いていないので失敗に数えない)",
-                               urlsplit(url).hostname, int(self.dns_wait), self.dns_retries, int(waited))
-                remaining = float(self.dns_wait)
+                n += 1
+                self.net_retried += 1
+                wait = net_wait_for(n) if n > 1 else float(self.net_wait)
+                if self.net_max_wait is not None:
+                    wait = min(wait, self.net_max_wait - waited)
+                logger.warning("通信の不調(%s: %s%s)。%d 秒後に取り直す(%d 回目、累計 %d 秒。失敗に数えない)",
+                               urlsplit(url).hostname, type(exc).__name__, "・名前解決" if dns else "", int(wait), n, int(waited))
+                remaining = float(wait)
                 while remaining > 0:
                     step = min(10.0, remaining)
                     self._sleep(step)
                     remaining -= step
-                    if self._dns_stop_requested():
+                    if self._net_stop_requested():
                         raise
-                waited += self.dns_wait
+                waited += wait
 
-    def _dns_stop_requested(self) -> bool:
+    def _net_stop_requested(self) -> bool:
         try:
-            return bool(self.dns_stop is not None and self.dns_stop())
+            return bool(self.net_stop is not None and self.net_stop())
         except OSError:
             return False

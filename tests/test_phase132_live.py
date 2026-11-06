@@ -9,7 +9,7 @@ from keiba_ai.odds import JST
 
 
 def test_o3_nar_network_stop_is_day_stop_and_escalates(tmp_path):
-    assert ll.action("nar_bias", 28) == ll.DAY_STOP and ll.action("nar_pre", 28) == ll.DAY_STOP
+    assert ll.action("nar_bias", 28) == ll.TICK_SKIP and ll.action("nar_pre", 28) == ll.TICK_SKIP  # phase225 v1.1: 刻みを飛ばすだけ
     assert ll.action("nar_pre", 22) == ll.ALL_STOP and ll.action("nar_bias", 25) == ll.ALL_STOP and ll.action("nar_pre", 20) == ll.ALL_STOP
     p = tmp_path / "net.json"
     assert not ll.net_stop_escalates("2026-10-25", p)          # 1 日目
@@ -20,28 +20,24 @@ def test_o3_nar_network_stop_is_day_stop_and_escalates(tmp_path):
 
 
 def test_o3_live_runner_retries_are_short():
-    assert bf.LIVE_NET_RETRIES == 2 and bf.Runner.net_retries == bf.NET_RETRIES == 12
+    # phase225 v1.1: 通信の不調の取り直しは PoliteFetcher(常駐は 5 分まで)。Runner は届いた時点で即 8(種類つき)
+    assert bf.LIVE_NET_MAX_WAIT == 300 and bf.Runner.net_max_wait is None
     calls = {"n": 0}
 
     class R(bf.Runner):
         def __init__(self):
-            self.net_retries = 2
+            self.net_max_wait = bf.LIVE_NET_MAX_WAIT
 
     import requests
 
     def boom():
         calls["n"] += 1
-        raise requests.ConnectionError("dns")
-    orig = bf.time.sleep
-    bf.time.sleep = lambda s: None
+        raise requests.ConnectionError("dns")  # 文字の dns だけなので conn
     try:
-        try:
-            R()._with_network_retry(boom)
-        except bf.Stop as exc:
-            assert exc.code == 8 and "10 分" in str(exc)
-    finally:
-        bf.time.sleep = orig
-    assert calls["n"] == 3  # 最初 + 2 回
+        R()._with_network_retry(boom)
+    except bf.Stop as exc:
+        assert exc.code == 8 and exc.kind == "conn" and "5 分" in str(exc)
+    assert calls["n"] == 1
 
 
 def test_o4_missed_window_and_post_retries(tmp_path, monkeypatch):

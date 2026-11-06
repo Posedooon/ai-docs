@@ -180,7 +180,7 @@ def test_fetch_odds_snapshot_retries_then_unavailable(caplog):
 
     def boom(url, ua, wait, timeout):
         calls.append(url)
-        raise TimeoutError("timeout")
+        raise RuntimeError("render failed")  # 描画そのものの失敗(通信の不調ではない)は今までどおり 3 回
 
     snap = odds_fetcher.fetch_odds_snapshot(
         "r", "ua", sleep=sleeps.append, renderer=boom, retry_waits=(5.0, 15.0)
@@ -191,29 +191,31 @@ def test_fetch_odds_snapshot_retries_then_unavailable(caplog):
     assert "失敗" in caplog.text
 
 
-def test_fetch_odds_snapshot_dns_retries_without_counting():
-    # 名前解決の失敗は試行に数えず 60 秒あけて取り直し、上限で dns_failed(phase225)
+def test_fetch_odds_snapshot_net_retries_without_counting():
+    # 通信の不調(名前解決・接続断・タイムアウト)は試行に数えず 60 秒あけて取り直し、上限で net_failed(phase225)
     calls, sleeps = [], []
 
     def boom(url, ua, wait, timeout):
         calls.append(url)
-        if len(calls) <= 2:
+        if len(calls) == 1:
             raise Exception("Page.goto: net::ERR_NAME_NOT_RESOLVED at https://race.netkeiba.com/")  # noqa: TRY002
-        raise TimeoutError("timeout")
+        if len(calls) == 2:
+            raise TimeoutError("Timeout 20000ms exceeded")
+        raise RuntimeError("render failed")
 
     snap = odds_fetcher.fetch_odds_snapshot("r", "ua", sleep=sleeps.append, renderer=boom, retry_waits=(5.0, 15.0),
-                                            dns_wait=60.0, dns_max_wait=600.0)
+                                            net_wait=60.0, net_max_wait=600.0)
     assert len(calls) == 5 and sleeps.count(60.0) == 2 and 5.0 in sleeps and 15.0 in sleeps
     assert snap.status == OddsStatus.UNAVAILABLE and snap.reason == "render_failed"
 
     calls.clear()
 
-    def dns(url, ua, wait, timeout):
+    def reset(url, ua, wait, timeout):
         calls.append(url)
-        raise Exception("net::ERR_NAME_NOT_RESOLVED")  # noqa: TRY002
+        raise Exception("net::ERR_CONNECTION_RESET")  # noqa: TRY002
 
-    snap = odds_fetcher.fetch_odds_snapshot("r", "ua", sleep=lambda s: None, renderer=dns, dns_wait=60.0, dns_max_wait=120.0)
-    assert snap.status == OddsStatus.UNAVAILABLE and snap.reason == "dns_failed" and len(calls) == 3
+    snap = odds_fetcher.fetch_odds_snapshot("r", "ua", sleep=lambda s: None, renderer=reset, net_wait=60.0, net_max_wait=120.0)
+    assert snap.status == OddsStatus.UNAVAILABLE and snap.reason == "net_failed" and len(calls) == 3
 
 
 def test_fetch_odds_snapshot_bot_block_stops_without_retry():

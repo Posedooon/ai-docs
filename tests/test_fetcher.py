@@ -239,49 +239,72 @@ def _dns_exc():
 
 def test_fetcher_retries_dns_failure_without_counting():
     sleeps: list[float] = []
-    fetcher = _make_fetcher(sleep=sleeps.append, dns_wait=60.0)
+    fetcher = _make_fetcher(sleep=sleeps.append, net_wait=60.0)
     with requests_mock.Mocker() as m:
         m.get(_URL, [{"exc": _dns_exc()}, {"exc": _dns_exc()}, {"text": "ok"}])
         assert fetcher.get(_URL).text == "ok"
         assert m.call_count == 3
-    assert sum(sleeps) == 120 and max(sleeps) == 10  # 60 秒 × 2 を 10 秒刻みで
-    assert fetcher._request_count == 1 and fetcher.dns_retries == 2  # 届いた要求だけ数える
+    assert sum(sleeps) == 180 and max(sleeps) == 10  # 60 秒 → 120 秒を 10 秒刻みで(reviewer v1.1 3)
+    assert fetcher._request_count == 1 and fetcher.net_retried == 2  # 名前解決の失敗は届いていないので数えない
 
 
-def test_fetcher_dns_max_wait_then_raises():
-    fetcher = _make_fetcher(sleep=lambda _s: None, dns_wait=60.0, dns_max_wait=120.0)
+def test_fetcher_connection_error_and_timeout_are_retried_and_counted():
+    # 接続断・タイムアウトも失敗に数えず取り直す(phase225 v1.1)。届いた恐れがあるので要求数には数える
+    sleeps: list[float] = []
+    fetcher = _make_fetcher(sleep=sleeps.append, net_wait=60.0)
+    with requests_mock.Mocker() as m:
+        m.get(_URL, [{"exc": requests.ConnectionError("[WinError 10061] 接続できませんでした")}, {"exc": requests.ReadTimeout("read timed out")},
+                     {"text": "ok"}])
+        assert fetcher.get(_URL).text == "ok"
+        assert m.call_count == 3
+    assert sum(sleeps) == 180 and fetcher._request_count == 3 and fetcher.net_retried == 2
+
+
+def test_fetcher_net_max_wait_then_raises():
+    fetcher = _make_fetcher(sleep=lambda _s: None, net_wait=60.0, net_max_wait=120.0)
     with requests_mock.Mocker() as m:
         m.get(_URL, exc=_dns_exc())
         with pytest.raises(requests.ConnectionError):
             fetcher.get(_URL)
-        assert m.call_count == 3  # 最初 + 60 秒 × 2 で上限
+        assert m.call_count == 3  # 最初 + 60 秒 + 60 秒(120 − 60 に詰める)で上限
     assert fetcher._request_count == 0
+    fetcher = _make_fetcher(sleep=lambda _s: None, net_max_wait=0)  # 0 = 取り直さない(phase185 の試し)
+    with requests_mock.Mocker() as m:
+        m.get(_URL, exc=requests.ReadTimeout("t"))
+        with pytest.raises(requests.ReadTimeout):
+            fetcher.get(_URL)
+        assert m.call_count == 1
 
 
-def test_fetcher_dns_unlimited_by_default_and_stop_breaks_wait():
+def test_fetcher_net_unlimited_by_default_and_stop_breaks_wait():
     flags = {"stop": False}
     sleeps: list[float] = []
 
     def sleep(s):
         sleeps.append(s)
-        flags["stop"] = len(sleeps) >= 25  # 4 回目の待ちの途中で停止ファイル
+        flags["stop"] = len(sleeps) >= 25  # 3 回目の待ち(240 秒)の途中で停止ファイル
 
-    fetcher = _make_fetcher(sleep=sleep, dns_wait=60.0, dns_stop=lambda: flags["stop"])
-    assert fetcher.dns_max_wait is None
+    fetcher = _make_fetcher(sleep=sleep, net_wait=60.0, net_stop=lambda: flags["stop"])
+    assert fetcher.net_max_wait is None
     with requests_mock.Mocker() as m:
         m.get(_URL, exc=_dns_exc())
         with pytest.raises(requests.ConnectionError):
             fetcher.get(_URL)
-        assert m.call_count == 5 and len(sleeps) == 25
+        assert m.call_count == 3 and len(sleeps) == 25  # 60(6 刻み)+ 120(12 刻み)+ 240 の 7 刻み目で止まる
 
 
-def test_fetcher_non_dns_connection_error_is_not_retried():
+def test_fetcher_ssl_error_is_not_retried():
     fetcher = _make_fetcher(sleep=lambda _s: None)
     with requests_mock.Mocker() as m:
-        m.get(_URL, exc=requests.ConnectionError("[WinError 10061] 接続できませんでした"))
-        with pytest.raises(requests.ConnectionError):
+        m.get(_URL, exc=requests.exceptions.SSLError("certificate verify failed"))
+        with pytest.raises(requests.exceptions.SSLError):
             fetcher.get(_URL)
         assert m.call_count == 1
+
+
+def test_net_wait_sequence():
+    from keiba_ai.fetcher import net_wait_for
+    assert [net_wait_for(n) for n in range(1, 7)] == [60, 120, 240, 300, 300, 300]
 
 
 def test_is_dns_failure_prefers_response_errors():
@@ -303,6 +326,27 @@ def test_is_dns_failure_prefers_response_errors():
     assert not is_dns_failure(requests.ConnectionError("[WinError 10061] 接続できませんでした"))
     assert is_dns_failure(Exception("Page.goto: net::ERR_NAME_NOT_RESOLVED at https://race.netkeiba.com/"))  # Playwright
     assert is_dns_failure(socket.gaierror(11001, "getaddrinfo failed"))
+
+
+def test_is_net_failure_allowlist():
+    # 通信の不調だけ(reviewer v1.1 1): SSL・プロキシ・JSON・ディスク・sqlite3・応答のある物は入れない
+    import sqlite3
+
+    from keiba_ai.fetcher import BotBlockedError, is_net_failure
+
+    yes = [_dns_exc(), requests.ConnectionError("[WinError 10061] 接続できませんでした"), requests.ReadTimeout("t"), requests.ConnectTimeout("t"),
+           requests.exceptions.ChunkedEncodingError("Connection broken"), ConnectionResetError(10054, "reset"), TimeoutError("timed out"),
+           Exception("Page.goto: net::ERR_CONNECTION_RESET at https://x/"), type("TimeoutError", (Exception,), {})("Timeout 60000ms exceeded")]
+    for e in yes:
+        assert is_net_failure(e), e
+    resp = requests.Response()
+    resp.status_code = 429
+    no = [requests.HTTPError("429", response=resp), BotBlockedError("403"), requests.exceptions.SSLError("certificate verify failed"),
+          requests.exceptions.ProxyError("proxy"), requests.exceptions.JSONDecodeError("Expecting value", "", 0),
+          OSError(28, "No space left on device"), sqlite3.OperationalError("database is locked"), ValueError("x"),
+          Exception("net::ERR_CERT_AUTHORITY_INVALID"), Exception("timeout")]
+    for e in no:
+        assert not is_net_failure(e), e
 
 
 def test_fetcher_detects_bot_block_page_via_403():

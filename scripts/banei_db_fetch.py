@@ -162,8 +162,7 @@ def run(max_pages: int, db: Path = DB, nar_db: Path = NAR_DB, runner_factory=npd
             return EXIT_OK, summary
         budget = budget or Budget(night_key(now), limit=NIGHT_PAGES, log_dir=log_dir)
         runner = runner_factory(conn)
-        runner.net_retries = npd.bf.LIVE_NET_RETRIES
-        runner.dns_max_wait = npd.bf.LIVE_DNS_MAX_WAIT  # 名前解決の失敗は 5 分で諦める(回数に数えない。phase225)
+        runner.net_max_wait = npd.bf.LIVE_NET_MAX_WAIT  # 通信の不調は 5 分で諦める(回数に数えない。phase225)
         for rid in todo[:max_pages]:
             if timer() - t0 > max_seconds:  # 1 回の実時間の上限(レビュー 5。429・503 の待ちで刻みを越えない)
                 summary["stopped_by_time"] = True

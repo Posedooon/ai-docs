@@ -422,29 +422,30 @@ def test_responses_are_disposed(tmp_path):
     assert routes[LIST].disposed == 1 and routes[f"/api/races/{RID}"].disposed == 1
 
 
-def test_network_error_waits_and_continues_then_gives_up(tmp_path):
+def test_other_error_waits_and_continues_then_gives_up(tmp_path):
+    # 通信の不調でない例外(読み取りの失敗など)は今までどおり error_wait_sec あけて error_retries 回まで
     routes = day_routes()
-    routes[MOVIE] = [TimeoutError("timed out"), Resp(200, body=mp4(), headers=MP4)]
+    routes[MOVIE] = [RuntimeError("bad body"), Resp(200, body=mp4(), headers=MP4)]
     c, ck = client(routes, tmp_path)
     res = fetch.run_targets(c, TARGET, _cfg(tmp_path), relogin=None, data=tmp_path, clock=ck.clock, sleep=ck.sleep)
     assert res["clips"] == 1 and res["stopped"] is None and len(res["errors"]) == 1
-    assert "TimeoutError" in res["errors"][0]["what"] and 60 in ck.slept
+    assert "RuntimeError" in res["errors"][0]["what"] and 60 in ck.slept
 
     d = tmp_path / "again"
     d.mkdir()
     routes = day_routes()
-    routes[MOVIE] = [TimeoutError("x")] * 4
+    routes[MOVIE] = [RuntimeError("x")] * 4
     c, ck = client(routes, d)
     res = fetch.run_targets(c, TARGET, _cfg(d), relogin=lambda: pytest.fail("入り直さない"), data=d,
                             clock=ck.clock, sleep=ck.sleep)
-    assert res["stopped"].startswith("例外 TimeoutError") and len(res["errors"]) == 3
+    assert res["stopped"].startswith("例外 RuntimeError") and len(res["errors"]) == 3
     assert not (d / fetch.FETCH_STOP).exists()
 
     # やり直しの回数が多くても、1 本も取れないまま error_streak_max 回を越えたら止める(印は立てない)
     d = tmp_path / "streak"
     d.mkdir()
     routes = day_routes()
-    routes[MOVIE] = [TimeoutError("x")] * 6
+    routes[MOVIE] = [RuntimeError("x")] * 6
     c, ck = client(routes, d)
     res = fetch.run_targets(c, TARGET, {**_cfg(d), "error_retries": 20, "error_streak_max": 2}, relogin=None,
                             data=d, clock=ck.clock, sleep=ck.sleep)
@@ -452,14 +453,15 @@ def test_network_error_waits_and_continues_then_gives_up(tmp_path):
     assert not (d / fetch.FETCH_STOP).exists()
 
 
-def test_dns_failure_waits_without_counting(tmp_path):
-    # 名前解決の失敗(Playwright の ERR_NAME_NOT_RESOLVED)は errors・streak に数えず、60 秒あけて上限なしで続ける(phase225)
+def test_net_failure_waits_without_counting(tmp_path):
+    # 通信の不調(名前解決・接続断・タイムアウト)は errors・streak に数えず、60 秒あけて上限なしで続ける(phase225 v1.1)
     routes = day_routes()
-    routes[MOVIE] = [Exception("Page.goto: net::ERR_NAME_NOT_RESOLVED at https://x/")] * 4 + [Resp(200, body=mp4(), headers=MP4)]
+    routes[MOVIE] = [Exception("Page.goto: net::ERR_NAME_NOT_RESOLVED at https://x/"), TimeoutError("timed out"),
+                     Exception("net::ERR_CONNECTION_RESET"), ConnectionResetError(10054, "reset"), Resp(200, body=mp4(), headers=MP4)]
     c, ck = client(routes, tmp_path)
     res = fetch.run_targets(c, TARGET, {**_cfg(tmp_path), "error_retries": 0, "error_streak_max": 0}, relogin=None,
                             data=tmp_path, clock=ck.clock, sleep=ck.sleep)
-    assert res["clips"] == 1 and res["stopped"] is None and "errors" not in res and res["dns_waits"] == 4
+    assert res["clips"] == 1 and res["stopped"] is None and "errors" not in res and res["net_waits"] == 4
     assert ck.slept.count(60) == 4 and not (tmp_path / fetch.FETCH_STOP).exists()
 
     d = tmp_path / "held"  # FETCH_STOP があれば待たずに止める

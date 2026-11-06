@@ -233,13 +233,20 @@ def test_failure_streak_across_restart_and_resume(env):
     env.conn.execute("INSERT INTO odds_capture_runs (race_id, date, capture_status, capture_reason) VALUES ('r2b', ?, 'not_attempted', 'late')", (DAY,))
     assert state.stop_reason(env.conn, DAY) is None
     add_run(env.conn, "r3", "2099-01-03T11:00:00+09:00", "failed", "connection")  # 再起動の後の1回で 3 回目
-    assert state.stop_reason(env.conn, DAY).startswith("failure_streak")
-    env.clk.t = datetime(2099, 1, 3, 11, 5, tzinfo=JST)
-    assert state.resume_after_failure(env.conn, DAY, "host", "原因を確認") == "再開しました"
-    assert state.stop_reason(env.conn, DAY) is None
+    add_run(env.conn, "r3b", "2099-01-03T11:10:00+09:00", "failed", "timeout")
+    # 通信の揺れの連続では止めない(phase225 v1.1。前は 3 で failure_streak:transient)。数は gate の status に出すだけ
+    assert state.stop_reason(env.conn, DAY) is None and state.failure_streak(env.conn, DAY) == (4, 0) and state.TRANSIENT_LIMIT is None
+    state.ensure_streak_stop(env.conn, DAY, "host")
+    assert not state.events(env.conn, DAY, "stop") and not state.stop_file(DAY).exists()
     add_run(env.conn, "r4", "2099-01-03T11:30:00+09:00", "failed", "parse_error")
     add_run(env.conn, "r5", "2099-01-03T12:00:00+09:00", "failed", "unexpected_page")
-    assert state.stop_reason(env.conn, DAY).startswith("failure_streak")
+    assert state.stop_reason(env.conn, DAY) == "failure_streak:parse"  # 読み取りの失敗の連続は今までどおり止める
+    env.clk.t = datetime(2099, 1, 3, 12, 5, tzinfo=JST)
+    assert state.resume_after_failure(env.conn, DAY, "host", "原因を確認") == "再開しました"
+    assert state.stop_reason(env.conn, DAY) is None
+    add_run(env.conn, "r6", "2099-01-03T12:30:00+09:00", "failed", "parse_error")
+    add_run(env.conn, "r7", "2099-01-03T13:00:00+09:00", "failed", "unexpected_page")
+    assert state.stop_reason(env.conn, DAY) == "failure_streak:parse"
     assert "1回まで" in state.resume_after_failure(env.conn, DAY, "host", "x")
 
 
