@@ -1,0 +1,267 @@
+{
+ "spec_sha256": "bf1b6c3d06e866d76bce9f70254aea26671802bb59080bbe8c60f90141847ecd",
+ "targets_sha256": "c6347b8f983e261765b69d0a11feecb503b41de2d83f33ab8c196ffa25c7275b",
+ "pairs": 2180,
+ "complete": 2102,
+ "complete_rate": 0.964,
+ "complete_by_venue": {
+  "03": "96/107",
+  "04": "323/340",
+  "05": "890/920",
+  "08": "793/813"
+ },
+ "features": {
+  "cadence": {
+   "A_halves": {
+    "n": 4174,
+    "icc": 0.348,
+    "ci": [
+     0.29,
+     0.404
+    ]
+   },
+   "B_pairs": {
+    "n": 2102,
+    "icc": 0.121,
+    "ci": [
+     0.06,
+     0.183
+    ],
+    "spearman": 0.346
+   },
+   "control_centered": {
+    "n": 2102,
+    "icc": 0.014,
+    "ci": [
+     -0.033,
+     0.06
+    ]
+   },
+   "control_raw": {
+    "n": 2102,
+    "icc": 0.005
+   },
+   "different_venue": {
+    "n": 834,
+    "icc": 0.058
+   },
+   "class": "使わない(測りの誤差)"
+  },
+  "hind_spread": {
+   "A_halves": {
+    "n": 4280,
+    "icc": 0.696,
+    "ci": [
+     0.668,
+     0.722
+    ]
+   },
+   "B_pairs": {
+    "n": 2102,
+    "icc": 0.367,
+    "ci": [
+     0.315,
+     0.416
+    ],
+    "spearman": 0.384
+   },
+   "control_centered": {
+    "n": 2102,
+    "icc": 0.004,
+    "ci": [
+     -0.044,
+     0.05
+    ]
+   },
+   "control_raw": {
+    "n": 2102,
+    "icc": 0.012
+   },
+   "different_venue": {
+    "n": 834,
+    "icc": 0.279
+   },
+   "class": "馬の性質"
+  },
+  "hind_reach": {
+   "A_halves": {
+    "n": 4280,
+    "icc": 0.587,
+    "ci": [
+     0.546,
+     0.625
+    ]
+   },
+   "B_pairs": {
+    "n": 2102,
+    "icc": 0.26,
+    "ci": [
+     0.205,
+     0.314
+    ],
+    "spearman": 0.294
+   },
+   "control_centered": {
+    "n": 2102,
+    "icc": 0.01,
+    "ci": [
+     -0.03,
+     0.049
+    ]
+   },
+   "control_raw": {
+    "n": 2102,
+    "icc": 0.018
+   },
+   "different_venue": {
+    "n": 834,
+    "icc": 0.189
+   },
+   "class": "その日の状態の候補"
+  },
+  "fore_reach": {
+   "A_halves": {
+    "n": 4280,
+    "icc": 0.457,
+    "ci": [
+     0.425,
+     0.489
+    ]
+   },
+   "B_pairs": {
+    "n": 2102,
+    "icc": 0.106,
+    "ci": [
+     0.063,
+     0.152
+    ],
+    "spearman": 0.118
+   },
+   "control_centered": {
+    "n": 2102,
+    "icc": -0.021,
+    "ci": [
+     -0.065,
+     0.021
+    ]
+   },
+   "control_raw": {
+    "n": 2102,
+    "icc": -0.024
+   },
+   "different_venue": {
+    "n": 834,
+    "icc": 0.062
+   },
+   "class": "使わない(測りの誤差)"
+  },
+  "fore_spread": {
+   "A_halves": {
+    "n": 4280,
+    "icc": 0.478,
+    "ci": [
+     0.445,
+     0.511
+    ]
+   },
+   "B_pairs": {
+    "n": 2102,
+    "icc": 0.2,
+    "ci": [
+     0.155,
+     0.244
+    ],
+    "spearman": 0.224
+   },
+   "control_centered": {
+    "n": 2102,
+    "icc": 0.004,
+    "ci": [
+     -0.04,
+     0.045
+    ]
+   },
+   "control_raw": {
+    "n": 2102,
+    "icc": 0.001
+   },
+   "different_venue": {
+    "n": 834,
+    "icc": 0.097
+   },
+   "class": "使わない(測りの誤差)"
+  },
+  "head_height": {
+   "A_halves": {
+    "n": 4280,
+    "icc": 0.613,
+    "ci": [
+     0.589,
+     0.636
+    ]
+   },
+   "B_pairs": {
+    "n": 2102,
+    "icc": 0.224,
+    "ci": [
+     0.181,
+     0.269
+    ],
+    "spearman": 0.231
+   },
+   "control_centered": {
+    "n": 2102,
+    "icc": -0.005,
+    "ci": [
+     -0.05,
+     0.036
+    ]
+   },
+   "control_raw": {
+    "n": 2102,
+    "icc": -0.006
+   },
+   "different_venue": {
+    "n": 834,
+    "icc": 0.215
+   },
+   "class": "その日の状態の候補"
+  },
+  "head_bob": {
+   "A_halves": {
+    "n": 4280,
+    "icc": 0.437,
+    "ci": [
+     0.401,
+     0.472
+    ]
+   },
+   "B_pairs": {
+    "n": 2102,
+    "icc": 0.104,
+    "ci": [
+     0.061,
+     0.147
+    ],
+    "spearman": 0.104
+   },
+   "control_centered": {
+    "n": 2102,
+    "icc": -0.041,
+    "ci": [
+     -0.082,
+     0.001
+    ]
+   },
+   "control_raw": {
+    "n": 2102,
+    "icc": -0.038
+   },
+   "different_venue": {
+    "n": 834,
+    "icc": 0.098
+   },
+   "class": "使わない(測りの誤差)"
+  }
+ }
+}

@@ -1,6 +1,6 @@
 # STATUS(作業の入口。これだけ読めば始められる)
 
-- 更新 2026-11-06。**3KB 前後に保つ**。結果の要約・経緯は書かない(phase の結論 `reports/README.md`、仮説 `reports/hypothesis_status.md`、旧版の全文 `reports/status_archive/`、期日 `config/notify_schedule.json`)。各 phase の今の状態は設計書の末尾「今の状態」。
+- 更新 2026-11-08。**3KB 前後に保つ**。結果の要約・経緯は書かない(phase の結論 `reports/README.md`、仮説 `reports/hypothesis_status.md`、旧版の全文 `reports/status_archive/`、期日 `config/notify_schedule.json`)。各 phase の今の状態は設計書の末尾「今の状態」。
 - 本体 `code` ブランチ。ai-docs は文書の鏡(本体を直してから同期)。
 
 ## 0. 方針
@@ -13,7 +13,7 @@
 - 調教の取得の試行: `data/raw/jravan/daily/status.json`(〜11/21。止まっていたら伝える)。ログの最後の行のハッシュを週 1 回 `reports/phase50_logs/log_head.txt` へ(次は 11/7 ごろ)。
 - K1(H106): 終わった月が `reports/phase150_logs/records_manifest.json` に無ければ `uv run python scripts/k1_forward.py counts`(月末の 3 日後から)→ oos_ledger 5 章に 1 行 → コミット。look の前に `scripts/phase205_k1_look_side.py check` と audit_2026-11-03 10 章の相談。
 - H113: 同じく `reports/phase160_logs/records_manifest.json` を見て `uv run python scripts/h113_forward.py counts`(火 22:00〜24:00 と 0B41 のタスクの実行中は避ける)→ 台帳 → コミット。
-- パドック映像(phase201 段 3a、毎晩のタスク): 毎朝 `data/paddock/runs.jsonl` の本数・`relogins`・`errors` と `data/paddock/FETCH_STOP`(あれば止まったまま、消すのはユーザー)。手順は `reports/phase201_stage3a_design.md` 末尾「運用」。
+- パドック映像(phase201 段 3a): 取得・関節・数値・repro は 11/08 に全部済み。タスク `keiba_paddock_nightly`(毎晩 21:30、取る物は無い)と D の動画 20GB はまだ残っている(消すかはユーザーの返事待ち。消す前の相談は `reports/phase201_stage3a_design.md` 末尾「運用」)。
 - phase183(地方の ◎ の複勝、R4): `uv run python scripts/nar_place_trial.py counts`。抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に開始の行 → コミット → `look`(1 回)。
 - phase233(来にくい人気薄の札、記述の前向き): 月の始めに `uv run python scripts/phase233_unwon_fade.py counts`(件数だけ。記録の欠けが 5% を超える月があれば伝える)。札の馬が 3,000 頭に届いたら台帳に開始の行 → コミット → `look`(1 回)。
 
@@ -42,7 +42,7 @@
 |---|---|---|---|
 | 185 直前オッズの試し | 11/7 | plan → 承認 | phase185_rt_odds_probe_design |
 | 200・203・217 JRA-VAN 中心 | 段 A・B 済み、週次が稼働 | 段 C は 185 の後。一本化は 2027-05 | phase200_data_architecture_design |
-| 201 パドック映像 段 3a | 取得は 11/07 朝に終わる見込み、関節は昼も動かす(11/07〜08、時間帯は一時的にほぼ一日中・タスクの上限 36 時間) | 関節が終わったら config/paddock.json の時間帯を 21:30〜07:30 に戻し上限を 10 時間半に。4,360 本で repro 1 回 | phase201_stage3a_design |
+| 201 パドック映像 段 3a | 11/08 済み: 4,353 本の関節と数値、repro 1 回(馬の性質 1・その日の状態の候補 2・使わない 4)。時間帯と上限は戻した | タスクと D の動画を消すかを聞く(消す前に変数の案 4 章 2 の試しと見た目の 2 走の再現性を相談)。段 3b は別の設計と承認 | phase201_stage3a_design |
 | 212 通知・地方の投票 | 通知は送信中、投票は買わない | 合算の上限は未決(ユーザー) | phase212_notify_bet_design |
 | 186・218 自動購入 | 本物の 1 回 済み(11/07 単勝 100 円、IPAT で受付を確認)・cred 済み・既定は買わない | 計画 1〜2 件を印なしで 1 日(dry)→ 次の開催日に arm --day-cap 1000(ユーザー) | phase218_ipat_auto_design |
 | 207〜210 ばんえい | 記録中(208・210) | 11/8 counts、look 1 は 2027-03 | phase210_banei_passing_design |
