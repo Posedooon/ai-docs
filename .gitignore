@@ -38,6 +38,7 @@ data/signals/
 data/place_trial/
 data/shadow_special/
 data/nar_value/
+data/unwon_fade/
 # phase185 JV-Link 0B31 の試しの生の応答(手元だけ)
 data/rt_probe/
 # phase201 パドックアイの動画とログインのプロファイル(cookie が入る。手元だけ、送付・バックアップに出さない)

@@ -1,0 +1,35 @@
+{
+ "note": "phase233 来にくい人気薄の札の前向きの確かめの登録。この後に変えない(変えるなら設計の変更としてユーザーの承認と台帳の行)",
+ "registered_at": "2026-11-07T21:55:33+09:00",
+ "head": "ea90868af10e6a659089ef4270c1033a0ba0c2cb",
+ "python": "3.12.10",
+ "modules": {
+  "scripts/site_unwon.py": "8e52c5e0e6f9438fe12558804a9c8f897e1f2523928a618e340705f71b2f4da6",
+  "scripts/phase233_unwon_fade.py": "bf3996d0994583a8a9055cd3936a04ef06f2ef6eadbe6ea04af7f388eb2b835d",
+  "scripts/phase214_sale_price.py": "5892ba774dde0c4b9822f41dec03cdcfb77673adce48c6242454fd7780f554bb",
+  "scripts/h014_training_explore.py": "1af5f1d5aa0044131fca9c558ebc450c8bd0f5a45bc3b6aa0c0ac2505935f83b",
+  "scripts/training/jvdata.py": "be888d2586c71d8092191bdff72b5a7ed6c318a4d93c600f9c6f501ebd167d90",
+  "scripts/h113_forward.py": "d21e79caa5b5860accd85c25d724c859c1ae4e4555825207f4b0ac5dce02c818",
+  "config/unwon_fade.json": "d38def950337a74bcaaa2744eac43ca747a7920a7d01da1c33da03dfccce2443"
+ },
+ "spec": {
+  "start": "2026-11-08",
+  "n_target": 3000,
+  "deadline": "2027-12-31",
+  "min_pop": 8,
+  "max_birth_year": 2024,
+  "max_missing_share": 0.05,
+  "max_no_payout_share": 0.01,
+  "n_boot": 10000,
+  "seed": 0,
+  "unit_yen": 100,
+  "t1_cutoff_time": "23:30:00",
+  "main": "記録の行で表示の人気 8 以下・2024 年生まれ以前の、札あり(来ない ≥ 1)の複勝の回収率 − 札なし(来ない 0)の回収率。開催日のブロックのブートストラップ 両側 95%",
+  "reading": {
+   "keep": "差の 97.5% 点 < 0 → 残す(札を続け、買い方への組み込みを R4 の候補として設計)",
+   "unclear": "区間が 0 を含む → 今回のデータからは差を確認できない(札は 2027-10 の棚卸しまで続け、そこで決める。R4 の候補にしない)",
+   "drop": "差の 2.5% 点 > 0 → 札を外す(台帳に A4 の行)"
+  },
+  "count_rule": "札あり(主の対象)が n_target に届いた開催日まで。deadline までに届かなければ判断しない。延長なし・1 回"
+ }
+}

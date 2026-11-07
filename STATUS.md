@@ -15,6 +15,7 @@
 - H113: 同じく `reports/phase160_logs/records_manifest.json` を見て `uv run python scripts/h113_forward.py counts`(火 22:00〜24:00 と 0B41 のタスクの実行中は避ける)→ 台帳 → コミット。
 - パドック映像(phase201 段 3a、毎晩のタスク): 毎朝 `data/paddock/runs.jsonl` の本数・`relogins`・`errors` と `data/paddock/FETCH_STOP`(あれば止まったまま、消すのはユーザー)。手順は `reports/phase201_stage3a_design.md` 末尾「運用」。
 - phase183(地方の ◎ の複勝、R4): `uv run python scripts/nar_place_trial.py counts`。抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に開始の行 → コミット → `look`(1 回)。
+- phase233(来にくい人気薄の札、記述の前向き): 月の始めに `uv run python scripts/phase233_unwon_fade.py counts`(件数だけ。記録の欠けが 5% を超える月があれば伝える)。札の馬が 3,000 頭に届いたら台帳に開始の行 → コミット → `look`(1 回)。
 
 ## 2. いま動いている物
 
@@ -49,7 +50,7 @@
 | 223 A1 の判定の準備 | 設計済み・決定済み | 11/26 までに counts を足す | phase223_a1_judge_prep_design |
 | 全体の見直し | 決定 18 件 | 文書 → パドックの窓 → build_site の分割 | review_2026-11-06 |
 | 221・222 クラスの穴バイアス | P-待機 | 2027-04 の危険度の設計で使う | phase222_class_split_design |
-| 230〜233 市場の甘さの地図 → 情報を足す → 未勝利の重なり → 「来にくい人気薄」の札 | 230〜232 run 済み(11/07)。233 は設計 v1(reviewer 済み)、文言・件数 3,000・実装の承認待ち | 承認 → 実装 → config で境を固定 → register → 台帳 1 行。3勝クラスの 2〜3 走目の人気馬の札・「来る」2 個以上(2027-04)は別 | phase233_unwon_fade_tag_design |
+| 230〜233 市場の甘さの地図 → 情報を足す → 未勝利の重なり → 「来にくい人気薄」の札 | 230〜232 run 済み。233 は 11/07 に実装・登録(札は次の作り直しから、記録中) | 月の始めに counts(1 章)。3勝クラスの 2〜3 走目の人気馬の札・「来る」2 個以上(2027-04)・買い方への組み込み(look の後に R4)は別 | phase233_unwon_fade_tag_design |
 
 - 札の種類の上限は 11/07 に外した(1 頭は直前 3・詳細 5 のまま、phase228)。札は言葉だけで分かる形・説明は 1〜2 文(ユーザーはスマホで見る)。`viz/site` は会話から読めないので `http://127.0.0.1:8765/` を UTF-8 で読む。
 
