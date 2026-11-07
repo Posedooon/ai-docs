@@ -43,7 +43,7 @@
 | 200・203・217 JRA-VAN 中心 | 段 A・B 済み、週次が稼働 | 段 C は 185 の後。一本化は 2027-05 | phase200_data_architecture_design |
 | 201 パドック映像 段 3a | 取得は 11/07 朝に終わる見込み、関節は昼も動かす(11/07〜08、時間帯は一時的にほぼ一日中・タスクの上限 36 時間) | 関節が終わったら config/paddock.json の時間帯を 21:30〜07:30 に戻し上限を 10 時間半に。4,360 本で repro 1 回 | phase201_stage3a_design |
 | 212 通知・地方の投票 | 通知は送信中、投票は買わない | 合算の上限は未決(ユーザー) | phase212_notify_bet_design |
-| 186・218 自動購入 | 既定は買わない | 手の buy 1 回 → cred → arm(ユーザー) | phase218_ipat_auto_design |
+| 186・218 自動購入 | 本物の 1 回 済み(11/07 単勝 100 円、IPAT で受付を確認)・cred 済み・既定は買わない | 計画 1〜2 件を印なしで 1 日(dry)→ 次の開催日に arm --day-cap 1000(ユーザー) | phase218_ipat_auto_design |
 | 207〜210 ばんえい | 記録中(208・210) | 11/8 counts、look 1 は 2027-03 | phase210_banei_passing_design |
 | 190・191 地方の土台と木 | 棚 | v5 は 2027-04 | phase190_nar_market_base |
 | 223 A1 の判定の準備 | 設計済み・決定済み | 11/26 までに counts を足す | phase223_a1_judge_prep_design |

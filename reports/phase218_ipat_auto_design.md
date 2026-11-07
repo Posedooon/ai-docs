@@ -48,3 +48,4 @@
 - 既定は買わない。IPATGOX は入っていて `version` が通る(11/05)。本物の 1 回(`stat --ask` → 単勝 100 円の `buy`)はまだ。phase187(直接通信)は 11/03 に中止(IPATGO に絞る)。IPATGO は Ver6.00(それより前は 2027-01 から動かない)。地方への対応は IPATGO の説明に無い。
 - phase218: 計画 `scripts/ipat_auto.py add` → 印 `ipat_auto.py arm`(計画と結びつく、1 日 1,000 円)→ タスク `keiba-ipat-auto` の `run` が発走 5 分前に `ipat_buy.place()` で送る(窓 2 分、過ぎたら送らない)。認証は `ipat_auto.py cred set`(DPAPI)。何を買うかは決めていない(予想からの計画は R4 の後に別 phase)。使い方は OPERATIONS_LIVE 10 章。
 - ユーザーの順: 手の buy 1 回 → cred set → 印なしで 1 日 → arm。Claude は cred set・arm・本物の run を起こさない。タスクはまだ 1 回も動いていない(11/06)。
+- **11/07 本物の 1 回 済み**: ユーザーが `arm --day-cap 100` → `buy`(東京 6R 単勝 100 円、11:25、rc 0、1.3 秒)→ IPAT の画面で受付を確認 → `disarm`。`cred set` も済み(cred.bin)。タスクは 08:45 から毎時走り、計画が無い回はすぐ終わる(auto_<日>.json に plan 0・done)。11/08 の印(11/03 の `ipat_buy.py arm`、上限 100、ハッシュ無し)が残っているので、11/08 を本番にするなら計画を足した後に `ipat_auto.py arm` で作り直す。残り: 印なしの dry の 1 日 → 次の開催日に `arm --day-cap 1000`。
