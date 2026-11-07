@@ -1025,6 +1025,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["stats"] = stats_records(row, today)
         row["signals"] = central_signals(row, gidx)  # 印の重なり(試験、phase105)。表示と記録だけ
         row["fade"] = central_fade(row, gidx)  # 消し候補(表示だけ、phase117)
+        row["unwon"] = central_unwon(row)  # 来にくい人気薄(未勝利戦の 8 番人気以下。表示と発走前の記録だけ、phase233)
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
     central_hana(conn, rows_all, today)  # ハナの見込み(phase137、表示だけ)
@@ -1686,6 +1687,34 @@ def fade_tags(fade, key: str) -> str:
         return ""
 
 
+def central_unwon(row) -> dict | None:
+    """来にくい人気薄(phase233、表示と発走前の記録だけ)。未勝利戦の 8 番人気以下で セリ安い・初出走・坂路遅い の 1 個以上。作れなくてもサイトは作る。"""
+    try:
+        import site_unwon
+        res = site_unwon.central(row)
+        if res and row.get("a1") and row["a1"][1] in ("pre", "auto") and not row.get("post_hoc"):
+            try:
+                site_unwon.record(row, res)
+            except Exception as exc:  # noqa: BLE001 - 記録だけ(黙って捨てずに数える)
+                _record_error("来にくい人気薄", row, exc)
+        return res
+    except Exception as exc:  # noqa: BLE001 - 参考の表示。発走前の予想なら記録も欠けるので数える
+        if not row.get("post_hoc") and row.get("a1") and row["a1"][1] in ("pre", "auto"):
+            _record_error("来にくい人気薄(作れなかった)", row, exc)
+        return None
+
+
+def unwon_tags(res, key: str) -> str:
+    if not res:
+        return ""
+    try:
+        import site_unwon
+        t = site_unwon.tag_html(res["by_key"].get(key), e)
+        return " " + t if t else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def jump_tags(jump, key: str) -> str:
     """障害帰り・芝(試験、phase101)。表示だけ。"""
     if not jump or key not in jump:
@@ -1921,7 +1950,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
             tags = ((" <span class='tag blue'>騎手補正</span>" if adj_on and k in adj_keys else "")
                     + (f" <span class='tag warn' title='{e(DANGER_TITLE)}'>危険な人気馬</span>" if k in danger else "")
                     + trial_tags(row.get("trial"), k) + graded_tags(row.get("graded"), k) + jump_tags(row.get("jump"), k)
-                    + signal_tags(row.get("signals"), k) + fade_tags(row.get("fade"), k))
+                    + signal_tags(row.get("signals"), k) + fade_tags(row.get("fade"), k) + unwon_tags(row.get("unwon"), k))
             ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"{other_no} {q_mark} {pct(q['top3'])}" if q else "",
                    e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
             rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and marked else "", num, frame, f"<b>{e(v['name'])}</b>",
