@@ -40,6 +40,34 @@ def test_check_stops_on_each_condition(tmp_path):
         guard.check(c, night, data=tmp_path, commit=lambda: 10.0, disk=ok_disk)
 
 
+def test_check_waits_for_commit_then_continues_or_stops(tmp_path):
+    """確約の残りは止めずに 1 分おきに見直して待つ(11/07)。空けば続く、待ち切れなければ止まる、待つ間も時間帯と STOP を見る。"""
+    c = {**cfg(tmp_path), "commit_max_wait_min": 3}
+    night = datetime(2026, 11, 4, 23, 0)
+    ok_disk = lambda p: Usage(0, 0, 100 * GB)  # noqa: E731
+    slept, logs = [], []
+    vals = iter([3.0, 3.0, 10.0])  # 2 回足りず、3 回目で空く
+    guard.check(c, night, data=tmp_path, commit=lambda: next(vals), disk=ok_disk, sleep=slept.append, clock=lambda: night,
+                log=lambda *a, **k: logs.append(a[0]))
+    assert slept == [60, 60] and len(logs) == 1 and "最長 3 分" in logs[0]
+    slept.clear()
+    with pytest.raises(guard.Stop, match="3 分待っても空かない"):
+        guard.check(c, night, data=tmp_path, commit=lambda: 3.0, disk=ok_disk, sleep=slept.append, clock=lambda: night, log=lambda *a, **k: None)
+    assert slept == [60, 60, 60]
+    # 待っている間に時間帯の終わりを越えたら止まる(次の晩に続きから)
+    ticks = iter([night, datetime(2026, 11, 5, 7, 30)])
+    with pytest.raises(guard.Stop, match="時間帯"):
+        guard.check(c, None, data=tmp_path, commit=lambda: 3.0, disk=ok_disk, sleep=lambda s: None, clock=lambda: next(ticks), log=lambda *a, **k: None)
+    # 設定に commit_max_wait_min が無ければ従来どおりすぐ止まる(sleep を呼ばない)
+    with pytest.raises(guard.Stop, match="確約の残りが 4GB 未満$"):
+        guard.check(cfg(tmp_path), night, data=tmp_path, commit=lambda: 3.0, disk=ok_disk, sleep=lambda s: pytest.fail("待たない"))
+
+
+def test_real_config_has_commit_wait():
+    c = guard.ops()
+    assert c["commit_max_wait_min"] == 60 and c["min_commit_free_gb"] == 1.5
+
+
 def test_check_stops_when_drive_missing(tmp_path):
     c = cfg(tmp_path)
     c["bulk_dir"] = "Q:/keiba_paddock"  # ふだん無いドライブ

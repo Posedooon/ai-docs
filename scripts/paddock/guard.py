@@ -9,6 +9,7 @@ from __future__ import annotations
 import ctypes
 import json
 import shutil
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -60,9 +61,27 @@ def commit_free_gb() -> float:
 
 
 def check(cfg: dict, now: datetime | None = None, data: Path = DATA, commit=commit_free_gb,
-          disk=shutil.disk_usage) -> None:
-    """止める条件のどれかに当たれば Stop。1 本ごと・まとまりごとに呼ぶ。"""
-    now = now or datetime.now()
+          disk=shutil.disk_usage, sleep=time.sleep, clock=datetime.now, log=print) -> None:
+    """止める条件のどれかに当たれば Stop。1 本ごと・まとまりごとに呼ぶ。
+
+    確約の残りだけは止めずに待つ(11/07 ユーザー「毎回手で起こし直すことはできない」): サイトの作り直しや予想の子が重なって
+    一時的に減るだけなので、1 分おきに見直して `commit_max_wait_min`(無ければ 0 = 従来どおり止まる)分まで待つ。
+    待っている間も時間帯の終わりと STOP は見る。待ち切れなければ従来どおり Stop。"""
+    now = now or clock()
+    _check_static(cfg, now, data, disk)
+    waited = 0
+    while commit() < cfg["min_commit_free_gb"]:
+        if waited >= cfg.get("commit_max_wait_min", 0):
+            raise Stop(f"確約の残りが {cfg['min_commit_free_gb']}GB 未満" + (f"({waited} 分待っても空かない)" if waited else ""))
+        if waited == 0:
+            log(f"確約の残りが {cfg['min_commit_free_gb']}GB 未満。空くまで最長 {cfg.get('commit_max_wait_min', 0)} 分待つ", flush=True)
+        sleep(60)
+        waited += 1
+        _check_static(cfg, clock(), data, disk)
+
+
+def _check_static(cfg: dict, now: datetime, data: Path, disk) -> None:
+    """待っても変わらない条件(時間帯・STOP・C/D の空き)。"""
     if not in_window(now, cfg["window"]):
         raise Stop(f"時間帯 {cfg['window'][0]}〜{cfg['window'][1]} の外")
     if (data / "STOP").exists():
@@ -74,8 +93,6 @@ def check(cfg: dict, now: datetime | None = None, data: Path = DATA, commit=comm
         raise Stop(f"{drive} が無い(外付けの HDD が外れている?)")
     if disk(drive).free < cfg["min_free_bulk_gb"] * 1024**3:
         raise Stop(f"{drive} の空きが {cfg['min_free_bulk_gb']}GB 未満")
-    if commit() < cfg["min_commit_free_gb"]:
-        raise Stop(f"確約の残りが {cfg['min_commit_free_gb']}GB 未満")
 
 
 def day_dir(kind: str, d: str, cfg: dict | None, data: Path = DATA) -> Path:
