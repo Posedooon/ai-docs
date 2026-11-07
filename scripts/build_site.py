@@ -184,7 +184,7 @@ details.more{margin:8px 0 4px}details.more>summary{padding:12px 4px;min-height:4
 .links .mine-sw a.on{background:var(--lime);color:#17210c}
 @media(max-width:800px){.top .nav{display:none}.top{min-height:58px}.page{padding-top:14px}.heading{margin:4px 0 12px}.heading h1{font-size:22px}
 .stats{gap:8px}.stat{padding:10px 12px}.stat strong{font-size:20px;margin:2px 0}.stat small{font-size:10px}body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
-.bnav{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav{display:grid;grid-template-columns:repeat(3,2fr) 76px repeat(2,3fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1117f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 .bnav a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:9px;color:var(--muted);font-size:11px;font-weight:800;text-decoration:none;text-align:center}
 .bnav a.active{color:var(--lime);background:#c5f36b14}}
 .tag[title],.fin[title]{cursor:pointer}
@@ -263,12 +263,14 @@ HL_SORT = "<div class='sortbar' data-hlsort></div>"  # 全頭の一覧の並べ�
 # 「中央」「地方」はその日の場ごとの一覧(日別のページの写し jra_today.html・nar_today.html。build の最後に作る)。
 # 見方は成績ページの下に移した(guide.html は案内だけ)
 # 成績と自分の馬券は自分用なので 1 つのタブ「自分用」にまとめ、空いた下のナビの枠にばんえい(phase229、ユーザー 11/07「おすすめで」)
+# 11/07 ユーザー「次が真ん中にない」→ ばんえいは「地方」の中の切り替えへ。下のナビは 6 つで「次」を真ん中(左 3 と右 2 の幅の合計を同じに)
 NAV_ITEMS = (("home", "予想ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
-             ("banei", "ばんえい", "banei_today.html"), ("soon", "直前", "soon.html"), ("past", "過去予想", "archive.html"),
+             ("soon", "直前", "soon.html"), ("past", "過去予想", "archive.html"),
              ("mine", "自分用", "results.html"), ("phases", "記録", "phases.html"))
 BOTTOM_NAV = (("home", "ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
-              ("banei", "ばんえい", "banei_today.html"), ("soon", "直前", "soon.html"), ("past", "過去", "archive.html"), ("mine", "自分用", "results.html"))
+              ("soon", "直前", "soon.html"), ("past", "過去", "archive.html"), ("mine", "自分用", "results.html"))
 MINE_PAGES = (("results", "成績", "results.html"), ("bets", "自分の馬券", "mybets.html"))  # 「自分用」の中の切り替え
+NAR_PAGES = (("nar", "地方", "nar_today.html"), ("banei", "ばんえい", "banei_today.html"))  # 「地方」の中の切り替え(phase229)
 try:  # 自分の馬券(phase126)。読めなくてもサイトは作る
     import site_bets
     CSS += site_bets.CSS
@@ -333,11 +335,13 @@ def page(title: str, body: str, freshness: str = "", nav: str | None = None, act
     """モックの枠(ヘッダーのロゴ・タブ)。freshness は使わない(ページ下の注記・取得時刻はユーザー指示で削除、phase34。
     モックにあるページ下の注記も同じ理由で置かない)。nav を渡すとヘッダーの下に1行のリンクを出す(地方のページ)。"""
     active = "jra" if active == "detail" else active  # 中央のレース詳細は「中央」の扱い
-    if active in ("results", "bets"):  # 成績・自分の馬券はタブ「自分用」の中(phase229)。上に切り替えを出す
-        nav = (f"<span class='mine-sw' role='group' aria-label='自分用'>"
-               + "".join(f"<a href='{h}' class='{'on' if k == active else ''}'{' aria-current=page' if k == active else ''}>{e(t)}</a>"
-                         for k, t, h in MINE_PAGES) + "</span>" + (nav or ""))
-        active = "mine"
+    for keys, group, items, tab in ((("results", "bets"), "自分用", MINE_PAGES, "mine"),  # 成績・自分の馬券はタブ「自分用」の中
+                                    (("nar", "banei"), "地方", NAR_PAGES, "nar")):  # 地方とばんえいはタブ「地方」の中(phase229)
+        if active in keys:  # 上に切り替えを出す
+            nav = (f"<span class='mine-sw' role='group' aria-label='{group}'>"
+                   + "".join(f"<a href='{h}' class='{'on' if k == active else ''}'{' aria-current=page' if k == active else ''}>{e(t)}</a>"
+                             for k, t, h in items) + "</span>" + (nav or ""))
+            active = tab
     tabs ="".join(f"<a href='{href}'{' class=active' if key == active else ''}>{e(label)}</a>" for key, label, href in NAV_ITEMS)
     built = "<span class='mock' id='built'></span>"  # 生成の時刻は built.json から JS で入れる(phase216 D2)
     sub = f"<div class='links' style='margin:10px 0 0'>{nav}</div>" if nav else ""  # 地方のページの地方用のリンク(phase51 12章 中8d)

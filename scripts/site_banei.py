@@ -219,6 +219,9 @@ def _move_cls(h: dict) -> str:
 CSS = """
 .tag.banei{background:#ffcc75;color:#0b1117;font-weight:900}
 .race[data-region="banei"]{border-left:4px solid var(--amber);padding-left:10px}
+.race[data-region="banei"] .rc-pick{flex-wrap:wrap;row-gap:2px}.rc-pick .bn-lbl{margin-left:0}
+.rc-pick .bn-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rc-pick .bn-move{flex-basis:100%;color:var(--lime);font-size:12px;overflow-wrap:anywhere}
 .bn-note{background:#1d1a12;border:1px solid #5a4a24;border-radius:10px;padding:12px 16px;margin:0 0 14px}
 .bn-note b{color:var(--amber)}.bn-note p{margin:4px 0 0;color:#d9cfb8;font-size:14px}
 .bn-tbl td,.bn-tbl th{white-space:nowrap}.bn-tbl .o.up{color:var(--lime);font-weight:900}.bn-tbl .o.down{color:var(--red);font-weight:900}
@@ -355,15 +358,16 @@ def card(r: dict, res: dict | None) -> dict:
     e = bs.e
     fav = next((h for h in r["horses"] if h["pop"] == 1 and not h["scr"]), None)
     mb = most_bought(r)
-    pick = (f"<span class='note'>1番人気</span> {bs.num_chip(fav['num'], fav['frame'])} <span>{e(fav['name'] or '')}</span> "
+    # 11/07 スマホで「売れている…」が折り返さず馬名が縦 1 文字ずつになった → 売れた馬は 2 行目(.bn-move)。1番人気と同じ馬なら名前を繰り返さない
+    pick = (f"<span class='note bn-lbl'>1番人気</span> {bs.num_chip(fav['num'], fav['frame'])} <span class='bn-name'>{e(fav['name'] or '')}</span> "
             f"<span class='note'>単勝 {_odds(fav['o5'])}</span>") if fav else "<span class='note'>人気の記録なし</span>"
     if mb:
-        pick += (f" <span class='note' style='color:var(--lime)'>· 売れている {mb['num']} {e(mb['name'] or '')}"
-                 f"({_odds(mb['o60'])} → {_odds(mb['o5'])})</span>")
+        who = "" if fav and mb["num"] == fav["num"] else f"{mb['num']} {e(mb['name'] or '')} "
+        pick += (f"<span class='bn-move'>売れている {who}({_odds(mb['o60'])} → {_odds(mb['o5'])})</span>")
     done = bool(res and res.get("finish") and not res.get("cancelled"))
     top = sorted(((f, n, (res.get("frames") or {}).get(n)) for n, f in (res or {}).get("finish", {}).items() if f in (1, 2, 3)),
                  key=lambda x: (x[0], x[1])) if done else []
-    marks = ["<span class='tag'>予想なし</span>"]
+    marks = []  # 「予想なし」は右上の札だけ(11/07 重複をやめた)
     if r["water"] is not None:
         marks.append(f"<span class='tag blue'>水分 {r['water']:.1f}%</span>")
     return {"href": f"banei_race_{r['rid']}.html", "date": r["date"], "region": "banei", "track": TRACK, "r": r["r"], "rec": False,

@@ -118,6 +118,19 @@ def test_build_writes_pages_and_card_without_prediction(tmp_path):
     assert c["region"] == "banei" and c["rec"] is False and c["state_key"] == "結果待ち"
     card = build_site.race_card(c, "")
     assert "予想なし" in card and "売れている" in card and "水分 2.5%" in card and "◎" not in card
+    assert card.count("予想なし") == 1 and "class='bn-move'" in card  # 11/07 予想なしは右上だけ、売れた馬は 2 行目
+
+
+def test_card_most_bought_same_as_favourite():
+    def h(num, pop, o60, o5):
+        return {"num": num, "frame": num, "name": f"テスト{num}", "pop": pop, "scr": False, "o60": o60, "o5": o5}
+    r = {"rid": RID, "date": "2026-11-06", "r": 2, "post": "14:50", "race": {"race_name": "テスト"}, "water": 2.8,
+         "horses": [h(10, 1, 13.8, 3.6), h(3, 2, 4.0, 4.2)]}
+    c = sb.card(r, None)
+    assert "class='bn-move'" in c["pick_html"] and c["pick_html"].count("テスト10") == 1  # 1 番人気と同じ馬なら名前を繰り返さない
+    r["horses"] = [h(10, 1, 3.0, 3.1), h(3, 2, 13.8, 5.7)]
+    c = sb.card(r, None)
+    assert "売れている 3 テスト3 (13.8 → 5.7)" in c["pick_html"] and c["marks"] == ["<span class='tag blue'>水分 2.8%</span>"]
 
 
 def test_build_without_pass_db_or_odds_db(tmp_path):
