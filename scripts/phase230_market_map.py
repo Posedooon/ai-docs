@@ -350,7 +350,7 @@ def _td(d, sign: bool = True, mark: bool = True) -> str:
     if d.get("ci95"):
         lo, hi = d["ci95"]
         s += f"<br><small>[{f(lo)}, {f(hi)}]</small>"
-        if mark and (lo > 0 or hi < 0) and abs(v) >= RULE_A["pt"]:
+        if mark and sign and (lo > 0 or hi < 0) and abs(v) >= RULE_A["pt"]:  # 色は差(pt)だけ。回収率(sign=False)は 0 と比べない
             cls = ' class="pos"' if v > 0 else ' class="neg"'
     return f"<td{cls}>{s}</td>"
 
@@ -409,7 +409,7 @@ def build_html(res: dict) -> str:
         o.append(f"<h3>{e(AXIS_LABEL[a])}</h3><table><tr><th>群</th><th>1番人気<br>3着内</th><th>1〜3<br>3着内</th><th>1〜3<br>複勝</th><th>8+<br>3着内</th><th>8+<br>複勝</th></tr>")
         for grp, x in groups.items():
             o.append(f"<tr><td>{e(grp)}</td>{_td(x.get('fav', {}).get('top3_pt'), mark=False)}{_td(x.get('1-3', {}).get('top3_pt'))}"
-                     f"{_td(x.get('1-3', {}).get('place_roi'))}{_td(x.get('8+', {}).get('top3_pt'), mark=False)}{_td(x.get('8+', {}).get('place_roi'))}</tr>")
+                     f"{_td(x.get('1-3', {}).get('place_roi'), mark=False)}{_td(x.get('8+', {}).get('top3_pt'), mark=False)}{_td(x.get('8+', {}).get('place_roi'), mark=False)}</tr>")
         o.append("</table>")
     o.append(f"<h2>表 3 クラス × 他の軸 × 人気帯</h2><p>頭数 {MIN_N_CI:,} 未満のマスは区間なし(参考)。</p>")
     for c, axes in rep["cross"].items():
