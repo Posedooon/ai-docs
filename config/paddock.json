@@ -1,8 +1,7 @@
 {
  "_comment": "phase201 段 3a の動かし方(設計 reports/phase201_stage3a_design.md 3 章)。本数は直近 24 時間で cap_per_24h 本まで(11/05 朝ユーザー「1日1000件」)。1 本ごとに数え直し、足りなければ古い分が外れるまで cap_max_wait_min 分まで待つ。null は上限なしを明示するとき、無い・書き違いなら取得は起動しない(設計 reports/phase201_nocap_design.md 7 章)",
  "bulk_dir": "D:/keiba_paddock",
- "window": ["21:26", "21:25"],
- "_comment_window": "11/07 はユーザーの外出で昼も関節の段を動かす(11/07 未明の決定)。21:26〜翌 21:25 = ほぼ一日中。21:25 の 1 分だけ外にして、止まっても 21:30 のタスクが起こし直す。段 3a の関節が終わったら 21:30〜07:30 に戻す(git checkout)",
+ "window": ["21:30", "07:30"],
  "cap_per_24h": 4000,
  "cap_max_wait_min": 60,
  "error_retries": 20,
