@@ -51,6 +51,7 @@ New-Item -ItemType File logs\live_launcher.stop
 | `logs\live_launcher.blocked` | Bot 対策・403、取得の停止で全体を止めた | 原因(`logs\live_launcher\<日>.log` と各子のログ)を確かめてから、ファイルを消して起動し直す |
 | サイトの「その日は止めた」 | その処理だけ、その日は止めた | 翌日に自動で再開する。続くなら原因を確かめる |
 | 「jra_races をその日は止めた(3 回失敗した)」 | 06:30 からの開催の確認が 3 回とも失敗(通信の不調でも起きる。例 2026-10-26) | 中央の開催日なら手で `uv run python scripts/jra_live.py races --date <日>` を実行し、0 で終われば起動し直す。開催が無い日は放置でよい |
+| 「nar_predict をその日は止めた(4 回失敗した)」 | 朝の地方の予想が 4 回落ちた(例 2026-11-07、コードの不具合)。止まったままだと 30 分前(nar_pre)と速報(nar_bias)もその日は動かず、地方が全部「結果待ち」になる | 原因(`logs\live_launcher\nar_predict_<日>.log`)を直してから手で `uv run python scripts/nar_predict.py run --date <日>` を通す。launcher は 10 分以内に DB の予想を見つけて止めた印を外し、nar_pre・nar_bias を再開する(起動し直しは要らない。2026-11-07 に追加) |
 | サイトの「残っている lock」 | 子が途中で終わり、lock が残った | 子が動いていないことを確かめてから、その lock を消す(自動では消さない) |
 | サイトの「影の記録が 0 件」 | phase105/107 の記録が書かれていない(固定のハッシュの不一致・例外。build_site は黙って続ける) | `logs\live_launcher\build_site_<日>.log`(phase132 から日付ごと) と `reports\phase107_logs\fixed.json` のハッシュを確かめる。記録は後から作れない |
 | サイトの「T3 は今日すでに起動されている」 | T3 は自動では起動し直さない | 手で起動すると phase48 19.9 の扱い(再起動の後のレースは朝の予想とつなぐ評価から外す) |

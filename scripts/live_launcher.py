@@ -75,6 +75,7 @@ KEIBA_DB = ROOT / "keiba.db"
 BATCH_FROM = "2026-10-03"           # weekend_batch.CONFIRM_FROM
 CATCHUP_DAYS = 7                    # 逃した一括処理を探す日数(今日の前の日から)
 CATCHUP_HOURS = ((22, 0), (23, 0))  # 取り戻しを始める時間(地方の 30 分前・偏りの後。地方の取得を一時停止するため)
+NAR_MANUAL_CHECK = timedelta(minutes=10)  # nar_predict をその日は止めた後、手で通した予想を DB で探す間隔(2026-11-07)
 
 
 def hm(t: datetime) -> tuple[int, int]:
@@ -1095,6 +1096,24 @@ class Launcher:
         if day:
             self.say(f"{day} の夜の一括処理が済んでいないので取り戻す")
 
+    def check_nar_predict_manual(self, now: datetime) -> None:
+        """nar_predict をその日は止めた後、手で通した予想が DB にあれば止めた印を外して nar_predict_ok にする(10 分ごとに読むだけ)。
+        2026-11-07: 朝に 4 回落ちて止めた後、直して 11:11 に手で通したが launcher は知らず、nar_pre・nar_bias が一日動かなかった。"""
+        st = self.st
+        if st.get("nar_predict_ok") or "nar_predict" not in st.get("day_stopped", []):
+            return
+        nxt = st.get("manual_check_at:nar_predict")
+        if nxt and now.isoformat() < nxt:
+            return
+        st.set("manual_check_at:nar_predict", (now + NAR_MANUAL_CHECK).isoformat())
+        n = nar_ok_rows(st.day)
+        if n == 0:
+            return
+        st.set("day_stopped", [x for x in st.get("day_stopped", []) if x != "nar_predict"])
+        st.set("nar_predict_ok", True)
+        st.warn(f"{now:%H:%M} nar_predict を止めた後に手で通した予想を見つけた({n} レース)。nar_pre・nar_bias を再開する")
+        self.say(f"nar_predict: 手で通した予想が DB にある({n} レース)。止めた印を外し、nar_pre・nar_bias を動かす")
+
     def tick(self) -> None:
         now = self.clock()
         day = now.date().isoformat()
@@ -1137,6 +1156,7 @@ class Launcher:
             return
         self.maybe_build()
         self.check_batch_catchup(now)
+        self.check_nar_predict_manual(now)
         jobs = due_jobs(now, self.st)
         if not jobs:
             return
