@@ -91,11 +91,11 @@ class Runner:
                                      robots_checker=RobotsChecker(session=session), session=session,
                                      max_requests_per_day=MAX_REQUESTS, backoff_base=60.0,
                                      net_wait=self.net_wait, net_max_wait=self.net_max_wait, net_stop=self._net_stop)
+        self.jra_days: set[str] = set()
+        self.jra_loaded_on: str | None = None
 
     def _net_stop(self) -> bool:
         return self.stop_file.exists()
-        self.jra_days: set[str] = set()
-        self.jra_loaded_on: str | None = None
 
     # --- 安全装置 ---
     def refresh_jra_days_daily(self) -> None:

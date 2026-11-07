@@ -95,6 +95,7 @@ def test_live_runner_does_not_pause_in_jra_hours(tmp_path, monkeypatch):
     monkeypatch.setattr(bf, "PAUSE_FILE", tmp_path / "p")
     monkeypatch.setattr(bf, "STOP_FILE", tmp_path / "s")
     r = npd.LiveRunner(sqlite3.connect(":memory:"))
+    assert r.jra_days == set() and r.jra_loaded_on is None  # 作るときに用意する(11/07 phase225 で抜けて朝の予想が 4 回落ちた)
     r.jra_days = {bf.datetime.now(bf.JST).strftime("%Y%m%d")}  # 今日が JRA の開催日でも
     r.wait_if_paused()  # 止まらずに戻る(JRA のカレンダーも取らない)
     assert r.fetcher._rate_limiter._min_interval >= 3.0
