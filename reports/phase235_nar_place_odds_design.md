@@ -36,6 +36,12 @@
 - **止める**: `fetch_odds_snapshot` が Bot 対策・403・429 を表す reason を返したら、その刻みの残りの取得(オッズも出馬表も)をやめ、出馬表と同じ停止の印(LiveRunner の Stop と同じ経路、`logs/backfill_nar.stop`)を置く。オッズの前に `logs/backfill_nar.pause`・`.stop`・`ODDS_STOP` を見る。robots は、その日の最初のオッズの前に `odds_fetcher` の robots の確認(同じファイルの別の関数)を 1 回呼ぶ(今の fetch_odds_snapshot の中には無い)。
 - **アクセスの増加の承認**: 地方の 1 日の取得は 出馬表 80 → 出馬表 80 + オッズ 80(描画つき)になる。**ユーザーの承認を決定に書く**(承認の欄: 未)。`docs/scraping_design.md` 1 章と `OPERATIONS_LIVE.md` の地方の取得量の記述も直す対象に足す。
 
+### 5.1 段 0 の起動(2026-11-08 ユーザー「進む」)
+
+- `scripts/phase235_stage0.py --date 2026-11-08`: 朝の予想のうち発走が 15 分より後で最も早い地方の 1 レースを、発走 30 分前にオッズのページから 1 回だけ描画する(朝の予想がまだ無ければ 10 分おきに待つ、上限 240 分)。robots・停止の印(backfill_nar.pause/.stop・ODDS_STOP)・Bot 対策の検知は本文のとおり。要約 `reports/phase235_logs/stage0_2026-11-08.json`(API の名前と status・読めた頭数・発表時刻の有無だけ、値は書かない)、生の HTML は `data/rt_probe/phase235/`(git の外)。
+- 当日 1 回のタスク `keiba_phase235_stage0`(09:30、終われば消える)で起こす(深夜の承認で朝に会話から起こせないため。phase185 と同じ形)。
+- 段 0 の後: 要約を読み、API 名・複勝の下限と上限・発表時刻が読めれば実装へ。読めなければ相談。
+
 | 指摘(reviewer、2026-11-08) | 対応 |
 |---|---|
 | 1 地方のページで同じ関数が動く前提が未確認(API 名・複勝・発表時刻) | 段 0 を置き、URL・API 名・読み取りを組で引数に |
