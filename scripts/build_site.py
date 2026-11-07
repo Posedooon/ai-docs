@@ -269,7 +269,8 @@ NAV_ITEMS = (("home", "予想ホーム", "index.html"), ("jra", "中央", "jra_t
              ("mine", "自分用", "results.html"), ("phases", "記録", "phases.html"))
 BOTTOM_NAV = (("home", "ホーム", "index.html"), ("jra", "中央", "jra_today.html"), ("nar", "地方", "nar_today.html"),
               ("soon", "直前", "soon.html"), ("past", "過去", "archive.html"), ("mine", "自分用", "results.html"))
-MINE_PAGES = (("results", "成績", "results.html"), ("bets", "自分の馬券", "mybets.html"))  # 「自分用」の中の切り替え
+MINE_PAGES = (("results", "成績", "results.html"), ("bets", "自分の馬券", "mybets.html"),
+              ("hit", "的中率", "hit.html"), ("ev", "期待値", "ev.html"))  # 「自分用」の中の切り替え(的中率・期待値は phase234)
 NAR_PAGES = (("nar", "地方", "nar_today.html"), ("banei", "ばんえい", "banei_today.html"))  # 「地方」の中の切り替え(phase229)
 try:  # 自分の馬券(phase126)。読めなくてもサイトは作る
     import site_bets
@@ -298,6 +299,11 @@ try:  # 開発の記録(phase ごとのまとめ、phase219)。読めなくて�
     CSS += site_phases.CSS
 except Exception:  # noqa: BLE001
     site_phases = None
+try:  # 的中率・期待値(phase234、表示だけ)。読めなくてもサイトは作る
+    import site_ev
+    CSS += site_ev.CSS
+except Exception:  # noqa: BLE001
+    site_ev = None
 # phase161: 説明文は隠す(.ex とパネルの見出しの下の説明。戻すときはこの 1 行を消す)。偏りの札(内有利・外有利)
 CSS += """
 .ex{display:none!important}.ph>div>p{display:none}
@@ -335,7 +341,7 @@ def page(title: str, body: str, freshness: str = "", nav: str | None = None, act
     """モックの枠(ヘッダーのロゴ・タブ)。freshness は使わない(ページ下の注記・取得時刻はユーザー指示で削除、phase34。
     モックにあるページ下の注記も同じ理由で置かない)。nav を渡すとヘッダーの下に1行のリンクを出す(地方のページ)。"""
     active = "jra" if active == "detail" else active  # 中央のレース詳細は「中央」の扱い
-    for keys, group, items, tab in ((("results", "bets"), "自分用", MINE_PAGES, "mine"),  # 成績・自分の馬券はタブ「自分用」の中
+    for keys, group, items, tab in ((("results", "bets", "hit", "ev"), "自分用", MINE_PAGES, "mine"),  # 成績・自分の馬券・的中率・期待値はタブ「自分用」の中
                                     (("nar", "banei"), "地方", NAR_PAGES, "nar")):  # 地方とばんえいはタブ「地方」の中(phase229)
         if active in keys:  # 上に切り替えを出す
             nav = (f"<span class='mine-sw' role='group' aria-label='{group}'>"
@@ -888,6 +894,23 @@ def is_recommended(row) -> bool:
     return bool(item and item[1] in ("pre", "auto") and item[0]["verdict"] in ("買い", "少額") and not row.get("post_hoc"))
 
 
+def write_ev_pages(out: Path, rows_all: list, today_rows: list, nar_ev: dict, odds_db: Path | None) -> None:
+    """的中率(hit.html)・期待値(ev.html)。phase234、表示だけ。作れなければその旨のページを置く。"""
+    try:
+        cfg = site_ev.load_config()
+        jra_recs, jra_n = site_ev.jra_records(rows_all)
+        tables = site_ev.hit_tables(jra_recs + list(nar_ev.get("records") or []), cfg)
+        write_page(out, "hit.html", site_ev.hit_page(page, tables, cfg, {"jra": jra_n, "nar": nar_ev.get("n", 0)}))
+        factors = site_ev.calib_factors(tables, cfg)
+        races = site_ev.jra_today(today_rows, site_ev.place_low_reader(odds_db)) + list(nar_ev.get("today") or [])
+        races.sort(key=lambda r: r.get("sort") or "")
+        write_page(out, "ev.html", site_ev.ev_page(page, races, factors, cfg))
+    except Exception as exc:  # noqa: BLE001
+        for name, title, key in (("hit.html", "的中率", "hit"), ("ev.html", "期待値", "ev")):
+            (out / name).write_text(page(title, f"<div class='card warn'>作れませんでした: {e(f'{type(exc).__name__}: {exc}')}</div>", active=key),
+                                    encoding="utf-8")
+
+
 def pick_shown(pre, auto, bat):
     """表示する予想(phase59 7章): 発走前のもの(手 pre・自動 auto、確定オッズを除く)のうち predicted_at が最新、なければ一括。"""
     cands = [(p["predicted_at"], src, p) for p, src in ((pre, "pre"), (auto, "auto")) if p is not None]
@@ -1051,6 +1074,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
                                                  f"{e(nar_stats['error'])}</div>"), encoding="utf-8")
     nar_cards = nar_stats.pop("cards", [])
     nar_roi = nar_stats.pop("roi_records", [])
+    nar_ev = nar_stats.pop("ev", None) or {"records": [], "n": 0, "today": []}
     banei_stats = {"cards": []}
     if site_banei is not None and banei_db is not None:  # ばんえい(phase229)。例外は受け止めて他は続ける
         try:
@@ -1074,6 +1098,8 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         except Exception as exc:  # noqa: BLE001
             (out / "mybets.html").write_text(page("自分の馬券", f"<div class='card warn'>作れませんでした: {e(f'{type(exc).__name__}: {exc}')}</div>",
                                                  active="bets"), encoding="utf-8")
+    if site_ev is not None:  # 的中率・期待値(phase234、表示だけ)
+        write_ev_pages(out, rows_all, by_date.get(today, []), nar_ev, db_path.parent / "keiba_odds.db")
     if site_phases is not None:  # 開発の記録(phase219)。壊れても他のページは作る
         try:
             site_phases.write(out, page, write_page)
