@@ -137,9 +137,16 @@ def test_axis_flow_when_top_is_tagged(env):
     out = w.plan(DAY, now=lambda: NOW, **_kw(env))
     rows = _plan_rows()
     assert out["eligible"] == 3 and out["axis_races"] == 3 and out["written"] == 6
+    assert w.plan(DAY, now=lambda: NOW, **_kw(env))["other_rows"] == 0  # 自分の 2 つの戦略の行は「他の戦略」に数えない
     assert sorted((r["race_id"], tuple(r["numbers"])) for r in rows) == [(R1, (1, 2)), (R1, (1, 3)), (R1, (1, 4)), (R2, (2, 3)),
                                                                           (R3, (1, 2)), (R3, (1, 3))]
     assert all(r["strategy"] == "up_axis" for r in rows)
+
+
+def test_more_than_five_tagged_not_bought():
+    assert w.bets_for([1, 2, 3, 4, 5], 1) == ("up_axis", [(1, 2), (1, 3), (1, 4), (1, 5)])
+    assert w.bets_for([1, 2, 3, 4, 5, 6], 1) is None
+    assert w.bets_for([1, 2, 3, 4, 5, 6], None) is None and w.bets_for([1, 2, 3], None) == ("up_wide3", [(1, 2), (1, 3), (2, 3)])
 
 
 def test_axis_fixed_to_morning_prediction_and_scratched_axis(env):

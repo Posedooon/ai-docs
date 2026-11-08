@@ -32,6 +32,7 @@ STRATEGIES = (STRATEGY, AXIS_STRATEGY)
 BET_TYPE = "WIDE"
 AMOUNT = 100
 HORSES = 3
+MAX_TAGGED = 5  # 札がこれより多いレースは買わない(2歳 1勝クラスなど全馬に札が付くと情報が無い。11/08 ユーザー「札 5 頭までに絞る」)
 MAX_RACES = 12
 DBS = [ROOT / "keiba.db", ROOT / "keiba_hist.db"]  # テストは差し替える
 PRED_DB = ROOT / "keiba.db"
@@ -172,7 +173,10 @@ def my_rows(day: str) -> list[dict]:
 
 
 def bets_for(ups: list[int], axis: int | None) -> tuple[str, list[tuple[int, int]]] | None:
-    """(戦略, 組の並び)。◎ が札なら ◎ → 他の札(2 頭以上)、◎ が札でなければ札 3 頭ちょうどの BOX。どちらでもなければ None。"""
+    """(戦略, 組の並び)。◎ が札なら ◎ → 他の札(2 頭以上)、◎ が札でなければ札 3 頭ちょうどの BOX。どちらでもなければ None。
+    札が MAX_TAGGED 頭より多いレースは None。"""
+    if len(ups) > MAX_TAGGED:
+        return None
     if axis is not None and axis in ups and len(ups) >= 2:
         return AXIS_STRATEGY, [(min(axis, o), max(axis, o)) for o in ups if o != axis]
     if len(ups) == HORSES:
@@ -231,7 +235,7 @@ def select_races(day: str, max_races: int = MAX_RACES, conns=None, log_dir: Path
     rest = sorted((posts.get(rid) is None, posts.get(rid) or "", rid) for rid in eligible if rid not in keep)
     chosen = (keep + [rid for _, _, rid in rest])[:max_races]
     live, _ = auto.read_plan(day)
-    other = sum(1 for r in live if r.get("strategy") != STRATEGY)
+    other = sum(1 for r in live if r.get("strategy") not in STRATEGIES)
     return {"seen": len(rids), "eligible": eligible, "chosen": chosen, "no_numbers": no_numbers, "other_rows": other, "posts": posts}
 
 
