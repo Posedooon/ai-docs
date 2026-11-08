@@ -5,6 +5,7 @@ import json
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -394,11 +395,56 @@ def test_decide_lock_retry_late_and_stop(tmp_path, ipat_paths):
 
     def unknown(bets, env):
         calls.append(1)
-        ipat.STOP.write_text("{}", encoding="utf-8")  # place が「不明」で STOP を書いた
-        return [{"key": bets[0].key(), "kind": "result", "status": "unknown", "rc": None}]
+        return [{"key": bets[0].key(), "kind": "result", "status": "unknown", "rc": None}]  # phase243: 不明でも STOP は書かれない
     ld.decide(DAY, "202605050503", POST, a, b, WIDE, base=tmp_path, now=lambda: POST - s(95), place=unknown, cred=lambda: {},
               sleep=lambda x: None, ledger=lambda d: [], env=NOENV)
-    assert calls == [1]  # 残りは送らない
+    assert calls == [1, 1, 1]  # 不明でも残りを送る
+    calls.clear()
+
+    def stop_by_hand(bets, env):
+        calls.append(1)
+        ipat.STOP.write_text("{}", encoding="utf-8")  # 送っている間にユーザーが止めの印を置いた
+        return [{"key": bets[0].key(), "kind": "result", "status": "ok"}]
+    ld.decide(DAY, "202605050504", POST, a, b, WIDE, base=tmp_path, now=lambda: POST - s(95), place=stop_by_hand, cred=lambda: {},
+              sleep=lambda x: None, ledger=lambda d: [], env=NOENV)
+    assert calls == [1]  # 手で置いた STOP の後は残りを送らない
+
+
+def test_decide_with_real_place_keeps_sending_after_unknown(tmp_path, ipat_paths, monkeypatch):
+    # phase243 レビュー 3: 本物の place と偽の ipatgo(rc=1)。不明でも 2・3 点目を送り、間は 1 秒、同じ鍵は送り直さない
+    d = tmp_path / "ipat"
+    monkeypatch.setattr(ipat, "DIR", d)
+    monkeypatch.setattr(ipat, "LOCK", d / "ipat.lock")
+    ipat_paths["cap"] = 3000
+    ld.arm(DAY, 1000, base=tmp_path)
+    a, b = drop_rows()
+    exe = tmp_path / "ipatgo.exe"
+    exe.write_bytes(b"")
+    t = {"now": POST - s(95)}
+    calls, slept = [], []
+
+    def run(cmd, **kw):
+        calls.append(cmd[0])
+        if cmd[0] == "tasklist":
+            return SimpleNamespace(returncode=0, stdout="")
+        return SimpleNamespace(returncode=1, stdout="", stderr="")
+
+    def sleep(x):
+        slept.append(x)
+        t["now"] += s(x)
+
+    def place(bets, env=None):
+        return ipat.place(bets, now=lambda: t["now"], run=run, sleep=sleep, env=env, cfg=dict(ipat.DEFAULTS))
+    cred = {k: SECRET for k in ipat.ENV_KEYS}
+    r = ld.decide(DAY, RID, POST, a, b, WIDE, base=tmp_path, now=lambda: t["now"], place=place, cred=lambda: cred,
+                  sleep=sleep, env={"IPATGO_EXE": str(exe)})
+    assert r["mode"] == "live" and len([c for c in calls if c != "tasklist"]) == 3 and not ipat.STOP.exists()
+    assert slept == [1.0, 1.0]  # 点の間は 1 秒(late_drop が待ったので place は重ねて待たない)
+    rows = ipat.read_ledger(DAY)
+    assert ipat.live_results(rows)["unknown"] == 3 and ipat.spent(rows, True) == 300
+    assert SECRET not in ipat.ledger_path(DAY).read_text(encoding="utf-8")
+    again = place([ipat.Bet(DAY, RID, "TANSYO", (4,), 100, ld.STRATEGY, POST.isoformat())], env={"IPATGO_EXE": str(exe), **cred})
+    assert again[0]["reason"] == "duplicate"  # 同じ鍵は 1 日 1 回
 
 
 # ---- 常駐 -----------------------------------------------------------------------------------------------

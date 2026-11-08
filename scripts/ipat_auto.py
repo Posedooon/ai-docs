@@ -9,7 +9,8 @@
   uv run python scripts/ipat_auto.py stat | history [--latest]                手の照会(phase241)
 
 計画 data/ipat/plan_<日>.jsonl は追記だけ(取り消しは drop の行)。run は各行を発走 − send_before_sec で ipat_buy.place() に 1 件ずつ渡す。
-守り(arm が無ければ dry・STOP・上限・締切・同じ鍵 1 日 1 回・不明で STOP・lock)は place() のまま。ここで足すのは
+守り(arm が無ければ dry・STOP・上限・締切・同じ鍵 1 日 1 回・不明は送り直さない(止めない、phase243)・前の ipatgo から 1 秒・lock)は
+place() のまま。ここで足すのは
 auto.bet_max、印と計画の結びつき(印の後の行は送らない)、送る窓(過ぎたら送らない)、発走の食い違い・範囲、台帳からの済みの引き直し。
 認証の値は arm がある日だけ DPAPI から戻し place(env=…) に渡す(記録・状態・ログ・例外の文に出さない)。Claude は cred set・本物の run・arm を起こさない。
 手の buy・stat・history(phase241、設計 reports/phase241_ipat_saved_cred_design.md)は、画面の端末で y を打ったときだけ保存済みの認証を使う
@@ -325,9 +326,9 @@ def once(day: str, t: datetime, cfg: dict, *, place=ipat.place, env=os.environ, 
          posts=None, dry: bool = False) -> dict:
     """1 回分: 計画を読み、送る時刻の行を place に渡す。戻り値は状態(件数だけ)。"""
     st = {"at": t.isoformat(timespec="seconds"), "day": day, "plan": 0, "armed": False, "live": False, "sent": 0, "dry": 0,
-          "refused": 0, "pending": 0, "no_post": 0, "done": False, "stopped": False}
+          "unknown": 0, "refused": 0, "pending": 0, "no_post": 0, "done": False, "stopped": False, "today": None}
     if ipat.STOP.exists():
-        st.update(stopped=True, done=True)
+        st.update(stopped=True, done=True, today=_today(day))
         return st
     rows, lines = read_plan(day)
     icfg = ipat.load_config()
@@ -406,13 +407,23 @@ def once(day: str, t: datetime, cfg: dict, *, place=ipat.place, env=os.environ, 
                 st["dry"] += 1
             elif k == "result":
                 st["sent"] += 1
+                st["unknown"] += int(s == "unknown")  # 買えたか分からない(送った数にも入る。止めはしない、phase243)
             elif k == "refused":
                 st["refused"] += 1
         if ipat.STOP.exists():
             st["stopped"] = True
             break
     st["done"] = st["stopped"] or (st["pending"] == 0) or t >= end
+    st["today"] = _today(day)
     return st
+
+
+def _today(day: str) -> dict | None:
+    """今日の本番の結果の数(全部の戦略。ok・不明と不明の内訳)。台帳が読めなければ None。"""
+    try:
+        return ipat.live_results(ipat.read_ledger(day))
+    except (ValueError, OSError):
+        return None
 
 
 def acquire(p: Path):
@@ -585,8 +596,8 @@ def same_bets(day: str, b: ipat.Bet) -> list[str]:
 
 
 def settle_orphans(day: str, now=lambda: datetime.now(JST)) -> int:
-    """lock が無いのに今日の本番の intent に result が無い鍵(送る途中で止まった)に result unknown を足し、STOP を書く。件数を返す。
-    今の「不明で STOP → history で確かめて STOP を消す」の手順に乗せる(レビュー 1)。"""
+    """lock が無いのに今日の本番の intent に result が無い鍵(送る途中で止まった)に result unknown を足す。件数を返す。
+    その鍵は intent があるので 1 日送り直さない。止めはしない(phase243。旧: STOP を書いた)。"""
     if ipat.LOCK.exists():
         return 0  # 送っている最中(place が lock を持つ)
     rows = ipat.read_ledger(day)
@@ -597,7 +608,6 @@ def settle_orphans(day: str, now=lambda: datetime.now(JST)) -> int:
     for r in orphans:
         ipat.append(day, {"at": now().isoformat(timespec="seconds"), "key": r.get("key"), "race_id": r.get("race_id"),
                           "strategy": r.get("strategy"), "kind": "result", "live": True, "status": "unknown", "note": "orphan"})
-    ipat.write_stop(f"orphan intent {len(orphans)} (phase241)")
     return len(orphans)
 
 
@@ -626,11 +636,11 @@ def _manual_buy(args, *, ask, cred, place, out, env, now) -> int:
         out(json.dumps(place([b]), ensure_ascii=False, indent=1))
         return 0
     try:
-        if settle_orphans(args.date, now=now):
-            out("前の送りが途中で終わった買い目があった(買えたか分からない)。止めの印を書いた。history で確かめてから STOP を消す。")
-            return 1
+        n = settle_orphans(args.date, now=now)
+        if n:
+            out(f"前の送りが途中で終わった買い目が {n} 件あった(買えたか分からないので、その買い目は送り直さない。history で確かめられる)。")
         if ipat.STOP.exists():
-            out(f"止めの印がある({ipat.STOP})。history で確かめてから消す。送らなかった。")
+            out(f"止めの印がある({ipat.STOP}、手で置いた止め)。消すまで送らない。送らなかった。")
             return 1
         same = same_bets(args.date, b)
         used = ipat.spent(ipat.read_ledger(args.date), True)
@@ -649,8 +659,11 @@ def _manual_buy(args, *, ask, cred, place, out, env, now) -> int:
         return 1
     try:
         res = place([b], env={**env, **c})
-    except BaseException:  # Ctrl+C など: 買えたか分からないので全部止める(レビュー 1)
-        ipat.write_stop(f"interrupted manual {b.key()}")
+    except BaseException:  # Ctrl+C など: 買えたか分からないので、その鍵に result unknown を足して投げ直す(止めない、phase243)
+        try:
+            settle_orphans(args.date, now=now)
+        except Exception:  # noqa: BLE001 書けなくても元の例外を投げる(次の buy の前にも同じことをする)
+            pass
         raise
     for x in res:
         if x.get("kind") == "result" and x.get("live"):

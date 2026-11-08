@@ -2,7 +2,9 @@
 
 既定は買わない(dry-run: 送るはずだった行を記録するだけ)。その日の arm のファイルがあるときだけ本番。
 認証の値は環境変数(か --ask で尋ねた値)から ipatgo.exe の引数に渡すだけで、記録・表示・例外の文に出さない。
-送り直さない(rc ≠ 0・時間切れは「不明」として上限に数え、STOP を作って全部止める。history で確かめてから STOP を消す)。
+送り直さない(rc ≠ 0・時間切れは「不明」として上限に数え、その鍵は 1 日送り直さない)。不明でも止めない(phase243、11/08 ユーザーの決定)。
+STOP は手で置く止めの印(あれば何も送らない)。ipatgo.exe は前の呼び出しが終わってから gap_sec あけて呼ぶ
+(place の呼び出し・送り手・照会をまたいで data/ipat/last_call.json で測る)。
 arm はユーザーだけが作る。閲覧のサーバー・launcher・予想の経路からは呼ばない(設計 1.1)。
 
   uv run python scripts/ipat_buy.py check
@@ -146,6 +148,21 @@ def spent(rows: list[dict], live: bool, race_id: str | None = None) -> int:
                and (race_id is None or r.get("race_id") == race_id))
 
 
+def live_results(rows: list[dict]) -> dict:
+    """本番の結果の数(ok・不明)と、不明の内訳(rc=…・timeout・error:…・orphan)。値・組番・額は持たない(phase243)。"""
+    out = {"ok": 0, "unknown": 0, "unknown_by": {}}
+    for r in rows:
+        if r.get("kind") != "result" or r.get("live") is not True:
+            continue
+        if r.get("status") == "ok":
+            out["ok"] += 1
+        elif r.get("status") == "unknown":
+            out["unknown"] += 1
+            why = str(r.get("note") or f"rc={r.get('rc')}")
+            out["unknown_by"][why] = out["unknown_by"].get(why, 0) + 1
+    return out
+
+
 # ---- 認証・呼び出し -----------------------------------------------------------------------
 class Secrets:
     """環境変数の認証の値。repr・str に値を出さない。"""
@@ -201,10 +218,46 @@ def ipatgo_running(run=subprocess.run) -> bool | None:
     return "ipatgo.exe" in (p.stdout or "").lower()
 
 
-def write_stop(reason: str) -> None:
-    DIR.mkdir(parents=True, exist_ok=True)
-    STOP.write_text(json.dumps({"at": datetime.now(JST).isoformat(timespec="seconds"), "reason": reason},
-                               ensure_ascii=False), encoding="utf-8")
+def last_call_path() -> Path:
+    return DIR / "last_call.json"
+
+
+def read_last_call() -> dict | None:
+    """前の ipatgo.exe の呼び出しの終わり(時刻・rc・残り)。無ければ {}、読めなければ None。"""
+    p = last_call_path()
+    if not p.exists():
+        return {}
+    try:
+        obj = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return obj if isinstance(obj, dict) else None
+
+
+def note_last_call(end: datetime, rc: int | None, left: bool | None) -> None:
+    """終わった時刻・rc・ipatgo.exe の残りだけを書く(値・組番は書かない)。ipat.lock の中で呼ぶ。書けなくても送りは止めない。"""
+    try:
+        DIR.mkdir(parents=True, exist_ok=True)
+        p = last_call_path()
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"end": end.isoformat(timespec="milliseconds"), "rc": rc, "left": left}), encoding="utf-8")
+        os.replace(tmp, p)
+    except OSError:
+        pass
+
+
+def gap_wait(prev: dict | None, t: datetime, cfg: dict) -> float:
+    """前の ipatgo.exe が終わってから gap_sec(説明書の 1 秒)まで、あと何秒待つか。記録が無ければ 0、読めなければ gap_sec。"""
+    gap = float(cfg["gap_sec"])
+    if prev is None:
+        return gap
+    if not prev:
+        return 0.0
+    try:
+        end = datetime.fromisoformat(str(prev["end"]))
+        return max(0.0, min(gap, gap - (t - end).total_seconds()))
+    except (KeyError, ValueError, TypeError):
+        return gap
 
 
 class Lock:
@@ -275,7 +328,6 @@ def place(bets: list[Bet], now=lambda: datetime.now(JST), run=subprocess.run, sl
     except FileExistsError:
         return [{"kind": "refused", "race_id": b.race_id, "reason": "lock"} for b in bets]
     try:
-        sent_live = False
         for b in bets:
             t = now()
             try:
@@ -303,12 +355,19 @@ def place(bets: list[Bet], now=lambda: datetime.now(JST), run=subprocess.run, sl
             if why:
                 done(b.race_date, {**base, "kind": "refused", "reason": why, "live": live})
                 continue
-            if live and sent_live:
-                sleep(cfg["gap_sec"])  # 続けて送るときは 1 秒あける(説明書)
-                t = now()
-                if STOP.exists() or refuse_reason(b, read_ledger(b.race_date), live, cap, cfg, t):
-                    done(b.race_date, {**base, "kind": "refused", "reason": "stop_or_late_after_gap", "live": live})
+            if live:
+                prev = read_last_call()
+                if prev and prev.get("left") and ipatgo_running(run):
+                    # 前の呼び出しの ipatgo.exe がまだ動いている → 重ねない。台帳に書かず lock と同じに返す(送り手は後でもう一度)
+                    out.append({**base, "kind": "refused", "reason": "lock", "note": "ipatgo_left", "live": True})
                     continue
+                wait = gap_wait(prev, t, cfg)
+                if wait > 0:
+                    sleep(wait)  # 前の ipatgo.exe が終わってから 1 秒あける(説明書。place の呼び出し・送り手をまたいでも)
+                    t = now()
+                    if STOP.exists() or refuse_reason(b, read_ledger(b.race_date), live, cap, cfg, t):
+                        done(b.race_date, {**base, "kind": "refused", "reason": "stop_or_late_after_gap", "live": live})
+                        continue
             line = to_line(b)
             sec_to_deadline = round((post_of(b) - DEADLINE_BEFORE - t).total_seconds(), 1)
             append(b.race_date, {**base, "kind": "intent", "live": live, "line": line, "amount": b.amount,
@@ -317,12 +376,12 @@ def place(bets: list[Bet], now=lambda: datetime.now(JST), run=subprocess.run, sl
                 done(b.race_date, {**base, "kind": "result", "live": False, "status": "dry"})
                 continue
             rc, sec, note = call("data", [line], secrets, exe_path(env), cfg["timeout_sec"], run=run)
-            sent_live = True
+            left = ipatgo_running(run) if rc != 0 else False
+            note_last_call(now(), rc, left)
             row = {**base, "kind": "result", "live": True, "status": "ok" if rc == 0 else "unknown",
                    "rc": rc, "sec": sec, "note": note, "sec_to_deadline": sec_to_deadline}
-            if rc != 0:  # 買えたか分からない → その場で全部止める。ユーザーが history で確かめて STOP を消すまで送らない
-                row["ipatgo_left"] = ipatgo_running(run)
-                write_stop(f"unknown {b.key()} rc={rc} {note}")
+            if rc != 0:  # 買えたか分からない → この鍵は 1 日送り直さない(intent が残り上限にも数える)。止めはしない(phase243)
+                row["ipatgo_left"] = left
             done(b.race_date, row)
     finally:
         lock.__exit__(None, None, None)
@@ -340,7 +399,8 @@ def read_text_any(p: Path) -> str:
     return raw.decode("utf-8", errors="replace")
 
 
-def query(mode: str, extra: list[str], env=os.environ, run=subprocess.run, cfg: dict | None = None) -> tuple[int | None, float, str]:
+def query(mode: str, extra: list[str], env=os.environ, run=subprocess.run, cfg: dict | None = None,
+          now=lambda: datetime.now(JST), sleep=time.sleep) -> tuple[int | None, float, str]:
     cfg = cfg or load_config()
     secrets = Secrets(env)
     if secrets.missing():
@@ -350,7 +410,12 @@ def query(mode: str, extra: list[str], env=os.environ, run=subprocess.run, cfg: 
         raise SystemExit(f"ipatgo.exe が無い: {exe}")
     try:
         with Lock(LOCK):
-            return call(mode, extra, secrets, exe, cfg["timeout_sec"], run=run)
+            wait = gap_wait(read_last_call(), now(), cfg)
+            if wait > 0:
+                sleep(wait)  # 前の ipatgo.exe から 1 秒あける(送り手の place と同じ記録)
+            rc, sec, note = call(mode, extra, secrets, exe, cfg["timeout_sec"], run=run)
+            note_last_call(now(), rc, ipatgo_running(run) if rc != 0 else False)
+            return rc, sec, note
     except FileExistsError:
         raise SystemExit(f"lock がある({LOCK})。他の購入・照会が動いているか、前回の残り")
 
@@ -366,7 +431,8 @@ def cmd_check(env=os.environ) -> dict:
     rows = read_ledger(day)
     return {"exe": str(exe), "exe_exists": exe.exists(), "version_call": version,
             "env_set": {k: bool(env.get(k)) for k in ENV_KEYS}, "today": day, "armed_day_cap": armed_cap(day, cfg),
-            "stop": STOP.exists(), "lock": LOCK.exists(), "spent_live": spent(rows, True), "spent_dry": spent(rows, False), "config": cfg}
+            "stop": STOP.exists(), "lock": LOCK.exists(), "spent_live": spent(rows, True), "spent_dry": spent(rows, False),
+            "results_live": live_results(rows), "config": cfg}
 
 
 def main(argv=None) -> None:

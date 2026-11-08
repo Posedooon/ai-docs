@@ -8,8 +8,8 @@
 - **門 1 画面の端末だけ**: 標準入力と標準出力の両方が Windows のコンソール(`GetConsoleMode` が通る)のときだけ動く。NUL・パイプ・ファイル・pythonw・タスクは断り、認証を読まない。`isatty()` だけは使わない(11/08 にこの PC で確かめた: NUL は `isatty()` が True、`GetConsoleMode` は False)。
 - **門 2 Claude Code のシェルで断る**(レビュー 3 の網): 環境変数 `CLAUDECODE` があれば断る。11/08 に確かめた: Claude のシェルは `CLAUDECODE=1`(標準入力 NUL・標準出力パイプ)、端末パネルのタブは無し(標準入力・出力ともコンソール)。
 - **門 3 y を 1 回**: 何をするかを出し、**尋ねる直前に先打ちの入力を捨て**(`FlushConsoleInputBuffer`、レビュー 3)、`y` のときだけ認証を戻して呼ぶ(EOF・Ctrl+C・y 以外は何もしない)。buy は送る 1 行(`to_line` の形)と今日の印の上限・使った額を出す。stat・history も y を尋ねる。門 1〜3 は事故と自動の起動を防ぐ物で、Claude を止めるのは「起こさない」の決まり(5 章)。
-- **buy で印が無い日**: 認証を読まず尋ねず、`place` が dry にする(今までどおり)。strategy は `manual`。守り(上限・締切・同じ鍵 1 日 1 回・不明で STOP・lock・記録)は `ipat_buy.place` のまま。
-- **途中で止まった送り**(レビュー 1): buy は `place` を `BaseException` で包み、Ctrl+C などで抜けたら STOP を書いて投げ直す。尋ねる前に、lock が無いのに今日の本番の intent に result が無い鍵(窓を閉じた・強制終了)があれば、その鍵に `result unknown`(note `orphan`)を足して STOP を書き、断る(今の「不明で STOP → history で確かめて STOP を消す」の手順に乗せる)。
+- **buy で印が無い日**: 認証を読まず尋ねず、`place` が dry にする(今までどおり)。strategy は `manual`。守り(上限・締切・同じ鍵 1 日 1 回・不明は送り直さない・lock・記録)は `ipat_buy.place` のまま(phase243 から不明で止めない)。
+- **途中で止まった送り**(レビュー 1。phase243 で STOP を書かないように変えた): buy は `place` を `BaseException` で包み、Ctrl+C などで抜けたら、その鍵に `result unknown` を足して投げ直す。尋ねる前に、lock が無いのに今日の本番の intent に result が無い鍵(窓を閉じた・強制終了)があれば、その鍵に `result unknown`(note `orphan`)を足して知らせ、先へ進む(その鍵は送り直さない。旧: STOP を書いて断る)。
 - **同じ買い目**(レビュー 2): 尋ねる前に、同じレース・券種・組(戦略は見ない)が、今日の台帳の本番の intent か、計画の生きている行で送り手がまだ送りうる物(台帳で済みでない)にあれば、出して断る。`--again` を付けたときだけ通す。
 - **失敗の重なり**(レビュー 4): 本番の照会・購入の答えが 0 でなければ `data/ipat/manual_fail.json`(回数・時刻・命令の名前だけ)に足し、0 なら消す。1 回なら尋ねる前に「前回は失敗」と出し、続けて 2 回なら `cred set` をするまで断る(`cred set` で消す。読めなければ断る側)。
 - **値を出さない**: 表示・記録・例外に認証の値を出さない(認証は `place`・`query` の env に渡すだけ)。戻せなければ「cred set を」と出して止める。

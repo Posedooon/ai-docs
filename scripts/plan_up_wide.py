@@ -291,13 +291,14 @@ def _days(frm: str, to: str):
 
 def report(frm: str, to: str, conns=None) -> dict:
     """分母 = 送って受け付けられた額(result ok・live の intent の額)、分子 = ワイドの払戻 + 返還(結果のあるレースで着順の無い馬を含む組)。
-    送らなかった分(自分の戦略の refused)と条件に入ったのに送らなかったレースは別の列。"""
+    送らなかった分(自分の戦略の refused)と条件に入ったのに送らなかったレースは別の列。
+    買えたか分からない本番の点(result unknown)は分母に入れず、件数と額を別の列に出す(phase243、止めなくなったので)。"""
     own = conns is None
     conns = _conns() if own else conns
-    cost = ret = points = hits = refunds = refused = 0
+    cost = ret = points = hits = refunds = refused = unknown = unknown_cost = 0
     races: set[str] = set()
     eligible = chosen = 0
-    by: dict[str, dict] = {s: {"points": 0, "cost": 0, "return": 0, "hits": 0} for s in STRATEGIES}
+    by: dict[str, dict] = {s: {"points": 0, "cost": 0, "return": 0, "hits": 0, "unknown": 0} for s in STRATEGIES}
     try:
         for day in _days(frm, to):
             rows = auto.ipat.read_ledger(day)
@@ -308,6 +309,10 @@ def report(frm: str, to: str, conns=None) -> dict:
                     continue
                 if r.get("kind") == "refused":
                     refused += 1
+                if r.get("kind") == "result" and r.get("live") and r.get("status") == "unknown":
+                    unknown += 1
+                    unknown_cost += int(amount.get(r.get("key")) or 0)
+                    by[s]["unknown"] += 1
                 if r.get("kind") != "result" or r.get("status") != "ok" or not r.get("live"):
                     continue
                 key = r["key"]
@@ -344,7 +349,8 @@ def report(frm: str, to: str, conns=None) -> dict:
                 c.close()
     return {"from": frm, "to": to, "races": len(races), "points": points, "cost": cost, "return": ret,
             "roi_pct": round(ret / cost * 100, 1) if cost else None, "hits": hits, "refunds": refunds,
-            "refused": refused, "eligible": eligible, "chosen": chosen, "not_sent": max(eligible - len(races), 0),
+            "refused": refused, "unknown": unknown, "unknown_cost": unknown_cost,
+            "eligible": eligible, "chosen": chosen, "not_sent": max(eligible - len(races), 0),
             "by_strategy": {s: {**v, "roi_pct": round(v["return"] / v["cost"] * 100, 1) if v["cost"] else None} for s, v in by.items()}}
 
 

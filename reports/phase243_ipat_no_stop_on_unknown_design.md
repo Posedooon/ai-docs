@@ -44,3 +44,8 @@
 | 1 続けて送るときの 1 秒が place の呼び出しをまたぐと効かない(once は 1 点ずつ place を呼ぶ。ワイド 3 点が間を空けずに続く)。時間切れで ipatgo.exe が残っても次をすぐ起こす | `data/ipat/last_call.json` で前の終わりから 1 秒を測る(送り手・照会をまたぐ)。残っていて動いていれば台帳に書かず lock で返す |
 | 2 不明がどこにも数えられず、失敗が続いても「送った」に見える(once の sent・report は ok 以外を落とす・通知は送らない状態) | 状態の `today`・回の `unknown`、check の `results_live`、report の不明の件数・額 |
 | 3 確かめが本物の place を通らない(late_drop の偽の place が自分で STOP を書く) | 本物の place + 偽の ipatgo で once・decide。偽の place は STOP を書かない形に、手の STOP の確かめは別に |
+
+## 6. 今の状態
+
+- 11/08 設計 v1 d292f6e → reviewer 3 件 → v1.1 acfffb6 → 実装。関係するテスト 317 件・全体 2,794 件が通った。pin_guard は全部一致、`late_drop.py`・`config/late_drop.json` のハッシュは台帳 6 章のまま。
+- 本物の送りでは試していない(Claude は起こさない)。前の ipatgo から 1 秒は、次の本番の日(ユーザーの arm の後)に台帳の時刻と `data/ipat/last_call.json` で確かめる。

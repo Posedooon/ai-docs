@@ -147,28 +147,76 @@ def test_caps_count_unknown_as_spent(env):
     assert m.armed_cap(DAY, {**CFG, "day_max": 500}) is None  # 天井を超える arm は無効(買わない)
 
 
-def test_unknown_stops_everything_and_never_resends(env):
+def test_unknown_does_not_stop_and_never_resends(env):
+    # phase243: 買えたか分からなくても止めない。その鍵は送り直さず上限に数え、次の買い目は 1 秒あけて送る
     arm()
     run = fake_run(rc=3)
-    out = m.place([bet(), bet(numbers=(6,))], now=at(300), run=run, env=env, cfg=CFG, sleep=lambda s: None)
-    assert out[0]["status"] == "unknown" and out[0]["ipatgo_left"] is False
-    assert out[1]["reason"] == "stop" and m.STOP.exists()
-    m.STOP.unlink()
+    slept = []
+    out = m.place([bet(), bet(numbers=(6,))], now=at(300), run=run, env=env, cfg=CFG, sleep=slept.append)
+    assert [r["status"] for r in out] == ["unknown", "unknown"] and out[0]["ipatgo_left"] is False
+    assert not m.STOP.exists() and slept == [1.0]
     again = m.place([bet()], now=at(200), run=fake_run(), env=env, cfg=CFG)
     assert again[0]["reason"] == "duplicate"
-    assert len([c for c in run.calls if c[0] != "tasklist"]) == 1
+    assert len([c for c in run.calls if c[0] != "tasklist"]) == 2
+    rows = m.read_ledger(DAY)
+    assert m.spent(rows, True) == 200 and m.live_results(rows) == {"ok": 0, "unknown": 2, "unknown_by": {"rc=3": 2}}
+
+
+def test_gap_is_kept_across_calls_and_waits_for_left_ipatgo(env):
+    # phase243 レビュー 1: 1 点ずつ別の place で送っても、前の ipatgo.exe が終わってから 1 秒あける。残っていれば重ねない
+    arm()
+    t = {"now": POST - timedelta(seconds=300)}
+    slept = []
+
+    def sleep(x):
+        slept.append(x)
+        t["now"] += timedelta(seconds=x)
+
+    def now():
+        return t["now"]
+    run = fake_run()
+    assert m.place([bet()], now=now, run=run, env=env, cfg=CFG, sleep=sleep)[0]["status"] == "ok" and slept == []
+    t["now"] += timedelta(seconds=0.4)
+    assert m.place([bet(numbers=(6,))], now=now, run=run, env=env, cfg=CFG, sleep=sleep)[0]["status"] == "ok"
+    assert slept == [pytest.approx(0.6)]
+    t["now"] += timedelta(seconds=5)
+    assert m.place([bet(numbers=(7,))], now=now, run=run, env=env, cfg=CFG, sleep=sleep)[0]["status"] == "ok"
+    assert len(slept) == 1  # 1 秒より前に終わっていれば待たない
+    # 前の呼び出しで ipatgo.exe が残り、今も動いている → 台帳に書かず lock で返す(送り手は後でもう一度)
+    m.note_last_call(t["now"] - timedelta(seconds=10), None, True)
+    seen = []
+
+    def run_busy(cmd, **kw):
+        seen.append(cmd[0])
+        if cmd[0] == "tasklist":
+            return SimpleNamespace(returncode=0, stdout="ipatgo.exe   4242 Console")
+        raise AssertionError("ipatgo を重ねて起こしてはいけない")
+    n = len(m.read_ledger(DAY))
+    r = m.place([bet(numbers=(8,))], now=now, run=run_busy, env=env, cfg=CFG, sleep=sleep)[0]
+    assert (r["kind"], r["reason"]) == ("refused", "lock") and seen == ["tasklist"] and len(m.read_ledger(DAY)) == n
+    assert m.place([bet(numbers=(8,))], now=now, run=run, env=env, cfg=CFG, sleep=sleep)[0]["status"] == "ok"  # 残りが消えれば送る
+    assert set(json.loads(m.last_call_path().read_text(encoding="utf-8"))) == {"end", "rc", "left"}
+
+
+def test_query_keeps_gap_and_notes_end(env):
+    t = {"now": POST - timedelta(hours=1)}
+    slept = []
+    run = fake_run()
+    assert m.query("stat", [], env=env, run=run, cfg=CFG, now=lambda: t["now"], sleep=slept.append)[0] == 0 and slept == []
+    assert m.query("history", [], env=env, run=run, cfg=CFG, now=lambda: t["now"], sleep=slept.append)[0] == 0
+    assert slept == [1.0] and json.loads(m.last_call_path().read_text(encoding="utf-8"))["rc"] == 0 and not m.LOCK.exists()
 
 
 def test_timeout_and_errors_do_not_leak(env, capsys):
     arm()
     run = fake_run(raise_=lambda cmd: subprocess.TimeoutExpired(cmd, 30))
     out = m.place([bet()], now=at(300), run=run, env=env, cfg=CFG)
-    assert out[0]["status"] == "unknown" and out[0]["note"] == "timeout"
-    m.STOP.unlink()
+    assert out[0]["status"] == "unknown" and out[0]["note"] == "timeout" and not m.STOP.exists()
     run2 = fake_run(raise_=lambda cmd: OSError("failed: " + " ".join(cmd)))
-    out2 = m.place([bet(numbers=(6,))], now=at(300), run=run2, env=env, cfg=CFG)
+    out2 = m.place([bet(numbers=(6,))], now=at(300), run=run2, env=env, cfg=CFG, sleep=lambda s: None)
     assert out2[0]["note"] == "error:OSError"
-    assert_no_secret(ledger_text(), json.dumps(out + out2), m.STOP.read_text(encoding="utf-8"), capsys.readouterr().out)
+    assert m.live_results(m.read_ledger(DAY))["unknown_by"] == {"timeout": 1, "error:OSError": 1}
+    assert_no_secret(ledger_text(), json.dumps(out + out2), m.last_call_path().read_text(encoding="utf-8"), capsys.readouterr().out)
 
 
 def test_bad_ledger_refuses(env):

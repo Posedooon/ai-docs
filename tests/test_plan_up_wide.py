@@ -285,7 +285,11 @@ def test_report_counts_cost_return_refund(env):
                    "reason": "after_arm", "live": True})
     m.append(DAY, {"at": "x", "key": f"{DAY}|{R1}|TANSYO|05|manual", "race_id": R1, "strategy": "manual", "kind": "intent", "live": True,
                    "amount": 100, "line": "L"})
+    k4 = f"{DAY}|{R2}|WIDE|01-03|up_wide3"  # 買えたか分からない点(phase243): 分母に入れず別の列
+    m.append(DAY, {"at": "x", "key": k4, "race_id": R2, "strategy": "up_wide3", "kind": "intent", "live": True, "amount": 100, "line": "L"})
+    m.append(DAY, {"at": "x", "key": k4, "race_id": R2, "strategy": "up_wide3", "kind": "result", "live": True, "status": "unknown", "rc": 1})
     out = w.report(DAY, DAY, conns=w._conns([env["db"]]))
     # 1-2 的中 450 円、1-3・2-3 は 3 番が取消(着順なし)→ 返還 100 円ずつ。manual の行は数えない
     assert out["points"] == 3 and out["cost"] == 300 and out["return"] == 650 and out["hits"] == 1 and out["refunds"] == 2
     assert out["refused"] == 1 and out["races"] == 1 and out["roi_pct"] == 216.7
+    assert out["unknown"] == 1 and out["unknown_cost"] == 100 and out["by_strategy"]["up_wide3"]["unknown"] == 1

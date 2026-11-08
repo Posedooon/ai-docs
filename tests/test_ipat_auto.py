@@ -7,6 +7,7 @@ import re
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -243,8 +244,9 @@ def test_run_loops_until_done_writes_status_and_quits_on_empty_day(env):
                posts=posts(), cfg=cfg(poll_sec=20))
     assert rc == 0 and slept == [20.0] and [b.race_id for b in fp.calls] == [RID]
     st = json.loads(a.status_path(DAY).read_text(encoding="utf-8"))
-    assert st["done"] and st["dry"] == 1 and set(st) == {"at", "day", "plan", "armed", "live", "sent", "dry", "refused",
-                                                          "pending", "no_post", "done", "stopped"}
+    assert st["done"] and st["dry"] == 1 and set(st) == {"at", "day", "plan", "armed", "live", "sent", "dry", "unknown", "refused",
+                                                          "pending", "no_post", "done", "stopped", "today"}
+    assert st["today"] == {"ok": 0, "unknown": 0, "unknown_by": {}}
     assert not re.search(r"\d{12}", json.dumps(st))  # 状態に race_id・組番・額は無い
 
 
@@ -352,7 +354,8 @@ def test_manual_bad_bet_refused_before_asking(env):
         manual(buy_args(num=[5, 6]), ask=no_call)
 
 
-def test_manual_buy_interrupt_writes_stop_and_orphan_is_settled(env):
+def test_manual_buy_interrupt_marks_unknown_without_stop(env):
+    # phase243: Ctrl+C などで抜けても止めの印は書かない。その鍵に result unknown を足し(送り直さない)、例外は上げる
     a.arm(DAY, 1000)
 
     def interrupted(bets, env=None, **k):
@@ -362,24 +365,57 @@ def test_manual_buy_interrupt_writes_stop_and_orphan_is_settled(env):
         raise KeyboardInterrupt
     with pytest.raises(KeyboardInterrupt):
         manual(buy_args(), cred=lambda: CRED, place=interrupted)
-    assert m.STOP.exists()
-    # 次の buy: intent だけの鍵に result unknown を足し、STOP のまま断る
-    rc, out = manual(buy_args(race=RID2), ask=no_call)
-    assert rc == 1 and m.STOP.exists() and "途中で終わった" in out[-1]
+    assert not m.STOP.exists()
     assert [(r["kind"], r.get("status"), r.get("note")) for r in ledger() if r["race_id"] == RID] == [
         ("intent", None, None), ("result", "unknown", "orphan")]
-    rc, out = manual(buy_args(race=RID2), ask=no_call)  # STOP がある間は断る
-    assert rc == 1 and "止めの印がある" in out[-1]
-    # history で確かめて STOP を消した後は、もう途中扱いにしない(尋ねるところまで進む)
-    m.STOP.unlink()
+    # 次の buy は止めずに尋ねるところまで進む
     rc, out = manual(buy_args(race=RID2), ask=lambda _: "n")
     assert rc == 1 and out[-1] == "送らなかった。" and not m.STOP.exists()
-    # 窓を閉じた形(STOP も無く intent だけ)も止める。送っている最中(lock あり)は途中扱いにしない
+    # 窓を閉じた形(intent だけ)は、次の buy の前に unknown を足して知らせ、先へ進む。送っている最中(lock あり)は途中扱いにしない
     m.append(DAY, {"at": "x", "key": "k2", "race_id": RID2, "strategy": "auto", "kind": "intent", "live": True, "amount": 100})
     m.LOCK.write_text("x", encoding="utf-8")
-    assert a.settle_orphans(DAY) == 0 and not m.STOP.exists()
+    assert a.settle_orphans(DAY) == 0
     m.LOCK.unlink()
-    assert a.settle_orphans(DAY) == 1 and m.STOP.exists()
+    rc, out = manual(buy_args(race=RID2, num=[7]), ask=lambda _: "n")
+    assert rc == 1 and any("途中で終わった買い目が 1 件" in x for x in out) and out[-1] == "送らなかった。"
+    assert not m.STOP.exists() and a.settle_orphans(DAY) == 0  # もう足してある
+    # 手で置いた止めの印は今までどおり効く
+    m.STOP.write_text("{}", encoding="utf-8")
+    rc, out = manual(buy_args(race=RID2, num=[8]), ask=no_call)
+    assert rc == 1 and "止めの印がある" in out[-1]
+
+
+def test_once_with_real_place_keeps_sending_after_unknown_with_gap(env, tmp_path):
+    # phase243 レビュー 3: 本物の place と偽の ipatgo(rc=1)で once を通す。止めずに 2 行目も送り、間は 1 秒、次の回で送り直さない
+    a.add_plan(DAY, RID, "TANSYO", [5], 100)
+    a.add_plan(DAY, RID, "TANSYO", [6], 100)
+    a.arm(DAY, 1000)
+    exe = tmp_path / "ipatgo.exe"
+    exe.write_bytes(b"")
+    calls, slept = [], []
+    t = {"now": POST - timedelta(seconds=300)}
+
+    def run(cmd, **kw):
+        calls.append(cmd[0])
+        if cmd[0] == "tasklist":
+            return SimpleNamespace(returncode=0, stdout="")
+        return SimpleNamespace(returncode=1, stdout="", stderr="")
+
+    def sleep(x):
+        slept.append(x)
+        t["now"] += timedelta(seconds=x)
+
+    def place(bets, env=None):
+        return m.place(bets, now=lambda: t["now"], run=run, sleep=sleep, env=env, cfg=m.load_config())
+    e = {"IPATGO_EXE": str(exe)}
+    st = a.once(DAY, t["now"], cfg(), place=place, env=e, cred=lambda: CRED, posts=posts())
+    assert len([c for c in calls if c != "tasklist"]) == 2 and slept == [1.0] and not m.STOP.exists()
+    assert st["sent"] == 2 and st["unknown"] == 2 and st["today"] == {"ok": 0, "unknown": 2, "unknown_by": {"rc=1": 2}}
+    st = a.once(DAY, t["now"] + timedelta(seconds=20), cfg(), place=place, env=e, cred=lambda: CRED, posts=posts())
+    assert len([c for c in calls if c != "tasklist"]) == 2 and st["sent"] == 0  # 不明の鍵は送り直さない
+    assert m.spent(ledger(), True) == 200  # 不明も上限に数える
+    blob = "\n".join(p.read_text(encoding="utf-8") for p in m.DIR.rglob("*") if p.is_file() and p.suffix != ".bin")
+    assert S not in blob
 
 
 def test_manual_same_bet_refused_unless_again(env):
