@@ -173,6 +173,23 @@ def nar_live_odds(conn, rid: str, post_time: str | None) -> tuple[dict, str | No
     return {n: v["odds"] for n, v in parsed.items() if v.get("odds")}, row[0]
 
 
+def nar_pre_odds(conn, rid: str, post_time: str | None) -> tuple[dict, str | None]:
+    """phase235: nar_pre が取った地方のオッズのページ({馬番: {"win", "place_low", "place_high"}}, 取得の時刻)。
+    発走の 60 分前〜発走の間に取った、状態 ok の最後の行だけ。表が無い(まだ取っていない)・読めなければ空。"""
+    if conn is None or not post_time:
+        return {}, None
+    try:
+        post = datetime.fromisoformat(post_time)
+        lo = (post - LIVE_WINDOW).isoformat()
+        row = conn.execute("SELECT fetched_at, quotes_json FROM nar_odds_pre WHERE race_id=? AND status='ok' AND fetched_at >= ?"
+                           " AND fetched_at < ? ORDER BY fetched_at DESC LIMIT 1", (rid, lo, post_time)).fetchone()
+        if not row:
+            return {}, None
+        return {int(k): v for k, v in json.loads(row[1] or "{}").items()}, row[0]
+    except (sqlite3.Error, ValueError, TypeError):
+        return {}, None
+
+
 def nar_popularity(conn, rid: str, post_time: str | None) -> tuple[dict, str | None]:
     """({馬番: 人気}, 取得の時刻)。nar_live_odds の人気。"""
     odds, at = nar_live_odds(conn, rid, post_time)

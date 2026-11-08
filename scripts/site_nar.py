@@ -1200,32 +1200,41 @@ def _build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict
 
 
 def ev_material(rows: list[dict], conn, today: str | None = None) -> dict:
-    """phase234 の材料。records = 発走前の予想 × 正式の結果(全頭そろった物)、today = 今日の発走前のレース(単勝は印の重なりの発走前のオッズ)。"""
+    """phase234 の材料。records = 発走前の予想 × 正式の結果(全頭そろった物、的中率の表)、past = そのうち発走前のオッズのあるレース
+    (過去の答え合わせ)、today = 今日の発走前のレース。単勝は印の重なりの発走前のオッズ(出馬表)、複勝の下限は nar_pre が取った
+    オッズのページ(phase235、site_signals.nar_pre_odds)。どちらも発走 60 分前〜発走の間に取った物だけ。"""
     import site_ev
+    import site_signals
     today = today or datetime.now(JST).date().isoformat()
-    recs, n, soon = [], 0, []
+    recs, n, soon, past = [], 0, [], []
     for r in rows:
         if r["status"] not in ("ok", "ok_stale") or r.get("post_hoc"):
             continue
         act = [h for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
         res = race_result(conn, r["race_id"], r["race_date"], today)
-        if res and not res["cancelled"] and res.get("full") and res["source"] == "official":
+        official = bool(res and not res["cancelled"] and res.get("full") and res["source"] == "official")
+        if not official and not (r["race_date"] == today and res is None):
+            continue
+        sig = r.get("signals") or {}
+        wodds = sig.get("odds") or {}
+        pre, pre_at = site_signals.nar_pre_odds(conn, r["race_id"], r.get("post_time"))
+        horses = [{"key": h["horse_number"], "num": h["horse_number"], "name": h.get("horse_name"), "win": h.get("win"), "top3": h.get("top3"),
+                   "win_odds": wodds.get(h["horse_number"]), "place_low": (pre.get(h["horse_number"]) or {}).get("place_low")} for h in act]
+        if official:
             pays = {}
             for bt, combo, y, _ninki in res.get("pays") or []:
                 if str(combo).isdigit():
                     pays[(bt, str(int(combo)))] = pays.get((bt, str(int(combo))), 0) + (y or 0)
-            horses = [{"key": h["horse_number"], "num": h["horse_number"], "win": h.get("win"), "top3": h.get("top3")} for h in act]
             recs += site_ev.records_from_race("nar", horses, res.get("finish") or {}, pays)
             n += 1
-        elif r["race_date"] == today and res is None:
-            odds = ((r.get("signals") or {}).get("odds") or {})
+            if wodds or pre:
+                past.append({"region": "nar", "horses": horses, "finish": res.get("finish") or {}, "pays": pays})
+        else:
             pt = r.get("post_time")
             soon.append({"region": "nar", "rid": r["race_id"], "label": f"{r['track']} {r['race_number']}R", "href": f"nar_race_{r['race_id']}.html",
-                         "post": (pt or "")[11:16] or None, "odds_at": ((r.get("signals") or {}).get("pop_at") or "")[11:16] or None,
-                         "horses": [{"key": h["horse_number"], "num": h["horse_number"], "name": h.get("horse_name"), "win": h.get("win"),
-                                     "top3": h.get("top3"), "win_odds": odds.get(h["horse_number"]), "place_low": None} for h in act],
-                         "sort": pt or ""})
-    return {"records": recs, "n": n, "today": soon}
+                         "post": (pt or "")[11:16] or None, "odds_at": (sig.get("pop_at") or pre_at or "")[11:16] or None,
+                         "horses": horses, "sort": pt or ""})
+    return {"records": recs, "n": n, "today": soon, "past": past}
 
 
 def stats_record(r: dict, conn, today: str | None = None) -> dict | None:

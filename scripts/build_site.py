@@ -894,17 +894,19 @@ def is_recommended(row) -> bool:
     return bool(item and item[1] in ("pre", "auto") and item[0]["verdict"] in ("買い", "少額") and not row.get("post_hoc"))
 
 
-def write_ev_pages(out: Path, rows_all: list, today_rows: list, nar_ev: dict, odds_db: Path | None) -> None:
-    """的中率(hit.html)・期待値(ev.html)。phase234、表示だけ。作れなければその旨のページを置く。"""
+def write_ev_pages(out: Path, rows_all: list, today_rows: list, nar_ev: dict, odds_db: Path | None, now: datetime | None = None) -> None:
+    """的中率(hit.html)・期待値(ev.html)。phase234、表示だけ。作れなければその旨のページを置く。
+    期待値は 11/08 の決定 案 1: 過去の答え合わせ(戻りの帯ごとの過去の実際)を並べ、発走済みのレースは出さない。"""
     try:
         cfg = site_ev.load_config()
         jra_recs, jra_n = site_ev.jra_records(rows_all)
         tables = site_ev.hit_tables(jra_recs + list(nar_ev.get("records") or []), cfg)
         write_page(out, "hit.html", site_ev.hit_page(page, tables, cfg, {"jra": jra_n, "nar": nar_ev.get("n", 0)}))
         factors = site_ev.calib_factors(tables, cfg)
-        races = site_ev.jra_today(today_rows, site_ev.place_low_reader(odds_db)) + list(nar_ev.get("today") or [])
-        races.sort(key=lambda r: r.get("sort") or "")
-        write_page(out, "ev.html", site_ev.ev_page(page, races, factors, cfg))
+        t10 = site_ev.odds_reader(odds_db)  # 中央の 10 分前の JRA 公式(単勝・複勝の下限)
+        past = site_ev.past_table(site_ev.jra_past(rows_all, t10, cfg) + list(nar_ev.get("past") or []), factors, cfg)
+        races = site_ev.upcoming(site_ev.jra_today(today_rows, t10, cfg) + list(nar_ev.get("today") or []), now)
+        write_page(out, "ev.html", site_ev.ev_page(page, races, factors, cfg, past))
     except Exception as exc:  # noqa: BLE001
         for name, title, key in (("hit.html", "的中率", "hit"), ("ev.html", "期待値", "ev")):
             (out / name).write_text(page(title, f"<div class='card warn'>作れませんでした: {e(f'{type(exc).__name__}: {exc}')}</div>", active=key),
@@ -1099,7 +1101,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
             (out / "mybets.html").write_text(page("自分の馬券", f"<div class='card warn'>作れませんでした: {e(f'{type(exc).__name__}: {exc}')}</div>",
                                                  active="bets"), encoding="utf-8")
     if site_ev is not None:  # 的中率・期待値(phase234、表示だけ)
-        write_ev_pages(out, rows_all, by_date.get(today, []), nar_ev, db_path.parent / "keiba_odds.db")
+        write_ev_pages(out, rows_all, by_date.get(today, []), nar_ev, db_path.parent / "keiba_odds.db", now)
     if site_phases is not None:  # 開発の記録(phase219)。壊れても他のページは作る
         try:
             site_phases.write(out, page, write_page)
