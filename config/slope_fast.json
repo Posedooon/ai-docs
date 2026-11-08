@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "start": "2026-11-09",
+  "days": 7,
+  "max_l1": 12.0,
+  "label": "坂路で11秒台",
+  "note": "レース前7日以内の坂路で、最後の200mを12秒切って走った馬。2020〜24年の中央では、人気から見込まれるより3着内に約2ポイント多く来た(複勝の回収率は約85%)。",
+  "source": "reports/phase248_slope_fast_tag_design.md(元は reports/phase49_logs/slope_fast_2026-11-09.py の記述)"
+}
