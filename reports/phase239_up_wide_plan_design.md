@@ -49,4 +49,4 @@
 ## 今の状態(2026-11-08)
 
 - 11/08 設計 → reviewer 4 件(4 章)→ 実装 `scripts/plan_up_wide.py`・`tests/test_plan_up_wide.py`(11 本)・`test_ipat_buy.py` の許可リスト。実データの dry: 11/08 は 36 レース中 3 レースが条件に入る(9 点)、11/07 は 6 レース(18 点)。台帳 6 章に開始の行。
-- 残り: タスク `keiba-plan-up-wide` の登録(OPERATIONS 10 章の PowerShell、ユーザーの確認の後)→ 開催日の朝に係の後で `arm --day-cap 3600`(ユーザー)。Claude は arm・run を起こさない。月の始めに `report`。
+- 11/08 13:20 タスク `keiba-plan-up-wide` を登録した(ユーザー「登録して」。08:15 から 10 分おき 8 時間、既に動いていれば起こさない)。11/08 の残りの回は計画に書くが、11/08 の印(11/03 の物、上限 100)より後の行なので送られない(`after_arm`)。残り: 開催日の朝 08:20 以降に `arm --day-cap 3600`(ユーザー)。Claude は arm・run を起こさない。月の始めに `report`。
