@@ -1,4 +1,4 @@
-"""phase248 夜の点検(scripts/night_check.py)。子のプロセスは差し込み(本物の pytest・pin_guard は起こさない)。"""
+"""phase249 夜の点検(scripts/night_check.py)。子のプロセスは差し込み(本物の pytest・pin_guard は起こさない)。"""
 import json
 import sys
 from pathlib import Path

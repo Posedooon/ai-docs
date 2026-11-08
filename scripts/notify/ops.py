@@ -644,7 +644,7 @@ def _n11(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
     return ev
 
 
-# ---- N12 夜の点検(phase248。scripts/night_check.py が毎晩 21:00 に書く latest.json)--------------------
+# ---- N12 夜の点検(phase249。scripts/night_check.py が毎晩 21:00 に書く latest.json)--------------------
 NIGHT_STALE_HOURS = 50  # 毎晩 1 回。2 晩続けて結果が無ければ動いていない
 
 

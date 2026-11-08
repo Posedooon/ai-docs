@@ -1,4 +1,4 @@
-"""phase248 夜の点検(reports/phase248_night_check_design.md)。タスク keiba-night-check が毎晩 21:00 に起こす。
+"""phase249 夜の点検(reports/phase249_night_check_design.md)。タスク keiba-night-check が毎晩 21:00 に起こす。
 
 全体のテスト(直列、pytest -q)と固定のハッシュの見張り(pin_guard check)を 1 回ずつ回し、結果を
 logs/night_check/<日>.json と latest.json に書く。落ちたら通知の見張り(scripts/notify/ops.py の N12)が知らせる。
