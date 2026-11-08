@@ -5,16 +5,22 @@
   uv run python scripts/ipat_auto.py arm --date 2026-11-08 --day-cap 1000     印(その時点の計画のハッシュと行数も書く。ユーザー)
   uv run python scripts/ipat_auto.py cred set | status | clear                認証(DPAPI、ユーザー)
   uv run python scripts/ipat_auto.py run [--date …] [--dry] [--once]          送り手(タスク keiba-ipat-auto から pythonw で)
+  uv run python scripts/ipat_auto.py buy --date … --race … --type WIDE --num 1 8 --amount 100 [--again]   手の 1 点(phase241)
+  uv run python scripts/ipat_auto.py stat | history [--latest]                手の照会(phase241)
 
 計画 data/ipat/plan_<日>.jsonl は追記だけ(取り消しは drop の行)。run は各行を発走 − send_before_sec で ipat_buy.place() に 1 件ずつ渡す。
 守り(arm が無ければ dry・STOP・上限・締切・同じ鍵 1 日 1 回・不明で STOP・lock)は place() のまま。ここで足すのは
 auto.bet_max、印と計画の結びつき(印の後の行は送らない)、送る窓(過ぎたら送らない)、発走の食い違い・範囲、台帳からの済みの引き直し。
 認証の値は arm がある日だけ DPAPI から戻し place(env=…) に渡す(記録・状態・ログ・例外の文に出さない)。Claude は cred set・本物の run・arm を起こさない。
+手の buy・stat・history(phase241、設計 reports/phase241_ipat_saved_cred_design.md)は、画面の端末で y を打ったときだけ保存済みの認証を使う
+(Claude Code のシェル・パイプ・タスクからは動かない)。Claude はこれも起こさない。
 """
 
 from __future__ import annotations
 
 import argparse
+import configparser
+import csv
 import getpass
 import hashlib
 import json
@@ -138,7 +144,8 @@ def cmd_cred(args, ask=getpass.getpass) -> int:
             return 1
         new[k] = v
     save_cred(new)
-    print(f"登録した({cred_path()})。本番は arm がある日の run だけが使う。")
+    _fail_path().unlink(missing_ok=True)  # 失敗の数えを消す(phase241)
+    print(f"登録した({cred_path()})。本番は arm がある日の run と、画面の端末で y を打った buy・stat・history が使う。")
     return 0
 
 
@@ -480,6 +487,212 @@ def run(day: str | None = None, *, now=lambda: datetime.now(JST), sleep=time.sle
 
 
 # ---- 命令 ---------------------------------------------------------------------------------------
+# ---- 手で使う口(phase241): 保存済みの認証で buy・stat・history ---------------------------------------
+MANUAL_CMDS = ("buy", "stat", "history")
+FAIL_LIMIT = 2  # 本番の照会・購入が続けてこの回数うまくいかなければ、cred set まで断る(古い認証で失敗のログインを重ねない)
+AGENT_ENV = "CLAUDECODE"  # Claude Code のシェルに付く(端末パネルのタブには付かない、11/08 確認)。あれば断る
+
+
+def _is_console(stream) -> bool:
+    """stream が Windows のコンソール(画面の端末)か。isatty() は NUL でも True になるので GetConsoleMode で見る。"""
+    try:
+        if stream is None or not stream.isatty():
+            return False
+        fd = stream.fileno()
+    except (AttributeError, ValueError, OSError):
+        return False
+    if msvcrt is None:
+        return False  # Windows の外では動かさない(安全側)
+    try:
+        import ctypes
+        mode = ctypes.c_uint32()
+        h = msvcrt.get_osfhandle(fd)
+        return bool(ctypes.windll.kernel32.GetConsoleMode(ctypes.c_void_p(h), ctypes.byref(mode)))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def console() -> bool:
+    """標準入力と標準出力の両方が画面の端末のときだけ True。"""
+    return _is_console(sys.stdin) and _is_console(sys.stdout)
+
+
+def _flush_input() -> None:
+    """尋ねる直前に、先に打たれていた入力(y と Enter など)を捨てる。"""
+    if msvcrt is None:
+        return
+    try:
+        import ctypes
+        ctypes.windll.kernel32.FlushConsoleInputBuffer(ctypes.c_void_p(msvcrt.get_osfhandle(sys.stdin.fileno())))
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
+def confirm(what: str, ask=input, flush=None) -> bool:
+    """何をするかを出して y を尋ねる。y のときだけ True(EOF・Ctrl+C・ほかの文字は False)。先打ちは捨ててから尋ねる。"""
+    (flush or _flush_input)()
+    try:
+        return ask(f"{what}\nよければ y を打って Enter: ").strip().lower() == "y"
+    except (EOFError, KeyboardInterrupt):
+        return False
+
+
+def _fail_path() -> Path:
+    return _dir() / "manual_fail.json"
+
+
+def fail_count() -> int:
+    """続けてうまくいかなかった本番の照会・購入の回数。読めなければ断る側(FAIL_LIMIT)。"""
+    p = _fail_path()
+    if not p.exists():
+        return 0
+    try:
+        return int(json.loads(p.read_text(encoding="utf-8"))["count"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return FAIL_LIMIT
+
+
+def note_result(cmd: str, ok: bool, now=lambda: datetime.now(JST)) -> None:
+    """うまくいけば数えを消し、いかなければ 1 足す(回数・時刻・命令の名前だけ。値・組番は書かない)。"""
+    p = _fail_path()
+    if ok:
+        p.unlink(missing_ok=True)
+        return
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"count": fail_count() + 1, "at": now().isoformat(timespec="seconds"), "cmd": cmd}), encoding="utf-8")
+
+
+def _combo(key) -> tuple | None:
+    """鍵(日|レース|券種|組|戦略)から(レース, 券種, 組)。戦略は見ない。"""
+    parts = str(key or "").split("|")
+    return tuple(parts[1:4]) if len(parts) == 5 else None
+
+
+def same_bets(day: str, b: ipat.Bet) -> list[str]:
+    """同じレース・券種・組が、今日すでに本番で送った物か、計画にあって送り手がまだ送りうる物(台帳で済みでない)か。"""
+    me = _combo(b.key())
+    out = [f"送った({r.get('strategy')})" for r in ipat.read_ledger(day)
+           if r.get("kind") == "intent" and r.get("live") is True and _combo(r.get("key")) == me]
+    done = _done_keys(day, True)
+    rows, _ = read_plan(day)
+    for r in rows:
+        if not _safe(day, r):
+            continue
+        k = row_bet(day, r).key()
+        if _combo(k) == me and k not in done:
+            out.append(f"計画にある({r.get('strategy')})")
+    return out
+
+
+def settle_orphans(day: str, now=lambda: datetime.now(JST)) -> int:
+    """lock が無いのに今日の本番の intent に result が無い鍵(送る途中で止まった)に result unknown を足し、STOP を書く。件数を返す。
+    今の「不明で STOP → history で確かめて STOP を消す」の手順に乗せる(レビュー 1)。"""
+    if ipat.LOCK.exists():
+        return 0  # 送っている最中(place が lock を持つ)
+    rows = ipat.read_ledger(day)
+    have = {r.get("key") for r in rows if r.get("kind") == "result" and r.get("live") is True}
+    orphans = [r for r in rows if r.get("kind") == "intent" and r.get("live") is True and r.get("key") not in have]
+    if not orphans or ipat.LOCK.exists():
+        return 0
+    for r in orphans:
+        ipat.append(day, {"at": now().isoformat(timespec="seconds"), "key": r.get("key"), "race_id": r.get("race_id"),
+                          "strategy": r.get("strategy"), "kind": "result", "live": True, "status": "unknown", "note": "orphan"})
+    ipat.write_stop(f"orphan intent {len(orphans)} (phase241)")
+    return len(orphans)
+
+
+def _query_view(mode: str, latest: bool, env: dict, query) -> dict:
+    """照会と表示(ipat_buy.py main の stat・history と同じ形)。"""
+    if mode == "stat":
+        rc, sec, note = query("stat", [], env=env)
+        p = ipat.exe_path(env).parent / "stat.ini"
+        ini = configparser.ConfigParser()
+        if rc == 0 and p.exists():
+            ini.read_string(ipat.read_text_any(p))
+        return {"rc": rc, "sec": sec, "note": note, "stat": dict(ini["stat"]) if ini.has_section("stat") else None}
+    rc, sec, note = query("history", ["--latest"] if latest else [], env=env)
+    p = ipat.exe_path(env).parent / "result.csv"
+    rows = list(csv.reader(ipat.read_text_any(p).splitlines())) if rc == 0 and p.exists() else []
+    return {"rc": rc, "sec": sec, "note": note, "result_rows": rows}
+
+
+def _manual_buy(args, *, ask, cred, place, out, env, now) -> int:
+    post = f"{args.date}T{args.post}:00+09:00" if args.post else None
+    b = ipat.Bet(args.date, args.race, args.type, tuple(args.num), args.amount, "manual", post)
+    line = ipat.to_line(b)  # 形が違えば BetError(尋ねる前に断る)
+    cap = ipat.armed_cap(args.date, ipat.load_config())
+    if cap is None:
+        out(f"{args.date} は印が無いので dry(送らない・認証は読まない): {line}")
+        out(json.dumps(place([b]), ensure_ascii=False, indent=1))
+        return 0
+    try:
+        if settle_orphans(args.date, now=now):
+            out("前の送りが途中で終わった買い目があった(買えたか分からない)。止めの印を書いた。history で確かめてから STOP を消す。")
+            return 1
+        if ipat.STOP.exists():
+            out(f"止めの印がある({ipat.STOP})。history で確かめてから消す。送らなかった。")
+            return 1
+        same = same_bets(args.date, b)
+        used = ipat.spent(ipat.read_ledger(args.date), True)
+    except (ValueError, OSError):
+        out("今日の記録が読めないので送らない。")
+        return 1
+    if same and not getattr(args, "again", False):
+        out("同じ買い目が今日すでにある: " + "・".join(same) + "。重ねて買うなら --again を付ける。送らなかった。")
+        return 1
+    if not confirm(f"本番で送る: {line}(今日の印 {cap} 円、使った額 {used} 円)", ask):
+        out("送らなかった。")
+        return 1
+    c = cred()
+    if not c:
+        out("保存した認証が戻せない(ipat_auto.py cred set を)。送らなかった。")
+        return 1
+    try:
+        res = place([b], env={**env, **c})
+    except BaseException:  # Ctrl+C など: 買えたか分からないので全部止める(レビュー 1)
+        ipat.write_stop(f"interrupted manual {b.key()}")
+        raise
+    for x in res:
+        if x.get("kind") == "result" and x.get("live"):
+            note_result("buy", x.get("status") == "ok", now=now)
+    out(json.dumps(res, ensure_ascii=False, indent=1))
+    return 0
+
+
+def cmd_manual(args, *, is_console=console, ask=input, cred=load_cred, place=None, query=None, out=print, env=None,
+               now=lambda: datetime.now(JST)) -> int:
+    """手の buy・stat・history(phase241)。画面の端末で y を打ったときだけ、保存済みの認証を戻して使う。"""
+    env = os.environ if env is None else env
+    place = place or ipat.place
+    query = query or ipat.query
+    if env.get(AGENT_ENV):
+        out("Claude Code のシェルからは動かさない(自分の PowerShell の窓か端末パネルで打つ)。認証は読まず、何もしなかった。")
+        return 1
+    if not is_console():
+        out("画面の端末(PowerShell の窓か端末パネルで直接)でだけ動く。認証は読まず、何もしなかった。")
+        return 1
+    n = fail_count()
+    if n >= FAIL_LIMIT:
+        out(f"保存した認証での照会・購入が続けて {n} 回うまくいかなかった。値が古いかもしれないので ipat_auto.py cred set を(するまで断る)。")
+        return 1
+    if n:
+        out("前回はうまくいかなかった(IPAT の答えが 0 でない)。値が古いなら ipat_auto.py cred set を。")
+    if args.cmd == "buy":
+        return _manual_buy(args, ask=ask, cred=cred, place=place, out=out, env=env, now=now)
+    what = "IPAT の残高を照会する" if args.cmd == "stat" else "IPAT の投票の履歴を照会する"
+    if not confirm(what, ask):
+        out("照会しなかった。")
+        return 1
+    c = cred()
+    if not c:
+        out("保存した認証が戻せない(ipat_auto.py cred set を)。照会しなかった。")
+        return 1
+    view = _query_view(args.cmd, bool(getattr(args, "latest", False)), {**env, **c}, query)
+    note_result(args.cmd, view["rc"] == 0, now=now)
+    out(json.dumps(view, ensure_ascii=False, indent=1))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -505,6 +718,17 @@ def main(argv=None) -> int:
     r.add_argument("--date")
     r.add_argument("--dry", action="store_true", help="印があっても送らない(dry の記録だけ)")
     r.add_argument("--once", action="store_true", help="1 回だけ見て終わる")
+    mb = sub.add_parser("buy", help="手で 1 点(保存済みの認証。画面の端末で y を 1 回、phase241)")
+    mb.add_argument("--date", required=True)
+    mb.add_argument("--race", required=True)
+    mb.add_argument("--type", required=True, choices=sorted(ipat.BET_TYPES))
+    mb.add_argument("--num", type=int, nargs="+", required=True)
+    mb.add_argument("--amount", type=int, required=True)
+    mb.add_argument("--post", help="発走 HH:MM(jra_live の記録に無いとき)")
+    mb.add_argument("--again", action="store_true", help="今日すでに送った・計画にある同じ買い目を重ねて買う")
+    sub.add_parser("stat", help="残高の照会(保存済みの認証。画面の端末で y、phase241)")
+    mh = sub.add_parser("history", help="投票の履歴の照会(保存済みの認証。画面の端末で y、phase241)")
+    mh.add_argument("--latest", action="store_true")
     args = ap.parse_args(argv)
     try:
         if args.cmd == "add":
@@ -527,6 +751,8 @@ def main(argv=None) -> int:
             return cmd_cred(args)
         elif args.cmd == "run":
             return run(args.date, dry=args.dry, max_loops=1 if args.once else None)
+        elif args.cmd in MANUAL_CMDS:
+            return cmd_manual(args)
     except (PlanError, ipat.BetError) as e:
         print(f"断った: {e}")
         return 1

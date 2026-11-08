@@ -1,6 +1,8 @@
 """phase218 送り手(scripts/ipat_auto.py)。偽の place・偽の時計・tmp の置き場だけ。本物の IPATGO・DPAPI は呼ばない。"""
 
+import io
 import json
+import os
 import re
 import sys
 from datetime import datetime, timedelta
@@ -278,3 +280,191 @@ def test_cli_add_list_drop_and_cred_status(env, capsys):
     out = capsys.readouterr().out
     assert "1 件" in out and "断った" in out
     assert a.main(["cred", "status"]) == 0 and '"登録": false' in capsys.readouterr().out
+
+
+# ---- 手の口(phase241) --------------------------------------------------------------------------------
+class NS:
+    """argparse の結果の代わり。"""
+
+    def __init__(self, **k):
+        self.__dict__.update(k)
+
+
+def buy_args(**k):
+    base = dict(cmd="buy", date=DAY, race=RID, type="TANSYO", num=[5], amount=100, post=None, again=False)
+    return NS(**{**base, **k})
+
+
+def no_cred():
+    raise AssertionError("認証を読んではいけない")
+
+
+def no_call(*x, **k):
+    raise AssertionError("呼んではいけない")
+
+
+def manual(args, **k):
+    """端末あり・Claude の目印なし・認証も place も query も呼べない偽で cmd_manual を呼ぶ(上書きできる)。"""
+    out = []
+    kw = dict(is_console=lambda: True, ask=lambda _: "y", cred=no_cred, place=no_call, query=no_call, out=out.append, env={})
+    kw.update(k)
+    return a.cmd_manual(args, **kw), out
+
+
+def test_manual_refused_without_console_or_in_claude_shell(env):
+    for args in (buy_args(), NS(cmd="stat"), NS(cmd="history", latest=True)):
+        rc, out = manual(args, is_console=lambda: False)
+        assert rc == 1 and "画面の端末" in out[-1] and "何もしなかった" in out[-1]
+        rc, out = manual(args, env={"CLAUDECODE": "1"})
+        assert rc == 1 and "Claude Code" in out[-1]
+    assert ledger() == []
+
+
+def test_manual_buy_live_needs_y_and_flushes_first(env, monkeypatch):
+    a.arm(DAY, 1000)
+    fp = FakePlace()
+    order = []
+    monkeypatch.setattr(a, "_flush_input", lambda: order.append("flush"))
+
+    def eof(_):
+        raise EOFError
+    for ask in (lambda _: "n", lambda _: "", eof):
+        rc, out = manual(buy_args(), ask=ask, place=fp)
+        assert rc == 1 and fp.calls == [] and "送らなかった" in out[-1]
+    prompts = []
+    rc, out = manual(buy_args(), ask=lambda p: order.append("ask") or prompts.append(p) or "y", cred=lambda: CRED, place=fp)
+    assert rc == 0 and len(fp.calls) == 1 and fp.calls[0].strategy == "manual" and order[-2:] == ["flush", "ask"]
+    assert {k: fp.envs[-1][k] for k in CRED} == CRED
+    assert "20261107,TOKYO,1,TANSYO,NORMAL,,05,100" in prompts[0] and "1000 円" in prompts[0]
+    assert S not in "\n".join(out + prompts) and a.fail_count() == 0
+
+
+def test_manual_buy_without_arm_is_dry_and_reads_no_cred(env):
+    fp = FakePlace()
+    rc, out = manual(buy_args(), ask=no_call, place=fp)
+    assert rc == 0 and len(fp.calls) == 1 and fp.envs == [{}] and "dry" in out[0]
+    assert [r["status"] for r in ledger() if r["kind"] == "result"] == ["dry"]
+
+
+def test_manual_bad_bet_refused_before_asking(env):
+    a.arm(DAY, 1000)
+    with pytest.raises(m.BetError):
+        manual(buy_args(num=[5, 6]), ask=no_call)
+
+
+def test_manual_buy_interrupt_writes_stop_and_orphan_is_settled(env):
+    a.arm(DAY, 1000)
+
+    def interrupted(bets, env=None, **k):
+        b = bets[0]
+        m.append(b.race_date, {"at": "x", "key": b.key(), "race_id": b.race_id, "strategy": b.strategy, "kind": "intent",
+                               "live": True, "amount": b.amount, "line": "L"})
+        raise KeyboardInterrupt
+    with pytest.raises(KeyboardInterrupt):
+        manual(buy_args(), cred=lambda: CRED, place=interrupted)
+    assert m.STOP.exists()
+    # 次の buy: intent だけの鍵に result unknown を足し、STOP のまま断る
+    rc, out = manual(buy_args(race=RID2), ask=no_call)
+    assert rc == 1 and m.STOP.exists() and "途中で終わった" in out[-1]
+    assert [(r["kind"], r.get("status"), r.get("note")) for r in ledger() if r["race_id"] == RID] == [
+        ("intent", None, None), ("result", "unknown", "orphan")]
+    rc, out = manual(buy_args(race=RID2), ask=no_call)  # STOP がある間は断る
+    assert rc == 1 and "止めの印がある" in out[-1]
+    # history で確かめて STOP を消した後は、もう途中扱いにしない(尋ねるところまで進む)
+    m.STOP.unlink()
+    rc, out = manual(buy_args(race=RID2), ask=lambda _: "n")
+    assert rc == 1 and out[-1] == "送らなかった。" and not m.STOP.exists()
+    # 窓を閉じた形(STOP も無く intent だけ)も止める。送っている最中(lock あり)は途中扱いにしない
+    m.append(DAY, {"at": "x", "key": "k2", "race_id": RID2, "strategy": "auto", "kind": "intent", "live": True, "amount": 100})
+    m.LOCK.write_text("x", encoding="utf-8")
+    assert a.settle_orphans(DAY) == 0 and not m.STOP.exists()
+    m.LOCK.unlink()
+    assert a.settle_orphans(DAY) == 1 and m.STOP.exists()
+
+
+def test_manual_same_bet_refused_unless_again(env):
+    a.add_plan(DAY, RID, "WIDE", [3, 7], 100, strategy="up_axis")
+    a.arm(DAY, 1000)
+    rc, out = manual(buy_args(type="WIDE", num=[7, 3]), ask=no_call)
+    assert rc == 1 and "計画にある(up_axis)" in out[-1] and "--again" in out[-1]
+    fp = FakePlace()
+    rc, _ = manual(buy_args(type="WIDE", num=[7, 3], again=True), cred=lambda: CRED, place=fp)
+    assert rc == 0 and len(fp.calls) == 1
+    rc, out = manual(buy_args(type="WIDE", num=[3, 7]), ask=no_call)
+    assert rc == 1 and "送った(manual)" in out[-1]
+
+
+def test_manual_refused_plan_row_does_not_block(env):
+    """断られて送られない計画の行(台帳で済み)は妨げない(11/08 の after_arm の形)。"""
+    a.add_plan(DAY, RID, "TANSYO", [5], 100)
+    a.arm(DAY, 1000)
+    a.add_plan(DAY, RID2, "WIDE", [1, 8], 100, strategy="up_axis")  # 印の後
+    a.once(DAY, POST - timedelta(minutes=30), cfg(), place=FakePlace(), posts=posts(), cred=lambda: CRED)
+    assert [r["reason"] for r in ledger() if r["kind"] == "refused"] == ["after_arm"]
+    fp = FakePlace()
+    rc, _ = manual(buy_args(race=RID2, type="WIDE", num=[8, 1]), cred=lambda: CRED, place=fp)
+    assert rc == 0 and len(fp.calls) == 1
+
+
+def test_manual_stat_history_and_failures(env, tmp_path):
+    exe = tmp_path / "ipatgo" / "ipatgo.exe"
+    exe.parent.mkdir()
+    (exe.parent / "stat.ini").write_text("[stat]\nbalance=1000\n", encoding="utf-8")
+    (exe.parent / "result.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+    e = {"IPATGO_EXE": str(exe)}
+    calls = []
+
+    def q(rc):
+        def f(mode, extra, env=None):
+            calls.append((mode, list(extra), {k: env.get(k) for k in m.ENV_KEYS}))
+            return rc, 0.1, ""
+        return f
+    rc, _ = manual(NS(cmd="stat"), ask=lambda _: "n", query=q(0), env=e)
+    assert rc == 1 and calls == []
+    rc, out = manual(NS(cmd="stat"), cred=lambda: CRED, query=q(0), env=e)
+    assert rc == 0 and calls[-1] == ("stat", [], CRED) and json.loads(out[-1])["stat"] == {"balance": "1000"}
+    rc, out = manual(NS(cmd="history", latest=True), cred=lambda: CRED, query=q(0), env=e)
+    assert rc == 0 and calls[-1][:2] == ("history", ["--latest"]) and json.loads(out[-1])["result_rows"] == [["a", "b"], ["1", "2"]]
+    assert S not in "\n".join(out)
+    rc, _ = manual(NS(cmd="stat"), cred=lambda: None, query=no_call, env=e)  # 戻せない
+    assert rc == 1
+    # うまくいかない 1 回 → 次は注意だけ、続けて 2 回 → cred set まで断る
+    manual(NS(cmd="stat"), cred=lambda: CRED, query=q(1), env=e)
+    assert a.fail_count() == 1
+    rc, out = manual(NS(cmd="stat"), cred=lambda: CRED, query=q(1), env=e)
+    assert rc == 0 and "前回はうまくいかなかった" in out[0] and a.fail_count() == 2
+    rc, out = manual(NS(cmd="stat"), cred=no_cred, query=no_call, env=e)
+    assert rc == 1 and "cred set" in out[-1]
+    blob = "\n".join(p.read_text(encoding="utf-8") for p in env.rglob("*") if p.is_file())
+    assert S not in blob and "IPAT_" not in blob
+
+
+def test_fail_count_cleared_by_success_and_cred_set(env, monkeypatch):
+    a.note_result("stat", False)
+    a.note_result("buy", False)
+    assert a.fail_count() == 2
+    monkeypatch.setattr(a, "save_cred", lambda d: None)
+    assert a.cmd_cred(NS(sub="set"), ask=lambda p: "ABC123") == 0 and a.fail_count() == 0
+    a.note_result("buy", False)
+    a.note_result("buy", True)
+    assert a.fail_count() == 0
+    a._fail_path().write_text("{}", encoding="utf-8")
+    assert a.fail_count() == a.FAIL_LIMIT  # 読めなければ断る側
+
+
+def test_console_check_rejects_nul_pipe_and_strings():
+    with open(os.devnull) as f:
+        assert a._is_console(f) is False  # NUL は isatty() が True でも端末ではない
+    r, w = os.pipe()
+    with os.fdopen(r) as fr, os.fdopen(w, "w") as fw:
+        assert a._is_console(fr) is False and a._is_console(fw) is False
+    assert a._is_console(io.StringIO()) is False and a._is_console(None) is False
+    assert a.console() is False  # pytest の下(標準入力・出力は差し替え)
+
+
+def test_cli_manual_refused_here_and_no_dpapi(env, capsys):
+    # env の fixture は DPAPI を呼ぶと落ちる。Claude のシェル・pytest の差し替えの入出力では断る
+    assert a.main(["stat"]) == 1
+    assert a.main(["history", "--latest"]) == 1
+    assert a.main(["buy", "--date", DAY, "--race", RID, "--type", "TANSYO", "--num", "5", "--amount", "100"]) == 1
+    assert "何もしなかった" in capsys.readouterr().out and ledger() == []
