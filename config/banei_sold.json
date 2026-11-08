@@ -1,0 +1,15 @@
+{
+ "phase": "phase245",
+ "count_from": "2026-11-09",
+ "track_code": "65",
+ "sold_ratio_max": 0.25,
+ "m60_split": 20.0,
+ "pop_split": 3,
+ "keep_odds_below": 2.0,
+ "keep_labels": ["m60", "m30", "m20", "m10", "m5"],
+ "keep_required": ["m60", "m5"],
+ "main_expectation": "exp_b",
+ "window_min": {"m60": [50, 70], "m5": [1, 8]},
+ "bands": [[0, 3], [3, 5], [5, 10], [10, 20], [20, null]],
+ "looks": [50, 100]
+}
