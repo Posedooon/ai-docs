@@ -14,8 +14,10 @@
   },
   "note": "芝1500〜2200mの1〜3番人気で、レース前2週間の調教が坂路だけ(またはウッドだけ)の馬。2022〜24年の中央では、人気から見込まれるより3着内が約4ポイント少なかった(複勝の回収率は約74%、人気馬全体は約82%)。",
   "count_from": "2026-11-14",
-  "n_report": 300,
-  "deadline": "2027-10-31",
+  "n_interim": 300,
+  "n_final": 600,
+  "deadline": "2028-03-31",
+  "wait_days": 7,
   "n_boot": 2000,
   "seed": 20261114,
   "source": "reports/phase252_train_kind_tag_design.md(元は reports/phase49_logs/training_distance_pop_2026-11-09.py の記述)"

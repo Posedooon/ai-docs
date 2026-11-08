@@ -166,6 +166,7 @@ def test_config_file():
     cfg = s.load_config()
     assert cfg["enabled"] is True and cfg["days"] == 14 and cfg["dist"] == [1401, 2200] and cfg["pop"] == [1, 3]
     assert cfg["min_open_days"] == 12 and cfg["open_hc"] == 100 and cfg["min_wc"] == 10 and cfg["fetch_after"] == "18:00"
-    assert cfg["start"] == "2026-11-10" and cfg["count_from"] == "2026-11-14" and cfg["n_report"] == 300 and cfg["deadline"] == "2027-10-31"
+    assert cfg["start"] == "2026-11-10" and cfg["count_from"] == "2026-11-14" and cfg["n_interim"] == 300 and cfg["n_final"] == 600
+    assert cfg["deadline"] == "2028-03-31" and cfg["wait_days"] == 7 and "n_report" not in cfg
     assert set(cfg["labels"]) == {"坂路だけ", "ウッドだけ"} and all(v.startswith("人気ほど来ない: ") for v in cfg["labels"].values())
     assert "約4ポイント" in cfg["note"] and len(cfg["_sha256"]) == 64
