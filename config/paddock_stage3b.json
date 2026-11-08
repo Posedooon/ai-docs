@@ -17,5 +17,8 @@
  "check_a": {"A_halves": {"point": 0.50, "lower": 0.40}, "bootstrap": 2000, "seed": 20241231},
  "prune": {"min_processed": 2000, "min_rate": 0.9},
  "_comment_looks": "11/08 段 3a2 の後に true(腹の中ほどの深さがその日の状態の候補に残った、設計 1 章・3 章 3 の規則)。引き綱の前後は組の数値なので選ばない",
- "looks": true
+ "looks": true,
+ "_comment_gloss": "v1.3(11/08 夜、ユーザー「入れる」、reviewer 3 件。設計 1 章): 3a2 の race_center の数値(毛艶)は、A の対照を外した 3a2 の classify で状態の候補なら使う。芦毛・白毛は値なし → 毛色の平均(min_coat_clips 本未満の毛色は値なし)→ 同じレースの平均。8 割は値を持てる毛色の出走馬が分母。run は check-a(2024 年の A と 0 の割合)を通った物だけ。2 つとも同じ形・同じ向きで目安を満たしたときだけ P-有望、片方なら P-待機",
+ "race_center_exception": true,
+ "gloss": {"keys": ["gloss_hi", "gloss_peak"], "skip_coats": ["芦毛", "白毛"], "min_coat_clips": 100, "zero_max_frac": 0.5}
 }

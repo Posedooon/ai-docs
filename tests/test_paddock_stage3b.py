@@ -128,6 +128,80 @@ def test_selected_uses_trait_and_state_only():
     assert [(s["name"], s["second_look"]) for s in got] == [("hind_spread", False), ("cadence_robust", True)]
 
 
+def _a2_row(a: float, b: float, bctl=(-0.1, 0.1)) -> dict:
+    """3a2 の結果の 1 数値(A の対照で判定しないになった形)。"""
+    def part():
+        return {"A_halves": {"icc": a, "ci": [a - 0.05, a + 0.05]}, "B_pairs": {"icc": b, "ci": [b - 0.05, b + 0.05]},
+                "control_centered": {"ci": list(bctl)}}
+    return {"class": "判定しない(対照が 0 を含まない)", "raw": part(), "rank": part(), "gate": {"ok": True}}
+
+
+def test_selected_race_center_exception_only_for_a_control():
+    a2 = {"features": {"gloss_hi": _a2_row(0.8, 0.1), "gloss_peak": _a2_row(0.8, 0.1, bctl=(0.02, 0.1)),
+                       "cadence_robust": _a2_row(0.7, 0.45)}}
+    a2_spec = {"A_halves": {"point": 0.5, "lower": 0.4}, "B_pairs": {"point": 0.3, "lower": 0.2},
+               "race_center": ["gloss_hi", "gloss_peak"], "pair_label": {}, "second_look_ref": {"cadence_robust": "cadence"}}
+    spec = {"use_classes": ["馬の性質", "その日の状態の候補"], "race_center_exception": True}
+    got = R.selected(spec, {"features": {}}, a2, a2_spec)
+    # A の対照を外すと状態の候補になる毛艶だけ。B の対照が 0 を含まない物と、race_center でないテンポの作り直しは足さない
+    assert [(s["name"], s["class"], s["exception"]) for s in got] == [("gloss_hi", "その日の状態の候補", True)]
+    assert R.needs_check_a(got[0])
+    assert R.selected({**spec, "race_center_exception": False}, {"features": {}}, a2, a2_spec) == []
+
+
+def test_gloss_prep_skips_gray_and_centers_coat_then_race():
+    g = {"keys": ["gloss_hi"], "skip_coats": ["芦毛", "白毛"], "min_coat_clips": 2}
+    vals = {"202401060501_01": {"gloss_hi": 1.0, "gloss_hi_h1": 1.0}, "202401060501_02": {"gloss_hi": 4.0, "gloss_hi_h1": 4.0},
+            "202401060501_03": {"gloss_hi": 9.0},  # 芦毛
+            "202401060502_01": {"gloss_hi": 5.0, "gloss_hi_h1": 5.0}, "202401060502_02": {"gloss_hi": 6.0, "gloss_hi_h1": 6.0},
+            "202401060502_03": {"gloss_hi": 4.0}}  # 栃栗毛 1 本だけ(2 本未満)
+    coat = {"202401060501_01": "鹿毛", "202401060501_02": "栗毛", "202401060501_03": "芦毛",
+            "202401060502_01": "鹿毛", "202401060502_02": "栗毛", "202401060502_03": "栃栗毛"}
+    assert R.gloss_prep(vals, coat, g) == {"gloss_hi": {"鹿毛", "栗毛"}}
+    assert vals["202401060501_03"]["gloss_hi"] is None and vals["202401060502_03"]["gloss_hi"] is None
+    # 毛色の平均(鹿毛 3・栗毛 5)を先に引く → 1R −2・−1、2R +2・+1 → レースの平均を引く。先にレースだと ±1.5・±0.5
+    got = [vals[c]["gloss_hi"] for c in ("202401060501_01", "202401060501_02", "202401060502_01", "202401060502_02")]
+    assert got == pytest.approx([-0.5, 0.5, 0.5, -0.5])
+    h1 = [vals[c]["gloss_hi_h1"] for c in ("202401060501_01", "202401060501_02", "202401060502_01", "202401060502_02")]
+    assert h1 == pytest.approx([-0.5, 0.5, 0.5, -0.5])  # 前半・後半も同じ引き算
+
+
+def test_forms_gloss_cover_counts_only_eligible_coats():
+    st = {"202401060501": {f"202401060501_{i:02d}" for i in range(1, 6)}}
+    coat = dict(zip(sorted(st["202401060501"]), ["鹿毛", "鹿毛", "栗毛", "芦毛", "芦毛"]))
+    vals = {"202401060501_01": {"gloss_hi": -1.0}, "202401060501_02": {"gloss_hi": 0.5}, "202401060501_03": {"gloss_hi": 0.5}}
+    sel = [{"name": "gloss_hi", "class": "その日の状態の候補"}]
+    spec = {"min_cover": 0.8, "diff_for": [], "prev_max_days": 120, "min_diff_horses": 3}
+    assert len(R.forms(sel, vals, st, {}, spec, {"gloss_hi": {"鹿毛", "栗毛"}}, coat)["gloss_hi:level"]) == 3  # 芦毛 2 頭を分母から外す
+    assert R.forms(sel, vals, st, {}, spec)["gloss_hi:level"] == {}  # 外さないと 3/5 で 8 割に届かない
+
+
+def test_gloss_joint_needs_both_in_same_direction():
+    def f(prom, v):
+        return {"promising_rule": prom, "main_q5_minus_q1_adj3_pt": {"v": v, "ci95": [v - 1, v + 1]}}
+    keys = ["gloss_hi", "gloss_peak"]
+    j = R.gloss_joint({"gloss_hi:level": f(True, 2.0), "gloss_peak:level": f(True, 1.5),
+                       "gloss_hi:diff": f(True, 2.0), "gloss_peak:diff": f(False, 0.1)}, keys)
+    assert j["毛艶:level"]["reading"] == "P-有望の目安" and j["毛艶:diff"]["reading"] == "P-待機"
+    assert R.gloss_joint({"gloss_hi:level": f(True, 2.0), "gloss_peak:level": f(True, -2.0)}, keys)["毛艶:level"]["reading"] == "P-待機"
+    assert R.gloss_joint({"gloss_hi:level": f(True, 2.0)}, keys)["毛艶:level"]["reading"] == "P-待機"  # check-a で片方が落ちた
+    assert R.gloss_joint({"gloss_hi:level": f(False, 0.0)}, keys)["毛艶:level"]["reading"] == "—"
+
+
+def test_apply_check_a_needs_same_progress():
+    sel = [{"name": "hind_spread", "second_look": False, "exception": False},
+           {"name": "gloss_hi", "second_look": False, "exception": True},
+           {"name": "gloss_peak", "second_look": False, "exception": True}]
+    prog = {"前半": {"ok": 10, "rate": 1.0}}
+    assert R.apply_check_a(sel[:1], None, prog) == sel[:1]
+    with pytest.raises(SystemExit, match="先に check-a"):
+        R.apply_check_a(sel, None, prog)
+    ca = {"progress": prog, "features": {"gloss_hi": {"pass": True}, "gloss_peak": {"pass": False}}}
+    assert [s["name"] for s in R.apply_check_a(sel, ca, prog)] == ["hind_spread", "gloss_hi"]
+    with pytest.raises(SystemExit, match="進み"):
+        R.apply_check_a(sel, {**ca, "progress": {"前半": {"ok": 9, "rate": 1.0}}}, prog)
+
+
 def test_code_problems_counts_rows_from_other_code():
     shas = {"features": "f", "gait": "g", "looks": "l"}
     feat = {"a": {"code": "f"}, "b": {"code": "x"}}
@@ -216,6 +290,10 @@ def test_real_spec_and_cap():
     assert spec["looks"] is True  # 3a2 で腹の中ほどの深さがその日の状態の候補に残った
     sel = R.selected(spec, json.loads(R.A_RES.read_text(encoding="utf-8")), json.loads(R.A2_RES.read_text(encoding="utf-8")),
                      json.loads(R.A2_SPEC.read_text(encoding="utf-8")))
-    assert {s["name"] for s in sel} == {"hind_spread", "hind_reach", "head_height", "depth_mid"}
-    assert not any(s["second_look"] for s in sel)  # テンポの作り直しは 3a2 で判定しない → check-a は要らない
-    assert "looks" in R.CODE
+    assert {s["name"] for s in sel} == {"hind_spread", "hind_reach", "head_height", "depth_mid", "gloss_hi", "gloss_peak"}
+    assert not any(s["second_look"] for s in sel)  # テンポの作り直しは 3a2 で判定しない(race_center でないので例外にも入らない)
+    assert {s["name"] for s in sel if R.needs_check_a(s)} == {s["name"] for s in sel if s["exception"]} == {"gloss_hi", "gloss_peak"}
+    a2_spec = json.loads(R.A2_SPEC.read_text(encoding="utf-8"))
+    assert spec["gloss"]["keys"] == a2_spec["race_center"] and spec["gloss"]["skip_coats"] == ["芦毛", "白毛"]
+    assert sum(1 + (s["class"] in spec["diff_for"]) for s in sel) == 11  # 形は level 6・diff 5
+    assert "looks" in R.CODE and "repro3a2" in R.CODE

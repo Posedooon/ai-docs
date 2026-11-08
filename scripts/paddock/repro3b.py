@@ -1,7 +1,7 @@
 """phase201 段 3b: 2024 年のパドックの数値と、発走 10 分前のオッズの市場の見込み(M-a)とのずれ(設計 reports/phase201_stage3b_design.md 2 章)。
 
   uv run python scripts/paddock/repro3b.py counts     件数・進み・5 分位の境(着順・オッズ・払戻は読まない)
-  uv run python scripts/paddock/repro3b.py check-a    段 3a2 の「同じデータの 2 回目」の数値の、2024 年の映像の A(結果を読まない)
+  uv run python scripts/paddock/repro3b.py check-a    「同じデータの 2 回目」と例外で足した毛艶の、2024 年の映像の A(結果を読まない)
   uv run python scripts/paddock/repro3b.py hashes     開始の行に書く sha256
   uv run python scripts/paddock/repro3b.py run        1 回だけ(ここで初めて着順・T−10 の単勝・払戻を読む)
 
@@ -38,7 +38,7 @@ FEAT, GAIT, LOOKS = DATA / "features" / "3b.jsonl", DATA / "features" / "3b_gait
 CODE = {k: ROOT / "scripts" / p for k, p in (
     ("repro3b", "paddock/repro3b.py"), ("stage3b", "paddock/stage3b.py"), ("gait", "paddock/gait.py"),
     ("features", "paddock/features.py"), ("looks", "paddock/looks.py"), ("repro", "paddock/repro.py"),
-    ("phase214", "phase214_sale_price.py"),
+    ("repro3a2", "paddock/repro3a2.py"), ("phase214", "phase214_sale_price.py"),
     ("phase221", "phase221_pool_depth.py"), ("phase222", "phase222_class_split.py"))}
 START_MARK = "phase201 段 3b 市場とのずれの run の開始の行"
 RESULT_MARK = "phase201 段 3b 市場とのずれの結果"
@@ -46,6 +46,9 @@ INVALID_MARK = "phase201 段 3b の開始の行を無効にする"
 GAIT_KEYS = {"cadence_robust", "step_cv", "step_asym", "trot_frac", "head_jerk", "tail_swish", "stand_frac", "neck_angle",
              "belly_depth"}
 LOOKS_KEYS = {"lather", "lather_neck", "gloss_hi", "gloss_peak", "depth_mid", "tuck_rise", "lead_ahead"}
+TAGS = ("", "_h1", "_h2")
+EXCEPTION_FROM = "判定しない(対照が 0 を含まない)"
+NEUTRAL_A_CONTROL = {"ci": [0.0, 0.0]}  # A の対照を外す(0 を含む区間として渡す)
 
 
 def sha256(p: Path) -> str:
@@ -74,17 +77,36 @@ def clip_of(t: dict) -> str:
 
 # ---- 使う数値(規則は 1 章) ----
 
+def reclass_without_a_control(f: str, r: dict, a2_spec: dict) -> str:
+    """3a2 の classify を、A の対照だけを外してかけ直す(B の対照・組の門・基準はそのまま)。"""
+    from paddock import repro3a2
+
+    return repro3a2.classify(f, r["raw"], r["rank"], NEUTRAL_A_CONTROL, r["gate"], a2_spec)
+
+
 def selected(spec: dict, a_res: dict, a2_res: dict, a2_spec: dict) -> list[dict]:
     """段 3a・3a2 で「馬の性質」か「その日の状態の候補」になった数値。馬と引き手の組の数値(3a2 の pair_label、引き綱の
-    前後)は振り分けにかかわらず使わない(設計 1 章。3a2 は両方の基準を越えたときだけ組の名前を付ける作り)。"""
+    前後)は振り分けにかかわらず使わない(設計 1 章。3a2 は両方の基準を越えたときだけ組の名前を付ける作り)。
+    v1.3: race_center_exception のとき、3a2 の race_center の数値(毛艶。A の対照がレースの平均を引く作りで負に出る)で
+    判定しないになった物は、A の対照を外した classify で使う振り分けになれば足す(exception。run は check-a を通った物だけ)。"""
     pair = set(a2_spec.get("pair_label", {}))
+    exc = set(a2_spec.get("race_center", [])) if spec.get("race_center_exception") else set()
     out = []
     for src, res in (("3a", a_res), ("3a2", a2_res)):
         for f, r in res["features"].items():
-            if r["class"] in spec["use_classes"] and not (src == "3a2" and f in pair):
-                out.append({"name": f, "class": r["class"], "source": src,
-                            "second_look": src == "3a2" and f in a2_spec.get("second_look_ref", {})})
+            if src == "3a2" and f in pair:
+                continue
+            cls, exception = r["class"], False
+            if cls not in spec["use_classes"] and src == "3a2" and f in exc and cls == EXCEPTION_FROM:
+                cls, exception = reclass_without_a_control(f, r, a2_spec), True
+            if cls in spec["use_classes"]:
+                out.append({"name": f, "class": cls, "source": src,
+                            "second_look": src == "3a2" and f in a2_spec.get("second_look_ref", {}), "exception": exception})
     return out
+
+
+def needs_check_a(s: dict) -> bool:
+    return bool(s["second_look"] or s.get("exception"))
 
 
 def values(names: list[str], feat: dict, gait: dict, looks: dict) -> dict[str, dict]:
@@ -96,6 +118,54 @@ def values(names: list[str], feat: dict, gait: dict, looks: dict) -> dict[str, d
                 if r.get(f + tag) is not None:
                     out.setdefault(c, {})[f + tag] = r[f + tag]
     return out
+
+
+def gloss_prep(vals: dict[str, dict], coat_of: dict[str, str], g: dict) -> dict[str, set]:
+    """毛艶(設計 1 章 v1.3): 芦毛・白毛と毛色の分からない馬は値なし → 毛色の平均を引く(min_coat_clips 本未満の毛色は
+    値なし)→ 同じレースの平均を引く(3a2 の race_center)。全体・前半・後半それぞれ。返り値は数値ごとの値を持てる毛色。"""
+    from paddock import repro3a2
+
+    ok: dict[str, set] = {}
+    for k in g["keys"]:
+        for tag in TAGS:
+            key = k + tag
+            by: dict[str, list[str]] = {}
+            for c, r in vals.items():
+                if r.get(key) is None:
+                    continue
+                coat = coat_of.get(c)
+                if coat is None or coat in g["skip_coats"]:
+                    r[key] = None
+                else:
+                    by.setdefault(coat, []).append(c)
+            keep = {coat for coat, cs in by.items() if len(cs) >= g["min_coat_clips"]}
+            for coat, cs in by.items():
+                m = float(np.mean([vals[c][key] for c in cs])) if coat in keep else None
+                for c in cs:
+                    vals[c][key] = None if m is None else vals[c][key] - m
+            if tag == "":
+                ok[k] = keep
+    repro3a2.race_center(vals, g["keys"])
+    return ok
+
+
+def coats_by_clip(targets: list[dict]) -> dict[str, str]:
+    from paddock import repro3a2
+
+    hc = repro3a2.coats_for({t["horse_id"] for t in targets})
+    return {clip_of(t): hc[t["horse_id"]] for t in targets if hc.get(t["horse_id"])}
+
+
+def prepared(sel: list[dict], feat: dict, gait: dict, looks: dict | None, spec: dict, targets: list[dict]):
+    """values と毛艶の引き算(counts・check-a・run で同じ)。返り値は (値, 毛艶の値を持てる毛色, clip → 毛色)。"""
+    names = [s["name"] for s in sel]
+    vals = values(names, feat, gait, looks or {})
+    g = spec.get("gloss") or {}
+    keys = [k for k in g.get("keys", []) if k in names]
+    if not keys:
+        return vals, {}, {}
+    coat_of = coats_by_clip(targets)
+    return vals, gloss_prep(vals, coat_of, {**g, "keys": keys}), coat_of
 
 
 # ---- 値の形(結果を読まない) ----
@@ -134,15 +204,21 @@ def prev_diff(cen: dict[str, float], horse_of: dict[str, str], max_days: int) ->
     return out
 
 
-def forms(sel: list[dict], vals: dict[str, dict], starters: dict[str, set], horse_of: dict[str, str], spec: dict) -> dict[str, dict]:
-    """(数値, 形) → clip → レースの中の値。形は level(その走の値)と diff(前の走との差、状態の候補だけ)。"""
+def forms(sel: list[dict], vals: dict[str, dict], starters: dict[str, set], horse_of: dict[str, str], spec: dict,
+          eligible: dict[str, set] | None = None, coat_of: dict[str, str] | None = None) -> dict[str, dict]:
+    """(数値, 形) → clip → レースの中の値。形は level(その走の値)と diff(前の走との差、状態の候補だけ)。
+    毛艶は、値を持てる毛色の出走馬を 8 割の分母にする(設計 1 章 v1.3)。"""
     out = {}
     for s in sel:
+        st = starters
+        if eligible and s["name"] in eligible:
+            ok, co = eligible[s["name"]], coat_of or {}
+            st = {race: {c for c in cs if co.get(c) in ok} for race, cs in starters.items()}
         cen = repro.centered(vals, s["name"])
-        out[f"{s['name']}:level"] = race_rel(cen, starters, spec["min_cover"])
+        out[f"{s['name']}:level"] = race_rel(cen, st, spec["min_cover"])
         if s["class"] in spec["diff_for"]:
             d = prev_diff(cen, horse_of, spec["prev_max_days"])
-            out[f"{s['name']}:diff"] = race_rel(d, starters, 0.0, spec["min_diff_horses"])
+            out[f"{s['name']}:diff"] = race_rel(d, st, 0.0, spec["min_diff_horses"])
     return out
 
 
@@ -205,6 +281,34 @@ def table(rows: list[dict], b: list[float], boot_cls, halves, n_boot: int, seed:
     signs = {math.copysign(1, v) for v in halves_out.values() if v}
     out["promising_rule"] = bool(ci and (ci[0] > 0 or ci[1] < 0) and len(signs) == 1 and None not in halves_out.values())
     return out
+
+
+def gloss_joint(forms_res: dict[str, dict], keys: list[str]) -> dict[str, dict]:
+    """毛艶の読み(設計 1 章 v1.3): 同じ形で 2 つとも同じ向きに目安を満たしたときだけ P-有望の目安、片方だけなら P-待機
+    (check-a で片方が落ちたときも P-待機)。"""
+    out = {}
+    for form in ("level", "diff"):
+        ks = [f"{k}:{form}" for k in keys]
+        present = [k for k in ks if k in forms_res]
+        if not present:
+            continue
+        prom = [k for k in present if forms_res[k].get("promising_rule")]
+        signs = {math.copysign(1, forms_res[k]["main_q5_minus_q1_adj3_pt"]["v"]) for k in prom}
+        both = len(present) == len(ks) and len(prom) == len(ks) and len(signs) == 1
+        out[f"毛艶:{form}"] = {"forms": present, "promising": prom,
+                              "reading": "P-有望の目安" if both else ("P-待機" if prom else "—")}
+    return out
+
+
+def apply_check_a(sel: list[dict], ca: dict | None, prog: dict) -> list[dict]:
+    """check-a が要る数値は、今と同じ進みで check-a を通った物だけ残す(設計 3 章 4)。"""
+    if not any(needs_check_a(s) for s in sel):
+        return sel
+    if ca is None:
+        raise SystemExit("check-a が要る数値(同じデータの 2 回目・例外で足した毛艶)があるので、先に check-a")
+    if ca.get("progress") != prog:
+        raise SystemExit("check-a の時の進みが今と違う(そろった後に check-a を取り直す)")
+    return [s for s in sel if not needs_check_a(s) or ca["features"].get(s["name"], {}).get("pass")]
 
 
 def ledger_problem(text: str, shas: dict[str, str]) -> str | None:
@@ -288,9 +392,10 @@ def cmd_counts(_args) -> int:
     p = _p221()
     races, meta, _ = p.load_races(results=False)  # 着順・払戻は読まない(出走の印だけ)
     starters = starters_by_race(races)
-    vals = values([s["name"] for s in sel], feat, gait, looks or {})
-    fm = forms(sel, vals, starters, {clip_of(t): t["horse_id"] for t in targets}, spec)
+    vals, eligible, coat_of = prepared(sel, feat, gait, looks, spec, targets)
+    fm = forms(sel, vals, starters, {clip_of(t): t["horse_id"] for t in targets}, spec, eligible, coat_of)
     res = {"db": meta, "selected": sel, "progress": progress(spec, targets, manifest, feat, gait, looks),
+           "gloss_coats": {k: sorted(v) for k, v in eligible.items()},
            "code_mismatch": code_problems(ok_clips(targets, manifest), feat, gait, looks, all_shas()),
            "forms": {k: {"n": len(v), "borders": borders(v, spec["quantiles"])} for k, v in fm.items()}}
     COUNTS.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -299,24 +404,37 @@ def cmd_counts(_args) -> int:
 
 
 def cmd_check_a(_args) -> int:
-    """「同じデータの 2 回目」の数値は、2024 年の映像の A(前半と後半)が段 3a の基準を越えたときだけ使う。"""
+    """check-a が要る数値(「同じデータの 2 回目」・例外で足した毛艶)は、2024 年の映像の A(前半と後半、生と順位)が
+    段 3a の基準を越えたときだけ使う。毛艶は 1 章の引き算の後の値で見て、ちょうど 0 の割合(引き算の前)も見る。"""
     import pandas as pd
 
     spec = json.loads(SPEC.read_text(encoding="utf-8"))
-    _, _, feat, gait, looks, sel = _common(spec)
+    targets, manifest, feat, gait, looks, sel = _common(spec)
     th = spec["check_a"]
+    g = spec.get("gloss") or {}
     rng = np.random.default_rng(th["seed"])
-    res = {}
-    for s in [s for s in sel if s["second_look"]]:
-        vals = values([s["name"]], feat, gait, looks or {})
+    res = {"progress": progress(spec, targets, manifest, feat, gait, looks), "features": {}}
+    for s in [s for s in sel if needs_check_a(s)]:
+        vals, eligible, coat_of = prepared([s], feat, gait, looks, spec, targets)
         h1, h2 = repro.centered(vals, s["name"] + "_h1"), repro.centered(vals, s["name"] + "_h2")
         cs = [c for c in h1 if c in h2]
         x = np.array([[h1[c], h2[c]] for c in cs], float)
-        rk = np.column_stack([pd.Series(x[:, 0]).rank().to_numpy(), pd.Series(x[:, 1]).rank().to_numpy()]) if len(x) else x
+        if len(x) < 3:
+            res["features"][s["name"]] = {"n": len(x), "pass": False}
+            continue
+        rk = np.column_stack([pd.Series(x[:, 0]).rank().to_numpy(), pd.Series(x[:, 1]).rank().to_numpy()])
         r0 = {"n": len(x), "icc": round(repro.icc1(x), 3), "ci": repro.boot_ci(x, th["bootstrap"], rng)}
         r1 = {"icc": round(repro.icc1(rk), 3), "ci": repro.boot_ci(rk, th["bootstrap"], rng)}
         ok = all(r["icc"] >= th["A_halves"]["point"] and r["ci"][0] >= th["A_halves"]["lower"] for r in (r0, r1))
-        res[s["name"]] = {"raw": r0, "rank": r1, "pass": bool(ok)}
+        out = {"raw": r0, "rank": r1}
+        if s["name"] in eligible:
+            raw = values([s["name"]], feat, gait, looks or {})
+            xs = [r[s["name"]] for c, r in raw.items()
+                  if r.get(s["name"]) is not None and coat_of.get(c) in eligible[s["name"]]]
+            out["zero_frac"] = round(float(np.mean(np.array(xs) == 0)), 3) if xs else None
+            ok = ok and out["zero_frac"] is not None and out["zero_frac"] <= g["zero_max_frac"]
+        out["pass"] = bool(ok)
+        res["features"][s["name"]] = out
     CHECK_A.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(res, ensure_ascii=False, indent=1))
     return 0
@@ -343,11 +461,8 @@ def cmd_run(_args) -> int:
     mism = code_problems(ok_clips(targets, manifest), feat, gait, looks, shas)
     if any(mism.values()):
         raise SystemExit(f"数値の行の code が今のコードと違う: {mism}")
-    if any(s["second_look"] for s in sel):
-        if not CHECK_A.exists():
-            raise SystemExit("同じデータの 2 回目の数値があるので、先に check-a")
-        ca = json.loads(CHECK_A.read_text(encoding="utf-8"))
-        sel = [s for s in sel if not s["second_look"] or ca.get(s["name"], {}).get("pass")]
+    ca = json.loads(CHECK_A.read_text(encoding="utf-8")) if CHECK_A.exists() else None
+    sel = apply_check_a(sel, ca, prog)
     counts = json.loads(COUNTS.read_text(encoding="utf-8")) if COUNTS.exists() else None
     p = _p221()
     import phase222_class_split as p222
@@ -355,8 +470,8 @@ def cmd_run(_args) -> int:
 
     races, meta, _ = p.load_races(results=True)  # ここで初めて着順と払戻を読む
     starters = starters_by_race(races)
-    vals = values([s["name"] for s in sel], feat, gait, looks or {})
-    fm = forms(sel, vals, starters, {clip_of(t): t["horse_id"] for t in targets}, spec)
+    vals, eligible, coat_of = prepared(sel, feat, gait, looks, spec, targets)
+    fm = forms(sel, vals, starters, {clip_of(t): t["horse_id"] for t in targets}, spec, eligible, coat_of)
     if counts is None or any(counts["forms"].get(k, {}).get("borders") != borders(v, spec["quantiles"]) for k, v in fm.items()):
         raise SystemExit("counts が無いか、5 分位の境が counts と合わない(先に counts を取り直す)")
     ok, why_t10 = p.attach_t10(races)
@@ -375,14 +490,17 @@ def cmd_run(_args) -> int:
             base.append({"clip": f"{key}_{n:02d}", "date": r.date, "popg": p._group(rk[n], p.POP_GROUPS),
                          "cls": cls.get(r.rid, "other"), "exp3": e3, "expw": ew, "win": f == 1, "top3": f is not None and f <= 3,
                          "win_ret": r.win_pay.get(n, 0) / 100.0, "place_ret": r.place_pay.get(n, 0) / 100.0})
-    res = {"shas": shas, "db": meta, "t10": dict(why_t10), "progress": prog, "selected": sel, "n_tried": len(fm), "forms": {}}
+    res = {"shas": shas, "db": meta, "t10": dict(why_t10), "progress": prog, "selected": sel, "check_a": ca,
+           "n_tried": len(fm), "forms": {}}
     for k, xs in fm.items():
         rows = [{**b, "x": xs[b["clip"]]} for b in base if b["clip"] in xs]
         res["forms"][k] = {"rows": len(rows), **table(rows, counts["forms"][k]["borders"], Boot, spec["halves"],
                                                        spec["bootstrap"], spec["seed"])}
+    res["gloss_joint"] = gloss_joint(res["forms"], (spec.get("gloss") or {}).get("keys", []))
     OUT.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({k: (v["main_q5_minus_q1_adj3_pt"], v["promising_rule"]) for k, v in res["forms"].items()},
                      ensure_ascii=False, indent=1))
+    print(json.dumps(res["gloss_joint"], ensure_ascii=False, indent=1))
     return 0
 
 
