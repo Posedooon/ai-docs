@@ -12,6 +12,8 @@ data/paddock/session.bin)で入れれば窓を出さずに取る。切れてい�
       --auto-login はタスクの nightly.py だけが渡す(再開はタスクを手で起こす。11/06 ユーザーの決定)。ユーザーが credential.py set で登録した
       ID とパスワードで、起動のときと、途中でログインが切れたと確かめたときに入り直す(設計 phase201_autologin_design.md・
       phase201_nocap_design.md)。拒まれた恐れで止めたときは data/paddock/FETCH_STOP を立て、消すまで取得しない。
+      500・502・503・504 だけが続いたときは今夜だけ止め、次の晩に自動で取る(5xx で止めた晩が 3 晩続けば FETCH_STOP。
+      前回が落ちて残った fetch.lock は、書いてある PID の処理が死んでいれば fetch.lock.stale.<時刻> へ移して続ける。phase250 R9)。
 
 守ること: 取り置き(中央 2026-01〜09)は拒む。着順と勝ち馬は保存の前に落とす。
 cookie と要求ヘッダーはファイル・ログに出さない。止めるには data/paddock/STOP を置く。
@@ -52,8 +54,11 @@ UA_TAG = "keiba-ai-research/0.1 (personal, non-commercial)"  # cli.DEFAULT_USER_
 HOLDOUT = ("20260101", "20260930")  # 取り置き 中央 2026-01〜09(research_policy 14.7)
 DROP_KEYS = {"rank", "winner_horse_name"}
 MIN_FREE_BYTES = 10 * 1024**3
-RETRY_STATUS = {429, 500, 502, 503, 504}
+SERVER_STATUS = frozenset({500, 502, 503, 504})  # サイトの一時的な不調(phase250 R9: 続けば今夜だけ止め、次の晩に自動)
+RETRY_STATUS = {429} | SERVER_STATUS
 MAX_TRIES = 3
+SERVER_STOP_NIGHTS = 3  # 5xx で今夜だけ止めた晩がこれだけ暦の上で続いたら FETCH_STOP(phase250 R9)
+STALE_LOCK_SLACK_SEC = 1.0  # 処理の起きた時刻が lock の更新時刻よりこれ以上後なら、PID を使い回した別の処理とみなす
 
 
 StopFetch = guard.Stop  # 取得を止める(理由をそのまま人に見せる)
@@ -66,11 +71,18 @@ class AuthStop(StopFetch):
 
 
 class RefusedStop(StopFetch):
-    """429・5xx が続いた(量の制限の恐れ)。段 3a は取得の止めの印を立てる。"""
+    """429 が続いた(5xx に 429 が 1 回でも混ざった物も。量の制限の恐れ)。段 3a は取得の止めの印を立てる。"""
+
+
+class ServerStop(StopFetch):
+    """500・502・503・504 だけが続いた(サイトの一時的な不調)。今夜だけ止め、印は立てない(phase250 R9)。"""
 
 
 def _stop_kind(e: Exception) -> dict:
-    return {"stop_kind": "auth"} if isinstance(e, AuthStop) else {"stop_kind": "refused"} if isinstance(e, RefusedStop) else {}
+    for cls, kind in ((AuthStop, "auth"), (RefusedStop, "refused"), (ServerStop, "server")):
+        if isinstance(e, cls):
+            return {"stop_kind": kind}
+    return {}
 
 
 def _dispose(r) -> None:
@@ -128,7 +140,9 @@ class Client:
         self.codes: Counter = Counter()
 
     def get(self, path: str, headers: dict | None = None):
-        """200 は応答、404 は None。401・403 と、429・5xx が 3 回続いたときは StopFetch。"""
+        """200 は応答、404 は None。401・403 と、429・5xx が 3 回続いたときは StopFetch。
+        3 回とも 500・502・503・504 なら ServerStop、429 が 1 回でも混ざれば RefusedStop(phase250 R9)。"""
+        seen: list[int] = []
         for attempt in range(MAX_TRIES):
             self.guard_fn()
             if (self.data / "STOP").exists():
@@ -138,6 +152,7 @@ class Client:
             self.limiter.wait(HOST)
             r = self.request.get(BASE + path, timeout=60_000, headers=headers)
             self.codes[r.status] += 1
+            seen.append(r.status)
             if r.status == 200:
                 return r
             _dispose(r)
@@ -150,6 +165,8 @@ class Client:
                 continue
             break
         if r.status in RETRY_STATUS:
+            if all(s in SERVER_STATUS for s in seen):
+                raise ServerStop(f"{r.status}: {path} が続けて失敗")
             raise RefusedStop(f"{r.status}: {path} が続けて失敗")
         raise StopFetch(f"{r.status}: {path} が続けて失敗")
 
@@ -406,6 +423,32 @@ def hold_fetch(data: Path, why: str) -> None:
     (data / FETCH_STOP).write_text(json.dumps({"at": now(), "why": why}, ensure_ascii=False), encoding="utf-8")
 
 
+def night_of(t: datetime):
+    """取得の晩の日付。時間帯(21:30〜07:30)が日をまたぐので正午で区切る(0:30 の起動は前の日の晩)。"""
+    return (t - timedelta(hours=12)).date()
+
+
+def server_stop_nights(runs: Path, tonight, name: str | None = None) -> int:
+    """今夜の前の晩から暦の上で続けて、5xx で今夜だけ止めた晩の数(phase250 R9)。晩ごとに最後の回(runs.jsonl の
+    server_stop)で見る。取得の止めの印を立てた晩(server_hold)で数えるのをやめる(ユーザーが印を消した後は 1 晩目から)。
+    name は段の対象のファイルの名前(runs.jsonl の targets)。無ければ対象の取得の回(date が targets)を全部。読めない行は飛ばす。"""
+    if not runs.exists():
+        return 0
+    last: dict = {}
+    for line in runs.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            r = json.loads(line)
+            if not isinstance(r, dict) or (r.get("targets") != name if name else r.get("date") != "targets"):
+                continue
+            last[night_of(datetime.fromisoformat(str(r.get("started"))))] = r  # 追記の順なので晩の最後の回が残る
+        except ValueError:
+            continue
+    n, d = 0, tonight - timedelta(days=1)
+    while d in last and last[d].get("server_stop") and not last[d].get("server_hold"):
+        n, d = n + 1, d - timedelta(days=1)
+    return n
+
+
 def _relogin_refusal(n: int, since_clips: int, fresh_at: float | None, t: float, cfg: dict) -> str | None:
     """入り直さずに止める理由(無ければ None)。fresh_at は直近の新しいログインの時刻(cookie を戻しただけなら None)。"""
     if n >= cfg.get("relogin_max", 3):
@@ -419,11 +462,14 @@ def _relogin_refusal(n: int, since_clips: int, fresh_at: float | None, t: float,
 
 
 def run_targets(client: Client, targets: list[dict], cfg: dict, relogin=None, data: Path = DATA,
-                fresh_at: float | None = None, clock=time.monotonic, sleep=time.sleep, order_seed: int | None = None) -> dict:
+                fresh_at: float | None = None, clock=time.monotonic, sleep=time.sleep, order_seed: int | None = None,
+                runs_name: str | None = None, wall=datetime.now) -> dict:
     """段 3a の本体(設計 phase201_nocap_design.md D2)。401・403 で止まったら relogin で確かめ、切れていたときだけ入り直して続ける。
 
     relogin はタスクの --auto-login のときだけ渡す。返すのは "still"(ログインは生きている)・"background"・"auto"・"failed"。
-    ログインが生きている 401・403、入った直後の 401・403、回数の上限、429・5xx の連続では止めて、取得の止めの印を立てる。
+    ログインが生きている 401・403、入った直後の 401・403、回数の上限、429 の連続では止めて、取得の止めの印を立てる。
+    500・502・503・504 だけの連続は今夜だけ止め、印は立てない(次の晩に自動で取る)。その晩が SERVER_STOP_NIGHTS 晩続いたら
+    印を立てる(runs.jsonl の server_stop で数える。runs_name は runs.jsonl の targets、wall は今夜を決める時計。phase250 R9)。
     通信の不調(名前解決の失敗・接続断・タイムアウト、is_net_failure)は errors・streak に数えず、error_wait_sec(60)秒あけて
     上限なしで続ける(窓の終わり・STOP・FETCH_STOP で止まる。phase225)。それ以外の例外は error_retries(3)回・error_streak_max まで。
     """
@@ -451,6 +497,16 @@ def run_targets(client: Client, targets: list[dict], cfg: dict, relogin=None, da
                 continue
             if streak > limit:
                 res["stopped"] += f"(1 本も取れないまま通信の失敗が {streak} 回続いた)"
+        if kind == "server":  # サイトの一時的な不調(phase250 R9)。今夜はここで止め、次の晩のタスクが自動で取る
+            n = 1 + server_stop_nights(data / "runs.jsonl", night_of(wall()), runs_name)
+            res["server_stop"] = n  # runs.jsonl に残り、次の晩の数えに使う
+            if relogin is not None and n >= SERVER_STOP_NIGHTS:
+                hold_fetch(data, f"{res['stopped']}: 5xx で止めた晩が {n} 晩続いた")
+                res["server_hold"] = True
+                res["stopped"] += f"(5xx で止めた晩が {n} 晩続いたので取得の止めの印を立てた)"
+            else:
+                res["stopped"] += f"(サイトの一時的な不調。今夜は止め、次の晩に自動で取る。{n} 晩目)"
+            break
         if kind == "refused" and relogin is not None:
             hold_fetch(data, res["stopped"])
             res["stopped"] += "(取得の止めの印を立てた)"
@@ -818,15 +874,108 @@ def cmd_plan(args) -> int:
     return 0
 
 
-def _lock() -> Path:
-    p = DATA / "fetch.lock"
+_K32 = None
+
+
+def _proc(pid: int) -> tuple[bool, float | None]:
+    """(動いているか, 処理の起きた時刻の epoch 秒)。OpenProcess・GetExitCodeProcess・GetProcessTimes(部品は足さない)。
+    その番号の処理が無い(ERROR_INVALID_PARAMETER)か終わっていれば動いていない。分からなければ動いている側(lock を移さない)。"""
+    global _K32
+    if os.name != "nt":
+        return True, None
+    import ctypes
+    from ctypes import wintypes
+
+    if _K32 is None:  # 共有の ctypes.windll には型を付けない(guard.pid_alive などが使う)
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        k.OpenProcess.restype = wintypes.HANDLE
+        k.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+        k.GetExitCodeProcess.restype = wintypes.BOOL
+        k.GetProcessTimes.argtypes = (wintypes.HANDLE,) + (ctypes.POINTER(wintypes.FILETIME),) * 4
+        k.GetProcessTimes.restype = wintypes.BOOL
+        k.CloseHandle.argtypes = (wintypes.HANDLE,)
+        k.CloseHandle.restype = wintypes.BOOL
+        _K32 = k
+    k = _K32
+    h = k.OpenProcess(0x1000, False, int(pid))  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return ctypes.get_last_error() != 87, None  # 87 = その番号の処理は無い。5(権限が無い)などは動いている側
     try:
-        fd = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError:
-        raise StopFetch(f"{p} がある(別の取得が動いているか、前回が落ちた。確かめて消す)") from None
-    os.write(fd, f"{os.getpid()} {now()}".encode())
-    os.close(fd)
-    return p
+        code = wintypes.DWORD()
+        if not k.GetExitCodeProcess(h, ctypes.byref(code)):
+            return True, None
+        if code.value != 259:  # 259 = STILL_ACTIVE
+            return False, None
+        ft = [wintypes.FILETIME() for _ in range(4)]
+        if not k.GetProcessTimes(h, *(ctypes.byref(x) for x in ft)):
+            return True, None
+        return True, ((ft[0].dwHighDateTime << 32) | ft[0].dwLowDateTime) / 1e7 - 11644473600
+    finally:
+        k.CloseHandle(h)
+
+
+def _stale_lock(p: Path, proc=None) -> tuple[str, str] | None:
+    """持ち主の死んだ lock なら (中身, 理由)。PID が無い・読めない・持ち主が動いている(分からない)なら None(今のまま止める)。
+    PID の処理が動いていても、起きた時刻が lock の更新時刻より後なら PID を使い回した別の処理(phase250 R9)。"""
+    try:
+        text = p.read_text(encoding="utf-8")
+        mtime = p.stat().st_mtime
+        pid = int(text.split()[0])
+    except (OSError, ValueError, IndexError):
+        return None
+    if pid <= 0:
+        return None
+    alive, started = (proc or _proc)(pid)
+    if not alive:
+        return text, f"pid {pid} は動いていない"
+    if started is not None and started > mtime + STALE_LOCK_SLACK_SEC:
+        return text, f"pid {pid} は lock の後に起きた別の処理"
+    return None
+
+
+def _move_stale(p: Path, text: str) -> Path | None:
+    """p を p.stale.<時刻> へ移す。移した中身が見た物と違えば(その間に別の取得が新しい lock を作った)戻して None。"""
+    dst = p.with_name(f"{p.name}.stale.{datetime.now():%Y%m%d%H%M%S}")
+    if dst.exists():
+        return None
+    try:
+        os.rename(p, dst)
+    except OSError:
+        return None
+    try:
+        same = dst.read_text(encoding="utf-8") == text
+    except OSError:
+        same = False
+    if not same:
+        try:
+            os.rename(dst, p)
+        except OSError:
+            pass
+        return None
+    return dst
+
+
+def _lock(data: Path | None = None, info: dict | None = None, proc=None) -> Path:
+    """data/paddock/fetch.lock を取る(中身は「PID 時刻」)。残っていれば、持ち主が死んでいるときだけ移して取り直す
+    (移した名前と理由は info の stale_lock から runs.jsonl へ。PID が無い・持ち主が動いているなら今のまま止める。phase250 R9)。"""
+    p = (data or DATA) / "fetch.lock"
+    for _ in range(2):
+        try:
+            fd = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            stale = _stale_lock(p, proc)
+            moved = _move_stale(p, stale[0]) if stale else None
+            if moved is None:
+                raise StopFetch(f"{p} がある(別の取得が動いているか、前回が落ちた。確かめて消す)") from None
+            print(f"持ち主の死んだ {p.name} を {moved.name} へ移して続ける({stale[1]})", flush=True)
+            if info is not None:
+                info["stale_lock"] = {"moved_to": moved.name, "why": stale[1]}
+            continue
+        os.write(fd, f"{os.getpid()} {now()}".encode())
+        os.close(fd)
+        return p
+    raise StopFetch(f"{p} がある(移した後にも別の取得が取った。確かめて消す)")
 
 
 def cmd_fetch(args) -> int:
@@ -864,14 +1013,14 @@ def cmd_fetch(args) -> int:
             if held.exists():  # 拒まれた恐れで前に止めた(D2b)。要求を 1 回も出さない
                 raise StopFetch(f"data/paddock/{FETCH_STOP} がある({held.read_text(encoding='utf-8')[:200]})。確かめて消す")
             wait_min = min(cfg.get("login_wait_min", 10), guard.minutes_left(datetime.now(), cfg["window"]))
-        lock = _lock()
+        lock = _lock(info=info)
         limiter = RateLimiter(min_interval=3.0)
         with sync_playwright() as p, _session(p, limiter, args.auto_login, wait_min, info) as ctx:
             client = Client(ctx.request, limiter=limiter,
                             guard_fn=(lambda: guard.check(cfg)) if cfg is not None else None)
             if targets is not None:
                 fresh = time.monotonic() if info.get("login") != "cookie" else None  # cookie を戻しただけは新しいログインに数えない
-                res = run_targets(client, targets, cfg, fresh_at=fresh, order_seed=order_seed,
+                res = run_targets(client, targets, cfg, fresh_at=fresh, order_seed=order_seed, runs_name=tag.get("targets"),
                                   relogin=(lambda: _relogin(ctx, limiter)) if args.auto_login else None)
             else:
                 res = fetch_day(client, d, args.max_clips)

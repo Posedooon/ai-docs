@@ -6,7 +6,8 @@
   python scripts/jvodds/fetch_o2.py weekly                   段 2: 直近 8 日の中央のレース
   python scripts/jvodds/fetch_o2.py counts                   件数だけ
 
-守り: JV-Link の排他(data/raw/jravan/jvlink.lock、0B41・調教と共有)、調教の枠の後 15 分は待つ、STOP(data/raw/jravan/umaren_ts/STOP)で止まる、
+守り: JV-Link の排他(data/raw/jravan/jvlink.lock、0B41・調教と共有)、調教の枠の後 15 分は待つ、STOP(data/raw/jravan/umaren_ts/STOP)で止まる
+(空きが 10 GB を切ったら自分で置き、週次の始めに C の空きが 15 GB 以上なら自分で置いた物だけ外す。phase250 R10)、
 着順・払戻の表は開かない、同じレースの失敗は 1 日 1 回まで。DB は keiba_jv_umaren.db(0B41 の DB は開かない)。
 生のファイルは取り込んだ直後に gzip(全時点)。DB は区分 1 を最後の中間 − 45 分以降だけ(間引き、db_umaren.THIN_MINUTES)。
 """
@@ -39,6 +40,8 @@ BASE = ROOT / "data" / "raw" / "jravan" / "umaren_ts"
 STOP = BASE / "STOP"
 MODE_PREFIX = "o2_"
 MIN_FREE_GB = 10.0  # 空きがこれを切ったら STOP を置いて止まる(レビュー 5)
+CLEAR_FREE_GB = f0.CLEAR_FREE_GB  # 週次の始めに、自分で置いた空き不足の STOP をこの空きがあれば外す(phase250 R10)
+SELF_STOP_BY = "scripts/jvodds/fetch_o2.py"  # 自分で置いた STOP の印(中身の set_by)
 
 
 def run_ps(key: str, raw: Path, summary: Path, run=subprocess.run) -> dict:
@@ -159,10 +162,10 @@ def free_gb(path: Path = ROOT) -> float:
 
 
 def stop_if_low_space(min_free_gb: float = MIN_FREE_GB) -> bool:
-    """空きが下限を切ったら STOP を置いて True(レビュー 5)。"""
-    if free_gb() < min_free_gb:
-        BASE.mkdir(parents=True, exist_ok=True)
-        STOP.write_text(f"low disk space {free_gb():.1f} GB < {min_free_gb} GB {f0.now_iso()}", encoding="utf-8")
+    """空きが下限を切ったら STOP を置いて True(レビュー 5)。中身は自分で置いた印の JSON(phase250 R10、fetch.put_low_space_stop)。"""
+    free = free_gb()
+    if free < min_free_gb:
+        f0.put_low_space_stop(STOP, SELF_STOP_BY, free, min_free_gb)
         return True
     return False
 
@@ -321,9 +324,11 @@ def main(argv: list[str]) -> int:
             raise SystemExit("--interval は 3 秒以上")
         print(json.dumps(run_many(f0.list_races(a.d_from, a.d_to), MODE_PREFIX + "backfill", a.limit, interval=a.interval), ensure_ascii=False))
     elif a.cmd == "weekly":
+        cleared = f0.clear_own_low_space_stop(STOP, SELF_STOP_BY, free_gb, CLEAR_FREE_GB)  # phase250 R10: 自分の印だけ外す
         d_to = date.today().isoformat()
         d_from = (date.today() - timedelta(days=8)).isoformat()
-        print(json.dumps(run_many(f0.list_races(d_from, d_to), MODE_PREFIX + "weekly"), ensure_ascii=False))
+        out = run_many(f0.list_races(d_from, d_to), MODE_PREFIX + "weekly")
+        print(json.dumps({**out, **({"stop_cleared": cleared} if cleared else {})}, ensure_ascii=False))
     elif a.cmd == "counts":
         print(json.dumps(counts(), ensure_ascii=False, indent=1))
     return 0

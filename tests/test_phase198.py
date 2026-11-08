@@ -252,3 +252,49 @@ def test_fetch_low_space_puts_stop(tmp_path, monkeypatch):
     assert fetch.stop_if_low_space() is True and (tmp_path / "o" / "STOP").exists()
     monkeypatch.setattr(fetch, "free_gb", lambda path=None: 50.0)
     assert fetch.stop_if_low_space() is False and fetch.MIN_FREE_GB == 10.0
+
+
+def test_fetch_clears_only_its_own_low_space_stop(tmp_path, monkeypatch):
+    """phase250 R10: 自分で置いた空き不足の STOP(中身の JSON の印)だけを、C の空きが 15 GB 以上なら移す。"""
+    from jvodds import fetch
+    stop = tmp_path / "o" / "STOP"
+    monkeypatch.setattr(fetch, "BASE", tmp_path / "o")
+    monkeypatch.setattr(fetch, "STOP", stop)
+    monkeypatch.setattr(fetch, "free_gb", lambda path=None: 8.26)
+    assert fetch.stop_if_low_space() is True
+    d = json.loads(stop.read_text(encoding="utf-8"))
+    assert (d["self_placed"], d["reason"], d["set_by"], d["free_gb"], d["min_free_gb"]) == (
+        True, "low_disk_space", "scripts/jvodds/fetch.py", 8.3, 10.0) and d["at"].startswith("20")
+    assert fetch.clear_own_low_space_stop(stop, fetch.SELF_STOP_BY, lambda: 14.9) is None and stop.exists()  # 15 GB 未満は残す
+    assert "cleared" in fetch.clear_own_low_space_stop(stop, fetch.SELF_STOP_BY, lambda: 15.0)
+    assert not stop.exists() and len(list(stop.parent.glob("STOP.cleared.*"))) == 1
+    assert fetch.clear_own_low_space_stop(stop, fetch.SELF_STOP_BY, lambda: 99.0) is None  # STOP が無い
+    for body in ("", "止める", "low disk space 8.0 GB < 10.0 GB 2026-11-09T22:00:00+09:00", "phase198_migrate", "[1]",
+                 json.dumps({**d, "set_by": "scripts/jvodds/fetch_o2.py"}), json.dumps({**d, "self_placed": "true"}),
+                 json.dumps({**d, "reason": "user"})):  # ユーザーの置いた物・前の形の印・別の書き手の印は外さない
+        stop.write_text(body, encoding="utf-8")
+        assert fetch.clear_own_low_space_stop(stop, fetch.SELF_STOP_BY, lambda: 500.0) is None
+        assert stop.read_text(encoding="utf-8") == body
+    stop.write_bytes(b"\xff\xfe\x00")  # 読めない
+    assert fetch.clear_own_low_space_stop(stop, fetch.SELF_STOP_BY, lambda: 500.0) is None and stop.exists()
+    stop.write_text("ユーザー", encoding="utf-8")  # 既にある STOP は自分の印で書き換えない
+    monkeypatch.setattr(fetch, "free_gb", lambda path=None: 5.0)
+    assert fetch.stop_if_low_space() is True and stop.read_text(encoding="utf-8") == "ユーザー"
+
+
+def test_fetch_weekly_clears_own_stop_before_fetching(tmp_path, monkeypatch, capsys):
+    from jvodds import fetch
+    stop = tmp_path / "o" / "STOP"
+    monkeypatch.setattr(fetch, "STOP", stop)
+    monkeypatch.setattr(fetch, "free_gb", lambda path=None: 5.0)
+    fetch.stop_if_low_space()
+    monkeypatch.setattr(fetch, "free_gb", lambda path=None: 40.0)
+    monkeypatch.setattr(fetch, "list_races", lambda a, b: [])
+    seen = []
+    monkeypatch.setattr(fetch, "run_many", lambda races, mode, *a, **k: seen.append((mode, stop.exists())) or {"stopped": None})
+    assert fetch.main(["weekly"]) == 0 and seen == [("weekly", False)]
+    out = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert "STOP.cleared." in out["stop_cleared"]
+    stop.write_text("ユーザー", encoding="utf-8")  # ユーザーの STOP があれば外さず、そのまま run_many が止まる
+    assert fetch.main(["weekly"]) == 0 and seen[-1] == ("weekly", True)
+    assert "stop_cleared" not in json.loads(capsys.readouterr().out.strip().splitlines()[-1])

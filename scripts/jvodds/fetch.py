@@ -7,7 +7,8 @@
   python scripts/jvodds/fetch.py counts                   件数だけ(レース数・区分・欠け)
 
 守り: JV-Link の排他(data/raw/jravan/jvlink.lock)、調教の毎日の取得の枠(08:00・11:00・14:00・18:00・23:30 の後 15 分)は待つ、
-STOP ファイル(data/raw/jravan/odds_ts/STOP)で止まる(空きが 10 GB を切ったら自分で置く)、着順・払戻の表は開かない、同じレースの失敗は 1 日 1 回まで。
+STOP ファイル(data/raw/jravan/odds_ts/STOP)で止まる(空きが 10 GB を切ったら自分で置く。週次の始めに C の空きが 15 GB 以上なら
+自分で置いた物だけ STOP.cleared.<時刻> へ移す。phase250 R10)、着順・払戻の表は開かない、同じレースの失敗は 1 日 1 回まで。
 """
 from __future__ import annotations
 
@@ -49,6 +50,8 @@ NO_DATA = {-1}
 TEMP_BACKOFF_SEC = 90.0
 TEMP_MAX_PER_DAY = 3
 MIN_FREE_GB = 10.0  # 空きがこれを切ったら STOP を置いて止まる(phase198 設計 4 の 2。fetch_o2 と同じ)
+CLEAR_FREE_GB = 15.0  # 週次の始めに、自分で置いた空き不足の STOP をこの空きがあれば外す(phase250 R10。fetch_o2 と同じ)
+SELF_STOP_BY = "scripts/jvodds/fetch.py"  # 自分で置いた STOP の印(中身の set_by)
 
 
 def now_iso() -> str:
@@ -233,11 +236,52 @@ def free_gb(path: Path = ROOT) -> float:
     return shutil.disk_usage(str(path)).free / 1024 ** 3
 
 
+def put_low_space_stop(stop: Path, by: str, free: float, min_free_gb: float) -> None:
+    """空き不足の STOP を置く。中身は「自分で置いた・理由・時刻・そのときの空き」の JSON(phase250 R10。週次の始めに
+    clear_own_low_space_stop が見る)。既に STOP があれば書き換えない(ユーザーの置いた物を自分の印にしない)。"""
+    stop.parent.mkdir(parents=True, exist_ok=True)
+    body = {"set_by": by, "self_placed": True, "reason": "low_disk_space", "reason_ja": "空き不足", "at": now_iso(),
+            "free_gb": round(free, 1), "min_free_gb": min_free_gb}
+    try:
+        with stop.open("x", encoding="utf-8") as f:
+            f.write(json.dumps(body, ensure_ascii=False))
+    except FileExistsError:
+        pass
+
+
+def clear_own_low_space_stop(stop: Path, by: str, free_fn, min_clear_gb: float = CLEAR_FREE_GB) -> str | None:
+    """週次の始め(phase250 R10): STOP が自分(by)で置いた空き不足の印で、今の C の空きが min_clear_gb 以上なら
+    STOP.cleared.<YYYYmmddHHMMSS> へ移し、ログの 1 行を返す。印が無い・中身が違う・読めない(ユーザーの置いた物)・
+    空きが足りないなら触らずに None(今のまま止まる)。"""
+    if not stop.exists():
+        return None
+    try:
+        d = json.loads(stop.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not (isinstance(d, dict) and d.get("self_placed") is True and d.get("reason") == "low_disk_space" and d.get("set_by") == by):
+        return None
+    free = free_fn()
+    if free < min_clear_gb:
+        print(f"自分で置いた空き不足の STOP は残す(空き {free:.1f} GB < {min_clear_gb} GB)", flush=True)
+        return None
+    dst = stop.with_name(f"{stop.name}.cleared.{datetime.now():%Y%m%d%H%M%S}")
+    if dst.exists():
+        return None
+    try:
+        os.rename(stop, dst)
+    except OSError:
+        return None
+    msg = f"自分で置いた空き不足の STOP({d.get('at')}、空き {d.get('free_gb')} GB)を {dst.name} へ移して続ける(空き {free:.1f} GB)"
+    print(msg, flush=True)
+    return msg
+
+
 def stop_if_low_space(min_free_gb: float = MIN_FREE_GB) -> bool:
     """空きが下限を切ったら STOP を置いて True(phase198 設計 4 の 2。fetch_o2 と同じ)。"""
-    if free_gb() < min_free_gb:
-        BASE.mkdir(parents=True, exist_ok=True)
-        STOP.write_text(f"low disk space {free_gb():.1f} GB < {min_free_gb} GB {now_iso()}", encoding="utf-8")
+    free = free_gb()
+    if free < min_free_gb:
+        put_low_space_stop(STOP, SELF_STOP_BY, free, min_free_gb)
         return True
     return False
 
@@ -357,9 +401,11 @@ def main(argv: list[str]) -> int:
             raise SystemExit("--interval は 3 秒以上")
         print(json.dumps(run_many(list_races(a.d_from, a.d_to), "backfill", a.limit, interval=a.interval), ensure_ascii=False))
     elif a.cmd == "weekly":
+        cleared = clear_own_low_space_stop(STOP, SELF_STOP_BY, free_gb)  # phase250 R10: 自分で置いた空き不足の印だけ外す
         d_to = date.today().isoformat()
         d_from = (date.today() - timedelta(days=8)).isoformat()
-        print(json.dumps(run_many(list_races(d_from, d_to), "weekly"), ensure_ascii=False))
+        out = run_many(list_races(d_from, d_to), "weekly")
+        print(json.dumps({**out, **({"stop_cleared": cleared} if cleared else {})}, ensure_ascii=False))
     elif a.cmd == "counts":
         print(json.dumps(counts(), ensure_ascii=False, indent=1))
     return 0

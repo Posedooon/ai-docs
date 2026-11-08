@@ -579,3 +579,136 @@ def test_day_order_old_first_or_shuffled_by_seed():
     assert fetch.day_order(days, None) == sorted(days)
     a, b = fetch.day_order(days, 2024), fetch.day_order(days, 2024)
     assert a == b and sorted(a) == sorted(days) and a != sorted(days)
+
+
+# --- phase250 R9: 5xx は今夜だけ止める・3 晩続けば印・持ち主の死んだ lock を移す ---
+
+TONIGHT = datetime(2026, 11, 12, 1, 0)  # 11/11 の晩(0:30 からの取得)
+
+
+def _server(d, statuses, relogin=lambda: pytest.fail("入り直さない"), wall=lambda: TONIGHT, name=None):
+    routes = day_routes()
+    routes[MOVIE] = [Resp(s) for s in statuses]
+    c, ck = client(routes, d)
+    return fetch.run_targets(c, TARGET, _cfg(d), relogin=relogin, data=d, clock=ck.clock, wall=wall, runs_name=name), c
+
+
+def _past_run(d, started, name="targets_3b.json", **kw):
+    fetch._append(d / "runs.jsonl", {"date": "targets", "targets": name, "started": started, "clips": 0, **kw})
+
+
+@pytest.mark.parametrize("st", [500, 502, 503, 504])
+def test_5xx_three_times_stops_tonight_only_without_hold(tmp_path, st):
+    from notify import ops
+
+    res, c = _server(tmp_path, [st] * 3)
+    assert res["stopped"].startswith(f"{st}:") and "今夜は止め、次の晩に自動で取る。1 晩目" in res["stopped"]
+    assert res["server_stop"] == 1 and "server_hold" not in res and c.codes[st] == 3
+    assert not (tmp_path / fetch.FETCH_STOP).exists()
+    assert ops.paddock_reason(res["stopped"]) == "通信が続けて失敗した"  # 通知の見張り N10 の読み方は今のまま
+
+
+def test_429_mixed_with_5xx_still_holds(tmp_path):
+    for i, seq in enumerate(([429, 429, 429], [503, 429, 503], [429, 503, 503])):
+        d = tmp_path / str(i)
+        d.mkdir()
+        res, _ = _server(d, seq)
+        assert (d / fetch.FETCH_STOP).exists() and "server_stop" not in res and "止めの印を立てた" in res["stopped"]
+
+
+def test_three_5xx_nights_in_a_row_hold(tmp_path):
+    from notify import ops
+
+    _past_run(tmp_path, "2026-11-10T00:30:00", server_stop=1, stopped="503: x が続けて失敗")  # 11/09 の晩
+    _past_run(tmp_path, "2026-11-11T00:30:00", server_stop=2, stopped="503: x が続けて失敗")  # 11/10 の晩
+    _past_run(tmp_path, "2026-11-11T05:00:00", name="targets_3a.json")  # 別の段の回は数えない
+    res, _ = _server(tmp_path, [503] * 3, name="targets_3b.json")
+    assert res["server_stop"] == 3 and res["server_hold"] is True and "3 晩続いたので取得の止めの印を立てた" in res["stopped"]
+    why = json.loads((tmp_path / fetch.FETCH_STOP).read_text(encoding="utf-8"))["why"]
+    assert "3 晩続いた" in why and ops.paddock_reason(res["stopped"]) == "通信が続けて失敗した"
+
+
+def test_5xx_nights_count_only_consecutive_and_reset_after_hold(tmp_path):
+    runs = tmp_path / "runs.jsonl"
+    tonight = fetch.night_of(TONIGHT)
+    assert fetch.night_of(datetime(2026, 11, 11, 21, 30)) == fetch.night_of(datetime(2026, 11, 12, 7, 0)) == tonight
+    assert fetch.server_stop_nights(runs, tonight) == 0  # 記録が無い
+    _past_run(tmp_path, "2026-11-09T00:30:00", server_stop=1)  # 11/08 の晩
+    _past_run(tmp_path, "2026-11-11T00:30:00", server_stop=2)  # 11/10 の晩(11/09 の晩は取っていない)
+    assert fetch.server_stop_nights(runs, tonight, "targets_3b.json") == 1  # 暦の上で続く晩だけ
+    _past_run(tmp_path, "2026-11-11T03:00:00", stopped=None)  # 同じ晩の後の回が普通に終わった
+    assert fetch.server_stop_nights(runs, tonight, "targets_3b.json") == 0
+    runs.write_text("", encoding="utf-8")
+    _past_run(tmp_path, "2026-11-10T00:30:00", server_stop=3, server_hold=True)  # 印を立てた晩(ユーザーが消した)
+    _past_run(tmp_path, "2026-11-11T00:30:00", server_stop=4)
+    runs.write_text(runs.read_text(encoding="utf-8") + "{壊れた行\n", encoding="utf-8")
+    assert fetch.server_stop_nights(runs, tonight, "targets_3b.json") == 1  # 印の晩で数えるのをやめる・壊れた行は飛ばす
+    runs.write_text("", encoding="utf-8")
+    _past_run(tmp_path, "2026-11-10T00:30:00", server_stop=1)
+    _past_run(tmp_path, "2026-11-11T00:30:00", server_stop=2)
+    res, _ = _server(tmp_path, [503] * 3, relogin=None)  # 手の起動(relogin なし)は 3 晩目でも印を立てない(429 と同じ)
+    assert res["server_stop"] == 3 and "server_hold" not in res and not (tmp_path / fetch.FETCH_STOP).exists()
+
+
+def _fake_proc(alive, started=None):
+    return lambda pid: (alive, started)
+
+
+def test_lock_of_dead_pid_is_moved_and_taken(tmp_path, capsys):
+    p = tmp_path / "fetch.lock"
+    p.write_text("999999 2026-11-08T00:30:00", encoding="utf-8")
+    info = {}
+    assert fetch._lock(tmp_path, info, proc=_fake_proc(False)) == p
+    moved = list(tmp_path.glob("fetch.lock.stale.*"))
+    assert len(moved) == 1 and moved[0].read_text(encoding="utf-8") == "999999 2026-11-08T00:30:00"
+    assert p.read_text(encoding="utf-8").split()[0] == str(fetch.os.getpid())
+    assert info["stale_lock"]["moved_to"] == moved[0].name and "999999" in info["stale_lock"]["why"]
+    assert "移して続ける" in capsys.readouterr().out
+
+
+def test_lock_of_reused_pid_is_moved_but_live_or_no_pid_stops(tmp_path):
+    import time as _t
+
+    p = tmp_path / "fetch.lock"
+    p.write_text("4242 2026-11-08T00:30:00", encoding="utf-8")
+    mtime = p.stat().st_mtime
+    assert "後に起きた別の処理" in fetch._stale_lock(p, _fake_proc(True, mtime + 60))[1]  # PID の使い回し
+    for body, proc in (("4242 2026-11-08T00:30:00", _fake_proc(True, mtime - 60)),  # 持ち主が動いている
+                       ("4242 2026-11-08T00:30:00", _fake_proc(True, None)),  # 起きた時刻が分からない
+                       ("", _fake_proc(False)), ("abc", _fake_proc(False)), ("0 x", _fake_proc(False))):  # PID が無い
+        p.write_text(body, encoding="utf-8")
+        with pytest.raises(fetch.StopFetch, match="lock"):
+            fetch._lock(tmp_path, {}, proc=proc)
+        assert p.read_text(encoding="utf-8") == body and not list(tmp_path.glob("fetch.lock.stale.*"))
+    alive, started = fetch._proc(fetch.os.getpid())  # 本物の OS の照会: 自分は動いていて、今より前に起きた
+    assert alive is True and (started is None or started <= _t.time())
+    child = subprocess.Popen([fetch.sys.executable, "-c", "pass"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    child.wait()
+    assert fetch._proc(child.pid) == (False, None)  # 終わった処理(handle を持っている間は番号が使い回されない)
+
+
+def test_fetch_moves_dead_lock_and_records_it(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+
+    (tmp_path / "fetch.lock").write_text("999999 2026-11-08T00:30:00", encoding="utf-8")
+    tg = tmp_path / "targets_3b.json"
+    tg.write_text(json.dumps({"clips": TARGET}), encoding="utf-8")
+    monkeypatch.setattr(fetch, "DATA", tmp_path)
+    monkeypatch.setattr(fetch.guard, "ops", lambda: _cfg(tmp_path, window=["00:00", "23:59"]))
+    monkeypatch.setattr(fetch.guard, "check", lambda cfg: None)
+    monkeypatch.setattr(fetch.guard, "lower_priority", lambda: None)
+    monkeypatch.setattr(fetch, "_proc", _fake_proc(False))
+
+    @contextmanager
+    def fake_cm(*a, **k):
+        yield type("Ctx", (), {"request": None})()
+
+    monkeypatch.setattr("playwright.sync_api.sync_playwright", fake_cm)
+    monkeypatch.setattr(fetch, "_session", fake_cm)
+    seen = {}
+    monkeypatch.setattr(fetch, "run_targets", lambda *a, **k: seen.update(k) or {"clips": 0, "stopped": None})
+    assert fetch.main(["fetch", "--targets", str(tg)]) == 0
+    run = json.loads((tmp_path / "runs.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert run["stale_lock"]["moved_to"].startswith("fetch.lock.stale.") and run["targets"] == "targets_3b.json"
+    assert seen["runs_name"] == "targets_3b.json"
+    assert not (tmp_path / "fetch.lock").exists() and len(list(tmp_path.glob("fetch.lock.stale.*"))) == 1

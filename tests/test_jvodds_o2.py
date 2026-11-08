@@ -106,6 +106,30 @@ def test_low_space_puts_stop(tmp_path, monkeypatch):
     assert fetch_o2.stop_if_low_space(10.0) is False
 
 
+def test_weekly_clears_only_own_low_space_stop(tmp_path, monkeypatch, capsys):
+    """phase250 R10: 0B42 の週次の始めに、自分で置いた空き不足の STOP だけを C の空きが 15 GB 以上なら移す。"""
+    import json
+
+    stop = tmp_path / "u" / "STOP"
+    monkeypatch.setattr(fetch_o2, "BASE", tmp_path / "u")
+    monkeypatch.setattr(fetch_o2, "STOP", stop)
+    monkeypatch.setattr(fetch_o2, "free_gb", lambda path=None: 9.0)
+    assert fetch_o2.stop_if_low_space() is True
+    d = json.loads(stop.read_text(encoding="utf-8"))
+    assert d["set_by"] == "scripts/jvodds/fetch_o2.py" and d["self_placed"] is True and d["free_gb"] == 9.0
+    assert fetch_o2.f0.clear_own_low_space_stop(stop, fetch_o2.f0.SELF_STOP_BY, lambda: 99.0) is None  # 0B41 の側の印ではない
+    monkeypatch.setattr(fetch_o2.f0, "list_races", lambda a, b: [])
+    seen = []
+    monkeypatch.setattr(fetch_o2, "run_many", lambda races, mode, *a, **k: seen.append((mode, stop.exists())) or {"stopped": None})
+    monkeypatch.setattr(fetch_o2, "free_gb", lambda path=None: 14.0)  # 15 GB 未満なら残す
+    assert fetch_o2.main(["weekly"]) == 0 and seen[-1] == ("o2_weekly", True)
+    monkeypatch.setattr(fetch_o2, "free_gb", lambda path=None: 16.0)
+    assert fetch_o2.main(["weekly"]) == 0 and seen[-1] == ("o2_weekly", False)
+    assert "STOP.cleared." in json.loads(capsys.readouterr().out.strip().splitlines()[-1])["stop_cleared"]
+    stop.write_text("ユーザー", encoding="utf-8")  # ユーザーの STOP は外さない
+    assert fetch_o2.main(["weekly"]) == 0 and seen[-1] == ("o2_weekly", True) and stop.read_text(encoding="utf-8") == "ユーザー"
+
+
 def test_run_ps_passes_0b42_and_bufsize(tmp_path):
     seen = {}
 
