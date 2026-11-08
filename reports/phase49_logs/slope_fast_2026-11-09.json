@@ -1,0 +1,797 @@
+{
+ "window": [
+  "2020-01-01",
+  "2024-12-31"
+ ],
+ "races": 16647,
+ "runners": 230031,
+ "race_days": 536,
+ "skipped": {
+  "取消・除外": 831
+ },
+ "S_share": 76.3,
+ "S_center": {
+  "0": 76179,
+  "1": 99311
+ },
+ "groups": {
+  "全馬": {
+   "n": 230031,
+   "win": 7.25,
+   "top3": 21.73,
+   "win_roi": 71.9,
+   "place_roi": 73.2,
+   "exp_win": 7.25,
+   "exp_top3": 21.73,
+   "pop_median": 7,
+   "ci": {
+    "win_roi": [
+     69.9,
+     74.0
+    ],
+    "place_roi": [
+     72.2,
+     74.2
+    ],
+    "top3_vs_exp_pt": [
+     -0.0,
+     0.0
+    ]
+   }
+  },
+  "直前の週に坂路を走った馬(S)": {
+   "n": 175490,
+   "win": 7.54,
+   "top3": 22.31,
+   "win_roi": 73.3,
+   "place_roi": 73.8,
+   "exp_win": 7.45,
+   "exp_top3": 22.16,
+   "pop_median": 7,
+   "ci": {
+    "win_roi": [
+     70.8,
+     76.0
+    ],
+    "place_roi": [
+     72.7,
+     74.9
+    ],
+    "top3_vs_exp_pt": [
+     0.1,
+     0.2
+    ]
+   }
+  },
+  "ラスト1F 12.0秒未満(L1)": {
+   "n": 2354,
+   "win": 15.12,
+   "top3": 36.7,
+   "win_roi": 91.6,
+   "place_roi": 85.2,
+   "exp_win": 13.32,
+   "exp_top3": 34.68,
+   "pop_median": 4,
+   "ci": {
+    "win_roi": [
+     72.9,
+     113.6
+    ],
+    "place_roi": [
+     77.8,
+     92.6
+    ],
+    "top3_vs_exp_pt": [
+     0.3,
+     3.8
+    ]
+   }
+  },
+  "ラスト1F 12.0秒以上(S の残り)": {
+   "n": 173136,
+   "win": 7.44,
+   "top3": 22.12,
+   "win_roi": 73.0,
+   "place_roi": 73.7,
+   "exp_win": 7.37,
+   "exp_top3": 21.99,
+   "pop_median": 7,
+   "ci": {
+    "win_roi": [
+     70.6,
+     75.7
+    ],
+    "place_roi": [
+     72.5,
+     74.9
+    ],
+    "top3_vs_exp_pt": [
+     0.1,
+     0.2
+    ]
+   }
+  },
+  "4F 60.0秒未満(F4)": {
+   "n": 130119,
+   "win": 7.87,
+   "top3": 22.94,
+   "win_roi": 74.0,
+   "place_roi": 75.2,
+   "exp_win": 7.68,
+   "exp_top3": 22.69,
+   "pop_median": 7,
+   "ci": {
+    "win_roi": [
+     71.2,
+     77.0
+    ],
+    "place_roi": [
+     74.0,
+     76.6
+    ],
+    "top3_vs_exp_pt": [
+     0.1,
+     0.4
+    ]
+   }
+  },
+  "4F 60.0秒以上(S の残り)": {
+   "n": 45371,
+   "win": 6.6,
+   "top3": 20.53,
+   "win_roi": 71.2,
+   "place_roi": 69.7,
+   "exp_win": 6.78,
+   "exp_top3": 20.65,
+   "pop_median": 8,
+   "ci": {
+    "win_roi": [
+     65.8,
+     76.7
+    ],
+    "place_roi": [
+     67.5,
+     72.1
+    ],
+    "top3_vs_exp_pt": [
+     -0.4,
+     0.2
+    ]
+   }
+  },
+  "参考 ラスト3F 36.0秒未満(L3)": {
+   "n": 17,
+   "win": 23.53,
+   "top3": 35.29,
+   "win_roi": 140.0,
+   "place_roi": 65.9,
+   "exp_win": 12.85,
+   "exp_top3": 32.13,
+   "pop_median": 5,
+   "ci": {
+    "win_roi": [
+     11.7,
+     361.4
+    ],
+    "place_roi": [
+     21.1,
+     119.0
+    ],
+    "top3_vs_exp_pt": [
+     -15.8,
+     23.2
+    ]
+   }
+  },
+  "参考 L1 かつ F4": {
+   "n": 2344,
+   "win": 15.15,
+   "top3": 36.77,
+   "win_roi": 91.9,
+   "place_roi": 85.4,
+   "exp_win": 13.32,
+   "exp_top3": 34.69,
+   "pop_median": 4,
+   "ci": {
+    "win_roi": [
+     74.3,
+     113.4
+    ],
+    "place_roi": [
+     78.8,
+     92.6
+    ],
+    "top3_vs_exp_pt": [
+     0.4,
+     3.9
+    ]
+   }
+  }
+ },
+ "by_band": {
+  "L1": {
+   "1〜3番人気": {
+    "該当": {
+     "n": 1074,
+     "win": 26.63,
+     "top3": 57.17,
+     "win_roi": 83.7,
+     "place_roi": 87.6,
+     "exp_win": 23.78,
+     "exp_top3": 54.55,
+     "pop_median": 2
+    },
+    "S の残り": {
+     "n": 38403,
+     "win": 22.26,
+     "top3": 53.05,
+     "win_roi": 80.0,
+     "place_roi": 83.2,
+     "exp_win": 22.02,
+     "exp_top3": 52.68,
+     "pop_median": 2
+    }
+   },
+   "4〜6番人気": {
+    "該当": {
+     "n": 597,
+     "win": 8.54,
+     "top3": 27.81,
+     "win_roi": 92.1,
+     "place_roi": 78.7,
+     "exp_win": 7.46,
+     "exp_top3": 27.84,
+     "pop_median": 5
+    },
+    "S の残り": {
+     "n": 37851,
+     "win": 7.33,
+     "top3": 27.51,
+     "win_roi": 80.1,
+     "place_roi": 78.2,
+     "exp_win": 7.27,
+     "exp_top3": 27.3,
+     "pop_median": 5
+    }
+   },
+   "7〜9番人気": {
+    "該当": {
+     "n": 348,
+     "win": 4.02,
+     "top3": 16.38,
+     "win_roi": 90.6,
+     "place_roi": 83.1,
+     "exp_win": 2.94,
+     "exp_top3": 13.44,
+     "pop_median": 8
+    },
+    "S の残り": {
+     "n": 36337,
+     "win": 2.84,
+     "top3": 13.1,
+     "win_roi": 74.6,
+     "place_roi": 75.0,
+     "exp_win": 2.85,
+     "exp_top3": 13.15,
+     "pop_median": 8
+    }
+   },
+   "10番人気以下": {
+    "該当": {
+     "n": 335,
+     "win": 1.49,
+     "top3": 8.06,
+     "win_roi": 116.8,
+     "place_roi": 90.9,
+     "exp_win": 1.0,
+     "exp_top3": 5.26,
+     "pop_median": 12
+    },
+    "S の残り": {
+     "n": 60545,
+     "win": 0.86,
+     "top3": 4.54,
+     "win_roi": 63.2,
+     "place_roi": 64.0,
+     "exp_win": 0.85,
+     "exp_top3": 4.52,
+     "pop_median": 12
+    }
+   }
+  },
+  "F4": {
+   "1〜3番人気": {
+    "該当": {
+     "n": 30485,
+     "win": 22.68,
+     "top3": 53.05,
+     "win_roi": 80.9,
+     "place_roi": 83.1,
+     "exp_win": 22.14,
+     "exp_top3": 52.8,
+     "pop_median": 2
+    },
+    "S の残り": {
+     "n": 8992,
+     "win": 21.36,
+     "top3": 53.57,
+     "win_roi": 77.4,
+     "place_roi": 83.9,
+     "exp_win": 21.82,
+     "exp_top3": 52.46,
+     "pop_median": 2
+    }
+   },
+   "4〜6番人気": {
+    "該当": {
+     "n": 28794,
+     "win": 7.4,
+     "top3": 27.6,
+     "win_roi": 81.0,
+     "place_roi": 78.7,
+     "exp_win": 7.28,
+     "exp_top3": 27.34,
+     "pop_median": 5
+    },
+    "S の残り": {
+     "n": 9654,
+     "win": 7.19,
+     "top3": 27.28,
+     "win_roi": 78.0,
+     "place_roi": 77.0,
+     "exp_win": 7.25,
+     "exp_top3": 27.24,
+     "pop_median": 5
+    }
+   },
+   "7〜9番人気": {
+    "該当": {
+     "n": 27081,
+     "win": 3.01,
+     "top3": 13.45,
+     "win_roi": 76.7,
+     "place_roi": 76.1,
+     "exp_win": 2.86,
+     "exp_top3": 13.18,
+     "pop_median": 8
+    },
+    "S の残り": {
+     "n": 9604,
+     "win": 2.43,
+     "top3": 12.22,
+     "win_roi": 69.4,
+     "place_roi": 72.1,
+     "exp_win": 2.83,
+     "exp_top3": 13.07,
+     "pop_median": 8
+    }
+   },
+   "10番人気以下": {
+    "該当": {
+     "n": 43759,
+     "win": 0.86,
+     "top3": 4.77,
+     "win_roi": 62.8,
+     "place_roi": 67.0,
+     "exp_win": 0.85,
+     "exp_top3": 4.53,
+     "pop_median": 12
+    },
+    "S の残り": {
+     "n": 17121,
+     "win": 0.85,
+     "top3": 4.02,
+     "win_roi": 65.1,
+     "place_roi": 56.8,
+     "exp_win": 0.85,
+     "exp_top3": 4.49,
+     "pop_median": 12
+    }
+   }
+  },
+  "L3": {
+   "1〜3番人気": {
+    "該当": {
+     "n": 6,
+     "win": 50.0,
+     "top3": 66.67,
+     "win_roi": 126.7,
+     "place_roi": 96.7,
+     "exp_win": 28.66,
+     "exp_top3": 60.2,
+     "pop_median": 1
+    },
+    "S の残り": {
+     "n": 39471,
+     "win": 22.38,
+     "top3": 53.16,
+     "win_roi": 80.1,
+     "place_roi": 83.3,
+     "exp_win": 22.06,
+     "exp_top3": 52.73,
+     "pop_median": 2
+    }
+   },
+   "4〜6番人気": {
+    "該当": {
+     "n": 6,
+     "win": 16.67,
+     "top3": 33.33,
+     "win_roi": 270.0,
+     "place_roi": 90.0,
+     "exp_win": 6.57,
+     "exp_top3": 25.28,
+     "pop_median": 6
+    },
+    "S の残り": {
+     "n": 38442,
+     "win": 7.34,
+     "top3": 27.52,
+     "win_roi": 80.2,
+     "place_roi": 78.2,
+     "exp_win": 7.27,
+     "exp_top3": 27.31,
+     "pop_median": 5
+    }
+   },
+   "7〜9番人気": {
+    "該当": {
+     "n": 1,
+     "win": 0.0,
+     "top3": 0.0,
+     "win_roi": 0.0,
+     "place_roi": 0.0,
+     "exp_win": 3.86,
+     "exp_top3": 16.3,
+     "pop_median": 7
+    },
+    "S の残り": {
+     "n": 36684,
+     "win": 2.85,
+     "top3": 13.13,
+     "win_roi": 74.8,
+     "place_roi": 75.0,
+     "exp_win": 2.85,
+     "exp_top3": 13.15,
+     "pop_median": 8
+    }
+   },
+   "10番人気以下": {
+    "該当": {
+     "n": 4,
+     "win": 0.0,
+     "top3": 0.0,
+     "win_roi": 0.0,
+     "place_roi": 0.0,
+     "exp_win": 0.82,
+     "exp_top3": 4.24,
+     "pop_median": 14
+    },
+    "S の残り": {
+     "n": 60876,
+     "win": 0.86,
+     "top3": 4.56,
+     "win_roi": 63.5,
+     "place_roi": 64.1,
+     "exp_win": 0.85,
+     "exp_top3": 4.52,
+     "pop_median": 12
+    }
+   }
+  }
+ },
+ "by_year": {
+  "L1": {
+   "2020": {
+    "n": 232,
+    "win": 12.5,
+    "top3": 36.64,
+    "win_roi": 65.6,
+    "place_roi": 83.8,
+    "exp_win": 13.54,
+    "exp_top3": 35.21,
+    "pop_median": 4
+   },
+   "2021": {
+    "n": 420,
+    "win": 15.48,
+    "top3": 36.67,
+    "win_roi": 125.4,
+    "place_roi": 90.1,
+    "exp_win": 12.79,
+    "exp_top3": 33.87,
+    "pop_median": 4
+   },
+   "2022": {
+    "n": 518,
+    "win": 12.36,
+    "top3": 33.01,
+    "win_roi": 60.1,
+    "place_roi": 71.1,
+    "exp_win": 12.81,
+    "exp_top3": 33.54,
+    "pop_median": 4
+   },
+   "2023": {
+    "n": 555,
+    "win": 17.12,
+    "top3": 38.02,
+    "win_roi": 108.9,
+    "place_roi": 93.9,
+    "exp_win": 13.56,
+    "exp_top3": 35.08,
+    "pop_median": 4
+   },
+   "2024": {
+    "n": 629,
+    "win": 16.38,
+    "top3": 38.63,
+    "win_roi": 89.3,
+    "place_roi": 86.3,
+    "exp_win": 13.8,
+    "exp_top3": 35.63,
+    "pop_median": 4
+   }
+  },
+  "F4": {
+   "2020": {
+    "n": 26396,
+    "win": 7.52,
+    "top3": 22.33,
+    "win_roi": 72.8,
+    "place_roi": 74.5,
+    "exp_win": 7.58,
+    "exp_top3": 22.42,
+    "pop_median": 7
+   },
+   "2021": {
+    "n": 26590,
+    "win": 7.82,
+    "top3": 22.91,
+    "win_roi": 73.1,
+    "place_roi": 75.9,
+    "exp_win": 7.59,
+    "exp_top3": 22.47,
+    "pop_median": 7
+   },
+   "2022": {
+    "n": 26425,
+    "win": 8.08,
+    "top3": 23.1,
+    "win_roi": 76.3,
+    "place_roi": 76.9,
+    "exp_win": 7.76,
+    "exp_top3": 22.87,
+    "pop_median": 7
+   },
+   "2023": {
+    "n": 23808,
+    "win": 8.09,
+    "top3": 23.32,
+    "win_roi": 74.5,
+    "place_roi": 74.0,
+    "exp_win": 7.78,
+    "exp_top3": 22.92,
+    "pop_median": 7
+   },
+   "2024": {
+    "n": 26900,
+    "win": 7.84,
+    "top3": 23.07,
+    "win_roi": 73.3,
+    "place_roi": 74.8,
+    "exp_win": 7.71,
+    "exp_top3": 22.79,
+    "pop_median": 7
+   }
+  },
+  "L3": {
+   "2020": {
+    "n": 1,
+    "win": 100.0,
+    "top3": 100.0,
+    "win_roi": 200.0,
+    "place_roi": 110.0,
+    "exp_win": 33.29,
+    "exp_top3": 64.39,
+    "pop_median": 1
+   },
+   "2021": {
+    "n": 3,
+    "win": 33.33,
+    "top3": 66.67,
+    "win_roi": 90.0,
+    "place_roi": 110.0,
+    "exp_win": 18.85,
+    "exp_top3": 44.17,
+    "pop_median": 2
+   },
+   "2022": {
+    "n": 2,
+    "win": 50.0,
+    "top3": 50.0,
+    "win_roi": 810.0,
+    "place_roi": 170.0,
+    "exp_win": 2.89,
+    "exp_top3": 12.28,
+    "pop_median": 14
+   },
+   "2023": {
+    "n": 4,
+    "win": 0.0,
+    "top3": 0.0,
+    "win_roi": 0.0,
+    "place_roi": 0.0,
+    "exp_win": 7.89,
+    "exp_top3": 25.75,
+    "pop_median": 6
+   },
+   "2024": {
+    "n": 7,
+    "win": 14.29,
+    "top3": 28.57,
+    "win_roi": 41.4,
+    "place_roi": 48.6,
+    "exp_win": 13.05,
+    "exp_top3": 31.68,
+    "pop_median": 5
+   }
+  }
+ },
+ "by_center": {
+  "L1": {
+   "美浦": {
+    "該当": {
+     "n": 376,
+     "win": 16.22,
+     "top3": 35.37,
+     "win_roi": 120.9,
+     "place_roi": 96.5,
+     "exp_win": 12.43,
+     "exp_top3": 32.8,
+     "pop_median": 4
+    },
+    "S の残り": {
+     "n": 75802,
+     "win": 6.5,
+     "top3": 19.89,
+     "win_roi": 71.4,
+     "place_roi": 70.3,
+     "exp_win": 6.66,
+     "exp_top3": 20.2,
+     "pop_median": 8
+    }
+   },
+   "栗東": {
+    "該当": {
+     "n": 1978,
+     "win": 14.91,
+     "top3": 36.96,
+     "win_roi": 86.0,
+     "place_roi": 83.0,
+     "exp_win": 13.49,
+     "exp_top3": 35.04,
+     "pop_median": 4
+    },
+    "S の残り": {
+     "n": 97334,
+     "win": 8.16,
+     "top3": 23.86,
+     "win_roi": 74.3,
+     "place_roi": 76.3,
+     "exp_win": 7.92,
+     "exp_top3": 23.39,
+     "pop_median": 7
+    }
+   }
+  },
+  "F4": {
+   "美浦": {
+    "該当": {
+     "n": 46507,
+     "win": 6.96,
+     "top3": 20.59,
+     "win_roi": 75.0,
+     "place_roi": 72.9,
+     "exp_win": 6.93,
+     "exp_top3": 20.76,
+     "pop_median": 8
+    },
+    "S の残り": {
+     "n": 29669,
+     "win": 5.9,
+     "top3": 18.97,
+     "win_roi": 66.5,
+     "place_roi": 66.5,
+     "exp_win": 6.33,
+     "exp_top3": 19.47,
+     "pop_median": 8
+    }
+   },
+   "栗東": {
+    "該当": {
+     "n": 83612,
+     "win": 8.37,
+     "top3": 24.24,
+     "win_roi": 73.4,
+     "place_roi": 76.6,
+     "exp_win": 8.1,
+     "exp_top3": 23.76,
+     "pop_median": 7
+    },
+    "S の残り": {
+     "n": 15699,
+     "win": 7.93,
+     "top3": 23.46,
+     "win_roi": 80.2,
+     "place_roi": 75.7,
+     "exp_win": 7.65,
+     "exp_top3": 22.89,
+     "pop_median": 7
+    }
+   }
+  },
+  "L3": {
+   "美浦": {
+    "該当": {
+     "n": 1,
+     "win": 100.0,
+     "top3": 100.0,
+     "win_roi": 270.0,
+     "place_roi": 130.0,
+     "exp_win": 33.29,
+     "exp_top3": 64.39,
+     "pop_median": 1
+    },
+    "S の残り": {
+     "n": 76173,
+     "win": 6.55,
+     "top3": 19.96,
+     "win_roi": 71.7,
+     "place_roi": 70.4,
+     "exp_win": 6.69,
+     "exp_top3": 20.26,
+     "pop_median": 8
+    }
+   },
+   "栗東": {
+    "該当": {
+     "n": 16,
+     "win": 18.75,
+     "top3": 31.25,
+     "win_roi": 131.9,
+     "place_roi": 61.9,
+     "exp_win": 11.58,
+     "exp_top3": 30.11,
+     "pop_median": 6
+    },
+    "S の残り": {
+     "n": 99296,
+     "win": 8.3,
+     "top3": 24.12,
+     "win_roi": 74.5,
+     "place_roi": 76.4,
+     "exp_win": 8.03,
+     "exp_top3": 23.62,
+     "pop_median": 7
+    }
+   }
+  }
+ },
+ "dist": {
+  "l1_best": {
+   "p5": 12.2,
+   "p25": 12.6,
+   "p50": 13.0,
+   "p75": 14.4,
+   "p95": 16.6
+  },
+  "f4_best": {
+   "p5": 52.3,
+   "p25": 54.0,
+   "p50": 55.6,
+   "p75": 60.3,
+   "p95": 68.3
+  }
+ }
+}
