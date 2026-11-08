@@ -1,0 +1,20 @@
+{
+ "_comment": "phase246 の運用(scripts/hour_move_run.py、設計 1 章「運用」)。登録し直さずに直してよい(直したら設計の「今の状態」に 1 行)。秒は発走からの差(負 = 前)",
+ "spec": "0B41",
+ "call": {"earliest_sec": -540, "wait_drop_t10_until_sec": -450, "until_sec": -330, "retry_after_sec": 45, "tries": 2,
+          "drop_t10_tries": 2},
+ "_comment_call": "1 回目は earliest から。そのレースの phase242 の T10 が済むまで(ok・partial の行か drop_t10_tries 回の行)wait_drop_t10_until まで待つ(phase242 がその日止まっていれば待たない)。until までに始められなければ呼ばない。呼び直しは一時的な失敗・呼べなかった・時間切れ・10 分前の発表がまだのときだけ、前の結果の retry_after 秒後から 1 回",
+ "worst_call_sec": 35,
+ "guard": {"late_t10": [-602, -570], "late_t2": [-122, -100], "late_t10_retry": [-542, -520], "late_t2_retry": [-97, -80],
+           "drop_tl": [-127, -70]},
+ "_comment_guard": "この呼び出しが worst_call_sec 続いたときにかかってはいけない窓(どのレースでも)。phase240 の各回(1 回目はその行が出たら外す、取り直しは 1 回目が ok でなく 2 回目がまだのとき)と phase242 の TL と送り。値は phase242 の config の guard と同じ",
+ "interfere_margin_sec": 5,
+ "_comment_interfere": "呼び出しの後、lock を持っていた間(取った時刻の margin 秒前から放した時刻まで)に phase240・242 の開始の行があれば、その日はもう呼ばない",
+ "others": {"phase240_dir": "data/late_odds", "phase242_dir": "data/late_drop"},
+ "lock_poll_sec": 1,
+ "day_cap": 50,
+ "min_gap_sec": 5,
+ "call_timeout_sec": 30,
+ "timeouts_to_stop": 2,
+ "wait_posts_until": "10:00"
+}

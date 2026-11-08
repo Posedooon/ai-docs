@@ -19,6 +19,7 @@
 - phase201 段 3b(タスク keiba_paddock_3b、毎晩、12 月中ごろまで): `logs/paddock/nightly3b.log` の最後の晩と `data/paddock/FETCH_STOP` を見る(印があれば理由を伝える。消すのはユーザー)。止めるときは `data/paddock/STOP`。
 - phase242(締切直前の急落に乗る自動投票、中央の開催日の後): `uv run python scripts/late_drop.py counts`(件数だけ。`data/late_drop/status.json` が stopped なら理由を伝える)。選んだ点が券種ごとに結果つき 20 点に届く前に、表の道具を作る(台帳 6 章の行)。
 - phase245(ばんえいの大きく売れた馬・ずっと 1 倍台、記述の前向き、11/09〜): ばんえいの開催日の後(発売中の 14〜21 時は避ける)に `uv run python scripts/banei_sold.py counts`(件数だけ)。売れた馬(結果つき)が 50・100 頭に届いたら `report` → 表をユーザーに見せる。
+- phase246(1 時間で急に売れた馬の札、中央の開催日の後): `uv run python scripts/hour_move.py counts`(件数と欠けだけ。`data/hour_move/status.json` が stopped なら理由を伝える)。札の馬(結果つき)が 100・300 頭に届いたら `report` → 表をユーザーに見せる。
 
 ## 2. いま動いている物
 

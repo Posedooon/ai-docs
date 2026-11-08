@@ -1,0 +1,10 @@
+{
+ "_comment": "phase246 1 時間で急に売れた馬の札の定義(reports/phase246_hour_move_tag_design.md 1 章)。記録を始める前に固定(台帳 6 章の行にこのファイルと scripts/hour_move.py の sha)。呼ぶ時刻・上限などの運用は config/hour_move_ops.json、文言は config/hour_move_display.json",
+ "values": {"t60": {"at_min": -60, "max_age_min": 10}, "t10": {"at_min": -10, "max_age_min": 5}, "min_alive": 8},
+ "_comment_values": "11/08 の記述(台帳 6 章 05aec6f)と同じ: その時点で最新の中間(区分 1)、発表が max_age より古ければ欠け。60 分前に min_alive 頭以上",
+ "drop": {"num": 2, "den": 3},
+ "_comment_drop": "札 = 10 分前の単勝 × den ≤ 60 分前の単勝 × num(0.1 倍の整数で比べる)",
+ "bands": [[0, 5], [5, 10], [10, 20], [20, 50], [50, null]],
+ "looks": [100, 300],
+ "count_from": "2026-11-14"
+}

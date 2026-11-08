@@ -43,6 +43,12 @@ def test_jra_item_and_page():
     assert "1番人気・前走逃げ切り・休み明け(2014〜19年で来にくい)・印 −1</small>" in it2["dangers"][0]
     assert "<span class='dgs'>" in site_soon.dangers_html(it) and site_soon.dangers_html({"dangers": []}) == "該当なし"
     assert it["front_n"] == 2 and it["bias"] == "内が来ている(強)・3R から"
+    row3 = _row()  # phase246: 1 時間で急に売れた馬は、10 分前の人気が 1〜3 番のときだけ理由に出す
+    row3["hour_move"] = {"by_num": {8: {"o60": 20.0, "o10": 8.0, "rank": 3, "label": "x", "note": "y"},
+                                    5: {"o60": 12.0, "o10": 6.0, "rank": 4, "label": "x", "note": "y"}}}
+    it3 = site_soon.jra_item(row3, None, [], h)
+    assert any(">8</span> ウウ<small>3番人気・1時間で急に売れた</small>" in d for d in it3["dangers"])
+    assert not any("急に売れた" in d for d in it3["dangers"] if "イイ" in d)
     nar = {"kind": "nar", "rid": "202644102511", "href": "nar_race_202644102511.html", "post_time": "2026-10-25 16:30", "track": "大井", "r": 11,
            "name": "", "signal": "<span class='signal buy'>買い判定 地方B</span>", "top": {"num": 7, "frame": 6, "name": "エエ", "top3": 0.55, "pop": 2},
            "dangers": [], "front_n": 4, "bias": "記録なし", "pop_at": None}

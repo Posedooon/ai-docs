@@ -122,6 +122,17 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
             plus, minus = helpers["count"](sigs)
             if minus:
                 add(k, f"印 −{minus}")
+    hm_missing = None
+    if row.get("hour_move"):  # 1 時間で急に売れた馬(10 分前の人気 1〜3 番だけ)・取れなかったレースは「確認できない」(phase246。表示だけ)
+        try:
+            import site_hour_move
+            for k in probs:
+                why = site_hour_move.danger_reason(row["hour_move"], nf(m, res, k, probs[k]["name"])[0])
+                if why:
+                    add(k, why)
+            hm_missing = site_hour_move.missing_text(row["hour_move"])
+        except Exception:  # noqa: BLE001 - 参考の表示。作れなければ出さない
+            pass
     dangers = danger_rows(dacc, helpers)
     if bias_rec is None:
         bias = "記録なし"
@@ -146,7 +157,7 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
             "track": row["track"], "r": row["r"], "name": m.get("name") or "", "signal": helpers["signal_tag"](p), "top": top,
             "dangers": dangers, "ups": ups, "front_n": front_count(replay), "bias": bias,
             "bias_side": side, "bias_strong": bool(side and bias_rec.get("strong")), "bias_n": bias_rec.get("n_prior") if side else None,
-            "pop_at": helpers["odds_time"](p, row["date"]) if odds else None, "s1": s1,
+            "pop_at": helpers["odds_time"](p, row["date"]) if odds else None, "s1": s1, "hm_missing": hm_missing,
             "mb": site_manbaken.chance(list(odds.values()), "jra") if odds else None}
 
 
@@ -210,7 +221,8 @@ def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
             f"<div class='soon-b'><div>◎ {_chip(t['num'], t['frame'], helpers)} <b>{e(t['name'])}</b> <span class='note'>3着内 {pct(t['top3'])}{e(pop)}</span></div>"
             + (f"<div><span class='lbl'>{S1_LABEL}</span>{s1_line(it, helpers)}</div>" if it.get("s1") else "")
             + f"<div><span class='lbl'>危ない人気馬</span>{dang}</div>"
-            f"<div><span class='lbl'>上がり好走</span>{ups}</div>"
+            + (f"<div><span class='lbl' title='{e(it['hm_missing'][1])}'>1時間の動き</span>確認できない</div>" if it.get("hm_missing") else "")
+            + f"<div><span class='lbl'>上がり好走</span>{ups}</div>"
             + (f"<div><span class='lbl' title='{e(JPLUS_NOTE)}'>人気以上に来る騎手</span>{jplus_html(it, helpers)}</div>" if it.get("jplus") is not None else "")
             + f"<div><span class='lbl'>展開</span>{front}<span style='margin-left:12px'>{bias_html(it)}</span></div></div></a>")
 

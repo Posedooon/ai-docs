@@ -34,8 +34,9 @@ PY = str(ROOT / ".venv" / "Scripts" / "python.exe")
 LOGS = ROOT / "logs"
 DIR = LOGS / "live_launcher"
 # phase216 D3: 子の後の作り直しは、サイトが読む物が前の作り直しの始めから変わっていなければ見送る(1 時間に 1 回は作る)
+HOUR_MOVE_MARK = ROOT / "data" / "hour_move" / "latest.json"  # phase246: 当日の 0B41 の記録が増えた合図(hour_move_run が書く)
 SITE_INPUTS = (ROOT / "keiba.db", ROOT / "keiba_nar.db", ROOT / "keiba_extra.db", ROOT / "data" / "bets" / "bets.jsonl",
-               ROOT / "data" / "reads" / "reads.jsonl", ROOT / "data" / "reads" / "review.jsonl")
+               ROOT / "data" / "reads" / "reads.jsonl", ROOT / "data" / "reads" / "review.jsonl", HOUR_MOVE_MARK)
 BUILD_AT_LEAST_SEC = 3600
 JV_SWEEP_SEC = 300  # JV-Link の lock の残りの片付けの間隔(phase203 8 章 3)
 
@@ -735,6 +736,7 @@ class Launcher:
         self.need_build = False
         self.built_stamp: tuple | None = None  # 前の作り直しの始めの入力の印と時刻(phase216 D3)
         self.built_at = 0.0
+        self.hour_move_seen: int | None = None  # phase246 の合図の更新時刻(起動の時点の物では作り直さない)
         self.jv_sweep_at: float | None = None  # JV-Link の lock の残りの片付けの最後(phase203 8 章 3)
         self.server = None
         self.server_fails = 0
@@ -987,6 +989,16 @@ class Launcher:
         st.warn(f"{self.clock():%H:%M} {name} をその日は止めた({why})")
         self.say(f"{name} をその日は止めた({why})")
 
+    def check_hour_move(self, mark: Path | None = None) -> None:
+        """phase246: 1 時間で急に売れた馬の記録が増えたら(合図のファイルが変わったら)作り直しの印。札を発走の前に出すため。"""
+        try:
+            m = (mark or HOUR_MOVE_MARK).stat().st_mtime_ns
+        except OSError:
+            return
+        if self.hour_move_seen is not None and m != self.hour_move_seen:
+            self.mark_build("hour_move")
+        self.hour_move_seen = m
+
     def mark_build(self, name: str) -> None:
         """子の後の作り直し。サイトの入力(DB・馬券・読み)が前の作り直しの始めから変わっていなければ見送る(phase216 D3)。
         1 時間に 1 回は作る。警告(warn)・止めたとき(BLOCKED)・長い子の終わりは今までどおり need_build を直に立てる。"""
@@ -1128,6 +1140,7 @@ class Launcher:
         self.check_pins(now)
         self.check_records(now)
         self.check_jvlink_stale()
+        self.check_hour_move()
         if BLOCKED.exists():
             if not self.st.get("blocked_built"):
                 self.st.set("blocked_built", True)

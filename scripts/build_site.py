@@ -1052,6 +1052,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["fade"] = central_fade(row, gidx)  # 消し候補(表示だけ、phase117)
         row["unwon"] = central_unwon(row)  # 来にくい人気薄(未勝利戦の 8 番人気以下。表示と発走前の記録だけ、phase233)
         row["handicap_up"] = central_handicap(row)  # ハンデを重くされた人気馬(ハンデ戦の 1〜3 番人気。表示と発走前の記録だけ、phase238)
+        row["hour_move"] = central_hour_move(row)  # 1 時間で急に売れた馬(当日の 0B41 の記録を読むだけ。表示だけ、phase246)
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
     central_hana(conn, rows_all, today)  # ハナの見込み(phase137、表示だけ)
@@ -1772,6 +1773,37 @@ def handicap_tags(res, key: str) -> str:
         return ""
 
 
+def central_hour_move(row) -> dict | None:
+    """1 時間で急に売れた馬(phase246、表示だけ)。材料は hour_move.py が書いた当日の記録。作れなくてもサイトは作る。"""
+    try:
+        import site_hour_move
+        return site_hour_move.central(row)
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return None
+
+
+def hour_move_tags(res, num) -> str:
+    if not res:
+        return ""
+    try:
+        import site_hour_move
+        t = site_hour_move.tag_html(res, num, e)
+        return " " + t if t else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def hour_move_missing(res) -> str:
+    """1 時間前と 10 分前の値を取れなかったレースの「1時間の動き: 確認できない」の 1 行(phase246 reviewer 3)。"""
+    if not res:
+        return ""
+    try:
+        import site_hour_move
+        return site_hour_move.missing_html(res, e)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def jump_tags(jump, key: str) -> str:
     """障害帰り・芝(試験、phase101)。表示だけ。"""
     if not jump or key not in jump:
@@ -2008,7 +2040,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                     + (f" <span class='tag warn' title='{e(DANGER_TITLE)}'>危険な人気馬</span>" if k in danger else "")
                     + trial_tags(row.get("trial"), k) + graded_tags(row.get("graded"), k) + jump_tags(row.get("jump"), k)
                     + signal_tags(row.get("signals"), k) + fade_tags(row.get("fade"), k) + unwon_tags(row.get("unwon"), k)
-                    + handicap_tags(row.get("handicap_up"), k))
+                    + handicap_tags(row.get("handicap_up"), k) + hour_move_tags(row.get("hour_move"), num))
             ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"{other_no} {q_mark} {pct(q['top3'])}" if q else "",
                    e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
             rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and marked else "", num, frame, f"<b>{e(v['name'])}</b>",
@@ -2036,7 +2068,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                  f"<th data-k='6'>推定3着内率</th><th data-k='7'>{other_no} 3着内率</th>"
                  f"<th data-k='8'>人気{'(' + e(odds_time(a1[0], row['date'])) + ')' if odds else ''}</th><th data-k='9'>着順</th></tr>"
                  f"{''.join(trs)}</table></div>")
-        hl = f"<div class='body' style='padding:4px 13px'>{''.join(rows_hl)}</div>"
+        hl = f"<div class='body' style='padding:4px 13px'>{hour_move_missing(row.get('hour_move'))}{''.join(rows_hl)}</div>"
         return panel("全頭の予測一覧", f"推定3着内率({no})の順。左端は着順。2段目は勝率・連対率・{other_no}の印と 3着内率・人気", HL_SORT,
                      hl + f"<details class='more' style='margin:0 13px'><summary>表で見る(見出しを押すと並べ替え)</summary>{table}</details>",
                      " style='margin-top:14px'")

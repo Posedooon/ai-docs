@@ -1,0 +1,12 @@
+{
+ "_comment": "phase246 1 時間で急に売れた馬の札の文言と on/off(scripts/site_hour_move.py)。札の材料の定義は config/hour_move.json",
+ "enabled": true,
+ "label": "人気ほど来ない: 1時間で急に売れた",
+ "note": "発走1時間前 {o60}倍 → 10分前 {o10}倍。2020〜24年の中央では、こう売れた馬は同じオッズの馬の8割ほどしか勝っていない(予想・買い目には入れていない)",
+ "danger_reason": "1時間で急に売れた",
+ "danger_max_rank": 3,
+ "missing_from": "2026-11-14",
+ "missing_after_sec": -330,
+ "missing_label": "1時間の動き: 確認できない",
+ "missing_note": "このレースは、1時間前と10分前の単勝オッズを取れなかった({why})。「1時間で急に売れた」の札が無くても、売れた馬がいなかったとは限らない"
+}
