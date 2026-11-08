@@ -1,0 +1,20 @@
+{
+ "_comment": "phase240 中央の締切前の最後のオッズの記録(reports/phase240_late_odds_record_design.md)。記録を始める前に固定。秒は発走からの差(負 = 前)。即PAT の締切は発走 1 分前",
+ "slots": {
+  "T10": [{"at_sec": -600, "until_sec": -570}, {"at_sec": -540, "until_sec": -420}],
+  "T2": [{"at_sec": -120, "until_sec": -100}, {"at_sec": -95, "until_sec": -80}]
+ },
+ "_comment_slots": "1 回目・取り直し(一時的な失敗・呼べなかったときの 1 回だけ)。at から until までに始められなければその回は呼ばない。lock は until まで待つ",
+ "day_cap": 120,
+ "min_gap_sec": 20,
+ "call_timeout_sec": 60,
+ "timeouts_to_stop": 2,
+ "wait_posts_until": "10:00",
+ "valid": {"t10_announced_min": [-12, -8], "t2_announced_min_from": -4},
+ "_comment_valid": "有効なレース: T10 の発表が発走 12〜8 分前、T2 の発表が発走 4 分前以降で T10 の発表より新しい(reviewer 3)",
+ "drop": {"num": 2, "den": 3},
+ "_comment_drop": "直前に大きく売れた馬 = T2 の単勝 ≤ T10 の単勝 × 2/3(phase185 設計 7 章・phase184 と同じ物差し)。比べ = 同じ帯で 2/3 を超えた馬",
+ "bands": [[0, 5], [5, 10], [10, 20], [20, 50], [50, null]],
+ "looks": [10, 20],
+ "count_from": "2026-11-14"
+}

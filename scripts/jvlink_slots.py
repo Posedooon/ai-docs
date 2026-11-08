@@ -40,6 +40,19 @@ def blocked(now: datetime, sched: dict | None = None) -> str | None:
     return None
 
 
+def blocked_short(now: datetime, sched: dict | None = None) -> str | None:
+    """phase240 Q2 案 B: 1 回 60 秒以内の短い呼び出しだけの守り(short_guard)。決まった取得の before_min 分前から、
+    その枠の終わりの after_min 分後までは呼ばない。short_guard が無ければ普通の blocked と同じ。"""
+    sched = sched or load()
+    g = sched.get("short_guard")
+    if not g:
+        return blocked(now, sched)
+    for s, e, name in _starts(sched, now):
+        if s - timedelta(minutes=g["before_min"]) <= now < e + timedelta(minutes=g["after_min"]):
+            return f"{name}({s:%m/%d %H:%M}〜{e:%H:%M})の前後(短い呼び出し)"
+    return None
+
+
 def deadline(now: datetime, sched: dict | None = None) -> datetime:
     sched = sched or load()
     nxt = min(s for s, _e, _n in _starts(sched, now) if s > now)

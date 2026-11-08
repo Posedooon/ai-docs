@@ -1,6 +1,7 @@
 {
  "_doc": "JV-Link の時間割(reports/phase200_data_architecture_design.md A3)。決まった取得の動きはこの表では変えない。新しい取得・臨時の取得だけが scripts/jvlink_slots.py でこれを見て、決まった取得の前 before_min・後 after_min には始めず、次の決まった取得の deadline_margin_min 分前を締め切りにする。weekday は 0=月〜6=日、null は毎日。",
  "guard": {"before_min": 60, "after_min": 15, "deadline_margin_min": 15},
+ "short_guard": {"before_min": 2, "after_min": 0, "_doc": "phase240 Q2 案 B(2026-11-08 ユーザー「おすすめで進める」): 1 回 60 秒以内の短い呼び出し(scripts/late_odds.py)だけが jvlink_slots.blocked_short で見る。決まった取得の before_min 分前から、その枠の終わりの after_min 分後までは呼ばない(調教の取得なら始まりの 2 分前〜15 分後)。決まった取得・他の取得の守りは変えない"},
  "fixed": [
   {"name": "調教の取得(scripts/training/trial_launcher.py)", "weekday": null, "start": "08:00", "minutes": 15},
   {"name": "調教の取得", "weekday": null, "start": "11:00", "minutes": 15},
