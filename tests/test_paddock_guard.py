@@ -63,6 +63,34 @@ def test_check_waits_for_commit_then_continues_or_stops(tmp_path):
         guard.check(cfg(tmp_path), night, data=tmp_path, commit=lambda: 3.0, disk=ok_disk, sleep=lambda s: pytest.fail("待たない"))
 
 
+def test_check_without_window_is_only_for_local_work(tmp_path):
+    """時間帯を見ないのは手元の計算(gait・looks)だけ。取得は時間帯を見る(段 3a2 の reviewer の確認)。"""
+    c = cfg(tmp_path)
+    ok_disk = lambda p: Usage(0, 0, 100 * GB)  # noqa: E731
+    noon = datetime(2026, 11, 8, 12, 0)
+    guard.check(c, noon, data=tmp_path, commit=lambda: 10.0, disk=ok_disk, window=False)
+    with pytest.raises(guard.Stop, match="時間帯"):
+        guard.check(c, noon, data=tmp_path, commit=lambda: 10.0, disk=ok_disk)
+    (tmp_path / "STOP").write_text("")
+    with pytest.raises(guard.Stop, match="STOP"):
+        guard.check(c, noon, data=tmp_path, commit=lambda: 10.0, disk=ok_disk, window=False)
+    src = (Path(guard.__file__).parent / "fetch.py").read_text(encoding="utf-8")
+    assert "window=False" not in src
+
+
+def test_gpu_lock_one_at_a_time_and_takes_over_stale(tmp_path):
+    with guard.gpu_lock(tmp_path, alive=lambda pid: True) as p:
+        assert p.exists()
+    assert not (tmp_path / guard.GPU_LOCK).exists()
+    (tmp_path / guard.GPU_LOCK).write_text("999999 2026-11-08T12:00:00", encoding="utf-8")
+    with pytest.raises(guard.GpuBusy, match="999999"):
+        with guard.gpu_lock(tmp_path, alive=lambda pid: True):
+            pass
+    with guard.gpu_lock(tmp_path, alive=lambda pid: False):  # 持ち主が落ちた古い lock は取り直す
+        assert (tmp_path / guard.GPU_LOCK).read_text(encoding="utf-8").split()[0] != "999999"
+    assert not (tmp_path / guard.GPU_LOCK).exists()
+
+
 def test_real_config_has_commit_wait():
     c = guard.ops()
     assert c["commit_max_wait_min"] == 60 and c["min_commit_free_gb"] == 1.5

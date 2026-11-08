@@ -1,6 +1,7 @@
 import sqlite3
 
 import numpy as np
+import pytest
 
 from paddock import looks as K
 
@@ -132,6 +133,25 @@ def test_pick_masks_horse_with_most_points_and_people():
     assert horse is None and person is None
     horse, person = K.pick_masks([2], [0.9], [a], cats, pts)
     assert horse is a and not person.any()
+
+
+def test_lead_offset_nose_ahead_of_handler_is_positive():
+    cats = ["__background__", "person", "horse"]
+    horse = np.zeros((300, 600), bool)
+    horse[100:250, 200:450] = True  # 頭は左(首の付け根が尾の付け根より左)
+    pts = {"tail_base": (440, 150), "neck_base": (260, 140), "nose": (210, 200)}
+    boxes = np.array([[230, 120, 290, 250],  # 頭の側の引く人(真ん中 260)
+                      [500, 0, 540, 100],  # 柵の向こうの人
+                      [190, 90, 460, 260]], float)  # 馬の枠(使わない。形から作る)
+    labels = np.array([1, 1, 2])
+    scores = np.array([0.9, 0.9, 0.9])
+    got = K.lead_offset(boxes, labels, scores, cats, horse, pts)
+    assert got == pytest.approx((260 - 210) / 180)  # 鼻が人より進む向き(左)に 50 画素 = 体の長さ 180 の 0.28
+    mirrored = {"tail_base": (600 - 440, 150), "neck_base": (600 - 260, 140), "nose": (600 - 210, 200)}
+    mb = np.array([[600 - 290, 120, 600 - 230, 250], [60, 0, 100, 100], [140, 90, 410, 260]], float)
+    assert K.lead_offset(mb, labels, scores, cats, horse[:, ::-1], mirrored) == pytest.approx(got)
+    assert K.lead_offset(boxes[1:], labels[1:], scores[1:], cats, horse, pts) is None  # 引く人がいない
+    assert K.lead_offset(boxes, labels, scores, cats, horse, {"nose": (210, 200)}) is None
 
 
 def test_race_centered():

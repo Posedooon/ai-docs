@@ -4,15 +4,20 @@
   uv run --project tools/paddock_env python scripts/paddock/looks.py run --date 2026-11-01 [--limit 10]
   uv run --project tools/paddock_env python scripts/paddock/looks.py sheet --date 2026-11-01
   uv run python scripts/paddock/looks.py summary --date 2026-11-01    (本体の環境。repro の ICC を使う)
+  ... run --targets reports/phase201_logs/targets_3a.json     段 3a2: 3a の対象を D の置き場から、data/paddock/looks/3a.jsonl
+  ... run --date 2026-11-01 --out <file> --no-thumbs           開発用(今の行と比べる)
 
 着順・オッズ・払戻・人気は読まない。手元から読むのは馬番・性齢・馬体重と増減・毛色だけ(keiba_jv.db)。
 馬と人の切り抜きは torchvision 公式の Mask R-CNN(重みの取得はユーザーの許可 11/04、sha256 は models.lock.json)。
 v1.1(GrabCut)の数値と絵は data/paddock/looks_v1/ と reports/phase201_logs/looks_20261101_v1.json に残してある。
+v3(段 3a2、設計 reports/phase201_stage3a2_design.md): v1.2 の測りはそのままに、引き綱の前後(lead_ahead)を足した。
+行ごとにこのファイルの sha256(code)を書く。GPU は guard.gpu_lock で 1 つずつ。
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sqlite3
 import sys
@@ -22,11 +27,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+THIS = Path(__file__).resolve()
 DATA = ROOT / "data" / "paddock"
 OUT = DATA / "looks"
 LOG = ROOT / "reports" / "phase201_logs"
 JV_DB = ROOT / "keiba_jv.db"
-VERSION = 2
+VERSION = 3
 
 N_FRAMES = 16  # 横から写る一番長い続きから等間隔に(前半 8・後半 8。v1.2 で 8 から増やした)
 HORSE_SCORE, PERSON_SCORE = 0.5, 0.7
@@ -55,7 +61,7 @@ MIN_PX = {"lather": 1500, "lather_neck": 1500, "gloss": 1500}
 SKIP_COATS = {"芦毛", "白毛"}
 BODY = ["neck_base", "back_base", "back_middle", "back_end", "tail_base", "body_middle_right", "body_middle_left",
         "belly_bottom", "front_left_thai", "front_right_thai", "back_left_thai", "back_right_thai"]
-MEASURES = ["lather", "lather_neck", "gloss_hi", "gloss_peak", "depth_mid", "tuck_rise"]
+MEASURES = ["lather", "lather_neck", "gloss_hi", "gloss_peak", "depth_mid", "tuck_rise", "lead_ahead"]
 
 
 # ---- 形と色の計算(numpy と scipy だけ。本体の環境のテストで確かめる) ----
@@ -379,6 +385,34 @@ def frame_vals(img, pts: dict, horse, person) -> dict:
     return out
 
 
+def lead_offset(boxes, labels, scores, cats, horse, pts: dict) -> float | None:
+    """引き綱の前後(人2): 段 2 の規則(features.near_people)で選んだ引く人のうち鼻に一番近い 1 人に対する、
+    鼻の横の位置 − 人の枠の真ん中。進む向き(尾の付け根 → 首の付け根)が正、体の長さ(横)= 1。"""
+    import numpy as np
+    from paddock import features as F
+
+    if horse is None or not horse.any() or not all(p in pts for p in ("nose", "tail_base", "neck_base")):
+        return None
+    tail_x, neck_x = pts["tail_base"][0], pts["neck_base"][0]
+    length = abs(neck_x - tail_x)
+    if length <= 0:
+        return None
+    ys, xs = np.nonzero(horse)
+    hb = np.array([[xs.min(), ys.min(), xs.max(), ys.max()]], float)
+    is_p = labels == cats.index("person")
+    pb = np.asarray(boxes, float)[is_p]
+    b = np.vstack([hb, pb]) if len(pb) else hb
+    lb = np.array([cats.index("horse")] + [cats.index("person")] * len(pb))
+    sc = np.concatenate([[1.0], np.asarray(scores, float)[is_p]])
+    head_left = neck_x < tail_x
+    _, near = F.near_people(b, lb, sc, cats, head_left)
+    if not near:
+        return None
+    nose_x = pts["nose"][0]
+    c = min(((p[0] + p[2]) / 2 for p in near), key=lambda x: abs(x - nose_x))
+    return float((-1.0 if head_left else 1.0) * (nose_x - c) / length)
+
+
 def clip_vals(rows: list[dict]) -> dict:
     """8 コマを前半 4・後半 4 と全部の中央値にまとめる。"""
     import numpy as np
@@ -425,65 +459,98 @@ def thumb(img, fv: dict) -> tuple:
     return crop, mark
 
 
-def cmd_run(args) -> int:
+def clip_row(f: Path, pose_dir: Path, model, cats, device, thumbs: Path | None, sha: str) -> dict:
+    """1 本の動画の見た目と引き綱の前後(全体・前半・後半)。"""
     import cv2
     import numpy as np
     import torch
+
+    row = {"clip": f.stem, "v": VERSION, "code": sha}
+    if not f.exists():
+        row["fail"] = "動画が無い"
+        return row
+    h5 = next(pose_dir.glob(f"{f.stem}_*fasterrcnn_resnet50_fpn_v2.h5"), None)
+    plan = plan_frames(h5) if h5 else []
+    frames = read_frames(f, [i for i, _ in plan]) if plan else {}
+    plan = [p for p in plan if p[0] in frames]
+    rows, rep, fails = [], None, {}
+    for k in range(0, len(plan), BATCH):
+        part = plan[k:k + BATCH]
+        with torch.inference_mode():
+            outs = model([torch.from_numpy(np.ascontiguousarray(frames[i][:, :, ::-1])).permute(2, 0, 1).float()
+                          .div(255).to(device) for i, _ in part])
+        for (i, pts), o in zip(part, outs):
+            labels, scores = o["labels"].cpu().numpy(), o["scores"].cpu().numpy()
+            horse, person = pick_masks(labels, scores, (o["masks"][:, 0] > 0.5).cpu().numpy(), cats, pts)
+            fv = frame_vals(frames[i], pts, horse, person) if horse is not None else {"fail": "馬の形が無い"}
+            if "fail" in fv:
+                fails[fv["fail"]] = fails.get(fv["fail"], 0) + 1
+                continue
+            fv["lead_ahead"] = lead_offset(o["boxes"].cpu().numpy(), labels, scores, cats, horse, pts)
+            rows.append(fv)
+            if rep is None or fv["px"]["gloss"] > rep[0]:
+                rep = (fv["px"]["gloss"], i, fv)
+    if not plan:
+        row["fail"] = "関節の続きが短い・無い"
+    elif len(rows) < N_FRAMES // 2:
+        row["fail"] = "数値の出たコマが半分未満"
+    else:
+        row.update(clip_vals(rows))
+        if thumbs is not None:
+            _, i, fv = rep
+            thumbs.mkdir(parents=True, exist_ok=True)
+            for tag, im in zip(("plain", "mark"), thumb(frames[i], fv)):  # imwrite は日本語のパスに書けない
+                cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tofile(thumbs / f"{f.stem}_{tag}.jpg")
+            row["thumb_frame"] = i
+    if fails:
+        row["frame_fails"] = fails
+    return row
+
+
+def cmd_run(args) -> int:
+    import torch
+    from paddock import features as F
     from paddock import guard
 
-    d = args.date.replace("-", "")
     guard.lower_priority()
     cfg = guard.ops()
-    raw_dir, pose_dir = guard.day_dir("raw", d, cfg), guard.day_dir("pose", d, cfg)  # 段 3a の日は D の置き場
-    fs = sorted(raw_dir.glob("*.mp4"))
-    if args.limit:
-        fs = fs[::max(1, len(fs) // args.limit)][:args.limit]  # レースが偏らないように(features.clips と同じ)
+    if args.targets:  # 段 3a2: 3a の対象(日ごとの D の置き場)
+        jobs = []
+        for d, stems in sorted(F.targets_by_date(args.targets).items()):
+            raw_dir, pose_dir = guard.day_dir("raw", d, cfg), guard.day_dir("pose", d, cfg)
+            jobs += [(raw_dir / f"{s}.mp4", pose_dir, d) for s in stems]
+        dst = Path(args.out) if args.out else OUT / "3a.jsonl"
+    else:
+        d = args.date.replace("-", "")
+        raw_dir, pose_dir = guard.day_dir("raw", d, cfg), guard.day_dir("pose", d, cfg)  # 段 3a の日は D の置き場
+        fs = sorted(raw_dir.glob("*.mp4"))
+        if args.limit:
+            fs = fs[::max(1, len(fs) // args.limit)][:args.limit]  # レースが偏らないように(features.clips と同じ)
+        jobs = [(f, pose_dir, d) for f in fs]
+        dst = Path(args.out) if args.out else OUT / f"{d}.jsonl"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    done = ({json.loads(x)["clip"] for x in dst.read_text(encoding="utf-8").splitlines() if x.strip()}
+            if dst.exists() else set())
+    todo = [j for j in jobs if j[0].stem not in done]
+    if not todo:
+        print("見た目を出す動画は無い", flush=True)
+        return 0
+    sha = hashlib.sha256(THIS.read_bytes()).hexdigest()
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model, cats = _mask_model(device)
-    (OUT / "thumbs" / d).mkdir(parents=True, exist_ok=True)
-    dst = OUT / f"{d}.jsonl"
-    done = {json.loads(x)["clip"] for x in dst.read_text(encoding="utf-8").splitlines()} if dst.exists() else set()
     t0 = time.monotonic()
-    for f in fs:
-        if f.stem in done:
-            continue
-        row = {"clip": f.stem, "v": VERSION}
-        h5 = next(pose_dir.glob(f"{f.stem}_*fasterrcnn_resnet50_fpn_v2.h5"), None)
-        plan = plan_frames(h5) if h5 else []
-        frames = read_frames(f, [i for i, _ in plan]) if plan else {}
-        plan = [p for p in plan if p[0] in frames]
-        rows, rep, fails = [], None, {}
-        for k in range(0, len(plan), BATCH):
-            part = plan[k:k + BATCH]
-            with torch.inference_mode():
-                outs = model([torch.from_numpy(np.ascontiguousarray(frames[i][:, :, ::-1])).permute(2, 0, 1).float()
-                              .div(255).to(device) for i, _ in part])
-            for (i, pts), o in zip(part, outs):
-                horse, person = pick_masks(o["labels"].cpu().numpy(), o["scores"].cpu().numpy(),
-                                           (o["masks"][:, 0] > 0.5).cpu().numpy(), cats, pts)
-                fv = frame_vals(frames[i], pts, horse, person) if horse is not None else {"fail": "馬の形が無い"}
-                if "fail" in fv:
-                    fails[fv["fail"]] = fails.get(fv["fail"], 0) + 1
-                    continue
-                rows.append(fv)
-                if rep is None or fv["px"]["gloss"] > rep[0]:
-                    rep = (fv["px"]["gloss"], i, fv)
-        if not plan:
-            row["fail"] = "関節の続きが短い・無い"
-        elif len(rows) < N_FRAMES // 2:
-            row["fail"] = "数値の出たコマが半分未満"
-        else:
-            row.update(clip_vals(rows))
-            _, i, fv = rep
-            for tag, im in zip(("plain", "mark"), thumb(frames[i], fv)):  # imwrite は日本語のパスに書けない
-                cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tofile(
-                    OUT / "thumbs" / d / f"{f.stem}_{tag}.jpg")
-            row["thumb_frame"] = i
-        if fails:
-            row["frame_fails"] = fails
-        with open(dst, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-        print(f"{f.stem} {row.get('fail', 'ok')} {time.monotonic() - t0:.0f}s", flush=True)
+    try:
+        with guard.gpu_lock():
+            model, cats = _mask_model(device)
+            for n, (f, pose_dir, d) in enumerate(todo):
+                if n % 20 == 0:
+                    guard.check(cfg, window=False)  # STOP・空き・確約(待って止まる)。手元の計算なので時間帯は見ない
+                thumbs = None if args.no_thumbs else OUT / "thumbs" / d
+                row = clip_row(f, pose_dir, model, cats, device, thumbs, sha)
+                with open(dst, "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+                print(f"{f.stem} {row.get('fail', 'ok')} {n + 1}/{len(todo)} {time.monotonic() - t0:.0f}s", flush=True)
+    except guard.Stop as e:
+        print(f"止めた: {e}", flush=True)
     return 0
 
 
@@ -660,8 +727,12 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("pin").set_defaults(func=cmd_pin)
     p = sub.add_parser("run")
-    p.add_argument("--date", required=True)
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--date")
+    g.add_argument("--targets")
     p.add_argument("--limit", type=int)
+    p.add_argument("--out")
+    p.add_argument("--no-thumbs", action="store_true")
     p.set_defaults(func=cmd_run)
     p = sub.add_parser("sheet")
     p.add_argument("--date", required=True)

@@ -1,0 +1,20 @@
+{
+ "_comment": "phase201 段 3b の物差し(設計 reports/phase201_stage3b_design.md 1・2・4 章)。開始の行に sha256 を書く。変えるなら設計を直し、台帳に無効の行を足す",
+ "period": ["2024-01-01", "2024-12-31"],
+ "order_seed": 2024,
+ "cap_per_24h": 2000,
+ "use_classes": ["馬の性質", "その日の状態の候補"],
+ "diff_for": ["その日の状態の候補"],
+ "prev_max_days": 120,
+ "min_cover": 0.8,
+ "min_diff_horses": 3,
+ "quantiles": [0.2, 0.4, 0.6, 0.8],
+ "strata": "人気帯(T−10 の人気 1〜3・4〜7・8 以下、phase221 の POP_GROUPS)× クラス(phase222 の load_classes。当たらない物は other)",
+ "bootstrap": 2000,
+ "seed": 0,
+ "min_processed": 0.9,
+ "halves": {"前半": ["2024-01-01", "2024-06-30"], "後半": ["2024-07-01", "2024-12-31"]},
+ "check_a": {"A_halves": {"point": 0.50, "lower": 0.40}, "bootstrap": 2000, "seed": 20241231},
+ "prune": {"min_processed": 2000, "min_rate": 0.9},
+ "looks": false
+}

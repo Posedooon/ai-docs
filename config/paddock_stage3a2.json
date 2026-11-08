@@ -1,0 +1,23 @@
+{
+ "_comment": "phase201 段 3a2 の物差し(設計 reports/phase201_stage3a2_design.md 1・2 章)。開始の行に sha256 を書く。変えるなら設計を直し、台帳に無効の行を足して全部作り直す",
+ "targets": "reports/phase201_logs/targets_3a.json",
+ "candidates": ["cadence_robust", "step_cv", "step_asym", "trot_frac", "head_jerk", "tail_swish", "stand_frac", "neck_angle", "belly_depth", "lather", "lather_neck", "gloss_hi", "gloss_peak", "depth_mid", "tuck_rise", "lead_ahead"],
+ "features": ["cadence_robust", "step_cv", "step_asym", "head_jerk", "tail_swish", "gloss_hi", "gloss_peak", "depth_mid", "tuck_rise", "lead_ahead"],
+ "excluded_zero": {"lather": 0.758, "lather_neck": 0.806, "trot_frac": 0.714, "stand_frac": 1.0},
+ "excluded_points": {"neck_angle": 0.01, "belly_depth": 0.28},
+ "_comment_excluded_points": "11/01 の 120 本で、点(首の先・腹の底)の確からしさ 0.4 以上が続きのコマの 3 割以上ある映像の割合。組の門 8 割を越えられないので run から外す",
+ "zero": {"rule": "値がちょうど 0", "denominator": "11/01 の 315 本のうち値がある本数", "max_frac": 0.5},
+ "race_center": ["gloss_hi", "gloss_peak"],
+ "skip_coats_for": ["lather", "lather_neck"],
+ "coat_sensitivity": ["gloss_hi", "gloss_peak"],
+ "pair_label": {"lead_ahead": "馬と引き手の組の性質"},
+ "second_look_ref": {"cadence_robust": "cadence"},
+ "gait": {"peak_r_frac": 0.35, "prom_frac": 0.3, "min_iv": 4, "min_iv_half": 3, "min_iv_cadence": 2, "trot_step_s": 0.385, "smooth_k": 5, "min_valid": 0.3, "stand_win_s": 1.0, "stand_step_s": 0.25, "stand_range": 0.05},
+ "bootstrap": 2000,
+ "seed": 20261108,
+ "A_halves": {"point": 0.50, "lower": 0.40},
+ "B_pairs": {"point": 0.30, "lower": 0.20},
+ "min_complete": 0.80,
+ "min_feature_pairs": 0.80,
+ "expect": {"ok_clips": 4353, "complete_pairs": 2102}
+}

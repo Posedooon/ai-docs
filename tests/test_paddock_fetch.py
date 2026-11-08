@@ -572,3 +572,10 @@ def test_bad_cap_config_stops_before_login(tmp_path, monkeypatch, cfg_cap):
     assert fetch.main(["fetch", "--targets", str(tg)]) == 1
     run = json.loads((tmp_path / "runs.jsonl").read_text(encoding="utf-8").splitlines()[-1])
     assert "cap_per_24h" in run["stopped"] and run["codes"] == {}
+
+
+def test_day_order_old_first_or_shuffled_by_seed():
+    days = ["20240106", "20241228", "20240707", "20240302"]
+    assert fetch.day_order(days, None) == sorted(days)
+    a, b = fetch.day_order(days, 2024), fetch.day_order(days, 2024)
+    assert a == b and sorted(a) == sorted(days) and a != sorted(days)

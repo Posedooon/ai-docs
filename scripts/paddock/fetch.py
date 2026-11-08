@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import json
 import os
+import random
 import shutil
 import sqlite3
 import statistics
@@ -356,9 +357,17 @@ def fetch_day(client: Client, d: str, max_clips: int, data: Path = DATA, only: s
     return {"races": len(race_ids), "clips": clips, "stopped": None}
 
 
+def day_order(days, seed: int | None) -> list[str]:
+    """取る日の順。seed が無ければ古い順(段 3a)。あれば乱数で混ぜる(段 3b: 欠けが年の終わりに寄らないように)。"""
+    out = sorted(days)
+    if seed is not None:
+        random.Random(seed).shuffle(out)
+    return out
+
+
 def fetch_targets(client: Client, targets: list[dict], cap: int | None, data: Path = DATA, cfg: dict | None = None,
-                  clock=datetime.now, sleep=None) -> dict:
-    """段 3a: 対象の走を日付の古い順に取る。
+                  clock=datetime.now, sleep=None, order_seed: int | None = None) -> dict:
+    """段 3a: 対象の走を日付の古い順に取る(order_seed があれば日の順を混ぜる。段 3b)。
 
     上限は直近 24 時間に取れた本数で、1 本ごとに数え直す(Quota、設計 phase201_nocap_design.md 7 章。
     cfg の cap_max_wait_min 分までは古い分が外れるのを待つ)。cap が None なら上限なし。
@@ -374,7 +383,7 @@ def fetch_targets(client: Client, targets: list[dict], cap: int | None, data: Pa
                       max_wait_min=(cfg or {}).get("cap_max_wait_min", 0),
                       minutes_left=(lambda t: guard.minutes_left(t, win)) if win else None)
     total = 0
-    for d in sorted(by_date):
+    for d in day_order(by_date, order_seed):
         keys = by_date[d]
         if all(k in done and _final(done[k]) for k in keys):
             continue
@@ -410,7 +419,7 @@ def _relogin_refusal(n: int, since_clips: int, fresh_at: float | None, t: float,
 
 
 def run_targets(client: Client, targets: list[dict], cfg: dict, relogin=None, data: Path = DATA,
-                fresh_at: float | None = None, clock=time.monotonic, sleep=time.sleep) -> dict:
+                fresh_at: float | None = None, clock=time.monotonic, sleep=time.sleep, order_seed: int | None = None) -> dict:
     """段 3a の本体(設計 phase201_nocap_design.md D2)。401・403 で止まったら relogin で確かめ、切れていたときだけ入り直して続ける。
 
     relogin はタスクの --auto-login のときだけ渡す。返すのは "still"(ログインは生きている)・"background"・"auto"・"failed"。
@@ -420,7 +429,7 @@ def run_targets(client: Client, targets: list[dict], cfg: dict, relogin=None, da
     """
     total, since_clips, relogins, errors, streak, net_waits = 0, 0, [], [], 0, 0
     while True:
-        res = fetch_targets(client, targets, cfg["cap_per_24h"], data=data, cfg=cfg)
+        res = fetch_targets(client, targets, cfg["cap_per_24h"], data=data, cfg=cfg, order_seed=order_seed)
         total += res.get("clips", 0)
         since_clips += res.get("clips", 0)
         kind = res.pop("stop_kind", None)
@@ -823,12 +832,19 @@ def _lock() -> Path:
 def cmd_fetch(args) -> int:
     from playwright.sync_api import sync_playwright
 
-    targets, cfg = None, None
+    targets, cfg, order_seed, tag = None, None, None, {}
     if args.targets:  # 段 3a: 夜だけ・24 時間の上限・確約と空きで止まる
         cfg = guard.ops()
-        targets = json.loads(Path(args.targets).read_text(encoding="utf-8"))["clips"]
+        tj = json.loads(Path(args.targets).read_text(encoding="utf-8"))
+        targets, order_seed = tj["clips"], tj.get("order_seed")
+        tag = {"targets": Path(args.targets).name}
         for t in targets:
             check_dates(t["pid"][:8], t["pid"][:8])
+        if args.cap is not None:  # 段 3b: config より下げるだけ(上げない)
+            if not (type(args.cap) is int and args.cap > 0):
+                raise SystemExit("--cap は 1 以上の数")
+            base = cfg.get("cap_per_24h")
+            cfg = {**cfg, "cap_per_24h": args.cap if base is None else min(base, args.cap)}
         d = "targets"
         guard.lower_priority()
     else:
@@ -855,7 +871,7 @@ def cmd_fetch(args) -> int:
                             guard_fn=(lambda: guard.check(cfg)) if cfg is not None else None)
             if targets is not None:
                 fresh = time.monotonic() if info.get("login") != "cookie" else None  # cookie を戻しただけは新しいログインに数えない
-                res = run_targets(client, targets, cfg, fresh_at=fresh,
+                res = run_targets(client, targets, cfg, fresh_at=fresh, order_seed=order_seed,
                                   relogin=(lambda: _relogin(ctx, limiter)) if args.auto_login else None)
             else:
                 res = fetch_day(client, d, args.max_clips)
@@ -868,7 +884,7 @@ def cmd_fetch(args) -> int:
     finally:
         if lock is not None:
             lock.unlink(missing_ok=True)
-        run = {"date": d, "started": started, "ended": now(), **info,
+        run = {"date": d, **tag, "started": started, "ended": now(), **info,
                "codes": {str(k): v for k, v in (client.codes if client else {}).items()}, **res}
         _append(DATA / "runs.jsonl", run)
         print(json.dumps(run, ensure_ascii=False))
@@ -895,6 +911,7 @@ def main(argv: list[str] | None = None) -> int:
             g.add_argument("--date")
             g.add_argument("--targets", help="段 3a の対象(reports/phase201_logs/targets_3a.json)")
             sp.add_argument("--max-clips", type=int, default=400)
+            sp.add_argument("--cap", type=int, help="段 3b: 直近 24 時間の上限を config より下げる(上げない)")
             sp.add_argument("--auto-login", action="store_true",
                             help="タスクの nightly.py だけが渡す。登録の ID とパスワードで、起動のときと途中で切れたときに入り直す")
         else:
