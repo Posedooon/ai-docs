@@ -32,4 +32,8 @@
 
 ## 今の状態
 
-- 11/09 設計。次は道具を作り、写しの場所の作り比べまで(昼でよい)。入れ替えは 11/10〜11/12 の、並ぶ会話が build_site を触っていない時間。
+- 11/09 設計 → 道具 `scripts/tools/split_build_site.py`(`--check`・`--out`・`--allow-try`)・作り比べ `scripts/tools/split_compare.py`・テスト `tests/test_split_build_site.py`(10 件)。
+- 11/09 深夜の作り比べ(b89d885 の版、`logs/phase251_compare.json`): 既定の表で `--check` が通り、A と B の viz 2,004 ファイルが全部同じ(A と A2 の違い 0)。行数は site_base 272・site_html 351・site_shape 418・site_race 647・site_results 326・site_day 374・site_trends 108、build_site 3,763 → 1,671(移した文 192)。坂路の札・調教の種類の札(central_train_kind・train_kind_tags)は site_race。
+- 分かったこと: `page()` が try の import で決まる名前(BET_JS・READ_JS・site_reads・CSS_FILE、CSS は try の中で `+=`)を使うので、page を呼ぶ関数の多く(race_page・day_page など)は既定では build_site に残る。try も site_base に移す案(`--allow-try`、build_site 934 行)は、スクリプトとして起こしたときに site_base → site_bets → build_site → site_base の読み込みの輪になる恐れがあり、try が例外を握りつぶして機能が黙って消えうるので、**今回は既定の版で入れ替える**(11/09 判断。後で変えるなら別に)。テストが差し替える JRA_LIVE_DIR・LAUNCHER_DIR を使う関数(race_meta・load_post_times など)はどちらでも残る。
+- 確かめられていない物: 記録の書き手 7 つは本当の今の時刻が発走前のときだけ書くので、深夜の回は記録の比べが 0 件。作り比べは build_site を読み込んで build() を呼ぶ形で、常駐と同じ `python scripts/build_site.py` の形は試していない。
+- **入れ替えの手順**(発走前のレースがある昼に。11/10〜11/12、並ぶ会話に ListAgents で「この間 build_site.py を直さない」と伝えてから): (1) 最新の build_site.py で `split_compare.py` をもう 1 回(記録の行は書いた時刻 built_at を除いて突き合わせる。約 14 分)、(2) B の写しで `python scripts/build_site.py` を 1 回(写しの viz へ。swapped true とページ数が A と同じ)、(3) 道具の `--out` を一時の場所に書き、scripts/ へ写して全体のテスト・pin_guard、(4) ファイルを指定して 1 回のコミット、(5) 次の常駐の作り直しのログが ok・トップと中央・地方のレース詳細が開く、(6) build_site.py の先頭に「札は site_race.py、図は site_shape.py …」の表、STATUS の行を直す。戻すときは git revert 1 回。
