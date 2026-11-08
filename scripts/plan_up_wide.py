@@ -144,10 +144,22 @@ def my_rows(day: str) -> list[dict]:
     return [r for r in live if r.get("strategy") == STRATEGY]
 
 
+def _past(post: str | None, now: datetime | None) -> bool:
+    """発走が分かっていて、送る時刻(発走 − send_before_sec)を過ぎたレース(終わったレースも)。係はそのレースを条件から外す。"""
+    if not post or now is None:
+        return False
+    try:
+        t = datetime.fromisoformat(post)
+    except ValueError:
+        return False
+    return t - timedelta(seconds=auto.auto_config()["send_before_sec"]) <= now
+
+
 def select_races(day: str, max_races: int = MAX_RACES, conns=None, log_dir: Path | None = None, meta_dir: Path | None = None,
-                 pred_conn=None) -> dict:
+                 pred_conn=None, now: datetime | None = None) -> dict:
     """{"seen", "eligible": {rid: [馬番 3 つ]}, "chosen": [rid …], "no_numbers", "other_rows"}。
-    chosen = 既に計画にある自分のレースで今も条件に入る物(先)+ 新しく条件に入ったレース(発走順、分からない物は後ろ)、max_races まで。"""
+    chosen = 既に計画にある自分のレースで今も条件に入る物(先)+ 新しく条件に入ったレース(発走順、分からない物は後ろ)、max_races まで。
+    送る時刻を過ぎたレース(終わったレースも)は条件から外す(計画にあれば drop される)。"""
     rids = race_ids(day, log_dir)
     own = conns is None
     conns = _conns() if own else conns
@@ -160,7 +172,7 @@ def select_races(day: str, max_races: int = MAX_RACES, conns=None, log_dir: Path
         no_numbers = 0
         for rid in rids:
             pr = preds.get(rid)
-            if not pr:
+            if not pr or _past(posts.get(rid), now):
                 continue
             horses = horses_of(rid, pr[0], pr[1], meta_dir)
             if horses is None:
@@ -190,7 +202,7 @@ def counts_path(day: str) -> Path:
 
 
 def plan(day: str, dry: bool = False, max_races: int = MAX_RACES, now=lambda: datetime.now(JST), **kw) -> dict:
-    sel = select_races(day, max_races, **kw)
+    sel = select_races(day, max_races, now=now(), **kw)
     want = {(rid, p) for rid in sel["chosen"] for p in pairs(sel["eligible"][rid])}
     written = skipped = dropped = 0
     for r in my_rows(day):

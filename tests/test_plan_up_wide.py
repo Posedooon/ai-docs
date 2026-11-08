@@ -192,6 +192,24 @@ def test_dry_writes_nothing(env):
     assert _plan_rows() == [] and not w.counts_path(DAY).exists() and not a.plan_path(DAY).exists()
 
 
+def test_past_or_imminent_race_not_written_and_own_rows_dropped(env):
+    # 送る時刻(発走 − 300 秒)を過ぎたレースは条件から外す。先に書いてあった自分の行は drop
+    env["pred"](R1, ["h1", "h2", "h3", "h5"])
+    env["write_meta"](R1, ["h1", "h2", "h3", "h5"])
+    env["pred"](R2, ["h8", "h9", "h1", "h5"])
+    env["write_meta"](R2, ["h8", "h9", "h1", "h5"])
+    _races(env, [R1, R2], {R1: f"{DAY}T11:05:00+09:00", R2: f"{DAY}T15:05:00+09:00"})
+    w.plan(DAY, now=lambda: NOW, **_kw(env))  # 08:15: 両方書く
+    assert len(_plan_rows()) == 6
+    later = datetime(2026, 11, 8, 13, 26, tzinfo=m.JST)
+    out = w.plan(DAY, now=lambda: later, **_kw(env))
+    assert out["eligible"] == 1 and out["dropped"] == 3 and out["written"] == 0 and out["skipped"] == 3
+    assert {r["race_id"] for r in _plan_rows()} == {R2}
+    # 発走 4 分前(窓の中)も書かない
+    at_1101 = datetime(2026, 11, 8, 11, 1, tzinfo=m.JST)
+    assert w._past(f"{DAY}T11:05:00+09:00", at_1101) is True and w._past(f"{DAY}T11:05:00+09:00", datetime(2026, 11, 8, 10, 59, tzinfo=m.JST)) is False
+
+
 def test_no_races_file_does_nothing(env):
     out = w.plan(DAY, now=lambda: NOW, **_kw(env))
     assert out["seen"] == 0 and out["written"] == 0 and _plan_rows() == []
