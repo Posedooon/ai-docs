@@ -31,4 +31,5 @@ phase237 で「前走もハンデ戦で、今回ハンデを重くされた 1〜
 
 - 11/08 実装: `scripts/site_handicap.py`・`config/handicap_up.json`(enabled false)・`tests/test_site_handicap.py` 3 件、build_site に 3 か所(サイトのテスト 24 件も通った)。pin_guard check は全部一致。
 - 件数だけの試し(2026-10-01〜11-08 の keiba.db のハンデ戦、人気は確定の人気、着順は読まない): 20R で札 6 頭(10/11 三年坂S 7 番 2 人気 52→53、10/17 北陸S 15 番 1 人気 54→56、10/24 日本農業新聞杯 10 番 3 人気 54→55、10/25 カノープスS 3 番 3 人気 53→54、11/1 古都S 5 番 3 人気 53→56、11/7 キビタキS 6 番 1 人気 56→57)。
-- 見本(Artifact https://claude.ai/artifact/F1d1bkwQJjL2F9d6NW6ibt): 案 1「ハンデ増の人気馬(前走+1kg)」・案 2「人気ほど来ない: ハンデ増(前走+1kg)」・案 3「前走からハンデ+1kg」。説明は 3 案とも同じ 2 文。ユーザーの選択待ち。
+- 見本(Artifact https://claude.ai/artifact/F1d1bkwQJjL2F9d6NW6ibt): 案 1「ハンデ増の人気馬(前走+1kg)」・案 2「人気ほど来ない: ハンデ増(前走+1kg)」・案 3「前走からハンデ+1kg」。説明は 3 案とも同じ 2 文。
+- 11/08 ユーザーの決定: 案 1「ハンデ増の人気馬(前走+Nkg)」。config を `enabled: true` にして、台帳 6 章に札 A1 の 1 行。次の build_site から表示と記録(launcher の起こし直しは要らない)。
