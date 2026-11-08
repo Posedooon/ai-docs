@@ -20,7 +20,7 @@
 - phase242(締切直前の急落に乗る自動投票、中央の開催日の後): `uv run python scripts/late_drop.py counts`(件数だけ。`data/late_drop/status.json` が stopped なら理由を伝える)。選んだ点が券種ごとに結果つき 20 点に届く前に、表の道具を作る(台帳 6 章の行)。
 - phase245(ばんえいの大きく売れた馬・ずっと 1 倍台、記述の前向き、11/09〜): ばんえいの開催日の後(発売中の 14〜21 時は避ける)に `uv run python scripts/banei_sold.py counts`(件数だけ)。売れた馬(結果つき)が 50・100 頭に届いたら `report` → 表をユーザーに見せる。
 - phase246(1 時間で急に売れた馬の札、中央の開催日の後): `uv run python scripts/hour_move.py counts`(件数と欠けだけ。`data/hour_move/status.json` が stopped なら理由を伝える)。札の馬(結果つき)が 100・300 頭に届いたら `report` → 表をユーザーに見せる。
-- phase252(調教が坂路だけ・ウッドだけの札、中央の開催日の後): `uv run python scripts/train_kind.py counts`(件数と unknown の割合だけ。unknown が 5% を超えたら理由を伝える)。札の馬(結果つき)が 300 頭に届いたら `report`(1 回だけ)→ 表をユーザーに見せる。
+- phase252(調教が坂路だけ・ウッドだけの札、中央の開催日の後): `uv run python scripts/train_kind.py counts`(件数と unknown の割合だけ。unknown が 5% を超えたら理由を伝える)。札の馬が 300 頭に届いたら `report`(中間。外すか続けるかの読みだけを見せ、表は開かない)、600 頭で `report`(最後)→ 表をユーザーに見せる。
 
 ## 2. いま動いている物
 
