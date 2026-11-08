@@ -42,6 +42,8 @@ data/unwon_fade/
 # phase238 ハンデ増の人気馬・phase248 坂路で11秒台の札の発走前の記録(手元だけ。消さない)
 data/handicap_up/
 data/slope_fast/
+# phase252 調教が坂路だけ・ウッドだけの札の発走前の記録(手元だけ。消さない)
+data/train_kind/
 # phase185 JV-Link 0B31 の試しの生の応答(手元だけ)
 data/rt_probe/
 # phase240 中央の締切前の最後のオッズの記録(0B31 の応答と呼んだ記録、手元だけ)

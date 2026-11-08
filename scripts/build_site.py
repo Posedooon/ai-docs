@@ -1054,6 +1054,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["handicap_up"] = central_handicap(row)  # ハンデを重くされた人気馬(ハンデ戦の 1〜3 番人気。表示と発走前の記録だけ、phase238)
         row["hour_move"] = central_hour_move(row)  # 1 時間で急に売れた馬(当日の 0B41 の記録を読むだけ。表示だけ、phase246)
         row["slope_fast"] = central_slope_fast(row)  # 坂路で11秒台(7 日前〜前日の坂路のラスト1F が 12 秒未満。表示と発走前の記録だけ、phase248)
+        row["train_kind"] = central_train_kind(row)  # 調教が坂路だけ・ウッドだけ(芝 1500〜2200 の 1〜3 番人気。表示と発走前の記録だけ、phase252)
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
     central_hana(conn, rows_all, today)  # ハナの見込み(phase137、表示だけ)
@@ -1822,6 +1823,34 @@ def slope_fast_tags(res, key: str) -> str:
         return ""
 
 
+def central_train_kind(row) -> dict | None:
+    """調教が坂路だけ・ウッドだけ(phase252、表示と発走前の記録だけ)。config で切ってあれば None。作れなくてもサイトは作る。"""
+    try:
+        import site_train_kind
+        res = site_train_kind.central(row)
+        if res and row.get("a1") and row["a1"][1] in ("pre", "auto") and not row.get("post_hoc"):
+            try:
+                site_train_kind.record(row, res)
+            except Exception as exc:  # noqa: BLE001 - 記録だけ(黙って捨てずに数える)
+                _record_error("調教が坂路だけ・ウッドだけ", row, exc)
+        return res
+    except Exception as exc:  # noqa: BLE001 - 参考の表示。発走前の予想なら記録も欠けるので数える
+        if not row.get("post_hoc") and row.get("a1") and row["a1"][1] in ("pre", "auto"):
+            _record_error("調教が坂路だけ・ウッドだけ(作れなかった)", row, exc)
+        return None
+
+
+def train_kind_tags(res, key: str) -> str:
+    if not res:
+        return ""
+    try:
+        import site_train_kind
+        t = site_train_kind.tag_html(res["by_key"].get(key), e, res.get("note") or "")
+        return " " + t if t else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def hour_move_missing(res) -> str:
     """1 時間前と 10 分前の値を取れなかったレースの「1時間の動き: 確認できない」の 1 行(phase246 reviewer 3)。"""
     if not res:
@@ -2070,7 +2099,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                     + trial_tags(row.get("trial"), k) + graded_tags(row.get("graded"), k) + jump_tags(row.get("jump"), k)
                     + signal_tags(row.get("signals"), k) + fade_tags(row.get("fade"), k) + unwon_tags(row.get("unwon"), k)
                     + handicap_tags(row.get("handicap_up"), k) + hour_move_tags(row.get("hour_move"), num)
-                    + slope_fast_tags(row.get("slope_fast"), k))
+                    + slope_fast_tags(row.get("slope_fast"), k) + train_kind_tags(row.get("train_kind"), k))
             ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"{other_no} {q_mark} {pct(q['top3'])}" if q else "",
                    e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
             rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and marked else "", num, frame, f"<b>{e(v['name'])}</b>",
