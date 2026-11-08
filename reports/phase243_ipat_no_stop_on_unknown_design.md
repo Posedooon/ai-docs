@@ -1,4 +1,4 @@
-# phase243 設計: 買えたか分からない結果で中央の自動投票を止めない(v1、2026-11-08)
+# phase243 設計: 買えたか分からない結果で中央の自動投票を止めない(v1.1、2026-11-08。v1.1 は reviewer 3 件の反映)
 
 元: ユーザー「一回でも登録失敗したら、その日はもう投票しない、という縛りは消していいです」→ 2 択(続けて 2 回で止める/全部なくす)から「全部なくす」(11/08)。伝えた心配: 認証の誤りでログインの失敗が重なると IPAT が使えなくなるおそれ(回数・IPATGO の rc で見分けられるかは未確認。phase241 設計 4 章)。お金と外部(IPAT)への口に触るので reviewer を通す。
 
@@ -13,10 +13,14 @@
 - 手の buy・stat・history の「続けて 2 回うまくいかなければ `cred set` まで断る」(phase241)は手の操作の決まりなので残す。自動の送り手は見ない(今のまま)。
 - 対象外: 地方(SPAT4、`data/nar_bet/STOP`)は画像の認証・知らない画面で止まる物で、回避しない決まり(CLAUDE.md 4)。JV-Link の取得の止め(late_drop・late_odds の時間切れ・恒久的な失敗)は投票の失敗ではない。
 - `scripts/late_drop.py`・`config/late_drop.json` は変えない(台帳 6 章の phase242 の行のハッシュのまま)。STOP を見る所は手の止めとして効く。
+- **送りの間隔**(レビュー 1): 前の ipatgo.exe が終わってから `gap_sec`(説明書の 1 秒)あけて次を呼ぶ。place の呼び出し・送り手(ipat_auto・late_drop・手の buy・照会)をまたいで、`data/ipat/last_call.json`(終わった時刻・rc・残り。値・組番は持たない。ipat.lock の中で読み書き)で測る。読めなければ 1 秒待つ。待った後は締切・STOP を見直す(今の続けて送るときと同じ)。前の呼び出しで ipatgo.exe が残り、今も動いていれば、台帳に書かずに `refused: lock` で返す(送り手は lock と同じく後でもう一度)。
+- **不明を数えて見せる**(レビュー 2): `ipat_buy.live_results()`(今日の本番の ok・不明の数と、不明の内訳 rc・時間切れ・途中で落ちた)を、送り手の状態 `auto_<日>.json` の `today`(と回ごとの `unknown`)と `ipat_buy.py check` の `results_live` に出す。`plan_up_wide.py report` に不明の件数と額の列を足す(分母「送って受け付けられた額」の定義は変えない)。
+- **確かめ**(レビュー 3): 本物の place と偽の ipatgo(rc ≠ 0)で once・decide を通す。late_drop のテストの偽の place は STOP を書かない形にし、手で置いた STOP で残りを送らない確かめは別に残す。
 
 ## 2. 変えるファイル
 
-- `scripts/ipat_buy.py`: place の不明で STOP を書かない。`write_stop` を消す。冒頭の説明と注記。
+- `scripts/ipat_buy.py`: place の不明で STOP を書かない。`write_stop` を消す。前の呼び出しからの間隔(place・query)、`live_results`、check の `results_live`。冒頭の説明と注記。
+- `scripts/plan_up_wide.py`: report に不明の件数・額(`tests/test_plan_up_wide.py`)。
 - `scripts/ipat_auto.py`: `settle_orphans` の STOP を消す。`_manual_buy` の orphan の文言と続き、`BaseException` の扱い。冒頭の説明。
 - `tests/test_ipat_buy.py`・`tests/test_ipat_auto.py`: 不明・orphan・Ctrl+C の期待を STOP 無しに。`tests/test_late_drop.py` は注記だけ(手で置いた STOP)。
 - 文書: phase186・218・239・241・242 の設計の「不明で STOP」の行、OPERATIONS_LIVE 10 章、reports/README.md に 243 の行。
@@ -37,3 +41,6 @@
 
 | 指摘 | 対応 |
 |---|---|
+| 1 続けて送るときの 1 秒が place の呼び出しをまたぐと効かない(once は 1 点ずつ place を呼ぶ。ワイド 3 点が間を空けずに続く)。時間切れで ipatgo.exe が残っても次をすぐ起こす | `data/ipat/last_call.json` で前の終わりから 1 秒を測る(送り手・照会をまたぐ)。残っていて動いていれば台帳に書かず lock で返す |
+| 2 不明がどこにも数えられず、失敗が続いても「送った」に見える(once の sent・report は ok 以外を落とす・通知は送らない状態) | 状態の `today`・回の `unknown`、check の `results_live`、report の不明の件数・額 |
+| 3 確かめが本物の place を通らない(late_drop の偽の place が自分で STOP を書く) | 本物の place + 偽の ipatgo で once・decide。偽の place は STOP を書かない形に、手の STOP の確かめは別に |
