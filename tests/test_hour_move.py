@@ -151,16 +151,27 @@ def test_others_state_reads_dirs_from_ops(tmp_path, monkeypatch):
     assert "late" + "_drop" not in (ROOT / "scripts" / "hour_move_run.py").read_text(encoding="utf-8")
 
 
-def test_waited_on_me_and_check_waited_stop_the_day(tmp_path):
+def test_waited_on_me_hard_and_soft_and_stop_only_at_third(tmp_path):
     hf, ht = POST - timedelta(seconds=500), POST - timedelta(seconds=494)
-    late = [{"kind": "start", "race_id": "x", "slot": "T10", "at": (POST - timedelta(seconds=496)).isoformat()},
+    at_in = (POST - timedelta(seconds=496)).isoformat()
+    late = [{"kind": "start", "race_id": "x", "slot": "T10", "at": at_in},
             {"kind": "start", "race_id": "y", "slot": "T2", "at": (POST - timedelta(seconds=300)).isoformat()}]
-    assert hr.waited_on_me(others(late=late), hf, ht, OPS) == [f"phase240 x T10 {late[0]['at']}"]
-    assert hr.waited_on_me(others(), hf, ht, OPS) == []
+    drop = [{"kind": "start", "race_id": "z", "slot": "T10", "at": at_in}, {"kind": "start", "race_id": "w", "slot": "TL", "at": at_in}]
+    hard, soft = hr.waited_on_me(others(late=late, drop=drop), hf, ht, OPS)
+    assert hard == [f"phase240 x T10 {at_in}", f"phase242 w TL {at_in}"] and soft == [f"phase242 z T10 {at_in}"]
+    assert hr.waited_on_me(others(), hf, ht, OPS) == ([], [])
     row = {"race_id": RID, "held_from": hf.isoformat(), "held_to": ht.isoformat()}
-    hits = hr.check_waited(DAY, row, OPS, tmp_path, state=lambda d: others(late=late), now=lambda: ht)
-    assert hits and "待たせた" in hr.lo.stopped_today(DAY, tmp_path)
-    assert [r["kind"] for r in hm.read_rows(DAY, tmp_path)] == ["interfere"]
+    # phase242 の T10 が数秒待っただけ(困らない)なら記録だけで止めない
+    assert hr.check_waited(DAY, row, OPS, tmp_path, state=lambda d: others(drop=drop[:1]), now=lambda: ht) is False
+    assert hr.lo.stopped_today(DAY, tmp_path) is None
+    # 困る待たせ方も 1・2 回目は止めない。3 回目でその日は止める(歯止め)
+    st = lambda d: others(late=late)  # noqa: E731
+    assert hr.check_waited(DAY, row, OPS, tmp_path, state=st, now=lambda: ht) is False
+    assert hr.check_waited(DAY, row, OPS, tmp_path, state=st, now=lambda: ht) is False and hr.lo.stopped_today(DAY, tmp_path) is None
+    assert hr.check_waited(DAY, row, OPS, tmp_path, state=st, now=lambda: ht) is True
+    assert "3 回" in hr.lo.stopped_today(DAY, tmp_path)
+    kinds = [r for r in hm.read_rows(DAY, tmp_path) if r["kind"] == "interfere"]
+    assert len(kinds) == 4 and kinds[0]["soft"] and not kinds[0]["hard"]
 
 
 # ---- 1 回の呼び出し -------------------------------------------------------------------------------
@@ -278,9 +289,9 @@ def test_run_one_call_per_race_and_restart(tmp_path):
     assert s2["calls"] == 0 and len(calls) == 1  # 起こし直しても同じレースは呼ばない
 
 
-def test_run_stops_after_waiting_phase240(tmp_path):
+def test_run_keeps_going_after_waiting_phase240_and_stops_at_third(tmp_path):
     clock = Clock(POST - timedelta(minutes=10))
-    posts = {RID: POST, "202605050502": POST + timedelta(minutes=30)}
+    posts = {RID: POST, **{f"20260505050{i}": POST + timedelta(minutes=30 * i) for i in range(2, 6)}}
     late = []
 
     def call(day, a, cfg, ops, ps, base, now):
@@ -292,8 +303,8 @@ def test_run_stops_after_waiting_phase240(tmp_path):
         clock.sleep(5)
         return row
     s = hr.run(DAY, CFG, OPS, base=tmp_path, now=clock.now, sleep=clock.sleep, post_times=lambda d: {k: v.isoformat() for k, v in posts.items()},
-               call=call, state=lambda d: others(late=late, drop_active=False), max_loops=500)
-    assert "待たせた" in s["end"] and sum(1 for r in hm.read_rows(DAY, tmp_path) if r.get("called")) == 1
+               call=call, state=lambda d: others(late=late, drop_active=False), max_loops=5000)
+    assert "待たせた" in s["end"] and sum(1 for r in hm.read_rows(DAY, tmp_path) if r.get("called")) == 3  # 1・2 回目は続け、3 回目で止める
 
 
 def test_run_stops_on_timeouts_stop_file_and_no_posts(tmp_path):

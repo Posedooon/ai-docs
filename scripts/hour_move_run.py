@@ -3,7 +3,8 @@
 入口は `scripts/hour_move.py run`。値の定義(judge)は hour_move.py。ここと config/hour_move_ops.json は登録し直さずに直してよい。
 守り: phase240(late_odds)と同じ(jvlink_lock.hold・時間割の blocked_short・TARGET・STOP・時間切れ 2 回・恒久的な失敗でその日止める)。
 順を譲る: そのレースの phase242 の T10 が済むまで待つ(−450 秒まで)。この呼び出し(最長 35 秒)が phase240 の各回・phase242 の TL と送りの
-窓にかかるなら lock を取りに行かない。lock を持っていた間に phase240・242 の開始の行があれば(待たせた)、その日はもう呼ばない。
+窓にかかるなら lock を取りに行かない。lock を持っていた間に phase240・242 の回が始まったら(待たせた)記録する。止めるのは、
+困る待たせ方(phase240 の各回・phase242 の TL)が同じ日に 3 回になったときだけ(11/09 ユーザー「その日はもう呼ばないはやりすぎ」)。
 phase240・242 のコード・設定・データは変えない。置き場は config/hour_move_ops.json の others(このファイルに phase242 の名前を書かない)。
 """
 from __future__ import annotations
@@ -159,16 +160,20 @@ def make_blocked(day: str, posts: dict[str, datetime], ops: dict, now, state=Non
     return blocked
 
 
-def waited_on_me(others: dict, held_from: datetime, held_to: datetime, ops: dict) -> list[str]:
-    """lock を持っていた間 [取った − margin, 放した] に phase240・242 の開始の行があれば、その一覧(こちらが待たせた)。"""
+def waited_on_me(others: dict, held_from: datetime, held_to: datetime, ops: dict) -> tuple[list[str], list[str]]:
+    """lock を持っていた間 [取った − margin, 放した] に始まった phase240・242 の回 → (困る待たせ方, 困らない待たせ方)。
+    困る = phase240 の各回(窓が 20〜30 秒で lock を 30 秒おきにしか見ない)と phase242 の hard_slots(TL)。
+    困らない = phase242 の T10(窓が 125 秒あり lock を 1 秒おきに見る。数秒待っても値は同じ発表)。"""
     lo_t = held_from - sec(ops["interfere_margin_sec"])
-    out = []
+    hard_242 = set(ops["interfere"]["phase242_hard_slots"])
+    hard, soft = [], []
     for name, rows in (("phase240", others["late"]), ("phase242", others["drop"])):
         for r in rows:
             t = _dt(r.get("at")) if r.get("kind") == "start" else None
             if t is not None and lo_t <= t <= held_to:
-                out.append(f"{name} {r.get('race_id')} {r.get('slot')} {r.get('at')}")
-    return out
+                what = f"{name} {r.get('race_id')} {r.get('slot')} {r.get('at')}"
+                (hard if name == "phase240" or r.get("slot") in hard_242 else soft).append(what)
+    return hard, soft
 
 
 # ---- 1 回の呼び出し ---------------------------------------------------------------------------
@@ -278,17 +283,23 @@ def call_once(day: str, a: dict, cfg: dict, ops: dict, posts: dict[str, datetime
 
 
 # ---- 常駐 -----------------------------------------------------------------------------------
-def check_waited(day: str, row: dict, ops: dict, base: Path = BASE, state=None, now=lambda: datetime.now(JST)) -> list[str]:
-    """呼び出しの後: lock を持っていた間に phase240・242 の開始の行があれば、記録してその日止める(設計 1 章「待たせたら止まる」)。"""
+def check_waited(day: str, row: dict, ops: dict, base: Path = BASE, state=None, now=lambda: datetime.now(JST)) -> bool:
+    """呼び出しの後: lock を持っていた間に始まった phase240・242 の回を記録する(設計 1 章「待たせたら記録」)。止めない。
+    困る待たせ方がその日 stop_count 回になったときだけ、その日はもう呼ばない(何かがおかしいときの歯止め)。止めたら True。"""
     hf, ht = _dt(row.get("held_from")), _dt(row.get("held_to"))
     if hf is None or ht is None:
-        return []
-    hits = waited_on_me((state or (lambda d: others_state(d, ops)))(day), hf, ht, ops)
-    if hits:
-        hm.append_row(day, {"kind": "interfere", "race_id": row.get("race_id"), "at": hm._iso(now()), "held_from": row.get("held_from"),
-                            "held_to": row.get("held_to"), "waited": hits}, base)
-        lo.stop_day(day, f"phase240・242 の呼び出しを待たせた({hits[0]} ほか {len(hits) - 1} 件)", base, now)
-    return hits
+        return False
+    hard, soft = waited_on_me((state or (lambda d: others_state(d, ops)))(day), hf, ht, ops)
+    if not hard and not soft:
+        return False
+    hm.append_row(day, {"kind": "interfere", "race_id": row.get("race_id"), "at": hm._iso(now()), "held_from": row.get("held_from"),
+                        "held_to": row.get("held_to"), "hard": hard, "soft": soft}, base)
+    n_hard = sum(1 for r in hm.read_rows(day, base) if r.get("kind") == "interfere" and r.get("hard"))
+    k = int(ops["interfere"]["stop_count"])
+    if hard and n_hard >= k:
+        lo.stop_day(day, f"phase240・242 の回を待たせたのが {k} 回になった(最後は {hard[0]})", base, now)
+        return True
+    return False
 
 
 def run(day: str, cfg: dict | None = None, ops: dict | None = None, base: Path = BASE, now=lambda: datetime.now(JST),
