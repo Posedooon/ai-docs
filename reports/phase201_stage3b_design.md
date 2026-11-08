@@ -73,7 +73,7 @@
 
 ## 8. 今の状態(11/08)
 
-- 台帳 6 章に開始の行(commit 26fc8ca、使う数値 4 つ × 形 7)。タスク `keiba_paddock_3b` を 11/08 に登録(控え `logs/paddock/task_3b.xml`)。最初は 11/08 21:30 で、最初の晩は 0:30 からの取得の後に関節を回す。
+- 台帳 6 章に開始の行(commit 26fc8ca、使う数値 4 つ × 形 7)→ 11/08 夜に v1.3 で毛艶 2 つを足し、無効の行と新しい開始の行(commit cb3c004 の上、使う数値は最大 6 つ × 形 最大 11。取得の 1 晩目の前で 2024 年の映像は 0 本)。タスク `keiba_paddock_3b` を 11/08 に登録(控え `logs/paddock/task_3b.xml`)。最初は 11/08 21:30 で、最初の晩は 0:30 からの取得の後に関節を回す。
 - 毎朝見る物: `logs/paddock/nightly3b.log` の最後の晩、`data/paddock/runs.jsonl` の targets_3b.json の行(本数・入り直し)、`data/paddock/FETCH_STOP`。止めるときは `data/paddock/STOP`(取得も GPU の段も止まる)か、タスクを無効にする。
 - 段 3a(2025 年)と 11/01 の動画 4,668 本・19.99GB は 11/08 に消した(ユーザーの 3 番、`data/paddock/prune_3a.jsonl`)。関節の h5 4,668・raw の json・ラベル付きの 10 本は残した。D の空きは 136GB。
-- 未決: 毛艶 2 つを 3b に足すか(ユーザー、run の前まで)。
+- 12 月中ごろ、前半・後半とも 9 割にそろい取得が終わったら、`counts` → `check-a` → `run` を 1 回ずつ(3 つとも同じデータで。毛艶は check-a を通った物だけ、2 つそろいの読み)。
