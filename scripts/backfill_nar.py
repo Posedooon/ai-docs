@@ -7,7 +7,9 @@
 運用(4.2):
 - 間隔6秒。JRA の開催日の 8:30〜19:00(日本時間)は自動で止まる(開催日は起動時に JRA のカレンダーから取得。失敗したら始めない)。
 - logs/backfill_nar.pause がある間は待つ。logs/backfill_nar.stop があれば区切りのよいところで終了する。
-- 403・Bot 対策 → 終了コード2。429・503 は 60/120/240 秒待って再試行し、だめなら終了コード5。連続10件の失敗 → 3。上限 → 4。
+- 403・Bot 対策 → 終了コード2。429・503 は 60/120/240 秒待って再試行し、だめなら 429 は終了コード5。連続10件の失敗 → 3。上限 → 4。
+- サイトの一時的な不調(500・502・503・504)→ 7(常駐の子は 27。logs/site_trouble/<日>.jsonl に 1 行足す)、404 → 6(26)。
+  launcher は 27 を回数に数えず間をあけて取り直し、26 はその子の普通の取り直しにする(phase250 R1・R2)。
 - 通信の不調(名前解決の失敗・接続断・タイムアウト)は失敗に数えず、60〜300 秒あけて上限なしで取り直す(停止ファイルで止まる。phase225)。
 - カレンダー・過去の一覧ページは keiba_nar.db の page_cache に保存して使い回す。page_cache は消さない(ばんえい等の読み直し用)。
 """
@@ -23,7 +25,9 @@ import sqlite3
 import sys
 import time
 from datetime import date, datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import requests
 
@@ -55,12 +59,64 @@ PAUSE_START, PAUSE_END = (8, 30), (19, 0)
 
 log = logging.getLogger("backfill_nar")
 
+# ---- サイトの一時的な不調(phase250 R1) ----------------------------------------------------------
+SERVER_TROUBLE = (500, 502, 503, 504)  # 回数に数えず間をあけて取り直す側(ユーザー 11/09「503 は取り直す側に入れる」)
+SITE_TROUBLE_DIR = ROOT / "logs" / "site_trouble"  # live_launcher が日のファイルを読む(待ちの長さ・503 が 2 日続いたか)
+
 
 class Stop(Exception):
     def __init__(self, code: int, msg: str, kind: str | None = None):
         super().__init__(msg)
         self.code = code
         self.kind = kind  # 通信の不調(8)の種類 dns / conn / timeout(phase147)
+
+
+def retry_after_seconds(resp) -> int | None:
+    """応答の Retry-After(秒)。秒の数でも日時でもよい。無い・読めなければ None。"""
+    v = (getattr(resp, "headers", None) or {}).get("Retry-After")
+    if v is None:
+        return None
+    try:
+        return max(0, int(float(v)))
+    except (TypeError, ValueError):
+        pass
+    try:
+        return max(0, int((parsedate_to_datetime(v) - datetime.now(timezone.utc)).total_seconds()))
+    except (TypeError, ValueError):
+        return None
+
+
+def site_trouble_job() -> str:
+    """記録に書く子の名前。launcher から起こされたときは launcher の子の名前(NET_FAIL_ENV のファイル名)、無ければスクリプトの名前。"""
+    p = os.environ.get(NET_FAIL_ENV)
+    return Path(p).stem if p else Path(sys.argv[0] or "unknown").stem
+
+
+def write_site_trouble(url: str, status: int, retry_after: int | None, job: str | None = None, d: Path | None = None,
+                       now: datetime | None = None) -> None:
+    """logs/site_trouble/<日>.jsonl に 1 行足す({"at","job","host","status","retry_after"})。書けなくても止めない。"""
+    now = now or datetime.now(JST)
+    d = d or SITE_TROUBLE_DIR
+    rec = {"at": now.isoformat(timespec="seconds"), "job": job or site_trouble_job(), "host": urlsplit(url or "").hostname,
+           "status": status, "retry_after": retry_after}
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        with (d / f"{now.date().isoformat()}.jsonl").open("a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except OSError:
+        log.warning("サイトの不調の記録を書けなかった: %s", rec, exc_info=True)
+
+
+def http_stop(url: str, exc: requests.HTTPError) -> Stop:
+    """HTTP エラーの Stop。5xx → 7(サイトの一時的な不調。記録を 1 行書く)、404 → 6、429 とその他 → 5(全体の停止)。"""
+    resp = getattr(exc, "response", None)
+    status = getattr(resp, "status_code", None)
+    if status in SERVER_TROUBLE:
+        write_site_trouble(url, status, retry_after_seconds(resp))
+        return Stop(7, f"サイトの一時的な不調(HTTP {status})のため、この起動を終えます(回数に数えず、間をあけて取り直す): {url}")
+    if status == 404:
+        return Stop(6, f"ページが無い(HTTP 404)ため、この起動を終えます(次の取り直しで): {url}")
+    return Stop(5, f"HTTP エラーが続いたため停止します: {url} ({exc})")
 
 
 def net_fail_kind(exc: BaseException) -> str:
@@ -143,7 +199,7 @@ class Runner:
         except BotBlockedError as exc:
             raise Stop(2, f"Bot 対策・403 を検知したため停止します: {url}") from exc
         except requests.HTTPError as exc:
-            raise Stop(5, f"HTTP エラーが続いたため停止します: {url} ({exc})") from exc
+            raise http_stop(url, exc) from exc  # 5xx → 7・404 → 6・429 とその他 → 5(phase250)
         except RuntimeError as exc:
             if "request limit" in str(exc):
                 raise Stop(4, f"リクエスト上限({MAX_REQUESTS}件)に達したため停止します。再実行で続きから再開します") from exc
@@ -199,7 +255,7 @@ class Runner:
         except BotBlockedError as exc:
             raise Stop(2, f"Bot 対策・403 を検知したため停止します: {url}") from exc
         except requests.HTTPError as exc:
-            raise Stop(5, f"HTTP エラーが続いたため停止します: {url} ({exc})") from exc
+            raise http_stop(url, exc) from exc
 
 
 class _FetchAdapter:

@@ -12,7 +12,9 @@
 - 取得の上限(netkeiba、1 日 250 ページ。出馬表 1 + オッズ 1 を 1 レース 2 ページと数える)はファイルで数える。
 - 記録: logs/jra_live/<日>.jsonl(レース・版・結果)。
 
-終了コード: 0 成功 / 1 その他の例外・一部の失敗 / 2 Bot 対策・403 / 13 lock / 14 1日の上限 / 15 5 回続けての失敗(その日を止める)
+終了コード: 0 成功 / 1 その他の例外・一部の失敗 / 2 Bot 対策・403・429 / 13 lock / 14 1日の上限 / 15 5 回続けての失敗(その日を止める)
+          / 27 サイトの一時的な不調(netkeiba の 500・502・503・504。最初の 1 回でその起動を終え、失敗に数えない。
+             取れなかったページは日の予算から戻し、logs/site_trouble/<日>.jsonl に 1 行足す。phase250 R1)
           / 28 通信の不調(名前解決の失敗・接続断・タイムアウト)が 5 分続いた(失敗に数えない。launcher が回数に数えず取り直す、phase225)
 """
 from __future__ import annotations
@@ -41,8 +43,14 @@ PAGES_PER_RACE = 2
 PRE_WINDOW = (timedelta(minutes=10), timedelta(minutes=30))  # 発走の 30〜10 分前
 NO_RECORD_BEFORE = timedelta(minutes=5)  # 発走の 5 分前を過ぎたら記録しない
 MAX_FAILS = 5
-EXIT_OK, EXIT_ERROR, EXIT_BLOCKED, EXIT_LOCK, EXIT_BUDGET, EXIT_FAILS, EXIT_NET = 0, 1, 2, 13, 14, 15, 28
-BLOCK_REASONS = ("bot_block_suspected", "http_403", "http_429", "http_503")
+EXIT_OK, EXIT_ERROR, EXIT_BLOCKED, EXIT_LOCK, EXIT_BUDGET, EXIT_FAILS, EXIT_SITE, EXIT_NET = 0, 1, 2, 13, 14, 15, 27, 28
+# オッズのページの 503 は「サイトの一時的な不調」(27)の側へ移した(ユーザー 11/09「503 は取り直す側に入れる」、phase250)
+BLOCK_REASONS = ("bot_block_suspected", "http_403", "http_429")
+SITE_REASONS = {"http_503": 503}
+SERVER_TROUBLE = (500, 502, 503, 504)  # backfill_nar.SERVER_TROUBLE と同じ
+# 直前の netkeiba の 5xx(logs/site_trouble の行)からこの間(Retry-After が長ければそちら)は取りに行かずに 27 で終える。
+# 待ちを持たない起動(phase250 の前の launcher は 30 分前の版の取り直しを 15 秒後に起こす・手の起動)でも、弱ったサイトを叩き続けない
+SITE_COOLDOWN = timedelta(minutes=10)
 log = logging.getLogger("jra_live")
 
 
@@ -52,6 +60,63 @@ class Blocked(Exception):
 
 class BudgetExceeded(Exception):
     pass
+
+
+class SiteTrouble(Exception):
+    """netkeiba の 5xx(phase250 R1)。最初の 1 回でその起動を終えて 27。"""
+
+    def __init__(self, status: int, url: str = "", retry_after: int | None = None):
+        super().__init__(f"HTTP {status}: {url}")
+        self.status, self.url, self.retry_after = status, url, retry_after
+
+
+def server_trouble(exc: BaseException) -> SiteTrouble | None:
+    """5xx の HTTPError なら SiteTrouble(状態・URL・Retry-After)。他は None。"""
+    import requests
+
+    resp = getattr(exc, "response", None)
+    if not isinstance(exc, requests.HTTPError) or getattr(resp, "status_code", None) not in SERVER_TROUBLE:
+        return None
+    import backfill_nar as bf
+
+    return SiteTrouble(resp.status_code, getattr(resp, "url", "") or "", bf.retry_after_seconds(resp))
+
+
+def recent_site_trouble(now: datetime) -> dict | None:
+    """今日の netkeiba の 5xx の行のうち、まだ SITE_COOLDOWN(か Retry-After)の中にある最後の物。無ければ None。"""
+    import backfill_nar as bf
+
+    try:
+        lines = (bf.SITE_TROUBLE_DIR / f"{now.date().isoformat()}.jsonl").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    for x in reversed(lines):
+        try:
+            r = json.loads(x)
+            at = datetime.fromisoformat(r["at"])
+            wait = max(SITE_COOLDOWN, timedelta(seconds=int(r.get("retry_after") or 0)))
+        except (ValueError, KeyError, TypeError):
+            continue
+        if "netkeiba" in str(r.get("host") or "") and at <= now < at + wait:
+            return r
+    return None
+
+
+def write_atomic(p: Path, text: str) -> None:
+    """一時のファイルに書いてから置き換える(打ち切られても書きかけの JSON を残さない、phase250 R5)。
+    Windows で読み手が開いていて置き換えられないときは少し待って試し、だめなら直に書く(live_launcher.write_atomic と同じ)。"""
+    import time
+
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    for _ in range(5):
+        try:
+            os.replace(tmp, p)
+            return
+        except PermissionError:
+            time.sleep(0.05)
+    p.write_text(text, encoding="utf-8")
+    tmp.unlink(missing_ok=True)
 
 
 class Budget:
@@ -65,7 +130,12 @@ class Budget:
         if self.used + n > self.limit:
             raise BudgetExceeded(f"1日の取得の上限({self.limit} ページ)に達した")
         self.used += n
-        self.path.write_text(json.dumps({"pages": self.used}), encoding="utf-8")
+        write_atomic(self.path, json.dumps({"pages": self.used}))
+
+    def give_back(self, n: int = 1) -> None:
+        """取れなかったページ(サイトの一時的な不調)を予算に戻す(phase250 R1)。"""
+        self.used = max(0, self.used - n)
+        write_atomic(self.path, json.dumps({"pages": self.used}))
 
 
 # ---- 記録(jsonl) ----------------------------------------------------------------------------
@@ -77,7 +147,15 @@ def journal(day: str, log_dir: Path = LOG_DIR) -> list[dict]:
     p = journal_path(day, log_dir)
     if not p.exists():
         return []
-    return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
+    out = []
+    for x in p.read_text(encoding="utf-8").splitlines():
+        if not x.strip():
+            continue
+        try:
+            out.append(json.loads(x))
+        except ValueError:  # 打ち切られた起動の書きかけの行(phase250 R5)。その行だけ読まない
+            log.warning("記録の読めない行を飛ばす: %s", x[:120])
+    return out
 
 
 def write_journal(day: str, rec: dict, log_dir: Path = LOG_DIR) -> None:
@@ -117,11 +195,19 @@ def fill_post_times(rids: list[str], day: str, fetcher, budget: "Budget", log_di
         if posts.get(rid) or (rid in posts and tries.get(rid, 1) >= POST_TRIES):
             continue
         budget.take()
-        pt = post_time_from_html(fetcher.get(cli.NETKEIBA_SHUTUBA_URL.format(race_id=rid)).text, day)
+        try:
+            html = fetcher.get(cli.NETKEIBA_SHUTUBA_URL.format(race_id=rid)).text
+        except Exception as exc:
+            trouble = server_trouble(exc)
+            if trouble is None:
+                raise
+            budget.give_back(1)  # 取れなかったページは日の予算に数えない(phase250 R1)
+            raise trouble from exc
+        pt = post_time_from_html(html, day)
         saved[rid] = posts[rid] = pt or ""
         tries[rid] = tries.get(rid, 0) + 1
-        p.write_text(json.dumps(saved), encoding="utf-8")
-        tp.write_text(json.dumps(tries), encoding="utf-8")
+        write_atomic(p, json.dumps(saved))
+        write_atomic(tp, json.dumps(tries))
         if not pt and tries[rid] >= POST_TRIES:
             write_journal(day, {"race_id": rid, "version": "pre30", "result": "no_post_time",
                                 "why": f"出馬表から発走時刻を {POST_TRIES} 回読めなかった"}, log_dir)
@@ -186,8 +272,15 @@ def predict_and_record(rid: str, day: str, version: str, conn, cache, fetcher, r
     def netkeiba_only(r):  # JRA 公式には触らない(設計 4章)
         return fetch_odds_snapshot(r, user_agent=cli.DEFAULT_USER_AGENT, rate_limiter=rate_limiter)
 
-    result, prediction = predict(rid, fetcher, cache, conn, odds_fetcher=netkeiba_only, rate_limiter=rate_limiter,
-                                 scenarios=replay, simulate=replay)
+    try:
+        result, prediction = predict(rid, fetcher, cache, conn, odds_fetcher=netkeiba_only, rate_limiter=rate_limiter,
+                                     scenarios=replay, simulate=replay)
+    except Exception as exc:
+        trouble = server_trouble(exc)
+        if trouble is None:
+            raise
+        budget.give_back(PAGES_PER_RACE)  # 出馬表が 5xx(オッズは取っていない)。予算に数えない(phase250 R1)
+        raise trouble from exc
     pt = post_time_from_html(getattr(prediction, "shutuba_html", ""), day)
     snap = prediction.odds_snapshots[0] if prediction.odds_snapshots else None
     rec = {"race_id": rid, "version": version, "post_time": pt,
@@ -195,6 +288,9 @@ def predict_and_record(rid: str, day: str, version: str, conn, cache, fetcher, r
                                               "as_of": getattr(snap, "odds_as_of", None)}}
     if snap is not None and snap.reason in BLOCK_REASONS:
         raise Blocked(f"{rid}: {snap.reason}")
+    if snap is not None and snap.reason in SITE_REASONS:
+        budget.give_back(1)  # オッズのページが 503(出馬表は取れた)。記録はしない
+        raise SiteTrouble(SITE_REASONS[snap.reason], getattr(snap, "source_url", None) or f"https://race.netkeiba.com/odds/?race_id={rid}")
     if result["race"].get("date") not in (None, day):
         return {**rec, "result": "no_prediction", "why": f"出馬表の開催日 {result['race'].get('date')} が {day} と違う"}
     write_meta(rid, result)
@@ -293,9 +389,16 @@ def race_ids_for(day: str, fetcher, budget: Budget) -> list[str]:
     if p.exists():
         return json.loads(p.read_text(encoding="utf-8"))
     budget.take()
-    ids = sorted(cli.discover_race_ids_for_date(day.replace("-", ""), fetcher, track_codes=JRA_TRACK_CODES))
+    try:
+        ids = sorted(cli.discover_race_ids_for_date(day.replace("-", ""), fetcher, track_codes=JRA_TRACK_CODES))
+    except Exception as exc:
+        trouble = server_trouble(exc)
+        if trouble is None:
+            raise
+        budget.give_back(1)  # 取れなかったページは日の予算に数えない(phase250 R1)
+        raise trouble from exc
     if ids:
-        p.write_text(json.dumps(ids), encoding="utf-8")
+        write_atomic(p, json.dumps(ids))
     return ids
 
 
@@ -316,7 +419,22 @@ def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, 
         write_net_fail(kind)
         return EXIT_NET, {**summary, "error": f"通信の不調({kind})が続く(次の起動で取り直す): {type(exc).__name__}"}
 
+    def site_down(t: SiteTrouble, rid: str | None = None, version: str | None = None) -> tuple[int, dict]:
+        # netkeiba の 5xx は失敗に数えず、最初の 1 回でその起動を終えて 27(残りのレースは叩かない。launcher が間をあけて取り直す、phase250 R1)
+        import backfill_nar as bf
+
+        bf.write_site_trouble(t.url, t.status, t.retry_after)
+        why = f"サイトの一時的な不調(HTTP {t.status})"
+        if rid:
+            write_journal(day, {"race_id": rid, "version": version, "result": "skipped", "why": why})
+            summary["skipped"] += 1
+        return EXIT_SITE, {**summary, "error": f"{why}。次の起動で取り直す: {t.url}"}
+
     try:
+        recent = recent_site_trouble(now_fn())
+        if recent is not None:  # 直前の 5xx から間をあけていない: 取りに行かない(行は足さない)
+            return EXIT_SITE, {**summary, "error": f"直前の netkeiba の一時的な不調(HTTP {recent.get('status')}、{str(recent.get('at'))[11:16]})"
+                                                    "から間をあけていないので、取りに行かない"}
         rl = RateLimiter(min_interval=3.0)
         fetcher = cli.build_default_fetcher(rate_limiter=rl)
         fetcher.net_max_wait = LIVE_NET_MAX_WAIT  # 常駐の子: 通信の不調は 5 分で諦めて 28(phase225)
@@ -329,6 +447,8 @@ def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, 
             rids = race_ids_for(day, fetcher, budget)
         except BotBlockedError as exc:
             return EXIT_BLOCKED, {**summary, "error": f"Bot 対策・403: {exc}"}
+        except SiteTrouble as t:
+            return site_down(t)
         except Exception as exc:  # noqa: BLE001
             if is_net_failure(exc):
                 return net_dns(exc)
@@ -350,6 +470,8 @@ def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, 
             return EXIT_BLOCKED, {**summary, "error": f"Bot 対策・403: {exc}"}
         except BudgetExceeded as exc:
             return EXIT_BUDGET, {**summary, "error": str(exc)}
+        except SiteTrouble as t:
+            return site_down(t)
         except Exception as exc:  # noqa: BLE001
             if is_net_failure(exc):
                 return net_dns(exc)
@@ -373,7 +495,12 @@ def run(command: str, day: str, now_fn=lambda: datetime.now(JST)) -> tuple[int, 
             except BudgetExceeded as exc:
                 write_journal(day, {"race_id": rid, "version": version, "result": "skipped", "why": str(exc)})
                 return EXIT_BUDGET, {**summary, "error": str(exc)}
+            except SiteTrouble as t:
+                return site_down(t, rid, version)  # failed(連続の失敗 MAX_FAILS)に数えない
             except Exception as exc:  # noqa: BLE001 - そのレースは「確認できない」として次へ
+                trouble = server_trouble(exc)
+                if trouble is not None:  # 5xx の HTTPError が SiteTrouble に変わらずに届いたときも同じ扱い
+                    return site_down(trouble, rid, version)
                 if is_net_failure(exc):
                     # 通信の不調は failed(連続の失敗 MAX_FAILS)に数えない。残りのレースは次の起動で(phase225)
                     write_journal(day, {"race_id": rid, "version": version, "result": "skipped", "why": "通信の不調(次の起動で取り直す)"})

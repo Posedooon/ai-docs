@@ -600,7 +600,9 @@ def test_jra_pre_failure_does_not_block_other_races(tmp_path, monkeypatch):
     la.st = st
     la.seq = ("jra_pre", "10:05", FakeProc("jra_pre", [], None, rc=1), clock["t"], st)
     la.finish_seq(1)
-    assert not st.get("retry_at:jra_pre")
+    # 次の 5 分の刻みで取り直す(15 秒後にまた起きない。phase250 R3)。回数に数えず、その日も止めない
+    assert st.get("retry_at:jra_pre") == "2026-10-17T10:10:00+09:00" and not st.get("tries:jra_pre") and not st.get("day_stopped")
+    assert "jra_pre" in [j[0] for j in ll.due_jobs(datetime(2026, 10, 17, 10, 10, 5, tzinfo=JST), ll.DayState("2026-10-17", st.path, {**st.data, "jra_races": 24}))]
 
 
 def test_stale_locks(tmp_path, monkeypatch):

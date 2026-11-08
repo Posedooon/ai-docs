@@ -10,7 +10,8 @@
 - 取得は 3 秒間隔、JRA の開催時間帯でも止めない。logs/backfill_nar.pause(一括処理・朝の予想が置く)・.stop に従う。Bot 対策・403 で止める。
 - 予想オッズ・人気は使わない。保存するのはモデルの出す勝率・連対率・3着内率だけ。同じ入力の再実行では行を増やさない。
 
-終了コード: 0 完了 / 1 一部のレースが失敗 / 10 モデル無し / 11 日付の拒否 / 12 履歴の欠け / 13 二重の起動 / 20+n 取得の停止(n は backfill_nar の Stop のコード)
+終了コード: 0 完了 / 1 一部のレースが失敗 / 10 モデル無し / 11 日付の拒否 / 12 履歴の欠け / 13 二重の起動 / 20+n 取得の停止(n は backfill_nar の Stop のコード。
+          26 = 404・27 = サイトの一時的な不調(5xx)・28 = 通信の不調が 5 分続いた、phase250)
 """
 
 from __future__ import annotations
@@ -315,6 +316,8 @@ def run(day: str, tracks: set[str] | None, skip_history: bool, allow_stale: bool
     if why:
         return EXIT_DATE, {"error": why}
     runner = runner_factory(conn)
+    # 通信の不調は 5 分で諦めて 28(launcher は回数に数えず 20 分後に取り直す)。前は上限なしで、順番の子を全部待たせた(phase250 R4)
+    runner.net_max_wait = bf.LIVE_NET_MAX_WAIT
     summary = {"date": day, "model_status": minfo["status"], "races": 0, "inserted": 0, "duplicate": 0, "failed": 0,
                "no_entries": 0, "post_hoc": 0, "stale": False}
     try:
