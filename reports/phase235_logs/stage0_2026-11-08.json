@@ -1,0 +1,40 @@
+{
+ "race_id": "202635110801",
+ "url": "https://nar.netkeiba.com/odds/index.html?race_id=202635110801&type=b1",
+ "fetched_at": "2026-11-08T11:15:03+09:00",
+ "http": 200,
+ "block": null,
+ "apis": [
+  {
+   "path": "/img.newsapi.sp/common/js/contents.action.js",
+   "status": null,
+   "http": 200
+  },
+  {
+   "path": "/api/api_post_social_cart.html",
+   "status": "OK",
+   "http": 200
+  },
+  {
+   "path": "/api/api_get_my_race.html",
+   "status": "OK",
+   "http": 200
+  },
+  {
+   "path": "/api/api_post_social_cart.html",
+   "status": "OK",
+   "http": 200
+  }
+ ],
+ "jra_marker_seen": false,
+ "raw_status": "OK",
+ "status": "unavailable",
+ "reason": "unknown_status:OK",
+ "odds_as_of_read": false,
+ "win_rows": 12,
+ "win_usable": 12,
+ "place_rows": 12,
+ "place_usable": 12,
+ "place_has_range": 12,
+ "html_len": 70919
+}
