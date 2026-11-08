@@ -644,7 +644,47 @@ def _n11(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
     return ev
 
 
-CHECKS = (_n1, _n2_n3, _n_warn, _n5_file, _n7, _n8, _n9, _n10, _n11)
+# ---- N12 夜の点検(phase248。scripts/night_check.py が毎晩 21:00 に書く latest.json)--------------------
+NIGHT_STALE_HOURS = 50  # 毎晩 1 回。2 晩続けて結果が無ければ動いていない
+
+
+def _n12(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
+    d = read_json(root / "logs" / "night_check" / "latest.json", default=None, broken=None)
+    if not isinstance(d, dict):
+        return []
+    at = parse_t(d.get("at"))
+    ev = []
+    if at is not None:
+        ev.append(Event("N12", "stale", now - at > timedelta(hours=NIGHT_STALE_HOURS), "info",
+                        "夜の点検(テストと固定のハッシュ)が 2 晩続けて動いていません。",
+                        "夜の点検がまた動きました。"))
+    ok = d.get("ok")
+    if not isinstance(ok, bool):
+        return ev
+    t = d.get("tests") if isinstance(d.get("tests"), dict) else {}
+    p = d.get("pin") if isinstance(d.get("pin"), dict) else {}
+    lines = []
+    n = sum(v for v in (t.get("failed"), t.get("errors")) if isinstance(v, int) and not isinstance(v, bool))
+    if t.get("timeout"):
+        lines.append("全体のテストが 30 分で終わりませんでした。")
+    elif n:
+        lines.append(f"全体のテストが {n} 件落ちました。")
+    elif t.get("rc") not in (0, None):
+        lines.append("全体のテストが最後まで動きませんでした。")
+    if p.get("rc") != 0:
+        lines.append("固定のハッシュが合っていません(予想が止まることがあります)。")
+    if not ok and not lines:
+        lines.append("夜の点検で問題が見つかりました。")
+    tomorrow = (at or now).date() + timedelta(days=1)
+    raceday = race_day(tomorrow, cfg)
+    if raceday:
+        lines.append("明日は中央の開催日です。自動の処理の前に直してください。")
+    ev.append(Event("N12", "result", not ok, "critical" if raceday else "warning", "\n".join(lines[:4]),
+                    "直りました: 夜の点検のテストと固定のハッシュが通りました。"))
+    return ev
+
+
+CHECKS = (_n1, _n2_n3, _n_warn, _n5_file, _n7, _n8, _n9, _n10, _n11, _n12)
 
 
 def check(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:

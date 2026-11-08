@@ -482,6 +482,31 @@ def test_n11_rows_skipped_for_a_broken_sender_are_not_failures(root):
     assert got[("N11", "broken:line")].bad is True and got[("N11", "fail:line")].bad is False
 
 
+# ---- N12 夜の点検 ------------------------------------------------------------------------------------
+def night(root, at, ok, tests=None, pin_rc=0):
+    t = {"rc": 0, "failed": 0, "errors": 0} if tests is None else tests
+    mkjson(root, "logs/night_check/latest.json", {"at": at, "ok": ok, "tests": t, "pin": {"rc": pin_rc}})
+
+
+def test_n12_night_check(root):
+    assert not [k for k in run(root, TUE, {}) if k[0] == "N12"]  # まだ 1 回も動いていない
+    night(root, "2026-11-09T21:02:00+09:00", True)
+    got = run(root, TUE, {})
+    assert got[("N12", "result")].bad is False and got[("N12", "stale")].bad is False
+    night(root, "2026-11-09T21:02:00+09:00", False, {"rc": 1, "failed": 2, "errors": 1})
+    e = run(root, TUE, {})[("N12", "result")]
+    assert e.bad is True and e.level == "warning" and "3 件" in e.text and "開催日" not in e.text
+    night(root, "2026-11-13T21:02:00+09:00", False, pin_rc=1)  # 金曜の夜 → 明日は土曜
+    e = run(root, datetime(2026, 11, 13, 21, 5), {})[("N12", "result")]
+    assert e.level == "critical" and "固定のハッシュ" in e.text and "開催日" in e.text and "件" not in e.text
+    night(root, "2026-11-09T21:02:00+09:00", False, {"rc": None, "timeout": True})
+    assert "30 分" in run(root, TUE, {})[("N12", "result")].text
+    night(root, "2026-11-07T21:02:00+09:00", True)
+    assert run(root, datetime(2026, 11, 10, 0, 0), {})[("N12", "stale")].bad is True  # 51 時間前
+    mk(root, "logs/night_check/latest.json", "{broken")
+    assert not [k for k in run(root, TUE, {}) if k[0] == "N12"]
+
+
 # ---- 読み手 ----------------------------------------------------------------------------------------
 def test_read_new_partial_line_and_reset(tmp_path):
     p = tmp_path / "a.jsonl"
@@ -533,6 +558,8 @@ def rich_root(root):
     mk(root, "data/paddock/STOP")
     mkjson(root, "data/paddock/autologin_failed.json", {"at": "2026-11-07T01:00:00", "reason": "x"})
     mkjson(root, "logs/notify/broken.json", {"line": {"status": 401}})
+    mkjson(root, "logs/night_check/latest.json", {"at": "2026-11-05T21:00:00+09:00", "ok": False,
+                                                  "tests": {"rc": 1, "failed": 1, "errors": 0}, "pin": {"rc": 1}})
 
 
 def test_texts_plain_short_and_no_paths(root, fakes):
@@ -543,7 +570,7 @@ def test_texts_plain_short_and_no_paths(root, fakes):
     ops.check(root, datetime(2026, 11, 7, 21, 0), CFG, mem)
     evs = ops.check(root, datetime(2026, 11, 7, 22, 0), CFG, mem)
     bad = [e for e in evs if e.bad is not False]
-    assert {e.cond for e in bad} >= {"N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "N10", "N11", "W"}
+    assert {e.cond for e in bad} >= {"N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "N10", "N11", "N12", "W"}
     for e in evs:
         assert e.level in ("critical", "warning", "info", "debug") and isinstance(e, state.Event)
         for t in (e.text, e.recover_text or ""):
