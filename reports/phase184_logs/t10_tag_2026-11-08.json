@@ -1,0 +1,901 @@
+{
+ "window": [
+  "2020-01-01",
+  "2024-12-31"
+ ],
+ "races": 16296,
+ "horses": 227661,
+ "days": 536,
+ "missing": {
+  "60 分前で 8 頭未満": 345,
+  "平地でない": 631,
+  "60 分前なし": 6
+ },
+ "v_minutes_before_post_median": 11.0,
+ "groups": {
+  "全馬": {
+   "n": 227661,
+   "races": 16296,
+   "per_race": 13.97,
+   "wins": 16326,
+   "exp_win": 16326.0,
+   "ae_win": 1.0,
+   "ae_win_ci": [
+    0.999,
+    1.001
+   ],
+   "ae_win_final": 1.0,
+   "top3": 48928,
+   "exp_top3": 48928.0,
+   "ae_top3": 1.0,
+   "ae_top3_ci": [
+    0.998,
+    1.002
+   ],
+   "roi_win": 72.0,
+   "roi_win_ci": [
+    69.8,
+    74.1
+   ],
+   "roi_win_same_odds": 72.0,
+   "roi_place": 73.2,
+   "roi_place_ci": [
+    72.3,
+    74.2
+   ],
+   "roi_place_same_odds": 73.2,
+   "median_o60": 19.5,
+   "median_ov": 22.3,
+   "median_rank": 7.0
+  },
+  "≤ 1/4(4 倍以上売れた)": {
+   "n": 11,
+   "races": 7,
+   "per_race": 0.001,
+   "wins": 0,
+   "exp_win": 0.7,
+   "ae_win": 0.0,
+   "ae_win_ci": [
+    0.0,
+    0.0
+   ],
+   "ae_win_final": 0.0,
+   "top3": 1,
+   "exp_top3": 2.4,
+   "ae_top3": 0.414,
+   "ae_top3_ci": [
+    0.0,
+    0.834
+   ],
+   "roi_win": 0.0,
+   "roi_win_ci": [
+    0.0,
+    0.0
+   ],
+   "roi_win_same_odds": 76.8,
+   "roi_place": 10.0,
+   "roi_place_ci": [
+    0.0,
+    18.3
+   ],
+   "roi_place_same_odds": 75.9,
+   "median_o60": 111.0,
+   "median_ov": 16.0,
+   "median_rank": 5.0
+  },
+  "≤ 1/2(2 倍以上売れた)": {
+   "n": 347,
+   "races": 311,
+   "per_race": 0.021,
+   "wins": 27,
+   "exp_win": 40.5,
+   "ae_win": 0.666,
+   "ae_win_ci": [
+    0.441,
+    0.913
+   ],
+   "ae_win_final": 0.776,
+   "top3": 80,
+   "exp_top3": 111.1,
+   "ae_top3": 0.72,
+   "ae_top3_ci": [
+    0.589,
+    0.857
+   ],
+   "roi_win": 45.4,
+   "roi_win_ci": [
+    28.2,
+    66.2
+   ],
+   "roi_win_same_odds": 76.8,
+   "roi_place": 67.8,
+   "roi_place_ci": [
+    47.0,
+    92.6
+   ],
+   "roi_place_same_odds": 77.7,
+   "median_o60": 22.2,
+   "median_ov": 9.7,
+   "median_rank": 4.0
+  },
+  "≤ 2/3(合わせて)": {
+   "n": 4312,
+   "races": 3639,
+   "per_race": 0.265,
+   "wins": 537,
+   "exp_win": 642.1,
+   "ae_win": 0.836,
+   "ae_win_ci": [
+    0.778,
+    0.897
+   ],
+   "ae_win_final": 0.871,
+   "top3": 1547,
+   "exp_top3": 1686.0,
+   "ae_top3": 0.918,
+   "ae_top3_ci": [
+    0.882,
+    0.952
+   ],
+   "roi_win": 71.4,
+   "roi_win_ci": [
+    62.5,
+    80.8
+   ],
+   "roi_win_same_odds": 78.1,
+   "roi_place": 73.7,
+   "roi_place_ci": [
+    69.3,
+    78.3
+   ],
+   "roi_place_same_odds": 79.3,
+   "median_o60": 10.5,
+   "median_ov": 6.3,
+   "median_rank": 3.0
+  },
+  "1/2 < r ≤ 2/3": {
+   "n": 3965,
+   "races": 3417,
+   "per_race": 0.243,
+   "wins": 510,
+   "exp_win": 601.5,
+   "ae_win": 0.848,
+   "ae_win_ci": [
+    0.785,
+    0.912
+   ],
+   "ae_win_final": 0.876,
+   "top3": 1467,
+   "exp_top3": 1575.0,
+   "ae_top3": 0.931,
+   "ae_top3_ci": [
+    0.894,
+    0.969
+   ],
+   "roi_win": 73.7,
+   "roi_win_ci": [
+    64.1,
+    83.6
+   ],
+   "roi_win_same_odds": 78.3,
+   "roi_place": 74.2,
+   "roi_place_ci": [
+    69.8,
+    78.8
+   ],
+   "roi_place_same_odds": 79.4,
+   "median_o60": 10.1,
+   "median_ov": 6.2,
+   "median_rank": 3.0
+  },
+  "2/3 < r < 1.5(横ばいに近い)": {
+   "n": 193660,
+   "races": 16296,
+   "per_race": 11.884,
+   "wins": 15309,
+   "exp_win": 15220.2,
+   "ae_win": 1.006,
+   "ae_win_ci": [
+    1.002,
+    1.01
+   ],
+   "ae_win_final": 1.001,
+   "top3": 45337,
+   "exp_top3": 45088.0,
+   "ae_top3": 1.006,
+   "ae_top3_ci": [
+    1.003,
+    1.008
+   ],
+   "roi_win": 72.5,
+   "roi_win_ci": [
+    70.4,
+    74.7
+   ],
+   "roi_win_same_odds": 73.3,
+   "roi_place": 74.5,
+   "roi_place_ci": [
+    73.4,
+    75.5
+   ],
+   "roi_place_same_odds": 74.4,
+   "median_o60": 17.3,
+   "median_ov": 18.8,
+   "median_rank": 7.0
+  },
+  "≥ 1.5(売れなかった)": {
+   "n": 29689,
+   "races": 10670,
+   "per_race": 1.822,
+   "wins": 480,
+   "exp_win": 463.7,
+   "ae_win": 1.035,
+   "ae_win_ci": [
+    0.945,
+    1.125
+   ],
+   "ae_win_final": 1.167,
+   "top3": 2044,
+   "exp_top3": 2153.9,
+   "ae_top3": 0.949,
+   "ae_top3_ci": [
+    0.912,
+    0.984
+   ],
+   "roi_win": 69.1,
+   "roi_win_ci": [
+    58.9,
+    79.8
+   ],
+   "roi_win_same_odds": 62.5,
+   "roi_place": 65.2,
+   "roi_place_ci": [
+    61.1,
+    69.3
+   ],
+   "roi_place_same_odds": 64.7,
+   "median_o60": 43.7,
+   "median_ov": 74.9,
+   "median_rank": 12.0
+  }
+ },
+ "le_two_thirds_by_year": {
+  "2020": {
+   "n": 932,
+   "races": 766,
+   "per_race": 0.057,
+   "wins": 115,
+   "exp_win": 134.6,
+   "ae_win": 0.854,
+   "ae_win_ci": [
+    0.71,
+    1.0
+   ],
+   "ae_win_final": 0.903,
+   "top3": 323,
+   "exp_top3": 352.7,
+   "ae_top3": 0.916,
+   "ae_top3_ci": [
+    0.833,
+    0.993
+   ],
+   "roi_win": 62.9,
+   "roi_win_ci": [
+    50.5,
+    75.6
+   ],
+   "roi_win_same_odds": 77.7,
+   "roi_place": 66.2,
+   "roi_place_ci": [
+    58.3,
+    74.2
+   ],
+   "roi_place_same_odds": 78.9,
+   "median_o60": 10.9,
+   "median_ov": 6.6,
+   "median_rank": 3.0
+  },
+  "2021": {
+   "n": 1013,
+   "races": 814,
+   "per_race": 0.062,
+   "wins": 136,
+   "exp_win": 158.4,
+   "ae_win": 0.859,
+   "ae_win_ci": [
+    0.759,
+    0.969
+   ],
+   "ae_win_final": 0.885,
+   "top3": 381,
+   "exp_top3": 412.9,
+   "ae_top3": 0.923,
+   "ae_top3_ci": [
+    0.859,
+    0.991
+   ],
+   "roi_win": 63.5,
+   "roi_win_ci": [
+    52.1,
+    76.6
+   ],
+   "roi_win_same_odds": 78.5,
+   "roi_place": 73.8,
+   "roi_place_ci": [
+    67.1,
+    81.5
+   ],
+   "roi_place_same_odds": 79.7,
+   "median_o60": 9.9,
+   "median_ov": 5.9,
+   "median_rank": 3.0
+  },
+  "2022": {
+   "n": 872,
+   "races": 760,
+   "per_race": 0.054,
+   "wins": 111,
+   "exp_win": 129.5,
+   "ae_win": 0.857,
+   "ae_win_ci": [
+    0.742,
+    0.984
+   ],
+   "ae_win_final": 0.896,
+   "top3": 318,
+   "exp_top3": 343.2,
+   "ae_top3": 0.927,
+   "ae_top3_ci": [
+    0.857,
+    1.003
+   ],
+   "roi_win": 75.4,
+   "roi_win_ci": [
+    57.6,
+    98.8
+   ],
+   "roi_win_same_odds": 78.2,
+   "roi_place": 69.0,
+   "roi_place_ci": [
+    62.3,
+    76.3
+   ],
+   "roi_place_same_odds": 79.3,
+   "median_o60": 10.5,
+   "median_ov": 6.4,
+   "median_rank": 3.0
+  },
+  "2023": {
+   "n": 808,
+   "races": 694,
+   "per_race": 0.05,
+   "wins": 88,
+   "exp_win": 120.1,
+   "ae_win": 0.733,
+   "ae_win_ci": [
+    0.578,
+    0.88
+   ],
+   "ae_win_final": 0.764,
+   "top3": 277,
+   "exp_top3": 312.7,
+   "ae_top3": 0.886,
+   "ae_top3_ci": [
+    0.801,
+    0.962
+   ],
+   "roi_win": 87.5,
+   "roi_win_ci": [
+    55.4,
+    122.0
+   ],
+   "roi_win_same_odds": 78.1,
+   "roi_place": 81.9,
+   "roi_place_ci": [
+    68.9,
+    97.5
+   ],
+   "roi_place_same_odds": 79.2,
+   "median_o60": 10.7,
+   "median_ov": 6.4,
+   "median_rank": 3.0
+  },
+  "2024": {
+   "n": 687,
+   "races": 605,
+   "per_race": 0.042,
+   "wins": 87,
+   "exp_win": 99.5,
+   "ae_win": 0.874,
+   "ae_win_ci": [
+    0.72,
+    1.022
+   ],
+   "ae_win_final": 0.9,
+   "top3": 248,
+   "exp_top3": 264.6,
+   "ae_top3": 0.937,
+   "ae_top3_ci": [
+    0.84,
+    1.036
+   ],
+   "roi_win": 70.8,
+   "roi_win_ci": [
+    54.2,
+    88.4
+   ],
+   "roi_win_same_odds": 78.2,
+   "roi_place": 79.9,
+   "roi_place_ci": [
+    66.7,
+    95.3
+   ],
+   "roi_place_same_odds": 79.2,
+   "median_o60": 10.9,
+   "median_ov": 6.5,
+   "median_rank": 3.0
+  }
+ },
+ "le_two_thirds_by_rank": {
+  "1 番人気": {
+   "n": 947,
+   "races": 946,
+   "per_race": 0.058,
+   "wins": 227,
+   "exp_win": 278.1,
+   "ae_win": 0.816,
+   "ae_win_ci": [
+    0.734,
+    0.9
+   ],
+   "ae_win_final": 0.875,
+   "top3": 519,
+   "exp_top3": 584.4,
+   "ae_top3": 0.888,
+   "ae_top3_ci": [
+    0.837,
+    0.94
+   ],
+   "roi_win": 70.7,
+   "roi_win_ci": [
+    63.3,
+    78.5
+   ],
+   "roi_win_same_odds": 80.2,
+   "roi_place": 79.2,
+   "roi_place_ci": [
+    74.4,
+    84.0
+   ],
+   "roi_place_same_odds": 83.8,
+   "median_o60": 4.9,
+   "median_ov": 2.9,
+   "median_rank": 1.0
+  },
+  "2〜3 番人気": {
+   "n": 1596,
+   "races": 1500,
+   "per_race": 0.098,
+   "wins": 213,
+   "exp_win": 257.3,
+   "ae_win": 0.828,
+   "ae_win_ci": [
+    0.729,
+    0.926
+   ],
+   "ae_win_final": 0.834,
+   "top3": 680,
+   "exp_top3": 707.9,
+   "ae_top3": 0.961,
+   "ae_top3_ci": [
+    0.903,
+    1.018
+   ],
+   "roi_win": 67.8,
+   "roi_win_ci": [
+    59.4,
+    76.6
+   ],
+   "roi_win_same_odds": 79.0,
+   "roi_place": 75.2,
+   "roi_place_ci": [
+    70.3,
+    80.2
+   ],
+   "roi_place_same_odds": 80.0,
+   "median_o60": 8.9,
+   "median_ov": 5.4,
+   "median_rank": 2.0
+  },
+  "4〜6 番人気": {
+   "n": 1045,
+   "races": 981,
+   "per_race": 0.064,
+   "wins": 81,
+   "exp_win": 87.9,
+   "ae_win": 0.921,
+   "ae_win_ci": [
+    0.735,
+    1.111
+   ],
+   "ae_win_final": 0.938,
+   "top3": 282,
+   "exp_top3": 306.4,
+   "ae_top3": 0.92,
+   "ae_top3_ci": [
+    0.837,
+    1.009
+   ],
+   "roi_win": 74.6,
+   "roi_win_ci": [
+    56.6,
+    94.3
+   ],
+   "roi_win_same_odds": 78.5,
+   "roi_place": 70.5,
+   "roi_place_ci": [
+    62.9,
+    78.9
+   ],
+   "roi_place_same_odds": 77.9,
+   "median_o60": 16.7,
+   "median_ov": 9.9,
+   "median_rank": 5.0
+  },
+  "7 番人気〜": {
+   "n": 724,
+   "races": 658,
+   "per_race": 0.044,
+   "wins": 16,
+   "exp_win": 18.8,
+   "ae_win": 0.851,
+   "ae_win_ci": [
+    0.469,
+    1.224
+   ],
+   "ae_win_final": 1.036,
+   "top3": 66,
+   "exp_top3": 87.3,
+   "ae_top3": 0.756,
+   "ae_top3_ci": [
+    0.596,
+    0.919
+   ],
+   "roi_win": 75.9,
+   "roi_win_ci": [
+    35.4,
+    121.3
+   ],
+   "roi_win_same_odds": 73.1,
+   "roi_place": 67.8,
+   "roi_place_ci": [
+    47.4,
+    91.2
+   ],
+   "roi_place_same_odds": 73.8,
+   "median_o60": 56.0,
+   "median_ov": 31.3,
+   "median_rank": 9.0
+  }
+ },
+ "le_half_by_rank": {
+  "1 番人気": {
+   "n": 52,
+   "races": 52,
+   "per_race": 0.003,
+   "wins": 10,
+   "exp_win": 15.3,
+   "ae_win": 0.652,
+   "ae_win_ci": [
+    0.281,
+    1.038
+   ],
+   "ae_win_final": 0.821,
+   "top3": 20,
+   "exp_top3": 32.2,
+   "ae_top3": 0.621,
+   "ae_top3_ci": [
+    0.421,
+    0.827
+   ],
+   "roi_win": 68.5,
+   "roi_win_ci": [
+    28.0,
+    111.7
+   ],
+   "roi_win_same_odds": 80.2,
+   "roi_place": 61.3,
+   "roi_place_ci": [
+    40.8,
+    82.4
+   ],
+   "roi_place_same_odds": 83.9,
+   "median_o60": 6.2,
+   "median_ov": 2.9,
+   "median_rank": 1.0
+  },
+  "2〜3 番人気": {
+   "n": 100,
+   "races": 97,
+   "per_race": 0.006,
+   "wins": 14,
+   "exp_win": 16.4,
+   "ae_win": 0.854,
+   "ae_win_ci": [
+    0.468,
+    1.299
+   ],
+   "ae_win_final": 0.916,
+   "top3": 42,
+   "exp_top3": 44.4,
+   "ae_top3": 0.946,
+   "ae_top3_ci": [
+    0.721,
+    1.176
+   ],
+   "roi_win": 93.8,
+   "roi_win_ci": [
+    47.1,
+    149.3
+   ],
+   "roi_win_same_odds": 79.1,
+   "roi_place": 82.0,
+   "roi_place_ci": [
+    61.0,
+    105.2
+   ],
+   "roi_place_same_odds": 80.1,
+   "median_o60": 11.9,
+   "median_ov": 5.5,
+   "median_rank": 2.0
+  },
+  "4〜6 番人気": {
+   "n": 82,
+   "races": 77,
+   "per_race": 0.005,
+   "wins": 3,
+   "exp_win": 6.4,
+   "ae_win": 0.468,
+   "ae_win_ci": [
+    0.0,
+    1.031
+   ],
+   "ae_win_final": 0.534,
+   "top3": 10,
+   "exp_top3": 22.8,
+   "ae_top3": 0.439,
+   "ae_top3_ci": [
+    0.208,
+    0.693
+   ],
+   "roi_win": 34.5,
+   "roi_win_ci": [
+    0.0,
+    79.9
+   ],
+   "roi_win_same_odds": 78.6,
+   "roi_place": 38.5,
+   "roi_place_ci": [
+    15.7,
+    65.7
+   ],
+   "roi_place_same_odds": 77.8,
+   "median_o60": 24.4,
+   "median_ov": 11.1,
+   "median_rank": 5.0
+  },
+  "7 番人気〜": {
+   "n": 113,
+   "races": 101,
+   "per_race": 0.007,
+   "wins": 0,
+   "exp_win": 2.4,
+   "ae_win": 0.0,
+   "ae_win_ci": [
+    0.0,
+    0.0
+   ],
+   "ae_win_final": 0.0,
+   "top3": 8,
+   "exp_top3": 11.7,
+   "ae_top3": 0.684,
+   "ae_top3_ci": [
+    0.239,
+    1.222
+   ],
+   "roi_win": 0.0,
+   "roi_win_ci": [
+    0.0,
+    0.0
+   ],
+   "roi_win_same_odds": 71.8,
+   "roi_place": 79.3,
+   "roi_place_ci": [
+    23.8,
+    151.3
+   ],
+   "roi_place_same_odds": 72.8,
+   "median_o60": 88.3,
+   "median_ov": 35.5,
+   "median_rank": 10.0
+  }
+ },
+ "le_two_thirds_by_t10_band": {
+  "0-5": {
+   "n": 1555,
+   "races": 1529,
+   "per_race": 0.095,
+   "wins": 321,
+   "exp_win": 407.7,
+   "ae_win": 0.787,
+   "ae_win_ci": [
+    0.721,
+    0.856
+   ],
+   "ae_win_final": 0.838,
+   "top3": 802,
+   "exp_top3": 903.0,
+   "ae_top3": 0.888,
+   "ae_top3_ci": [
+    0.844,
+    0.933
+   ],
+   "roi_win": 67.6,
+   "roi_win_ci": [
+    61.4,
+    73.8
+   ],
+   "roi_win_same_odds": 80.0,
+   "roi_place": 75.7,
+   "roi_place_ci": [
+    71.8,
+    79.7
+   ],
+   "roi_place_same_odds": 82.8,
+   "median_o60": 5.8,
+   "median_ov": 3.5,
+   "median_rank": 1.0
+  },
+  "5-10": {
+   "n": 1443,
+   "races": 1343,
+   "per_race": 0.089,
+   "wins": 167,
+   "exp_win": 181.4,
+   "ae_win": 0.921,
+   "ae_win_ci": [
+    0.799,
+    1.054
+   ],
+   "ae_win_final": 0.914,
+   "top3": 535,
+   "exp_top3": 560.3,
+   "ae_top3": 0.955,
+   "ae_top3_ci": [
+    0.892,
+    1.018
+   ],
+   "roi_win": 72.7,
+   "roi_win_ci": [
+    62.3,
+    83.9
+   ],
+   "roi_win_same_odds": 78.6,
+   "roi_place": 74.0,
+   "roi_place_ci": [
+    68.6,
+    79.4
+   ],
+   "roi_place_same_odds": 79.1,
+   "median_o60": 11.0,
+   "median_ov": 6.6,
+   "median_rank": 3.0
+  },
+  "10-20": {
+   "n": 676,
+   "races": 634,
+   "per_race": 0.041,
+   "wins": 38,
+   "exp_win": 40.7,
+   "ae_win": 0.935,
+   "ae_win_ci": [
+    0.656,
+    1.241
+   ],
+   "ae_win_final": 0.934,
+   "top3": 154,
+   "exp_top3": 160.3,
+   "ae_top3": 0.961,
+   "ae_top3_ci": [
+    0.835,
+    1.09
+   ],
+   "roi_win": 73.0,
+   "roi_win_ci": [
+    50.1,
+    98.0
+   ],
+   "roi_win_same_odds": 78.8,
+   "roi_place": 69.6,
+   "roi_place_ci": [
+    59.4,
+    80.1
+   ],
+   "roi_place_same_odds": 77.2,
+   "median_o60": 22.5,
+   "median_ov": 13.1,
+   "median_rank": 5.0
+  },
+  "20-50": {
+   "n": 435,
+   "races": 406,
+   "per_race": 0.027,
+   "wins": 10,
+   "exp_win": 10.9,
+   "ae_win": 0.921,
+   "ae_win_ci": [
+    0.389,
+    1.479
+   ],
+   "ae_win_final": 1.085,
+   "top3": 49,
+   "exp_top3": 53.6,
+   "ae_top3": 0.915,
+   "ae_top3_ci": [
+    0.701,
+    1.142
+   ],
+   "roi_win": 90.1,
+   "roi_win_ci": [
+    34.5,
+    150.5
+   ],
+   "roi_win_same_odds": 75.4,
+   "roi_place": 81.3,
+   "roi_place_ci": [
+    57.7,
+    106.6
+   ],
+   "roi_place_same_odds": 75.9,
+   "median_o60": 50.3,
+   "median_ov": 28.6,
+   "median_rank": 8.0
+  },
+  "50-inf": {
+   "n": 203,
+   "races": 172,
+   "per_race": 0.012,
+   "wins": 1,
+   "exp_win": 1.4,
+   "ae_win": 0.699,
+   "ae_win_ci": [
+    0.0,
+    2.337
+   ],
+   "ae_win_final": 0.975,
+   "top3": 7,
+   "exp_top3": 8.8,
+   "ae_top3": 0.793,
+   "ae_top3_ci": [
+    0.243,
+    1.411
+   ],
+   "roi_win": 46.9,
+   "roi_win_ci": [
+    0.0,
+    157.8
+   ],
+   "roi_win_same_odds": 64.7,
+   "roi_place": 53.3,
+   "roi_place_ci": [
+    10.6,
+    119.5
+   ],
+   "roi_place_same_odds": 67.0,
+   "median_o60": 133.4,
+   "median_ov": 72.5,
+   "median_rank": 12.0
+  }
+ },
+ "sec": 309
+}
