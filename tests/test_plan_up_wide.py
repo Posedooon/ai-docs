@@ -63,8 +63,10 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(w, "DBS", [db])
     monkeypatch.setattr(w, "PRED_DB", db)
 
-    def pred(rid, horses, scratched=()):
-        probs = {h: {"name": f"n{h}", "win": 0.1} for h in horses}
+    def pred(rid, horses, scratched=(), top=None):
+        """◎(win が最大)は top、無ければ並びの最後の馬。"""
+        top = top or horses[-1]
+        probs = {h: {"name": f"n{h}", "win": 0.5 if h == top else 0.1} for h in horses}
         c.execute("insert into predictions (race_id, race_date, is_primary, probs_json, scratched_json) values (?, ?, 1, ?, ?)",
                   (rid, DAY, json.dumps(probs), json.dumps([f"n{h}(結果)" for h in scratched])))
         c.commit()
@@ -116,11 +118,45 @@ def test_three_tagged_writes_three_wide_lines(env):
 def test_two_or_four_tagged_not_written(env):
     env["pred"](R1, ["h1", "h2", "h5"])  # 札 2 頭
     env["write_meta"](R1, ["h1", "h2", "h5"])
-    env["pred"](R2, ["h1", "h2", "h3", "h8"])  # 札 4 頭
-    env["write_meta"](R2, ["h1", "h2", "h3", "h8"])
+    env["pred"](R2, ["h1", "h2", "h3", "h8", "h5"])  # 札 4 頭(◎ h5 は札でない)
+    env["write_meta"](R2, ["h1", "h2", "h3", "h8", "h5"])
     _races(env, [R1, R2])
     out = w.plan(DAY, now=lambda: NOW, **_kw(env))
     assert out["written"] == 0 and out["eligible"] == 0 and _plan_rows() == []
+
+
+def test_axis_flow_when_top_is_tagged(env):
+    # ◎ h1 が札 → 札の頭数を問わず ◎ → 他の札へ流し(up_axis)。4 頭なら 3 点、2 頭なら 1 点、3 頭でも BOX でなく流し 2 点
+    env["pred"](R1, ["h1", "h2", "h3", "h8", "h5"], top="h1")
+    env["write_meta"](R1, ["h1", "h2", "h3", "h8", "h5"])
+    env["pred"](R2, ["h5", "h1", "h2"], top="h1")
+    env["write_meta"](R2, ["h5", "h1", "h2"])
+    env["pred"](R3, ["h1", "h2", "h3", "h5"], top="h1")
+    env["write_meta"](R3, ["h1", "h2", "h3", "h5"])
+    _races(env, [R1, R2, R3])
+    out = w.plan(DAY, now=lambda: NOW, **_kw(env))
+    rows = _plan_rows()
+    assert out["eligible"] == 3 and out["axis_races"] == 3 and out["written"] == 6
+    assert sorted((r["race_id"], tuple(r["numbers"])) for r in rows) == [(R1, (1, 2)), (R1, (1, 3)), (R1, (1, 4)), (R2, (2, 3)),
+                                                                          (R3, (1, 2)), (R3, (1, 3))]
+    assert all(r["strategy"] == "up_axis" for r in rows)
+
+
+def test_axis_fixed_to_morning_prediction_and_scratched_axis(env):
+    # 朝の予想の ◎ h5(札でない)→ 3 頭 BOX。後の予想で ◎ が h1 に変わっても買い目は動かさない
+    env["pred"](R1, ["h1", "h2", "h3", "h5"], top="h5")
+    env["write_meta"](R1, ["h1", "h2", "h3", "h5"])
+    _races(env, [R1])
+    w.plan(DAY, now=lambda: NOW, **_kw(env))
+    env["pred"](R1, ["h1", "h2", "h3", "h5"], top="h1")
+    out = w.plan(DAY, now=lambda: NOW, **_kw(env))
+    assert out["dropped"] == 0 and out["skipped"] == 3 and all(r["strategy"] == "up_wide3" for r in _plan_rows())
+    # ◎ が取消 → ◎ なし。残り 3 頭なら BOX
+    env["pred"](R2, ["h1", "h2", "h3", "h8"], top="h8", scratched=["h8"])
+    env["write_meta"](R2, ["h1", "h2", "h3", "h8"])
+    _races(env, [R1, R2])
+    out = w.plan(DAY, now=lambda: NOW, **_kw(env))
+    assert out["axis_races"] == 0 and len([r for r in _plan_rows() if r["race_id"] == R2]) == 3
 
 
 def test_scratched_excluded_from_count(env):
