@@ -37,7 +37,8 @@ DATA = ROOT / "data" / "paddock"
 FEAT, GAIT, LOOKS = DATA / "features" / "3b.jsonl", DATA / "features" / "3b_gait.jsonl", DATA / "looks" / "3b.jsonl"
 CODE = {k: ROOT / "scripts" / p for k, p in (
     ("repro3b", "paddock/repro3b.py"), ("stage3b", "paddock/stage3b.py"), ("gait", "paddock/gait.py"),
-    ("features", "paddock/features.py"), ("repro", "paddock/repro.py"), ("phase214", "phase214_sale_price.py"),
+    ("features", "paddock/features.py"), ("looks", "paddock/looks.py"), ("repro", "paddock/repro.py"),
+    ("phase214", "phase214_sale_price.py"),
     ("phase221", "phase221_pool_depth.py"), ("phase222", "phase222_class_split.py"))}
 START_MARK = "phase201 段 3b 市場とのずれの run の開始の行"
 RESULT_MARK = "phase201 段 3b 市場とのずれの結果"
@@ -74,11 +75,13 @@ def clip_of(t: dict) -> str:
 # ---- 使う数値(規則は 1 章) ----
 
 def selected(spec: dict, a_res: dict, a2_res: dict, a2_spec: dict) -> list[dict]:
-    """段 3a・3a2 で「馬の性質」か「その日の状態の候補」になった数値。組の性質(引き綱)は使わない。"""
+    """段 3a・3a2 で「馬の性質」か「その日の状態の候補」になった数値。馬と引き手の組の数値(3a2 の pair_label、引き綱の
+    前後)は振り分けにかかわらず使わない(設計 1 章。3a2 は両方の基準を越えたときだけ組の名前を付ける作り)。"""
+    pair = set(a2_spec.get("pair_label", {}))
     out = []
     for src, res in (("3a", a_res), ("3a2", a2_res)):
         for f, r in res["features"].items():
-            if r["class"] in spec["use_classes"]:
+            if r["class"] in spec["use_classes"] and not (src == "3a2" and f in pair):
                 out.append({"name": f, "class": r["class"], "source": src,
                             "second_look": src == "3a2" and f in a2_spec.get("second_look_ref", {})})
     return out
@@ -253,6 +256,19 @@ def progress(spec: dict, targets: list[dict], manifest: dict, feat: dict, gait: 
     return out
 
 
+def code_problems(ok: list[str], feat: dict, gait: dict, looks: dict | None, shas: dict[str, str]) -> dict[str, int]:
+    """数値の行の code が今のコードと違う本数(夜ごとに足す行に、途中で直したコードの行が混ざっていないか)。"""
+    out = {"features": sum(1 for c in ok if c in feat and feat[c].get("code") != shas["features"]),
+           "gait": sum(1 for c in ok if c in gait and gait[c].get("code") != shas["gait"])}
+    if looks is not None:
+        out["looks"] = sum(1 for c in ok if c in looks and looks[c].get("code") != shas["looks"])
+    return out
+
+
+def ok_clips(targets: list[dict], manifest: dict) -> list[str]:
+    return [clip_of(t) for t in targets if manifest.get(clip_of(t), {}).get("status") == "ok"]
+
+
 def _common(spec: dict):
     from paddock import stage3b
 
@@ -275,9 +291,10 @@ def cmd_counts(_args) -> int:
     vals = values([s["name"] for s in sel], feat, gait, looks or {})
     fm = forms(sel, vals, starters, {clip_of(t): t["horse_id"] for t in targets}, spec)
     res = {"db": meta, "selected": sel, "progress": progress(spec, targets, manifest, feat, gait, looks),
+           "code_mismatch": code_problems(ok_clips(targets, manifest), feat, gait, looks, all_shas()),
            "forms": {k: {"n": len(v), "borders": borders(v, spec["quantiles"])} for k, v in fm.items()}}
     COUNTS.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(json.dumps({k: res[k] for k in ("progress", "forms")}, ensure_ascii=False, indent=1))
+    print(json.dumps({k: res[k] for k in ("progress", "code_mismatch", "forms")}, ensure_ascii=False, indent=1))
     return 0
 
 
@@ -323,6 +340,9 @@ def cmd_run(_args) -> int:
     bad = {k: v for k, v in prog.items() if v["not_fetched"] or v["rate"] < spec["min_processed"]}
     if bad:
         raise SystemExit(f"そろっていない(取得の残り・数値の割合 {spec['min_processed']} 未満): {bad}")
+    mism = code_problems(ok_clips(targets, manifest), feat, gait, looks, shas)
+    if any(mism.values()):
+        raise SystemExit(f"数値の行の code が今のコードと違う: {mism}")
     if any(s["second_look"] for s in sel):
         if not CHECK_A.exists():
             raise SystemExit("同じデータの 2 回目の数値があるので、先に check-a")

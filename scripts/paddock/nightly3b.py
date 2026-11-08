@@ -2,10 +2,12 @@
 
   .venv\\Scripts\\pythonw.exe scripts\\paddock\\nightly3b.py --auto-login
 
-流れ: 関節の推定を子で起こす(GPU の lock、時間帯を見る)→ 0:30 まで待って取得(毎晩 0:10 ごろの期限切れの後。直近 24 時間で
-2,000 本)→ 関節の子を待つ → 時間帯が 30 分以上残り、関節の済んでいない動画があればもう一度関節 → 数値 → 済んだ動画を消す段。
-取得を休む晩: 数値まで済んでいない動画が 4,000 本を超える・FETCH_STOP か STOP がある・途中の入り直しが 2 晩続いた(続いたら
-FETCH_STOP を立てて止め、ユーザーに聞く)。ログは logs/paddock/nightly3b.log。--auto-login は取得に渡すだけ。
+流れ: GPU の段を裏で順に起こす(見た目 = 前の晩までに関節が済んだ動画の分、spec の looks のときだけ → 関節の推定。どちらも
+GPU の lock と時間帯を見る)→ 0:30 まで待って取得(毎晩 0:10 ごろの期限切れの後。直近 24 時間で 2,000 本)→ GPU の段を待つ →
+時間帯が 30 分以上残り、済んでいない動画があればもう一度 GPU の段 → 数値 → 済んだ動画を消す段。
+取得を休む晩: 数値(見た目を使うならその行も)まで済んでいない動画が 4,000 本を超える・FETCH_STOP か STOP がある・途中の
+入り直しが 2 晩続いた(続いたら FETCH_STOP を立てて止め、ユーザーに聞く)。ログは logs/paddock/nightly3b.log。
+--auto-login は取得に渡すだけ。
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -30,6 +33,7 @@ FETCH_AFTER = "00:30"
 CAP = 2000
 MAX_BACKLOG = 4000
 FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+GPU_STEPS = ("looks", "pose")  # 見た目を先に(前の晩に関節が済んだ動画を、消す段の前に見た目まで済ませる)
 
 
 def stamp(log: Path, text: str) -> None:
@@ -46,10 +50,11 @@ def run(args: list[str], log: Path = LOG) -> int:
     return r.returncode
 
 
-def start(args: list[str], log: Path = LOG) -> subprocess.Popen:
-    stamp(log, "(子)" + " ".join(args[2:]))
-    out = log.open("ab")
-    return subprocess.Popen(args, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, creationflags=FLAGS)
+def gpu_round(runner=None) -> None:
+    """GPU の段を 1 つずつ順に(lock は各段が取る。2 つが同時に GPU を使うことはない)。"""
+    runner = runner or run
+    for step in GPU_STEPS:
+        runner([PY_POSE, "-u", "scripts/paddock/stage3b.py", step])
 
 
 def relogin_two_nights(runs: Path, name: str = "targets_3b.json") -> bool:
@@ -92,7 +97,8 @@ def main(argv: list[str]) -> int:
     if not (ROOT / TARGETS).exists():
         stamp(LOG, f"{TARGETS} が無いので何もしない")
         return 0
-    pose = start([PY_POSE, "-u", "scripts/paddock/stage3b.py", "pose"])
+    gpu = threading.Thread(target=gpu_round)
+    gpu.start()
     until = next_time(datetime.now(), FETCH_AFTER)
     while datetime.now() < until and guard.in_window(datetime.now(), ops["window"]) and not (DATA / "STOP").exists():
         if until - datetime.now() > timedelta(hours=4):  # 0:30 を過ぎて起きた(水曜 01:00 の回)
@@ -109,14 +115,16 @@ def main(argv: list[str]) -> int:
     elif guard.in_window(datetime.now(), ops["window"]):
         run([PY, "-u", "scripts/paddock/fetch.py", "fetch", "--targets", TARGETS, "--cap", str(CAP),
              *(["--auto-login"] if "--auto-login" in argv else [])])
-    pose.wait()
-    stamp(LOG, f"関節の子 終了コード {pose.returncode}")
+    gpu.join()
+    stamp(LOG, "GPU の段(見た目 → 関節)の 1 回目が終わった")
     if guard.minutes_left(datetime.now(), ops["window"]) > 30 and backlog() > 0:
-        run([PY_POSE, "-u", "scripts/paddock/stage3b.py", "pose"])
+        gpu_round()
     run([PY_POSE, "-u", "scripts/paddock/stage3b.py", "feat"])
     run([PY, "-u", "scripts/paddock/stage3b.py", "prune"])
     return 0
 
 
 if __name__ == "__main__":
+    import no_window  # 画面なし(pythonw)のこのプロセスから起こす子に黒い画面を出さない(11/08)
+    no_window.install()
     sys.exit(main(sys.argv[1:]))

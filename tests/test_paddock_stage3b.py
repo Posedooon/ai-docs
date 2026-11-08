@@ -81,6 +81,23 @@ def test_backlog_counts_movies_without_numbers(tmp_path):
     del feat[clips[0]["pid"] + "_00"]
     del gait[clips[1]["pid"] + "_01"]
     assert S.backlog_count(clips, feat, gait, lambda d: bulk / "raw" / d) == 2
+    looks = {clips[2]["pid"] + "_02": {}}  # 見た目を使うなら、見た目の行が無い 03 も済んでいない
+    assert S.backlog_count(clips, feat, gait, lambda d: bulk / "raw" / d, looks) == 3
+
+
+def test_looks_jobs_only_after_pose(tmp_path):
+    bulk, clips, manifest, feat, gait = _setup(tmp_path, n=4)
+    d = "20240106"
+    (bulk / "pose" / d / f"{d}0501_01_superanimal_quadruped_hrnet_w32_fasterrcnn_resnet50_fpn_v2.h5").unlink()  # 関節がまだ
+    (bulk / "raw" / d / f"{d}0501_02.mp4").unlink()  # 動画が無い
+    jobs = S.looks_jobs(S.by_date(clips), [d], lambda x: bulk / "raw" / x, lambda x: bulk / "pose" / x, {f"{d}0501_03"})
+    assert [f.stem for f, _, _ in jobs] == [f"{d}0501_00"]  # 03 は済み
+
+
+def test_gpu_round_runs_looks_before_pose():
+    calls = []
+    N.gpu_round(lambda args: calls.append(args[-1]))
+    assert calls == ["looks", "pose"]
 
 
 def test_nightly_holds_fetch_for_stop_relogins_and_backlog(tmp_path):
@@ -103,9 +120,21 @@ def test_nightly_holds_fetch_for_stop_relogins_and_backlog(tmp_path):
 def test_selected_uses_trait_and_state_only():
     spec = {"use_classes": ["馬の性質", "その日の状態の候補"]}
     a = {"features": {"hind_spread": {"class": "馬の性質"}, "cadence": {"class": "使わない(測りの誤差)"}}}
-    a2 = {"features": {"cadence_robust": {"class": "その日の状態の候補"}, "lead_ahead": {"class": "馬と引き手の組の性質"}}}
-    got = R.selected(spec, a, a2, {"second_look_ref": {"cadence_robust": "cadence"}})
+    a2 = {"features": {"cadence_robust": {"class": "その日の状態の候補"}, "lead_ahead": {"class": "その日の状態の候補"},
+                       "gloss_hi": {"class": "判定しない(対照が 0 を含まない)"}}}
+    a2_spec = {"second_look_ref": {"cadence_robust": "cadence"}, "pair_label": {"lead_ahead": "馬と引き手の組の性質"}}
+    got = R.selected(spec, a, a2, a2_spec)
+    # 引き綱の前後は「その日の状態の候補」でも組の数値なので使わない(3a2 は両方の基準を越えたときだけ組の名前を付ける)
     assert [(s["name"], s["second_look"]) for s in got] == [("hind_spread", False), ("cadence_robust", True)]
+
+
+def test_code_problems_counts_rows_from_other_code():
+    shas = {"features": "f", "gait": "g", "looks": "l"}
+    feat = {"a": {"code": "f"}, "b": {"code": "x"}}
+    gait = {"a": {"code": "g"}, "b": {"code": "g"}}
+    looks = {"a": {"code": "old"}}
+    assert R.code_problems(["a", "b"], feat, gait, looks, shas) == {"features": 1, "gait": 0, "looks": 1}
+    assert R.code_problems(["a", "b"], feat, gait, None, shas) == {"features": 1, "gait": 0}
 
 
 def test_race_rel_coverage_and_prev_diff():
@@ -184,3 +213,9 @@ def test_real_spec_and_cap():
     assert spec["period"] == ["2024-01-01", "2024-12-31"] and spec["cap_per_24h"] == N.CAP == 2000
     assert spec["min_cover"] == 0.8 and spec["prev_max_days"] == 120 and spec["min_processed"] == 0.9
     assert spec["prune"] == {"min_processed": 2000, "min_rate": 0.9}
+    assert spec["looks"] is True  # 3a2 で腹の中ほどの深さがその日の状態の候補に残った
+    sel = R.selected(spec, json.loads(R.A_RES.read_text(encoding="utf-8")), json.loads(R.A2_RES.read_text(encoding="utf-8")),
+                     json.loads(R.A2_SPEC.read_text(encoding="utf-8")))
+    assert {s["name"] for s in sel} == {"hind_spread", "hind_reach", "head_height", "depth_mid"}
+    assert not any(s["second_look"] for s in sel)  # テンポの作り直しは 3a2 で判定しない → check-a は要らない
+    assert "looks" in R.CODE

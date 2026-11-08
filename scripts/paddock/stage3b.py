@@ -7,6 +7,8 @@
   uv run python scripts/paddock/stage3b.py prune      数値まで済んだ 2024 年の動画を消す(4 章の守り)
   <paddock の環境> scripts/paddock/stage3b.py pose    関節の推定(GPU の lock、日の順は対象の seed で混ぜる、時間帯を見る)
   <paddock の環境> scripts/paddock/stage3b.py feat    段 3a の 7 つ → features/3b.jsonl、3a2 の歩き方 → features/3b_gait.jsonl
+  <paddock の環境> scripts/paddock/stage3b.py looks   見た目 → looks/3b.jsonl(spec の looks のときだけ。関節の済んだ動画に、
+                                                       サムネイルなし。GPU の lock、時間帯を見る)
 
 着順・オッズ・払戻・人気は読まない(読むのは repro3b.py run の 1 回だけ)。
 """
@@ -33,6 +35,7 @@ SPEC = ROOT / "config" / "paddock_stage3b.json"
 TARGETS = ROOT / "reports" / "phase201_logs" / "targets_3b.json"
 FEAT = DATA / "features" / "3b.jsonl"
 GAIT = DATA / "features" / "3b_gait.jsonl"
+LOOKS = DATA / "looks" / "3b.jsonl"
 PRUNE_LOG = DATA / "prune_3b.jsonl"
 MARK = ".volume_id"
 H5_GLOB = "{}_*fasterrcnn_resnet50_fpn_v2.h5"
@@ -195,7 +198,7 @@ def cmd_prune(_args) -> int:
         return 0
     s = spec()
     rule = {**s["prune"], "year": s["period"][0][:4]}
-    looks = read_rows(DATA / "looks" / "3b.jsonl") if s.get("looks") else None
+    looks = read_rows(LOOKS) if s.get("looks") else None
     plan, q = prune_plan(load_targets()["clips"], read_manifest(), read_rows(FEAT), read_rows(GAIT),
                          lambda d: guard.day_dir("raw", d, ops), lambda d: guard.day_dir("pose", d, ops), bulk, rule, looks)
     if not q["gate"]:
@@ -219,17 +222,21 @@ def cmd_prune(_args) -> int:
     return 0
 
 
-def backlog_count(clips: list[dict], feat: dict, gait: dict, raw_of) -> int:
+def backlog_count(clips: list[dict], feat: dict, gait: dict, raw_of, looks: dict | None = None) -> int:
+    """D に動画があるのに、数値(見た目を使うならその行も)が済んでいない本数。"""
     n = 0
     for d, stems in by_date(clips).items():
         raw = raw_of(d)
-        n += sum(1 for s in stems if (s not in feat or s not in gait) and (raw / f"{s}.mp4").exists())
+        n += sum(1 for s in stems if (s not in feat or s not in gait or (looks is not None and s not in looks))
+                 and (raw / f"{s}.mp4").exists())
     return n
 
 
 def cmd_backlog(_args) -> int:
     ops = guard.ops()
-    print(backlog_count(load_targets()["clips"], read_rows(FEAT), read_rows(GAIT), lambda d: guard.day_dir("raw", d, ops)))
+    looks = read_rows(LOOKS) if spec().get("looks") else None
+    print(backlog_count(load_targets()["clips"], read_rows(FEAT), read_rows(GAIT), lambda d: guard.day_dir("raw", d, ops),
+                        looks))
     return 0
 
 
@@ -321,14 +328,71 @@ def cmd_feat(_args) -> int:
     return 0
 
 
+def looks_jobs(groups: dict[str, list[str]], order: list[str], raw_of, pose_of, done: set) -> list[tuple[Path, Path, str]]:
+    """見た目を出す動画: 動画と関節の h5 があり、まだ行が無い物(関節がまだの物に「関節の続きが無い」と書かない)。"""
+    jobs = []
+    for d in order:
+        raw, pose = raw_of(d), pose_of(d)
+        jobs += [(raw / f"{s}.mp4", pose, d) for s in groups[d]
+                 if s not in done and (raw / f"{s}.mp4").exists() and any(pose.glob(H5_GLOB.format(s)))]
+    return jobs
+
+
+def cmd_looks(_args) -> int:
+    import time
+
+    import torch
+    from paddock import looks as L
+
+    if not spec().get("looks"):
+        print("見た目は使わない(spec の looks が false)", flush=True)
+        return 0
+    ops = guard.ops()
+    guard.lower_priority()
+    t = load_targets()
+    groups = by_date(t["clips"])
+    jobs = looks_jobs(groups, day_order(groups, t.get("order_seed")), lambda d: guard.day_dir("raw", d, ops),
+                      lambda d: guard.day_dir("pose", d, ops), set(read_rows(LOOKS)))
+    if not jobs:
+        print("見た目を出す動画は無い", flush=True)
+        return 0
+    sha, device = sha256(Path(L.__file__)), ("cuda" if torch.cuda.is_available() else "cpu")
+    LOOKS.parent.mkdir(parents=True, exist_ok=True)
+    t0, n, errors = time.monotonic(), 0, 0
+    try:
+        with guard.gpu_lock():
+            model, cats = L._mask_model(device)
+            for f, pose, _d in jobs:
+                if n % 20 == 0:
+                    guard.check(ops)  # 夜だけ(時間帯を見る)・STOP・空き・確約
+                try:
+                    row = L.clip_row(f, pose, model, cats, device, None, sha)
+                except Exception as e:  # 壊れた h5 など。行は書かず、次の晩にもう一度
+                    errors += 1
+                    print(f"{f.stem} 例外 {type(e).__name__}: {e}", flush=True)
+                    if errors >= 10:
+                        raise guard.Stop("見た目の例外が 10 本(今夜はやめる)") from e
+                    continue
+                with open(LOOKS, "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+                n += 1
+                if n % 100 == 0:
+                    print(f"見た目 {n}/{len(jobs)} {time.monotonic() - t0:.0f}s 確約の残り {guard.commit_free_gb():.1f}GB",
+                          flush=True)
+    except guard.Stop as e:
+        print(f"止めた: {e}({n}/{len(jobs)} 本済み)", flush=True)
+    print(json.dumps({"looks_added": n, "left": len(jobs) - n, "errors": errors}, ensure_ascii=False), flush=True)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("targets", "mark", "backlog", "prune", "pose", "feat"):
+    for name in ("targets", "mark", "backlog", "prune", "pose", "feat", "looks"):
         sub.add_parser(name)
     a = ap.parse_args(argv)
     return {"targets": cmd_targets, "mark": cmd_mark, "backlog": cmd_backlog, "prune": cmd_prune, "pose": cmd_pose,
-            "feat": cmd_feat}[a.cmd](a)
+            "feat": cmd_feat, "looks": cmd_looks}[a.cmd](a)
 
 
 if __name__ == "__main__":

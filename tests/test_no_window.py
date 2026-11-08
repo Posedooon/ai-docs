@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # Windows のタスクが pythonw で起こす入口(Get-ScheduledTask の keiba*、11/08)。タスクを足したらここにも足す。
 # scripts/ipat_auto.py(keiba-ipat-auto)は 11/08 に別の会話が編集中だったので後で足す(中の呼び出しは ipat_buy の NO_WINDOW 済み)。
 ENTRIES = ["scripts/live_launcher.py", "scripts/late_odds.py", "scripts/notify/watch.py", "scripts/plan_up_wide.py",
-           "scripts/phase185_once.py", "scripts/phase235_stage0.py", "scripts/jvodds/weekly_task.py", "scripts/phase200_task.py"]
+           "scripts/phase185_once.py", "scripts/phase235_stage0.py", "scripts/jvodds/weekly_task.py", "scripts/phase200_task.py",
+           "scripts/paddock/nightly3b.py"]
 
 
 class FakePopen:
