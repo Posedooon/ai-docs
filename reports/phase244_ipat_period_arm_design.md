@@ -61,4 +61,5 @@
 
 - 11/08 設計 v1 → reviewer 5 件と確認 1 件 → v1.1 → 実装(phase243 のコミットの後、開催の時間外)。新しいテスト `tests/test_ipat_period.py` 36 本、関係する 348 本、全体 2,830 本が通った(`uv run --with pytest-xdist pytest -n 4 -p no:cacheprovider`)。
 - 本物の置き場では読むだけ: `ipat_period.py check`・`status` は no_period(期間の印はまだ無い)、`plan_up_wide.py plan --date 2026-11-09 --dry` は seen 0。本物の印・封・送りは起こしていない(Claude は arm を起こさない)。
+- 送り手(毎朝 08:45 に起きる)と係(10 分おき)は次の起動から新しいコードで動く。通知の見張り `keiba-notify` は 11/05 23:55 から常駐しているので、期間の通知 3 つは見張りを起こし直してから効く(それまでは今の P3 のお知らせと P8 だけ)。
 - 残り(ユーザー): 使うなら `ipat_period.py arm --from 2026-11-14 --to <日> --day-cap 3600` を画面の端末で打つ(前もって作った 11/15 の印はこのとき外れる)。最初の開催日の朝 08:40 すぎに `ipat_period.py check` か `status` と警告の通知で封を確かめる。
