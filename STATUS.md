@@ -16,6 +16,7 @@
 - phase183(地方の ◎ の複勝、R4): `uv run python scripts/nar_place_trial.py counts`。抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に開始の行 → コミット → `look`(1 回)。
 - phase233(来にくい人気薄の札、記述の前向き): 月の始めに `uv run python scripts/phase233_unwon_fade.py counts`(件数だけ。記録の欠けが 5% を超える月があれば伝える)。札の馬が 3,000 頭に届いたら台帳に開始の行 → コミット → `look`(1 回)。
 - phase240(締切前の最後のオッズ、中央の開催日の後): `uv run python scripts/late_odds.py counts`(頭数と欠けだけ。`data/late_odds/status.json` が stopped なら理由を伝える)。大きく売れた馬が 10 頭を超えたら `report`(10 頭・20 頭のときだけ動く)→ 表をユーザーに見せる。
+- phase201 段 3b(タスク keiba_paddock_3b、毎晩、12 月中ごろまで): `logs/paddock/nightly3b.log` の最後の晩と `data/paddock/FETCH_STOP` を見る(印があれば理由を伝える。消すのはユーザー)。止めるときは `data/paddock/STOP`。
 - phase242(締切直前の急落に乗る自動投票、中央の開催日の後): `uv run python scripts/late_drop.py counts`(件数だけ。`data/late_drop/status.json` が stopped なら理由を伝える)。選んだ点が券種ごとに結果つき 20 点に届く前に、表の道具を作る(台帳 6 章の行)。
 
 ## 2. いま動いている物
@@ -46,7 +47,7 @@
 | 242 直前の急落に乗る自動投票 | 11/08 実装・台帳に開始の行。既定は dry、本番は IPAT の印 + この戦い方の印(ユーザー)で 1 レース単勝 1 点 | タスク keiba-late-drop の登録はユーザーの確認待ち。最初の開催日に所要秒・0B32/0B34 の発表・phase240 の 1 回目を見る | phase242_late_drop_bet_design |
 | 234・235 的中率・期待値ページ、地方の複勝オッズ | 11/08 実装(案 1: 過去の実際を並べ太字はそちらが 100 円以上)。地方の複勝は 11/08 13:01 から取得 | 地方の複勝の過去の実際は記録がたまるまで「—」 | phase234_hit_ev_pages_design |
 | 200・203・217 JRA-VAN 中心 | 段 A・B 済み、週次が稼働 | 段 C は 185 の後。一本化は 2027-05 | phase200_data_architecture_design |
-| 201 パドック映像 段 3a | 11/08 済み: 4,353 本の関節と数値、repro 1 回(馬の性質 1・その日の状態の候補 2・使わない 4)。タスクは 11/08 に消した | D の動画(20GB)は残している。消す前に変数の案 4 章 2 の試しと見た目の 2 走の再現性をするか相談。段 3b は別の設計と承認 | phase201_stage3a_design |
+| 201 パドック映像 段 3a・3a2・3b | 3a・3a2 は 11/08 済み(3a2: 状態の候補は腹の中ほどの深さ・引き綱の前後、判定しない 5・使わない 3)。3a と 11/01 の動画 4,668 本は 11/08 に消した(関節の h5 は残す)。3b は 11/08 に台帳へ開始の行・タスク keiba_paddock_3b(2024 年 45,796 本・数値 4 つ) | 3b は約 30 晩(12 月中ごろ)→ 前半・後半とも 9 割で counts → run 1 回。毛艶を 3b に足すかはユーザー(足すなら run の前に無効の行と開始の行) | phase201_stage3b_design |
 | 212 通知・地方の投票 | 通知は送信中、投票は買わない | 合算の上限は未決(ユーザー) | phase212_notify_bet_design |
 | 186・218 自動購入 | 本物の 1 回 済み(11/07 単勝 100 円、IPAT で受付を確認)・cred 済み・既定は買わない。手の buy・stat・history は `ipat_auto.py` で保存済みの認証と y 1 回(phase241、11/08) | 計画は phase239 の係が書く(arm は 08:20 以降、ユーザー)。v1.1(印を作り直したら after_arm の行を送る)は設計・reviewer 済み、実装は 11/08 に自動モードの判定で止まり元に戻した(ユーザーの判断待ち) | phase218_ipat_auto_design |
 | 239 上がり好走のワイド(BOX と ◎ 流し) | 11/08 実装・台帳に開始の行。係 `plan_up_wide.py plan` が計画に書く(◎ が札なら ◎ → 札へ流し up_axis、◎ が札でなければ札 3 頭ちょうどの BOX up_wide3、1 点 100 円・12 レースまで、中央。読み B は 11/08 ユーザー) | タスク keiba-plan-up-wide は毎日 08:15〜16:15、10 分おき(11/08 夜に 1 回きりのトリガーを直した)。開催日の朝 08:20 以降に arm --day-cap 3600(+ 他の戦略、ユーザー)。月の始めに `report` | phase239_up_wide_plan_design |
