@@ -28,4 +28,6 @@ def main(run=subprocess.run) -> int:
 
 
 if __name__ == "__main__":
+    import no_window  # 子は上で CREATE_NO_WINDOW 済み。入口をそろえる(11/08、tests/test_no_window.py)
+    no_window.install()
     sys.exit(main())

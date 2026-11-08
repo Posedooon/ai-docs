@@ -93,6 +93,8 @@ $t2 = New-ScheduledTaskTrigger -Once -At 06:00 -RepetitionInterval (New-TimeSpan
 Set-ScheduledTask -TaskName keiba-live-launcher -Trigger $t1,$t2
 ```
 
+- **黒い画面を出さない(2026-11-08)**: タスクが pythonw で起こす入口は `if __name__ == "__main__":` で `no_window.install()` を呼ぶ(`scripts/no_window.py`。画面なしの親から起こす git・powershell・python.exe などに CREATE_NO_WINDOW を足す)。新しいタスクの入口も同じにして `tests/test_no_window.py` の ENTRIES に足す。子を起こすときに CREATE_NEW_CONSOLE を使わない(既定の端末の Windows Terminal では最小化の指定が効かず前に出る)。
+
 ## 6. 研究の決まりとの関係
 
 - 自動の中央の予想は印 `auto` で記録する。事前登録の主指標(一括)・副指標(発走前の before・same_day)には入らない。サイトの成績のページには「参考」として出す。

@@ -37,12 +37,14 @@ def test_classify(kw, cls):
     assert daily.classify(summ(**kw)) == cls
 
 
-def test_launch_window_minimized_no_activate():
-    si = daily._startupinfo()
-    if si is None:
+def test_launch_without_window(monkeypatch):
+    if not hasattr(daily.subprocess, "CREATE_NO_WINDOW"):
         pytest.skip("Windows だけ")
-    assert si.wShowWindow == daily.SW_SHOWMINNOACTIVE == 7  # 最小化・非アクティブ(フォーカスを奪わない)
-    assert si.dwFlags & daily.subprocess.STARTF_USESHOWWINDOW
+    seen = {}
+    monkeypatch.setattr(daily.subprocess, "Popen", lambda cmd, **kw: seen.update(cmd=cmd, **kw))
+    daily._launch_hidden(["x"])
+    assert seen["creationflags"] == daily.subprocess.CREATE_NO_WINDOW  # 画面なし(11/08。前の最小化の窓はフォーカスを奪った)
+    assert "startupinfo" not in seen
 
 
 def test_next_fromtime_only_forward():

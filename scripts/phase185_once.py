@@ -71,4 +71,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    import no_window  # 子の python.exe に黒い画面を出さない(11/08)
+    no_window.install()
     sys.exit(main())

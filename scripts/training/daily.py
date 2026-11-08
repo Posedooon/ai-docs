@@ -153,7 +153,7 @@ def run_once(spec: str, base: Path = BASE, launch=None, sleep=time.sleep, now=no
     append_log({"type": "start", "spec": spec, "fromtime": fromtime, "raw": raw.name, "at": started}, base)
     cmd = [PS32, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(PS_SCRIPT), "-DataSpec", spec, "-FromTime", fromtime,
            "-RawPath", str(raw), "-SummaryPath", str(summ)]
-    proc = (launch or _launch_visible)(cmd)
+    proc = (launch or _launch_hidden)(cmd)
     t0, stuck = time.monotonic(), False
     while proc.poll() is None:                     # 強制終了しない
         if not stuck and time.monotonic() - t0 > STUCK_MIN * 60:
@@ -187,22 +187,14 @@ def run_once(spec: str, base: Path = BASE, launch=None, sleep=time.sleep, now=no
     return rec
 
 
-SW_SHOWMINNOACTIVE = 7
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
-def _startupinfo():
-    """新しい窓を最小化・非アクティブで開く(タスクバーには出る。使っている窓からフォーカスを奪わない。2026-10-16)。"""
-    if not hasattr(subprocess, "STARTUPINFO"):
-        return None
-    si = subprocess.STARTUPINFO()
-    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-    si.wShowWindow = SW_SHOWMINNOACTIVE
-    return si
-
-
-def _launch_visible(cmd):
-    flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)     # 別の窓(ダイアログが出ても気づけるように。最小化で開く)
-    return subprocess.Popen(cmd, creationflags=flags, startupinfo=_startupinfo())
+def _launch_hidden(cmd):
+    """32 bit の PowerShell を画面なしで起こす(2026-11-08)。前は最小化の別の窓(10/16)だったが、既定の端末(Windows Terminal)では
+    最小化が効かず 08:00・11:00 などちょうどに前に出てフォーカスを奪った(ユーザー「黒いウインドウが出て奪われるのが嫌」)。
+    JV-Link のダイアログはコンソールとは別の画面なので、画面なしでも出る。"""
+    return subprocess.Popen(cmd, creationflags=NO_WINDOW)
 
 
 # ---- 取り込み(設計 4.3・11.1)----
