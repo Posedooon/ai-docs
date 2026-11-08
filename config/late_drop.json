@@ -1,0 +1,22 @@
+{
+ "t10": {"start_sec": -575, "until_sec": -450, "after_late_odds_from_sec": -610, "tries": 2},
+ "tl": {"start_sec": -105, "until_sec": -100, "after_late_odds_from_sec": -125},
+ "send_by_sec": -75,
+ "worst_call_sec": 35,
+ "guard": {"late_t10": [-602, -570], "late_t2": [-122, -100], "late_t10_retry": [-542, -520], "late_t2_retry": [-97, -80],
+           "own_tl": [-127, -70]},
+ "lock_poll_sec": 1,
+ "valid": {"t10_announced_min": [-13, -7], "tl_announced_min_from": -5},
+ "drop": {"num": 2, "den": 3},
+ "max_t10_odds": {"TANSYO": 50, "UMAREN": 100, "UMATAN": 200},
+ "per_race": {"TANSYO": 1, "UMAREN": 2, "UMATAN": 2},
+ "live": {"types": ["TANSYO"], "max_points_per_race": 1},
+ "amount": 100,
+ "day_cap": 100,
+ "call_timeout_sec": 30,
+ "timeouts_to_stop": 2,
+ "min_gap_sec": 5,
+ "wait_posts_until": "10:00",
+ "idle_sleep_sec": 60,
+ "_doc": "phase242 締切直前の急落に乗る自動投票(scripts/late_drop.py、設計 reports/phase242_late_drop_bet_design.md)。秒は発走から。t10・tl は 始める・始められる最後・phase240 の結果の行の後に早めてよい最も早い時刻(phase240 が動いている日の TL は、そのレースの T2 の 1 回目が ok の行の後だけ)。send_by_sec は各点を送る前の打ち切り。worst_call_sec は 1 回の呼び出しの最長(時間切れ + 起動)で、guard の窓(phase240 の各回と、この仕組みの他のレースの TL と送り)にかかるなら lock を取りに行かない。drop は TL÷T10 の上限(2/3)、max_t10_odds は 10 分前のオッズの上限、per_race は 1 レースで選ぶ点数、live は本番で送る券種と 1 レースの点数(初期値は単勝 1 点。広げるのは締切直前の送信の所要秒を測ってから)。この設定を変えると、その日の印(arm)は dry に戻る。"
+}

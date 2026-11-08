@@ -15,6 +15,7 @@
 | 08:30 | 朝の予想(`nar_predict.py run`) | — |
 | 発走の 30〜10 分前(5 分ごと) | — | 30 分前の版(`jra_live.py pre`) |
 | 発走の 10 分前・2 分前 | — | 締切前の最後のオッズの記録(`late_odds.py run`、タスク `keiba-late-odds` 09:00〜16:30 の 30 分おき。0B31、1 日 120 回まで、調教の取得の 2 分前〜15 分後と TARGET の起動中は呼ばない。止めるのは `data/late_odds/STOP`、phase240) |
+| 発走の 10 分前ごろ・締切の 45 秒前ごろ | — | 締切直前の急落に乗る自動投票(`late_drop.py run`、タスク `keiba-late-drop` 09:00〜16:30 の 30 分おき。0B31・0B32・0B34 をまとめて 1 レース 2 回、1 日 100 回まで。締切前の回は phase240 のそのレースの 2 分前が ok で済んでから。phase240 の他の回の窓・調教の取得の前後・TARGET の起動中は呼ばない。既定は dry、止めるのは `data/late_drop/STOP`、phase242) |
 | 発走の 35〜15 分前(10 分ごと) | 30 分前の確かめ(`nar_pre.py`)。保存の後に同じレースのオッズのページ(単勝・複勝)を 1 回(phase235、1 日 80 まで、止めるのは `logs/nar_pre/ODDS_STOP`) | — |
 | 09:45〜22:00 の :00/:15/:30/:45 | 当日の偏り(`nar_bias_live.py`) | — |
 | 09:52〜17:30 の :07/:22/:37/:52 | — | 当日の偏り(`track_bias_fetch.py`) |
@@ -157,4 +158,14 @@ $a = New-ScheduledTaskAction -Execute "C:\Users\kudou\競馬AI\.venv\Scripts\pyt
 $t = New-ScheduledTaskTrigger -Once -At 08:15 -RepetitionInterval (New-TimeSpan -Minutes 10) -RepetitionDuration (New-TimeSpan -Hours 8)
 $s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName "keiba-plan-up-wide" -Action $a -Trigger $t -Settings $s
+```
+
+- **締切直前の急落に乗る送り手(phase242、2026-11-08。設計 `reports/phase242_late_drop_bet_design.md`)**: `scripts/late_drop.py run` が中央の全レースで、発走 10 分前ごろと締切の 45〜40 秒前に 0B31・0B32・0B34 を呼び、10 分前から 2/3 以下に下がった馬・組を選ぶ(単勝 1・馬連 2・馬単 2 点まで)。**既定は dry**(`data/late_drop/decisions_<日>.jsonl` に選んだ点と送るはずの点を書くだけ)。本番は、その日に IPAT の印(`ipat_auto.py arm`)と、この戦い方の印 `uv run python scripts/late_drop.py arm --date <日> --cap <円>` の両方があるときだけ。印は自分の PowerShell の窓か端末パネルで打つ(Claude Code のシェルからは作れない)。`config/late_drop.json` を変えると、その日の印は dry に戻る。本番で送るのは初期値で 1 レース単勝 1 点(config の live)、各点を送る前に発走 75 秒前を過ぎていないかを見る。件数は `uv run python scripts/late_drop.py counts`。止め方は `late_drop.py disarm --date <日>` か `data/late_drop/STOP`。タスクの登録(ユーザーの確認の後に 1 回):
+
+```powershell
+$a = New-ScheduledTaskAction -Execute "C:\Users\kudou\競馬AI\.venv\Scripts\pythonw.exe" -Argument "scripts\late_drop.py run" -WorkingDirectory "C:\Users\kudou\競馬AI"
+$t = New-ScheduledTaskTrigger -Daily -At 09:00
+$t.Repetition = (New-ScheduledTaskTrigger -Once -At 09:00 -RepetitionInterval (New-TimeSpan -Minutes 30) -RepetitionDuration (New-TimeSpan -Hours 7 -Minutes 30)).Repetition
+$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Hours 8) -MultipleInstances IgnoreNew -StartWhenAvailable
+Register-ScheduledTask -TaskName "keiba-late-drop" -Action $a -Trigger $t -Settings $s
 ```

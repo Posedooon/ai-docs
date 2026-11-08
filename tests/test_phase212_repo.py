@@ -110,9 +110,9 @@ def test_token_patterns_catch_real_shapes():
 
 # ---- 中央の購入のモジュールの名前 ------------------------------------------------------------------------
 def test_buy_module_name_only_in_itself():
-    # phase218 の送り手(ipat_auto.py)だけが呼べる(tests/test_ipat_buy.py がそれを呼べる物も無いことを確かめる)
+    # phase218 の送り手(ipat_auto.py)と phase242 の送り手(late_drop.py)だけが呼べる(tests/test_ipat_buy.py がそれらを呼べる物も無いことを確かめる)
     hits = [p.relative_to(ROOT).as_posix() for p in list((ROOT / "scripts").rglob("*.py")) + list((ROOT / "src").rglob("*.py"))
-            if p.name not in (BUY_NAME + ".py", "ipat_auto.py") and BUY_NAME in p.read_text(encoding="utf-8", errors="ignore")]
+            if p.name not in (BUY_NAME + ".py", "ipat_auto.py", "late_drop.py") and BUY_NAME in p.read_text(encoding="utf-8", errors="ignore")]
     assert hits == []
 
 

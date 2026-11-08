@@ -43,6 +43,8 @@ data/unwon_fade/
 data/rt_probe/
 # phase240 中央の締切前の最後のオッズの記録(0B31 の応答と呼んだ記録、手元だけ)
 data/late_odds/
+# phase242 締切直前の急落に乗る自動投票(0B31・0B32・0B34 の応答・決めの行・印・run.lock、手元だけ)
+data/late_drop/
 # phase201 パドックアイの動画とログインのプロファイル(cookie が入る。手元だけ、送付・バックアップに出さない)
 data/paddock/
 
