@@ -16,6 +16,7 @@ import argparse
 import json
 import sqlite3
 import sys
+import time
 from datetime import date as _date, datetime, timedelta
 from pathlib import Path
 
@@ -244,7 +245,34 @@ def counts_path(day: str) -> Path:
     return auto._dir() / f"up_wide_{auto.ipat.ymd(day)}.json"
 
 
-def plan(day: str, dry: bool = False, max_races: int = MAX_RACES, now=lambda: datetime.now(JST), **kw) -> dict:
+LOCK_WAIT_SEC = 15  # 係の鍵が取れなければ 1 秒おきにこの秒数まで待ち、だめならその回は書かない(phase244)
+
+
+def _writer_lock(sleep=time.sleep):
+    for i in range(LOCK_WAIT_SEC + 1):
+        h = auto.acquire(auto.writer_lock_path())
+        if h is not None:
+            return h
+        if i < LOCK_WAIT_SEC:
+            sleep(1.0)
+    return None
+
+
+def plan(day: str, dry: bool = False, max_races: int = MAX_RACES, now=lambda: datetime.now(JST), sleep=time.sleep,
+         **kw) -> dict:
+    """計画を書く(dry は書かない)。書く間は係の鍵を持つ(phase244 の封が書きかけの計画を読まないように)。"""
+    if dry:
+        return _plan(day, dry, max_races, now, **kw)
+    h = _writer_lock(sleep)
+    if h is None:
+        return {"at": now().isoformat(timespec="seconds"), "date": day, "dry": dry, "skipped": "lock"}
+    try:
+        return _plan(day, dry, max_races, now, **kw)
+    finally:
+        auto.release(h)
+
+
+def _plan(day: str, dry: bool, max_races: int, now, **kw) -> dict:
     sel = select_races(day, max_races, now=now(), **kw)
     want = {(rid, p, sel["eligible"][rid][0]) for rid in sel["chosen"] for p in sel["eligible"][rid][1]}
     written = skipped = dropped = 0

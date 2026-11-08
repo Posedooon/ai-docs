@@ -12,14 +12,14 @@
 - **日ごとの封(seal)**: 送り手 `ipat_auto.run` の毎回(20 秒おき)の頭で `ipat_period.seal(day, t)`。次をすべて満たす日に 1 回だけ日の印を作り、印に `by: "period"` を足す。
   1. 期間の印が戻せて形が正しく、今日が期間の中。
   2. 今日まだ封をしていない(`data/ipat/period_<日>.json` が無い)。
-  3. 日の印が無い(あれば手の印として尊重し、封の記録に manual と書いて封をしない)。
+  3. 今日作った日の印が無い(あれば手の印として尊重し、封の記録に manual と書いて封をしない)。その日の 0 時より前に作った印は空の計画に結びつくので、封で置き換える(記録に replaced)。読めない印があれば封をしない。
   4. `data/ipat/STOP` が無い。
   5. 08:40 以降で、送り手の end_time より前。
   6. 通知が送られる設定(`config/notify.json` の enabled が true)。
   7. 係の件数のファイル `up_wide_<日>.json` が、dry でなく 20 分以内に書かれている(係が今朝の計画を書き終えた鼓動)。
   8. 係の鍵 `data/ipat/plan_writer.lock` が取れる(係が書いている途中なら、次の回にもう一度)。鍵を持ったまま計画を 1 回だけ読み、最後の行が改行で終わり、生きている行が 1 つ以上あり、全部が期間の戦い方で形が正しい。確かめた行と、印の行数・ハッシュは同じ読みから作る(`ipat_auto.arm` に lines を渡す)。
 - 満たさない日は封をしない(安全側)。その回の理由を `auto_<日>.json` の `period` に書く。計画があるのに印が無ければ、今のとおり 09:30 に通知 P8 が来る(期間が終わった後の最初の開催日も、これで気づく)。
-- **通知**(`scripts/notify/bets.py`): 封をしたら**警告ですぐ**「今日は期間の印で中央の自動購入の本番の日にしました(計画 N 件、1 日 M 円まで)」。期間の日の前の晩 21 時台にお知らせ「明日は期間の印の日です」、期間の最後の日にお知らせ「期間の印は今日までです」(素の写しから)。
+- **通知**(`scripts/notify/bets.py`): 封をしたら**警告ですぐ**「今日は期間の印で中央の自動購入の本番の日にしました(計画 N 件、1 日 M 円まで)」。期間の土日の前の晩(金・土の 21 時台)にお知らせ「明日は期間の印の日です」、期間の最後の日にお知らせ「期間の印は今日までです」(素の写しから)。レース一覧は当日の 06:30 に作られるので前の晩は曜日で決める(月曜の祝日は朝の警告だけ)。見張りは 30 秒おきなので、警告は封の直後に届く。
 - **係の鍵**: `plan_up_wide.plan()` は書く間 `plan_writer.lock` を持つ(取れなければ 1 秒おきに 15 秒まで待ち、だめならその回は書かない)。
 - **確かめる道**: `ipat_period.py check [--date]` は封の条件を読むだけで並べる(印は書かない)。`run --dry` も同じく評価だけして `period` に `would_seal` などを書く。
 - **やめ方**: `ipat_period.py disarm` は期間の印と写しを消し、今日の by=period の日の印も外す(手の印は残す。残したいときだけ `--keep-today`)。出力に今日の止め方(STOP・`ipat_buy.py disarm --date`)を出す。一度封をした日は、`disarm --date` で外しても作り直さない。`ipat_period.py status` で期間と封の日を見る。
@@ -31,7 +31,7 @@
 - 新 `scripts/ipat_period.py`(arm・disarm・status・check・seal)、新 `tests/test_ipat_period.py`。
 - `scripts/ipat_auto.py`: `arm` に lines と extra を足す、計画の行の読みを `_parse_plan(lines)` に分ける、run の回の頭で seal を呼ぶ。phase243 が直す settle_orphans・_manual_buy・冒頭の説明には触らない。
 - `scripts/plan_up_wide.py`: 書く間の鍵。`scripts/notify/bets.py`: 期間の通知 3 つ。
-- `tests/test_ipat_buy.py`: 呼べるファイルの許可リストに ipat_period.py。ipat_period を呼べるのは ipat_auto.py だけ。`tests/test_plan_up_wide.py`・`tests/test_notify_bets_arm.py` に足す。
+- `tests/test_ipat_buy.py`・`tests/test_phase212_repo.py`: 呼べるファイル・購入のモジュールの名前を書けるファイルの許可リストに ipat_period.py。ipat_period を呼べるのは ipat_auto.py だけ。係の鍵と通知のテストも `tests/test_ipat_period.py` に置く。
 - `OPERATIONS_LIVE.md` 10 章、`STATUS.md`、`reports/README.md`(1 行)。
 
 ## 3. リスク
@@ -59,4 +59,6 @@
 
 ## 今の状態
 
-- 11/08 設計 v1 → reviewer 5 件と確認 1 件 → v1.1。
+- 11/08 設計 v1 → reviewer 5 件と確認 1 件 → v1.1 → 実装(phase243 のコミットの後、開催の時間外)。新しいテスト `tests/test_ipat_period.py` 36 本、関係する 348 本、全体 2,830 本が通った(`uv run --with pytest-xdist pytest -n 4 -p no:cacheprovider`)。
+- 本物の置き場では読むだけ: `ipat_period.py check`・`status` は no_period(期間の印はまだ無い)、`plan_up_wide.py plan --date 2026-11-09 --dry` は seen 0。本物の印・封・送りは起こしていない(Claude は arm を起こさない)。
+- 残り(ユーザー): 使うなら `ipat_period.py arm --from 2026-11-14 --to <日> --day-cap 3600` を画面の端末で打つ(前もって作った 11/15 の印はこのとき外れる)。最初の開催日の朝 08:40 すぎに `ipat_period.py check` か `status` と警告の通知で封を確かめる。

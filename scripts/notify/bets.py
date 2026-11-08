@@ -351,6 +351,38 @@ def _p3(side: _Side, s: dict, now: datetime, ev: list, today_path: Path, today_c
                                f"明日の{t}の本番の印が無効です(日付か上限が違うので買いません)。"))
 
 
+def _small_obj(p: Path) -> dict:
+    """小さな JSON の dict(無い・読めない・形が違えば空)。"""
+    try:
+        obj = json.loads(read_small(p).decode("utf-8")) if p.exists() else {}
+    except (OSError, ValueError):
+        return {}
+    return obj if isinstance(obj, dict) else {}
+
+
+def _p3_period(side: _Side, s: dict, now: datetime, ev: list, d: Path, ymd: str, tom) -> None:
+    """phase244 の期間の印: 封をした(警告ですぐ)・期間の土日の前の晩(21 時台)・期間の最後の日。
+    読むのは封の記録 period_<日>.json と素の写し armed_period_info.json だけ(件数と上限だけを文にする)。"""
+    t = side.auto_title
+    mk = _small_obj(d / f"period_{ymd}.json")
+    if mk.get("status") == "sealed":
+        n, cap = _amount(mk.get("rows")), _amount(mk.get("day_cap"))
+        _once(s, ev, Event("P3", f"{side.key}:period:{ymd}", None, "warning",
+                           f"今日は期間の印で{t}の本番の日にしました(計画 {n if n is not None else '?'} 件、1 日 {cap or 0:,} 円まで)。"
+                           "やめるときは期間の印の disarm を(手順は OPERATIONS_LIVE 10 章)。"))
+    info = _small_obj(d / "armed_period_info.json")
+    frm, to = str(info.get("from") or ""), str(info.get("to") or "")
+    if not frm or not to:
+        return
+    today = f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}"
+    if now.hour >= 21 and tom.weekday() in (5, 6) and frm <= tom.isoformat() <= to:  # 開催は土日(月曜の祝日は朝の警告だけ)
+        _once(s, ev, Event("P3", f"{side.key}:period_eve:{tom:%Y%m%d}", None, "info",
+                           f"明日は{t}の期間の印の日です(朝 8:40 以降に、計画があれば本番の印を作ります)。"))
+    if today == to:
+        _once(s, ev, Event("P3", f"{side.key}:period_end:{ymd}", None, "info",
+                           f"{t}の期間の印は今日({to})までです。続けるなら新しい期間の印を作ってください。"))
+
+
 def _p4(side: _Side, s: dict, ev: list) -> None:
     """受け付けた(同じ回に読んだ同じレースの分は 1 通。後の回に同じレースの分が来たら「もう n 点」を 1 通足す。
     今日の使用額と上限を添える)。知らせた分の id は s["ok_seen"] に持つ。"""
@@ -503,6 +535,7 @@ def _ipat(root: Path, now: datetime, mem: dict) -> list[Event]:
     _p1(side, s, now, mem, ev)
     _p2(side, s, now, ev)
     _p3(side, s, now, ev, d / f"armed_{ymd}.json", cap, (f"{tom:%Y%m%d}", d / f"armed_{tom:%Y%m%d}.json", cap_t))
+    _p3_period(side, s, now, ev, d, ymd, tom)
     _p4(side, s, ev)
     _p5(side, s, ev)
     _p6(side, s, ev)

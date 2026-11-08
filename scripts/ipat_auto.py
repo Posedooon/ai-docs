@@ -15,6 +15,8 @@ auto.bet_max、印と計画の結びつき(印の後の行は送らない)、送
 認証の値は arm がある日だけ DPAPI から戻し place(env=…) に渡す(記録・状態・ログ・例外の文に出さない)。Claude は cred set・本物の run・arm を起こさない。
 手の buy・stat・history(phase241、設計 reports/phase241_ipat_saved_cred_design.md)は、画面の端末で y を打ったときだけ保存済みの認証を使う
 (Claude Code のシェル・パイプ・タスクからは動かない)。Claude はこれも起こさない。
+期間の印(phase244、scripts/ipat_period.py。ユーザーが画面の端末で y)がある日は、run の回の頭で今日の日の印を作る(封。08:40 以降、
+係が書き終えた計画に、係と同じ鍵を持って結びつける)。設計 reports/phase244_ipat_period_arm_design.md。
 """
 
 from __future__ import annotations
@@ -159,10 +161,15 @@ def _append(p: Path, row: dict) -> None:
         os.fsync(f.fileno())
 
 
+def split_plan(text: str) -> list[str]:
+    """計画のファイルの中身 → 空でない行(_lines と phase244 の封で同じ切り方)。"""
+    return [x for x in text.split("\n") if x.strip()]
+
+
 def _lines(p: Path) -> list[str]:
     if not p.exists():
         return []
-    return [x for x in p.read_text(encoding="utf-8").split("\n") if x.strip()]
+    return split_plan(p.read_text(encoding="utf-8"))
 
 
 def row_bet(day: str, r: dict) -> ipat.Bet:
@@ -182,6 +189,11 @@ def row_bet(day: str, r: dict) -> ipat.Bet:
 def read_plan(day: str) -> tuple[list[dict], list[str]]:
     """(生きている行の並び(drop を除く、入れた順)、ファイルの全行)。壊れた行は飛ばす。"""
     lines = _lines(plan_path(day))
+    return parse_plan(lines), lines
+
+
+def parse_plan(lines: list[str]) -> list[dict]:
+    """行の並び → 生きている行(drop を除く、入れた順、_line は何行目か)。壊れた行は飛ばす。"""
     rows: dict[str, dict] = {}
     for i, ln in enumerate(lines):
         try:
@@ -194,7 +206,7 @@ def read_plan(day: str) -> tuple[list[dict], list[str]]:
             rows.pop(str(r.get("id")), None)
         elif r.get("id") and r.get("race_id"):
             rows[str(r["id"])] = {**r, "_line": i}
-    return list(rows.values()), lines
+    return list(rows.values())
 
 
 def add_plan(day: str, race_id: str, bet_type: str, numbers, amount: int, strategy: str = "auto",
@@ -239,16 +251,27 @@ def plan_digest(lines: list[str], n: int | None = None) -> str:
 
 
 # ---- 印(計画と結びつける)-------------------------------------------------------------------------
-def arm(day: str, day_cap: int, now=lambda: datetime.now(JST)) -> dict:
+def arm(day: str, day_cap: int, now=lambda: datetime.now(JST), lines: list[str] | None = None,
+        extra: dict | None = None) -> dict:
+    """日の印。lines を渡せば、その読みに結びつける(phase244 の封は、確かめた読みと同じ行で)。extra は印に足す欄(by など)。"""
     cfg = ipat.load_config()
     if not 100 <= day_cap <= cfg["day_max"]:
         raise PlanError(f"1 日の上限は 100〜{cfg['day_max']} 円(config/ipat.json の day_max)")
-    _, lines = read_plan(day)
-    obj = {"date": day, "day_cap": int(day_cap), "at": now().isoformat(timespec="seconds"),
+    if lines is None:
+        _, lines = read_plan(day)
+    obj = {**(extra or {}), "date": day, "day_cap": int(day_cap), "at": now().isoformat(timespec="seconds"),
            "plan_lines": len(lines), "plan_sha256": plan_digest(lines)}
     _dir().mkdir(parents=True, exist_ok=True)
-    ipat.arm_path(day).write_text(json.dumps(obj), encoding="utf-8")
+    p = ipat.arm_path(day)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(obj), encoding="utf-8")
+    os.replace(tmp, p)  # 見張り(通知)が書きかけを読まないように
     return obj
+
+
+def writer_lock_path() -> Path:
+    """計画を書く係(phase239 の plan_up_wide)が書く間に持つ鍵。phase244 の封も、これを取ってから計画を読む。"""
+    return _dir() / "plan_writer.lock"
 
 
 def read_arm(day: str) -> dict | None:
@@ -464,6 +487,17 @@ def _note(e: BaseException) -> None:
         pass
 
 
+def _period(day: str, t: datetime, dry: bool) -> str | None:
+    """phase244: 期間の印から今日の日の印を作る(封。dry は評価だけ)。期間の印が無ければ None。
+    失敗は型の名前だけ返す(送り手は止めない。その回の送りは続ける)。"""
+    try:
+        import ipat_period  # 期間の印の口(循環を避けて回の中で読む)
+        r = ipat_period.seal(day, t, write=not dry)
+    except Exception as e:  # noqa: BLE001
+        return f"error:{type(e).__name__}"
+    return None if r == "no_period" else r
+
+
 def run(day: str | None = None, *, now=lambda: datetime.now(JST), sleep=time.sleep, place=ipat.place, env=os.environ,
         cred=load_cred, posts=None, dry: bool = False, max_loops: int | None = None, cfg: dict | None = None) -> int:
     """常駐(当日の end_time まで)。計画・印・発走の記録が何も無い日はすぐ終わる。"""
@@ -480,8 +514,11 @@ def run(day: str | None = None, *, now=lambda: datetime.now(JST), sleep=time.sle
     try:
         while True:
             t = now()
+            ps = _period(day, t, dry)  # phase244: 封は送る前に(この回から本番になる)
             try:
                 st = once(day, t, cfg, place=place, env=env, cred=cred, posts=posts, dry=dry)
+                if ps is not None:
+                    st["period"] = ps  # 封の結果(理由の記号だけ)
                 _write_status(day, st)
             except Exception as e:  # noqa: BLE001 1 回の失敗で止めない(次の回で引き直す)
                 _note(e)
