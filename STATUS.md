@@ -15,6 +15,7 @@
 - H113: 同じく `reports/phase160_logs/records_manifest.json` を見て `uv run python scripts/h113_forward.py counts`(火 22:00〜24:00 と 0B41 のタスクの実行中は避ける)→ 台帳 → コミット。
 - phase183(地方の ◎ の複勝、R4): `uv run python scripts/nar_place_trial.py counts`。抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に開始の行 → コミット → `look`(1 回)。
 - phase233(来にくい人気薄の札、記述の前向き): 月の始めに `uv run python scripts/phase233_unwon_fade.py counts`(件数だけ。記録の欠けが 5% を超える月があれば伝える)。札の馬が 3,000 頭に届いたら台帳に開始の行 → コミット → `look`(1 回)。
+- phase240(締切前の最後のオッズ、中央の開催日の後): `uv run python scripts/late_odds.py counts`(頭数と欠けだけ。`data/late_odds/status.json` が stopped なら理由を伝える)。大きく売れた馬が 10 頭を超えたら `report`(10 頭・20 頭のときだけ動く)→ 表をユーザーに見せる。
 
 ## 2. いま動いている物
 
@@ -39,7 +40,7 @@
 
 | phase | 状態 | 次の 1 手 | 文書 |
 |---|---|---|---|
-| 185 直前オッズの試し | 11/08 済み: 0B31・JRA 公式とも「あり」(締切の前に 3〜2 分前の発表) | 中央の全レースで締切前の最後のオッズを記録する設計(7 章、reviewer とユーザーの承認) | phase185_rt_odds_probe_design |
+| 185・240 直前オッズ | 185 は 11/08 済み(0B31・JRA 公式とも「あり」)。240 は 11/08 実装・台帳に開始の行・タスク keiba-late-odds(数えるのは 11/14 から) | 開催日の後に counts、10 頭で report → ユーザーに表 | phase240_late_odds_record_design |
 | 234・235 的中率・期待値ページ、地方の複勝オッズ | 11/08 実装(案 1: 過去の実際を並べ太字はそちらが 100 円以上)。地方の複勝は 11/08 13:01 から取得 | 地方の複勝の過去の実際は記録がたまるまで「—」 | phase234_hit_ev_pages_design |
 | 200・203・217 JRA-VAN 中心 | 段 A・B 済み、週次が稼働 | 段 C は 185 の後。一本化は 2027-05 | phase200_data_architecture_design |
 | 201 パドック映像 段 3a | 11/08 済み: 4,353 本の関節と数値、repro 1 回(馬の性質 1・その日の状態の候補 2・使わない 4)。タスクは 11/08 に消した | D の動画(20GB)は残している。消す前に変数の案 4 章 2 の試しと見た目の 2 走の再現性をするか相談。段 3b は別の設計と承認 | phase201_stage3a_design |
