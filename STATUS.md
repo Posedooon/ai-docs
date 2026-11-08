@@ -24,7 +24,7 @@
 
 ## 3. 次に動く日(直近 3 つ。全部は `config/notify_schedule.json`、手順は各設計書)
 
-- **11/7(土) phase185 の試し**(設計 `reports/phase185_rt_odds_probe_design.md` v1.2): 朝に `scripts/phase185_rt_probe.py plan --date 2026-11-07` → ユーザーの承認 → `stage0` → `run`(背景で)→ `report` → 台帳に 1 行。lock・backfill が残っていれば 0B31 だけ呼ばない。
+- **地方の開催日ごと phase235**: 地方の複勝オッズの取れ方を `logs/nar_pre/odds_<日>.jsonl`(ok の数)と `odds_budget_<日>.json`(1 日 80 まで)で見る。`logs/nar_pre/ODDS_STOP` があれば止まっている(robots の不許可。消すのはユーザー)。
 - **11/7(土)の昼**: 平場の影 `data/shadow_special/2026-11.jsonl`(phase188)と、中央のページの新しい表示 3 つ・直前の画面の騎手の行が出たか。
 - **11/8 以降**: `uv run python scripts/banei_odds.py counts --date 2026-11-07`(phase208)。11/10・11/11 の週次の確かめは期日の表。
 
@@ -39,7 +39,8 @@
 
 | phase | 状態 | 次の 1 手 | 文書 |
 |---|---|---|---|
-| 185 直前オッズの試し | 11/7 | plan → 承認 | phase185_rt_odds_probe_design |
+| 185 直前オッズの試し | 11/08 済み: 0B31・JRA 公式とも「あり」(締切の前に 3〜2 分前の発表) | 中央の全レースで締切前の最後のオッズを記録する設計(7 章、reviewer とユーザーの承認) | phase185_rt_odds_probe_design |
+| 234・235 的中率・期待値ページ、地方の複勝オッズ | 11/08 実装(案 1: 過去の実際を並べ太字はそちらが 100 円以上)。地方の複勝は 11/08 13:01 から取得 | 地方の複勝の過去の実際は記録がたまるまで「—」 | phase234_hit_ev_pages_design |
 | 200・203・217 JRA-VAN 中心 | 段 A・B 済み、週次が稼働 | 段 C は 185 の後。一本化は 2027-05 | phase200_data_architecture_design |
 | 201 パドック映像 段 3a | 11/08 済み: 4,353 本の関節と数値、repro 1 回(馬の性質 1・その日の状態の候補 2・使わない 4)。タスクは 11/08 に消した | D の動画(20GB)は残している。消す前に変数の案 4 章 2 の試しと見た目の 2 走の再現性をするか相談。段 3b は別の設計と承認 | phase201_stage3a_design |
 | 212 通知・地方の投票 | 通知は送信中、投票は買わない | 合算の上限は未決(ユーザー) | phase212_notify_bet_design |
