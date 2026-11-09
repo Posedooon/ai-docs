@@ -1,0 +1,230 @@
+{
+ "meta": {
+  "cal": {
+   "nar": {
+    "races": 13413,
+    "ratio": {
+     "1": 0.896,
+     "2": 0.868,
+     "3": 0.935,
+     "4": 1.063,
+     "5": 1.174,
+     "6": 1.278,
+     "7": 1.38,
+     "8": 1.489,
+     "9": 1.541,
+     "10": 1.501,
+     "11": 1.479,
+     "12": 1.194
+    }
+   },
+   "jra": {
+    "races": 3454,
+    "ratio": {
+     "1": 0.888,
+     "2": 0.885,
+     "3": 0.941,
+     "4": 1.013,
+     "5": 1.046,
+     "6": 1.159,
+     "7": 1.21,
+     "8": 1.322,
+     "9": 1.318,
+     "10": 1.362,
+     "11": 1.378,
+     "12": 1.376
+    }
+   }
+  },
+  "nar": {
+   "rows": 428,
+   "no_result": 0,
+   "no_signals": 0,
+   "errors": {}
+  },
+  "jra": {
+   "races": 120,
+   "no_result": 0,
+   "no_probs": 0
+  },
+  "start": {
+   "fade": "2026-10-29",
+   "up": "2026-10-29",
+   "transfer": "2026-11-02",
+   "jockey+": "2026-11-04",
+   "jockey-": "2026-11-04",
+   "distgate": "2026-11-08",
+   "jra_fade": "2026-10-31",
+   "jra_up": "2026-10-31",
+   "jra_checked": "2026-10-31"
+  },
+  "period": {
+   "nar": [
+    "2026-10-29",
+    "2026-11-08"
+   ],
+   "jra": [
+    "2026-10-31",
+    "2026-11-08"
+   ]
+  }
+ },
+ "groups": {
+  "中央 1〜3番人気(表示の時点)": {
+   "roi_half95": 9.8,
+   "n": 361,
+   "races": 120,
+   "days": 4,
+   "actual_top3": 54.3,
+   "exp_top3": 52.7,
+   "diff_pt": 1.6,
+   "half95_pt": 4.9,
+   "place_n": 361,
+   "place_roi": 87.2
+  },
+  "中央 2014〜19年で来にくい": {
+   "roi_half95": 93.1,
+   "n": 5,
+   "races": 5,
+   "days": 2,
+   "actual_top3": 40.0,
+   "exp_top3": 53.0,
+   "diff_pt": -13.0,
+   "half95_pt": 43.4,
+   "place_n": 5,
+   "place_roi": 76.0
+  },
+  "中央 上がり好走": {
+   "roi_half95": 26.0,
+   "n": 254,
+   "races": 90,
+   "days": 4,
+   "actual_top3": 46.1,
+   "exp_top3": 40.3,
+   "diff_pt": 5.7,
+   "half95_pt": 5.3,
+   "place_n": 254,
+   "place_roi": 105.8
+  },
+  "中央 人気ほど来ない": {
+   "roi_half95": 22.6,
+   "n": 67,
+   "races": 56,
+   "days": 4,
+   "actual_top3": 62.7,
+   "exp_top3": 58.2,
+   "diff_pt": 4.4,
+   "half95_pt": 11.1,
+   "place_n": 67,
+   "place_roi": 95.5
+  },
+  "中央 全馬": {
+   "roi_half95": 11.7,
+   "n": 1617,
+   "races": 120,
+   "days": 4,
+   "actual_top3": 22.3,
+   "exp_top3": 22.3,
+   "diff_pt": 0.0,
+   "half95_pt": 1.8,
+   "place_n": 1617,
+   "place_roi": 75.4
+  },
+  "地方 1〜3番人気(表示の時点)": {
+   "roi_half95": 4.9,
+   "n": 1208,
+   "races": 401,
+   "days": 10,
+   "actual_top3": 57.4,
+   "exp_top3": 56.9,
+   "diff_pt": 0.5,
+   "half95_pt": 2.5,
+   "place_n": 1208,
+   "place_roi": 79.0
+  },
+  "地方 上がり好走": {
+   "roi_half95": 7.0,
+   "n": 896,
+   "races": 349,
+   "days": 11,
+   "actual_top3": 49.0,
+   "exp_top3": 47.5,
+   "diff_pt": 1.5,
+   "half95_pt": 2.8,
+   "place_n": 896,
+   "place_roi": 73.2
+  },
+  "地方 人気ほど来ない": {
+   "roi_half95": 7.4,
+   "n": 416,
+   "races": 279,
+   "days": 10,
+   "actual_top3": 60.3,
+   "exp_top3": 62.1,
+   "diff_pt": -1.8,
+   "half95_pt": 4.2,
+   "place_n": 416,
+   "place_roi": 79.3
+  },
+  "地方 人気ほど来ない騎手(この場)": {
+   "roi_half95": 19.6,
+   "n": 265,
+   "races": 161,
+   "days": 5,
+   "actual_top3": 27.2,
+   "exp_top3": 29.9,
+   "diff_pt": -2.8,
+   "half95_pt": 4.5,
+   "place_n": 265,
+   "place_roi": 57.4
+  },
+  "地方 人気ほど走らない(転入)": {
+   "roi_half95": 20.7,
+   "n": 38,
+   "races": 27,
+   "days": 7,
+   "actual_top3": 63.2,
+   "exp_top3": 56.2,
+   "diff_pt": 7.0,
+   "half95_pt": 14.0,
+   "place_n": 38,
+   "place_roi": 79.2
+  },
+  "地方 人気以上に来る騎手(この場)": {
+   "roi_half95": 15.5,
+   "n": 209,
+   "races": 140,
+   "days": 5,
+   "actual_top3": 29.7,
+   "exp_top3": 31.2,
+   "diff_pt": -1.5,
+   "half95_pt": 5.3,
+   "place_n": 209,
+   "place_roi": 54.7
+  },
+  "地方 全馬": {
+   "roi_half95": 5.2,
+   "n": 4533,
+   "races": 428,
+   "days": 11,
+   "actual_top3": 28.3,
+   "exp_top3": 28.2,
+   "diff_pt": 0.1,
+   "half95_pt": 1.1,
+   "place_n": 4533,
+   "place_roi": 64.3
+  },
+  "地方 距離を大きく縮めて外枠": {
+   "roi_half95": 411.6,
+   "n": 2,
+   "races": 1,
+   "days": 1,
+   "actual_top3": 50.0,
+   "exp_top3": 42.0,
+   "diff_pt": 8.0,
+   "half95_pt": 61.7,
+   "place_n": 2,
+   "place_roi": 210.0
+  }
+ }
+}
