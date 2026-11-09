@@ -6,6 +6,18 @@
 - 成績・日別の的中数は、確認期間の判定と同じ規則(主指標 = 一括の予想)で数える。回収率・期待値は出さない。
 
 使い方: python scripts/build_site.py  → viz/site/index.html をブラウザで開く
+
+置き場所(phase251、2026-11-09 に機械で分けた。中身は変えず移しただけ)。新しく足す物は下の所へ:
+- 札(central_*・*_tags)とレース詳細の部品 → site_race.py
+- 展開の図・隊列・ペース・坂 → site_shape.py
+- 的中・校正・回収率の表 → site_results.py
+- 日・トップ・直前のカードと行 → site_day.py
+- 案内・偏りの部品 → site_trends.py
+- 小さな HTML の部品 → site_html.py、共有の定数と小さな関数 → site_base.py
+- このファイルに残す物: build()・main()・page() と、page() を呼ぶページ(race_page・day_page・index_page 等)、
+  先頭の try の import(site_bets 等)の名前や、テストが差し替える名前(JRA_LIVE_DIR・LAUNCHER_DIR・PREV)を使う物。
+- site_*.py に関数を足したら、下の from site_* import (...) にも名前を足す(build_site.<名前> の呼び方と race_page などから使うため)。
+  site_*.py から build_site を import しない(読み込みの輪になる)。
 """
 
 from __future__ import annotations

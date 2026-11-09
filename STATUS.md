@@ -1,6 +1,6 @@
 # STATUS(作業の入口。これだけ読めば始められる)
 
-- 更新 2026-11-08。**3KB 前後に保つ**。結果の要約・経緯は書かない(phase の結論 `reports/README.md`、仮説 `reports/hypothesis_status.md`、旧版の全文 `reports/status_archive/`、期日 `config/notify_schedule.json`)。各 phase の今の状態は設計書の末尾「今の状態」。
+- 更新 2026-11-09。**3KB 前後に保つ**。結果の要約・経緯は書かない(phase の結論 `reports/README.md`、仮説 `reports/hypothesis_status.md`、旧版の全文 `reports/status_archive/`、期日 `config/notify_schedule.json`)。各 phase の今の状態は設計書の末尾「今の状態」。
 - 本体 `code` ブランチ。ai-docs は文書の鏡(本体を直してから同期)。
 
 ## 0. 方針
@@ -57,7 +57,7 @@
 | 207〜210 ばんえい | 記録中(208・210) | 11/8 counts、look 1 は 2027-03 | phase210_banei_passing_design |
 | 190・191 地方の土台と木 | 棚 | v5 は 2027-04 | phase190_nar_market_base |
 | 223 A1 の判定の準備 | 設計済み・決定済み | 11/26 までに counts を足す | phase223_a1_judge_prep_design |
-| 全体の見直し・251 build_site の分割 | 決定 18 件。251 は道具と作り比べ済み(11/09、viz 2,004 ファイル同じ、build_site 3,763 → 1,671 行) | 発走前のレースがある昼(11/10〜11/12)に作り比べをもう 1 回 → 入れ替え(手順は設計書の今の状態) | phase251_build_site_split_design |
+| 全体の見直し・251 build_site の分割 | 決定 18 件。251 は 11/09 昼に入れ替え済み(06c0ba2。作り比べ・テスト・常駐の作り直しとも元と同じ)。**新しい札は site_race.py へ**(置き場所は build_site.py の先頭の表) | 11/14 の朝に中央の記録 5 つに当日の行が出たかと `logs/record_errors_2026-11-14.json` を見る | phase251_build_site_split_design |
 | 250 止まったタスクの起こし直し | 11/09 実装・launcher は 06:49 に起こし直し済み(netkeiba の 5xx はサイトで待ちを共有して取り直す・404 は全体を止めない・固まった子の打ち切り・空きメモリ・死んだ lock・パドックの 5xx は今夜だけ・0B41 の空き不足の印) | 最初の 1 週間は launcher の警告と日のログで、起こし直し・メモリの待ちの回数を見る | phase250_auto_restart_design |
 | 221・222 クラスの穴バイアス | P-待機 | 2027-04 の危険度の設計で使う | phase222_class_split_design |
 | 230〜233 市場の甘さの地図 → 情報を足す → 未勝利の重なり → 「来にくい人気薄」の札 | 230〜232 run 済み。233 は 11/07 に実装・登録(札は次の作り直しから、記録中) | 月の始めに counts(1 章)。3勝クラスの 2〜3 走目の人気馬の札・「来る」2 個以上(2027-04)・買い方への組み込み(look の後に R4)は別 | phase233_unwon_fade_tag_design |
