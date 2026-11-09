@@ -1,0 +1,70 @@
+{
+ "made_at": "2026-11-09T18:55:01+09:00",
+ "head": "6f5d6f9",
+ "window": [
+  "2020-01-01",
+  "2024-12-31"
+ ],
+ "eval": [
+  "2021-01-01",
+  "2024-12-31"
+ ],
+ "db": {
+  "path": "keiba_jv.db",
+  "purpose": "research",
+  "source": "keiba_jv.db",
+  "jv_max_date": "2026-11-01",
+  "nk_max_result_date": null,
+  "reason": "ok"
+ },
+ "races": 16647,
+ "max_date": "2024-12-28",
+ "reasons": {
+  "t10_ok": 16644,
+  "no_t10": 2,
+  "few_runners": 1
+ },
+ "target_races": 16644,
+ "eval_races_without_axes": 0,
+ "no_payout_races": 0,
+ "horses_with_history": 30636,
+ "body": {
+  "eval_rows": 183463,
+  "eval_races": 13315,
+  "pop": {
+   "1-3": 39945,
+   "4-7": 53152,
+   "8+": 90366
+  },
+  "with_prev": 163237,
+  "gap": {
+   "<35": 78548,
+   "35-84": 55641,
+   "85+": 29048
+  },
+  "k_band": {
+   "<35": {
+    "0-4": 63826,
+    "5-9": 13845,
+    "10+": 877
+   },
+   "35-84": {
+    "0-4": 7138,
+    "5-9": 21074,
+    "10+": 27429
+   },
+   "85+": {
+    "0-4": 238,
+    "5-9": 1597,
+    "10+": 27213
+   }
+  },
+  "measurable": 92035,
+  "measurable_by_pop": {
+   "1-3": 19447,
+   "4-7": 25440,
+   "8+": 47148
+  }
+ },
+ "measurable_share": 0.5638
+}
