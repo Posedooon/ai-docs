@@ -874,7 +874,13 @@ def day_page(date: str, rows: list, rules, fresh) -> str:
                           f"<div class='body' style='padding:4px 13px'>{''.join(items)}</div>"))
     else:
         body.append("<p class='note'>この日は A1 の「買い」「少額」のレースはありません。</p>")
+    summ = next((r.get("lean_day") for r in rows if r.get("lean_day")), None)  # 場ごとの前残り・差し(phase256 6 章)
     for tcode in sorted({r["tcode"] for r in rows}):
+        try:
+            import site_corner
+            lean_html = site_corner.day_lines_html(summ, tcode, "jra", e)
+        except Exception:  # noqa: BLE001 - 参考の表示
+            lean_html = ""
         cards = []
         for r in (x for x in rows if x["tcode"] == tcode):
             m = r["meta"]
@@ -884,7 +890,7 @@ def day_page(date: str, rows: list, rules, fresh) -> str:
             extra = [f"<span class='note'>{e(short_reason(a1p, m, rules.get('A1')))}</span>" if a1p else "",
                      f"<span class='note'>予想2(v2)の本命 {e(v2h or '—')}</span>"]
             cards.append(race_row(r, "", extra))  # 表をやめてカード(phase74 3章 2)
-        body.append(f"<h2>{e(TRACKS.get(tcode, tcode))}</h2><div class='card' style='padding:0 12px'><div class='races' style='padding:0'>"
+        body.append(f"<h2>{e(TRACKS.get(tcode, tcode))}</h2>{lean_html}<div class='card' style='padding:0 12px'><div class='races' style='padding:0'>"
                     f"{''.join(cards)}</div></div>")
     # 日別の的中数(一括の予想で数える = 成績と同じ規則)
     h = f = n = 0
@@ -1205,6 +1211,7 @@ def central_corner(conn, rows_all: list, today: str) -> None:
         for row in rows_all:
             row.setdefault("up_arrows", None)
             row.setdefault("lean", None)
+            row.setdefault("lean_day", None)
 
 
 def pace_bias_section(row, probs: dict, bias: dict | None) -> str:

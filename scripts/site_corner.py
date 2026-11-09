@@ -305,6 +305,71 @@ def lean_for(recs: list[dict], track, surface, R: int, reg: dict) -> dict | None
     return out
 
 
+LONGSHOT_POP = 6  # 人気薄 = 単勝の人気が 6 番人気以下(開催日のページの例の馬)
+
+
+def longshots(recs: list[dict], track, surface, side: str | None) -> list[tuple[int, int, int, int]]:
+    """有利だった側(前残り = 前 1/3、差し寄り = 後ろ 1/3、位置は r と同じコーナー)から 3着内に来た人気薄。[(R, 馬番, 人気, 着順)]。"""
+    if side not in ("前残り", "差し寄り"):
+        return []
+    out = []
+    for x in recs:
+        if x["track"] != track or x["surface"] != surface or x.get("r") is None:
+            continue
+        rs = x["runners"]
+        n = len(rs)
+        k = max(1, round(n / 3))
+        for _h, num, fin, odds in rs:
+            pop = 1 + sum(1 for y in rs if y[3] < odds)
+            rk = x["ranks"].get(num)
+            if fin is None or fin > 3 or pop < LONGSHOT_POP or rk is None:
+                continue
+            if (side == "前残り" and rk <= k) or (side == "差し寄り" and rk > n - k):
+                out.append((x["R"], num, pop, fin))
+    return sorted(out)
+
+
+def day_summary(recs: list[dict], reg: dict) -> dict:
+    """その日の場・芝ダごとの前残り・差し(その日の確定したレースの全部)と人気薄の例。{(場, 芝ダ): lean + longshots}。"""
+    out = {}
+    for t, s in sorted({(x["track"], x["surface"]) for x in recs if x.get("r") is not None}):
+        ln = lean_for(recs, t, s, 99, reg)
+        if ln is not None:
+            ln["longshots"] = longshots(recs, t, s, ln["side"])
+            out[(t, s)] = ln
+    return out
+
+
+def _circ(num: int) -> str:
+    return chr(0x2460 + num - 1) if 1 <= num <= 20 else f"{num}番"
+
+
+def day_lines_html(summary: dict | None, track, region: str, esc) -> str:
+    """開催日のページの場の見出しの下の行(芝ダごと)。例「ダート いつもより 差し寄り・強め · 7 レースから」と人気薄の例。"""
+    rows = []
+    for s in ("芝", "ダート"):
+        ln = (summary or {}).get((track, s))
+        if not ln:
+            continue
+        if ln["side"] is None:
+            pill = "<span class='bb none'>はっきりしない</span>"
+        else:
+            cls = ("back" if ln["side"] == "差し寄り" else "front") + (" strong" if ln["level"] == "強め" else "")
+            pill = f"<span class='note'>いつもより</span><span class='bb {cls}'>{esc(ln['side'])}・{esc(ln['level'])}</span>"
+        note = ("<span class='note'>地方では後のレースにも続きやすかった</span>"
+                if region == "nar" and ln["level"] == "強め" and ln["side"] else "")
+        rows.append(f"<div style='display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center'><b>{esc(s)}</b>{pill}"
+                    f"<span class='note'>{int(ln['n'])} レースから</span>{note}</div>")
+        ls = ln.get("longshots") or []
+        if ls:
+            how = "後ろから来た" if ln["side"] == "差し寄り" else "前で残った"
+            ex = "、".join(f"{R}R {_circ(num)} {pop}番人気 {fin}着" for R, num, pop, fin in ls[:3])
+            rows.append(f"<div class='note' style='margin:2px 0 0 0'>人気薄で{how}馬 {len(ls)} 頭({esc(ex)}{' など' if len(ls) > 3 else ''})</div>")
+    if not rows:
+        return ""
+    return f"<div class='card lean-day' style='padding:8px 12px;margin:0 0 8px'>{''.join(rows)}</div>"
+
+
 # ---- 表示の部品 ----------------------------------------------------------------------------------
 def banner_html(ln: dict | None, region: str, today: bool, esc) -> str:
     """図の上の 1 行「今日のここまで 差し寄り・強め · 5 レースから」。前のレースが無ければ空。"""
@@ -337,10 +402,11 @@ def arrows_line(arr: dict[int, str] | None, frames: dict, chip) -> str:
 # ---- 日ごとにまとめて計算する ---------------------------------------------------------------------
 def attach(rows: list[dict], conn, region: str, today: str, get, *, days: int = 7, cfg: dict | None = None,
            memo_dir: Path = MEMO_DIR) -> None:
-    """rows の各レースに row["up_arrows"](馬番 → 段)と row["lean"](今日のここまで)を付ける。作れなくてもサイトは作る。
+    """rows の各レースに row["up_arrows"](馬番 → 段)と row["lean"](今日のここまで)、row["lean_day"](その日の場・芝ダごと、
+    同じ日の行は同じ物)を付ける。作れなくてもサイトは作る。
     get(row) → {"date", "track", "surface", "R", "horses": [(馬番, horse_id)]} または None(対象外)。"""
     for row in rows:
-        row["up_arrows"], row["lean"] = None, None
+        row["up_arrows"], row["lean"], row["lean_day"] = None, None, None
     if conn is None:
         return
     cfg = cfg if cfg is not None else load_config()
@@ -370,7 +436,9 @@ def attach(rows: list[dict], conn, region: str, today: str, get, *, days: int = 
             if region == "nar":
                 recs += day_recs_nar_live(conn, d, {x["race_id"] for x in recs}, memo_dir)
             add_r(recs, reg)
+            summary = day_summary(recs, reg)
             for row, g in items:
+                row["lean_day"] = summary
                 if g.get("surface") in ("芝", "ダート") and not (region == "nar" and g["surface"] != "ダート"):
                     row["lean"] = lean_for(recs, g["track"], g["surface"], int(g["R"]), reg)
         except (sqlite3.Error, ValueError, KeyError, TypeError, ImportError):

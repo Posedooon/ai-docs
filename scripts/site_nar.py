@@ -373,6 +373,7 @@ def attach_corner(rows: list[dict], conn, today: str | None) -> None:
         for r in rows:
             r.setdefault("up_arrows", None)
             r.setdefault("lean", None)
+            r.setdefault("lean_day", None)
 
 
 def attach_signals(rows: list[dict], conn) -> None:
@@ -751,13 +752,20 @@ def day_page(d: str, rows: list[dict], conn) -> str:
     bs = _bs()
     e = bs.e
     body = [bs.heading("RACE DAY · 地方(暫定版)", f"{e(d)} の地方の予想"), warn_fold()]
+    summ = next((r.get("lean_day") for r in rows if r.get("lean_day")), None)  # 場ごとの前残り・差し(phase256 6 章)
     for track in dict.fromkeys(r["track"] for r in sorted(rows, key=lambda x: x["race_id"])):
+        code = next((str(x["race"].get("track_code") or x["race_id"][4:6]) for x in rows if x["track"] == track), None)
+        try:
+            import site_corner
+            lean_html = site_corner.day_lines_html(summ, code, "nar", e)
+        except Exception:  # noqa: BLE001 - 参考の表示
+            lean_html = ""
         cards = []
         for r in (x for x in rows if x["track"] == track):
             c = card(r, conn, None)  # ◎の着順は状態のタグ(nar_state)に入っている
             extra = [f"<span class='note'>{e(r['reason'])}</span>"] if r.get("reason") else []
             cards.append(bs.nar_row({**c, "extra": extra}, ""))  # 表をやめてカード(phase74 3章 2)
-        body.append(f"<h2>{e(track)}</h2><div class='card' style='padding:0 12px'><div class='races' style='padding:0'>{''.join(cards)}</div></div>")
+        body.append(f"<h2>{e(track)}</h2>{lean_html}<div class='card' style='padding:0 12px'><div class='races' style='padding:0'>{''.join(cards)}</div></div>")
     return page(f"{d} の地方の予想", "".join(body))
 
 

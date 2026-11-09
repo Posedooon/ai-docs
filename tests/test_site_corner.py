@@ -175,7 +175,8 @@ def test_attach_sets_arrows_and_lean():
     sc.attach(rows, c, "jra", D, get, cfg={"regions": {"jra": {k: v for k, v in REG.items() if k != "region"}}})
     assert rows[0]["up_arrows"][8] == "3" and rows[0]["up_arrows"][1] == "0"  # 8 番は 4角 8 番手 → 1着
     assert rows[0]["lean"]["n"] == 1
-    assert rows[1]["up_arrows"] is None and rows[1]["lean"] is None  # 7 日より前は計算しない
+    assert rows[0]["lean_day"][("05", "ダート")]["n"] == 1
+    assert rows[1]["up_arrows"] is None and rows[1]["lean"] is None and rows[1]["lean_day"] is None  # 7 日より前は計算しない
 
 
 def test_diagram_arrows_and_header():
@@ -198,6 +199,25 @@ def test_banner_and_line():
     line = sc.arrows_line({4: "2", 6: "3", 1: "1", 2: "0", 3: "none"}, {}, lambda n, f: f"[{n}]")
     assert line.index("[6]") < line.index("[4]") < line.index("[1]") and "[2]" not in line
     assert sc.arrows_line({2: "0"}, {}, lambda n, f: f"[{n}]") == ""
+
+
+def test_day_summary_and_longshots():
+    """場・芝ダごとに、その日の全部のレースで前残り・差しを出し、有利だった側から来た人気薄を拾う。"""
+    def rec(rid, back_wins):
+        # 9 頭。位置(3角)= 馬番。単勝は馬番が大きいほど高い(9 番 = 9 番人気)
+        runners = [(f"h{n}", n, (10 - n if back_wins else n), 2.0 + n) for n in range(1, 10)]
+        return {"race_id": rid, "track": "05", "surface": "ダート", "distance": 1400, "R": int(rid[10:12]),
+                "runners": runners, "ranks": {n: n for n in range(1, 10)}}
+    recs = sc.add_r([rec("202605050101", True), rec("202605050102", True)], REG)
+    summ = sc.day_summary(recs, REG)
+    ln = summ[("05", "ダート")]
+    assert ln["n"] == 2 and ln["side"] == "差し寄り"
+    assert ln["longshots"] == [(1, 7, 7, 3), (1, 8, 8, 2), (1, 9, 9, 1), (2, 7, 7, 3), (2, 8, 8, 2), (2, 9, 9, 1)]  # 後ろ 1/3 の 7〜9 番
+    html = sc.day_lines_html(summ, "05", "jra", lambda s: s)
+    assert "いつもより" in html and "差し寄り・" in html and "2 レースから" in html
+    assert "人気薄で後ろから来た馬 6 頭(1R ⑦ 7番人気 3着、1R ⑧ 8番人気 2着、1R ⑨ 9番人気 1着 など)" in html
+    assert sc.day_lines_html(summ, "08", "jra", lambda s: s) == ""  # その場の記録が無い
+    assert sc.longshots(recs, "05", "ダート", None) == []  # はっきりしない日は例を出さない
 
 
 def test_config_cuts_close_to_phase254():
