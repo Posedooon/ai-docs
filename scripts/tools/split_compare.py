@@ -3,6 +3,7 @@
 - 写しの場所は logs/phase251_sandbox/(logs は git の対象外)。最初に 1 回だけ本体から S(写しの元)を作り、A・B・A2 は S から写す
   (A と B は同じ時点の版)。写す物: scripts・src・config・tests・reports と直下の小さなファイル(pyproject.toml など。*.db は除く)。
   data と logs は 50MB 以下のファイルだけ。data/raw・data/paddock は build の経路が読まない(grep で確かめ済み)ので写さない。
+  ただし data/raw/jravan/daily の取得の状態 3 つ(RAW_KEEP、調教の種類の札が読む)は写す(11/09 に抜けに気づいた)。
   data/ipat・data/notify(保存済みの認証・投票の印)も写さない(build の経路は読まない)。
   本体直下の *.db は A・B・A2 にハードリンク(build の経路はどれも mode=ro で開く。子のプロセスの audit hook でも確かめる)。
 - B の scripts は split_build_site.py で分けた版(--variant try なら B2 に --allow-try の版も)。
@@ -17,7 +18,11 @@
 - --script: 比べの後に A と B を常駐と同じ「スクリプトとして」の形(runpy で build_site.py を __main__ に)で同時に 1 回ずつ動かし、
   終了 0・swapped true・ページ数と、viz/site の中身(A と A2 で時刻に頼るとした物を除く)が A と同じかを見る。
 
+- --config-set config/X.json:key=値: S の config の文字列の値を書き換える(写しの中だけ。くり返し可)。始める日が先の札
+  (train_kind の start、hour_move_display の missing_from)を前にずらし、終わったレースで札を付ける道を A・B とも通す。
+
 使い方: uv run python scripts/tools/split_compare.py [--variant try] [--keep] [--no-tests] [--fresh-today] [--script]
+        [--config-set config/train_kind.json:start=2026-11-01]
 """
 
 from __future__ import annotations
@@ -44,10 +49,13 @@ CODE_DIRS = ("scripts", "src", "config", "tests", "reports")
 SMALL_DIRS = ("data", "logs")
 # 写さない: raw・paddock は build の経路が読まない大きい物、ipat・notify は保存済みの認証と投票の印(build の経路は読まない)
 SKIP = (ROOT / "data" / "raw", ROOT / "data" / "paddock", ROOT / "data" / "ipat", ROOT / "data" / "notify", SANDBOX)
+# data/raw の中で build の経路が読む小さな物(site_train_kind の取得の状態、phase252 から)。これだけは写す
+RAW_KEEP = ("data/raw/jravan/daily/status.json", "data/raw/jravan/daily/state.json", "data/raw/jravan/daily/fetch_log.jsonl")
 LIMIT = 50 * 1024 * 1024
 JST = timezone(timedelta(hours=9))
 NOISE = ("__pycache__", ".pytest_cache")
 # build の経路が書く前向きの記録(data の下。どれも <年-月>.jsonl に 1 行ずつ、前の行と同じ中身なら書かない)
+SPLIT_MODULES = ("site_base", "site_html", "site_shape", "site_race", "site_results", "site_day", "site_trends")  # phase251 で分けた先
 REC_DIRS = ("signals", "place_trial", "nar_value", "unwon_fade", "handicap_up", "slope_fast", "train_kind", "shadow_special")
 
 RUNNER = r'''
@@ -226,6 +234,11 @@ def make_snapshot(s: Path) -> dict:
     for f in ROOT.iterdir():  # 直下の小さなファイル(pyproject.toml・.gitignore・STATUS.md など。テストが読む)
         if f.is_file() and ".db" not in f.name and f.stat().st_size <= LIMIT:
             shutil.copy2(f, s / f.name)
+    for rel in RAW_KEEP:
+        if (ROOT / rel).is_file():
+            (s / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / rel, s / rel)
+            counts["raw_keep"] = counts.get("raw_keep", 0) + 1
     skipped = {}
     for p in SKIP[:-1]:
         fs = [q for q in p.rglob("*") if q.is_file()]
@@ -254,6 +267,23 @@ def drop_today(s: Path, today: str) -> dict[str, int]:
         p.write_bytes(b"".join(keep))
         out[p.relative_to(s).as_posix()] = n
     return out
+
+
+def config_set(s: Path, spec: str) -> str:
+    """S の config の `"key": "値"` を 1 か所だけ書き換える(写しの中だけ)。0 か 2 か所以上なら止める。"""
+    rel, _, kv = spec.partition(":")
+    key, _, val = kv.partition("=")
+    p = s / rel
+    if not rel.startswith("config/") or not key or not val or not p.is_file():
+        raise SystemExit(f"止めた: --config-set の形が違う・ファイルが無い: {spec}")
+    raw = p.read_bytes()
+    pat = re.compile(rb'("' + re.escape(key.encode("utf-8")) + rb'"\s*:\s*")([^"]*)(")')
+    ms = pat.findall(raw)
+    if len(ms) != 1:
+        raise SystemExit(f"止めた: {rel} の {key} が {len(ms)} か所")
+    old = ms[0][1].decode("utf-8")
+    p.write_bytes(pat.sub(lambda m: m.group(1) + val.encode("utf-8") + m.group(3), raw))
+    return f"{rel}:{key} {old} → {val}"
 
 
 def link_dbs(x: Path) -> list[str]:
@@ -444,6 +474,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-tests", action="store_true")
     ap.add_argument("--fresh-today", action="store_true", help="S の記録から今日のレースの行を除き、A・B に書き直させる")
     ap.add_argument("--script", action="store_true", help="比べの後に A・B をスクリプトとしての形で 1 回ずつ")
+    ap.add_argument("--config-set", action="append", default=[], help="config/X.json:key=値(写しの中だけ書き換える)")
+    ap.add_argument("--before", help="入れ替えの後に使う: A・A2 をこの版の build_site.py に戻し、B は今の版(分けない)")
     a = ap.parse_args(argv)
     now = a.now or datetime.now(JST).replace(second=0, microsecond=0).isoformat()
     result: dict = {"now": now, "started": datetime.now(JST).isoformat(timespec="seconds")}
@@ -463,6 +495,9 @@ def main(argv: list[str] | None = None) -> int:
         log("S(写しの元)を作る")
         result["snapshot"] = make_snapshot(s)
         result["snapshot"]["build_site_sha256"] = sha(s / "scripts" / "build_site.py")
+        if a.config_set:
+            result["snapshot"]["config_set"] = [config_set(s, x) for x in a.config_set]
+            log(f"S の config を書き換えた: {result['snapshot']['config_set']}")
         if a.fresh_today:
             result["snapshot"]["dropped_today"] = drop_today(s, now[:10])
             log(f"S の記録から今日のレースの行を除いた: {result['snapshot']['dropped_today']}")
@@ -476,6 +511,15 @@ def main(argv: list[str] | None = None) -> int:
         log(f"写した: {', '.join(names)}(DB {len(result['db_links'])} 個はハードリンク)")
         variants = ["B"] + (["B2"] if "try" in a.variant else [])
         result["split"] = {}
+        if a.before:  # 入れ替えの後: A・A2 を前の版の build_site.py(site_*.py の 7 つ無し)に戻し、B は今の版のまま
+            old = subprocess.run(["git", "show", f"{a.before}:scripts/build_site.py"], cwd=str(ROOT), capture_output=True, check=True).stdout
+            for n in ("A", "A2"):
+                (xs[n] / "scripts" / "build_site.py").write_bytes(old)
+                for m in SPLIT_MODULES:
+                    (xs[n] / "scripts" / f"{m}.py").unlink(missing_ok=True)
+            result["split"]["before"] = {"rev": a.before, "sha256": hashlib.sha256(old).hexdigest()}
+            log(f"A・A2 を {a.before} の build_site.py に戻した(B は今の版)")
+            variants = []
         for b in variants:
             code, text = split(s / "scripts" / "build_site.py", xs[b] / "scripts", s / "tests", allow_try=(b == "B2"))
             result["split"][b] = {"exit": code, "log": text.splitlines()[-16:]}
@@ -487,7 +531,9 @@ def main(argv: list[str] | None = None) -> int:
         result["builds"] = run_builds(pairs, now)
         if not all(r.get("ok") for r in result["builds"].values()):
             log("build が失敗した")
-        result["compare"] = compare(xs, s, base_data, base_root, variants)
+        result["compare"] = compare(xs, s, base_data, base_root, variants or ["B"])
+        if a.before:
+            variants = ["B"]  # テストは分けた版(B)で
         if a.script:
             sc = run_builds([[("A_script", xs["A"]), ("B_script", xs["B"])]], now, mode="script")
             time_viz = {p.replace("viz/site_new_cmp/", "viz/site/", 1) for p in result["compare"]["time_dependent"]["viz"]}
@@ -547,6 +593,8 @@ def report(r: dict) -> None:
                 for p, d in x["diff_detail"].items():
                     print(f"  {p}: {d}")
         print(f"A が足した記録の行: {c.get('record_lines_added_by_A') or 'なし(本当の今の時刻で発走前のレースが無いと書かない)'}")
+    if sn.get("config_set"):
+        print(f"S の config を書き換えた: {sn['config_set']}")
     if sn.get("dropped_today") is not None:
         print(f"S から除いた今日の行: {sn['dropped_today']}")
     sc = r.get("script")
