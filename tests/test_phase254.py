@@ -106,6 +106,18 @@ def test_b_uses_only_earlier_races_and_base_excludes_day():
     assert abs(rs2[1]["b"][v] - rs[1]["b"][v]) < 1e-12
 
 
+def test_effect_adj_subtracts_usual_position_gap():
+    c = np.array([-0.5, 0.0, 0.5])
+    # いつも前が来るコース(base = −0.4): 前の馬の e = +0.2 はいつもの分(+0.2)ちょうどで、差は 0
+    rows = [{"date": f"2024-01-0{i}", "b": -1.0, "c": c, "e": np.array([0.2, 0.0, -0.2]), "base": -0.4} for i in range(1, 5)]
+    out = p254.effect_adj(rows, n_boot=50)
+    assert out["front_day_front"]["pt"] == 0.0 and out["front_day_back"]["pt"] == 0.0
+    rows[0]["e"] = np.array([0.5, 0.0, -0.5])  # 1 日だけ前がいつもより +0.3
+    out = p254.effect_adj(rows, n_boot=50)
+    assert abs(out["front_day_front"]["pt"] - 7.5) < 1e-9  # 4 頭の平均 0.3 / 4 = +7.5pt
+    assert "back_day_front" not in out  # 差しの日は無い
+
+
 def test_choose_lambda_ties_go_small():
     sel = {lam: {"z": 1.0} for lam in p254.LAMBDAS}
     assert p254.choose_lambda(sel) == 0.0

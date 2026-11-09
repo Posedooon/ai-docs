@@ -299,6 +299,54 @@ def summarize(rs: list[dict], choose, check, has_pred: bool) -> dict:
     return out
 
 
+def effect_adj(rows: list[dict], n_boot: int = 1_000) -> dict:
+    """|b| 上位 25% の日の、後のレースの前 1/3・後ろ 1/3 の超過 3着内(pt)を、いつもの位置の差(base·c)を引いて。
+    run の後に足した記述(run の strong_days_pt は tb.effect_size のままで、前後の偏りでは普段の位置の差が混ざり読めない)。
+    前残り(b < 0)の日と差し(b > 0)の日を分ける。開催日ブロックのブートストラップの 95%。"""
+    sel = [x for x in rows if x.get("b") is not None]
+    if not sel:
+        return {}
+    cut = float(np.quantile([abs(x["b"]) for x in sel], 0.75))
+    acc = defaultdict(lambda: defaultdict(lambda: [0.0, 0]))  # kind → date → [和, 頭数]
+    for x in sel:
+        if abs(x["b"]) < cut or x["b"] == 0:
+            continue
+        y = x["e"] - x["base"] * x["c"]
+        front, back = x["c"] <= -1 / 6 + 1e-9, x["c"] >= 1 / 6 - 1e-9
+        side = "front_day" if x["b"] < 0 else "back_day"
+        for kind, m in ((f"{side}_front", front), (f"{side}_back", back)):
+            acc[kind][x["date"]][0] += float(y[m].sum())
+            acc[kind][x["date"]][1] += int(m.sum())
+    rng = np.random.default_rng(0)
+    out = {"abs_b_cut": cut}
+    for kind, by in acc.items():
+        days = sorted(by)
+        a = np.array([by[d] for d in days])
+        idx = rng.integers(0, len(days), (n_boot, len(days)))
+        bs = a[idx, 0].sum(1) / np.maximum(a[idx, 1].sum(1), 1)
+        out[kind] = {"pt": round(100 * a[:, 0].sum() / a[:, 1].sum(), 2), "horses": int(a[:, 1].sum()), "days": len(days),
+                     "ci95": [round(100 * float(np.quantile(bs, q)), 2) for q in (0.025, 0.975)]}
+    return out
+
+
+EFFECT_OUT = ROOT / "reports" / "phase254_logs" / "effect_adj.json"
+EFFECT_VARIANTS = {"jra": ("c4_0.75", "c3_0.75", "c4_0.0"), "nar": ("c4_0.0", "cL_0.0", "c3_0.0")}
+
+
+def run_effect_adj() -> dict:
+    """run の後に 1 回だけ(effect_adj.json があれば止まる)。確かめる期間・run と同じレース(check_all の共通の集合)。"""
+    if EFFECT_OUT.exists():
+        raise SystemExit("effect_adj.json がある(1 回だけ)")
+    out = {"commit": ml.git_head(), "note": effect_adj.__doc__}
+    for reg, loader, check in (("jra", load_jra, JRA_CHECK), ("nar", load_nar, NAR_CHECK)):
+        rs, _meta = loader(with_pred=False)
+        vs = EFFECT_VARIANTS[reg]
+        keep = common_ids(rs, list(vs) + ["raw"], check)
+        out[reg] = {v: effect_adj(carry_rows(rs, v, check, keep=keep)) for v in vs}
+    EFFECT_OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
+
+
 def run(counts_only: bool = False) -> dict:
     if not counts_only and OUT.exists():
         raise SystemExit("explore.json がある(1 回だけ)")
@@ -329,5 +377,7 @@ if __name__ == "__main__":
     elif "--run" in sys.argv:
         run()
         print("ok", OUT)
+    elif "--effect-adj" in sys.argv:
+        print(json.dumps(run_effect_adj(), ensure_ascii=False, default=float))
     else:
         print(__doc__)
