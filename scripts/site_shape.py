@@ -144,13 +144,8 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
         cy = T + (c_of[x] + 0.5) * 3 * band_h
         xy[x] = (lane_x[x] if lane_only else (x1 - (rank[x] - 1) / max(n - 1, 1) * (x1 - x0)) if x in rank else L - 2,
                  min(max(cy, T + 10), T + 3 * band_h - 10))
-    # 隣の馬番(出走馬の順)で 2 頭とも予想で前の組を線でつなぐ(phase92・93: 隣の組は一緒に 3着内に来やすい。表示だけ)
-    if not lane_only:
-        srt = sorted(nums)
-        for a, b in zip(srt, srt[1:]):
-            if a in rank and b in rank and pos_group(rank[a], n) == pos_group(rank[b], n) == POS_GROUPS[0]:
-                out.append(f"<line x1='{xy[a][0]:.1f}' y1='{xy[a][1]:.1f}' x2='{xy[b][0]:.1f}' y2='{xy[b][1]:.1f}' "
-                           "stroke='#ffffff' stroke-width='3' stroke-linecap='round' opacity='0.9'/>")
+    # 隣の馬番で 2 頭とも予想で前の組を結ぶ白い線(phase93)は 2026-11-10 にやめた(ユーザー「直感的に意味がわかりにくい」
+    # → 見本の案 1。差は小さくワイドのオッズにも入っている。地方の判定の補正 nar_adjacent_adj はそのまま)
     for x in nums:
         cx, cy = xy[x]
         bg, fg = WAKU_COLORS.get(int(frames.get(x) or 0), ("#ffffff", "#222"))

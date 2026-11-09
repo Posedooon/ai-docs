@@ -365,7 +365,7 @@ def attach_corner(rows: list[dict], conn, today: str | None) -> None:
         surface = r["race"].get("surface") if r["race"].get("surface") in ("芝", "ダート") else course_info(conn, r, None)[0]
         hs = [(int(h["horse_number"]), h.get("horse_id")) for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
         return {"date": r["race_date"], "track": str(r["race"].get("track_code") or r["race_id"][4:6]), "surface": surface,
-                "R": r["race_number"], "horses": hs}
+                "R": r["race_number"], "horses": hs, "race_id": r["race_id"]}
     try:
         import site_corner
         site_corner.attach(rows, conn, "nar", today or datetime.now(JST).date().isoformat(), get)
@@ -374,6 +374,7 @@ def attach_corner(rows: list[dict], conn, today: str | None) -> None:
             r.setdefault("up_arrows", None)
             r.setdefault("lean", None)
             r.setdefault("lean_day", None)
+            r.setdefault("result_shape", None)
 
 
 def attach_signals(rows: list[dict], conn) -> None:
@@ -734,7 +735,12 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
     surface, _direction = course_info(conn, r, b)
     elev = bs.elevation_section("nar", str(r["race"].get("track_code") or r["race_id"][4:6]), surface,
                                 distance=r["race"].get("distance_m"))  # コースの起伏(phase167、表示だけ)
-    pace = ("<section class='info pb' style='margin-top:14px'><h3>展開とバイアス(参考)</h3>" + bias_figure(r, b, conn) + elev
+    try:  # 結果の後の 3角 → 4角 → ゴール(phase256 6.1)
+        import site_corner
+        rs_html = site_corner.result_html(r.get("result_shape"), bs.num_chip, e)
+    except Exception:  # noqa: BLE001
+        rs_html = ""
+    pace = ("<section class='info pb' style='margin-top:14px'><h3>展開とバイアス(参考)</h3>" + bias_figure(r, b, conn) + rs_html + elev
             + (bias_section(b) if b else "<h4>当日の内外の偏り</h4><p>データなし(記録が無い)</p>")
             + "<details class='more'><summary>ペースと隊列の予想の注記</summary>"
             + "<p><b>想定ペース</b>: 確認できない(中央でも自動の予想が実際のペースとほぼ相関しないため出さない)</p>"

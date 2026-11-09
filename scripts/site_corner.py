@@ -221,61 +221,186 @@ def day_recs_db(conn, date: str, region: str, pages: dict | None = None) -> list
     return out
 
 
-def _parse_live(html: str, rid: str) -> dict | None:
-    """地方の当日の結果ページ → 控えに残す材料(馬・4角の順位)。対象外は {"skip": 理由}。"""
+MEMO_V = 2  # 控えの形の版(変えたら読み直す)
+
+
+def _parse_live(html: str, rid: str) -> dict:
+    """地方の当日の結果ページ → 控えに残す材料(レースの条件・馬・コーナーの表記)。全部のレース(結果の図にも使う)。"""
     import corner_gaps as cg
     from keiba_ai import nar
 
     res = nar.parse_nar_race_result(html, rid)
     race = res["race"]
-    surface, track, dist = race.get("surface"), rid[4:6], race.get("distance_m")
-    if not _flat_ok(surface, race.get("conditions"), race.get("race_name"), race.get("direction"), track, dist) \
-            or surface != "ダート" or track == "65":
-        return {"skip": "対象外"}
-    rs = _runners([(e.get("horse_id"), e.get("horse_number"), e.get("finish_position"), e.get("win_odds")) for e in res["entries"]])
-    if rs is None:
-        return {"skip": "5頭未満など"}
     strs = cg.corner_strings(cg.table_rows(html))
-    tb = nar.corner_ranks(strs[4]) if 4 in strs else {}
-    return {"track": track, "surface": surface, "distance": dist, "runners": [list(x) for x in rs],
-            "ranks": {str(num): tb.get(num) for _h, num, _f, _o in rs}}
+    return {"v": MEMO_V, "track": rid[4:6], "surface": race.get("surface"), "distance": race.get("distance_m"),
+            "conditions": race.get("conditions"), "race_name": race.get("race_name"), "direction": race.get("direction"),
+            "ents": [[e.get("horse_id"), e.get("horse_number"), e.get("finish_position"), e.get("win_odds"), e.get("margin"),
+                      e.get("popularity"), e.get("post_position")] for e in res["entries"]],
+            "strs": {str(k): v for k, v in strs.items()}}
 
 
-def day_recs_nar_live(conn, date: str, done: set[str], memo_dir: Path = MEMO_DIR) -> list[dict]:
-    """nar_live_results の確定のページ(正式な取り込みが無いレースだけ)。読み取りはページの sha256 ごとに控えに残す。"""
+def live_memo(conn, date: str, memo_dir: Path = MEMO_DIR) -> dict[str, dict]:
+    """nar_live_results の確定のページの読み取り {race_id: 材料}。ページの sha256 ごとに控えに残し、読み直さない。"""
     try:
         rows = conn.execute("SELECT race_id, sha256, html_zlib FROM nar_live_results WHERE date = ? AND status = 'confirmed'",
                             (date,)).fetchall()
     except sqlite3.OperationalError:
-        return []
+        return {}
     path = memo_dir / f"nar_{date}.json"
     try:
         memo = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         memo = {}
     changed = False
-    out = []
     for rid, sha, blob in rows:
-        if rid in done:
-            continue
         m = memo.get(rid)
-        if m is None or m.get("sha") != sha:
+        if m is None or m.get("sha") != sha or (m.get("v") != MEMO_V and not m.get("skip")):
             try:
-                m = {"sha": sha, **(_parse_live(zlib.decompress(blob).decode("utf-8"), rid) or {"skip": "読めない"})}
+                m = {"sha": sha, **_parse_live(zlib.decompress(blob).decode("utf-8"), rid)}
             except Exception as exc:  # noqa: BLE001 - 1 ページが読めなくても他のレースは出す
                 m = {"sha": sha, "skip": f"読めない: {type(exc).__name__}"}
             memo[rid], changed = m, True
-        if m.get("skip"):
-            continue
-        out.append(_rec(rid, m["track"], m["surface"], m["distance"], [tuple(x) for x in m["runners"]],
-                        {int(k): v for k, v in m["ranks"].items()}))
     if changed:
         try:
             memo_dir.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(memo, ensure_ascii=False), encoding="utf-8")
         except OSError:
             pass
+    return {rid: memo[rid] for rid, _s, _b in rows}
+
+
+def _live_rec(rid: str, m: dict) -> dict | None:
+    """控えの材料 → 前残り・差しの材料(地方のダート、ばんえい以外、新馬・直線を除く。4角の順位)。対象外は None。"""
+    from keiba_ai import nar
+
+    if m.get("skip") or not _flat_ok(m["surface"], m.get("conditions"), m.get("race_name"), m.get("direction"), m["track"],
+                                     m["distance"]) or m["surface"] != "ダート" or m["track"] == "65":
+        return None
+    rs = _runners([tuple(e[:4]) for e in m["ents"]])
+    if rs is None:
+        return None
+    s4 = (m.get("strs") or {}).get("4")
+    tb = nar.corner_ranks(s4) if s4 else {}
+    return _rec(rid, m["track"], m["surface"], m["distance"], rs, {num: tb.get(num) for _h, num, _f, _o in rs})
+
+
+def day_recs_nar_live(conn, date: str, done: set[str], memo_dir: Path = MEMO_DIR, memo: dict | None = None) -> list[dict]:
+    """nar_live_results の確定のページ(正式な取り込みが無いレースだけ)の前残り・差しの材料。"""
+    memo = memo if memo is not None else live_memo(conn, date, memo_dir)
+    out = []
+    for rid in sorted(memo):
+        if rid not in done:
+            x = _live_rec(rid, memo[rid])
+            if x is not None:
+                out.append(x)
     return out
+
+
+# ---- 結果の後の 3角 → 4角 → ゴール ------------------------------------------------------------------
+MARGIN_WORD = {"ハナ": 0.1, "アタマ": 0.2, "クビ": 0.3}  # 馬身の目安
+FRAC = {"1/4": 0.25, "1/2": 0.5, "3/4": 0.75}
+
+
+def margin_len(s) -> float | None:
+    """着差の表記 → 馬身の目安。「1.1/4」= 1と1/4、「大」= 12。読めなければ None。"""
+    s = str(s or "").strip()
+    if s in MARGIN_WORD:
+        return MARGIN_WORD[s]
+    if s == "同着":
+        return 0.0
+    if s in ("大", "大差"):
+        return 12.0
+    try:
+        if "." in s and "/" in s:
+            whole, frac = s.split(".", 1)
+            return int(whole) + FRAC[frac]
+        if s in FRAC:
+            return FRAC[s]
+        return float(s)
+    except (ValueError, KeyError):
+        return None
+
+
+def fmt_len(x: float) -> str:
+    v = round(x * 2) / 2
+    return f"{v:g}"
+
+
+def result_shape(strs: dict[int, str], ents: list[tuple], ranks_db: dict | None = None) -> dict | None:
+    """コーナーの表記と結果 [(馬番, 着順, 着差, 人気, 枠, 単勝)] → 図と表の材料。3着内が 3 頭そろわなければ None。
+    4角の表が無ければ ranks_db({3: {馬番: 順位}, 4: {...}}、DB の通過順)で順位だけ(馬身なし、図は描かない)。どちらも無ければ None。"""
+    import corner_gaps as cg
+    from keiba_ai import nar
+
+    if 4 in strs:
+        L = {k: cg.parse_gaps(strs[k])[0] for k in (3, 4) if k in strs}
+        R = {k: nar.corner_ranks(strs[k]) for k in (3, 4) if k in strs}
+    elif ranks_db and ranks_db.get(4):
+        L, R = {}, {k: v for k, v in ranks_db.items() if v}
+    else:
+        return None
+    ran = [e for e in ents if e[5] and e[5] > 0 or e[1] is not None]
+    pops = {e[0]: (int(e[3]) if e[3] else None) for e in ran}
+    if any(v is None for v in pops.values()):  # 人気が無ければ単勝の順
+        odds = [(e[5], e[0]) for e in ran if e[5]]
+        pops = {num: 1 + sum(1 for o2, _n in odds if o2 < o) for o, num in odds}
+    top = sorted((e for e in ran if e[1] in (1, 2, 3)), key=lambda e: (e[1], e[0]))
+    if len(top) < 3:
+        return None
+    n = max(len(R[4]), 1)
+    k = max(1, round(n / 3))
+    cum, words, tops = 0.0, [], []
+    for e in top:
+        num, fin, mg = e[0], e[1], e[2]
+        if fin == 1:
+            gl, gt = 0.0, "1着"
+        else:
+            m = margin_len(mg)
+            if m is None or cum is None:
+                cum, gl, gt = None, None, "—"
+            else:
+                cum += m
+                words.append(str(mg).strip())
+                gl = cum
+                if str(mg).strip() in ("大", "大差"):
+                    gt = "大差"
+                elif all(w in MARGIN_WORD or w == "同着" for w in words):
+                    gt = "同着" if words == ["同着"] else "+".join(words) + "差"
+                else:
+                    gt = f"約{fmt_len(cum)}馬身差"
+        tops.append({"num": num, "fin": fin, "pop": pops.get(num), "frame": e[4],
+                     "r3": R.get(3, {}).get(num), "l3": L.get(3, {}).get(num), "r4": R[4].get(num), "l4": L.get(4, {}).get(num),
+                     "goal": gl, "goal_text": gt})
+    front = sum(1 for t in tops if t["r4"] is not None and t["r4"] <= k)
+    back = sum(1 for t in tops if t["r4"] is not None and t["r4"] > n - k)
+    shape = "前残り" if front >= 2 and back == 0 else "差し・追い込み" if back >= 2 else "前と後ろが混ざった"
+    fins = {e[0]: e[1] for e in ran}
+    fallen = sorted((pops[num], num, fins.get(num)) for num, rk in R[4].items()
+                    if rk <= k and pops.get(num) is not None and pops[num] <= 3 and (fins.get(num) is None or fins[num] > 3))
+    return {"n": n, "k": k, "L": L, "frames": {e[0]: e[4] for e in ents}, "top": tops, "shape": shape, "front": front, "back": back,
+            "fallen": [(num, pop, fin) for pop, num, fin in fallen]}
+
+
+def result_inputs(conn, region: str, rid: str, memo: dict | None = None) -> tuple[dict[int, str], list[tuple], dict] | None:
+    """結果のあるレースのコーナーの表記・馬・DB の通過順の順位。正式な結果(DB と page_cache の結果ページ)、
+    無ければ地方の当日のページの控え。"""
+    import corner_gaps as cg
+
+    rows = conn.execute("SELECT horse_number, finish_position, margin, popularity, post_position, win_odds, passing_order FROM entries "
+                        "WHERE race_id = ?", (rid,)).fetchall()
+    m = (memo or {}).get(rid)
+    live_strs = {int(k): v for k, v in (m.get("strs") or {}).items()} if (m and not m.get("skip")) else {}
+    if any(r[1] is not None for r in rows):
+        url = (f"https://race.netkeiba.com/race/result.html?race_id={rid}" if region == "jra"
+               else f"https://nar.netkeiba.com/race/result.html?race_id={rid}")
+        pg = conn.execute("SELECT content FROM page_cache WHERE cache_key = ?", (url,)).fetchone()
+        strs = cg.corner_strings(cg.table_rows(pg[0])) if pg and pg[0] else {}
+        rk = {3: {int(r[0]): v for r in rows if r[0] and (v := _third_corner(r[6])) is not None},
+              4: {int(r[0]): v for r in rows if r[0] and (v := _last_corner(r[6])) is not None}}
+        return (strs or live_strs), [(int(n), f, mg, p, pp, o) for n, f, mg, p, pp, o, _pas in rows if n], rk
+    if live_strs:
+        return live_strs, [(int(e[1]), e[2], e[4], e[5], e[6], e[3]) for e in m["ents"] if e[1]], {}
+    return None
 
 
 def add_r(recs: list[dict], reg: dict) -> list[dict]:
@@ -303,6 +428,96 @@ def lean_for(recs: list[dict], track, surface, R: int, reg: dict) -> dict | None
     if out is not None:
         out["races"] = [p[2] for p in prior]
     return out
+
+
+WAKU = {1: ("#ffffff", "#222"), 2: ("#222222", "#fff"), 3: ("#e60012", "#fff"), 4: ("#0068b7", "#fff"),
+        5: ("#f5d000", "#222"), 6: ("#009944", "#fff"), 7: ("#f39800", "#222"), 8: ("#e5609a", "#fff")}
+
+
+def _pos_text(r, length) -> str:
+    if r is None:
+        return "—"
+    if r == 1 or (length is not None and length == 0):
+        return "先頭"
+    return f"{r}番手" + (f" {fmt_len(length)}馬身" if length is not None else "")
+
+
+def strip_svg(sh: dict) -> str:
+    """3角・4角・ゴールの 3 段。3着内の 3 頭は番号の丸と線、ほかの馬は小さな点(ゴールは 3着内だけ)。横は先頭からの馬身。"""
+    W, LX, RX = 360, 84, 346
+    rows = [("3コーナー", sh["L"].get(3)), ("4コーナー", sh["L"].get(4)),
+            ("ゴール", {t["num"]: t["goal"] for t in sh["top"] if t["goal"] is not None})]
+    rows = [(nm, m) for nm, m in rows if m]
+    H = 30 + 58 * len(rows)
+    tops0 = {t["num"] for t in sh["top"]}
+    mx = max((v for _nm, m in rows for num, v in m.items() if num in tops0), default=0)  # 縮尺は 3着内の馬に合わせる(後ろの馬は左端)
+    MAXL = min(max(8, int(mx) + 4), 30)
+    sc = (RX - LX) / MAXL
+
+    def X(v):
+        return RX - min(v, MAXL) * sc
+
+    def Y(i):
+        return 40 + i * 58
+    out = [f"<svg viewBox='0 0 {W} {H}' role='img' aria-label='3角・4角・ゴールの位置' style='width:100%;max-width:640px;height:auto;"
+           f"display:block;margin:0 auto;border-radius:8px;background:#1b2a35'>",
+           f"<text x='{RX}' y='14' font-size='10' text-anchor='end' fill='#92a1ad'>先頭 →</text>"
+           f"<text x='{LX}' y='14' font-size='10' fill='#92a1ad'>← 先頭から {MAXL} 馬身(より後ろは左端)</text>"]
+    tops = {t["num"]: t for t in sh["top"]}
+    pos: dict[int, list] = defaultdict(lambda: [None] * len(rows))
+    for i, (nm, m) in enumerate(rows):
+        y = Y(i)
+        out.append(f"<rect x='{LX - 12}' y='{y - 22}' width='{RX - LX + 24}' height='44' rx='6' fill='#4a3622'/>"
+                   f"<text x='6' y='{y + 4}' font-size='11' font-weight='700' fill='#dfe7ee'>{nm}</text>")
+        for num, v in m.items():
+            if num not in tops:
+                out.append(f"<circle cx='{X(v):.1f}' cy='{y + ((num % 3) - 1) * 7:.1f}' r='3.5' fill='#c9d3da' opacity='0.55'/>")
+        tx = sorted(((X(v), num) for num, v in m.items() if num in tops), reverse=True)
+        groups: list[list] = []
+        for x, num in tx:  # 近い 3着内の馬は縦に並べる
+            if groups and groups[-1][0][0] - x < 20:
+                groups[-1].append((x, num))
+            else:
+                groups.append([(x, num)])
+        for g in groups:
+            for j, (x, num) in enumerate(g):
+                pos[num][i] = (x, y + (j - (len(g) - 1) / 2) * 19)
+    for num in tops:
+        pts = " ".join(f"{p[0]:.1f},{p[1]:.1f}" for p in pos[num] if p)
+        if pts.count(",") >= 2:
+            out.append(f"<polyline points='{pts}' fill='none' stroke='#ffcf4a' stroke-width='2' opacity='0.75'/>")
+    for num, t in tops.items():
+        bg, fg = WAKU.get(int(t["frame"] or 0), ("#ffffff", "#222"))
+        for p in pos[num]:
+            if p:
+                out.append(f"<circle cx='{p[0]:.1f}' cy='{p[1]:.1f}' r='11.5' fill='none' stroke='#ffcf4a' stroke-width='2'/>"
+                           f"<circle cx='{p[0]:.1f}' cy='{p[1]:.1f}' r='9' fill='{bg}' stroke='#ffffff80'/>"
+                           f"<text x='{p[0]:.1f}' y='{p[1] + 3.6:.1f}' font-size='10' font-weight='800' text-anchor='middle' fill='{fg}'>{num}</text>")
+    out.append("</svg>")
+    return "".join(out)
+
+
+def result_html(sh: dict | None, chip, esc) -> str:
+    """結果の後の欄: 図・3着内の表・このレースの形の 1 行。材料が無ければ空。"""
+    if not sh:
+        return ""
+    # スマホの幅に収まるよう表でなく 1 頭 2 行(着・馬・人気 / 3角 → 4角 → ゴール)
+    trs = "".join(f"<div style='padding:6px 4px;border-top:1px solid #ffffff12'>"
+                  f"<div class='grp' style='margin:0'><b>{t['fin']}着</b>{chip(t['num'], t['frame'])}"
+                  f"<span class='note'>{(str(t['pop']) + '番人気') if t['pop'] else '人気 —'}</span></div>"
+                  f"<div class='note'>3角 {esc(_pos_text(t['r3'], t['l3']))} → 4角 {esc(_pos_text(t['r4'], t['l4']))}"
+                  f" → {esc(t['goal_text'])}</div></div>" for t in sh["top"])
+    why = {"前残り": "3着内の 2 頭以上が 4角で前の 1/3", "差し・追い込み": "3着内の 2 頭以上が 4角で後ろの 1/3",
+           "前と後ろが混ざった": "3着内の 4角の位置がばらばら"}[sh["shape"]]
+    fallen = "、".join(f"{_circ(num)} {pop}番人気 → {(str(fin) + '着') if fin else '着順なし'}" for num, pop, fin in sh["fallen"])
+    fig = (strip_svg(sh) if sh["L"].get(4) else
+           "<p class='note' style='margin:0 4px'>このレースはコーナー通過順位の表が取れていないので、順位だけ(図は無し)。</p>")
+    return ("<div class='card' style='padding:8px;margin-top:10px'><h4 style='margin:2px 4px 6px'>実際の位置(3角 → 4角 → ゴール)</h4>"
+            + fig
+            + f"<div style='margin-top:6px'>{trs}</div>"
+            + f"<p style='margin:6px 4px 0'><b>このレースの形</b>: {esc(sh['shape'])}<span class='note'>({esc(why)})</span></p>"
+            + (f"<p style='margin:2px 4px 0'><b>4角で前にいた人気馬が下がった</b>: {esc(fallen)}</p>" if fallen else "")
+            + "<p class='note' style='margin:4px 4px 0'>馬身はコーナー通過順位の表の記号と着差からの目安。4着以下は点だけ(ゴールは描かない)。</p></div>")
 
 
 LONGSHOT_POP = 6  # 人気薄 = 単勝の人気が 6 番人気以下(開催日のページの例の馬)
@@ -406,7 +621,7 @@ def attach(rows: list[dict], conn, region: str, today: str, get, *, days: int = 
     同じ日の行は同じ物)を付ける。作れなくてもサイトは作る。
     get(row) → {"date", "track", "surface", "R", "horses": [(馬番, horse_id)]} または None(対象外)。"""
     for row in rows:
-        row["up_arrows"], row["lean"], row["lean_day"] = None, None, None
+        row["up_arrows"], row["lean"], row["lean_day"], row["result_shape"] = None, None, None, None
     if conn is None:
         return
     cfg = cfg if cfg is not None else load_config()
@@ -429,12 +644,21 @@ def attach(rows: list[dict], conn, region: str, today: str, get, *, days: int = 
                 row["up_arrows"] = race_arrows(g["horses"], vals)
         except (sqlite3.Error, ValueError, KeyError, TypeError):
             pass
+        memo = None
+        try:
+            memo = live_memo(conn, d, memo_dir) if region == "nar" else {}
+            for row, g in items:
+                if g.get("race_id"):
+                    inp = result_inputs(conn, region, g["race_id"], memo)
+                    row["result_shape"] = result_shape(*inp) if inp else None
+        except (sqlite3.Error, ValueError, KeyError, TypeError, IndexError):
+            pass
         if reg is None:
             continue
         try:
             recs = day_recs_db(conn, d, region)
             if region == "nar":
-                recs += day_recs_nar_live(conn, d, {x["race_id"] for x in recs}, memo_dir)
+                recs += day_recs_nar_live(conn, d, {x["race_id"] for x in recs}, memo_dir, memo)
             add_r(recs, reg)
             summary = day_summary(recs, reg)
             for row, g in items:

@@ -1203,7 +1203,7 @@ def central_corner(conn, rows_all: list, today: str) -> None:
             hs = [(int(n), h) for n, h, _f, o in ents if n and ((o is not None and o > 0) if done else (not nums or int(n) in nums))]
         else:
             hs = [(int(x["horse_number"]), x["horse_id"]) for x in pre_race_horses(row)]
-        return {"date": row["date"], "track": row["tcode"], "surface": row["surface"], "R": row["r"], "horses": hs}
+        return {"date": row["date"], "track": row["tcode"], "surface": row["surface"], "R": row["r"], "horses": hs, "race_id": row["rid"]}
     try:
         import site_corner
         site_corner.attach(rows_all, conn, "jra", today, get)
@@ -1212,6 +1212,7 @@ def central_corner(conn, rows_all: list, today: str) -> None:
             row.setdefault("up_arrows", None)
             row.setdefault("lean", None)
             row.setdefault("lean_day", None)
+            row.setdefault("result_shape", None)
 
 
 def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
@@ -1266,6 +1267,13 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
                            surface=row.get("surface"), footer=groups, arrows=row.get("up_arrows"), header=header)
     if diagram:
         parts.insert(0, diagram)
+    try:  # 結果の後の 3角 → 4角 → ゴール(phase256 6.1)
+        import site_corner
+        rs_html = site_corner.result_html(row.get("result_shape"), num_chip, e)
+    except Exception:  # noqa: BLE001
+        rs_html = ""
+    if rs_html:
+        parts.insert(1 if diagram else 0, rs_html)
     jump = "障害" in nfkc(m.get("conditions")) or "障" in (m.get("course") or "")[:2]
     parts.append(elevation_section("jra", row.get("tcode"), None if jump else row.get("surface"), m.get("course_variant"),
                                    row.get("distance")))

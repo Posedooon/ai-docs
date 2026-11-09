@@ -21,7 +21,7 @@ def _db():
     c.execute("CREATE TABLE races (race_id TEXT PRIMARY KEY, date TEXT, track_code TEXT, surface TEXT, distance_m INTEGER, "
               "conditions TEXT, race_name TEXT, direction TEXT, track_condition TEXT)")
     c.execute("CREATE TABLE entries (race_id TEXT, horse_id TEXT, horse_number INTEGER, finish_position INTEGER, win_odds REAL, "
-              "passing_order TEXT, time REAL, final_3f REAL)")
+              "passing_order TEXT, time REAL, final_3f REAL, margin TEXT, popularity INTEGER, post_position INTEGER)")
     c.execute("CREATE TABLE payouts (race_id TEXT, bet_type TEXT, combination TEXT, payout_yen INTEGER)")
     c.execute("CREATE TABLE page_cache (cache_key TEXT PRIMARY KEY, content TEXT)")
     return c
@@ -153,13 +153,17 @@ def test_nar_live_memo_parses_each_page_once(tmp_path, monkeypatch):
 
     def fake(html, rid):
         calls.append(rid)
-        return {"track": "44", "surface": "ダート", "distance": 1200, "runners": [[f"h{i}", i, i, 2.0 + i] for i in range(1, 7)],
-                "ranks": {str(i): i for i in range(1, 7)}}
+        return {"v": sc.MEMO_V, "track": "44", "surface": "ダート", "distance": 1200, "conditions": "C1", "race_name": "",
+                "direction": "右", "ents": [[f"h{i}", i, i, 2.0 + i, None, i, 1] for i in range(1, 7)],
+                "strs": {"4": "6,5-4,3,2,1"}}
     monkeypatch.setattr(sc, "_parse_live", fake)
     a = sc.day_recs_nar_live(c, "2026-11-10", set(), tmp_path)
     b = sc.day_recs_nar_live(c, "2026-11-10", set(), tmp_path)
     assert calls == ["202644111001"] and a == b and a[0]["R"] == 1
+    assert a[0]["ranks"] == {1: 6, 2: 5, 3: 4, 4: 3, 5: 2, 6: 1}
     assert sc.day_recs_nar_live(c, "2026-11-10", {"202644111001"}, tmp_path) == []  # 正式な取り込みがあるレースは読まない
+    inp = sc.result_inputs(_db(), "nar", "202644111001", sc.live_memo(c, "2026-11-10", tmp_path))
+    assert inp[0] == {4: "6,5-4,3,2,1"} and inp[1][0] == (1, 1, None, 1, 1, 3.0)  # 正式な結果が無いので控えから
 
 
 def test_attach_sets_arrows_and_lean():
@@ -218,6 +222,59 @@ def test_day_summary_and_longshots():
     assert "人気薄で後ろから来た馬 6 頭(1R ⑦ 7番人気 3着、1R ⑧ 8番人気 2着、1R ⑨ 9番人気 1着 など)" in html
     assert sc.day_lines_html(summ, "08", "jra", lambda s: s) == ""  # その場の記録が無い
     assert sc.longshots(recs, "05", "ダート", None) == []  # はっきりしない日は例を出さない
+
+
+def test_margin_len():
+    assert [sc.margin_len(s) for s in ("ハナ", "クビ", "1/2", "1.1/4", "3", "大", "同着", None, "?")] == \
+        [0.1, 0.3, 0.5, 1.25, 3.0, 12.0, 0.0, None, None]
+
+
+def _shape():
+    strs = {3: "1,2-3(4,5)=6", 4: "2,3-1-4,5=6"}
+    # (馬番, 着順, 着差, 人気, 枠, 単勝)。3 番は 1 番人気で 4角 2 番手 → 4着
+    ents = [(1, 2, "クビ", 2, 1, 3.0), (2, 1, None, 3, 2, 4.0), (3, 4, "2", 1, 3, 2.0), (4, 3, "1.1/2", 5, 4, 9.0),
+            (5, 5, "1", 4, 5, 6.0), (6, 6, "大", 6, 6, 30.0)]
+    return sc.result_shape(strs, ents)
+
+
+def test_result_shape():
+    sh = _shape()
+    t = {x["num"]: x for x in sh["top"]}
+    assert [x["num"] for x in sh["top"]] == [2, 1, 4]
+    assert (t[2]["r3"], t[2]["l3"], t[2]["r4"], t[2]["goal_text"]) == (2, 1.5, 1, "1着")
+    assert t[1]["goal_text"] == "クビ差" and abs(t[4]["goal"] - 1.8) < 1e-9 and t[4]["goal_text"] == "約2馬身差"
+    assert sh["shape"] == "前と後ろが混ざった" and sh["fallen"] == [(3, 1, 4)]
+    assert sc.result_shape({3: "1,2"}, []) is None  # 4角の表が無い
+
+
+def test_result_html():
+    html = sc.result_html(_shape(), lambda n, f: f"[{n}]", lambda s: s)
+    assert "実際の位置(3角 → 4角 → ゴール)" in html and "<svg" in html
+    assert "<b>1着</b>[2]<span class='note'>3番人気</span>" in html and "3角 2番手 1.5馬身 → 4角 先頭 → 1着" in html
+    assert "3角 4番手 5.5馬身 → 4角 4番手 8.5馬身 → 約2馬身差" in html
+    assert "このレースの形</b>: 前と後ろが混ざった" in html and "③ 1番人気 → 4着" in html
+    assert sc.result_html(None, None, None) == ""
+
+
+def test_result_inputs_from_db_and_page():
+    c = _db()
+    _add(c, "202605050111", "2026-11-08", [("a", 1, 1, 2.0, "1-1"), ("b", 2, 2, 3.0, "2-2")])
+    html = "<table class=\"Corner_Num\"><tr><th>4コーナー</th><td>1,2</td></tr></table>"
+    c.execute("INSERT INTO page_cache VALUES (?, ?)", ("https://race.netkeiba.com/race/result.html?race_id=202605050111", html))
+    strs, ents, rk = sc.result_inputs(c, "jra", "202605050111")
+    assert strs == {4: "1,2"} and [e[:2] for e in ents] == [(1, 1), (2, 2)] and rk == {3: {1: 1, 2: 2}, 4: {1: 1, 2: 2}}
+    assert sc.result_inputs(c, "jra", "202605050199") is None  # 結果なし
+
+
+def test_result_without_corner_table_uses_db_ranks():
+    """結果ページにコーナー通過順位の表が無いレース(中央で時々ある)は、DB の通過順で順位だけ。図は描かない。"""
+    ents = [(1, 2, "クビ", 2, 1, 3.0), (2, 1, None, 3, 2, 4.0), (3, 4, "2", 1, 3, 2.0), (4, 3, "1.1/2", 5, 4, 9.0)]
+    rk = {3: {1: 3, 2: 1, 3: 2, 4: 4}, 4: {1: 2, 2: 1, 3: 3, 4: 4}}
+    sh = sc.result_shape({}, ents, rk)
+    assert [(t["num"], t["r4"], t["l4"]) for t in sh["top"]] == [(2, 1, None), (1, 2, None), (4, 4, None)]
+    html = sc.result_html(sh, lambda n, f: f"[{n}]", lambda s: s)
+    assert "<svg" not in html and "表が取れていない" in html and "3角 3番手 → 4角 2番手 → クビ差" in html
+    assert sc.result_shape({}, ents, {}) is None
 
 
 def test_config_cuts_close_to_phase254():

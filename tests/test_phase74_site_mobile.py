@@ -135,9 +135,7 @@ def test_bias_diagram_lanes_and_positions():
     assert cx[2] > cx[3] > cx[1] > cx[4] and cx[5] < cx[4]  # 予想の3角の 1 番手が右、位置なし(5)は左端
     assert "stroke-dasharray='2 2'" in svg
     assert svg.count("#ffd23f") == 1 and "#e5484d" not in svg  # 予想で前(2・3)のうち有利な帯の 2 だけ黄色の輪(phase87 H053)
-    assert svg.count("stroke='#ffffff' stroke-width='3'") == 1  # 隣で 2 頭とも前の 2-3 を線でつなぐ(phase93)
-    apart = bs.bias_diagram([1, 2, 3, 4, 5], {}, {1: 1, 3: 2, 2: 3, 4: 4}, 5, [], None, False)
-    assert "stroke='#ffffff' stroke-width='3'" not in apart  # 前は 1・3 で隣でない
+    assert "stroke='#ffffff' stroke-width='3'" not in svg  # 隣で 2 頭とも前の組の白い線は 11/10 にやめた(phase256 6.1)
     none = bs.bias_diagram([1, 2, 3], {}, {}, 3, [], None, False)
     assert bs.LANE_PLAIN["芝"] in none and "#ffd23f" not in none and bs.bias_diagram([], {}, {}, 0, [], None, False) == ""
     assert bs.lane_c([3, 1, 2]) == {1: -0.5, 2: 0.0, 3: 0.5}
