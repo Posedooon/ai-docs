@@ -486,6 +486,7 @@ CSS += """
 .bb svg{flex:0 0 auto}.bb small{font-size:10px;font-weight:700;opacity:.75;margin-left:2px}.bb b{font-size:10px;margin-left:1px}
 .bb.in{color:#5ec8ff;background:#5ec8ff1a}.bb.out{color:#ffb547;background:#ffb5471a}.bb.strong{box-shadow:0 0 0 1px currentColor inset}
 .bb.in.strong{background:#5ec8ff40}.bb.out.strong{background:#ffb54740}.bb.none{color:var(--muted);border-color:#ffffff22;font-weight:700}
+.bb.front{color:#7ee0a1;background:#7ee0a11a}.bb.back{color:#ffcf4a;background:#ffcf4a1a}.bb.front.strong{background:#7ee0a140}.bb.back.strong{background:#ffcf4a40}
 """
 # phase216 D2: CSS は 1 ファイル(build が書く)にして各ページは link で読む。生成の時刻は built.json から JS で入れる(ページの中身を
 # 作り直しのたびに変えない)。前の版と同じ中身のページは書かずにハードリンクで指す(write_page)
@@ -778,6 +779,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
     central_hana(conn, rows_all, today)  # ハナの見込み(phase137、表示だけ)
+    central_corner(conn, rows_all, today)  # 上がりやすい馬の矢印と今日のここまでの前残り・差し(phase256 6 章、表示だけ)
     by_date: dict[str, list] = {}
     for row in rows_all:
         by_date.setdefault(row["date"], []).append(row)
@@ -1182,6 +1184,29 @@ def central_hana(conn, rows_all: list, today: str) -> None:
         return
 
 
+def central_corner(conn, rows_all: list, today: str) -> None:
+    """row["up_arrows"](馬番 → ›››の段)と row["lean"](今日のここまでの前残り・差し)。phase256 6 章、表示だけ。
+    走る馬はハナの見込みと同じ(結果があれば単勝オッズのある馬、無ければ展開予想の馬、DB に無ければ予想の馬)。"""
+    def get(row):
+        if row.get("surface") not in ("芝", "ダート"):
+            return None
+        nums = {int(h["num"]) for h in (row["meta"].get("horses") or {}).values() if h.get("num")}
+        ents = conn.execute("select horse_number, horse_id, finish_position, win_odds from entries where race_id=?", (row["rid"],)).fetchall()
+        done = any(x[2] is not None for x in ents)
+        if ents:
+            hs = [(int(n), h) for n, h, _f, o in ents if n and ((o is not None and o > 0) if done else (not nums or int(n) in nums))]
+        else:
+            hs = [(int(x["horse_number"]), x["horse_id"]) for x in pre_race_horses(row)]
+        return {"date": row["date"], "track": row["tcode"], "surface": row["surface"], "R": row["r"], "horses": hs}
+    try:
+        import site_corner
+        site_corner.attach(rows_all, conn, "jra", today, get)
+    except Exception:  # noqa: BLE001 - 参考の表示。作れなくてもサイトは作る
+        for row in rows_all:
+            row.setdefault("up_arrows", None)
+            row.setdefault("lean", None)
+
+
 def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
     """展開とバイアス(phase74 4章 段階 A)。既存の値を並べるだけ: 展開予想の隊列(予想の3角の順位・脚質)と
     当日の内外の偏り(phase39 の記録)。合わせた有利・不利の判定はしない(未検証、9.2 Q3)。ペースは出さない(phase8 3.2)。"""
@@ -1223,9 +1248,15 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
     # 図(2026-10-22): 予想の隊列 × 内・中・外の帯(当日の偏りの色)。馬番は展開予想 → 偏りの記録 → 出馬表の順に集める
     nums = sorted(set(frames) | set(side)) or sorted({h["num"] for h in (m.get("horses") or {}).values() if h.get("num")})
     fr_all = {**{h["num"]: h.get("frame") for h in (m.get("horses") or {}).values() if h.get("num")}, **{k: v for k, v in frames.items() if v}}
+    try:  # 上がりやすい馬の矢印と今日のここまでの前残り・差し(phase256 6 章)
+        import site_corner
+        header = site_corner.banner_html(row.get("lean"), "jra", row["date"] == datetime.now(JST).date().isoformat(), e)
+        groups += site_corner.arrows_line(row.get("up_arrows"), fr_all, num_chip)
+    except Exception:  # noqa: BLE001
+        header = ""
     diagram = bias_diagram(nums, fr_all, {h["num"]: h["corners"][0] for h in known}, n or len(nums), bhs,
                            bias.get("favored") if side else None, bool(bias.get("strong")) if side else False,
-                           surface=row.get("surface"), footer=groups)
+                           surface=row.get("surface"), footer=groups, arrows=row.get("up_arrows"), header=header)
     if diagram:
         parts.insert(0, diagram)
     jump = "障害" in nfkc(m.get("conditions")) or "障" in (m.get("course") or "")[:2]

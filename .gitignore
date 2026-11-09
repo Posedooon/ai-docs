@@ -56,6 +56,8 @@ data/late_drop/
 data/hour_move/
 # phase201 パドックアイの動画とログインのプロファイル(cookie が入る。手元だけ、送付・バックアップに出さない)
 data/paddock/
+# phase256 地方の当日の結果ページの読み取りの控え(作り直しで読み直さないため。消してよい)
+data/corner_live/
 
 # 自分の馬券の記録と合言葉(phase126。手元だけ。消さない)
 data/bets/

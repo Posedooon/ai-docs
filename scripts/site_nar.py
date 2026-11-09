@@ -357,6 +357,24 @@ def attach_hana(rows: list[dict], conn, today: str | None) -> None:
         return
 
 
+def attach_corner(rows: list[dict], conn, today: str | None) -> None:
+    """r["up_arrows"](馬番 → ›››の段)と r["lean"](今日のここまでの前残り・差し)。phase256 6 章、表示だけ。ばんえいは出さない。"""
+    def get(r):
+        if r["status"] not in ("ok", "ok_stale") or str(r["race"].get("track_code") or r["race_id"][4:6]) == "65":
+            return None
+        surface = r["race"].get("surface") if r["race"].get("surface") in ("芝", "ダート") else course_info(conn, r, None)[0]
+        hs = [(int(h["horse_number"]), h.get("horse_id")) for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
+        return {"date": r["race_date"], "track": str(r["race"].get("track_code") or r["race_id"][4:6]), "surface": surface,
+                "R": r["race_number"], "horses": hs}
+    try:
+        import site_corner
+        site_corner.attach(rows, conn, "nar", today or datetime.now(JST).date().isoformat(), get)
+    except Exception:  # noqa: BLE001 - 参考の表示。作れなくてもサイトは作る
+        for r in rows:
+            r.setdefault("up_arrows", None)
+            r.setdefault("lean", None)
+
+
 def attach_signals(rows: list[dict], conn) -> None:
     """印の重なり(phase105)を r["signals"] に付け、発走前に作った予想なら記録も 1 行。作れなくてもサイトは作る。"""
     try:
@@ -621,8 +639,14 @@ def bias_figure(r: dict, b: dict | None, conn=None) -> str:
                                  front_warn=FRONT_NOTE if many else None, popular=popular_nums(r) if many else None,
                                  hana_p=r.get("hana"), nar=True, fprob=r.get("fprob"),
                                  focus=[int(max(act, key=lambda h: h.get("top3") or 0)["horse_number"])])  # ◎ = 3着内率が最大の馬
+    try:  # 上がりやすい馬の矢印と今日のここまでの前残り・差し(phase256 6 章)
+        import site_corner
+        header = site_corner.banner_html(r.get("lean"), "nar", r["race_date"] == datetime.now(JST).date().isoformat(), bs.e)
+        groups += site_corner.arrows_line(r.get("up_arrows"), frames, bs.num_chip)
+    except Exception:  # noqa: BLE001
+        header = ""
     return bs.bias_diagram(nums, frames, rank, len(rank) or len(nums), [x for x in bhs if x.get("number") in nums], lean, strong,
-                           lane_only=not rank, surface=surface, footer=groups)
+                           lane_only=not rank, surface=surface, footer=groups, arrows=r.get("up_arrows"), header=header)
 
 
 def lore_tag(a: dict, h: dict) -> str:
@@ -1169,6 +1193,7 @@ def _build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict
     rows, conn = _load(nar_db)
     attach_formation(rows, conn)  # 隊列の予想(phase85、表示だけ)
     attach_hana(rows, conn, today)  # ハナの見込み(phase137、表示だけ)
+    attach_corner(rows, conn, today)  # 上がりやすい馬の矢印と今日のここまでの前残り・差し(phase256 6 章、表示だけ)
     attach_signals(rows, conn)  # 印の重なり(試験、phase105、表示と記録だけ)
     attach_fade(rows, conn)  # 消し候補(表示だけ、phase117)
     attach_value(rows)  # 人気のわりに来そう(表示と記録だけ、phase206。印の重なりの発走前のオッズを使う)

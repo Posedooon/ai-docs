@@ -84,15 +84,21 @@ def lane_c(numbers: list[int]) -> dict[int, float]:
     return {n: ((i / (k - 1)) - 0.5 if k > 1 else 0.0) for i, n in enumerate(ns)}
 
 
+UP_MARK = {"3": "›››", "2": "››", "1": "›"}  # 上がりやすい馬の矢印(phase256 6 章、案 A)
+
+
 def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses: list[dict], favored: str | None,
-                 strong: bool, lane_only: bool = False, surface: str | None = None, footer: str = "") -> str:
+                 strong: bool, lane_only: bool = False, surface: str | None = None, footer: str = "",
+                 arrows: dict | None = None, header: str = "") -> str:
     """展開とバイアスの図(2026-10-22、ユーザーの依頼。netkeiba の展開図のように見て分かる形)。
     横 = 予想の3角の位置、縦 = 馬番の順で分けた内・中・外(実際の進路ではない)。帯の色 = 当日の偏りの有利・中・不利。
     内ラチは上。先頭はいつも右(2026-11-01 ユーザーの指示で、回りによる左右の入れ替えと「先頭が右」などの表記をやめた)。
     帯は芝が緑、ダートが茶(不明は緑)。lane_only = True(隊列の予想が無いとき)は、帯の中に馬番の順で横に並べるだけ。
+    arrows = {馬番: "3"/"2"/"1"/...} は馬番の右の ›››・››・›(phase256、上がりやすい馬)。header は図の上の行。
     値は既存の記録を並べるだけで、新しい判定はしない。"""
     if not nums:
         return ""
+    up = {int(k): UP_MARK[v] for k, v in (arrows or {}).items() if v in UP_MARK}
     dirt = surface == "ダート"
     fills = LANE_FILL_DIRT if dirt else LANE_FILL
     plain, ink = LANE_PLAIN["ダート" if dirt else "芝"], LANE_INK["ダート" if dirt else "芝"]
@@ -126,7 +132,7 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
                    + (f"<text x='8' y='{y0 + band_h / 2 + 11:.1f}' font-size='10' fill='{ink}'>{label}</text>" if label else ""))
     out.append(f"<rect x='0' y='{T + 3 * band_h:.1f}' width='{W}' height='{H - T - 3 * band_h:.1f}' fill='{LANE_RAIL}'/>"
                f"<text x='6' y='{H - 5}' font-size='10' fill='{LANE_RAIL_INK}'>外</text>")
-    x0, x1 = L + 14, W - R - 10
+    x0, x1 = L + 14, W - R - (26 if up else 10)  # 矢印が右にはみ出さないよう、矢印のある図は先頭の位置を少し左に
     lane_x = {}
     if lane_only:
         for _name, lo, hi in LANE_ORDER:
@@ -154,11 +160,14 @@ def bias_diagram(nums: list[int], frames: dict, rank: dict, n: int, bias_horses:
             out.append(f"<circle cx='{cx:.1f}' cy='{cy:.1f}' r='13' fill='none' stroke-width='3' "
                        + ("stroke='#ffd23f'/>" if sd == "有利" else "stroke='#e5484d' stroke-dasharray='3 2'/>"))
         dash = " stroke-dasharray='2 2'" if (x not in rank and not lane_only) else ""
+        if int(x) in up:  # 馬番の右に ›››(先頭の向き = 右)
+            out.append(f"<text x='{cx + 11:.1f}' y='{cy + 5:.1f}' font-size='15' font-weight='900' letter-spacing='-2' "
+                       f"font-family='ui-monospace,Consolas,monospace' fill='#ffcf4a'>{up[int(x)]}</text>")
         out.append(f"<g><circle cx='{cx:.1f}' cy='{cy:.1f}' r='9' fill='{bg}' stroke='#ffffff80'{dash}/>"
                    f"<text x='{cx:.1f}' y='{cy + 3.6:.1f}' font-size='10' font-weight='800' text-anchor='middle' fill='{fg}'>{int(x)}</text></g>")
     out.append("</svg>")
     # 図の下は予想の隊列(前・中・後の馬番)だけ(2026-10-22 ユーザーの指示で説明文をやめた)
-    return f"<div class='card' style='padding:8px'>{''.join(out)}{footer}</div>"
+    return f"<div class='card' style='padding:8px'>{header}{''.join(out)}{footer}</div>"
 
 
 HANA_DAYS = 7  # ハナの見込みを計算するのは今日の 7 日前より後のレースだけ(phase137)
