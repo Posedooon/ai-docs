@@ -70,6 +70,7 @@ def test_launcher_warns_and_checks_pins_hourly(tmp_path, monkeypatch):
     monkeypatch.setattr(ll, "SHADOW_FIXED", tmp_path / "fixed.json")
     monkeypatch.setattr(ll, "NAR_DB", tmp_path / "no_nar.db")
     monkeypatch.setattr(ll, "LOGS", tmp_path)
+    monkeypatch.setattr(ll, "DIR", tmp_path / "ll")  # 警告の行を本物の logs/live_launcher/<日>.log に書かない
     monkeypatch.setattr(ll, "record_error_counts", lambda day: {"平場の影": {"n": 2, "last": "11:50 r9: ValueError: x"}})
     calls = []
     la = ll.Launcher(clock=lambda: NOW, spawn=None, cmdlines=lambda: None, build_site=False, port_check=lambda: False,
