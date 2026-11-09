@@ -1251,7 +1251,7 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
     try:  # 上がりやすい馬の矢印と今日のここまでの前残り・差し(phase256 6 章)
         import site_corner
         header = site_corner.banner_html(row.get("lean"), "jra", row["date"] == datetime.now(JST).date().isoformat(), e)
-        groups += site_corner.arrows_line(row.get("up_arrows"), fr_all, num_chip)
+        groups = site_corner.arrows_line(row.get("up_arrows"), fr_all, num_chip) + groups  # 図のすぐ下に
     except Exception:  # noqa: BLE001
         header = ""
     diagram = bias_diagram(nums, fr_all, {h["num"]: h["corners"][0] for h in known}, n or len(nums), bhs,

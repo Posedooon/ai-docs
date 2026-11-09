@@ -642,7 +642,7 @@ def bias_figure(r: dict, b: dict | None, conn=None) -> str:
     try:  # 上がりやすい馬の矢印と今日のここまでの前残り・差し(phase256 6 章)
         import site_corner
         header = site_corner.banner_html(r.get("lean"), "nar", r["race_date"] == datetime.now(JST).date().isoformat(), bs.e)
-        groups += site_corner.arrows_line(r.get("up_arrows"), frames, bs.num_chip)
+        groups = site_corner.arrows_line(r.get("up_arrows"), frames, bs.num_chip) + groups  # 図のすぐ下に
     except Exception:  # noqa: BLE001
         header = ""
     return bs.bias_diagram(nums, frames, rank, len(rank) or len(nums), [x for x in bhs if x.get("number") in nums], lean, strong,
