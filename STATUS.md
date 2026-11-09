@@ -26,6 +26,7 @@
 ## 2. いま動いている物
 
 - 自動運用 `scripts/live_launcher.py`(Windows のタスク。OPERATIONS_LIVE.md)。閲覧は Funnel → 8765。週次のタスク: 0B41・0B42 火 22:00、中央の RACE と DIFN 月 21:00(`config/jvlink_schedule.json`)。通知 `keiba-notify` 毎時。夜の点検 `keiba-night-check` 毎晩 21:00(テスト + pin_guard、落ちたら通知 N12、phase249)。タスクの全体図は review_2026-11-06 5 章。
+- 朝のまとめ(7:30)に「期間で動いている取得」(`config/notify_running.json`、phase257)。**期間の取得を始める・終えるときは、その一覧に 1 行足す・消す**。
 - 前向きの記録(途中で見ない): H106・H113・H096(v4)・v3・H003・H009b・H006・H028・H029・H066〜H076・phase105・107・track_bias・phase183・phase206・phase210。地図は review_2026-11-06 9 章。`data/signals/`・`data/shadow_special/`・`data/place_trial/`・`data/nar_value/` は消さない。
 - 予想の本命は A1(影で v2)。判定は 11/28 午前(`reports/phase223_a1_judge_prep_design.md`)。
 

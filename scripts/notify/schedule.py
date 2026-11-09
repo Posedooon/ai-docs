@@ -1,8 +1,8 @@
 """phase212 期日の知らせ(設計 reports/phase212_notify_bet_design.md 4 章の S1〜S6)。
 
 check(root, now, cfg, mem) は読むだけ(lock を取らない・印を作らない・消さない・DB を開かない)。
-- S1 朝のまとめ(digest_times の最初、毎日必ず): 今日の期日・まだ数えていない月・C・D の空き。
-  続いている至急と前のまとめからの分は state.apply が足す。
+- S1 朝のまとめ(digest_times の最初、毎日必ず): 今日の期日・まだ数えていない月・期間で動いている取得
+  (config/notify_running.json、phase257)・C・D の空き。続いている至急と前のまとめからの分は state.apply が足す。
 - S2 夜のまとめ(最後): 今日の購入の件数と使った額だけ(払戻・回収率・残高は書かない)。
 - S3 期日の表 config/notify_schedule.json(STATUS.md の 3 章を普通の言葉で写す。日付と文だけ)。その日の朝のまとめに載せる。
 - S4 月の件数を数える日: 2 つの records_manifest に前の月が無い(月末の 3 日後から)。
@@ -37,6 +37,8 @@ PLACE_COUNTS = Path("reports") / "phase183_logs" / "counts.jsonl"
 PLACE = "地方の ◎ の複勝の記録"
 PADDOCK_RUNS = Path("data") / "paddock" / "runs.jsonl"
 PADDOCK_NIGHT_CLIPS = 400
+RUNNING = Path("config") / "notify_running.json"
+PROGRESS_TARGETS = {"paddock_3b": "targets_3b.json"}  # progress の名前 → runs.jsonl の targets(取れた本数を足す)
 LEDGERS = (("中央", Path("data") / "ipat"), ("地方", Path("data") / "nar_bet"))
 NOT_SPENT = ("dry", "skip")  # 地方の使った額に数えない結果(scripts/nar_bet/guard.py の spent と同じ数え方)
 _MONTH = re.compile(r"^\d{4}-\d{2}")
@@ -178,6 +180,62 @@ def paddock(root: Path, now: datetime, mem: dict, morning) -> list[Event]:
     return []
 
 
+# ---- 期間で動いている取得(phase257)--------------------------------------------------------------
+def _date(v) -> date | None:
+    try:
+        return date.fromisoformat(str(v)) if v else None
+    except ValueError:
+        return None
+
+
+def _md(d: date, today: date) -> str:
+    """月日(年が違えば年から)。スラッシュは使わない(普通の言葉の文の決まり)。"""
+    return f"{d.month}月{d.day}日" if d.year == today.year else f"{d.year}年{d.month}月{d.day}日"
+
+
+def fetched_clips(root: Path, targets: str) -> int:
+    """パドック映像の取得の記録 runs.jsonl から、その対象の取れた本数の合計。"""
+    return sum(_int(r.get("clips")) or 0 for r in _lines(root / PADDOCK_RUNS)
+               if r.get("date") == "targets" and r.get("targets") == targets)
+
+
+def _s(v) -> str:
+    return v.strip() if isinstance(v, str) else ""
+
+
+def running_lines(root: Path, now: datetime) -> list[str]:
+    """config/notify_running.json の行(終わりの日を過ぎた物は載せない)。読めなければ空。"""
+    raw = _json(root / RUNNING)
+    items = raw.get("items") if isinstance(raw, dict) else None
+    today, out = now.date(), []
+    for it in items if isinstance(items, list) else []:
+        if not isinstance(it, dict) or not _s(it.get("name")):
+            continue
+        start, until = _date(it.get("from")), _date(it.get("until"))
+        if (it.get("from") and start is None) or (it.get("until") and until is None):
+            continue  # 日付の書き違いの行は載せない(本物の一覧はテストが確かめる)
+        if until is not None and until < today:
+            continue
+        parts = [_s(it.get("when"))] if _s(it.get("when")) else []
+        if start is not None and start > today:
+            parts.append(f"{_md(start, today)}から")
+        if until is not None:
+            n = (until - today).days
+            parts.append(f"{_md(until, today)}まで" + ("(今日が最後)" if n == 0 else f"(あと {n} 日)"))
+        elif _s(it.get("until_text")):
+            parts.append(_s(it.get("until_text")))
+        notes = []
+        tg = PROGRESS_TARGETS.get(_s(it.get("progress")))
+        if tg:
+            got, total = fetched_clips(root, tg), _int(it.get("total"))
+            notes.append(f"{total:,} 本中 {got:,} 本を取得" if total else f"{got:,} 本を取得")
+        if _s(it.get("goal")):
+            notes.append(_s(it.get("goal")))
+        text = f"・{_s(it.get('name'))}" + (": " + "・".join(parts) if parts else "")
+        out.append(text + ("。" + "。".join(notes) if notes else ""))
+    return out
+
+
 # ---- S1・S2 の中身 -------------------------------------------------------------------------------
 def disk_line(cfg: dict) -> str:
     drives = [d for d in (cfg.get("disk_gb") or {"C": {}, "D": {}}) if isinstance(d, str) and len(d) == 1]
@@ -195,6 +253,13 @@ def morning_body(root: Path, now: datetime, cfg: dict, pending: list[str]) -> st
         lines.append("今日の期日:")
         lines += ["・" + t for t in today]
         lines += ["・まだ: " + p for p in pending]
+    try:
+        running = running_lines(root, now)
+    except Exception:  # noqa: BLE001 一覧の不具合で朝のまとめを止めない
+        running = ["・一覧の設定が読めません(設定ファイルを確かめてください)"]
+    if running:
+        lines.append("期間で動いている取得:")
+        lines += running
     lines.append(disk_line(cfg))
     return "\n".join(lines)
 
