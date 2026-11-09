@@ -44,6 +44,8 @@ data/handicap_up/
 data/slope_fast/
 # phase252 調教が坂路だけ・ウッドだけの札の発走前の記録(手元だけ。消さない)
 data/train_kind/
+# phase255 前走の相手のその後の札の発走前の記録と日ごとの levels(手元だけ。消さない)
+data/race_level/
 # phase185 JV-Link 0B31 の試しの生の応答(手元だけ)
 data/rt_probe/
 # phase240 中央の締切前の最後のオッズの記録(0B31 の応答と呼んだ記録、手元だけ)

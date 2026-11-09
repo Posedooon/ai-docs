@@ -1,0 +1,389 @@
+{
+ "from": "2026-10-01",
+ "to": "2026-11-01",
+ "jv_max": "2026-11-01",
+ "made_at": "2026-11-09T19:36:24+09:00",
+ "config_sha": "48f5ede523f0be5e4d4616c39b5d6aa0814032091d18d59f69c8bed17467ea4e",
+ "days": {
+  "2026-10-03": {
+   "n": 337,
+   "same": {
+    "level": 335,
+    "K": 337,
+    "T": 337,
+    "prev_rid": 337,
+    "guard": 337
+   },
+   "same_share": {
+    "level": 0.9941,
+    "K": 1.0,
+    "T": 1.0,
+    "prev_rid": 1.0,
+    "guard": 1.0
+   },
+   "level_diffs": [
+    {
+     "key": "2020103661",
+     "a": {
+      "prev_rid": "202609030211",
+      "K": 13,
+      "T": 2,
+      "s": -0.026967,
+      "level": "弱い",
+      "guard": "ok"
+     },
+     "b": {
+      "prev_rid": "202609030211",
+      "K": 13,
+      "T": 2,
+      "s": -0.024793,
+      "level": "中",
+      "guard": "ok"
+     }
+    },
+    {
+     "key": "2021103282",
+     "a": {
+      "prev_rid": "202608030811",
+      "K": 18,
+      "T": 3,
+      "s": -0.026276,
+      "level": "弱い",
+      "guard": "ok"
+     },
+     "b": {
+      "prev_rid": "202608030811",
+      "K": 18,
+      "T": 3,
+      "s": -0.025829,
+      "level": "中",
+      "guard": "ok"
+     }
+    }
+   ],
+   "level_diff_n": 2,
+   "open_sec": {
+    "nk": 0.094,
+    "jv": 0.166
+   },
+   "day_guard": [
+    null,
+    null
+   ]
+  },
+  "2026-10-04": {
+   "n": 348,
+   "same": {
+    "level": 348,
+    "K": 346,
+    "T": 348,
+    "prev_rid": 348,
+    "guard": 348
+   },
+   "same_share": {
+    "level": 1.0,
+    "K": 0.9943,
+    "T": 1.0,
+    "prev_rid": 1.0,
+    "guard": 1.0
+   },
+   "level_diffs": [],
+   "level_diff_n": 0,
+   "open_sec": {
+    "nk": 0.091,
+    "jv": 0.151
+   },
+   "day_guard": [
+    null,
+    null
+   ]
+  },
+  "2026-10-10": {
+   "n": 301,
+   "same": {
+    "level": 301,
+    "K": 301,
+    "T": 301,
+    "prev_rid": 301,
+    "guard": 301
+   },
+   "same_share": {
+    "level": 1.0,
+    "K": 1.0,
+    "T": 1.0,
+    "prev_rid": 1.0,
+    "guard": 1.0
+   },
+   "level_diffs": [],
+   "level_diff_n": 0,
+   "open_sec": {
+    "nk": 0.09,
+    "jv": 0.147
+   },
+   "day_guard": [
+    null,
+    null
+   ]
+  },
+  "2026-10-11": {
+   "n": 335,
+   "same": {
+    "level": 335,
+    "K": 335,
+    "T": 335,
+    "prev_rid": 335,
+    "guard": 335
+   },
+   "same_share": {
+    "level": 1.0,
+    "K": 1.0,
+    "T": 1.0,
+    "prev_rid": 1.0,
+    "guard": 1.0
+   },
+   "level_diffs": [],
+   "level_diff_n": 0,
+   "open_sec": {
+    "nk": 0.092,
+    "jv": 0.15
+   },
+   "day_guard": [
+    null,
+    null
+   ]
+  },
+  "2026-10-12": {
+   "n": 307,
+   "same": {
+    "level": 307,
+    "K": 307,
+    "T": 307,
+    "prev_rid": 307,
+    "guard": 307
+   },
+   "same_share": {
+    "level": 1.0,
+    "K": 1.0,
+    "T": 1.0,
+    "prev_rid": 1.0,
+    "guard": 1.0
+   },
+   "level_diffs": [],
+   "level_diff_n": 0,
+   "open_sec": {
+    "nk": 0.091,
+    "jv": 0.149
+   },
+   "day_guard": [
+    null,
+    null
+   ]
+  },
+  "2026-10-17": {
+   "n": 464,
+   "same": {
+    "level": 464,
+    "K": 464,
+    "T": 464,
+    "prev_rid": 464,
+    "guard": 464
+   },
+   "same_share": {
+    "level": 1.0,
+    "K": 1.0,
+    "T": 1.0,
+    "prev_rid": 1.0,
+    "guard": 1.0
+   },
+   "level_diffs": [],
+   "level_diff_n": 0,
+   "open_sec": {
+    "nk": 0.091,
+    "jv": 0.146
+   },
+   "day_guard": [
+    null,
+    null
+   ]
+  },
+  "2026-10-18": {
+   "n": 441,
+   "same": {
+    "level": 441,
+    "K": 441,
+    "T": 441,
+    "prev_rid": 441,
+    "guard": 441
+   },
+   "same_share": {
+    "level": 1.0,
+    "K": 1.0,
+    "T": 1.0,
+    "prev_rid": 1.0,
+    "guard": 1.0
+   },
+   "level_diffs": [],
+   "level_diff_n": 0,
+   "open_sec": {
+    "nk": 0.092,
+    "jv": 0.15
+   },
+   "day_guard": [
+    null,
+    null
+   ]
+  },
+  "2026-10-24": {
+   "n": 458,
+   "same": {
+    "level": 458,
+    "K": 458,
+    "T": 458,
+    "prev_rid": 458,
+    "guard": 458
+   },
+   "same_share": {
+    "level": 1.0,
+    "K": 1.0,
+    "T": 1.0,
+    "prev_rid": 1.0,
+    "guard": 1.0
+   },
+   "level_diffs": [],
+   "level_diff_n": 0,
+   "open_sec": {
+    "nk": 0.091,
+    "jv": 0.145
+   },
+   "day_guard": [
+    null,
+    null
+   ]
+  },
+  "2026-10-25": {
+   "n": 456,
+   "same": {
+    "level": 456,
+    "K": 455,
+    "T": 456,
+    "prev_rid": 456,
+    "guard": 456
+   },
+   "same_share": {
+    "level": 1.0,
+    "K": 0.9978,
+    "T": 1.0,
+    "prev_rid": 1.0,
+    "guard": 1.0
+   },
+   "level_diffs": [],
+   "level_diff_n": 0,
+   "open_sec": {
+    "nk": 0.091,
+    "jv": 0.148
+   },
+   "day_guard": [
+    null,
+    null
+   ]
+  },
+  "2026-10-31": {
+   "n": 295,
+   "same": {
+    "level": 295,
+    "K": 295,
+    "T": 295,
+    "prev_rid": 295,
+    "guard": 295
+   },
+   "same_share": {
+    "level": 1.0,
+    "K": 1.0,
+    "T": 1.0,
+    "prev_rid": 1.0,
+    "guard": 1.0
+   },
+   "level_diffs": [],
+   "level_diff_n": 0,
+   "open_sec": {
+    "nk": 0.092,
+    "jv": 0.146
+   },
+   "day_guard": [
+    null,
+    null
+   ]
+  },
+  "2026-11-01": {
+   "n": 305,
+   "same": {
+    "level": 305,
+    "K": 305,
+    "T": 305,
+    "prev_rid": 305,
+    "guard": 305
+   },
+   "same_share": {
+    "level": 1.0,
+    "K": 1.0,
+    "T": 1.0,
+    "prev_rid": 1.0,
+    "guard": 1.0
+   },
+   "level_diffs": [],
+   "level_diff_n": 0,
+   "open_sec": {
+    "nk": 0.092,
+    "jv": 0.148
+   },
+   "day_guard": [
+    null,
+    null
+   ]
+  }
+ },
+ "total": {
+  "n": 4047,
+  "same": {
+   "level": 4045,
+   "K": 4044,
+   "T": 4047,
+   "prev_rid": 4047,
+   "guard": 4047
+  },
+  "same_share": {
+   "level": 0.9995,
+   "K": 0.9993,
+   "T": 1.0,
+   "prev_rid": 1.0,
+   "guard": 1.0
+  }
+ },
+ "shares_nk": {
+  "horses": 4047,
+  "ok": 4047,
+  "with_prev": 3275,
+  "measurable": 1760,
+  "measurable_share": 0.5374,
+  "by_gap": {
+   "<35": {
+    "n": 159,
+    "弱い": 0.365,
+    "中": 0.34,
+    "強い": 0.296
+   },
+   "35-84": {
+    "n": 926,
+    "弱い": 0.359,
+    "中": 0.354,
+    "強い": 0.287
+   },
+   "85+": {
+    "n": 675,
+    "弱い": 0.335,
+    "中": 0.292,
+    "強い": 0.373
+   }
+  }
+ }
+}

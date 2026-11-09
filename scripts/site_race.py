@@ -446,6 +446,34 @@ def train_kind_tags(res, key: str) -> str:
         return ""
 
 
+def central_race_level(row) -> dict | None:
+    """前走の相手のその後の札 2 つ(phase255、表示と発走前の記録だけ)。config で切ってあれば None。作れなくてもサイトは作る。"""
+    try:
+        import site_race_level
+        res = site_race_level.central(row)
+        if res and row.get("a1") and row["a1"][1] in ("pre", "auto") and not row.get("post_hoc"):
+            try:
+                site_race_level.record(row, res)
+            except Exception as exc:  # noqa: BLE001 - 記録だけ(黙って捨てずに数える)
+                _record_error("前走の相手のその後", row, exc)
+        return res
+    except Exception as exc:  # noqa: BLE001 - 参考の表示。発走前の予想なら記録も欠けるので数える
+        if not row.get("post_hoc") and row.get("a1") and row["a1"][1] in ("pre", "auto"):
+            _record_error("前走の相手のその後(作れなかった)", row, exc)
+        return None
+
+
+def race_level_tags(res, key: str) -> str:
+    if not res:
+        return ""
+    try:
+        import site_race_level
+        t = site_race_level.tag_html(res["by_key"].get(key), e)
+        return " " + t if t else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def hour_move_missing(res) -> str:
     """1 時間前と 10 分前の値を取れなかったレースの「1時間の動き: 確認できない」の 1 行(phase246 reviewer 3)。"""
     if not res:

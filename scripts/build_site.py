@@ -178,6 +178,8 @@ from site_race import (  # noqa: F401
     slope_fast_tags,
     central_train_kind,
     train_kind_tags,
+    central_race_level,
+    race_level_tags,
     hour_move_missing,
     jump_tags,
     main_bets_panel,
@@ -772,6 +774,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["hour_move"] = central_hour_move(row)  # 1 時間で急に売れた馬(当日の 0B41 の記録を読むだけ。表示だけ、phase246)
         row["slope_fast"] = central_slope_fast(row)  # 坂路で11秒台(7 日前〜前日の坂路のラスト1F が 12 秒未満。表示と発走前の記録だけ、phase248)
         row["train_kind"] = central_train_kind(row)  # 調教が坂路だけ・ウッドだけ(芝 1500〜2200 の 1〜3 番人気。表示と発走前の記録だけ、phase252)
+        row["race_level"] = central_race_level(row)  # 前走の相手のその後の札 2 つ(s は日ごとに 1 回計算して保存。表示と発走前の記録だけ、phase255)
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
     central_hana(conn, rows_all, today)  # ハナの見込み(phase137、表示だけ)
@@ -1007,7 +1010,8 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                     + trial_tags(row.get("trial"), k) + graded_tags(row.get("graded"), k) + jump_tags(row.get("jump"), k)
                     + signal_tags(row.get("signals"), k) + fade_tags(row.get("fade"), k) + unwon_tags(row.get("unwon"), k)
                     + handicap_tags(row.get("handicap_up"), k) + hour_move_tags(row.get("hour_move"), num)
-                    + slope_fast_tags(row.get("slope_fast"), k) + train_kind_tags(row.get("train_kind"), k))
+                    + slope_fast_tags(row.get("slope_fast"), k) + train_kind_tags(row.get("train_kind"), k)
+                    + race_level_tags(row.get("race_level"), k))
             ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"{other_no} {q_mark} {pct(q['top3'])}" if q else "",
                    e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
             rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and marked else "", num, frame, f"<b>{e(v['name'])}</b>",

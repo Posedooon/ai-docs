@@ -1,0 +1,38 @@
+{
+  "enabled": true,
+  "start": "2026-11-10",
+  "max_days": 365,
+  "next_runs": 3,
+  "k0": 10,
+  "min_k": 5,
+  "edges": {
+    "<35": [-0.029355, 0.022656],
+    "35-84": [-0.02904, 0.034429],
+    "85+": [-0.026229, 0.038773]
+  },
+  "edges_source": "reports/phase253_logs/run.json の edges.s(ファイルの sha256 adfa4a7527fcfbaebcb4a8ef8f5a6fbe2b5c0816756f2a923158c7b21fa9691d、run の表示の 49da1fda2da4 は改行 LF の中身の値)",
+  "pop": {
+    "weak_win": [1, 3],
+    "strong_opp": [4, 7]
+  },
+  "labels": {
+    "weak_win": "人気ほど来ない: 前走は弱い相手に勝っただけ",
+    "strong_opp": "人気のわりに来そう: 前走の相手がその後よく走っている"
+  },
+  "notes": {
+    "weak_win": "1〜3番人気で前走を勝った馬のうち、前走で負かした相手がその後あまり3着に来ていない馬。2021〜24年の中央では、人気から見込まれるより3着内が約4ポイント少なかった(複勝の回収率は約75%、相手がその後よく走った馬は約83%)。",
+    "strong_opp": "4〜7番人気で、前走の相手がその後よく3着に来ている馬。2021〜24年の中央では、人気から見込まれるより3着内が約2ポイント多かった(複勝の回収率は約83%、相手がその後走れていない馬は約74%)。"
+  },
+  "compute_hours": ["05:00", "20:30"],
+  "retry_min": 30,
+  "day_done_share": 0.9,
+  "check_alert_share": 0.02,
+  "count_from": "2026-11-14",
+  "n_interim": 300,
+  "n_final": 600,
+  "deadline": "2028-03-31",
+  "wait_days": 7,
+  "n_boot": 2000,
+  "seed": 20261114,
+  "source": "reports/phase255_race_level_tags_design.md(元は reports/phase253_race_level_design.md 4.1)"
+}
