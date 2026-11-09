@@ -25,6 +25,7 @@ import argparse
 import json
 import logging
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -285,8 +286,16 @@ def _post_discord(ctx: _Ctx, url: str, text: str, silent: bool):
     return "retry", None, None, None
 
 
+_MD_HEAD = re.compile(r"^(?:#{1,3} |-# )")
+
+
+def plain_text(text: str) -> str:
+    """Discord の書き方(行頭の見出し #・小さい字 -#、太字 **)を外した文。LINE は書き方を解さないので外して送る(phase257 v1.1)。"""
+    return "\n".join(_MD_HEAD.sub("", ln) for ln in (text or "").split("\n")).replace("**", "")
+
+
 def _post_line(ctx: _Ctx, text: str, silent: bool, retry_key: str):
-    body = {"to": ctx.secrets["line_to"], "messages": [{"type": "text", "text": _cut(text, LINE_MAX_CHARS)}],
+    body = {"to": ctx.secrets["line_to"], "messages": [{"type": "text", "text": _cut(plain_text(text), LINE_MAX_CHARS)}],
             "notificationDisabled": bool(silent)}
     headers = {"Content-Type": "application/json", "Authorization": "Bearer " + ctx.secrets["line_token"],
                "X-Line-Retry-Key": retry_key, "User-Agent": UA}

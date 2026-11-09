@@ -39,6 +39,8 @@ PADDOCK_RUNS = Path("data") / "paddock" / "runs.jsonl"
 PADDOCK_NIGHT_CLIPS = 400
 RUNNING = Path("config") / "notify_running.json"
 PROGRESS_TARGETS = {"paddock_3b": "targets_3b.json"}  # progress の名前 → runs.jsonl の targets(取れた本数を足す)
+# Discord の書き方(phase257 v1.1): 行頭の ### は見出し、-# は小さい灰色の字、** は太字。LINE には send.plain_text で外して送る
+HEADING, SUBTEXT = "### ", "-# "
 LEDGERS = (("中央", Path("data") / "ipat"), ("地方", Path("data") / "nar_bet"))
 NOT_SPENT = ("dry", "skip")  # 地方の使った額に数えない結果(scripts/nar_bet/guard.py の spent と同じ数え方)
 _MONTH = re.compile(r"^\d{4}-\d{2}")
@@ -216,23 +218,24 @@ def running_lines(root: Path, now: datetime) -> list[str]:
             continue  # 日付の書き違いの行は載せない(本物の一覧はテストが確かめる)
         if until is not None and until < today:
             continue
-        parts = [_s(it.get("when"))] if _s(it.get("when")) else []
+        period = []  # 1 行目: 太字の名前の後に「いつまで」(v1.1、11/10 ユーザーが見本の B を選んだ)
         if start is not None and start > today:
-            parts.append(f"{_md(start, today)}から")
+            period.append(f"{_md(start, today)}から")
         if until is not None:
             n = (until - today).days
-            parts.append(f"{_md(until, today)}まで" + ("(今日が最後)" if n == 0 else f"(あと {n} 日)"))
+            period.append(f"{_md(until, today)}まで" + ("(今日が最後)" if n == 0 else f"(あと {n} 日)"))
         elif _s(it.get("until_text")):
-            parts.append(_s(it.get("until_text")))
-        notes = []
+            period.append(_s(it.get("until_text")))
+        detail = [_s(it.get("when"))] if _s(it.get("when")) else []  # 2 行目: 小さい灰色の字でくわしく
         tg = PROGRESS_TARGETS.get(_s(it.get("progress")))
         if tg:
             got, total = fetched_clips(root, tg), _int(it.get("total"))
-            notes.append(f"{total:,} 本中 {got:,} 本を取得" if total else f"{got:,} 本を取得")
+            detail.append(f"{total:,} 本中 {got:,} 本を取得" if total else f"{got:,} 本を取得")
         if _s(it.get("goal")):
-            notes.append(_s(it.get("goal")))
-        text = f"・{_s(it.get('name'))}" + (": " + "・".join(parts) if parts else "")
-        out.append(text + ("。" + "。".join(notes) if notes else ""))
+            detail.append(_s(it.get("goal")))
+        out.append(f"**{_s(it.get('name'))}**" + ("　" + "・".join(period) if period else ""))
+        if detail:
+            out.append(SUBTEXT + "。".join(detail))
     return out
 
 
@@ -250,7 +253,7 @@ def morning_body(root: Path, now: datetime, cfg: dict, pending: list[str]) -> st
     today = [t for d, t in load_items(root) if d == now.date()]
     lines = []
     if today or pending:
-        lines.append("今日の期日:")
+        lines.append(HEADING + "今日の期日")
         lines += ["・" + t for t in today]
         lines += ["・まだ: " + p for p in pending]
     try:
@@ -258,9 +261,9 @@ def morning_body(root: Path, now: datetime, cfg: dict, pending: list[str]) -> st
     except Exception:  # noqa: BLE001 一覧の不具合で朝のまとめを止めない
         running = ["・一覧の設定が読めません(設定ファイルを確かめてください)"]
     if running:
-        lines.append("期間で動いている取得:")
+        lines.append(HEADING + "期間で動いている取得")
         lines += running
-    lines.append(disk_line(cfg))
+    lines.append(SUBTEXT + disk_line(cfg))
     return "\n".join(lines)
 
 

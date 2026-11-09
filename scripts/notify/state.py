@@ -359,7 +359,7 @@ def _digest(ev: Event, st: dict, now: datetime, s: dict) -> Message | None:
         day_ago = now - timedelta(days=1)
         urg = [c for c in st["conds"].values() if c.get("level") == "critical" and (parse(c.get("seen")) or now) >= day_ago]
         if urg:
-            lines.append(f"続いている CRITICAL {len(urg)} 件:")
+            lines.append(f"### 続いている CRITICAL {len(urg)} 件")  # ### は Discord の見出し(phase257 v1.1、LINE では外す)
             lines += ["・" + first_line(c.get("text", "")) for c in urg[:k]]
             if len(urg) > k:
                 lines.append(f"ほか {len(urg) - k} 件")
@@ -367,7 +367,7 @@ def _digest(ev: Event, st: dict, now: datetime, s: dict) -> Message | None:
     n = len(items) + dropped
     if n:
         note = f"(音の上限を超えてここに回した {over} 件を含む)" if over else ""
-        lines.append(f"前のまとめからの知らせ {n} 件{note}:")
+        lines.append(f"### 前のまとめからの知らせ {n} 件{note}")
         lines += ["・" + it["text"] for it in items[:k]]
         if n > k:
             lines.append(f"ほか {n - k} 件")

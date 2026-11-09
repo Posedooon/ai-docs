@@ -73,7 +73,7 @@ def test_morning_digest_once_a_day_with_today_items_and_disk(root):
     assert by(schedule.check(root, datetime(2026, 11, 7, 7, 29), {}, mem), "S1") == []
     ev = by(schedule.check(root, datetime(2026, 11, 7, 7, 30), {}, mem), "S1")
     assert len(ev) == 1 and ev[0].bad is None and ev[0].level == "info"
-    assert "今日の期日:" in ev[0].text and "直前のオッズの取り方の試し。" in ev[0].text
+    assert "### 今日の期日" in ev[0].text and "直前のオッズの取り方の試し。" in ev[0].text
     assert "あしたの期日" not in ev[0].text
     assert "ディスクの空き: C 123 GB・D は見えません" in ev[0].text
     assert plain_ok(ev[0].text)
@@ -273,7 +273,9 @@ def test_real_running_list_is_plain_words_and_fits(tmp_path):
         assert it.get("progress") in (None, *schedule.PROGRESS_TARGETS)
     write(tmp_path / "config" / "notify_running.json", raw)  # 本物の一覧を tmp の root で(取得の記録は空)
     t = datetime(2026, 11, 10, 7, 30)
-    assert len(schedule.running_lines(tmp_path, t)) == len(items)
+    lines = schedule.running_lines(tmp_path, t)
+    assert sum(x.startswith("**") for x in lines) == len(items)  # 1 行目(太字の名前)が行ごとに 1 つ
+    assert all(x.startswith(("**", "-# ")) for x in lines)
     body = schedule.morning_body(tmp_path, t, {}, [])
     assert plain_ok(body) and len(body) < 1500  # 送り手は 2,000 字で切る。前のまとめからの知らせの分を残す
 
@@ -287,26 +289,29 @@ def test_running_lines_period_rules(tmp_path):
            {"date": "targets", "targets": "targets_3b.json", "clips": 2000}],
           tail='{"date": "targets", "targets": "targets_3b.json", "clips": 7')  # 書きかけの最後の行は数えない
     assert schedule.running_lines(tmp_path, datetime(2026, 11, 10, 7, 30)) == [
-        "・試行: 毎日・11月20日まで(あと 10 日)。その後も続ける",
-        "・始まる前: 中央の開催日・11月14日から。10 頭で表",
-        "・来年まで: 毎日・2027年3月31日まで(あと 141 日)",
-        "・目安だけ: 毎晩・12月中ごろまで。45,796 本中 4,000 本を取得",
-    ]  # 終わった行・名前の無い行・日付の書き違いの行は載せない
+        "**試行**　11月20日まで(あと 10 日)", "-# 毎日。その後も続ける",
+        "**始まる前**　11月14日から", "-# 中央の開催日。10 頭で表",
+        "**来年まで**　2027年3月31日まで(あと 141 日)", "-# 毎日",
+        "**目安だけ**　12月中ごろまで", "-# 毎晩。45,796 本中 4,000 本を取得",
+    ]  # 終わった行・名前の無い行・日付の書き違いの行は載せない。1 行目は太字の名前といつまで、2 行目は小さい字
 
 
 def test_running_lines_last_day_start_day_and_after(tmp_path):
     write(tmp_path / "config" / "notify_running.json", SMALL_RUNNING)
     at = lambda d: schedule.running_lines(tmp_path, datetime(2026, 11, d, 7, 30))  # noqa: E731
-    assert "・試行: 毎日・11月20日まで(今日が最後)。その後も続ける" in at(20)
-    assert not any(x.startswith("・試行") for x in at(21))
-    assert "・始まる前: 中央の開催日。10 頭で表" in at(14)  # 始まった日からは「から」を付けない
-    assert "・目安だけ: 毎晩・12月中ごろまで。45,796 本中 0 本を取得" in at(21)  # 取得の記録が無ければ 0 本
+    assert "**試行**　11月20日まで(今日が最後)" in at(20)
+    assert not any(x.startswith("**試行**") for x in at(21))
+    day14 = at(14)
+    i = day14.index("**始まる前**")  # 始まった日からは「から」を付けない
+    assert day14[i + 1] == "-# 中央の開催日。10 頭で表"
+    assert "-# 毎晩。45,796 本中 0 本を取得" in at(21)  # 取得の記録が無ければ 0 本
 
 
 def test_morning_digest_lists_running_before_disk(root):
     write(root / "config" / "notify_running.json", {"items": [{"name": "試行", "when": "毎日", "until": "2026-11-20"}]})
     t = by(schedule.check(root, datetime(2026, 11, 7, 7, 30), {}, {}), "S1")[0].text
-    assert "今日の期日:" in t and "期間で動いている取得:\n・試行: 毎日・11月20日まで(あと 13 日)\nディスクの空き" in t
+    assert "### 今日の期日" in t
+    assert "### 期間で動いている取得\n**試行**　11月20日まで(あと 13 日)\n-# 毎日\n-# ディスクの空き" in t
     assert plain_ok(t)
 
 

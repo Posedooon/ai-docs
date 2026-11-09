@@ -359,6 +359,24 @@ def test_line_push_body_and_retry_key_kept_in_outbox(tmp_path):
     assert json.loads((logs(tmp_path) / "line_count_202611.json").read_text(encoding="utf-8"))["n"] == 1
 
 
+def test_plain_text_strips_only_line_head_marks_and_bold():
+    assert send.plain_text("### 見出し\n-# 小さい字\n**太字**と # 途中の記号 -# も\n#5 は残す") == \
+        "見出し\n小さい字\n太字と # 途中の記号 -# も\n#5 は残す"
+    assert send.plain_text("") == "" and send.plain_text(None) == ""
+
+
+def test_line_gets_digest_without_discord_marks_and_discord_keeps_them(tmp_path):
+    """phase257 v1.1: まとめは Discord の書き方(見出し・太字・小さい字)で書き、LINE には記号を外して送る。"""
+    text = "朝のまとめ 11月7日(土)\n### 期間で動いている取得\n**調教の取得の試行**　11月20日まで\n-# 毎日。21日にまとめ"
+    http = FakeHTTP()
+    rs = send.notify(send.Message(text, "info", "S1|2026-11-07", silent=True, to_line=True), root=tmp_path, now=NOW,
+                     http=http, cfg=cfg_on(), secrets=SECRETS)
+    assert [(r.sender, r.ok) for r in rs] == [("discord_digest", True), ("line", True)]
+    assert http.calls[0].body["content"] == "[INFO] " + text  # Discord はそのまま
+    assert http.calls[1].body["messages"][0]["text"] == \
+        "[INFO] 朝のまとめ 11月7日(土)\n期間で動いている取得\n調教の取得の試行　11月20日まで\n毎日。21日にまとめ"
+
+
 def test_line_monthly_cap_stops_line_and_tells_discord_once(tmp_path):
     http = FakeHTTP()
     cfg = cfg_on(line={"monthly_cap": 2})
