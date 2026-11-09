@@ -12,8 +12,12 @@
   残りで B が A と全部同じか。違えばファイル名と最初の違いの前後を出す。
 - B のコードで全体のテスト(S を写した T に分けた版を書き、DB のリンクは置かない)。落ちたテストは元のコードの写しでも走らせて比べる。
 - 結果は logs/phase251_compare.json。写しの場所は終わったら消す(--keep で残す)。
+- --fresh-today: S の前向きの記録(REC_DIRS)から今日のレースの行を除く(写しの中だけ)。書き手は前の行と同じ中身なら書かないので、
+  除かないと昼でも記録の比べが 0 件になる。除けば A・B とも発走前のレースの行を書き直し、書いた時刻を除いて突き合わせられる。
+- --script: 比べの後に A と B を常駐と同じ「スクリプトとして」の形(runpy で build_site.py を __main__ に)で同時に 1 回ずつ動かし、
+  終了 0・swapped true・ページ数と、viz/site の中身(A と A2 で時刻に頼るとした物を除く)が A と同じかを見る。
 
-使い方: uv run python scripts/tools/split_compare.py [--variant try] [--keep] [--no-tests]
+使い方: uv run python scripts/tools/split_compare.py [--variant try] [--keep] [--no-tests] [--fresh-today] [--script]
 """
 
 from __future__ import annotations
@@ -43,12 +47,15 @@ SKIP = (ROOT / "data" / "raw", ROOT / "data" / "paddock", ROOT / "data" / "ipat"
 LIMIT = 50 * 1024 * 1024
 JST = timezone(timedelta(hours=9))
 NOISE = ("__pycache__", ".pytest_cache")
+# build の経路が書く前向きの記録(data の下。どれも <年-月>.jsonl に 1 行ずつ、前の行と同じ中身なら書かない)
+REC_DIRS = ("signals", "place_trial", "nar_value", "unwon_fade", "handicap_up", "slope_fast", "train_kind", "shadow_special")
 
 RUNNER = r'''
 import json, os, sys, time, traceback
 from datetime import datetime
 from pathlib import Path
 root, name, now, rep, real = Path(sys.argv[1]).resolve(), sys.argv[2], datetime.fromisoformat(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]).resolve()
+mode = sys.argv[6] if len(sys.argv) > 6 else "build"
 low = lambda p: os.path.abspath(os.fsdecode(p)).lower()
 ROOTL, REALL, VENVL = low(root), low(real), low(real / ".venv")
 TEMPL = low(os.environ.get("TEMP") or os.environ.get("TMP") or root)
@@ -100,14 +107,32 @@ sys.path.insert(0, str(root / "scripts"))
 res = {"name": name}
 t0 = time.time()
 try:
-    import build_site
-    viz = root / "viz"
-    out = viz / "site_new_cmp"  # どの写しでも同じ名前(比べるときに道が揃う)
-    st = build_site.build(root / "keiba.db", out, viz, nar_db=root / "keiba_nar.db", status_html=build_site.status_section(), now=now,
-                          banei_db=build_site.site_banei.ODDS_DB if build_site.site_banei is not None else None)
-    res["stats"] = {k: v for k, v in st.items() if k not in ("nar", "banei")}
-    res["nar_error"], res["banei_error"] = (st.get("nar") or {}).get("error"), (st.get("banei") or {}).get("error")
-    res["ok"] = True
+    if mode == "script":  # 常駐と同じ形: build_site.py を __main__ として(時刻は本当の今)
+        import contextlib, io, runpy
+        script = root / "scripts" / "build_site.py"
+        sys.argv = [str(script)]
+        buf, code = io.StringIO(), None
+        try:
+            with contextlib.redirect_stdout(buf):
+                runpy.run_path(str(script), run_name="__main__")
+        except SystemExit as e:
+            code = e.code
+        text = buf.getvalue()
+        res["script_exit"], res["stdout_tail"] = code, text[-1500:]
+        line = next((ln for ln in reversed(text.splitlines()) if ln.startswith("{")), None)
+        st = json.loads(line.rsplit(" → ", 1)[0]) if line else {}
+        res["stats"] = {k: v for k, v in st.items() if k not in ("nar", "banei")}
+        res["nar_error"], res["banei_error"] = (st.get("nar") or {}).get("error"), (st.get("banei") or {}).get("error")
+        res["ok"] = code == 0 and st.get("swapped") is True
+    else:
+        import build_site
+        viz = root / "viz"
+        out = viz / "site_new_cmp"  # どの写しでも同じ名前(比べるときに道が揃う)
+        st = build_site.build(root / "keiba.db", out, viz, nar_db=root / "keiba_nar.db", status_html=build_site.status_section(), now=now,
+                              banei_db=build_site.site_banei.ODDS_DB if build_site.site_banei is not None else None)
+        res["stats"] = {k: v for k, v in st.items() if k not in ("nar", "banei")}
+        res["nar_error"], res["banei_error"] = (st.get("nar") or {}).get("error"), (st.get("banei") or {}).get("error")
+        res["ok"] = True
 except BaseException as exc:
     res["ok"] = False
     res["error"] = traceback.format_exc()[-3000:]
@@ -208,6 +233,29 @@ def make_snapshot(s: Path) -> dict:
     return {"counts": counts, "big": big, "copy_errors": errors[:20], "n_copy_errors": len(errors), "skipped_dirs": skipped}
 
 
+def drop_today(s: Path, today: str) -> dict[str, int]:
+    """S の前向きの記録から今日のレース(date が今日)の行を除く。写しの中だけ。{ファイル: 除いた行数} を返す。"""
+    out = {}
+    for d in REC_DIRS:
+        p = s / "data" / d / f"{today[:7]}.jsonl"
+        if not p.exists():
+            continue
+        keep, n = [], 0
+        for ln in p.read_bytes().splitlines(keepends=True):
+            try:
+                x = json.loads(ln)
+            except ValueError:
+                keep.append(ln)
+                continue
+            if isinstance(x, dict) and x.get("date") == today:
+                n += 1
+            else:
+                keep.append(ln)
+        p.write_bytes(b"".join(keep))
+        out[p.relative_to(s).as_posix()] = n
+    return out
+
+
 def link_dbs(x: Path) -> list[str]:
     names = []
     for f in sorted(ROOT.glob("*.db")):
@@ -297,7 +345,7 @@ def child_env(x: Path) -> dict:
             "PYTHONPATH": str(x / "src")}
 
 
-def run_builds(pairs: list[list[tuple[str, Path]]], now: str) -> dict[str, dict]:
+def run_builds(pairs: list[list[tuple[str, Path]]], now: str, mode: str = "build") -> dict[str, dict]:
     runner = SANDBOX / "_runner.py"
     runner.write_text(RUNNER, encoding="utf-8")
     res = {}
@@ -312,7 +360,7 @@ def run_builds(pairs: list[list[tuple[str, Path]]], now: str) -> dict[str, dict]
             procs = []
             for name, x in g:
                 rep = SANDBOX / f"_build_{name}.json"  # 写しの外(写しの中の変化に数えない)
-                procs.append((name, x, rep, subprocess.Popen([sys.executable, str(runner), str(x), name, now, str(rep), str(ROOT)],
+                procs.append((name, x, rep, subprocess.Popen([sys.executable, str(runner), str(x), name, now, str(rep), str(ROOT), mode],
                                                              cwd=str(x), env=child_env(x), stdout=subprocess.PIPE,
                                                              stderr=subprocess.STDOUT)))
             for name, x, rep, p in procs:
@@ -394,6 +442,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--now", help="build の時刻(既定は今の分。全部同じ時刻で作る)")
     ap.add_argument("--keep", action="store_true", help="写しの場所を消さない")
     ap.add_argument("--no-tests", action="store_true")
+    ap.add_argument("--fresh-today", action="store_true", help="S の記録から今日のレースの行を除き、A・B に書き直させる")
+    ap.add_argument("--script", action="store_true", help="比べの後に A・B をスクリプトとしての形で 1 回ずつ")
     a = ap.parse_args(argv)
     now = a.now or datetime.now(JST).replace(second=0, microsecond=0).isoformat()
     result: dict = {"now": now, "started": datetime.now(JST).isoformat(timespec="seconds")}
@@ -413,6 +463,9 @@ def main(argv: list[str] | None = None) -> int:
         log("S(写しの元)を作る")
         result["snapshot"] = make_snapshot(s)
         result["snapshot"]["build_site_sha256"] = sha(s / "scripts" / "build_site.py")
+        if a.fresh_today:
+            result["snapshot"]["dropped_today"] = drop_today(s, now[:10])
+            log(f"S の記録から今日のレースの行を除いた: {result['snapshot']['dropped_today']}")
         base_data, base_root = manifest(s, SMALL_DIRS, normalize=True), root_files(s)
         names = ["A", "B", "A2"] + (["B2"] if "try" in a.variant else [])
         xs = {}
@@ -435,6 +488,16 @@ def main(argv: list[str] | None = None) -> int:
         if not all(r.get("ok") for r in result["builds"].values()):
             log("build が失敗した")
         result["compare"] = compare(xs, s, base_data, base_root, variants)
+        if a.script:
+            sc = run_builds([[("A_script", xs["A"]), ("B_script", xs["B"])]], now, mode="script")
+            time_viz = {p.replace("viz/site_new_cmp/", "viz/site/", 1) for p in result["compare"]["time_dependent"]["viz"]}
+            ma = manifest(xs["A"], ("viz/site",), normalize=True)
+            mb = manifest(xs["B"], ("viz/site",), normalize=True)
+            diff = sorted(p for p in (set(ma) | set(mb)) - time_viz if ma.get(p) != mb.get(p))
+            result["script"] = {"builds": sc, "files": {"A": len(ma), "B": len(mb)}, "diff": diff[:60], "n_diff": len(diff),
+                                "diff_detail": {p: first_diff(xs["A"] / p, xs["B"] / p, path_forms(xs["A"]), path_forms(xs["B"]))
+                                                for p in diff[:6]}}
+            log(f"スクリプトの形: A {len(ma)}・B {len(mb)} ファイル、時刻に頼る物を除いて違う {len(diff)} 個")
         if not a.no_tests:
             result["tests"] = {}
             for b in variants:
@@ -484,6 +547,19 @@ def report(r: dict) -> None:
                 for p, d in x["diff_detail"].items():
                     print(f"  {p}: {d}")
         print(f"A が足した記録の行: {c.get('record_lines_added_by_A') or 'なし(本当の今の時刻で発走前のレースが無いと書かない)'}")
+    if sn.get("dropped_today") is not None:
+        print(f"S から除いた今日の行: {sn['dropped_today']}")
+    sc = r.get("script")
+    if sc:
+        for n, b in sc["builds"].items():
+            print(f"スクリプトの形 {n}: ok={b.get('ok')} 終了={b.get('script_exit')} {b.get('seconds')} 秒 "
+                  f"pages={(b.get('stats') or {}).get('pages')} swapped={(b.get('stats') or {}).get('swapped')} "
+                  f"止めた={len(b.get('blocked') or [])} 本体から読んだ={b.get('n_real_reads')}")
+            if not b.get("ok"):
+                print(b.get("error") or b.get("stdout_tail"))
+        print(f"スクリプトの形の viz/site: {sc['files']}、時刻に頼る物を除いて違う {sc['n_diff']} 個")
+        for p, d in sc["diff_detail"].items():
+            print(f"  {p}: {d}")
     for b, t in (r.get("tests") or {}).items():
         print(f"テスト {b}: {t.get('summary')}({t.get('seconds')} 秒)落ちた {len(t.get('failed') or [])} 個")
         if t.get("same_tests_on_A"):
