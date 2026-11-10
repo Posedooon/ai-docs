@@ -66,8 +66,10 @@ def test_central_bias_strong_without_db_or_table(tmp_path):
 def test_bias_strong_tag_is_the_same_badge_as_soon():
     tag = bs.bias_strong_tag({"side": "内", "n": 9})
     assert "class='bb in strong'" in tag and _text(tag) == "内有利強9R から"
-    assert "class='bb out strong'" in bs.bias_strong_tag({"side": "外", "n": 2})
+    assert "class='bb out strong'" in bs.bias_strong_tag({"side": "外", "n": 3})
     assert bs.bias_strong_tag(None) == "" and bs.bias_strong_tag({}) == "" and bs.bias_strong_tag({"side": None, "n": 3}) == ""
+    for n in (1, 2, None):  # v1.2: 1〜2 レースだけからの強は出さない(3 レース以上)
+        assert bs.bias_strong_tag({"side": "外", "n": n}) == "", n
 
 
 class _P(dict):
@@ -113,12 +115,13 @@ def test_nar_bias_extra_only_when_strong():
         ("D", T2, POST, "hidden", 0.6, 3, "外", 1, None),  # 表示しない段階
         ("E", T2, POST, "full", 0.6, 3, "外", 1, "芝(検定していない)"),  # 対象外
         ("F", T2, POST, "full", None, 0, None, None, None),  # 確定がまだ無い
-        ("G", T2, POST, "summary", 0.6, 2, "外", 1, None),  # 要約だけの段階でも強なら出す(レース詳細と同じ)
+        ("G", T2, POST, "summary", 0.6, 3, "外", 1, None),  # 要約だけの段階でも強なら出す(レース詳細と同じ)
+        ("H", T2, POST, "full", 0.6, 2, "外", 1, None),  # 強でも前のレースが 2 つだけ(v1.2 で出さない)
     ])
     row = lambda rid, post=POST: {"race_id": rid, "post_time": post}  # noqa: E731
     a = site_nar.bias_extra(conn, row("A"))
     assert len(a) == 1 and "class='bb in strong'" in a[0] and _text(a[0]) == "内有利強9R から"
-    for rid in "BCDEF":
+    for rid in "BCDEFH":
         assert site_nar.bias_extra(conn, row(rid)) == [], rid
     assert "class='bb out strong'" in site_nar.bias_extra(conn, row("G"))[0]
     assert "class='bb out strong'" in site_nar.bias_extra(conn, row("B", None))[0]  # 発走時刻が分からなければ最後の記録
@@ -157,7 +160,7 @@ def test_lean_strong_tag_only_when_strong():
     lit = "cx='{}' cy='8' r='3.3' fill='currentColor' opacity='1'"  # 図: 前有利は先頭(右)、差し有利は最後方(左)の丸だけ濃い
     assert lit.format(21) in f and lit.format(5) not in f and lit.format(5) in b and lit.format(21) not in b
     for ln in (None, {}, {"n": 5, "side": "前残り", "level": "弱め"}, {"n": 5, "side": None, "level": "はっきりしない"},
-               {"n": 5, "side": None, "level": "強め"}):
+               {"n": 5, "side": None, "level": "強め"}, {"n": 2, "side": "前残り", "level": "強め"}, {"n": 1, "side": "差し寄り", "level": "強め"}):
         assert bs.lean_strong_tag(ln) == "", ln
 
 

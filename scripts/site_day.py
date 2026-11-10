@@ -203,11 +203,18 @@ def race_card(c: dict, hide: str) -> str:
             f"<div class='rc-meta'>{' · '.join(meta[:2])}{' ' if meta[2:] else ''}{' '.join(meta[2:])}</div></a>")
 
 
+CARD_MIN_RACES = 3  # 一覧のカードの「強」の札は、前のレースがこの数以上のときだけ(phase263 v1.2。1〜2 レースからの強は出さない)
+
+
+def _enough(n) -> bool:
+    return isinstance(n, (int, float)) and n >= CARD_MIN_RACES
+
+
 def bias_strong_tag(b: dict | None) -> str:
     """一覧のカードの札(phase263): 当日の内外の偏りが「強」のレースの「内有利 強 nR から」「外有利 強 nR から」。
     直前の画面・レース詳細と同じ札(site_soon.bias_badge)。b = {"side": "内" / "外", "n": 前のレースの数}。
     強のレースでなければ(b が無ければ)空。site_soon を読めなければ出さない(参考の表示)。"""
-    if not b or b.get("side") not in ("内", "外"):
+    if not b or b.get("side") not in ("内", "外") or not _enough(b.get("n")):
         return ""
     try:
         import site_soon
@@ -223,7 +230,7 @@ def lean_strong_tag(ln: dict | None) -> str:
     """一覧のカードの札(phase263 v1.1): そのレースの前までの前残り・差し(site_corner の row["lean"]。レース詳細の図の上の行と
     同じ値)が「強め」のレースだけ、「前有利 強 nR から」「差し有利 強 nR から」。図は右へ走る 3 頭の丸で、前有利は先頭、
     差し有利は最後方を塗る。強めでなければ(弱め・はっきりしない・前のレースが無い)空。"""
-    if not ln or ln.get("level") != "強め" or ln.get("side") not in ("前残り", "差し寄り"):
+    if not ln or ln.get("level") != "強め" or ln.get("side") not in ("前残り", "差し寄り") or not _enough(ln.get("n")):
         return ""
     front = ln["side"] == "前残り"
     lit = _PACE_X[-1] if front else _PACE_X[0]
