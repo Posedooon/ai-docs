@@ -78,8 +78,11 @@ def _git_head() -> str:
 
 
 def weekly(conn, now: datetime) -> list[str]:
+    when = (f"確認期間は {EARLY_STOP_TO} で打ち切りました(事前登録の修正 3)。{JUDGE_ON} の判定は行いません。"
+            "打ち切りの時点の記述は reports/confirm/early_stop_a1.md(この途中経過は参考の記録)。"
+            if has_amend3() else f"判定は {CONFIRM_FROM} から8週分({JUDGE_ON} ごろ)がたまった時点で行います。")
     lines = [f"# 確認期間の途中経過({now:%Y-%m-%d %H:%M})", "",
-             f"- **判定ではありません**。判定は {CONFIRM_FROM} から8週分({JUDGE_ON} ごろ)がたまった時点で行います。",
+             f"- **判定ではありません**。{when}",
              "- 主指標: 一括の予想(結果の取り込み後に、凍結したモデルで全レースを同じ条件で作ったもの)の「本命の複勝的中 − 1番人気の複勝的中」(同じレース)。",
              "- 副指標: 発走前の予想(見たレースだけ)。",
              f"- 判定の形(修正 2): 合格 L > 0 / 判定できない / 逆向き U < 0、件数の下限 {MIN_RACES}R。v2 は採用条件⑤(実績÷予測 "
