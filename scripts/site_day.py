@@ -203,6 +203,19 @@ def race_card(c: dict, hide: str) -> str:
             f"<div class='rc-meta'>{' · '.join(meta[:2])}{' ' if meta[2:] else ''}{' '.join(meta[2:])}</div></a>")
 
 
+def bias_strong_tag(b: dict | None) -> str:
+    """一覧のカードの札(phase263): 当日の内外の偏りが「強」のレースの「内有利 強 nR から」「外有利 強 nR から」。
+    直前の画面・レース詳細と同じ札(site_soon.bias_badge)。b = {"side": "内" / "外", "n": 前のレースの数}。
+    強のレースでなければ(b が無ければ)空。site_soon を読めなければ出さない(参考の表示)。"""
+    if not b or b.get("side") not in ("内", "外"):
+        return ""
+    try:
+        import site_soon
+        return site_soon.bias_badge(b["side"], True, b.get("n"))
+    except Exception:  # noqa: BLE001 - 参考の表示。作れなければ出さない
+        return ""
+
+
 def race_row(r, hide: str, extra: list | None = None) -> str:
     """中央のレースのカード。注目は ◎(3着内率が最大)。危険な人気馬・騎手補正はタグで(参考)。"""
     a1 = r["a1"]
@@ -225,6 +238,7 @@ def race_row(r, hide: str, extra: list | None = None) -> str:
         marks.append("<span class='tag blue'>騎手補正(参考) "
                      + "、".join(e(str(horse_num(m, res, x["horse"], x["name"] or "") or "?")) + " " + e(x["name"] or x["horse"])
                                 for x in adj["applied"]) + "</span>")
+    marks.append(bias_strong_tag(r.get("bias_strong")))  # 当日の内外の偏りが「強」のレースだけ(phase263、表示だけ。空は race_card が落とす)
     rec = is_recommended(r)
     return race_card({"href": f"race_{r['rid']}.html", "date": r["date"], "region": "jra", "track": r["track"], "r": r["r"], "rec": rec,
                       "state_key": r["state"]["key"], "post_time": r["post_time"][11:16] if r.get("post_time") else None,

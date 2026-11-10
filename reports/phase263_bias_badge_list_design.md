@@ -12,25 +12,27 @@
 4. 中央は表を 1 回だけ読んで全レースに配る(`load_bias_live` はレースごとに DB を開くので一覧には使わない。表は 618 行)。地方は `load_bias`(主キーで引く)をカードで呼ぶ。
 5. レビューは省く(凍結・事前登録・台帳・DB の構造・外部へのアクセスのどれにも触らない。固定の `track_bias_live.py` は変えない)。
 
-## 変更するファイル(まだ実装していない)
+## 変更したファイル
 
 | ファイル | 中身 |
 |---|---|
 | `scripts/site_race.py` | `central_bias_strong(rows_all, path=EXTRA_DB)`: `row["bias_strong"]` = `{"side", "n"}` か None。`BIAS_FROM` を site_base から読む |
-| `scripts/build_site.py` | `from site_race import` に名前を足す。build() の `central_corner` の次で呼ぶ |
-| `scripts/site_day.py` | `race_row` が `r.get("bias_strong")` の札を marks の最後に足す(site_soon は関数の中で import。読めなければ出さない) |
-| `scripts/site_nar.py` | `bias_extra(conn, r)` を足し、`card()` の extra の最後と、`day_page` の extra(今は reason だけで card の extra を上書きしている)に足す |
-| `tests/test_phase263_bias_list.py`(新規) | 下の検証の 1 |
+| `scripts/build_site.py` | `from site_race import`・`from site_day import` に名前を足す。build() の `central_corner` の次で呼ぶ |
+| `scripts/site_day.py` | `bias_strong_tag(b)`(札。site_soon は関数の中で import。読めなければ出さない)。`race_row` が marks の最後に足す |
+| `scripts/site_nar.py` | `bias_extra(conn, r)` を足し、`card()` の extra の最後と、`day_page` の extra の先頭に足す |
+| `tests/test_phase263_bias_list.py`(新規) | 6 件 |
 
-編集の順は上から(作り直しは作業中のフォルダのコードを読むので、途中の状態でも動く順にする)。
+- 地方の開催日のページ(`site_nar.day_page`)は、前から `card()` の extra(逃げ候補・転入の補正・消し候補の札)を理由の文で置き換えている。今回は内外の強の札だけを足し、ほかの札の出方は変えていない。
+- 編集の順は上の表の順(作り直しは作業中のフォルダのコードを読むので、途中の状態でも動く順にした)。
 
 ## 検証
 
-1. テスト(合成のデータ): 後の計算が残る・発走後の計算は使わない・対象外・b_day なし・弱い・`BIAS_FROM` より前は出ない・DB や表が無ければ出ない、`race_row`・`nar_row` に札が出る / 出ない、地方の hidden。
-2. 関係するテスト(test_build_site・test_phase74_site_mobile・test_site_soon・test_nar_predict・test_phase216・test_site_ui_spec_v1)。
-3. 画面: `http://127.0.0.1:8765/` のホーム・中央・地方の開催日のページをスマホの幅で。2026-11-10 の地方は 59 レース中 18 レース(門別 4R〜12R・金沢など)に札が出るはず。中央は 11/07 が 8 レース。
-4. `pin_guard check`。コミットは `git commit -- <パス>`。`reports/README.md` の表に 1 行。
+1. `tests/test_phase263_bias_list.py` 6 件: 後の計算が残る・発走の後の計算は使わない・対象外・確定がまだ無い・弱い・`BIAS_FROM` より前・日付の分からないレース・DB や表が無い、札の中身が直前の画面と同じ、`race_row` は強のレースだけ距離・頭数の行に出る、地方の hidden・対象外・発走時刻なし、地方の開催日のページに札が残る。
+2. 関係するテスト 12 本 160 件、全体 3,134 件が通った。
+3. 本当の `keiba_extra.db`(読むだけ): 記録のある中央の 275 レースで、一覧の札の判定とレース詳細の記録(`load_bias_live`)の食い違い 0。強の札は 37 レース(開催日 1 日に 2〜8)。表を 1 回読むのは 1.3 ms(レースごとに開くと 82 ms)。地方の記録にばんえい(場 65)は 0 行。
+4. 画面(11/10 23:40 の作り直し。85 秒、書いたのは 45 ファイル): 地方 11/10 の開催日のページとホームは 59 レース中 16 レース(門別 4R〜12R・川崎 7R・金沢 2・3・5・7・8・9R)、中央 11/07 の開催日のページは 36 レース中 8 レース(福島 3R・4R、京都 3R・4R・7R・9R・11R・12R)に札。どれも DB から先に数えた見込みと同じ。弱い札・灰色の札はカードに 0。スマホの幅(375px)で距離・頭数の行の下に折り返して出て、横にはみ出さない。
+5. `pin_guard check` は全部一致。
 
 ## 今の状態
 
-- 2026-11-10: 設計だけ(番号を取るために先にコミット)。実装・テストはまだ。
+- 2026-11-10: 実装・テスト・画面の確かめまで済み。11/10 23:40 の作り直しから出ている。

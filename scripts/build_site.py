@@ -192,6 +192,7 @@ from site_race import (  # noqa: F401
     model_compare_line,
     _card_horses,
     load_bias_live,
+    central_bias_strong,
 )
 from site_results import (  # noqa: F401
     GRADE_ORDER,
@@ -229,6 +230,7 @@ from site_day import (  # noqa: F401
     _adj,
     upset_tag,
     race_card,
+    bias_strong_tag,
     race_row,
     hon_finish_text,
     result_parts,
@@ -780,6 +782,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         rows_all.append(row)
     central_hana(conn, rows_all, today)  # ハナの見込み(phase137、表示だけ)
     central_corner(conn, rows_all, today)  # 上がりやすい馬の矢印と今日のここまでの前残り・差し(phase256 6 章、表示だけ)
+    central_bias_strong(rows_all)  # 一覧のカードの「内有利 強」「外有利 強」の札(当日の内外の偏りが強のレースだけ。phase263、表示だけ)
     by_date: dict[str, list] = {}
     for row in rows_all:
         by_date.setdefault(row["date"], []).append(row)

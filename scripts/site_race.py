@@ -27,6 +27,7 @@ from site_base import (
     num_frame,
     STATS_SOURCES,
     EXTRA_DB,
+    BIAS_FROM,
 )
 from site_html import (
     stat,
@@ -673,3 +674,31 @@ def load_bias_live(rid: str, path: Path = EXTRA_DB) -> dict | None:
         return dict(row) if row else {}
     except sqlite3.OperationalError:
         return None  # 表がまだ無い
+
+
+def central_bias_strong(rows_all: list, path: Path = EXTRA_DB) -> None:
+    """row["bias_strong"]: 一覧のカードに出す当日の内外の偏りの札の材料(phase263、表示だけ)。
+    発走時刻より前に計算した最後の記録(レース詳細の load_bias_live と同じ選び方)が「強」のレースだけ
+    {"side": "内" / "外", "n": 前のレースの数}、ほかは None。表は 1 回だけ読む(レースごとに DB を開かない)。
+    前向きの判定の期間より前(BIAS_FROM)のレース・対象外・確定がまだ無い・DB や表が無いときは None。"""
+    for row in rows_all:
+        row["bias_strong"] = None
+    if not path.exists():
+        return
+    try:
+        c = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True, timeout=30)
+        try:
+            recs = c.execute("SELECT race_id, b_day, n_prior, strong, favored, excluded FROM track_bias_live "
+                             "WHERE post_time IS NULL OR computed_at < post_time ORDER BY computed_at").fetchall()
+        finally:
+            c.close()
+    except sqlite3.Error:
+        return  # 表がまだ無い・読めない(参考の表示。サイトは作る)
+    last = {rec[0]: rec for rec in recs}  # 同じレースは後の計算が残る
+    for row in rows_all:
+        rec = last.get(row["rid"])
+        if rec is None or row["date"] == "日付不明" or row["date"] < BIAS_FROM:
+            continue
+        _rid, b, n, strong, fav, exc = rec
+        if not exc and b is not None and strong and fav in ("内", "外"):
+            row["bias_strong"] = {"side": fav, "n": n}

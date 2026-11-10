@@ -267,6 +267,19 @@ def load_bias(conn, r: dict) -> dict | None:
     return dict(row) if row else None
 
 
+def bias_extra(conn, r: dict) -> list[str]:
+    """一覧のカードの札(phase263): 当日の内外の偏りが「強」のレースだけ、直前の画面・レース詳細と同じ札。
+    記録はレース詳細と同じ(load_bias)。表示しない段階(hidden)・対象外・確定がまだ無い・強でないレースは空。"""
+    try:
+        b = load_bias(conn, r) if conn is not None else None
+        if not b or b.get("stage") == "hidden" or b.get("excluded") or b.get("b_day") is None or not b.get("strong"):
+            return []
+        tag = _bs().bias_strong_tag({"side": b.get("lean"), "n": b.get("n_prior")})
+        return [tag] if tag else []
+    except Exception:  # noqa: BLE001 - 参考の表示。作れなくてもサイトは作る
+        return []
+
+
 def bias_section(b: dict | None) -> str:
     """当日の内外の偏り(参考・未検証)。確率の表とは別の欄。段階は phase52 6章 中2 で事前に固定。"""
     if not b or b.get("stage") == "hidden":
@@ -769,7 +782,7 @@ def day_page(d: str, rows: list[dict], conn) -> str:
         cards = []
         for r in (x for x in rows if x["track"] == track):
             c = card(r, conn, None)  # ◎の着順は状態のタグ(nar_state)に入っている
-            extra = [f"<span class='note'>{e(r['reason'])}</span>"] if r.get("reason") else []
+            extra = c.get("bias_extra", []) + ([f"<span class='note'>{e(r['reason'])}</span>"] if r.get("reason") else [])  # 内外の強の札(phase263)
             cards.append(bs.nar_row({**c, "extra": extra}, ""))  # 表をやめてカード(phase74 3章 2)
         body.append(f"<h2>{e(track)}</h2>{lean_html}<div class='card' style='padding:0 12px'><div class='races' style='padding:0'>{''.join(cards)}</div></div>")
     return page(f"{d} の地方の予想", "".join(body))
@@ -1180,6 +1193,7 @@ def card(r: dict, conn, today: str | None) -> dict:
     jd = judgement(r) if top else None
     label = STATUS_LABEL.get(r["status"], r["status"]) + ("・発走後に作成" if r.get("post_hoc") else "")
     pt = race.get("post_time_text") or ((r.get("post_time") or "")[11:16] or None)
+    bias = bias_extra(conn, r)  # 当日の内外の偏りが「強」のレースだけ(phase263、表示だけ)
     return {"date": r["race_date"], "track": r["track"], "r": r["race_number"], "rid": r["race_id"],
             "href": f"nar_race_{r['race_id']}.html", "post_time": pt, "name": race.get("race_name"),
             "course": f"{race.get('distance_m')}m" if race.get("distance_m") else "",
@@ -1189,7 +1203,7 @@ def card(r: dict, conn, today: str | None) -> dict:
             "top3": top.get("top3") if top else None, "status_label": label,
             "status_warn": r["status"] not in ("ok",) or bool(r.get("post_hoc")), "state": nar_state(r, res, today, jd),
             "signal": signal(jd), "rec": bool(jd and jd["verdict"] in ("買い", "少額")), "bets": len(jd["bets"]) if jd else 0,
-            "result": result_html(res, top.get("horse_number"), r["horses"]) if top else "", "extra": lore_extra(r["horses"]) + fade_extra(r) + front_extra(r),
+            "result": result_html(res, top.get("horse_number"), r["horses"]) if top else "", "extra": lore_extra(r["horses"]) + fade_extra(r) + front_extra(r) + bias, "bias_extra": bias,
             "soon": soon_item(r, conn, jd, top)}  # 直前の 1 画面(phase128)
 
 
