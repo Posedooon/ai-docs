@@ -14,7 +14,7 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
-from keiba_ai import results_rules, user_bets, user_reads
+from keiba_ai import results_rules, user_bets, user_formation, user_reads
 
 ROOT = Path(__file__).resolve().parents[1]
 BETS = ROOT / "data" / "bets" / "bets.jsonl"
@@ -158,7 +158,7 @@ def run(bets_path: Path = BETS, dbs: dict[str, Path] | None = None, out: Path | 
                 cache[key] = ((payouts_of(c, key[1]), scratched_of(c, key[1])) if c is not None else ([], set())) + (
                     day, server_post(key[0], c, key[1], day, jra_lookup))
             pays, scr, day, post = cache[key]
-            res = user_bets.settle(r, pays, scr)
+            res = user_formation.settle(r, pays, scr)  # フォーメーションだけ別に数える(phase261)。ほかの方式は user_bets.settle のまま
         except user_bets.BetError as exc:
             res = {"settled": False, "error": str(exc), "cost": r.get("total_yen", 0), "hit": 0, "payout_yen": 0, "profit": None, "hits": []}
         except Exception as exc:  # noqa: BLE001 - 1 件の壊れた記録で精算の全体を止めない(phase149)

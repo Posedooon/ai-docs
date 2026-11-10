@@ -274,7 +274,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         if err:
             self._json(429, {"error": err})
             return
-        from keiba_ai import user_bets
+        from keiba_ai import user_bets, user_formation
         try:
             n = int(self.headers.get("Content-Length") or 0)
         except ValueError:
@@ -307,7 +307,8 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
                     void_target_check(self.bets_path, rec["void_of"])
                 else:
                     now = datetime.now(user_bets.JST)
-                    rec, dest = mark_late(user_bets.validate(payload, now), now), self.bets_path
+                    # フォーメーションだけ user_formation が受ける(phase261)。ほかの方式は user_bets.validate のまま
+                    rec, dest = mark_late(user_formation.validate(payload, now), now), self.bets_path
                 user_bets.append(dest, rec)
                 self.limiter.done(key)
         except user_bets.BetError as exc:

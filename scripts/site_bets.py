@@ -2,6 +2,7 @@
 
 フォームは JS(BET_JS)がカードの data-bet(レース・出走馬・文脈の JSON)から組み立て、/api/bets に送る(合言葉は phase148 で外した)。
 サーバーの口は scripts/site_server.py、部品は keiba_ai.user_bets、精算は scripts/bets_settle.py。
+フォーメーション(phase261)は列ごとに馬を選ぶ。組への展開と精算は keiba_ai.user_formation(user_bets.py は変えない)。
 """
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ import html
 import json
 from pathlib import Path
 
-from keiba_ai import user_bets
+from keiba_ai import user_bets, user_formation
 
 ROOT = Path(__file__).resolve().parents[1]
 BETS = ROOT / "data" / "bets" / "bets.jsonl"
@@ -52,6 +53,7 @@ CSS = """
 .bet-msg{font-size:12px;margin:6px 0}.bet-msg.err{color:var(--red)}.bet-list table{width:100%}.bet-list td,.bet-list th{font-size:12px;padding:5px 6px;vertical-align:top}
 .bet-list .void{border:1px solid #ffffff22;background:transparent;color:var(--muted);border-radius:6px;font:inherit;font-size:11px;padding:3px 7px;cursor:pointer}.bet-note{white-space:pre-wrap;color:var(--muted);font-size:11px}
 .bet-btn{display:inline-block;margin-top:8px;padding:10px 18px;border:0;border-radius:9px;background:var(--lime);color:#17210c;font:inherit;font-weight:900;cursor:pointer}.bet-btn[disabled]{opacity:.5}
+.bet-legs{margin:8px 0}.bet-leg{display:flex;gap:8px;align-items:baseline;font-size:12px;color:var(--muted);margin:10px 0 0}.bet-leg b{color:var(--txt);font-size:13px;white-space:nowrap}.bet-legs .bet-grid{margin:4px 0 0}
 """
 
 BET_JS = r"""<script>
@@ -60,45 +62,63 @@ var API='/api/bets';
 function call(method,body,q){
  return fetch(API+(q||''),{method:method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
  .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j})})}
-var N={'単勝':1,'複勝':1,'枠連':2,'馬連':2,'ワイド':2,'馬単':2,'3連複':3,'3連単':3},ORD={'馬単':1,'3連単':1};
+var N={'単勝':1,'複勝':1,'枠連':2,'馬連':2,'ワイド':2,'馬単':2,'3連複':3,'3連単':3},ORD={'馬単':1,'3連単':1},FM='フォーメーション',MAX=200;
 function comb(n,k){var r=1;for(var i=0;i<k;i++)r=r*(n-i)/(i+1);return Math.round(r)}function perm(n,k){var r=1;for(var i=0;i<k;i++)r*=n-i;return r}
 function points(bt,m,sel,ax,mu){var n=N[bt]||1;if(m==='通常')return sel.length===n?1:0;if(m==='ボックス')return sel.length<n?0:(ORD[bt]?perm(sel.length,n):comb(sel.length,n));
  var k=n-ax.length;if(ax.length<1||ax.length>n-1||sel.length<k)return 0;if(mu&&ORD[bt])return comb(sel.length,k)*perm(n,n);return ORD[bt]?perm(sel.length,k):comb(sel.length,k)}
+function num(a,b){return a-b}
+function fpoints(bt,legs){var n=N[bt]||1,seen={},cnt=0;if(n<2)return 0;
+ (function rec(i,cur){if(i===n){var k=(ORD[bt]?cur:cur.slice().sort(num)).join('-');if(!seen[k]){seen[k]=1;cnt++}return}
+  legs[i].forEach(function(v){if(cur.indexOf(v)<0)rec(i+1,cur.concat([v]))})})(0,[]);return cnt}
 function h(tag,attrs,kids){var el=document.createElement(tag);for(var k in attrs||{}){if(k==='text')el.textContent=attrs[k];else if(k==='html')el.innerHTML=attrs[k];else el.setAttribute(k,attrs[k])}(kids||[]).forEach(function(c){el.appendChild(c)});return el}
 function fmt(n){return (n||0).toLocaleString('ja-JP')}
-function combo(b){var sep=ORD[b.bet_type]?' → ':' - ';if(b.method==='通常')return b.nums.join(sep);if(b.method==='ボックス')return 'BOX '+b.nums.join(',');return '軸 '+b.axis.join(',')+' → '+b.nums.join(',')+(b.multi?' マルチ':'')}
+function combo(b){var sep=ORD[b.bet_type]?' → ':' - ';if(b.method===FM)return (b.legs||[b.nums]).map(function(a){return a.join(',')}).join(sep);if(b.method==='通常')return b.nums.join(sep);if(b.method==='ボックス')return 'BOX '+b.nums.join(',');return '軸 '+b.axis.join(',')+' → '+b.nums.join(',')+(b.multi?' マルチ':'')}
 var WL={paper:'仮想',real:'実'};
 function wtag(b){var t=WL[b.wallet];return t?h('span',{class:'tag '+(b.wallet==='real'?'hit':'miss'),text:t,style:'margin-right:4px'}):document.createTextNode('')}
 function getWallet(){try{var w=localStorage.getItem('bet_wallet');return w==='real'?'real':'paper'}catch(e){return 'paper'}}
 function render(root,data){
- var d=data,sel=[],ax=[],mode='sel',msg=h('div',{class:'bet-msg'}),wallet=getWallet();
+ var d=data,sel=[],ax=[],legs=[[],[],[]],mode='sel',msg=h('div',{class:'bet-msg'}),wallet=getWallet();
  var wBtns=['paper','real'].map(function(w){var b=h('button',{type:'button',class:'bet-h bet-w'+(wallet===w?' sel':''),text:w==='paper'?'仮想(確かめ)':'実際に買った',style:'min-width:110px;height:34px'});
   b.addEventListener('click',function(){wallet=w;try{localStorage.setItem('bet_wallet',w)}catch(e){}wBtns.forEach(function(x,i){x.className='bet-h bet-w'+((['paper','real'][i]===w)?' sel':'')})});return b});
  var bt=h('select',{},Object.keys(N).map(function(t){return h('option',{value:t,text:t})}));
- var mt=h('select',{},['通常','ボックス','流し'].map(function(t){return h('option',{value:t,text:t})}));
+ var mt=h('select',{},['通常','ボックス','流し',FM].map(function(t){return h('option',{value:t,text:t})}));
  var unit=h('input',{type:'number',min:'100',step:'100',value:'100',style:'width:90px'});
  var sum=h('span',{class:'bet-sum'}),modeBtn=h('button',{type:'button',class:'bet-h',text:'軸を選ぶ',style:'display:none;min-width:80px'});
  var mlt=h('input',{type:'checkbox'}),mltL=h('label',{style:'display:none;white-space:nowrap'},[mlt,document.createTextNode(' マルチ')]);
  function isMulti(){return mt.value==='流し'&&!!ORD[bt.value]&&mlt.checked}
+ function isForm(){return mt.value===FM}
  var grid=h('div',{class:'bet-grid'});
  function isFrame(){return bt.value==='枠連'}
  function items(){if(isFrame()){var fs={};d.horses.forEach(function(x){if(x.frame&&!x.scratched)fs[x.frame]=1});return Object.keys(fs).map(function(f){return {num:+f,frame:+f,name:'',scratched:false}})}return d.horses}
- function drawGrid(){grid.innerHTML='';items().forEach(function(x){var c=d.waku[x.frame]||['#293642','#d8e1e6'];
-  var b=h('button',{type:'button',class:'bet-h'+(x.scratched?' off':'')+(sel.indexOf(x.num)>=0?' sel':'')+(ax.indexOf(x.num)>=0?' axis':'')},
-   [h('span',{class:'w',text:String(x.num),style:'background:'+c[0]+';color:'+c[1]}),h('small',{text:(isFrame()?x.frame+'枠':(x.name||'').slice(0,6))})]);
+ function legName(i){return ORD[bt.value]?(i+1)+'着':(i+1)+(isFrame()?'枠目':'頭目')}
+ function hbtn(x,cls){var c=d.waku[x.frame]||['#293642','#d8e1e6'];
+  return h('button',{type:'button',class:'bet-h'+(x.scratched?' off':'')+cls},
+   [h('span',{class:'w',text:String(x.num),style:'background:'+c[0]+';color:'+c[1]}),h('small',{text:(isFrame()?x.frame+'枠':(x.name||'').slice(0,6))})])}
+ function drawLegs(){var n=N[bt.value]||1;grid.className='bet-legs';if(n<2)return;
+  legs.slice(0,n).forEach(function(leg,i){var box=h('div',{class:'bet-grid'});
+   grid.appendChild(h('div',{class:'bet-leg'},[h('b',{text:legName(i)}),h('span',{text:leg.length?leg.slice().sort(num).join(','):'まだ選んでいない'})]));
+   items().forEach(function(x){var b=hbtn(x,leg.indexOf(x.num)>=0?' sel':'');
+    b.addEventListener('click',function(){var v=x.num;legs[i]=leg.indexOf(v)>=0?leg.filter(function(w){return w!==v}):leg.concat([v]);drawGrid();upd()});box.appendChild(b)});
+   grid.appendChild(box)})}
+ function drawGrid(){grid.innerHTML='';if(isForm())return drawLegs();grid.className='bet-grid';items().forEach(function(x){
+  var b=hbtn(x,(sel.indexOf(x.num)>=0?' sel':'')+(ax.indexOf(x.num)>=0?' axis':''));
   var o=ORD[bt.value]&&mt.value==='通常'?sel.indexOf(x.num):-1;if(o>=0)b.title=(o+1)+'番目';
   b.addEventListener('click',function(){var n=x.num;if(mt.value==='流し'&&mode==='axis'){ax=ax.indexOf(n)>=0?ax.filter(function(v){return v!==n}):ax.concat([n]);sel=sel.filter(function(v){return v!==n})}
    else{sel=sel.indexOf(n)>=0?sel.filter(function(v){return v!==n}):sel.concat([n]);ax=ax.filter(function(v){return v!==n})}
    if(mt.value==='通常'&&sel.length>N[bt.value])sel=sel.slice(-N[bt.value]);drawGrid();upd()});grid.appendChild(b)})}
- function upd(){var p=points(bt.value,mt.value,sel,ax,isMulti()),u=parseInt(unit.value||'0',10);sum.textContent=p?(p+'点 × '+fmt(u)+'円 = '+fmt(p*u)+'円'):'組を選んでください';
+ function hint(){var n=N[bt.value]||1;if(!isForm())return '組を選んでください';if(n<2)return '単勝・複勝にフォーメーションは無い(券種を変えてください)';
+  if(legs.slice(0,n).every(function(a){return a.length}))return (isFrame()?'同じ枠':'同じ馬')+'だけでは組ができない';
+  return legName(0)+(n>2?'〜':'と')+legName(n-1)+'のそれぞれで選んでください'}
+ function upd(){var p=isForm()?fpoints(bt.value,legs):points(bt.value,mt.value,sel,ax,isMulti()),u=parseInt(unit.value||'0',10),over=p>MAX;
+  sum.textContent=p?(p+'点 × '+fmt(u)+'円 = '+fmt(p*u)+'円'+(over?'('+MAX+'点まで)':'')):hint();sum.style.color=over?'var(--red)':'';
   modeBtn.style.display=mt.value==='流し'?'':'none';mltL.style.display=mt.value==='流し'&&ORD[bt.value]?'':'none';modeBtn.textContent=mode==='axis'?'軸を選んでいる(押すと相手へ)':'相手を選んでいる(押すと軸へ)';if(mt.value!=='流し'){ax=[];mode='sel'}
-  btnGo.disabled=!p}
+  btnGo.disabled=!p||over}
  var tags=h('div',{class:'bet-tags'},d.tags.map(function(t){var cb=h('input',{type:'checkbox',value:t});return h('label',{},[cb,document.createTextNode(' '+t)])}));
  var note=h('textarea',{placeholder:'自分の考察(なぜこの買い目か)'});
  var btnGo=h('button',{type:'button',class:'bet-btn',text:'この買い目を記録する'});
  var form=h('div',{class:'bet-form'},[h('div',{class:'bet-row'},[h('span',{text:'財布'})].concat(wBtns)),h('div',{class:'bet-row'},[h('span',{text:'券種'}),bt,h('span',{text:'方式'}),mt,modeBtn,mltL]),grid,
   h('div',{class:'bet-row'},[h('span',{text:'1点'}),unit,h('span',{text:'円'}),sum]),tags,note,btnGo,msg]);
- bt.addEventListener('change',function(){sel=[];ax=[];drawGrid();upd()});mt.addEventListener('change',function(){sel=[];ax=[];mode='sel';drawGrid();upd()});
+ bt.addEventListener('change',function(){sel=[];ax=[];legs=[[],[],[]];drawGrid();upd()});mt.addEventListener('change',function(){sel=[];ax=[];legs=[[],[],[]];mode='sel';drawGrid();upd()});
  unit.addEventListener('input',upd);mlt.addEventListener('change',upd);modeBtn.addEventListener('click',function(){mode=mode==='axis'?'sel':'axis';upd()});
  var list=root.querySelector('.bet-list');
  function drawList(bets){if(!list)return;if(!bets.length){list.innerHTML='<p class="note">このレースの記録はまだ無い</p>';return}
@@ -111,8 +131,9 @@ function render(root,data){
  function refresh(){return call('GET',null,'?rid='+d.rid).then(function(j){drawList(j.bets)}).catch(function(x){msg.className='bet-msg err';msg.textContent=x.message})}
  btnGo.addEventListener('click',function(){var body={rid:d.rid,kind:d.kind,date:d.date,track:d.track,r:d.r,post_time:d.post_time,wallet:wallet,bet_type:bt.value,method:mt.value,
    nums:sel.slice(),axis:ax.slice(),multi:isMulti(),unit_yen:parseInt(unit.value||'0',10),tags:[].map.call(tags.querySelectorAll('input:checked'),function(c){return c.value}),note:note.value,context:d.context};
+  if(isForm())body.legs=legs.slice(0,N[bt.value]||1).map(function(a){return a.slice().sort(num)});
   btnGo.disabled=true;msg.className='bet-msg';msg.textContent='送信中…';
-  call('POST',body).then(function(){msg.textContent='記録した';sel=[];ax=[];note.value='';drawGrid();upd();return refresh()}).catch(function(x){msg.className='bet-msg err';msg.textContent=x.message;btnGo.disabled=false})});
+  call('POST',body).then(function(){msg.textContent='記録した';sel=[];ax=[];legs=[[],[],[]];note.value='';drawGrid();upd();return refresh()}).catch(function(x){msg.className='bet-msg err';msg.textContent=x.message;btnGo.disabled=false})});
  if(d.open){root.querySelector('.bet-formslot').appendChild(form);drawGrid();upd()}
  var rb=root.querySelector('.bet-refresh');if(rb)rb.addEventListener('click',refresh);
 }
@@ -131,6 +152,8 @@ def _result_text(r: dict | None) -> str:
 
 def _combo_text(b: dict) -> str:
     sep = " → " if b["bet_type"] in user_bets.ORDERED else " - "
+    if b["method"] == user_formation.METHOD:  # 列ごとに出す(phase261)。列の無い行は選んだ馬だけ
+        return sep.join(",".join(str(x) for x in leg) for leg in b.get("legs") or [b["nums"]])
     if b["method"] == "通常":
         return sep.join(str(x) for x in b["nums"])
     if b["method"] == "ボックス":
