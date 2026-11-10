@@ -398,7 +398,7 @@ def result_inputs(conn, region: str, rid: str, memo: dict | None = None) -> tupl
         rk = {3: {int(r[0]): v for r in rows if r[0] and (v := _third_corner(r[6])) is not None},
               4: {int(r[0]): v for r in rows if r[0] and (v := _last_corner(r[6])) is not None}}
         return (strs or live_strs), [(int(n), f, mg, p, pp, o) for n, f, mg, p, pp, o, _pas in rows if n], rk
-    if live_strs:
+    if m and not m.get("skip"):  # 表が空でも結果はある(「表がまだ載っていない」と出すため)
         return live_strs, [(int(e[1]), e[2], e[4], e[5], e[6], e[3]) for e in m["ents"] if e[1]], {}
     return None
 
@@ -463,8 +463,9 @@ def corner4_svg(sh: dict) -> str:
         if num not in tops:
             out.append(f"<circle cx='{X(v):.1f}' cy='{y + ((num % 3) - 1) * 8:.1f}' r='3.5' fill='#c9d3da' opacity='0.55'/>")
     groups: list[list] = []
-    for x, num in sorted(((X(v), num) for num, v in L4.items() if num in tops), reverse=True):  # 近い 3着内の馬は縦に並べる
-        if groups and groups[-1][0][0] - x < 22:
+    # 近い 3着内の馬は縦に並べる。左の札(幅 22 + 丸)の分まで離れていない馬も並べる(11/10 ユーザー「1着の四角が被ってる」)
+    for x, num in sorted(((X(v), num) for num, v in L4.items() if num in tops), reverse=True):
+        if groups and groups[-1][-1][0] - x < 50:
             groups[-1].append((x, num))
         else:
             groups.append([(x, num)])
@@ -486,6 +487,11 @@ def result_html(sh: dict | None, chip, esc) -> str:
     """結果の後の欄: 図・3着内の表・このレースの形の 1 行。材料が無ければ空。"""
     if not sh:
         return ""
+    if sh.get("missing"):  # 結果はあるがコーナー通過順位の表が無い(何も出さないと不具合に見えるので一言)
+        tail = ("地方の当日の結果ページは、確定の直後だと表がまだ載っていないことがある。翌日の正式な取り込みの後に出る。"
+                if sh["missing"] == "live" else "")
+        return ("<div class='card' style='padding:8px 12px;margin-top:10px'><h4 style='margin:2px 0 4px'>実際の位置</h4>"
+                f"<p class='note' style='margin:0'>コーナー通過順位の表がまだ載っていないので出せない。{esc(tail)}</p></div>")
     # スマホの幅に収まるよう表でなく 1 頭 2 行(着・馬・人気 / 3角 → 4角 → ゴール)
     trs = "".join(f"<div style='padding:6px 4px;border-top:1px solid #ffffff12'>"
                   f"<div class='grp' style='margin:0'><b>{t['fin']}着</b>{chip(t['num'], t['frame'])}"
@@ -635,7 +641,11 @@ def attach(rows: list[dict], conn, region: str, today: str, get, *, days: int = 
             for row, g in items:
                 if g.get("race_id"):
                     inp = result_inputs(conn, region, g["race_id"], memo)
-                    row["result_shape"] = result_shape(*inp) if inp else None
+                    sh = result_shape(*inp) if inp else None
+                    if sh is None and inp and 4 not in inp[0] and not (inp[2] or {}).get(4) \
+                            and sum(1 for e in inp[1] if e[1] in (1, 2, 3)) >= 3:
+                        sh = {"missing": "live" if (region == "nar" and not inp[2]) else "table"}  # 結果はあるが表が無い
+                    row["result_shape"] = sh
         except (sqlite3.Error, ValueError, KeyError, TypeError, IndexError):
             pass
         if reg is None:

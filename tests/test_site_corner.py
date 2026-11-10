@@ -257,6 +257,38 @@ def test_result_html():
     assert sc.result_html(None, None, None) == ""
 
 
+def test_corner4_badges_do_not_overlap():
+    """3着内の 2 頭が札の幅(約 50)より近ければ上下にずらす(11/10 ユーザー「1着の四角が被ってる」)。"""
+    import re
+    sh = {"L": {4: {1: 0.0, 2: 1.0, 3: 6.0, 4: 2.0}}, "frames": {},
+          "top": [{"num": 1, "fin": 1, "frame": 1}, {"num": 2, "fin": 2, "frame": 2}, {"num": 3, "fin": 3, "frame": 3}]}
+    svg = sc.corner4_svg(sh)  # 1 と 2 は 1 馬身差(縮尺 8 馬身で約 28)
+    cy = {int(m.group(2)): float(m.group(1)) for m in re.finditer(r"r='9' fill='[^']+' stroke='#ffffff80'/><text x='[\d.]+' y='([\d.]+)'[^>]*>(\d+)<", svg)}
+    assert cy[1] != cy[2]  # 近い 2 頭は上下にずれる
+    assert cy[3] == 52 + 3.6  # 離れた 3 番は真ん中のまま
+
+
+def test_attach_marks_live_result_without_corner_table(tmp_path, monkeypatch):
+    """地方の当日の結果ページに表がまだ無いレースは「まだ載っていない」の印(11/10 金沢 1R は何も出ていなかった)。"""
+    import zlib
+    c = _db()
+    c.execute("CREATE TABLE nar_live_results (race_id TEXT PRIMARY KEY, date TEXT, fetched_at TEXT, status TEXT, sha256 TEXT, html_zlib BLOB)")
+    c.execute("INSERT INTO nar_live_results VALUES (?,?,?,?,?,?)", ("202646111001", "2026-11-10", "t", "confirmed", "s1", zlib.compress(b"x")))
+    monkeypatch.setattr(sc, "_parse_live", lambda html, rid: {
+        "v": sc.MEMO_V, "track": "46", "surface": "ダート", "distance": 1400, "conditions": "C1", "race_name": "", "direction": "右",
+        "ents": [[f"h{i}", i, i, 2.0 + i, None if i == 1 else "1", i, 1] for i in range(1, 7)], "strs": {}})
+    rows = [{"rid": "202646111001"}]
+    sc.attach(rows, c, "nar", "2026-11-10", lambda r: {"date": "2026-11-10", "track": "46", "surface": "ダート", "R": 1,
+                                                        "horses": [], "race_id": r["rid"]}, memo_dir=tmp_path)
+    assert rows[0]["result_shape"] == {"missing": "live"}
+
+
+def test_result_missing_corner_table_note():
+    html = sc.result_html({"missing": "live"}, None, lambda s: s)
+    assert "まだ載っていない" in html and "翌日" in html
+    assert "翌日" not in sc.result_html({"missing": "table"}, None, lambda s: s)
+
+
 def test_result_inputs_from_db_and_page():
     c = _db()
     _add(c, "202605050111", "2026-11-08", [("a", 1, 1, 2.0, "1-1"), ("b", 2, 2, 3.0, "2-2")])
