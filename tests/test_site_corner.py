@@ -249,7 +249,8 @@ def test_result_shape():
 
 def test_result_html():
     html = sc.result_html(_shape(), lambda n, f: f"[{n}]", lambda s: s)
-    assert "実際の位置(3角 → 4角 → ゴール)" in html and "<svg" in html
+    assert "実際の位置(4角の図と 3着内の動き)" in html and "aria-label='4角の位置'" in html
+    assert html.count(">1着</text>") == 1 and html.count(">3着</text>") == 1 and "polyline" not in html  # 線でつながない(案 2)
     assert "<b>1着</b>[2]<span class='note'>3番人気</span>" in html and "3角 2番手 1.5馬身 → 4角 先頭 → 1着" in html
     assert "3角 4番手 5.5馬身 → 4角 4番手 8.5馬身 → 約2馬身差" in html
     assert "このレースの形</b>: 前と後ろが混ざった" in html and "③ 1番人気 → 4着" in html

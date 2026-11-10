@@ -442,57 +442,42 @@ def _pos_text(r, length) -> str:
     return f"{r}番手" + (f" {fmt_len(length)}馬身" if length is not None else "")
 
 
-def strip_svg(sh: dict) -> str:
-    """3角・4角・ゴールの 3 段。3着内の 3 頭は番号の丸と線、ほかの馬は小さな点(ゴールは 3着内だけ)。横は先頭からの馬身。"""
-    W, LX, RX = 360, 84, 346
-    rows = [("3コーナー", sh["L"].get(3)), ("4コーナー", sh["L"].get(4)),
-            ("ゴール", {t["num"]: t["goal"] for t in sh["top"] if t["goal"] is not None})]
-    rows = [(nm, m) for nm, m in rows if m]
-    H = 30 + 58 * len(rows)
-    tops0 = {t["num"] for t in sh["top"]}
-    mx = max((v for _nm, m in rows for num, v in m.items() if num in tops0), default=0)  # 縮尺は 3着内の馬に合わせる(後ろの馬は左端)
+def corner4_svg(sh: dict) -> str:
+    """4角の位置の 1 段(11/10 ユーザーが見本の案 2 を選んだ。3 段を線でつなぐ図は見づらいのでやめた)。
+    3着内の 3 頭は番号の丸と左に「1着」などの札、ほかの馬は小さな点。横は先頭からの馬身、縮尺は 3着内に合わせ後ろの馬は左端。"""
+    W, H, LX, RX, y = 290, 86, 50, 274, 52  # 横幅を詰めてスマホで丸と札を大きく見せる
+    L4 = sh["L"][4]
+    tops = {t["num"]: t for t in sh["top"]}
+    mx = max((v for num, v in L4.items() if num in tops), default=0)
     MAXL = min(max(8, int(mx) + 4), 30)
     sc = (RX - LX) / MAXL
 
     def X(v):
         return RX - min(v, MAXL) * sc
-
-    def Y(i):
-        return 40 + i * 58
-    out = [f"<svg viewBox='0 0 {W} {H}' role='img' aria-label='3角・4角・ゴールの位置' style='width:100%;max-width:640px;height:auto;"
+    out = [f"<svg viewBox='0 0 {W} {H}' role='img' aria-label='4角の位置' style='width:100%;max-width:640px;height:auto;"
            f"display:block;margin:0 auto;border-radius:8px;background:#1b2a35'>",
            f"<text x='{RX}' y='14' font-size='10' text-anchor='end' fill='#92a1ad'>先頭 →</text>"
-           f"<text x='{LX}' y='14' font-size='10' fill='#92a1ad'>← 先頭から {MAXL} 馬身(より後ろは左端)</text>"]
-    tops = {t["num"]: t for t in sh["top"]}
-    pos: dict[int, list] = defaultdict(lambda: [None] * len(rows))
-    for i, (nm, m) in enumerate(rows):
-        y = Y(i)
-        out.append(f"<rect x='{LX - 12}' y='{y - 22}' width='{RX - LX + 24}' height='44' rx='6' fill='#4a3622'/>"
-                   f"<text x='6' y='{y + 4}' font-size='11' font-weight='700' fill='#dfe7ee'>{nm}</text>")
-        for num, v in m.items():
-            if num not in tops:
-                out.append(f"<circle cx='{X(v):.1f}' cy='{y + ((num % 3) - 1) * 7:.1f}' r='3.5' fill='#c9d3da' opacity='0.55'/>")
-        tx = sorted(((X(v), num) for num, v in m.items() if num in tops), reverse=True)
-        groups: list[list] = []
-        for x, num in tx:  # 近い 3着内の馬は縦に並べる
-            if groups and groups[-1][0][0] - x < 20:
-                groups[-1].append((x, num))
-            else:
-                groups.append([(x, num)])
-        for g in groups:
-            for j, (x, num) in enumerate(g):
-                pos[num][i] = (x, y + (j - (len(g) - 1) / 2) * 19)
-    for num in tops:
-        pts = " ".join(f"{p[0]:.1f},{p[1]:.1f}" for p in pos[num] if p)
-        if pts.count(",") >= 2:
-            out.append(f"<polyline points='{pts}' fill='none' stroke='#ffcf4a' stroke-width='2' opacity='0.75'/>")
-    for num, t in tops.items():
-        bg, fg = WAKU.get(int(t["frame"] or 0), ("#ffffff", "#222"))
-        for p in pos[num]:
-            if p:
-                out.append(f"<circle cx='{p[0]:.1f}' cy='{p[1]:.1f}' r='11.5' fill='none' stroke='#ffcf4a' stroke-width='2'/>"
-                           f"<circle cx='{p[0]:.1f}' cy='{p[1]:.1f}' r='9' fill='{bg}' stroke='#ffffff80'/>"
-                           f"<text x='{p[0]:.1f}' y='{p[1] + 3.6:.1f}' font-size='10' font-weight='800' text-anchor='middle' fill='{fg}'>{num}</text>")
+           f"<text x='8' y='14' font-size='10' fill='#92a1ad'>4コーナー ← 先頭から {MAXL} 馬身</text>",
+           f"<rect x='{LX - 40}' y='{y - 26}' width='{RX - LX + 52}' height='52' rx='6' fill='#4a3622'/>"]
+    for num, v in L4.items():
+        if num not in tops:
+            out.append(f"<circle cx='{X(v):.1f}' cy='{y + ((num % 3) - 1) * 8:.1f}' r='3.5' fill='#c9d3da' opacity='0.55'/>")
+    groups: list[list] = []
+    for x, num in sorted(((X(v), num) for num, v in L4.items() if num in tops), reverse=True):  # 近い 3着内の馬は縦に並べる
+        if groups and groups[-1][0][0] - x < 22:
+            groups[-1].append((x, num))
+        else:
+            groups.append([(x, num)])
+    for g in groups:
+        for j, (x, num) in enumerate(g):
+            cy = y + (j - (len(g) - 1) / 2) * 21
+            t = tops[num]
+            bg, fg = WAKU.get(int(t["frame"] or 0), ("#ffffff", "#222"))
+            out.append(f"<rect x='{x - 36:.1f}' y='{cy - 8:.1f}' width='22' height='16' rx='3' fill='#ffcf4a'/>"
+                       f"<text x='{x - 25:.1f}' y='{cy + 4:.1f}' font-size='10' font-weight='900' text-anchor='middle' fill='#2a2108'>{t['fin']}着</text>"
+                       f"<circle cx='{x:.1f}' cy='{cy:.1f}' r='11.5' fill='none' stroke='#ffcf4a' stroke-width='2'/>"
+                       f"<circle cx='{x:.1f}' cy='{cy:.1f}' r='9' fill='{bg}' stroke='#ffffff80'/>"
+                       f"<text x='{x:.1f}' y='{cy + 3.6:.1f}' font-size='10' font-weight='800' text-anchor='middle' fill='{fg}'>{num}</text>")
     out.append("</svg>")
     return "".join(out)
 
@@ -510,14 +495,14 @@ def result_html(sh: dict | None, chip, esc) -> str:
     why = {"前残り": "3着内の 2 頭以上が 4角で前の 1/3", "差し・追い込み": "3着内の 2 頭以上が 4角で後ろの 1/3",
            "前と後ろが混ざった": "3着内の 4角の位置がばらばら"}[sh["shape"]]
     fallen = "、".join(f"{_circ(num)} {pop}番人気 → {(str(fin) + '着') if fin else '着順なし'}" for num, pop, fin in sh["fallen"])
-    fig = (strip_svg(sh) if sh["L"].get(4) else
+    fig = (corner4_svg(sh) if sh["L"].get(4) else
            "<p class='note' style='margin:0 4px'>このレースはコーナー通過順位の表が取れていないので、順位だけ(図は無し)。</p>")
-    return ("<div class='card' style='padding:8px;margin-top:10px'><h4 style='margin:2px 4px 6px'>実際の位置(3角 → 4角 → ゴール)</h4>"
+    return ("<div class='card' style='padding:8px;margin-top:10px'><h4 style='margin:2px 4px 6px'>実際の位置(4角の図と 3着内の動き)</h4>"
             + fig
             + f"<div style='margin-top:6px'>{trs}</div>"
             + f"<p style='margin:6px 4px 0'><b>このレースの形</b>: {esc(sh['shape'])}<span class='note'>({esc(why)})</span></p>"
             + (f"<p style='margin:2px 4px 0'><b>4角で前にいた人気馬が下がった</b>: {esc(fallen)}</p>" if fallen else "")
-            + "<p class='note' style='margin:4px 4px 0'>馬身はコーナー通過順位の表の記号と着差からの目安。4着以下は点だけ(ゴールは描かない)。</p></div>")
+            + "<p class='note' style='margin:4px 4px 0'>馬身はコーナー通過順位の表の記号と着差からの目安。図の点は 4着以下の馬(図より後ろの馬は左端)。</p></div>")
 
 
 LONGSHOT_POP = 6  # 人気薄 = 単勝の人気が 6 番人気以下(開催日のページの例の馬)
