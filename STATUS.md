@@ -58,7 +58,7 @@
 | 239 上がり好走のワイド(BOX と ◎ 流し) | 11/08 実装・台帳に開始の行。係 `plan_up_wide.py plan` が計画に書く(◎ が札なら ◎ → 札へ流し up_axis、◎ が札でなければ札 3 頭ちょうどの BOX up_wide3、1 点 100 円・12 レースまで、中央。読み B は 11/08 ユーザー) | タスク keiba-plan-up-wide は毎日 08:15〜16:15、10 分おき(11/08 夜に 1 回きりのトリガーを直した)。開催日の朝 08:20 以降に arm --day-cap 3600(+ 他の戦略、ユーザー)。月の始めに `report` | phase239_up_wide_plan_design |
 | 207〜210 ばんえい | 記録中(208・210) | 11/8 counts、look 1 は 2027-03 | phase210_banei_passing_design |
 | 190・191 地方の土台と木 | 棚 | v5 は 2027-04 | phase190_nar_market_base |
-| 223 A1 の判定の準備 | 設計済み・決定済み | 11/26 までに counts を足す | phase223_a1_judge_prep_design |
+| 223 A1 の判定の準備 → 259 打ち切りの評価 | 11/10 ユーザー「11/8までの評価として結果を出す」。259 は設計・reviewer・道具まで(c364938、`confirm_report.py --counts`・`--early-stop`) | **事前登録の修正 3 の追記と `--early-stop` の 1 回はユーザーの確認の後**(それまで 223 の 11/28 の予定は残す)。中央の画面の替えは評価の後に別の設計 | phase259_a1_early_stop_design |
 | 全体の見直し・251 build_site の分割 | 決定 18 件。251 は 11/09 昼に入れ替え済み(06c0ba2。作り比べ・テスト・常駐の作り直しとも元と同じ)。**新しい札は site_race.py へ**(置き場所は build_site.py の先頭の表) | 11/14 の朝に中央の記録 5 つに当日の行が出たかと `logs/record_errors_2026-11-14.json` を見る | phase251_build_site_split_design |
 | 250 止まったタスクの起こし直し | 11/09 実装・launcher は 06:49 に起こし直し済み(netkeiba の 5xx はサイトで待ちを共有して取り直す・404 は全体を止めない・固まった子の打ち切り・空きメモリ・死んだ lock・パドックの 5xx は今夜だけ・0B41 の空き不足の印) | 最初の 1 週間は launcher の警告と日のログで、起こし直し・メモリの待ちの回数を見る | phase250_auto_restart_design |
 | 221・222 クラスの穴バイアス | P-待機 | 2027-04 の危険度の設計で使う | phase222_class_split_design |
