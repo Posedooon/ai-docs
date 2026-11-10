@@ -71,11 +71,17 @@ def test_key_checks():
 
 def test_cells():
     names = q.cell_names()
-    assert len(names) == len(set(names)) == 17
+    assert len(names) == len(set(names)) == 26
     for rule in q.RULES:
         for v in q.VERDICTS:
             for y in q.YEARS:
                 assert set(q.cells_for(rule, v, y)) <= set(names)
+        for y in q.YEARS:
+            assert set(q.ref_cells_for(rule, y)) <= set(names)
+    assert q.ref_cells_for("trio", "2022") == ["ref_all", "ref_all@2022", "ref_trio", "ref_trio@2022"]
+    assert q.ref_cells_for("exacta", "2021") == ["ref_all", "ref_all@2021"]
+    for _label, nm in q.REFS:
+        assert all(f"{nm}@{y}" in names for y in q.YEARS)
     assert q.cells_for("trio", "少額", "2022") == ["all", "all@2022", "trio", "trio@2022", "trio:少額"]
     assert q.cells_for("default", "買い", "2021") == ["all", "all@2021", "default"]
     for a, b in q.DIFFS:
@@ -154,7 +160,22 @@ def test_decide_stages_and_tally():
     main = q.main_readings(outs)
     assert [m["cell"] for m in main.values()] == ["trio", "all"] and set(main[q.MAINS[0][0]]["years"]) == set(q.YEARS)
 
+    # 参考の版(今の運用の姿): 主 1・主 2 と同じ物と、同じレースの人気順の 3連複 だけ
+    ref = [dict(decided[0], bets=[(q.TRIO, (1, 2, 4)), *decided[0]["bets"][1:]]), decided[2]]
+    with_ref = q.tally(decided, pays, ref)
+    assert {nm: c.n for nm, c in with_ref.items() if nm.startswith("ref_") and c.n} == {
+        "ref_trio": 1, "ref_trio@2021": 1, "ref_all": 2, "ref_all@2021": 1, "ref_all@2023": 1, "ref_mkt_trio": 1}
+    assert sum(with_ref["ref_trio"].ret.values()) == 0 and sum(with_ref["ref_mkt_trio"].ret.values()) == 2000
+    assert sum(with_ref["trio"].ret.values()) == 4000  # 主のセルは変わらない
+    assert all(not c.n for nm, c in cells.items() if nm.startswith("ref_"))
+    ref_main = q.main_readings({nm: c.out() for nm, c in with_ref.items()}, q.REFS)
+    assert [m["cell"] for m in ref_main.values()] == ["ref_trio", "ref_all"]
+    assert q.plan_diff(decided, ref) == {"both": 2, "same_rule": 2, "same_bets": 1, "trio_both": 1, "only_main": 2}
+    assert q.plan_diff(decided[:1], [dict(decided[1])]) == {"only_ref": 1, "only_main": 1}
+
     h1 = q.input_hash(decided)
+    assert q.input_hash(decided, ref) != h1 and q.input_hash(decided, []) != h1
+    assert q.input_hash(decided, ref) != q.input_hash(decided, ref[:1])
     decided[0]["bets"][0] = (q.TRIO, (1, 2, 6))
     assert q.input_hash(decided) != h1
 
@@ -191,16 +212,98 @@ def test_norm_bets_and_compare_live():
 def test_guards():
     window = {"min_date": "2020-01-05", "max_date": "2023-12-28"}
     decided = [{"date": "2021-01-05"}, {"date": "2023-12-28"}]
-    st = {"planned": 100, f"rows:{q.TRIO}": 99, **{f"key_checked:{bt}": 90 for bt in q.KEY_TYPES}, **{f"key_ok:{bt}": 90 for bt in q.KEY_TYPES}}
-    live = {"with_plan": 100, "compared": 95, "match": 91}
+    st = {"planned": 100, f"rows:{q.TRIO}": 99, **{f"key_checked:{bt}": 90 for bt in q.KEY_TYPES}, **{f"key_ok:{bt}": 90 for bt in q.KEY_TYPES},
+          "ref:rebuild_races": 50, "ref:rebuild_same": 50}
+    live = {"with_plan": 100, "compared": 95, "match": 91, "rebuild_races": 20, "rebuild_same": 20}
     g = q.guards(window, decided, st, {"same_as_freeze": True}, live)
-    assert all(g.values()) and len(g) == 4
+    assert all(g.values()) and len(g) == 5
+    gb = "G4b 作り直しの特徴量が元と同じ"
+    assert not q.guards(window, decided, {**st, "ref:rebuild_same": 49}, {"same_as_freeze": True}, live)[gb]
+    assert not q.guards(window, decided, st, {"same_as_freeze": True}, {**live, "rebuild_same": 19})[gb]
+    assert not q.guards(window, decided, {k: v for k, v in st.items() if not k.startswith("ref:")}, {"same_as_freeze": True}, live)[gb]
     assert not q.guards({**window, "max_date": "2024-01-06"}, decided, st, {"same_as_freeze": True}, live)["G1 読んだ日付・数えた日付"]
     assert not q.guards(window, [{"date": "2020-12-27"}], st, {"same_as_freeze": True}, live)["G1 読んだ日付・数えた日付"]
     assert not q.guards(window, decided, st, {"same_as_freeze": False}, live)["G2 凍結のファイルの sha256"]
     assert not q.guards(window, decided, {**st, "key_ok:馬単": 80}, {"same_as_freeze": True}, live)["G3 3連複 の払戻の行・組番の書き方"]
     for bad in ({"with_plan": 100, "compared": 95, "match": 90}, {"with_plan": 100, "compared": 89, "match": 89}, {}):
         assert not q.guards(window, decided, st, {"same_as_freeze": True}, bad)["G4 記録済みの買い目と一致"]
+
+
+def test_mismatch_list():
+    assert len(q.MISMATCH) == 22 and all(len(k) == 5 and k.isdigit() for k in q.MISMATCH)
+    for db_name, full in q.MISMATCH.values():
+        call = full.replace("．", "")           # 正式な名前から「．」を除いた呼び名
+        if not db_name.startswith(full[0]):      # DB の名前が頭文字で始まらない騎手は姓だけ
+            call = full.split("．", 1)[1]
+        assert len(call) >= 4 and call.startswith(db_name) and len(db_name) == 3  # DB は 3 文字で切れている
+    for short in ("レーン", "ムーア", "ホー", "モリス", "パコー", "バデル", "キング", "ブノワ"):  # 3 文字以内は合う扱い
+        assert short not in {v[0] for v in q.MISMATCH.values()}
+
+
+def test_mask_names():
+    es = [{"jockey_id": "05339", "jockey_name": "ルメー", "x": 1}, {"jockey_id": "01234", "jockey_name": "武豊"},
+          {"jockey_id": None, "jockey_name": "ルメー"}, {"jockey_id": 5339, "jockey_name": "別"}]
+    out = q.mask_names(es, {"05339"})
+    assert out[0] == {"jockey_id": "05339", "jockey_name": "ルメー" + q.MASK_SUFFIX, "x": 1}
+    assert es[0]["jockey_name"] == "ルメー"  # 元は変えない
+    assert out[1] is es[1] and out[2] is es[2] and out[3] is es[3]
+    assert q.mask_names(es, set()) == es
+
+
+def test_rebuild(monkeypatch):
+    """作り直しは build_dataset と同じ順で、該当の騎手だけ引けない扱い。過去走の表は DB の名前で貯める。"""
+    n_feat = len(q.m2.FEATURE_NAMES)
+
+    class FakeHistory:
+        made: list = []
+
+        def __init__(self):
+            self.rides: dict = {}
+            self.updated: list = []
+            FakeHistory.made.append(self)
+
+        def features_for_race(self, race, entries, keys):
+            return [{nm: float(self.rides.get(e["jockey_name"], -1)) for nm in q.m2.FEATURE_NAMES} for e in entries]
+
+        def update_day(self, day):
+            for race, entries, _keys in day:
+                self.updated.append(race["race_id"])
+                for e in entries:
+                    self.rides[e["jockey_name"]] = self.rides.get(e["jockey_name"], 0) + 1
+
+    def ent(num, jid, name, scratched=False):
+        return {"horse_id": f"h{num}", "horse_number": num, "jockey_id": jid, "jockey_name": name,
+                "finish_position": None if scratched else num, "win_odds": None if scratched else 2.0 + num}
+
+    races = {"a": [ent(1, "05339", "ルメー"), ent(2, "01", "武豊"), ent(3, "02", "川田")],                       # 期間の前(貯めるだけ)
+             "b": [ent(1, "05339", "ルメー"), ent(2, "01", "武豊"), ent(3, "02", "川田"), ent(4, "03", "取消", True)],
+             "c": [ent(1, "01", "武豊"), ent(2, "02", "川田"), ent(3, "03", "戸崎")],                              # 該当の騎手なし
+             "skip": [ent(1, "05339", "ルメー"), ent(2, "01", "武豊")],                                           # base に無い
+             "late": [ent(1, "05339", "ルメー"), ent(2, "01", "武豊"), ent(3, "02", "川田")]}                      # 期間の後
+    days = [("2020-06-01", ["a"]), ("2021-01-05", ["b", "skip"]), ("2021-01-06", ["c"]), ("2024-01-06", ["late"])]
+    monkeypatch.setattr(q.m2, "HorseHistoryV2", FakeHistory)
+    monkeypatch.setattr(q.m2, "_races_by_date", lambda conn: days)
+    monkeypatch.setattr(q.storage, "get_race", lambda conn, rid: {"race_id": rid})
+    monkeypatch.setattr(q.storage, "get_entries_for_race", lambda conn, rid: races[rid])
+
+    def base_row(rid, date, vals):
+        keys = [f"h{i}" for i in range(1, len(vals) + 1)]
+        return q.m2.RaceRow(race_id=rid, date=date, keys=keys, X=np.array([[v] * n_feat for v in vals], dtype=float), finish={},
+                            horse_numbers={}, win_odds={}, conditions=None, race_name=None, no_history_share=0.0, a1_scores=[])
+
+    base = {"b": base_row("b", "2021-01-05", [1, 1, 1]), "c": base_row("c", "2021-01-06", [3, 2, -1])}
+    rows, st, rides = q.rebuild(None, base, {"05339"}, "2021-01-01", "2023-12-31")
+    assert st == {"rebuild_races": 2, "rebuild_same": 2, "races_with_masked": 1} and rides == {"05339": 1}
+    assert rows["b"].X[:, 0].tolist() == [-1.0, 1.0, 1.0]   # 該当の騎手だけ引けない。取消の馬は入らない
+    assert rows["b"].keys == ["h1", "h2", "h3"] and rows["c"].X is base["c"].X
+    assert base["b"].X[:, 0].tolist() == [1.0, 1.0, 1.0]     # 元の行は変えない
+    hist = FakeHistory.made[-1]
+    assert hist.updated == ["a", "b", "skip", "c"]            # 期間の後は読まない。貯めるのは全部のレース
+    assert hist.rides["ルメー"] == 3 and not any(q.MASK_SUFFIX in k for k in hist.rides)  # 貯めるのは DB の名前
+
+    base["c"] = base_row("c", "2021-01-06", [3, 2, 0])        # 元と違う値 → 同じでないと数える(G4b が外れる)
+    _rows, st2, _r = q.rebuild(None, base, {"05339"}, "2021-01-01", "2023-12-31")
+    assert st2["rebuild_same"] == 1
 
 
 def test_v2_plan_follows_live_order():
