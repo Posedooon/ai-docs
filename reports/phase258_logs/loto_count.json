@@ -1,0 +1,1238 @@
+{
+ "meta": {
+  "pages": {
+   "2026": {
+    "rows": 325,
+    "days": 320,
+    "from": "20260101",
+    "to": "20261109"
+   },
+   "2025": {
+    "rows": 363,
+    "days": 362,
+    "from": "20250101",
+    "to": "20251231"
+   },
+   "2024": {
+    "rows": 369,
+    "days": 368,
+    "from": "20240401",
+    "to": "20250331"
+   },
+   "2023": {
+    "rows": 369,
+    "days": 367,
+    "from": "20230403",
+    "to": "20240329"
+   },
+   "2022": {
+    "rows": 369,
+    "days": 365,
+    "from": "20220401",
+    "to": "20230331"
+   },
+   "2021": {
+    "rows": 365,
+    "days": 359,
+    "from": "20210401",
+    "to": "20220331"
+   },
+   "2020": {
+    "rows": 358,
+    "days": 355,
+    "from": "20200401",
+    "to": "20210331"
+   },
+   "2019": {
+    "rows": 360,
+    "days": 354,
+    "from": "20190401",
+    "to": "20200331"
+   },
+   "2018": {
+    "rows": 354,
+    "days": 350,
+    "from": "20180402",
+    "to": "20190329"
+   },
+   "2017": {
+    "rows": 349,
+    "days": 348,
+    "from": "20170403",
+    "to": "20180330"
+   },
+   "2016": {
+    "rows": 348,
+    "days": 345,
+    "from": "20160401",
+    "to": "20170331"
+   },
+   "2015": {
+    "rows": 344,
+    "days": 344,
+    "from": "20150401",
+    "to": "20160331"
+   },
+   "2014": {
+    "rows": 252,
+    "days": 249,
+    "from": "20140601",
+    "to": "20150331"
+   }
+  },
+  "overlap_same": 69,
+  "overlap_diff": 0,
+  "void_days": 42,
+  "void_carry_mismatch": 0,
+  "first_days": 5,
+  "nonpositive_sales": 0,
+  "cap_days": 0,
+  "units": {
+   "5": 4375
+  },
+  "usable_days": 4370,
+  "from": "20140602",
+  "to": "20261109"
+ },
+ "A": {
+  "2014-2025(主)": {
+   "なし": {
+    "days": 3022,
+    "no_hit": 826,
+    "paid_over_sales": 0.5329,
+    "paid_over_sales_ci": [
+     0.521,
+     0.5448
+    ],
+    "pool_over_sales": 0.7,
+    "pool_over_sales_min": 0.7,
+    "pool_over_sales_max": 0.7,
+    "pool_over_100_days": 0,
+    "median_sales": 9968618,
+    "median_prev": 0
+   },
+   "1,000万円未満": {
+    "days": 652,
+    "no_hit": 144,
+    "paid_over_sales": 0.7539,
+    "paid_over_sales_ci": [
+     0.725,
+     0.7833
+    ],
+    "pool_over_sales": 0.9379,
+    "pool_over_sales_min": 0.7543,
+    "pool_over_sales_max": 1.5474,
+    "pool_over_100_days": 147,
+    "median_sales": 19382816,
+    "median_prev": 5200216
+   },
+   "1,000〜3,000万円": {
+    "days": 305,
+    "no_hit": 53,
+    "paid_over_sales": 0.8203,
+    "paid_over_sales_ci": [
+     0.7784,
+     0.8598
+    ],
+    "pool_over_sales": 0.9803,
+    "pool_over_sales_min": 0.8353,
+    "pool_over_sales_max": 1.7337,
+    "pool_over_100_days": 129,
+    "median_sales": 53848053,
+    "median_prev": 14179088
+   },
+   "3,000万円以上": {
+    "days": 73,
+    "no_hit": 7,
+    "paid_over_sales": 1.0462,
+    "paid_over_sales_ci": [
+     1.0079,
+     1.0853
+    ],
+    "pool_over_sales": 1.1211,
+    "pool_over_sales_min": 0.8881,
+    "pool_over_sales_max": 1.78,
+    "pool_over_100_days": 64,
+    "median_sales": 121217130,
+    "median_prev": 47996690
+   },
+   "(参考)うち1億円以上": {
+    "days": 3,
+    "no_hit": 0,
+    "paid_over_sales": 1.2191,
+    "paid_over_sales_ci": [
+     1.1015,
+     1.5231
+    ],
+    "pool_over_sales": 1.2191,
+    "pool_over_sales_min": 1.1015,
+    "pool_over_sales_max": 1.5231,
+    "pool_over_100_days": 3,
+    "median_sales": 264629249,
+    "median_prev": 107917047
+   }
+  },
+  "2026(参考)": {
+   "なし": {
+    "days": 239,
+    "no_hit": 64,
+    "paid_over_sales": 0.5093,
+    "paid_over_sales_ci": [
+     0.4646,
+     0.5484
+    ],
+    "pool_over_sales": 0.7,
+    "pool_over_sales_min": 0.7,
+    "pool_over_sales_max": 0.7,
+    "pool_over_100_days": 0,
+    "median_sales": 15766910,
+    "median_prev": 0
+   },
+   "1,000万円未満": {
+    "days": 24,
+    "no_hit": 3,
+    "paid_over_sales": 0.7676,
+    "paid_over_sales_ci": [
+     0.6504,
+     0.8674
+    ],
+    "pool_over_sales": 0.8642,
+    "pool_over_sales_min": 0.8143,
+    "pool_over_sales_max": 0.9473,
+    "pool_over_100_days": 0,
+    "median_sales": 44114861,
+    "median_prev": 8038272
+   },
+   "1,000〜3,000万円": {
+    "days": 43,
+    "no_hit": 8,
+    "paid_over_sales": 0.7118,
+    "paid_over_sales_ci": [
+     0.6007,
+     0.8148
+    ],
+    "pool_over_sales": 0.8805,
+    "pool_over_sales_min": 0.8295,
+    "pool_over_sales_max": 1.0049,
+    "pool_over_100_days": 1,
+    "median_sales": 75072936,
+    "median_prev": 12689768
+   },
+   "3,000万円以上": {
+    "days": 12,
+    "no_hit": 3,
+    "paid_over_sales": 0.8661,
+    "paid_over_sales_ci": [
+     0.8142,
+     1.0246
+    ],
+    "pool_over_sales": 1.0641,
+    "pool_over_sales_min": 0.9986,
+    "pool_over_sales_max": 1.1439,
+    "pool_over_100_days": 11,
+    "median_sales": 214219631,
+    "median_prev": 71694080
+   },
+   "(参考)うち1億円以上": {
+    "days": 3,
+    "no_hit": 0,
+    "paid_over_sales": 1.0986,
+    "paid_over_sales_ci": [
+     1.0297,
+     1.1439
+    ],
+    "pool_over_sales": 1.0986,
+    "pool_over_sales_min": 1.0297,
+    "pool_over_sales_max": 1.1439,
+    "pool_over_100_days": 3,
+    "median_sales": 633447864,
+    "median_prev": 210693924
+   }
+  },
+  "全部": {
+   "なし": {
+    "days": 3261,
+    "no_hit": 890,
+    "paid_over_sales": 0.5306,
+    "paid_over_sales_ci": [
+     0.5192,
+     0.5424
+    ],
+    "pool_over_sales": 0.7,
+    "pool_over_sales_min": 0.7,
+    "pool_over_sales_max": 0.7,
+    "pool_over_100_days": 0,
+    "median_sales": 10377529,
+    "median_prev": 0
+   },
+   "1,000万円未満": {
+    "days": 676,
+    "no_hit": 147,
+    "paid_over_sales": 0.7548,
+    "paid_over_sales_ci": [
+     0.7247,
+     0.7839
+    ],
+    "pool_over_sales": 0.933,
+    "pool_over_sales_min": 0.7543,
+    "pool_over_sales_max": 1.5474,
+    "pool_over_100_days": 147,
+    "median_sales": 19784026,
+    "median_prev": 5258124
+   },
+   "1,000〜3,000万円": {
+    "days": 348,
+    "no_hit": 61,
+    "paid_over_sales": 0.8024,
+    "paid_over_sales_ci": [
+     0.7635,
+     0.8386
+    ],
+    "pool_over_sales": 0.9638,
+    "pool_over_sales_min": 0.8295,
+    "pool_over_sales_max": 1.7337,
+    "pool_over_100_days": 130,
+    "median_sales": 58162302,
+    "median_prev": 14113365
+   },
+   "3,000万円以上": {
+    "days": 85,
+    "no_hit": 10,
+    "paid_over_sales": 0.996,
+    "paid_over_sales_ci": [
+     0.9514,
+     1.0522
+    ],
+    "pool_over_sales": 1.1053,
+    "pool_over_sales_min": 0.8881,
+    "pool_over_sales_max": 1.78,
+    "pool_over_100_days": 75,
+    "median_sales": 125841629,
+    "median_prev": 50581769
+   },
+   "(参考)うち1億円以上": {
+    "days": 6,
+    "no_hit": 0,
+    "paid_over_sales": 1.1316,
+    "paid_over_sales_ci": [
+     1.0722,
+     1.2165
+    ],
+    "pool_over_sales": 1.1316,
+    "pool_over_sales_min": 1.0297,
+    "pool_over_sales_max": 1.5231,
+    "pool_over_100_days": 6,
+    "median_sales": 371694786,
+    "median_prev": 170017908
+   }
+  }
+ },
+ "A_top_band_by_year": {
+  "2014": {
+   "days": 2,
+   "no_hit": 0,
+   "paid_over_sales": 1.5674,
+   "paid_over_sales_ci": [
+    1.4064,
+    1.7722
+   ],
+   "pool_over_sales": 1.5674,
+   "pool_over_sales_min": 1.4064,
+   "pool_over_sales_max": 1.7722,
+   "pool_over_100_days": 2,
+   "median_sales": 55691494,
+   "median_prev": 48305414
+  },
+  "2015": {
+   "days": 5,
+   "no_hit": 2,
+   "paid_over_sales": 1.0688,
+   "paid_over_sales_ci": [
+    0.9708,
+    1.4188
+   ],
+   "pool_over_sales": 1.5392,
+   "pool_over_sales_min": 1.4188,
+   "pool_over_sales_max": 1.78,
+   "pool_over_100_days": 5,
+   "median_sales": 70759160,
+   "median_prev": 52857077
+  },
+  "2016": {
+   "days": 4,
+   "no_hit": 0,
+   "paid_over_sales": 1.2482,
+   "paid_over_sales_ci": [
+    1.1462,
+    1.4117
+   ],
+   "pool_over_sales": 1.2482,
+   "pool_over_sales_min": 1.124,
+   "pool_over_sales_max": 1.5091,
+   "pool_over_100_days": 4,
+   "median_sales": 76350862,
+   "median_prev": 40769176
+  },
+  "2017": {
+   "days": 6,
+   "no_hit": 1,
+   "paid_over_sales": 1.1639,
+   "paid_over_sales_ci": [
+    0.9921,
+    1.3695
+   ],
+   "pool_over_sales": 1.3328,
+   "pool_over_sales_min": 1.2008,
+   "pool_over_sales_max": 1.4108,
+   "pool_over_100_days": 6,
+   "median_sales": 69520250,
+   "median_prev": 42355996
+  },
+  "2018": {
+   "days": 9,
+   "no_hit": 2,
+   "paid_over_sales": 1.1182,
+   "paid_over_sales_ci": [
+    0.9998,
+    1.297
+   ],
+   "pool_over_sales": 1.363,
+   "pool_over_sales_min": 1.2375,
+   "pool_over_sales_max": 1.7083,
+   "pool_over_100_days": 9,
+   "median_sales": 79259344,
+   "median_prev": 46069478
+  },
+  "2019": {
+   "days": 4,
+   "no_hit": 0,
+   "paid_over_sales": 1.2475,
+   "paid_over_sales_ci": [
+    1.1953,
+    1.3216
+   ],
+   "pool_over_sales": 1.2475,
+   "pool_over_sales_min": 1.175,
+   "pool_over_sales_max": 1.3345,
+   "pool_over_100_days": 4,
+   "median_sales": 78164539,
+   "median_prev": 45112406
+  },
+  "2020": {
+   "days": 7,
+   "no_hit": 1,
+   "paid_over_sales": 0.9591,
+   "paid_over_sales_ci": [
+    0.8488,
+    1.1223
+   ],
+   "pool_over_sales": 1.0815,
+   "pool_over_sales_min": 1.0027,
+   "pool_over_sales_max": 1.2041,
+   "pool_over_100_days": 7,
+   "median_sales": 103586850,
+   "median_prev": 36261414
+  },
+  "2021": {
+   "days": 10,
+   "no_hit": 1,
+   "paid_over_sales": 1.0178,
+   "paid_over_sales_ci": [
+    0.9355,
+    1.0921
+   ],
+   "pool_over_sales": 1.0923,
+   "pool_over_sales_min": 1.0276,
+   "pool_over_sales_max": 1.1958,
+   "pool_over_100_days": 10,
+   "median_sales": 163921254,
+   "median_prev": 66911134
+  },
+  "2022": {
+   "days": 6,
+   "no_hit": 0,
+   "paid_over_sales": 0.9581,
+   "paid_over_sales_ci": [
+    0.9224,
+    1.001
+   ],
+   "pool_over_sales": 0.9581,
+   "pool_over_sales_min": 0.8881,
+   "pool_over_sales_max": 1.0355,
+   "pool_over_100_days": 3,
+   "median_sales": 200443338,
+   "median_prev": 51492574
+  },
+  "2023": {
+   "days": 7,
+   "no_hit": 0,
+   "paid_over_sales": 1.0337,
+   "paid_over_sales_ci": [
+    1.0046,
+    1.0572
+   ],
+   "pool_over_sales": 1.0337,
+   "pool_over_sales_min": 0.945,
+   "pool_over_sales_max": 1.0668,
+   "pool_over_100_days": 6,
+   "median_sales": 143095580,
+   "median_prev": 50813329
+  },
+  "2024": {
+   "days": 8,
+   "no_hit": 0,
+   "paid_over_sales": 1.022,
+   "paid_over_sales_ci": [
+    0.9883,
+    1.057
+   ],
+   "pool_over_sales": 1.022,
+   "pool_over_sales_min": 0.953,
+   "pool_over_sales_max": 1.0873,
+   "pool_over_100_days": 5,
+   "median_sales": 137186129,
+   "median_prev": 47347678
+  },
+  "2025": {
+   "days": 5,
+   "no_hit": 0,
+   "paid_over_sales": 1.0092,
+   "paid_over_sales_ci": [
+    0.9888,
+    1.0261
+   ],
+   "pool_over_sales": 1.0092,
+   "pool_over_sales_min": 0.976,
+   "pool_over_sales_max": 1.0331,
+   "pool_over_100_days": 3,
+   "median_sales": 162979367,
+   "median_prev": 44988433
+  },
+  "2026": {
+   "days": 12,
+   "no_hit": 3,
+   "paid_over_sales": 0.8661,
+   "paid_over_sales_ci": [
+    0.815,
+    1.0216
+   ],
+   "pool_over_sales": 1.0641,
+   "pool_over_sales_min": 0.9986,
+   "pool_over_sales_max": 1.1439,
+   "pool_over_100_days": 11,
+   "median_sales": 214219631,
+   "median_prev": 71694080
+  }
+ },
+ "B": {
+  "2014-2025(主)": {
+   "なし": {
+    "小27点": {
+     "days": 3022,
+     "hit_days": 55,
+     "tie_zero_rows": 0,
+     "cost": 4079700,
+     "payout": 1490695,
+     "roi": 0.3654,
+     "roi_ci": [
+      0.2346,
+      0.519
+     ],
+     "top1_share": 0.0964,
+     "avg_bettor": 0.5329
+    },
+    "中216点": {
+     "days": 3022,
+     "hit_days": 214,
+     "tie_zero_rows": 0,
+     "cost": 32637600,
+     "payout": 18281420,
+     "roi": 0.5601,
+     "roi_ci": [
+      0.4115,
+      0.7327
+     ],
+     "top1_share": 0.0774,
+     "avg_bettor": 0.5329
+    },
+    "大1728点": {
+     "days": 3022,
+     "hit_days": 589,
+     "tie_zero_rows": 0,
+     "cost": 261100800,
+     "payout": 121850205,
+     "roi": 0.4667,
+     "roi_ci": [
+      0.3882,
+      0.5531
+     ],
+     "top1_share": 0.0368,
+     "avg_bettor": 0.5329
+    }
+   },
+   "1,000万円未満": {
+    "小27点": {
+     "days": 652,
+     "hit_days": 21,
+     "tie_zero_rows": 0,
+     "cost": 880200,
+     "payout": 796910,
+     "roi": 0.9054,
+     "roi_ci": [
+      0.4454,
+      1.4628
+     ],
+     "top1_share": 0.1585,
+     "avg_bettor": 0.7539
+    },
+    "中216点": {
+     "days": 652,
+     "hit_days": 51,
+     "tie_zero_rows": 0,
+     "cost": 7041600,
+     "payout": 4811145,
+     "roi": 0.6832,
+     "roi_ci": [
+      0.3486,
+      1.1615
+     ],
+     "top1_share": 0.2364,
+     "avg_bettor": 0.7539
+    },
+    "大1728点": {
+     "days": 652,
+     "hit_days": 117,
+     "tie_zero_rows": 0,
+     "cost": 56332800,
+     "payout": 34621825,
+     "roi": 0.6146,
+     "roi_ci": [
+      0.4252,
+      0.8258
+     ],
+     "top1_share": 0.0711,
+     "avg_bettor": 0.7539
+    }
+   },
+   "1,000〜3,000万円": {
+    "小27点": {
+     "days": 305,
+     "hit_days": 2,
+     "tie_zero_rows": 0,
+     "cost": 411750,
+     "payout": 72305,
+     "roi": 0.1756,
+     "roi_ci": [
+      0.0,
+      0.4726
+     ],
+     "top1_share": 0.6913,
+     "avg_bettor": 0.8203
+    },
+    "中216点": {
+     "days": 305,
+     "hit_days": 6,
+     "tie_zero_rows": 0,
+     "cost": 3294000,
+     "payout": 507050,
+     "roi": 0.1539,
+     "roi_ci": [
+      0.0369,
+      0.3013
+     ],
+     "top1_share": 0.2763,
+     "avg_bettor": 0.8203
+    },
+    "大1728点": {
+     "days": 305,
+     "hit_days": 36,
+     "tie_zero_rows": 0,
+     "cost": 26352000,
+     "payout": 18192475,
+     "roi": 0.6904,
+     "roi_ci": [
+      0.3777,
+      1.1008
+     ],
+     "top1_share": 0.137,
+     "avg_bettor": 0.8203
+    }
+   },
+   "3,000万円以上": {
+    "小27点": {
+     "days": 73,
+     "hit_days": 0,
+     "tie_zero_rows": 0,
+     "cost": 98550,
+     "payout": 0,
+     "roi": 0.0,
+     "roi_ci": [
+      0.0,
+      0.0
+     ],
+     "top1_share": null,
+     "avg_bettor": 1.0462
+    },
+    "中216点": {
+     "days": 73,
+     "hit_days": 1,
+     "tie_zero_rows": 0,
+     "cost": 788400,
+     "payout": 57165,
+     "roi": 0.0725,
+     "roi_ci": [
+      0.0,
+      0.2175
+     ],
+     "top1_share": 1.0,
+     "avg_bettor": 1.0462
+    },
+    "大1728点": {
+     "days": 73,
+     "hit_days": 6,
+     "tie_zero_rows": 0,
+     "cost": 6307200,
+     "payout": 876205,
+     "roi": 0.1389,
+     "roi_ci": [
+      0.0351,
+      0.2711
+     ],
+     "top1_share": 0.3019,
+     "avg_bettor": 1.0462
+    }
+   },
+   "全部の帯": {
+    "小27点": {
+     "days": 4052,
+     "hit_days": 78,
+     "tie_zero_rows": 0,
+     "cost": 5470200,
+     "payout": 2359910,
+     "roi": 0.4314,
+     "roi_ci": [
+      0.302,
+      0.5728
+     ],
+     "top1_share": 0.0609,
+     "avg_bettor": 0.7
+    },
+    "中216点": {
+     "days": 4052,
+     "hit_days": 272,
+     "tie_zero_rows": 0,
+     "cost": 43761600,
+     "payout": 23656780,
+     "roi": 0.5406,
+     "roi_ci": [
+      0.4044,
+      0.686
+     ],
+     "top1_share": 0.0598,
+     "avg_bettor": 0.7
+    },
+    "大1728点": {
+     "days": 4052,
+     "hit_days": 748,
+     "tie_zero_rows": 0,
+     "cost": 350092800,
+     "payout": 175540710,
+     "roi": 0.5014,
+     "roi_ci": [
+      0.4315,
+      0.5775
+     ],
+     "top1_share": 0.0256,
+     "avg_bettor": 0.7
+    }
+   }
+  },
+  "2026(参考)": {
+   "なし": {
+    "小27点": {
+     "days": 155,
+     "hit_days": 0,
+     "tie_zero_rows": 0,
+     "cost": 209250,
+     "payout": 0,
+     "roi": 0.0,
+     "roi_ci": [
+      0.0,
+      0.0
+     ],
+     "top1_share": null,
+     "avg_bettor": 0.5204
+    },
+    "中216点": {
+     "days": 155,
+     "hit_days": 5,
+     "tie_zero_rows": 0,
+     "cost": 1674000,
+     "payout": 569850,
+     "roi": 0.3404,
+     "roi_ci": [
+      0.0786,
+      0.7049
+     ],
+     "top1_share": 0.2767,
+     "avg_bettor": 0.5204
+    },
+    "大1728点": {
+     "days": 155,
+     "hit_days": 22,
+     "tie_zero_rows": 0,
+     "cost": 13392000,
+     "payout": 3185950,
+     "roi": 0.2379,
+     "roi_ci": [
+      0.1287,
+      0.3685
+     ],
+     "top1_share": 0.1278,
+     "avg_bettor": 0.5204
+    }
+   },
+   "1,000万円未満": {
+    "小27点": {
+     "days": 15,
+     "hit_days": 0,
+     "tie_zero_rows": 0,
+     "cost": 20250,
+     "payout": 0,
+     "roi": 0.0,
+     "roi_ci": [
+      0.0,
+      0.0
+     ],
+     "top1_share": null,
+     "avg_bettor": 0.7523
+    },
+    "中216点": {
+     "days": 15,
+     "hit_days": 1,
+     "tie_zero_rows": 0,
+     "cost": 162000,
+     "payout": 9020,
+     "roi": 0.0557,
+     "roi_ci": [
+      0.0,
+      0.167
+     ],
+     "top1_share": 1.0,
+     "avg_bettor": 0.7523
+    },
+    "大1728点": {
+     "days": 15,
+     "hit_days": 5,
+     "tie_zero_rows": 0,
+     "cost": 1296000,
+     "payout": 599805,
+     "roi": 0.4628,
+     "roi_ci": [
+      0.0844,
+      0.9469
+     ],
+     "top1_share": 0.4243,
+     "avg_bettor": 0.7523
+    }
+   },
+   "1,000〜3,000万円": {
+    "小27点": {
+     "days": 28,
+     "hit_days": 0,
+     "tie_zero_rows": 0,
+     "cost": 37800,
+     "payout": 0,
+     "roi": 0.0,
+     "roi_ci": [
+      0.0,
+      0.0
+     ],
+     "top1_share": null,
+     "avg_bettor": 0.6794
+    },
+    "中216点": {
+     "days": 28,
+     "hit_days": 4,
+     "tie_zero_rows": 0,
+     "cost": 302400,
+     "payout": 949905,
+     "roi": 3.1412,
+     "roi_ci": [
+      0.0601,
+      8.7822
+     ],
+     "top1_share": 0.7838,
+     "avg_bettor": 0.6794
+    },
+    "大1728点": {
+     "days": 28,
+     "hit_days": 5,
+     "tie_zero_rows": 0,
+     "cost": 2419200,
+     "payout": 4137750,
+     "roi": 1.7104,
+     "roi_ci": [
+      0.0418,
+      4.6999
+     ],
+     "top1_share": 0.7703,
+     "avg_bettor": 0.6794
+    }
+   },
+   "3,000万円以上": {
+    "小27点": {
+     "days": 9,
+     "hit_days": 0,
+     "tie_zero_rows": 0,
+     "cost": 12150,
+     "payout": 0,
+     "roi": 0.0,
+     "roi_ci": [
+      0.0,
+      0.0
+     ],
+     "top1_share": null,
+     "avg_bettor": 0.8839
+    },
+    "中216点": {
+     "days": 9,
+     "hit_days": 0,
+     "tie_zero_rows": 0,
+     "cost": 97200,
+     "payout": 0,
+     "roi": 0.0,
+     "roi_ci": [
+      0.0,
+      0.0
+     ],
+     "top1_share": null,
+     "avg_bettor": 0.8839
+    },
+    "大1728点": {
+     "days": 9,
+     "hit_days": 1,
+     "tie_zero_rows": 0,
+     "cost": 777600,
+     "payout": 4420405,
+     "roi": 5.6847,
+     "roi_ci": [
+      0.0,
+      17.054
+     ],
+     "top1_share": 1.0,
+     "avg_bettor": 0.8839
+    }
+   },
+   "全部の帯": {
+    "小27点": {
+     "days": 207,
+     "hit_days": 0,
+     "tie_zero_rows": 0,
+     "cost": 279450,
+     "payout": 0,
+     "roi": 0.0,
+     "roi_ci": [
+      0.0,
+      0.0
+     ],
+     "top1_share": null,
+     "avg_bettor": 0.6966
+    },
+    "中216点": {
+     "days": 207,
+     "hit_days": 10,
+     "tie_zero_rows": 0,
+     "cost": 2235600,
+     "payout": 1528775,
+     "roi": 0.6838,
+     "roi_ci": [
+      0.1607,
+      1.5435
+     ],
+     "top1_share": 0.487,
+     "avg_bettor": 0.6966
+    },
+    "大1728点": {
+     "days": 207,
+     "hit_days": 33,
+     "tie_zero_rows": 0,
+     "cost": 17884800,
+     "payout": 12343910,
+     "roi": 0.6902,
+     "roi_ci": [
+      0.2198,
+      1.3994
+     ],
+     "top1_share": 0.3581,
+     "avg_bettor": 0.6966
+    }
+   }
+  },
+  "全部": {
+   "なし": {
+    "小27点": {
+     "days": 3177,
+     "hit_days": 55,
+     "tie_zero_rows": 0,
+     "cost": 4288950,
+     "payout": 1490695,
+     "roi": 0.3476,
+     "roi_ci": [
+      0.2248,
+      0.4909
+     ],
+     "top1_share": 0.0964,
+     "avg_bettor": 0.532
+    },
+    "中216点": {
+     "days": 3177,
+     "hit_days": 219,
+     "tie_zero_rows": 0,
+     "cost": 34311600,
+     "payout": 18851270,
+     "roi": 0.5494,
+     "roi_ci": [
+      0.4006,
+      0.7248
+     ],
+     "top1_share": 0.075,
+     "avg_bettor": 0.532
+    },
+    "大1728点": {
+     "days": 3177,
+     "hit_days": 611,
+     "tie_zero_rows": 0,
+     "cost": 274492800,
+     "payout": 125036155,
+     "roi": 0.4555,
+     "roi_ci": [
+      0.3841,
+      0.5316
+     ],
+     "top1_share": 0.0359,
+     "avg_bettor": 0.532
+    }
+   },
+   "1,000万円未満": {
+    "小27点": {
+     "days": 667,
+     "hit_days": 21,
+     "tie_zero_rows": 0,
+     "cost": 900450,
+     "payout": 796910,
+     "roi": 0.885,
+     "roi_ci": [
+      0.4106,
+      1.4793
+     ],
+     "top1_share": 0.1585,
+     "avg_bettor": 0.7538
+    },
+    "中216点": {
+     "days": 667,
+     "hit_days": 52,
+     "tie_zero_rows": 0,
+     "cost": 7203600,
+     "payout": 4820165,
+     "roi": 0.6691,
+     "roi_ci": [
+      0.3304,
+      1.106
+     ],
+     "top1_share": 0.236,
+     "avg_bettor": 0.7538
+    },
+    "大1728点": {
+     "days": 667,
+     "hit_days": 122,
+     "tie_zero_rows": 0,
+     "cost": 57628800,
+     "payout": 35221630,
+     "roi": 0.6112,
+     "roi_ci": [
+      0.4272,
+      0.8194
+     ],
+     "top1_share": 0.0699,
+     "avg_bettor": 0.7538
+    }
+   },
+   "1,000〜3,000万円": {
+    "小27点": {
+     "days": 333,
+     "hit_days": 2,
+     "tie_zero_rows": 0,
+     "cost": 449550,
+     "payout": 72305,
+     "roi": 0.1608,
+     "roi_ci": [
+      0.0,
+      0.4448
+     ],
+     "top1_share": 0.6913,
+     "avg_bettor": 0.8042
+    },
+    "中216点": {
+     "days": 333,
+     "hit_days": 10,
+     "tie_zero_rows": 0,
+     "cost": 3596400,
+     "payout": 1456955,
+     "roi": 0.4051,
+     "roi_ci": [
+      0.0974,
+      0.9523
+     ],
+     "top1_share": 0.511,
+     "avg_bettor": 0.8042
+    },
+    "大1728点": {
+     "days": 333,
+     "hit_days": 41,
+     "tie_zero_rows": 0,
+     "cost": 28771200,
+     "payout": 22330225,
+     "roi": 0.7761,
+     "roi_ci": [
+      0.3984,
+      1.2213
+     ],
+     "top1_share": 0.1427,
+     "avg_bettor": 0.8042
+    }
+   },
+   "3,000万円以上": {
+    "小27点": {
+     "days": 82,
+     "hit_days": 0,
+     "tie_zero_rows": 0,
+     "cost": 110700,
+     "payout": 0,
+     "roi": 0.0,
+     "roi_ci": [
+      0.0,
+      0.0
+     ],
+     "top1_share": null,
+     "avg_bettor": 1.0112
+    },
+    "中216点": {
+     "days": 82,
+     "hit_days": 1,
+     "tie_zero_rows": 0,
+     "cost": 885600,
+     "payout": 57165,
+     "roi": 0.0645,
+     "roi_ci": [
+      0.0,
+      0.1936
+     ],
+     "top1_share": 1.0,
+     "avg_bettor": 1.0112
+    },
+    "大1728点": {
+     "days": 82,
+     "hit_days": 7,
+     "tie_zero_rows": 0,
+     "cost": 7084800,
+     "payout": 5296610,
+     "roi": 0.7476,
+     "roi_ci": [
+      0.055,
+      2.053
+     ],
+     "top1_share": 0.8346,
+     "avg_bettor": 1.0112
+    }
+   },
+   "全部の帯": {
+    "小27点": {
+     "days": 4259,
+     "hit_days": 78,
+     "tie_zero_rows": 0,
+     "cost": 5749650,
+     "payout": 2359910,
+     "roi": 0.4104,
+     "roi_ci": [
+      0.2839,
+      0.5447
+     ],
+     "top1_share": 0.0609,
+     "avg_bettor": 0.6997
+    },
+    "中216点": {
+     "days": 4259,
+     "hit_days": 282,
+     "tie_zero_rows": 0,
+     "cost": 45997200,
+     "payout": 25185555,
+     "roi": 0.5475,
+     "roi_ci": [
+      0.4154,
+      0.692
+     ],
+     "top1_share": 0.0562,
+     "avg_bettor": 0.6997
+    },
+    "大1728点": {
+     "days": 4259,
+     "hit_days": 781,
+     "tie_zero_rows": 0,
+     "cost": 367977600,
+     "payout": 187884620,
+     "roi": 0.5106,
+     "roi_ci": [
+      0.4388,
+      0.5906
+     ],
+     "top1_share": 0.0239,
+     "avg_bettor": 0.6997
+    }
+   }
+  }
+ },
+ "C": {
+  "days": 1009,
+  "db_missing_days": 0,
+  "mean_s": 0.3984,
+  "tertiles": [
+   {
+    "name": "積が小さい(人気の組)",
+    "days": 336,
+    "no_hit": 0,
+    "median_prod": 1644,
+    "mean_s": 0.5116,
+    "ratio_to_all": 1.284,
+    "ratio_ci": [
+     1.2116,
+     1.3618
+    ]
+   },
+   {
+    "name": "中",
+    "days": 336,
+    "no_hit": 13,
+    "median_prod": 13769,
+    "mean_s": 0.4325,
+    "ratio_to_all": 1.0855,
+    "ratio_ci": [
+     1.0042,
+     1.1662
+    ]
+   },
+   {
+    "name": "積が大きい(人気薄の組)",
+    "days": 337,
+    "no_hit": 176,
+    "median_prod": 149243,
+    "mean_s": 0.2516,
+    "ratio_to_all": 0.6316,
+    "ratio_ci": [
+     0.5484,
+     0.7284
+    ]
+   }
+  ]
+ }
+}

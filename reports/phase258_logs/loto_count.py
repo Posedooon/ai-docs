@@ -54,7 +54,8 @@ def _num(text: str) -> int | None:
 
 
 def parse_page(path: Path) -> list[dict]:
-    soup = BeautifulSoup(path.read_bytes().decode("cp932", errors="replace"), "lxml")
+    # lxml はこのページを途中で切ってしまうので、標準の html.parser で読む
+    soup = BeautifulSoup(path.read_bytes().decode("cp932", errors="replace"), "html.parser")
     out: list[dict] = []
     for tr in soup.select("tr.jdata"):
         try:
