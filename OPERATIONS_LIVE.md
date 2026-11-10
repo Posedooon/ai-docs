@@ -46,6 +46,7 @@ New-Item -ItemType File logs\live_launcher.stop
 - 再開するときは `logs\live_launcher.stop` を消してから起動する。
 - 二重に起動しても、2 つ目はすぐに終わる(`logs\live_launcher.lock` をロックしている)。
 - **Claude の会話から起動し直すときは `Start-ScheduledTask -TaskName keiba-live-launcher`(5 章のタスク)を使う**。会話のシェルは Windows のジョブの中にあり、そこから `Start-Process` で起こした物は Claude アプリの更新・終了で一緒に止まる(2026-10-28 23:38 の更新で launcher・閲覧サーバー・0B41 の backfill が止まった。10/29 00:25 にタスクから起動し直した)。会話の始めにプロセスの有無とポート 8765 を確かめる。
+- **閲覧のサーバーは launcher を起こし直しても入れ替わらない**。launcher はポート 8765 が使われていれば「前の起動のサーバー」とみなして起動しない。`scripts/site_server.py` と、その中で読み込む物(`user_bets`・`user_formation`・`user_reads`・`jra_live`)を変えたら、8765 を聞いているプロセスを止める(強制の停止なので、Claude はユーザーの確認の後)。空いたポートは launcher が見回りで見つけて、新しいコードで起こす(2026-11-10 23:36 は約 11 秒。その間はサイトが見られない)。どの時点のコードで動いているかは、8765 を聞いているプロセスの起動の時刻で分かる。
 
 ## 3. 止まったとき
 
