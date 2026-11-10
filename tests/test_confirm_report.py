@@ -35,15 +35,112 @@ def _fake_eval(diff, lo, hi, n):
     return f
 
 
+def _no_amend(tmp_path):
+    """本物の early_stop_a1.md・preregistration.md を見ないための差し替え(修正 3 が無い状態)。"""
+    return {"early_path": tmp_path / "no_early.md", "prereg_path": tmp_path / "no_prereg.md"}
+
+
 def test_judgement_once_and_only_on_or_after_judge_day(tmp_path):
     out = tmp_path / "j.md"
+    kw = _no_amend(tmp_path)
     with pytest.raises(SystemExit, match="途中で見ない"):
-        cr.judgement(None, datetime(2026, 11, 27, tzinfo=JST), evaluate=_fake_eval(0.01, -0.02, 0.04, 500), out_path=out)
-    lines = cr.judgement(None, datetime(2026, 11, 28, 9, 0, tzinfo=JST), evaluate=_fake_eval(0.01, -0.02, 0.04, 500), out_path=out)
+        cr.judgement(None, datetime(2026, 11, 27, tzinfo=JST), evaluate=_fake_eval(0.01, -0.02, 0.04, 500), out_path=out, **kw)
+    lines = cr.judgement(None, datetime(2026, 11, 28, 9, 0, tzinfo=JST), evaluate=_fake_eval(0.01, -0.02, 0.04, 500), out_path=out, **kw)
     text = "\n".join(lines)
     assert "A1 の判定: 判定できない" in text and "採用条件⑤(本判定)" in text and out.exists()
     with pytest.raises(SystemExit, match="1 回"):
-        cr.judgement(None, datetime(2026, 11, 28, 9, 0, tzinfo=JST), evaluate=_fake_eval(0.01, -0.02, 0.04, 500), out_path=out)
+        cr.judgement(None, datetime(2026, 11, 28, 9, 0, tzinfo=JST), evaluate=_fake_eval(0.01, -0.02, 0.04, 500), out_path=out, **kw)
+
+
+def _counts(last="2026-11-08", pending=0):
+    return lambda conn: {k: {"races": 384, "days": 13, "first": "2026-10-03", "last": last, "pending": pending,
+                             "multi": 0, "rows_sha": "ab" * 32} for k, _ in cr.KINDS}
+
+
+def _early_kw(tmp_path, amend=True, **over):
+    prereg = tmp_path / "prereg.md"
+    prereg.write_text("# 確認期間\n\n## 修正 1\n" + ("\n## 修正 3(打ち切り)\n" if amend else ""), encoding="utf-8")
+    kw = {"evaluate": _fake_eval(-0.15, -0.2, -0.1, 384), "out_path": tmp_path / "e.md", "judged_path": tmp_path / "j.md",
+          "count": _counts(), "cap": lambda conn, until: None, "prereg_path": prereg}
+    kw.update(over)
+    return kw
+
+
+def test_early_stop_writes_description_without_verdict_words(tmp_path):
+    """phase259: 打ち切りの時点の記述。判定の言葉(合格・逆向き)を出さず、1 回だけ書く。"""
+    capped = []
+    kw = _early_kw(tmp_path, cap=lambda conn, until: capped.append(until))
+    lines = cr.early_stop(None, datetime(2026, 11, 10, 20, 0, tzinfo=JST), **kw)
+    text = "\n".join(lines)
+    assert capped == ["2026-11-08"] and kw["out_path"].exists()
+    assert "登録どおりの判定ではありません" in text and "A1 の打ち切りの時点の記述: 区間は 0 より下" in text
+    assert "384R・13 開催日(2026-10-03〜2026-11-08)・未確定 0" in text and "abababababababab" in text
+    assert "採用条件⑤(打ち切りの値。本判定ではない)" in text and "買い目 A の払戻 ÷ 買った点数" in text
+    for word in ("逆向き", "合格", "A1 の判定:", "採用条件⑤(本判定)"):
+        assert word not in text
+    with pytest.raises(SystemExit, match="1 回"):
+        cr.early_stop(None, datetime(2026, 11, 10, 20, 5, tzinfo=JST), **kw)
+
+
+def test_early_stop_guards(tmp_path):
+    now = datetime(2026, 11, 10, 20, 0, tzinfo=JST)
+    with pytest.raises(SystemExit, match="登録が先"):
+        cr.early_stop(None, now, **_early_kw(tmp_path, amend=False))
+    with pytest.raises(SystemExit, match="2026-11-08 ではない"):
+        cr.early_stop(None, now, **_early_kw(tmp_path, count=_counts(last="2026-11-01")))
+    with pytest.raises(SystemExit, match="未確定"):
+        cr.early_stop(None, now, **_early_kw(tmp_path, count=_counts(pending=2)))
+    kw = _early_kw(tmp_path)
+    kw["judged_path"].write_text("x", encoding="utf-8")
+    with pytest.raises(SystemExit, match="登録の判定が済んでいる"):
+        cr.early_stop(None, now, **kw)
+    assert not kw["out_path"].exists()
+
+
+def test_judgement_stops_after_amend3_or_early_stop(tmp_path):
+    """修正 3 が事前登録にあるか、打ち切りの評価が済んでいれば、11/28 以降でも --judge は止まる。"""
+    now = datetime(2026, 11, 28, 9, 0, tzinfo=JST)
+    ev = _fake_eval(0.01, -0.02, 0.04, 500)
+    kw = _early_kw(tmp_path)
+    with pytest.raises(SystemExit, match="登録の判定は行わない"):
+        cr.judgement(None, now, evaluate=ev, out_path=tmp_path / "j.md", early_path=tmp_path / "none.md", prereg_path=kw["prereg_path"])
+    early = tmp_path / "early.md"
+    early.write_text("x", encoding="utf-8")
+    with pytest.raises(SystemExit, match="登録の判定は行わない"):
+        cr.judgement(None, now, evaluate=ev, out_path=tmp_path / "j.md", early_path=early, prereg_path=tmp_path / "none2.md")
+    assert not (tmp_path / "j.md").exists()
+
+
+def test_cap_and_counts_on_real_tables():
+    """一時の view で期間の終わりを区切ると、件数も tracking.select_predictions も上限より後を見ない。DB の表は変わらない。"""
+    import sqlite3
+
+    from keiba_ai.tracking import select_predictions
+
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE predictions (prediction_id INTEGER PRIMARY KEY, race_id TEXT, race_date TEXT, predicted_at TEXT, "
+                 "model_kind TEXT, pre_race_flag TEXT, odds_status TEXT)")
+    conn.execute("CREATE TABLE payouts (race_id TEXT, bet_type TEXT, combination TEXT, payout_yen INTEGER)")
+    rows = [("r1", "2026-10-03", "2026-10-05T10:00", "batch"), ("r1", "2026-10-03", "2026-10-06T10:00", "batch"),
+            ("r2", "2026-11-08", "2026-11-09T10:00", "batch"), ("r3", "2026-11-14", "2026-11-16T10:00", "batch"),
+            ("r4", "2026-11-08", "2026-11-08T09:00", "before"), ("r0", "2026-09-27", "2026-09-28T10:00", "batch")]
+    for kind in ("a1:general", "v2"):
+        conn.executemany("INSERT INTO predictions (race_id, race_date, predicted_at, model_kind, pre_race_flag) VALUES (?,?,?,?,?)",
+                         [(r, d, at, kind, flag) for r, d, at, flag in rows])
+    conn.executemany("INSERT INTO payouts VALUES (?,?,?,?)", [("r1", "複勝", "1", 110), ("r3", "複勝", "1", 110)])
+    before = cr.batch_counts(conn)["a1:general"]
+    assert (before["races"], before["last"], before["pending"], before["multi"]) == (3, "2026-11-14", 1, 1)
+    cr.cap_predictions(conn, "2026-11-08")
+    c = cr.batch_counts(conn)["a1:general"]
+    assert (c["races"], c["days"], c["first"], c["last"], c["pending"], c["multi"]) == (2, 2, "2026-10-03", "2026-11-08", 1, 1)
+    assert len(c["rows_sha"]) == 64 and c["rows_sha"] != before["rows_sha"]
+    picked = select_predictions(conn, "a1:general", cr.CONFIRM_FROM, "batch")
+    assert sorted(r["race_id"] for r in picked) == ["r1", "r2"]
+    assert next(r for r in picked if r["race_id"] == "r1")["predicted_at"] == "2026-10-06T10:00"  # 最後の予想
+    assert conn.execute("SELECT COUNT(*) FROM main.predictions").fetchone()[0] == 12  # 表そのものは変わらない
+    with pytest.raises(ValueError):
+        cr.cap_predictions(conn, "2026-11-08' OR 1=1 --")
+    assert "複数あるレース 1" in "\n".join(cr.counts_lines(cr.batch_counts(conn)))
 
 
 def test_weekly_jockey_section_counts_only_during_stage_b(monkeypatch):
@@ -72,7 +169,8 @@ def test_judgement_does_not_call_jockey_section(monkeypatch, tmp_path):
 
     monkeypatch.setattr(fj, "section", boom)
     monkeypatch.setattr(fj, "section_counts", boom)
-    lines = cr.judgement(None, datetime(2026, 11, 28, 9, 0, tzinfo=JST), evaluate=_fake_eval(0.01, -0.02, 0.04, 500), out_path=tmp_path / "j.md")
+    lines = cr.judgement(None, datetime(2026, 11, 28, 9, 0, tzinfo=JST), evaluate=_fake_eval(0.01, -0.02, 0.04, 500),
+                         out_path=tmp_path / "j.md", **_no_amend(tmp_path))
     assert any("A1 の判定: 判定できない" in s for s in lines) and not any("騎手補正" in s for s in lines)
 
 
