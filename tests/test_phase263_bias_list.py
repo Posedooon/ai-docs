@@ -146,3 +146,33 @@ def test_nar_day_page_keeps_badge(monkeypatch):
     first, second = html.split("nar_race_202630111010.html", 1)[1].split("nar_race_202630111011.html", 1)
     assert "class='bb in strong'" in first and "内有利強9R から" in _text(first) and "理由の文" in first
     assert "class='bb" not in second and "理由の文" in second
+
+
+# ---- v1.1: 前残り・差しが「強め」のレースの札 ----
+def test_lean_strong_tag_only_when_strong():
+    f = bs.lean_strong_tag({"b": -0.2, "n": 5, "side": "前残り", "level": "強め"})
+    assert "class='bb front strong'" in f and _text(f) == "前有利強5R から"
+    b = bs.lean_strong_tag({"b": 0.2, "n": 3, "side": "差し寄り", "level": "強め"})
+    assert "class='bb back strong'" in b and _text(b) == "差し有利強3R から"
+    lit = "cx='{}' cy='8' r='3.3' fill='currentColor' opacity='1'"  # 図: 前有利は先頭(右)、差し有利は最後方(左)の丸だけ濃い
+    assert lit.format(21) in f and lit.format(5) not in f and lit.format(5) in b and lit.format(21) not in b
+    for ln in (None, {}, {"n": 5, "side": "前残り", "level": "弱め"}, {"n": 5, "side": None, "level": "はっきりしない"},
+               {"n": 5, "side": None, "level": "強め"}):
+        assert bs.lean_strong_tag(ln) == "", ln
+
+
+def test_race_row_lean_next_to_bias():
+    strong = {"b": 0.3, "n": 4, "side": "差し寄り", "level": "強め"}
+    meta = bs.race_row(_jra_row(bias_strong={"side": "内", "n": 4}, lean=strong), "").split("class='rc-meta'", 1)[1]
+    assert meta.index("bb in strong") < meta.index("bb back strong")  # 内外の札の横(後)に並ぶ
+    assert "内有利強4R から" in _text(meta) and "差し有利強4R から" in _text(meta)
+    only = bs.race_row(_jra_row(lean=strong), "")
+    assert "bb back strong" in only and "bb in" not in only and "bb out" not in only  # 片方だけでも出る
+    assert "class='bb" not in bs.race_row(_jra_row(lean={"b": 0.1, "n": 4, "side": "差し寄り", "level": "弱め"}), "")
+
+
+def test_nar_lean_extra_and_card_order():
+    assert site_nar.lean_extra({"lean": None}) == [] and site_nar.lean_extra({}) == []
+    assert site_nar.lean_extra({"lean": {"b": -0.1, "n": 7, "side": "前残り", "level": "弱め"}}) == []
+    got = site_nar.lean_extra({"lean": {"b": -0.3, "n": 7, "side": "前残り", "level": "強め"}})
+    assert len(got) == 1 and "class='bb front strong'" in got[0] and _text(got[0]) == "前有利強7R から"

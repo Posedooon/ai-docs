@@ -216,6 +216,25 @@ def bias_strong_tag(b: dict | None) -> str:
         return ""
 
 
+_PACE_X = (5, 13, 21)  # 札の図の 3 頭の丸(右へ走る。左 = 後ろ、右 = 前)
+
+
+def lean_strong_tag(ln: dict | None) -> str:
+    """一覧のカードの札(phase263 v1.1): そのレースの前までの前残り・差し(site_corner の row["lean"]。レース詳細の図の上の行と
+    同じ値)が「強め」のレースだけ、「前有利 強 nR から」「差し有利 強 nR から」。図は右へ走る 3 頭の丸で、前有利は先頭、
+    差し有利は最後方を塗る。強めでなければ(弱め・はっきりしない・前のレースが無い)空。"""
+    if not ln or ln.get("level") != "強め" or ln.get("side") not in ("前残り", "差し寄り"):
+        return ""
+    front = ln["side"] == "前残り"
+    lit = _PACE_X[-1] if front else _PACE_X[0]
+    dots = "".join(f"<circle cx='{x}' cy='8' r='3.3' fill='currentColor' opacity='{1 if x == lit else 0.22}'/>" for x in _PACE_X)
+    svg = (f"<svg viewBox='0 0 30 16' width='26' height='14' aria-hidden='true'>{dots}"
+           "<path d='M25.5 4.5 29.5 8 25.5 11.5z' fill='currentColor' opacity='.55'/></svg>")
+    n = ln.get("n")
+    return (f"<span class='bb {'front' if front else 'back'} strong'>{svg}{'前' if front else '差し'}有利<b>強</b>"
+            + (f"<small>{int(n)}R から</small>" if n else "") + "</span>")
+
+
 def race_row(r, hide: str, extra: list | None = None) -> str:
     """中央のレースのカード。注目は ◎(3着内率が最大)。危険な人気馬・騎手補正はタグで(参考)。"""
     a1 = r["a1"]
@@ -239,6 +258,7 @@ def race_row(r, hide: str, extra: list | None = None) -> str:
                      + "、".join(e(str(horse_num(m, res, x["horse"], x["name"] or "") or "?")) + " " + e(x["name"] or x["horse"])
                                 for x in adj["applied"]) + "</span>")
     marks.append(bias_strong_tag(r.get("bias_strong")))  # 当日の内外の偏りが「強」のレースだけ(phase263、表示だけ。空は race_card が落とす)
+    marks.append(lean_strong_tag(r.get("lean")))  # 前残り・差しが「強め」のレースだけ、内外の札の横に(phase263 v1.1)
     rec = is_recommended(r)
     return race_card({"href": f"race_{r['rid']}.html", "date": r["date"], "region": "jra", "track": r["track"], "r": r["r"], "rec": rec,
                       "state_key": r["state"]["key"], "post_time": r["post_time"][11:16] if r.get("post_time") else None,

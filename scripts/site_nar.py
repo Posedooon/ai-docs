@@ -280,6 +280,15 @@ def bias_extra(conn, r: dict) -> list[str]:
         return []
 
 
+def lean_extra(r: dict) -> list[str]:
+    """一覧のカードの札(phase263 v1.1): そのレースの前までの前残り・差し(r["lean"])が「強め」のレースだけ「前有利 強」「差し有利 強」。"""
+    try:
+        tag = _bs().lean_strong_tag(r.get("lean"))
+        return [tag] if tag else []
+    except Exception:  # noqa: BLE001 - 参考の表示。作れなくてもサイトは作る
+        return []
+
+
 def bias_section(b: dict | None) -> str:
     """当日の内外の偏り(参考・未検証)。確率の表とは別の欄。段階は phase52 6章 中2 で事前に固定。"""
     if not b or b.get("stage") == "hidden":
@@ -1193,7 +1202,7 @@ def card(r: dict, conn, today: str | None) -> dict:
     jd = judgement(r) if top else None
     label = STATUS_LABEL.get(r["status"], r["status"]) + ("・発走後に作成" if r.get("post_hoc") else "")
     pt = race.get("post_time_text") or ((r.get("post_time") or "")[11:16] or None)
-    bias = bias_extra(conn, r)  # 当日の内外の偏りが「強」のレースだけ(phase263、表示だけ)
+    bias = bias_extra(conn, r) + lean_extra(r)  # 内外の偏りが「強」・前残り / 差しが「強め」のレースだけ(phase263、表示だけ)
     return {"date": r["race_date"], "track": r["track"], "r": r["race_number"], "rid": r["race_id"],
             "href": f"nar_race_{r['race_id']}.html", "post_time": pt, "name": race.get("race_name"),
             "course": f"{race.get('distance_m')}m" if race.get("distance_m") else "",

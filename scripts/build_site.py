@@ -231,6 +231,7 @@ from site_day import (  # noqa: F401
     upset_tag,
     race_card,
     bias_strong_tag,
+    lean_strong_tag,
     race_row,
     hon_finish_text,
     result_parts,
