@@ -39,8 +39,11 @@ LOGS = ROOT / "logs"
 DIR = LOGS / "live_launcher"
 # phase216 D3: 子の後の作り直しは、サイトが読む物が前の作り直しの始めから変わっていなければ見送る(1 時間に 1 回は作る)
 HOUR_MOVE_MARK = ROOT / "data" / "hour_move" / "latest.json"  # phase246: 当日の 0B41 の記録が増えた合図(hour_move_run が書く)
+# phase262: 地方の当日の結果ページを取り直して置いた合図(nar_bias_live.REFETCH_MARK と同じ場所。DB は変わらないので印で知る)
+CORNER_REFETCH_MARK = ROOT / "data" / "corner_live" / "refetch" / "latest.json"
 SITE_INPUTS = (ROOT / "keiba.db", ROOT / "keiba_nar.db", ROOT / "keiba_extra.db", ROOT / "data" / "bets" / "bets.jsonl",
-               ROOT / "data" / "reads" / "reads.jsonl", ROOT / "data" / "reads" / "review.jsonl", HOUR_MOVE_MARK)
+               ROOT / "data" / "reads" / "reads.jsonl", ROOT / "data" / "reads" / "review.jsonl", HOUR_MOVE_MARK,
+               CORNER_REFETCH_MARK)
 BUILD_AT_LEAST_SEC = 3600
 JV_SWEEP_SEC = 300  # JV-Link の lock の残りの片付けの間隔(phase203 8 章 3)
 

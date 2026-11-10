@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import os
 import re
@@ -26,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import corner_gaps as cg  # noqa: E402
 import horse_aptitude as ha  # noqa: E402
 import nar_bias_check as nbc  # noqa: E402
 import nar_predict as npd  # noqa: E402
@@ -161,6 +163,108 @@ def fetch_results(conn, day: str, tg: dict, runner, budget: Budget, now: datetim
     return log
 
 
+# ---- 取り直し(phase262: 確定のページにコーナー通過順位の表がまだ無いレース) ------------------------------------
+REFETCH_DIR = ROOT / "data" / "corner_live" / "refetch"  # 取り直したページの置き場(site_corner.live_memo が読む)
+REFETCH_MARK = REFETCH_DIR / "latest.json"  # 置いた合図(live_launcher の SITE_INPUTS が見て、次の刻みでサイトを作り直す)
+REFETCH_WAIT = timedelta(minutes=25)  # 前の取得からこれだけ空ける(発走から 45 分を過ぎたページは全部に表があった)
+REFETCH_TRIES = 2  # 1 レースの取り直しの回数。それで無ければ翌日の正式な取り込みに任せる
+REFETCH_PER_RUN = 4  # 1 回の実行の取り直しのページ数
+REFETCH_DAILY = 40  # 1 日の取り直しのページ数(1 日 DAILY_PAGES の内枠。上限は上げない)
+REFETCH_RESERVE = 20  # 1 日の上限の残りがこれを切ったら取り直さない(本処理の分を残す)
+
+
+def has_corner4(html: str) -> bool:
+    """4 コーナーの通過順位の行があるか。表示(site_corner._parse_live)と同じ読み方。"""
+    return 4 in cg.corner_strings(cg.table_rows(html))
+
+
+def _order_key(html: str, race_id: str) -> list:
+    """馬番と着順の並び(頭数も入る)。取り直したページが元と同じ結果かを比べる。"""
+    ents = nar.parse_nar_race_result(html, race_id)["entries"]
+    return sorted((e.get("horse_number") or 0, e.get("finish_position") or 0) for e in ents)
+
+
+def refetch_reject(html: str, race_id: str, orig: str) -> str | None:
+    """取り直したページを使わない理由(使えるなら None)。確定のまま・4 コーナーの行あり・馬番と着順と頭数が元と同じ、のときだけ使う。"""
+    try:
+        if page_status(html, race_id) != "confirmed":
+            return "確定でない"
+        if not has_corner4(html):
+            return "表がまだ無い"
+        if _order_key(html, race_id) != _order_key(orig, race_id):
+            return "馬番・着順が元と違う"
+    except Exception as exc:  # noqa: BLE001 - 読めないページはそのレースだけ飛ばす(回数には数えてある)
+        return f"読めない: {type(exc).__name__}"
+    return None
+
+
+def _write_atomic(path: Path, data: bytes) -> None:
+    """一時ファイルに書いてから置き換える(途中で落ちても半端なファイルを残さない)。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, path)
+
+
+def refetch_targets(conn, day: str, races: dict, now: datetime) -> list[tuple[str, str]]:
+    """取り直す (race_id, 元のページ)。確定・ばんえい以外・4 コーナーの行が無い・前の取得から REFETCH_WAIT 以上・REFETCH_TRIES 回まで。
+    最初に取った時刻の古い順。"""
+    out = []
+    for rid, at, blob in conn.execute("SELECT race_id, fetched_at, html_zlib FROM nar_live_results WHERE date=? AND status='confirmed' "
+                                      "ORDER BY fetched_at, race_id", (day,)).fetchall():
+        s = races.get(rid) or {}
+        if rid[4:6] == "65" or s.get("got") or s.get("tries", 0) >= REFETCH_TRIES:
+            continue
+        if now < datetime.fromisoformat(s.get("last") or at) + REFETCH_WAIT:
+            continue
+        html = zlib.decompress(blob).decode("utf-8")
+        if not has_corner4(html):
+            out.append((rid, html))
+    return out
+
+
+def refetch_corners(conn, day: str, runner, budget: Budget, now: datetime, cache_dir: Path = CACHE_DIR,
+                    out_dir: Path = REFETCH_DIR) -> dict:
+    """確定のページに 4 コーナーの通過順位がまだ無いレースを、後から取り直す(reports/phase262_corner_refetch_design.md)。
+
+    nar_live_results と偏りの記録は変えない。使えるページだけ out_dir/<race_id>.html.gz に置き、合図 latest.json を書く。
+    回数は取る前に cache_dir/refetch_<日>.json に書く(途中で落ちても同じページを何度も取らない)。この記録が読めない日は取り直さない。"""
+    path = cache_dir / f"refetch_{day}.json"
+    pages, races = 0, {}
+    if path.exists():
+        try:
+            state = json.loads(path.read_text(encoding="utf-8"))
+            pages, races = int(state["pages"]), dict(state["races"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return {"skip": "回数の記録が読めない"}
+
+    def save() -> None:
+        _write_atomic(path, json.dumps({"pages": pages, "races": races}, ensure_ascii=False).encode("utf-8"))
+
+    log = {"tried": 0, "got": 0}
+    for rid, orig in refetch_targets(conn, day, races, now):
+        if log["tried"] >= REFETCH_PER_RUN or pages >= REFETCH_DAILY or budget.used + REFETCH_RESERVE >= budget.limit:
+            break
+        s = races.setdefault(rid, {"tries": 0})
+        s["tries"], s["last"] = s["tries"] + 1, now.isoformat(timespec="seconds")
+        pages += 1
+        save()  # 取る前に書く
+        budget.take()
+        log["tried"] += 1
+        html = runner.get(nar.NAR_RESULT_URL.format(race_id=rid), cache=False)
+        why = refetch_reject(html, rid, orig)
+        if why is None:
+            _write_atomic(out_dir / f"{rid}.html.gz", gzip.compress(html.encode("utf-8")))
+            _write_atomic(out_dir / REFETCH_MARK.name, json.dumps({"at": npd.now_iso(), "race_id": rid}).encode("utf-8"))
+            s["got"] = True
+            log["got"] += 1
+        else:
+            s["why"] = why
+        save()
+    log["pages_day"] = pages
+    return log
+
+
 # ---- 計算 ----------------------------------------------------------------------------------
 def race_rec_from_html(html: str, race_id: str, day: str):
     """結果のページ → horse_aptitude.RaceRec(load_races と同じ絞り込み: 芝・ダート、新馬を除く、オッズのある馬 5 頭以上)。"""
@@ -250,7 +354,7 @@ def record(conn, rows: list[dict], commit: str | None) -> int:
 
 
 def run(day: str, tracks: set[str] | None, db: Path = npd.NAR_DB, runner_factory=npd.LiveRunner, now: datetime | None = None,
-        stage: dict | None = None, budget: Budget | None = None) -> tuple[int, dict]:
+        stage: dict | None = None, budget: Budget | None = None, refetch_dir: Path = REFETCH_DIR) -> tuple[int, dict]:
     now = now or datetime.now(JST)
     if day != now.date().isoformat():
         return 11, {"error": "当日だけ実行する(発走直前の参考表示のため)"}
@@ -266,18 +370,26 @@ def run(day: str, tracks: set[str] | None, db: Path = npd.NAR_DB, runner_factory
     tg = targets(conn, day, tracks)
     if not tg:
         return 0, {"note": "その日の地方の予想が無い(nar_predict を先に実行する)"}
+    budget = budget or Budget(day)
     try:
         runner = runner_factory(conn)
         runner.net_max_wait = npd.bf.LIVE_NET_MAX_WAIT  # 通信の不調は 5 分で諦め、次の刻みで取り直す(回数に数えない。phase225)
-        fetched = fetch_results(conn, day, tg, runner, budget or Budget(day), now)
+        fetched = fetch_results(conn, day, tg, runner, budget, now)
     except npd.bf.Stop as stop:
         return npd.EXIT_STOP_BASE + stop.code, {"error": f"取得の停止: {stop}"}
     pb = baseline(day, stage["market"], db)
     rows = compute(conn, day, tg, stage, pb, now)
     n = record(conn, rows, npd.git_state()[0])
+    code, out = 0, {"stage": stage["stage"], "result_pages": fetched, "rows": n,
+                    "with_b": sum(1 for r in rows if r["b_day"] is not None)}
+    try:  # phase262: 偏りの記録が済んだ後に、コーナーの表が無いページを取り直す
+        out["refetch"] = refetch_corners(conn, day, runner, budget, now, cache_dir=budget.path.parent, out_dir=refetch_dir)
+    except npd.bf.Stop as stop:  # 記録は済んでいるが、常駐には本処理と同じコードで知らせる(待ちの共有・全体の停止を今と同じに)
+        code, out["error"] = npd.EXIT_STOP_BASE + stop.code, f"取り直しの中の取得の停止: {stop}"
+    except Exception as exc:  # noqa: BLE001 - 取り直しの失敗で偏りの記録の実行を失敗にしない
+        out["refetch"] = {"error": f"{type(exc).__name__}: {exc}"}
     conn.close()
-    return 0, {"stage": stage["stage"], "result_pages": fetched, "rows": n,
-               "with_b": sum(1 for r in rows if r["b_day"] is not None)}
+    return code, out
 
 
 def main(argv: list[str]) -> int:

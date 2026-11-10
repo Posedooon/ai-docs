@@ -10,6 +10,8 @@
 """
 from __future__ import annotations
 
+import gzip
+import hashlib
 import json
 import sqlite3
 import sys
@@ -239,8 +241,33 @@ def _parse_live(html: str, rid: str) -> dict:
             "strs": {str(k): v for k, v in strs.items()}}
 
 
+REFETCH_SUB = "refetch"  # phase262: nar_bias_live が、コーナーの表が無かったレースの取り直したページを置く(<race_id>.html.gz)
+
+
+def _refetched(rid: str, memo_dir: Path) -> bytes | None:
+    """取り直したページ(gzip のまま)。無ければ None。"""
+    try:
+        return (memo_dir / REFETCH_SUB / f"{rid}.html.gz").read_bytes()
+    except OSError:
+        return None
+
+
+def _live_parse(rid: str, blob: bytes, ref: bytes | None) -> dict:
+    """取り直したページ(あれば)→ 最初に取ったページの順に読む。1 ページが読めなくても他のレースは出す。"""
+    last: Exception | None = None
+    for raw, un in ((ref, gzip.decompress), (blob, zlib.decompress)):
+        if raw is None:
+            continue
+        try:
+            return _parse_live(un(raw).decode("utf-8"), rid)
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+    return {"skip": f"読めない: {type(last).__name__}"}
+
+
 def live_memo(conn, date: str, memo_dir: Path = MEMO_DIR) -> dict[str, dict]:
-    """nar_live_results の確定のページの読み取り {race_id: 材料}。ページの sha256 ごとに控えに残し、読み直さない。"""
+    """nar_live_results の確定のページの読み取り {race_id: 材料}。ページの sha256 ごとに控えに残し、読み直さない。
+    取り直したページ(phase262)があるレースはそちらを読む(控えの鍵は取り直したファイルの sha256)。"""
     try:
         rows = conn.execute("SELECT race_id, sha256, html_zlib FROM nar_live_results WHERE date = ? AND status = 'confirmed'",
                             (date,)).fetchall()
@@ -253,12 +280,11 @@ def live_memo(conn, date: str, memo_dir: Path = MEMO_DIR) -> dict[str, dict]:
         memo = {}
     changed = False
     for rid, sha, blob in rows:
+        ref = _refetched(rid, memo_dir)
+        key = sha if ref is None else "refetch:" + hashlib.sha256(ref).hexdigest()
         m = memo.get(rid)
-        if m is None or m.get("sha") != sha or (m.get("v") != MEMO_V and not m.get("skip")):
-            try:
-                m = {"sha": sha, **_parse_live(zlib.decompress(blob).decode("utf-8"), rid)}
-            except Exception as exc:  # noqa: BLE001 - 1 ページが読めなくても他のレースは出す
-                m = {"sha": sha, "skip": f"読めない: {type(exc).__name__}"}
+        if m is None or m.get("sha") != key or (m.get("v") != MEMO_V and not m.get("skip")):
+            m = {"sha": key, **_live_parse(rid, blob, ref)}
             memo[rid], changed = m, True
     if changed:
         try:
