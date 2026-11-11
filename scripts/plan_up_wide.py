@@ -35,7 +35,8 @@ AMOUNT = 100
 HORSES = 3
 MAX_TAGGED = 5  # 札がこれより多いレースは買わない(2歳 1勝クラスなど全馬に札が付くと情報が無い。11/08 ユーザー「札 5 頭までに絞る」)
 MAX_RACES = 12
-DBS = [ROOT / "keiba.db", ROOT / "keiba_hist.db"]  # テストは差し替える
+AXIS_V2_FROM = "2026-11-14"  # phase267: この日からの ◎ は予想2(model_kind='v2')の朝の版。前の日は予想1(is_primary=1)のまま
+DBS =[ROOT / "keiba.db", ROOT / "keiba_hist.db"]  # テストは差し替える
 PRED_DB = ROOT / "keiba.db"
 
 
@@ -75,13 +76,22 @@ def latest_predictions(conn, day: str) -> dict[str, tuple[dict, set]]:
     return out
 
 
+def axis_model(day: str) -> str:
+    """◎ を読む予想の種類(phase267)。AXIS_V2_FROM からは予想2、前は予想1。"""
+    return "v2" if day >= AXIS_V2_FROM else "a1:general"
+
+
 def morning_top(conn, day: str) -> dict[str, str]:
-    """{race_id: ◎ の馬 ID}。その日の primary の**最初**の予想(朝の版)で win が一意の最大の馬。後の予想で変わっても動かさない
-    (印の後に足した行は送られないので、買い目を動かすと買えなくなる)。最大が並べば ◎ なし。"""
+    """{race_id: ◎ の馬 ID}。その日の**最初**の予想(朝の版)で win が一意の最大の馬。後の予想で変わっても動かさない
+    (印の後に足した行は送られないので、買い目を動かすと買えなくなる)。最大が並べば ◎ なし。
+    読む予想は axis_model: 予想2 は model_kind だけで引く(is_primary は見ない、phase267 レビュー 1)。予想1 は今までどおり primary。"""
     out: dict[str, str] = {}
     seen = set()
-    for rid, pj in conn.execute("select race_id, probs_json from predictions where race_date=? and is_primary=1 order by prediction_id",
-                                (day,)):
+    if axis_model(day) == "v2":
+        q = "select race_id, probs_json from predictions where race_date=? and model_kind='v2' order by prediction_id"
+    else:
+        q = "select race_id, probs_json from predictions where race_date=? and is_primary=1 order by prediction_id"
+    for rid, pj in conn.execute(q, (day,)):
         if rid in seen:
             continue
         seen.add(rid)
@@ -211,7 +221,7 @@ def select_races(day: str, max_races: int = MAX_RACES, conns=None, log_dir: Path
         tops = morning_top(pred_conn, day) if rids else {}
         posts = jra_live.post_times(day, log_dir) if log_dir else jra_live.post_times(day)
         eligible: dict[str, tuple[str, list[tuple[int, int]]]] = {}
-        no_numbers = 0
+        no_numbers = no_axis = 0
         for rid in rids:
             pr = preds.get(rid)
             if not pr or _past(posts.get(rid), now):
@@ -222,6 +232,7 @@ def select_races(day: str, max_races: int = MAX_RACES, conns=None, log_dir: Path
                 continue
             ups = up_numbers(conns, horses, day)
             axis = next((n for n, h in horses if h == tops.get(rid)), None)  # 取消なら horses に無いので None
+            no_axis += axis is None  # ◎ が決まらない(予想が無い・並んだ・取消・予想1 の一覧に無い)。phase267 の見張り
             b = bets_for(ups, axis)
             if b:
                 eligible[rid] = b
@@ -237,7 +248,8 @@ def select_races(day: str, max_races: int = MAX_RACES, conns=None, log_dir: Path
     chosen = (keep + [rid for _, _, rid in rest])[:max_races]
     live, _ = auto.read_plan(day)
     other = sum(1 for r in live if r.get("strategy") not in STRATEGIES)
-    return {"seen": len(rids), "eligible": eligible, "chosen": chosen, "no_numbers": no_numbers, "other_rows": other, "posts": posts}
+    return {"seen": len(rids), "eligible": eligible, "chosen": chosen, "no_numbers": no_numbers, "other_rows": other, "posts": posts,
+            "no_axis": no_axis, "axis_model": axis_model(day)}
 
 
 # ---- 書く -----------------------------------------------------------------------------------------
@@ -301,7 +313,8 @@ def _plan(day: str, dry: bool, max_races: int, now, **kw) -> dict:
                 raise
     out = {"at": now().isoformat(timespec="seconds"), "date": day, "dry": dry, "seen": sel["seen"], "eligible": len(sel["eligible"]),
            "chosen": len(sel["chosen"]), "axis_races": sum(1 for rid in sel["chosen"] if sel["eligible"][rid][0] == AXIS_STRATEGY),
-           "written": written, "skipped": skipped, "dropped": dropped, "no_numbers": sel["no_numbers"], "other_rows": sel["other_rows"]}
+           "written": written, "skipped": skipped, "dropped": dropped, "no_numbers": sel["no_numbers"], "other_rows": sel["other_rows"],
+           "axis_model": sel["axis_model"], "no_axis": sel["no_axis"]}  # phase267: ◎ を読んだ予想と、◎ が決まらなかったレースの数
     if not dry:
         p = counts_path(day)
         p.parent.mkdir(parents=True, exist_ok=True)

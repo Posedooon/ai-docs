@@ -27,7 +27,8 @@ def _mk_db(path: Path):
     create table races (race_id text primary key, date text);
     create table entries (race_id text, horse_id text, horse_number int, finish_position int, final_3f real, primary key (race_id, horse_number));
     create table payouts (race_id text, bet_type text, combination text, payout_yen int, popularity_rank int, primary key (race_id, bet_type, combination));
-    create table predictions (prediction_id integer primary key autoincrement, race_id text, race_date text, is_primary int, probs_json text, scratched_json text);
+    create table predictions (prediction_id integer primary key autoincrement, race_id text, race_date text, is_primary int, probs_json text, scratched_json text,
+                              model_kind text default 'a1:general');
     """)
     return c
 
@@ -63,12 +64,13 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(w, "DBS", [db])
     monkeypatch.setattr(w, "PRED_DB", db)
 
-    def pred(rid, horses, scratched=(), top=None):
-        """◎(win が最大)は top、無ければ並びの最後の馬。"""
+    def pred(rid, horses, scratched=(), top=None, kind="a1:general", primary=None):
+        """◎(win が最大)は top、無ければ並びの最後の馬。kind は予想の種類(phase267)、primary は既定で予想1 だけ 1。"""
         top = top or horses[-1]
+        primary = (1 if kind == "a1:general" else 0) if primary is None else primary
         probs = {h: {"name": f"n{h}", "win": 0.5 if h == top else 0.1} for h in horses}
-        c.execute("insert into predictions (race_id, race_date, is_primary, probs_json, scratched_json) values (?, ?, 1, ?, ?)",
-                  (rid, DAY, json.dumps(probs), json.dumps([f"n{h}(結果)" for h in scratched])))
+        c.execute("insert into predictions (race_id, race_date, is_primary, probs_json, scratched_json, model_kind) values (?, ?, ?, ?, ?, ?)",
+                  (rid, DAY, primary, json.dumps(probs), json.dumps([f"n{h}(結果)" for h in scratched]), kind))
         c.commit()
 
     def write_meta(rid, horses, head=None, drop=()):
@@ -164,6 +166,48 @@ def test_axis_fixed_to_morning_prediction_and_scratched_axis(env):
     _races(env, [R1, R2])
     out = w.plan(DAY, now=lambda: NOW, **_kw(env))
     assert out["axis_races"] == 0 and len([r for r in _plan_rows() if r["race_id"] == R2]) == 3
+
+
+def test_axis_reads_v2_from_switch_day(env, monkeypatch):
+    # phase267: AXIS_V2_FROM からは ◎ = 予想2 の朝の版。前の日は予想1。馬の一覧と取消は予想1 のまま
+    env["pred"](R1, ["h1", "h2", "h3", "h5"], top="h1")  # 予想1 の ◎ h1(札)
+    env["pred"](R1, ["h1", "h2", "h3", "h5"], top="h2", kind="v2")  # 予想2 の ◎ h2(札)
+    env["write_meta"](R1, ["h1", "h2", "h3", "h5"])
+    _races(env, [R1])
+    assert w.axis_model(DAY) == "a1:general"  # 本番の定数(11/14)より前の日
+    out = w.plan(DAY, dry=True, now=lambda: NOW, **_kw(env))
+    assert out["axis_model"] == "a1:general" and out["no_axis"] == 0 and out["axis_races"] == 1
+    assert w.select_races(DAY, now=NOW, **_kw(env))["eligible"][R1] == ("up_axis", [(1, 2), (1, 3)])
+    monkeypatch.setattr(w, "AXIS_V2_FROM", DAY)
+    out = w.plan(DAY, now=lambda: NOW, **_kw(env))
+    assert out["axis_model"] == "v2" and out["no_axis"] == 0
+    assert sorted(tuple(r["numbers"]) for r in _plan_rows()) == [(1, 2), (2, 3)] and all(r["strategy"] == "up_axis" for r in _plan_rows())
+    assert json.loads(w.counts_path(DAY).read_text(encoding="utf-8"))["axis_model"] == "v2"
+
+
+def test_axis_v2_missing_or_not_in_list_is_no_axis(env, monkeypatch):
+    monkeypatch.setattr(w, "AXIS_V2_FROM", DAY)
+    # 予想2 が無いレース → ◎ なし(予想1 に戻さない)→ 札 3 頭の BOX
+    env["pred"](R1, ["h1", "h2", "h3", "h5"], top="h1")
+    env["write_meta"](R1, ["h1", "h2", "h3", "h5"])
+    # 予想2 の ◎ が予想1 の一覧で取消 → ◎ なし
+    env["pred"](R2, ["h1", "h2", "h3", "h8"], top="h1", scratched=["h8"])
+    env["pred"](R2, ["h1", "h2", "h3", "h8"], top="h8", kind="v2")
+    env["write_meta"](R2, ["h1", "h2", "h3", "h8"])
+    _races(env, [R1, R2])
+    sel = w.select_races(DAY, now=NOW, **_kw(env))
+    assert sel["no_axis"] == 2 and sel["axis_model"] == "v2"
+    assert sel["eligible"][R1][0] == "up_wide3" and sel["eligible"][R2][0] == "up_wide3"
+
+
+def test_axis_v2_by_model_kind_even_if_primary_flag_moves(env, monkeypatch):
+    # レビュー 1: 予想2 は model_kind だけで引く。予想2 の行の is_primary が 1 でも、予想1 の行があっても予想2 の ◎
+    monkeypatch.setattr(w, "AXIS_V2_FROM", DAY)
+    env["pred"](R1, ["h1", "h2", "h3", "h5"], top="h1")
+    env["pred"](R1, ["h1", "h2", "h3", "h5"], top="h3", kind="v2", primary=1)
+    assert w.morning_top(env["c"], DAY) == {R1: "h3"}
+    monkeypatch.setattr(w, "AXIS_V2_FROM", "2099-01-01")
+    assert w.morning_top(env["c"], DAY) == {R1: "h1"}  # 前の日の規則は予想1(primary の最初の行)
 
 
 def test_scratched_excluded_from_count(env):
