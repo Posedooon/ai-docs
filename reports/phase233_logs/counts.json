@@ -1,0 +1,37 @@
+{
+ "made_at": "2026-11-11T23:01:33+09:00",
+ "head": "64dbfae57dc50f87b35a332d0db331d247702bc3",
+ "registered": true,
+ "start": "2026-11-08",
+ "through": "2026-11-10",
+ "n_target": 3000,
+ "tagged_total": 22,
+ "reached_date": null,
+ "months": {
+  "2026-11": {
+   "races": 8,
+   "with_record": 8,
+   "missing": [],
+   "horses": 102,
+   "pop8": 47,
+   "main_pool": 47,
+   "tagged": 22,
+   "untagged": 25,
+   "by_n_bad": {
+    "0": 25,
+    "1": 18,
+    "2": 4,
+    "3": 0
+   },
+   "by_info": {
+    "sale": 0,
+    "first": 0,
+    "t1": 0
+   },
+   "t1_none": 11,
+   "sale_none": 63,
+   "missing_share": 0.0
+  }
+ },
+ "note": "件数だけ(着順・払戻は読んでいない)"
+}
