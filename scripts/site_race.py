@@ -497,6 +497,62 @@ def central_gauge(row) -> dict | None:
         return None
 
 
+def central_yosou3(row) -> dict | None:
+    """予想3(人気との差のモデル、phase268、site_yosou3)。画面の替えの日からの中央で、config/yosou3.json の始める日から。
+    発走前は記録も書く(結果なし)。作れなければ None(サイトは止めない。発走前なら record_errors に残す)。"""
+    if not row.get("main_v2"):
+        return None
+    try:
+        import site_yosou3
+        res = site_yosou3.compute(row)
+        if res and res.get("ok") and not row.get("post_hoc"):
+            try:
+                site_yosou3.record(row, res)
+            except Exception as exc:  # noqa: BLE001
+                _record_error("予想3", row, exc)
+        return res
+    except Exception as exc:  # noqa: BLE001
+        if not row.get("post_hoc"):
+            _record_error("予想3(作れなかった)", row, exc)
+        return None
+
+
+def yosou3_panes(row) -> tuple[str, str, str] | None:
+    """予想3 のタブ(phase268): (タブの言葉, 上の欄, 全頭の一覧)。row["yosou3"] が無ければ None(タブを出さない)。"""
+    res = row.get("yosou3")
+    if not res:
+        return None
+    try:
+        import site_yosou3
+        from site_base import HL_SORT, finish_of
+        from site_html import fin_badge, hl_row
+        cfg = site_yosou3.load_config()
+        m, rs = row["meta"], row["res"]
+        frames = {hm["num"]: hm.get("frame") for hm in (m.get("horses") or {}).values() if hm.get("num")}
+
+        def chip(n):
+            return num_chip(n, frames.get(n) or ((rs.get("by_num") or {}).get(n) or {}).get("frame"))
+
+        top = site_yosou3.summary_html(res, e, chip, cfg)
+        if not res.get("ok"):
+            return cfg["tab"], top, ""
+        items = []
+        for i, (n, v) in enumerate(site_yosou3.ordered(res)):
+            num, frame = num_frame(m, rs, v["hid"], v["name"])
+            fin = finish_of(rs, v["hid"], v["name"]) if rs.get("done") else None
+            ext = [f"人気から {pct(v['p_mkt'])}", e(f"{v['pop']}番人気({v['odds']:.1f})")]
+            if not v["label"]:
+                ext.append(e(site_yosou3.label_word(0, cfg)))
+            items.append(hl_row(MARKS[i] if i < 3 else "", num or n, frame, f"<b>{e(v['name'] or '')}</b>",
+                                (m.get("horses") or {}).get(v["name"], {}).get("jockey") or "", pct(v["p"]), "3着内の見込み", ext,
+                                "top" if i == 0 else "", fin=fin_badge(fin["finish"]) if fin else "",
+                                tags=site_yosou3.label_tag(v["label"], e, cfg)))
+        body = f"<div class='body' style='padding:4px 13px'>{''.join(items)}</div>"
+        return cfg["tab"], top, panel(e(cfg["list_title"]), e(cfg["list_sub"]), HL_SORT, body, " style='margin-top:14px'")
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return None
+
+
 def gauge_html(kind: str, row) -> str:
     """目安の表示(phase266)。kind = race(このレースの目安)・pop(人気順と外す候補)。作れなければ空。"""
     g = row.get("gauge")

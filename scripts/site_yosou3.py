@@ -223,8 +223,8 @@ def _hm(s: str) -> tuple[int, int]:
     return int(h), int(m)
 
 
-def can_compute(D: str, now: datetime, cfg: dict, log_dir: Path = LOG_DIR, lock: Path = JV_LOCK) -> str | None:
-    if lock.exists():
+def can_compute(D: str, now: datetime, cfg: dict, log_dir: Path = LOG_DIR, lock: Path | None = None) -> str | None:
+    if Path(lock or JV_LOCK).exists():
         return "jvlink.lock がある"
     t = now.astimezone(JST)
     lo, hi = (_hm(x) for x in cfg["compute_hours"])
@@ -284,8 +284,8 @@ def features_for(D: str, cfg: dict | None = None, now: datetime | None = None, l
         _FEAT[D] = None
         return None
     why = can_compute(D, now, cfg, log_dir)
-    if why:
-        _FEAT[D] = {"date": D, "guard": f"まだ作っていない({why})", "horses": {}, "races": {}}
+    if why:  # まだ作っていないだけ(時間・鍵・失敗の後の待ち)。画面は「オッズ待ち」
+        _FEAT[D] = {"date": D, "guard": f"まだ作っていない({why})", "pending": True, "horses": {}, "races": {}}
         return _FEAT[D]
     Path(log_dir).mkdir(parents=True, exist_ok=True)
     try:
@@ -338,8 +338,11 @@ def compute(row: dict, cfg: dict | None = None, art: dict | None = None, feat: d
     if art is None:
         return {**base, "why": "モデルを読めない"}
     feat = feat if feat is not None else features_for(D, cfg, now=now)
-    if not feat:
-        return {**base, "why": "材料が無い"}
+    today = (now or datetime.now(JST)).astimezone(JST).date().isoformat()
+    if not feat:  # 当日より前の日は材料が無ければ確認できない。当日と後の日は材料を作る前(オッズ待ち)
+        return {**base, "why": cfg["wait"], "wait": True} if D >= today else {**base, "why": "材料が無い"}
+    if feat.get("pending"):
+        return {**base, "why": cfg["wait"], "wait": True}
     if feat.get("guard"):
         return {**base, "why": feat["guard"]}
     race = (feat.get("races") or {}).get(rid)

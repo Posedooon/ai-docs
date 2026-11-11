@@ -22,6 +22,7 @@
 - phase246(1 時間で急に売れた馬の札、中央の開催日の後): `uv run python scripts/hour_move.py counts`(件数と欠けだけ。`data/hour_move/status.json` が stopped なら理由を伝える)。札の馬(結果つき)が 100・300 頭に届いたら `report` → 表をユーザーに見せる。
 - phase252(調教が坂路だけ・ウッドだけの札、中央の開催日の後): `uv run python scripts/train_kind.py counts`(件数と unknown の割合だけ。unknown が 5% を超えたら理由を伝える)。札の馬が 300 頭に届いたら `report`(中間。外すか続けるかの読みだけを見せ、表は開かない)、600 頭で `report`(最後)→ 表をユーザーに見せる。
 - phase266(中央の画面の目安、11/14〜): 月の始めに `uv run python scripts/central_gauge.py counts`(件数だけ。no_a1_pre が多ければ札の記録が途切れている)。成績の表は 2027-04 の半年の見直しで 1 回(未勝利戦は除く)。
+- phase268(予想3、11/21〜): 中央の開催日の後に `uv run python scripts/yosou3_records.py counts`(件数だけ。feat_guard の日 = 守りで出せなかった日、age_band が 90-120 に寄っていないか)。成績の表は 2027-04 に 1 回(look 前の札の馬と未勝利戦は除く)。
 - phase255(前走の相手のその後の札 2 つ、中央の開催日の後): `uv run python scripts/race_level_tag.py counts`(件数と unknown の割合だけ。`data/race_level/levels_<日>.json` が開催日にできているかも)と、JRA-VAN の週次の更新(月 21:00)の後に `check`(レベルの不一致が 2% を超えたら理由を伝える)。札ごとに札の馬が 300・600 頭に届いたら `report`(中間は読みだけ見せる)→ 表をユーザーに見せる。
 
 ## 2. いま動いている物

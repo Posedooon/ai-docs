@@ -58,6 +58,8 @@ data/hour_move/
 data/paddock/
 # phase256 地方の当日の結果ページの読み取りの控え(作り直しで読み直さないため。消してよい)
 data/corner_live/
+# phase268 予想3 の発走前の記録と日ごとの材料(手元だけ。消さない)
+data/yosou3/
 
 # 自分の馬券の記録と合言葉(phase126。手元だけ。消さない)
 data/bets/

@@ -185,6 +185,8 @@ from site_race import (  # noqa: F401
     central_gauge,
     gauge_html,
     gauge_card_tags,
+    central_yosou3,
+    yosou3_panes,
     hour_move_missing,
     jump_tags,
     main_bets_panel,
@@ -790,6 +792,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["train_kind"] = central_train_kind(row)  # 調教が坂路だけ・ウッドだけ(芝 1500〜2200 の 1〜3 番人気。表示と発走前の記録だけ、phase252)
         row["race_level"] = central_race_level(row)  # 前走の相手のその後の札 2 つ(s は日ごとに 1 回計算して保存。表示と発走前の記録だけ、phase255)
         row["gauge"] = central_gauge(row)  # 目安 2 つ(レースの堅さ・来にくい根拠の数)。替えの日からの中央だけ、表示と発走前の記録(phase266)
+        row["yosou3"] = central_yosou3(row)  # 予想3(人気との差のモデル)。config/yosou3.json の始める日から、表示と発走前の記録(phase268)
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
     central_hana(conn, rows_all, today)  # ハナの見込み(phase137、表示だけ)
@@ -1021,7 +1024,17 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                else "<p>A1 の予想なし</p>")
         part.append(f"<section class='info' style='margin-top:14px'><h3>予想の根拠</h3>{why}</section>")  # 理由と詳しい分析
         panes[key] = "".join(part)
-    if "v2" in panes and new:  # phase266: 予想2 のタブを先に(既定)、予想1 は今の中身のまま 2 つ目(買い目A・B も残す、ユーザー 11/11)
+    y3 = yosou3_panes(row) if new and "v2" in panes else None  # phase268: 予想3 のタブ(始める日からだけ。無ければ今までと同じ)
+    if y3:
+        body.append(model_compare_line(row))
+        body.append("<div class='seg' role='group' aria-label='予想2・予想1・予想3' style='padding:14px 0 0'>"
+                    "<button class='filter active' data-model-tab='v2'>予想2(印)</button>"
+                    "<button class='filter' data-model-tab='a1'>予想1(前の本命・買い目A)</button>"
+                    f"<button class='filter' data-model-tab='p3'>{e(y3[0])}</button></div>"
+                    f"<div data-model='v2' style='margin-top:10px'>{panes['v2']}</div>"
+                    f"<div data-model='a1' style='margin-top:10px'>{panes['a1']}</div>"
+                    f"<div data-model='p3' style='margin-top:10px'>{y3[1]}</div>")
+    elif "v2" in panes and new:  # phase266: 予想2 のタブを先に(既定)、予想1 は今の中身のまま 2 つ目(買い目A・B も残す、ユーザー 11/11)
         body.append(model_compare_line(row))
         body.append("<div class='seg' role='group' aria-label='予想2・予想1' style='padding:14px 0 0'>"
                     "<button class='filter active' data-model-tab='v2'>予想2(印)</button>"
@@ -1104,6 +1117,8 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                     f"<div data-model='v2'>{all_horses(p2, p1, '予想2', '予想1(A1)', True, False)}</div>")
     else:
         body.append(all_horses(p1 or p2, p2 if p1 else {}, "予想1" if p1 else "予想2", "予想2", bool(p1), True))
+    if y3:  # phase268: 予想3 の全頭の一覧(予想3 のタブのときだけ見える)
+        body.append(f"<div data-model='p3'>{y3[2]}</div>")
     if "v2" in panes:
         # タブのスクリプトは一覧の後(上の買い目と下の一覧の両方を入れ替える)。替えの後は予想2 を既定に
         body.append(MODEL_JS.replace("show('a1')", "show('v2')") if new else MODEL_JS)
