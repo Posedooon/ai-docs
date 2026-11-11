@@ -104,6 +104,7 @@ Set-ScheduledTask -TaskName keiba-live-launcher -Trigger $t1,$t2
 - 地方の毎日の表示は参考表示で、前向きの判定には使わない(oos_ledger 5 節)。
 - T3 の評価の日は 2026-10-10〜12 に固定する。10/13 以降の取得は運用の記録として扱う。
 - `scripts/track_bias_live.py`(凍結)・`src/keiba_ai/cli.py`(T3 の基準)は変えていない。
+- 中央の画面は 2026-11-14 のレースから印が予想2(phase266、`config/central_gauge.json` の switch。戻すなら switch を来ない日付にすれば、次の作り直しから今までの形)。予想の記録(予想1 が is_primary)・成績のページは変わらない。目安の記録 `data/central_gauge/` は月の始めに `uv run python scripts/central_gauge.py counts`(件数だけ)。
 
 ## 7. JV-Link の時系列オッズの取得(phase130、2026-10-27〜)
 

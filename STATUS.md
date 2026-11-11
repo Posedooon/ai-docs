@@ -21,6 +21,7 @@
 - phase245(ばんえいの大きく売れた馬・ずっと 1 倍台、記述の前向き、11/09〜): ばんえいの開催日の後(発売中の 14〜21 時は避ける)に `uv run python scripts/banei_sold.py counts`(件数だけ)。売れた馬(結果つき)が 50・100 頭に届いたら `report` → 表をユーザーに見せる。
 - phase246(1 時間で急に売れた馬の札、中央の開催日の後): `uv run python scripts/hour_move.py counts`(件数と欠けだけ。`data/hour_move/status.json` が stopped なら理由を伝える)。札の馬(結果つき)が 100・300 頭に届いたら `report` → 表をユーザーに見せる。
 - phase252(調教が坂路だけ・ウッドだけの札、中央の開催日の後): `uv run python scripts/train_kind.py counts`(件数と unknown の割合だけ。unknown が 5% を超えたら理由を伝える)。札の馬が 300 頭に届いたら `report`(中間。外すか続けるかの読みだけを見せ、表は開かない)、600 頭で `report`(最後)→ 表をユーザーに見せる。
+- phase266(中央の画面の目安、11/14〜): 月の始めに `uv run python scripts/central_gauge.py counts`(件数だけ。no_a1_pre が多ければ札の記録が途切れている)。成績の表は 2027-04 の半年の見直しで 1 回(未勝利戦は除く)。
 - phase255(前走の相手のその後の札 2 つ、中央の開催日の後): `uv run python scripts/race_level_tag.py counts`(件数と unknown の割合だけ。`data/race_level/levels_<日>.json` が開催日にできているかも)と、JRA-VAN の週次の更新(月 21:00)の後に `check`(レベルの不一致が 2% を超えたら理由を伝える)。札ごとに札の馬が 300・600 頭に届いたら `report`(中間は読みだけ見せる)→ 表をユーザーに見せる。
 
 ## 2. いま動いている物
@@ -28,11 +29,11 @@
 - 自動運用 `scripts/live_launcher.py`(Windows のタスク。OPERATIONS_LIVE.md)。閲覧は Funnel → 8765。週次のタスク: 0B41・0B42 火 22:00、中央の RACE と DIFN 月 21:00(`config/jvlink_schedule.json`)。通知 `keiba-notify` 毎時。夜の点検 `keiba-night-check` 毎晩 21:00(テスト + pin_guard、落ちたら通知 N12、phase249)。タスクの全体図は review_2026-11-06 5 章。
 - 朝のまとめ(7:30)に「期間で動いている取得」(`config/notify_running.json`、phase257)。**期間の取得を始める・終えるときは、その一覧に 1 行足す・消す**。
 - 前向きの記録(途中で見ない): H106・H113・H096(v4)・v3・H003・H009b・H006・H028・H029・H066〜H076・phase105・107・track_bias・phase183・phase206・phase210。地図は review_2026-11-06 9 章。`data/signals/`・`data/shadow_special/`・`data/place_trial/`・`data/nar_value/` は消さない。
-- 予想の本命は A1(影で v2)。確認期間は 11/08 で打ち切り(事前登録の修正 3、phase259。**11/28 の `--judge` は行わない**)。凍結は続ける(A1 は裏で動かす)。中央の画面は一旦 予想2 に替える(11/11 ユーザー。v3 は 2027-04 の後、地方は変えない)。設計はこれから(レビュー必須。買い目の欄は「人気順を軸に、札で外す馬を示す」形)。運用の騎手名の食い違いは phase265 で直した(0a920ac、予想2 で計算する回だけ。A1 の回は変えない)。
+- 予想の本命は A1(影で v2)。確認期間は 11/08 で打ち切り(事前登録の修正 3、phase259。**11/28 の `--judge` は行わない**)。凍結は続ける(A1 は裏で動かす)。**中央の画面は 11/14 のレースから印が予想2**(phase266。判定の札・買い目A は予想1 のタブの中だけ、目安「レースの堅さ」「来にくい根拠の数」を足した。切り替えは `config/central_gauge.json` の switch、前の日のページは変えない)。上がり好走のワイドの自動購入の ◎ も 11/14 から予想2(phase267)。is_primary・札の材料・成績のページは予想1 のまま(研究方針 15.5)。運用の騎手名の食い違いは phase265 で直した(0a920ac、予想2 で計算する回だけ)。
 
 ## 3. 次に動く日(直近 3 つ。全部は `config/notify_schedule.json`、手順は各設計書)
 
-- **中央の次の開催日 11/14・15 の朝(自動購入、ユーザーの手)**: 即PAT の入金(節ごとに 1 回。残高は節の最終日の翌日の午前に口座へ戻る、JRA)と、朝 8:20 以降・最初のレースの前に `ipat_auto.py arm --date <日> --day-cap 3600`(前の日には作れない)。まとめるなら期間の印 `ipat_period.py arm --from --to --day-cap`(phase244、1 回で 31 日まで。作るときに前もって作った 11/15 の印は外す)。11/15 の印は 11/08 に空の計画へ結びついたので作り直す。STOP は 11/08 夜に消えた(東京12R ワイド 5-7 は履歴に無く買えていない)。会話の始めに STOP が残っていたら伝える(phase241・239)。
+- **中央の次の開催日 11/14・15 の朝(自動購入、ユーザーの手)**: 即PAT の入金(節ごとに 1 回。残高は節の最終日の翌日の午前に口座へ戻る、JRA)と、朝 8:20 以降・最初のレースの前に `ipat_auto.py arm --date <日> --day-cap 3600`(前の日には作れない)。まとめるなら期間の印 `ipat_period.py arm --from --to --day-cap`(phase244、1 回で 31 日まで。作るときに前もって作った 11/15 の印は外す)。11/15 の印は 11/08 に空の計画へ結びついたので作り直す。STOP は 11/08 夜に消えた(東京12R ワイド 5-7 は履歴に無く買えていない)。会話の始めに STOP が残っていたら伝える(phase241・239)。arm の前に `data/ipat/up_wide_<日>.json` の axis_model が v2・no_axis が半分より少ないか(phase267)。11/14 は画面の替えの最初の日: 一覧・レース詳細・直前の画面が新しい形で出たか、`data/central_gauge/2026-11.jsonl` に行が出たか(phase266)。
 - **地方の開催日ごと phase235**: 地方の複勝オッズの取れ方を `logs/nar_pre/odds_<日>.jsonl`(ok の数)と `odds_budget_<日>.json`(1 日 80 まで)で見る。`logs/nar_pre/ODDS_STOP` があれば止まっている(robots の不許可。消すのはユーザー)。
 - **11/7(土)の昼**: 平場の影 `data/shadow_special/2026-11.jsonl`(phase188)と、中央のページの新しい表示 3 つ・直前の画面の騎手の行が出たか。
 - **11/8 以降**: `uv run python scripts/banei_odds.py counts --date 2026-11-07`(phase208)。11/10・11/11 の週次の確かめは期日の表。
@@ -55,6 +56,7 @@
 | 201 パドック映像 段 3a・3a2・3b | 3a・3a2 は 11/08 済み(3a2: 状態の候補は腹の中ほどの深さ・引き綱の前後、判定しない 5・使わない 3)。3a と 11/01 の動画 4,668 本は 11/08 に消した(関節の h5 は残す)。3b は 11/08 にタスク keiba_paddock_3b(2024 年 45,796 本)、夜に v1.3 で毛艶 2 つを足し台帳の開始の行を書き直した(数値は最大 6 つ) | 3b は約 30 晩(12 月中ごろ)→ 前半・後半とも 9 割で counts → check-a → run を 1 回ずつ(毛艶は check-a を通った物だけ) | phase201_stage3b_design |
 | 212 通知・地方の投票 | 通知は送信中、投票は買わない | 合算の上限は未決(ユーザー) | phase212_notify_bet_design |
 | 186・218 自動購入 | 本物の 1 回 済み(11/07 単勝 100 円、IPAT で受付を確認)・cred 済み・既定は買わない。手の buy・stat・history は `ipat_auto.py` で保存済みの認証と y 1 回(phase241、11/08)。phase243(11/08): 買えたか分からなくても止めない(その買い目は送り直さず上限に数える)・前の ipatgo から 1 秒・不明の数は `auto_<日>.json` の today と check | 計画は phase239 の係が書く(arm は 08:20 以降、ユーザー。phase244 の期間の印なら封は送り手が 08:40 以降に自動、作るのはユーザー)。v1.1(印を作り直したら after_arm の行を送る)は設計・reviewer 済み、実装は 11/08 に自動モードの判定で止まり元に戻した(ユーザーの判断待ち) | phase218_ipat_auto_design |
+| 266・267 中央の画面の替え(印は予想2)・目安 2 つ・自動購入の ◎ | 11/11 実装・台帳 6 章に 4 行(11/14 から)。研究方針 15.5 に R4 の例外 | 11/14 の朝に画面と記録を見る。月の始めに central_gauge.py counts、表は 2027-04 | phase266_central_screen_gauge_design・phase267_up_wide_axis_v2_design |
 | 239 上がり好走のワイド(BOX と ◎ 流し) | 11/08 実装・台帳に開始の行。係 `plan_up_wide.py plan` が計画に書く(◎ が札なら ◎ → 札へ流し up_axis、◎ が札でなければ札 3 頭ちょうどの BOX up_wide3、1 点 100 円・12 レースまで、中央。読み B は 11/08 ユーザー) | タスク keiba-plan-up-wide は毎日 08:15〜16:15、10 分おき(11/08 夜に 1 回きりのトリガーを直した)。開催日の朝 08:20 以降に arm --day-cap 3600(+ 他の戦略、ユーザー)。月の始めに `report` | phase239_up_wide_plan_design |
 | 207〜210 ばんえい | 記録中(208・210) | 11/8 counts、look 1 は 2027-03 | phase210_banei_passing_design |
 | 190・191 地方の土台と木 | 棚 | v5 は 2027-04 | phase190_nar_market_base |
