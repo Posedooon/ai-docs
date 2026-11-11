@@ -17,7 +17,7 @@ def _races(seed: int = 0) -> list:
     rng = np.random.default_rng(seed)
     out = []
     days = []
-    for start, n_days in (("2022-01-08", 120), ("2024-07-06", 40), ("2025-01-05", 60)):
+    for start, n_days in (("2022-01-08", 60), ("2024-07-06", 24), ("2025-01-05", 30)):
         d0 = date.fromisoformat(start)
         days += [(d0 + timedelta(days=7 * k)).isoformat() for k in range(n_days // 2)]
     for i, D in enumerate(days):
@@ -60,7 +60,8 @@ def sandbox(tmp_path, monkeypatch):
     monkeypatch.setattr(yosou3, "CANDIDATE", tmp_path / "model_candidate.json")
     ledger = tmp_path / "ledger.md"
     monkeypatch.setattr(yosou3, "LEDGER", ledger)
-    monkeypatch.setattr(ym, "ROUNDS", 8)
+    monkeypatch.setattr(ym, "ROUNDS", 6)
+    monkeypatch.setattr(ym, "GRID", ym.GRID[:2])   # 道を通すだけなので格子は 2 つ(本番は 6)
     monkeypatch.setattr(yosou3.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": ""})())
     return tmp_path, ledger
 
@@ -77,7 +78,7 @@ def test_counts_then_run_end_to_end(sandbox):
     ledger.write_text(f"| x | {yosou3.LEDGER_MARK} |\n", encoding="utf-8")
     yosou3.cmd_run()
     out = json.loads((tmp / "run.json").read_text(encoding="utf-8"))
-    assert out["n_tried"] == 8 and {r["name"] for r in out["results_select"]} >= {"market", "context", "grid1"}
+    assert out["n_tried"] == len(ym.GRID) + 2 and {r["name"] for r in out["results_select"]} >= {"market", "context", "grid1"}
     assert set(out["gates"]) >= {"gate0"}
     if out["gates"]["gate0"]:
         assert set(out["gates"]) == {"gate0", "gate1", "gate2", "gate3", "gate4"}
