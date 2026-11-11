@@ -334,6 +334,26 @@ def changes(before: dict[str, str], after: dict[str, str]) -> dict[str, str | No
     return out
 
 
+def restore_rev(xs: dict, rev: str) -> dict[str, str]:
+    """A・A2 の scripts・config のうち、rev と今の作業(コミット前・git の対象外の新しいファイルを含む)で違う物を rev の中身にする。
+    rev に無いファイルは消す。{パス: restored / removed}。"""
+    run = lambda *c: subprocess.run(list(c), cwd=str(ROOT), capture_output=True, check=True, text=True, encoding="utf-8").stdout.split()  # noqa: E731
+    names = set(run("git", "diff", "--name-only", rev, "--", "scripts", "config"))
+    names |= set(run("git", "ls-files", "--others", "--exclude-standard", "--", "scripts", "config"))
+    out: dict[str, str] = {}
+    for p in sorted(names):
+        old = subprocess.run(["git", "show", f"{rev}:{p}"], cwd=str(ROOT), capture_output=True)
+        for n in ("A", "A2"):
+            dst = xs[n] / p
+            if old.returncode == 0:
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_bytes(old.stdout)
+            else:
+                dst.unlink(missing_ok=True)
+        out[p] = "restored" if old.returncode == 0 else "removed"
+    return out
+
+
 TIME_KEYS = ("built_at",)  # 前向きの記録の書いた時刻(site_unwon・site_signals など 7 つとも。中身の hash には入らない)
 
 
@@ -476,7 +496,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--script", action="store_true", help="比べの後に A・B をスクリプトとしての形で 1 回ずつ")
     ap.add_argument("--config-set", action="append", default=[], help="config/X.json:key=値(写しの中だけ書き換える)")
     ap.add_argument("--before", help="入れ替えの後に使う: A・A2 をこの版の build_site.py に戻し、B は今の版(分けない)")
+    ap.add_argument("--before-rev", help="phase266: A・A2 の scripts・config のうち、この版と今の作業で違うファイルだけこの版に戻す"
+                                         "(この版に無いファイルは消す)。B は今の版のまま・分けない・テストは回さない")
     a = ap.parse_args(argv)
+    if a.before_rev:
+        a.no_tests = True  # 写しのテストは分ける前提の作りなので回さない(テストは本体で別に回す)
     now = a.now or datetime.now(JST).replace(second=0, microsecond=0).isoformat()
     result: dict = {"now": now, "started": datetime.now(JST).isoformat(timespec="seconds")}
     if SANDBOX.exists():
@@ -519,6 +543,10 @@ def main(argv: list[str] | None = None) -> int:
                     (xs[n] / "scripts" / f"{m}.py").unlink(missing_ok=True)
             result["split"]["before"] = {"rev": a.before, "sha256": hashlib.sha256(old).hexdigest()}
             log(f"A・A2 を {a.before} の build_site.py に戻した(B は今の版)")
+            variants = []
+        if a.before_rev:  # phase266: 違うファイルだけ前の版に戻す(B は今の版)
+            result["split"]["before_rev"] = {"rev": a.before_rev, "files": restore_rev(xs, a.before_rev)}
+            log(f"A・A2 を {a.before_rev} に戻した: {result['split']['before_rev']['files']}")
             variants = []
         for b in variants:
             code, text = split(s / "scripts" / "build_site.py", xs[b] / "scripts", s / "tests", allow_try=(b == "B2"))

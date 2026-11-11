@@ -77,6 +77,8 @@ from site_base import (  # noqa: F401
     _read_json,
     _after,
     is_recommended,
+    main_v2,
+    main_pred,
     pick_shown,
     STATS_SOURCES,
     BIAS_FROM,
@@ -180,6 +182,9 @@ from site_race import (  # noqa: F401
     train_kind_tags,
     central_race_level,
     race_level_tags,
+    central_gauge,
+    gauge_html,
+    gauge_card_tags,
     hour_move_missing,
     jump_tags,
     main_bets_panel,
@@ -629,16 +634,20 @@ def jra_schedule(day: str, d: Path | None = None) -> int | None:
 def write_ev_pages(out: Path, rows_all: list, today_rows: list, nar_ev: dict, odds_db: Path | None, now: datetime | None = None) -> None:
     """的中率(hit.html)・期待値(ev.html)。phase234、表示だけ。作れなければその旨のページを置く。
     期待値は 11/08 の決定 案 1: 過去の答え合わせ(戻りの帯ごとの過去の実際)を並べ、発走済みのレースは出さない。"""
+    pg = page
+    if any(r.get("main_v2") for r in rows_all):  # phase266: 中央の確率は予想1 のまま(画面の印との違いを 1 行)
+        note = f"<p class='note'>{e('中央の確率は予想1 の記録(2026-11-14 からの画面の印は予想2)。')}</p>"
+        pg = lambda title, body, *a, **k: page(title, note + body, *a, **k)  # noqa: E731
     try:
         cfg = site_ev.load_config()
         jra_recs, jra_n = site_ev.jra_records(rows_all)
         tables = site_ev.hit_tables(jra_recs + list(nar_ev.get("records") or []), cfg)
-        write_page(out, "hit.html", site_ev.hit_page(page, tables, cfg, {"jra": jra_n, "nar": nar_ev.get("n", 0)}))
+        write_page(out, "hit.html", site_ev.hit_page(pg, tables, cfg, {"jra": jra_n, "nar": nar_ev.get("n", 0)}))
         factors = site_ev.calib_factors(tables, cfg)
         t10 = site_ev.odds_reader(odds_db)  # 中央の 10 分前の JRA 公式(単勝・複勝の下限)
         past = site_ev.past_table(site_ev.jra_past(rows_all, t10, cfg) + list(nar_ev.get("past") or []), factors, cfg)
         races = site_ev.upcoming(site_ev.jra_today(today_rows, t10, cfg) + list(nar_ev.get("today") or []), now)
-        write_page(out, "ev.html", site_ev.ev_page(page, races, factors, cfg, past))
+        write_page(out, "ev.html", site_ev.ev_page(pg, races, factors, cfg, past))
     except Exception as exc:  # noqa: BLE001
         for name, title, key in (("hit.html", "的中率", "hit"), ("ev.html", "期待値", "ev")):
             (out / name).write_text(page(title, f"<div class='card warn'>作れませんでした: {e(f'{type(exc).__name__}: {exc}')}</div>", active=key),
@@ -769,6 +778,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
             posts[row["date"]] = load_post_times(row["date"]) if row["date"] != "日付不明" else {}
         row["post_time"] = posts[row["date"]].get(rid)
         row["post_hoc"] = bool(a1 and a1[1] in ("pre", "auto") and _after(a1[0]["predicted_at"], row["post_time"]))
+        row["main_v2"] = main_v2(row)  # phase266: 替えの日からの中央は画面の印を予想2 に(判定・買い目A は出さない)
         row["state"] = jra_state(row, today)
         row["stats"] = stats_records(row, today)
         row["signals"] = central_signals(row, gidx)  # 印の重なり(試験、phase105)。表示と記録だけ
@@ -779,6 +789,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["slope_fast"] = central_slope_fast(row)  # 坂路で11秒台(7 日前〜前日の坂路のラスト1F が 12 秒未満。表示と発走前の記録だけ、phase248)
         row["train_kind"] = central_train_kind(row)  # 調教が坂路だけ・ウッドだけ(芝 1500〜2200 の 1〜3 番人気。表示と発走前の記録だけ、phase252)
         row["race_level"] = central_race_level(row)  # 前走の相手のその後の札 2 つ(s は日ごとに 1 回計算して保存。表示と発走前の記録だけ、phase255)
+        row["gauge"] = central_gauge(row)  # 目安 2 つ(レースの堅さ・来にくい根拠の数)。替えの日からの中央だけ、表示と発走前の記録(phase266)
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
     central_hana(conn, rows_all, today)  # ハナの見込み(phase137、表示だけ)
@@ -861,10 +872,17 @@ def write_today_pages(out: Path, jra_dates, nar_dates, today: str, nar_error: st
 
 
 def day_page(date: str, rows: list, rules, fresh) -> str:
-    body = [heading("RACE DAY", f"{e(date)} の予想", "本命の予想は予想1 = A1(予想2 = v2 は比較用。レース詳細で切り替え)。判定は記録された値をそのまま表示(<a href='results.html#guide'>見方</a>)。")]
+    new = any(r.get("main_v2") for r in rows)  # phase266: 替えの日からは印が予想2・判定のまとめは出さない(同じ日のレースはどれも同じ形)
+    if new:
+        body = [heading("RACE DAY", f"{e(date)} の予想", "印は予想2。予想1(前の本命)と買い目A はレース詳細の 2 つ目のタブ。"
+                        "カードの札は、人気馬が来やすい・来にくい条件(過去5年の目安。100円に届く条件ではない)。")]
+    else:
+        body = [heading("RACE DAY", f"{e(date)} の予想", "本命の予想は予想1 = A1(予想2 = v2 は比較用。レース詳細で切り替え)。判定は記録された値をそのまま表示(<a href='results.html#guide'>見方</a>)。")]
     # この日の買い・少額のまとめ
-    buys = [r for r in rows if r["a1"] and r["a1"][0]["verdict"] in ("買い", "少額")]
-    if buys:
+    buys = [r for r in rows if r["a1"] and r["a1"][0]["verdict"] in ("買い", "少額")] if not new else []
+    if new:
+        pass
+    elif buys:
         items = []
         for r in buys:
             p = r["a1"][0]
@@ -891,8 +909,12 @@ def day_page(date: str, rows: list, rules, fresh) -> str:
             a1p = r["a1"][0] if r["a1"] else None
             v2h = honmei(json.loads(r["v2"][0]["probs_json"]))[1]["name"] if r["v2"] else None
             # 2026-10-18: 「本命が違う」のタグと、カードの結果の行と重なる ◎の着順(honmei_result)は出さない
-            extra = [f"<span class='note'>{e(short_reason(a1p, m, rules.get('A1')))}</span>" if a1p else "",
-                     f"<span class='note'>予想2(v2)の本命 {e(v2h or '—')}</span>"]
+            if new:  # phase266: 判定の理由は出さず、予想1 の本命を添える
+                a1h = honmei(json.loads(a1p["probs_json"]))[1]["name"] if a1p else None
+                extra = [f"<span class='note'>予想1 の本命 {e(a1h or '—')}</span>"]
+            else:
+                extra = [f"<span class='note'>{e(short_reason(a1p, m, rules.get('A1')))}</span>" if a1p else "",
+                         f"<span class='note'>予想2(v2)の本命 {e(v2h or '—')}</span>"]
             cards.append(race_row(r, "", extra))  # 表をやめてカード(phase74 3章 2)
         body.append(f"<h2>{e(TRACKS.get(tcode, tcode))}</h2>{lean_html}<div class='card' style='padding:0 12px'><div class='races' style='padding:0'>"
                     f"{''.join(cards)}</div></div>")
@@ -911,7 +933,7 @@ def day_page(date: str, rows: list, rules, fresh) -> str:
         fav = r["res"]["fav"]
         f += bool(fav) and str(fav["num"]) in r["res"]["place"]
     if n:
-        body.append(f"<p class='note'>この日の複勝の的中(一括の予想、全{n}レース): 本命 {h}/{n}、1番人気 {f}/{n}</p>")
+        body.append(f"<p class='note'>この日の複勝の的中(一括の予想、全{n}レース): {'予想1 の' if new else ''}本命 {h}/{n}、1番人気 {f}/{n}</p>")
     return page(f"{date} の予想", "".join(body), fresh, active="jra")
 
 
@@ -954,17 +976,21 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
     本命・注目馬 / 分析マーク → 本線の買い目 → 押さえ・穴目 → 予想の根拠 / 結果 → 全頭の一覧(オッズ)→ 補足 / 予想の履歴。"""
     m, res = row["meta"], row["res"]
     a1, v2 = row["a1"], row["v2"]
+    new = bool(row.get("main_v2"))  # phase266: 替えの後は印を予想2 に、判定の札・買い目A は予想1 のタブの中だけ
     p1 = json.loads(a1[0]["probs_json"]) if a1 else {}
     p2 = json.loads(v2[0]["probs_json"]) if v2 else {}
     odds = json.loads(a1[0]["odds_json"]) if a1 and a1[0]["odds_json"] else {}
+    if new and not odds and v2 and v2[0]["odds_json"]:
+        odds = json.loads(v2[0]["odds_json"])
     post = f"{e(row['post_time'][11:16])} 発走" if row.get("post_time") else ""
     sub = " · ".join(x for x in (e(m["course"] or ""), e(str(m["head_count"]) + "頭") if m["head_count"] else "", post) if x)  # 条件の全文は補足へ(phase106 4)
     nav = race_nav(prev_r, next_r, f"day_{row['date'].replace('-', '')}.html", row["date"])
     # 判定は見出しの右ではなく状態の行の先頭に(スマホで判定だけの行ができないように、2026-10-26)
+    sig_head = "" if new or str(row['state'].get('label', '')).endswith('見送り') else signal_tag(a1[0] if a1 else None)
     body = [nav, heading("RACE DETAIL", f"{e(row['track'])} {row['r']}R　{e(m['name'] or row['rid'])}", sub),
             # 見送りのレースは判定の札と結果の札の両方に「見送り」が出ていたので、結果の札だけにする(2026-11-03 の点検)
-            f"<div class='links'>{'' if str(row['state'].get('label', '')).endswith('見送り') else signal_tag(a1[0] if a1 else None)}"
-            f"{state_tag(row['state'])}{src_mark(a1)}{netkeiba_link(row['rid'], res['done'])}</div>",
+            f"<div class='links'>{sig_head}"
+            f"{state_tag(row['state'])}{src_mark(main_pred(row) if new else a1)}{netkeiba_link(row['rid'], res['done'])}</div>",
             glance_html(row)]  # 3 行サマリ(phase129 1c)
     adj = json.loads(a1[0]["jockey_adj_json"]) if a1 and "jockey_adj_json" in a1[0].keys() and a1[0]["jockey_adj_json"] else None
     adj_keys = {x["horse"] for x in adj["applied"]} if adj else set()
@@ -979,6 +1005,9 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
         if not rec and key == "v2":
             continue
         part = []
+        if new and key == "v2":  # phase266: 予想2 のタブ = 目安 2 つ → 本命・注目馬(判定・買い目は出さない)
+            panes[key] = gauge_html("race", row) + gauge_html("pop", row) + f"<div style='margin-top:14px'>{heroes[key]}</div>"
+            continue
         if rec:
             p = rec[0]
             part.append(main_bets_panel(p, probs, m, res))
@@ -992,17 +1021,28 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                else "<p>A1 の予想なし</p>")
         part.append(f"<section class='info' style='margin-top:14px'><h3>予想の根拠</h3>{why}</section>")  # 理由と詳しい分析
         panes[key] = "".join(part)
-    if "v2" in panes:
+    if "v2" in panes and new:  # phase266: 予想2 のタブを先に(既定)、予想1 は今の中身のまま 2 つ目(買い目A・B も残す、ユーザー 11/11)
+        body.append(model_compare_line(row))
+        body.append("<div class='seg' role='group' aria-label='予想2・予想1' style='padding:14px 0 0'>"
+                    "<button class='filter active' data-model-tab='v2'>予想2(印)</button>"
+                    "<button class='filter' data-model-tab='a1'>予想1(前の本命・買い目A)</button></div>"
+                    f"<div data-model='v2' style='margin-top:10px'>{panes['v2']}</div>"
+                    f"<div data-model='a1' style='margin-top:10px'>{panes['a1']}</div>")
+    elif "v2" in panes:
         body.append(model_compare_line(row))
         body.append("<div class='seg' role='group' aria-label='予想1・予想2' style='padding:14px 0 0'>"
                     "<button class='filter active' data-model-tab='a1'>予想1 A1(本命)</button>"
                     "<button class='filter' data-model-tab='v2'>予想2 v2(比較用)</button></div>"
                     f"<div data-model='a1' style='margin-top:10px'>{panes['a1']}</div>"
                     f"<div data-model='v2' style='margin-top:10px'>{panes['v2']}</div>")
+    elif new:  # 予想2 が無い: 予想1 を出し、その旨と目安を先に
+        body.append("<p class='warn' style='margin-top:14px'>予想2 の予想が無いので、予想1 の印を出しています。</p>"
+                    + gauge_html("race", row) + gauge_html("pop", row) + panes["a1"])
     else:
         body.append(panes["a1"])
-    body.append(pace_bias_section(row, p1 or p2, load_bias_live(row["rid"])))  # 展開とバイアス(phase74 4章 段階 A)
-    body.append(graded_section(row.get("graded"), p1 or p2 or {}))  # 重賞の傾向(参考、phase81)・重賞特化予想(試験、phase96)
+    pm = (p2 or p1) if new else (p1 or p2)  # 展開・重賞の印に使う予想(替えの後は予想2)
+    body.append(pace_bias_section(row, pm, load_bias_live(row["rid"])))  # 展開とバイアス(phase74 4章 段階 A)
+    body.append(graded_section(row.get("graded"), pm or {}))  # 重賞の傾向(参考、phase81)・重賞特化予想(試験、phase96)
     # 全頭の一覧(確率・オッズ・人気・着順)。スマホ向けの2段の行と、並べ替えできる表(折りたたみ)
     odds_rank = popularity(odds)  # 同じオッズは同じ順位(危険な人気馬の判定と合わせる)
     danger = row.get("danger") or {}
@@ -1056,15 +1096,19 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                      hl + f"<details class='more' style='margin:0 13px'><summary>表で見る(見出しを押すと並べ替え)</summary>{table}</details>",
                      " style='margin-top:14px'")
 
-    if "v2" in panes and p1:  # 上の予想1・予想2 のタブで入れ替える(2026-10-31。騎手補正の印は A1 の側だけ)
+    if "v2" in panes and p1 and new:  # phase266: 予想2 の一覧が先(スクリプトが無いときも上に出る)
+        body.append(f"<div data-model='v2'>{all_horses(p2, p1, '予想2', '予想1', True, False)}</div>"
+                    f"<div data-model='a1'>{all_horses(p1, p2, '予想1', '予想2', True, True)}</div>")
+    elif "v2" in panes and p1:  # 上の予想1・予想2 のタブで入れ替える(2026-10-31。騎手補正の印は A1 の側だけ)
         body.append(f"<div data-model='a1'>{all_horses(p1, p2, '予想1', '予想2', True, True)}</div>"
                     f"<div data-model='v2'>{all_horses(p2, p1, '予想2', '予想1(A1)', True, False)}</div>")
     else:
         body.append(all_horses(p1 or p2, p2 if p1 else {}, "予想1" if p1 else "予想2", "予想2", bool(p1), True))
     if "v2" in panes:
-        body.append(MODEL_JS)  # タブのスクリプトは一覧の後(上の買い目と下の一覧の両方を入れ替える)
+        # タブのスクリプトは一覧の後(上の買い目と下の一覧の両方を入れ替える)。替えの後は予想2 を既定に
+        body.append(MODEL_JS.replace("show('a1')", "show('v2')") if new else MODEL_JS)
     # 自分の馬券・読みは予想(全頭の一覧・展開)を見てから書くので、その下に(phase161)
-    body.append(user_bet_card(row, p1 or p2, odds))  # 自分の馬券(phase126)
+    body.append(user_bet_card(row, pm, odds))  # 自分の馬券(phase126)
     body.append(user_read_card(row))  # 読み(phase154)
     body.append(f"<div style='margin-top:14px'>{review_info(row)}</div>")  # 結果(確定後。前は「確定後に表示」)
     body.append(f"<div class='two'>{info_note(row, odds)}{history_info(row)}</div>")
@@ -1413,13 +1457,16 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
     banei_html: list[str] = []
     dates = [today]  # ホームは今日だけ。過去の日は過去予想(archive.html)、次の開催日はリンクで(Issue #17)
     rec_html, other_html, alerts, notes, feats, msgs = [], [], [], [], [], []
+    jra_new_html: list[str] = []  # phase266: 替えの後の中央のレース(判定が無いので、買い判定の欄と分けて発走の順に全部)
     for d in dates:
         hide = "" if d == today else " hidden"
         rows = sorted(by_date.get(d, []), key=_sort_key)
         recs = [r for r in rows if is_recommended(r)]
         ncs = sorted((c for c in nar_cards if c["date"] == d), key=lambda c: (0 if c["post_time"] else 1, c["post_time"] or "", c["track"], c["r"]))
+        jra_new_html += [race_row(r, hide) for r in rows if r.get("main_v2")]
         # 中央と地方を発走時刻の順に混ぜ、買い判定のレースを先に・残り(見送りなど)は折りたたみの中へ(phase74 3章 1)
-        items = ([((r["post_time"] or "")[11:16] or "99:99", r["track"], r["r"], is_recommended(r), race_row(r, hide)) for r in rows]
+        items = ([((r["post_time"] or "")[11:16] or "99:99", r["track"], r["r"], is_recommended(r), race_row(r, hide)) for r in rows
+                  if not r.get("main_v2")]
                  + [(c["post_time"] or "99:99", c["track"], c["r"], bool(c.get("rec")), nar_row(c, hide)) for c in ncs])
         for t, _tr, _r, rec, h in sorted(items, key=lambda x: x[:3]):
             (rec_html if rec else other_html).append(h)
@@ -1464,8 +1511,12 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
                + "".join(f"<option value='{i}'>{i}R</option>" for i in range(1, 13)) + "</select>"
                "<select id='f-state' aria-label='結果状態'><option value=''>すべての結果状態</option>"
                + "".join(f"<option>{s}</option>" for s in STATE_FILTER) + "</select></div></details>")
+    jra_new = (f"<div id='jra-sec'><h3 class='sec' id='jra-h'>中央のレース(発走の順・印は予想2)</h3><div id='jra-list'>{''.join(jra_new_html)}</div>"
+               "<details class='more' id='jra-done' hidden><summary id='jra-done-sum'>中央 結果の出たレース</summary><div id='jra-done-list'></div></details></div>"
+               if jra_new_html else "")  # phase266
     races = (f"<div class='races'>{''.join(msgs)}<p class='empty' id='nofit' hidden>条件に合うレースなし</p>"
              f"<p class='empty' id='nodata' hidden>この日の情報はまだない</p>"
+             + jra_new +
              # これからの買い判定を上に、結果の出たものは折りたたみへ(ページ内のスクリプトが振り分ける。2026-10-26)
              f"<h3 class='sec' id='up-h'>買い判定のレース</h3><div id='rec-list'>{''.join(rec_html)}"
              "<p class='empty' id='rec-none' hidden>この条件の買い判定(発走前の予想で「買い」「少額」)のレースはない</p></div>"
@@ -1476,7 +1527,8 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
              + (f"<div id='banei-sec'><h3 class='sec plain' style='color:var(--amber)'>ばんえい(予想なし・参考)</h3>{''.join(banei_html)}</div>"
                 if banei_html else "")
              + f"{''.join(notes)}</div>")
-    listing = panel("今日のレース一覧", "買い判定のレースを先に。見送りなどは下の折りたたみの中。どれも発走時刻の順",
+    listing = panel("今日のレース一覧", ("中央は発走の順に全部(印は予想2)。地方は買い判定のレースを先に、見送りなどは下の折りたたみの中"
+                                    if jra_new_html else "買い判定のレースを先に。見送りなどは下の折りたたみの中。どれも発走時刻の順"),
                     f"<span class='tag' id='day-tag'>{e(today)}(今日)</span>", filters + races, " id='races'")
     none_msg = "今日のおすすめ(発走前の予想で「買い」「少額」)はない"
     pick_none = (f"<section class='feature' id='pick-none'{' hidden' if has_default else ''}><div class='eyebrow'>NEXT PICK</div>"
@@ -1492,8 +1544,25 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
     # 閲覧の日が生成の日より後なら、空にせず生成の日の一覧を出す(phase106 2。TOP_JS)
     body = (f"<div id='top-meta' data-built='{today}' data-now='{now.isoformat()[:16]}' data-at='{now.strftime('%m/%d %H:%M')}' hidden></div>"
             + "<div id='stale' class='card warn' hidden></div><div class='stats' id='today-stats'></div>"  # 今日の集計は TOP_JS が出す
-            + f"<div class='grid'>{listing}{aside}</div>{days}{TOP_JS}")
+            + f"<div class='grid'>{listing}{aside}</div>{days}{TOP_JS}" + (JRA_NEW_JS if jra_new_html else ""))
     return page("KEIBA LAB 予想ホーム", body, fresh, active="home")
+
+
+# phase266: 中央の欄(替えの後)を「これから」と「結果の出た物(折りたたみ)」に分ける。TOP_JS の絞り込みの後に動く
+JRA_NEW_JS = """<script>
+(function(){var $=function(id){return document.getElementById(id)};if(!$('jra-sec'))return;
+var all=function(q){return Array.prototype.slice.call(document.querySelectorAll(q))};
+function run(){var up=$('jra-list'),dl=$('jra-done-list');
+var cs=all('#jra-list .race,#jra-done-list .race').sort(function(a,b){return a.querySelector('.rtime').textContent<b.querySelector('.rtime').textContent?-1:1});
+cs.forEach(function(x){if(x.dataset.state==='結果待ち')up.appendChild(x)});
+cs.slice().reverse().forEach(function(x){if(x.dataset.state!=='結果待ち')dl.appendChild(x)});
+var vis=function(q){return all(q).filter(function(x){return !x.hidden}).length},w=vis('#jra-list .race'),n=vis('#jra-done-list .race');
+$('jra-h').textContent='中央 これからのレース '+w+'レース(印は予想2)';$('jra-h').hidden=!w;
+$('jra-done-sum').textContent='中央 結果の出たレース '+n+'レース';$('jra-done').hidden=!n;$('jra-done').open=!w;
+$('jra-sec').hidden=!w&&!n}
+run();all('.filter[data-filter],.chips .filter').forEach(function(b){b.addEventListener('click',run)});
+['f-r','f-state'].forEach(function(id){var x=$(id);if(x)x.addEventListener('change',run)})})();
+</script>"""
 
 
 def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None = None, rules: dict | None = None) -> str:
@@ -1571,7 +1640,12 @@ def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None
             + (f"<details class='more' id='guide'><summary>見方(判定・印・買い目・集計の決まり)</summary>{guide_cards_html(rules)}</details>"
                if rules is not None else "")
             + AREA_JS + GUIDE_JS)
+    if rows_all and any(r.get("main_v2") for r in rows_all):  # phase266: 数え方は変えない。画面の印との違いを 1 行
+        body = f"<p class='note'>{e(MAIN_V2_NOTE)}</p>" + body
     return page("成績", body, fresh, active="results")
+
+
+MAIN_V2_NOTE = "中央は 2026-11-14 から画面の印が予想2。このページの判定・買い目A・印の集計は、今まで通り予想1 の記録で数えている(画面の印とは別)。"
 
 
 def guide_page(rules: dict, fresh) -> str:

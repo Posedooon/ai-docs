@@ -28,6 +28,7 @@ from site_base import (
     STATS_SOURCES,
     EXTRA_DB,
     BIAS_FROM,
+    main_pred,
 )
 from site_html import (
     stat,
@@ -475,6 +476,58 @@ def race_level_tags(res, key: str) -> str:
         return ""
 
 
+def central_gauge(row) -> dict | None:
+    """目安 2 つ(phase266、site_gauge)。画面の替えの日からの中央のレースだけ。発走前は記録も書く(結果なし)。
+    作れなければ None(サイトは止めない。発走前なら record_errors に残す)。"""
+    if not row.get("main_v2"):
+        return None
+    try:
+        import site_base
+        import site_gauge
+        res = site_gauge.central(row)
+        if res and not row.get("post_hoc"):
+            try:
+                site_gauge.record(row, res, switch=site_base.MAIN_SWITCH)
+            except Exception as exc:  # noqa: BLE001
+                _record_error("目安", row, exc)
+        return res
+    except Exception as exc:  # noqa: BLE001
+        if not row.get("post_hoc"):
+            _record_error("目安(作れなかった)", row, exc)
+        return None
+
+
+def gauge_html(kind: str, row) -> str:
+    """目安の表示(phase266)。kind = race(このレースの目安)・pop(人気順と外す候補)。作れなければ空。"""
+    g = row.get("gauge")
+    if not g:
+        return ""
+    try:
+        import site_gauge
+        if kind == "race":
+            return site_gauge.race_panel(g, e)
+        m, res = row["meta"], row["res"]
+        by_num = {}
+        for name, hm in (m.get("horses") or {}).items():
+            if hm.get("num"):
+                by_num[hm["num"]] = hm.get("frame")
+        return site_gauge.pop_list_panel(g, e, lambda n: num_chip(n, by_num.get(n) or ((res.get("by_num") or {}).get(n) or {}).get("frame")))
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return ""
+
+
+def gauge_card_tags(row) -> list[str]:
+    """一覧のカードの目安の札(言葉だけ、phase266)。"""
+    g = row.get("gauge")
+    if not g:
+        return []
+    try:
+        import site_gauge
+        return site_gauge.card_tags(g, e)
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return []
+
+
 def hour_move_missing(res) -> str:
     """1 時間前と 10 分前の値を取れなかったレースの「1時間の動き: 確認できない」の 1 行(phase246 reviewer 3)。"""
     if not res:
@@ -540,12 +593,13 @@ def history_info(row) -> str:
         body = (f"<div>最初 {e(label(first))}: {e(marks(first))}</div><div>最終 {e(label(final))}: {e(marks(final))}</div>"
                 f"<p>{'◎○▲が変わった' if changed else '◎○▲は同じ'}</p>")
     warn = "<p class='warn'>最終の予想は発走時刻より後に作った(発走前の予想ではない)</p>" if row.get("post_hoc") else ""
-    return f"<section class='info'><h3>予想の履歴</h3>{body}{warn}</section>"
+    title = "予想の履歴(予想1)" if row.get("main_v2") else "予想の履歴"  # phase266: 履歴は予想1 の記録
+    return f"<section class='info'><h3>{title}</h3>{body}{warn}</section>"
 
 
 def info_note(row, odds: dict) -> str:
-    """補足(UI 仕様 4.1 の7番目・9章): 予想・オッズ・発走の時刻と、確認できない情報。"""
-    a1, m = row["a1"], row["meta"]
+    """補足(UI 仕様 4.1 の7番目・9章): 予想・オッズ・発走の時刻と、確認できない情報。phase266: 替えの後は画面の印の予想(予想2)。"""
+    a1, m = (main_pred(row) if row.get("main_v2") else row["a1"]), row["meta"]
     items, missing = [], []
     if a1:
         items.append(f"表示している予想: {e(src_note(a1))}")
@@ -596,7 +650,8 @@ def mark_bets_section(row) -> str:
         cards.append(f"<div class='betcard'><div class='bc-h'><b>{e(bt)}</b><span class='note'>{x['points']}点・{x['stake']:,}円</span>"
                      f"<span>払戻 {x['payout']:,}円</span>{res_tag}</div><div>{chips}</div></div>")
     lines = ["".join(cards)]
-    return (f"<details><summary>印の買い目の答え合わせ(成績の集計用の固定ルール・推奨ではない)</summary>"
+    head = "予想1 の印の買い目の答え合わせ" if row.get("main_v2") else "印の買い目の答え合わせ"  # phase266: 成績の集計は予想1 のまま
+    return (f"<details><summary>{head}(成績の集計用の固定ルール・推奨ではない)</summary>"
             f"<p>{e(STATS_SOURCES[src])}の印 ◎○▲△☆ から作った買い目(1点100円)。成績のページの回収率はこれを足したもの</p>"
             f"{''.join(lines)}</details>")
 
@@ -640,12 +695,14 @@ def model_compare_line(row) -> str:
     if not (row["a1"] and row["v2"]):
         return ""
     lines = []
-    for key, no, label in MODEL_LABELS:
+    new = bool(row.get("main_v2"))  # phase266: 替えの後は予想2 が先・判定の札を出さない
+    labels = (("v2", "予想2", "画面の印"), ("a1", "予想1", "前の本命")) if new else MODEL_LABELS
+    for key, no, label in labels:
         p = row[key][0]
         top = ordered_probs(json.loads(p["probs_json"]))[:3]
         marks = "".join(f"<span><b class='mark'>{MARKS[i]}</b>{num_chip(*num_frame(m, res, k, v['name']))} {e(v['name'])}</span>"
                         for i, (k, v) in enumerate(top))
-        lines.append(f"<div class='cmp-row'><b>{no}</b><span class='note'>{label}</span>{signal_tag(p)}"
+        lines.append(f"<div class='cmp-row'><b>{no}</b><span class='note'>{label}</span>{'' if new else signal_tag(p)}"
                      f"<span class='cmp-marks'>{marks}</span></div>")
     return f"<section class='info cmpline' style='margin-top:14px'>{''.join(lines)}</section>"
 

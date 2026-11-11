@@ -247,9 +247,36 @@ def _after(a: str | None, b: str | None) -> bool:
         return False
 
 
+def _main_switch(path: Path = ROOT / "config" / "central_gauge.json") -> str:
+    """phase266: 中央の画面の印を予想2 にする最初の日(config の switch)。読めなければ来ない日付(今までの形のまま)。"""
+    try:
+        v = json.loads(path.read_text(encoding="utf-8")).get("switch")
+        return v if isinstance(v, str) and len(v) == 10 else "9999-12-31"
+    except (OSError, ValueError, AttributeError):
+        return "9999-12-31"
+
+
+MAIN_SWITCH = _main_switch()
+
+
+def main_v2(row) -> bool:
+    """phase266: 画面の印を予想2 にする中央のレース(日付が MAIN_SWITCH 以降)。前の日のレースは今までの形のまま。"""
+    d = row.get("date") or ""
+    return d[:1].isdigit() and d >= MAIN_SWITCH
+
+
+def main_pred(row):
+    """画面の印の予想 (行, 出どころ)。替えの後は予想2、予想2 が無ければ予想1(画面にその旨を出す)。"""
+    if row.get("main_v2") and row.get("v2"):
+        return row["v2"]
+    return row["a1"]
+
+
 def is_recommended(row) -> bool:
     """おすすめ(UI 仕様 3.1): A1 の発走前の予想(手・自動)の判定が「買い」「少額」。一括の予想(レース後に作成)と、
-    発走時刻より後に作った予想は入れない(phase62 1章)。"""
+    発走時刻より後に作った予想は入れない(phase62 1章)。phase266: 画面の替えの後のレースは判定を出さないのでおすすめにしない。"""
+    if row.get("main_v2"):
+        return False
     item = row["a1"]
     return bool(item and item[1] in ("pre", "auto") and item[0]["verdict"] in ("買い", "少額") and not row.get("post_hoc"))
 

@@ -1,6 +1,7 @@
 {
   "version": 1,
   "design": "reports/phase266_central_screen_gauge_design.md",
+  "switch": "9999-12-31",
   "source": {
     "file": "reports/phase230_logs/run.json",
     "sha256": "95f07401ba1b590ecfedce8c5d38295161710077b8383d8a2551117f3ad0c682",

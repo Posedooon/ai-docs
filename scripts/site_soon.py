@@ -99,7 +99,14 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
     m, res = row["meta"], row["res"]
     nf = helpers["num_frame"]
     pop = helpers["popularity"](odds) if odds else {}
-    k0, v0 = helpers["ordered_probs"](probs)[0]
+    new = bool(row.get("main_v2"))  # phase266: 替えの後は ◎ を予想2 から、判定の札を出さない。危ない人気馬などの材料は予想1 のまま
+    top_probs = probs
+    if new and row.get("v2"):
+        try:
+            top_probs = json.loads(row["v2"][0]["probs_json"]) or probs
+        except (TypeError, ValueError, KeyError, IndexError):
+            top_probs = probs
+    k0, v0 = helpers["ordered_probs"](top_probs)[0]
     num0, fr0 = nf(m, res, k0, v0["name"])
     top = {"num": num0, "frame": fr0, "name": v0["name"], "top3": v0.get("top3"), "pop": pop.get(v0["name"])}
     dacc: dict = {}  # 危ない人気馬は馬ごとにまとめる(phase180)
@@ -154,7 +161,7 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
         n0, f0, _ = hh(st[0])
         s1 = {"num": n0, "frame": f0, "name": st[0], "odds": odds[st[0]], "rivals": [hh(nm) for nm in st[1]]}
     return {"kind": "jra", "rid": row["rid"], "href": f"race_{row['rid']}.html", "post_time": (row.get("post_time") or "")[:16] or None,
-            "track": row["track"], "r": row["r"], "name": m.get("name") or "", "signal": helpers["signal_tag"](p), "top": top,
+            "track": row["track"], "r": row["r"], "name": m.get("name") or "", "signal": "" if new else helpers["signal_tag"](p), "top": top,
             "dangers": dangers, "ups": ups, "front_n": front_count(replay), "bias": bias,
             "bias_side": side, "bias_strong": bool(side and bias_rec.get("strong")), "bias_n": bias_rec.get("n_prior") if side else None,
             "pop_at": helpers["odds_time"](p, row["date"]) if odds else None, "s1": s1, "hm_missing": hm_missing,

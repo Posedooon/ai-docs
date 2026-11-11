@@ -15,6 +15,7 @@ from site_base import (
     horse_num,
     num_frame,
     is_recommended,
+    main_pred,
 )
 from site_html import (
     stat,
@@ -31,6 +32,7 @@ from site_race import (
     signal_tag,
     num_box,
     _who,
+    gauge_card_tags,
 )
 
 
@@ -243,9 +245,12 @@ def lean_strong_tag(ln: dict | None) -> str:
 
 
 def race_row(r, hide: str, extra: list | None = None) -> str:
-    """中央のレースのカード。注目は ◎(3着内率が最大)。危険な人気馬・騎手補正はタグで(参考)。"""
+    """中央のレースのカード。注目は ◎(3着内率が最大)。危険な人気馬・騎手補正はタグで(参考)。
+    phase266: 替えの後は ◎ を予想2 から、判定の札は出さず、目安(レースの堅さ)の札を足す。騎手補正は予想1 の記録のまま。"""
     a1 = r["a1"]
-    p = a1[0] if a1 else None
+    new = bool(r.get("main_v2"))
+    mp = main_pred(r) if new else a1
+    p = mp[0] if mp else None
     probs = json.loads(p["probs_json"]) if p else {}
     m, res = r["meta"], r["res"]
     order = ordered_probs(probs)
@@ -254,8 +259,8 @@ def race_row(r, hide: str, extra: list | None = None) -> str:
         k, v = order[0]
         (num, frame), name, top3 = num_frame(m, res, k, v["name"]), v["name"], v.get("top3")
     danger = r.get("danger") or {}
-    adj = _adj(p)
-    marks = [state_tag(r["state"], with_note=False), src_mark(a1)]  # ◎の着順は結果の行に出す(2026-10-18)
+    adj = _adj(a1[0] if a1 else None) if new else _adj(p)
+    marks = [state_tag(r["state"], with_note=False), src_mark(mp)]  # ◎の着順は結果の行に出す(2026-10-18)
     if danger:
         marks.append("<span class='tag warn'>⚠ 危険な人気馬(参考) "
                      + "、".join(e(str(horse_num(m, res, k, probs[k]["name"]) or "?")) + " " + e(probs[k]["name"]) for k in danger if k in probs)
@@ -266,10 +271,12 @@ def race_row(r, hide: str, extra: list | None = None) -> str:
                                 for x in adj["applied"]) + "</span>")
     marks.append(bias_strong_tag(r.get("bias_strong")))  # 当日の内外の偏りが「強」のレースだけ(phase263、表示だけ。空は race_card が落とす)
     marks.append(lean_strong_tag(r.get("lean")))  # 前残り・差しが「強め」のレースだけ、内外の札の横に(phase263 v1.1)
+    if new:
+        marks += gauge_card_tags(r)  # 目安 1 の当たった行(言葉だけ、phase266)
     rec = is_recommended(r)
     return race_card({"href": f"race_{r['rid']}.html", "date": r["date"], "region": "jra", "track": r["track"], "r": r["r"], "rec": rec,
                       "state_key": r["state"]["key"], "post_time": r["post_time"][11:16] if r.get("post_time") else None,
-                      "name": m["name"], "course": m["course"], "heads": m["head_count"], "signal": signal_tag(p),
+                      "name": m["name"], "course": m["course"], "heads": m["head_count"], "signal": "" if new else signal_tag(p),
                       "top_num": num, "top_frame": frame, "top_name": name, "top3": top3,
                       "marks": marks + (extra or []), "result": result_line(r, k if order else None, name)}, hide)
 

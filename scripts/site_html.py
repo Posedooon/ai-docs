@@ -26,6 +26,7 @@ from site_base import (
     honmei,
     finish_of,
     num_frame,
+    main_pred,
 )
 
 
@@ -311,6 +312,8 @@ def jra_state(row, today: str) -> dict:
         if row["date"] >= today:
             return _st("結果待ち", "… 結果待ち", "st-wait")
         return _st("結果未取得", "? 結果未取得", "st-warn")
+    if row.get("main_v2"):  # phase266: 替えの後は画面の印(予想2)の ◎ の着順だけ。的中・不的中(買い目A)は付けない
+        return main_state(row, res)
     item = row["a1"]
     probs = json.loads(item[0]["probs_json"]) if item else {}
     if not probs:
@@ -338,6 +341,21 @@ def jra_state(row, today: str) -> dict:
     if any(b["unknown"] or b["unmatched"] for b in bets):
         return _st("結果未取得", "? 払戻を確認できない", "st-warn", hon)
     return _st("不的中", "✗ 買い目A 不的中", "st-miss", hon + ("・一部返還" if any(b["refund"] for b in bets) else ""))
+
+
+def main_state(row, res) -> dict:
+    """phase266 の結果状態: 画面の印の ◎ の着順だけ(「■ ◎3着」)。◎ が取消なら「取消」。予想が無ければ「結果あり」。"""
+    item = main_pred(row)
+    probs = json.loads(item[0]["probs_json"]) if item and item[0]["probs_json"] else {}
+    if not probs:
+        return _st("結果あり", "■ 結果あり", "", "予想なし")
+    k, h = honmei(probs)
+    v = finish_of(res, k, h["name"])
+    if v is None:
+        return _st("結果あり", "■ 結果あり", "", "◎を結果の表で照合できない")
+    if v["scratched"]:
+        return _st("取消", "⊘ ◎取消", "st-warn", "◎が取消・除外")
+    return _st("結果あり", f"■ ◎{v['finish']}着" if v["finish"] else "■ ◎着順なし", "")
 
 
 def honmei_result(row) -> str:
