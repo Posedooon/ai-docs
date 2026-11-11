@@ -45,7 +45,8 @@ SELECT = ("2025-01-01", "2025-12-31")  # 選ぶ年(8 本からの選択と門だ
 HI = "2025-12-31"                      # 読む日付の上限(越えたら止まる)
 
 T_MAIN, T_ALT = 60, (90, 120)          # 発走の何分前以前のオッズか(門 4 は 90・120)
-MAX_AGE = 120                          # 発走の 120 分前より古い発表は使わない(学ぶときと当日で同じ)
+WINDOW = 60                            # どの時点も、その時点から 60 分前までの発表だけ使う(それより古ければ欠け)
+MAX_AGE = T_MAIN + WINDOW              # = 120。発走の 120 分前より古い発表は使わない(学ぶときと当日で同じ)
 MIN_RUNNERS = 5
 NOT_STARTED = ("取消", "競走除外", "発走除外")
 VALID_FINISH = (None, "降着", "再騎乗")  # この印の行だけ着順を使う(中止・失格は着外)
@@ -217,8 +218,10 @@ def static_features(D: str, conditions: str | None, dist, horse: dict, prior: li
 
 
 # ---- 市場 ------------------------------------------------------------------------------------------
-def alive_from_asof(res, post: datetime, t_min: int, max_age: int = MAX_AGE) -> tuple[dict[int, float] | None, str | None, str]:
-    """jvodds.db.as_of(conn, rid, 発走 − t_min 分) の戻り値 → (その時点で生きている馬の単勝, 発表時刻, 理由 ok / no_odds / stale)。"""
+def alive_from_asof(res, post: datetime, t_min: int, max_age: int | None = None) -> tuple[dict[int, float] | None, str | None, str]:
+    """jvodds.db.as_of(conn, rid, 発走 − t_min 分) の戻り値 → (その時点で生きている馬の単勝, 発表時刻, 理由 ok / no_odds / stale)。
+    max_age を渡さなければ t_min + WINDOW(60 分前の時点なら発走の 120 分前まで)。"""
+    max_age = t_min + WINDOW if max_age is None else max_age
     if res is None:
         return None, None, "no_odds"
     at, horses = res

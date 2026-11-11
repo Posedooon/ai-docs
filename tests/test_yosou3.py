@@ -118,6 +118,9 @@ def test_market_block_and_asof():
     assert why == "ok" and alive == {1: 2.0, 2: 5.0}
     assert yf.alive_from_asof(("2024-06-01T12:59:00+09:00", h), post, 60)[2] == "stale"
     assert yf.alive_from_asof(None, post, 60)[2] == "no_odds"
+    assert yf.alive_from_asof(("2024-06-01T11:59:00+09:00", h), post, 120)[2] == "stale"   # 120 分前の時点は 180 分前まで
+    assert yf.alive_from_asof(("2024-06-01T12:01:00+09:00", h), post, 120)[2] == "ok"
+    assert yf.MAX_AGE == 120
     with pytest.raises(ValueError):
         yf.alive_from_asof(("2024-06-01T14:01:00+09:00", h), post, 60)
 

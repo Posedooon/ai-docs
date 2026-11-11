@@ -115,9 +115,14 @@ def _reg(params: dict):
 def fit_trees(X: np.ndarray, y: np.ndarray, s0: np.ndarray, params: dict, rounds: int, nu: float = NU,
               val: dict | None = None, patience: int = PATIENCE) -> tuple[list, dict]:
     """木を 1 本ずつ足す。val = {"X", "y", "s0", "gid", "totals"} を渡すと、検証の(合計 3 にそろえた後の)対数損失で止め、
-    一番よかった本数までの木を返す。val が無ければ rounds 本ちょうど。"""
+    一番よかった本数までの木を返す。val が無ければ rounds 本ちょうど。全部欠けの列は当てはめの間だけ 0 で埋める
+    (sklearn の区切りが落ちるため。定数の列では木は分かれないので、予測の値は変わらない)。"""
+    allnan = np.isnan(X).all(axis=0)
+    if allnan.any():
+        X = X.copy()
+        X[:, allnan] = 0.0
     f = np.zeros(len(X))
-    fv = np.zeros(len(val["X"])) if val is not None else None
+    fv =np.zeros(len(val["X"])) if val is not None else None
     trees, curve = [], []
     if val is not None:
         curve.append(float(binary_ll(sigmoid(race_shift(val["s0"], val["gid"], val["totals"])), val["y"]).mean()))

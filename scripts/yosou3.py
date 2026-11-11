@@ -116,7 +116,7 @@ def guard_run() -> dict:
     counts = json.loads(COUNTS.read_text(encoding="utf-8"))
     if counts["deps_sha256"] != deps_sha():
         raise SystemExit("コードが counts の時と違う(counts を作り直してから)")
-    if LEDGER_MARK not in LEDGER.read_text(encoding="utf-8"):
+    if LEDGER_MARK not in (LEDGER.read_text(encoding="utf-8") if LEDGER.exists() else ""):
         raise SystemExit(f"台帳 6 章に「{LEDGER_MARK}」が無い")
     return counts
 
