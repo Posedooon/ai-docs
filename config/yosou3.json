@@ -1,7 +1,7 @@
 {
  "name": "予想3(人気との差のモデル、phase268。設計 reports/phase268_central_yosou3_design.md)",
  "enabled": true,
- "start": "9999-12-31",
+ "start": "2026-11-21",
  "model_path": "config/yosou3_model.json",
  "label_pt": 5.0,
  "max_age_min": 120,

@@ -102,4 +102,5 @@
 ## 7. 今の状態
 - 11/11 設計 v1.1(reviewer 済み)。1.3 は案 a(ユーザー「おすすめ」、研究方針 15.6)。
 - 11/11 手順 2〜4 済み: 部品(`scripts/yosou3_features.py`・`yosou3_model.py`・`yosou3.py`、テスト 18 件)→ counts → 台帳の開始の行(2fdf712)→ run 1 回(16:02〜17:02)。**門 0〜4 とも通過**(選ぶ年の差 −0.00289 [−0.00363, −0.00217]、格子 3・木 144 本)。数字は台帳 6 章の結果の行と `reports/phase268_logs/run.json`。書き出しの候補は `reports/phase268_logs/model_candidate.json`(config には書いていない)。
-- 次: 表をユーザーに見せ、出すかの了承 → 手順 5(書き出し・当日の材料の再現)→ 手順 6(つなぎ込み)。
+- 11/11 ユーザー「出す作業へ」→ 手順 5・6 済み: 書き出し `config/yosou3_model.json`(候補と同じバイト列)、当日の部品 `scripts/site_yosou3.py`、材料の再現(`scripts/yosou3_check.py`、2026-10-03・04・10 の 986 頭で欠けの一致 100%・全部一致 99.6%)、レース詳細の 3 つ目のタブ(`site_race.yosou3_panes`、build_site の race_page)、作り比べ(--before-rev で全 2,178 ファイル同じ)、11/08 の本物の出馬表・オッズで 34 レースとも計算できた(オッズの古さ 61〜66 分)。**始める日 `config/yosou3.json` の start = 2026-11-21**、台帳 6 章に表示の行。記録の件数は `scripts/yosou3_records.py counts`。
+- 11/21 の朝に見る: `data/yosou3/feat_2026-11-21.json` ができたか(`.try` があれば守りの理由)、レース詳細に 3 つ目のタブが出たか(スマホの幅でボタン 3 つの折り返し)、発走 30 分前ごろに数字が出たか、`data/yosou3/2026-11.jsonl` に行が出たか、`logs/record_errors_2026-11-21.json` に「予想3」が無いか。11/14・15 の画面の替えに問題があれば start を後ろにずらす。
