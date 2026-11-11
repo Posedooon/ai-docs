@@ -47,6 +47,7 @@
 
 - 読まないファイル: `tests/fixtures/**`、`config/model_simulation.json`、`uv.lock`、`.venv/**`、`viz/predict_*.html`、`viz/site*/**`。中身が要るときは grep の結果か行範囲だけを読む。
 - 大きいファイル(`src/keiba_ai/cli.py`、`scripts/build_site.py`、`reports/phase48_*`、`reports/research_policy.md`)は全文を読まず、見出し(`grep -n "^#"`)から必要な節だけ読む。research_policy は 0章の要約から入る。
+- 同じく全文を読まない(2026-11-12 の大きさ): `reports/oos_ledger.md`(442 KB。足すときは末尾だけ、探すときは grep)、`reports/README.md`(90 KB。phase 番号で grep)、`OPERATIONS_LIVE.md`(40 KB。見出しから)、`reports/hypothesis_status.md`(35 KB。H 番号で grep)。
 - 設計書(`reports/phaseNN_*design.md`)には決定と手順だけを書く(目安 5KB)。経緯・レビューの往復・実装の記録は `reports/phaseNN_history.md` に分ける。
 - コミットメッセージは 1 行の要約 + 本文 3 行以内。詳細は設計書に書く。
 - 報告は「結論 → 変更したファイル → 未解決と確認したいこと」の順で短く。
