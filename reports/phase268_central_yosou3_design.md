@@ -100,4 +100,6 @@
 | 確認 | build_site.py・site_race.py は T3 の基準に入るか | 入っていない(predict_modules.json は src/keiba_ai だけ) |
 
 ## 7. 今の状態
-- 11/11 設計 v1.1(reviewer 済み)。1.3 は案 a(ユーザー「おすすめ」、研究方針 15.6)。手順 2(部品)に入る。
+- 11/11 設計 v1.1(reviewer 済み)。1.3 は案 a(ユーザー「おすすめ」、研究方針 15.6)。
+- 11/11 手順 2〜4 済み: 部品(`scripts/yosou3_features.py`・`yosou3_model.py`・`yosou3.py`、テスト 18 件)→ counts → 台帳の開始の行(2fdf712)→ run 1 回(16:02〜17:02)。**門 0〜4 とも通過**(選ぶ年の差 −0.00289 [−0.00363, −0.00217]、格子 3・木 144 本)。数字は台帳 6 章の結果の行と `reports/phase268_logs/run.json`。書き出しの候補は `reports/phase268_logs/model_candidate.json`(config には書いていない)。
+- 次: 表をユーザーに見せ、出すかの了承 → 手順 5(書き出し・当日の材料の再現)→ 手順 6(つなぎ込み)。

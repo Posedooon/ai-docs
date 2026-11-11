@@ -1,0 +1,825 @@
+{
+ "made_at": "2026-11-11T17:02:03+09:00",
+ "deps_sha256": {
+  "scripts/yosou3.py": "4ece8f8eaceb6e293b65435af94c1040542f385ca479eca50e2a0c9c120673b8",
+  "scripts/yosou3_features.py": "8887467d6fe61b69e584f6795d3ee36bda7baedaa0ee2251ec3c65e2f34106a8",
+  "scripts/yosou3_model.py": "21cad3332fb6e06426d2bdd3abc45ecb9ff317cd36d8db194590fd53bf513c71",
+  "scripts/h014_training_explore.py": "1af5f1d5aa0044131fca9c558ebc450c8bd0f5a45bc3b6aa0c0ac2505935f83b",
+  "scripts/phase214_sale_price.py": "5892ba774dde0c4b9822f41dec03cdcfb77673adce48c6242454fd7780f554bb",
+  "scripts/site_race_level.py": "6deff532efe7848b1ec7ba31c3f0e165ce54b1d2c7add56db470958fb6328b74",
+  "config/race_level.json": "48f5ede523f0be5e4d4616c39b5d6aa0814032091d18d59f69c8bed17467ea4e",
+  "src/keiba_ai/market_d.py": "70281170786ec843c4cc5fe240cb5888474c178d605e8643912b8286ef9274ca",
+  "src/keiba_ai/model_v2.py": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834",
+  "scripts/jvodds/db.py": "4054ff8902f32307c22d57b9818c37e8167a842b65829ec61d3d64dba61667b7",
+  "scripts/phase206_nar_tree_display.py": "e8dfd44b94b5fe6c7e84ea17c9df7d728b9713963a68cb979d6b673c52b74b10",
+  "scripts/site_nar_value.py": "783d46ba660d59377b1e2716342cedc97769e9a647cfd4def12f71f40e5dfd67",
+  "scripts/nar_market_base.py": "14220cee93f3f2b324c8215db7784534e33f7ce1d01cb5e31224db26fec25621",
+  "scripts/train_nar.py": "cedec987d38deadb4d779aa0df227025855a24722af2b82e815e57c384f741d7"
+ },
+ "counts_sha256": "6fe624ab6de1ee3cc88aa37dfc77c478e20df4fdcf8482ef8232eb637e1ee742",
+ "periods": {
+  "fit": [
+   "2022-01-01",
+   "2024-06-30"
+  ],
+  "val": [
+   "2024-07-01",
+   "2024-12-31"
+  ],
+  "learn": [
+   "2022-01-01",
+   "2024-12-31"
+  ],
+  "select": [
+   "2025-01-01",
+   "2025-12-31"
+  ]
+ },
+ "n_tried": 8,
+ "candidates_A": [
+  {
+   "name": "grid1",
+   "params": {
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 200
+   },
+   "cols": "all",
+   "rounds_run": 84,
+   "best_rounds": 34,
+   "val_ll": 0.4152175,
+   "val_ll_market": 0.4171644,
+   "curve_every10": [
+    0.4171644,
+    0.4159142,
+    0.4154923,
+    0.4152966,
+    0.4152825,
+    0.4153854,
+    0.4154417,
+    0.415575,
+    0.4156478
+   ]
+  },
+  {
+   "name": "grid2",
+   "params": {
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 400
+   },
+   "cols": "all",
+   "rounds_run": 94,
+   "best_rounds": 44,
+   "val_ll": 0.4152581,
+   "val_ll_market": 0.4171644,
+   "curve_every10": [
+    0.4171644,
+    0.415929,
+    0.415478,
+    0.4153012,
+    0.4153426,
+    0.4153992,
+    0.4155305,
+    0.4155439,
+    0.4156211,
+    0.4156156
+   ]
+  },
+  {
+   "name": "grid3",
+   "params": {
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 800
+   },
+   "cols": "all",
+   "rounds_run": 194,
+   "best_rounds": 144,
+   "val_ll": 0.414854,
+   "val_ll_market": 0.4171644,
+   "curve_every10": [
+    0.4171644,
+    0.4159186,
+    0.4154675,
+    0.4152622,
+    0.415273,
+    0.4151944,
+    0.4151026,
+    0.4151043,
+    0.4149969,
+    0.4150149,
+    0.4150467,
+    0.4150202,
+    0.4149726,
+    0.4149412,
+    0.4148954,
+    0.4148797,
+    0.4150613,
+    0.4151178,
+    0.4151527,
+    0.4152233
+   ]
+  },
+  {
+   "name": "grid4",
+   "params": {
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 200
+   },
+   "cols": "all",
+   "rounds_run": 90,
+   "best_rounds": 40,
+   "val_ll": 0.4152319,
+   "val_ll_market": 0.4171644,
+   "curve_every10": [
+    0.4171644,
+    0.4157309,
+    0.4153439,
+    0.4152961,
+    0.4152319,
+    0.4152677,
+    0.4154608,
+    0.4155795,
+    0.4156167,
+    0.4156225
+   ]
+  },
+  {
+   "name": "grid5",
+   "params": {
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 400
+   },
+   "cols": "all",
+   "rounds_run": 78,
+   "best_rounds": 28,
+   "val_ll": 0.4149468,
+   "val_ll_market": 0.4171644,
+   "curve_every10": [
+    0.4171644,
+    0.4156269,
+    0.4150724,
+    0.4150099,
+    0.4152713,
+    0.4152586,
+    0.4154728,
+    0.4152763
+   ]
+  },
+  {
+   "name": "grid6",
+   "params": {
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 800
+   },
+   "cols": "all",
+   "rounds_run": 100,
+   "best_rounds": 50,
+   "val_ll": 0.4150521,
+   "val_ll_market": 0.4171644,
+   "curve_every10": [
+    0.4171644,
+    0.4156169,
+    0.4151495,
+    0.4151088,
+    0.4151842,
+    0.4150521,
+    0.4151489,
+    0.4151295,
+    0.4152148,
+    0.4154162,
+    0.4156381
+   ]
+  },
+  {
+   "name": "context",
+   "params": {
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 400
+   },
+   "cols": "context",
+   "rounds_run": 110,
+   "best_rounds": 60,
+   "val_ll": 0.4149837,
+   "val_ll_market": 0.4171644,
+   "curve_every10": [
+    0.4171644,
+    0.4156351,
+    0.415322,
+    0.4152181,
+    0.4151058,
+    0.4150483,
+    0.4149837,
+    0.4150928,
+    0.4151383,
+    0.4150447,
+    0.415091,
+    0.4152362
+   ]
+  }
+ ],
+ "results_select": [
+  {
+   "name": "market",
+   "ll": 0.4123186
+  },
+  {
+   "name": "grid1",
+   "ll": 0.4096619,
+   "diff_vs_market": -0.0026568,
+   "diff_ci": [
+    -0.0032,
+    -0.00214
+   ]
+  },
+  {
+   "name": "grid2",
+   "ll": 0.4095173,
+   "diff_vs_market": -0.0028014,
+   "diff_ci": [
+    -0.00339,
+    -0.00223
+   ]
+  },
+  {
+   "name": "grid3",
+   "ll": 0.4094281,
+   "diff_vs_market": -0.0028906,
+   "diff_ci": [
+    -0.00363,
+    -0.00217
+   ]
+  },
+  {
+   "name": "grid4",
+   "ll": 0.4096901,
+   "diff_vs_market": -0.0026285,
+   "diff_ci": [
+    -0.00323,
+    -0.00205
+   ]
+  },
+  {
+   "name": "grid5",
+   "ll": 0.409534,
+   "diff_vs_market": -0.0027846,
+   "diff_ci": [
+    -0.00337,
+    -0.00222
+   ]
+  },
+  {
+   "name": "grid6",
+   "ll": 0.409575,
+   "diff_vs_market": -0.0027436,
+   "diff_ci": [
+    -0.00344,
+    -0.00206
+   ]
+  },
+  {
+   "name": "context",
+   "ll": 0.4100832,
+   "diff_vs_market": -0.0022354,
+   "diff_ci": [
+    -0.00303,
+    -0.00144
+   ]
+  }
+ ],
+ "best": "grid3",
+ "rows": {
+  "fit": 115655,
+  "val": 21565,
+  "select": 46320
+ },
+ "market_model": {
+  "knots": [
+   -5.044345692625091,
+   -3.9883430604256302,
+   -3.198339110244946,
+   -2.438027794049833,
+   -1.4238059998533612
+  ],
+  "coef": [
+   1.1345326290759434,
+   0.24812977285625346,
+   -2.276534301793808,
+   4.984731792331209,
+   0.012038021566361185,
+   -0.0019817747482467536
+  ],
+  "intercept": 2.5168850000527
+ },
+ "select_tables": {
+  "calibration_8_model": {
+   "groups": [
+    {
+     "expected": 88.76369411034628,
+     "actual": 83.0,
+     "ratio": 0.9350669869239425,
+     "eligible": false
+    },
+    {
+     "expected": 228.2597148091058,
+     "actual": 241.0,
+     "ratio": 1.0558148651046417,
+     "eligible": true
+    },
+    {
+     "expected": 435.1237352426784,
+     "actual": 469.0,
+     "ratio": 1.0778543251345,
+     "eligible": true
+    },
+    {
+     "expected": 730.0212487576349,
+     "actual": 716.0,
+     "ratio": 0.9807933689854966,
+     "eligible": true
+    },
+    {
+     "expected": 1104.987498314788,
+     "actual": 1148.0,
+     "ratio": 1.0389257812878518,
+     "eligible": true
+    },
+    {
+     "expected": 1603.3851294228111,
+     "actual": 1557.0,
+     "ratio": 0.9710705004233706,
+     "eligible": true
+    },
+    {
+     "expected": 2275.6462174327125,
+     "actual": 2245.0,
+     "ratio": 0.9865329605287739,
+     "eligible": true
+    },
+    {
+     "expected": 3538.812761909923,
+     "actual": 3556.0,
+     "ratio": 1.0048567808602569,
+     "eligible": true
+    }
+   ],
+   "eligible": 7,
+   "pass": true
+  },
+  "calibration_8_market": {
+   "groups": [
+    {
+     "expected": 113.4070306771335,
+     "actual": 95.0,
+     "ratio": 0.8376905685015439,
+     "eligible": true
+    },
+    {
+     "expected": 258.2399908832009,
+     "actual": 243.0,
+     "ratio": 0.9409851633316786,
+     "eligible": true
+    },
+    {
+     "expected": 469.0902906038524,
+     "actual": 476.0,
+     "ratio": 1.0147300200719416,
+     "eligible": true
+    },
+    {
+     "expected": 768.0202130387927,
+     "actual": 748.0,
+     "ratio": 0.9739327003392534,
+     "eligible": true
+    },
+    {
+     "expected": 1120.7940258640228,
+     "actual": 1112.0,
+     "ratio": 0.9921537538021373,
+     "eligible": true
+    },
+    {
+     "expected": 1570.627786102421,
+     "actual": 1591.0,
+     "ratio": 1.012970745887626,
+     "eligible": true
+    },
+    {
+     "expected": 2209.3591716412457,
+     "actual": 2235.0,
+     "ratio": 1.0116055500110046,
+     "eligible": true
+    },
+    {
+     "expected": 3495.4614911893314,
+     "actual": 3515.0,
+     "ratio": 1.0055896793198602,
+     "eligible": true
+    }
+   ],
+   "eligible": 8,
+   "pass": false
+  },
+  "labels": {
+   "来そう": {
+    "horses": 3314,
+    "actual": 0.4424,
+    "model": 0.4436,
+    "market": 0.3722,
+    "actual_over_model": 0.9972,
+    "actual_over_model_ci": [
+     0.96726,
+     1.02766
+    ],
+    "actual_minus_market_pt": 7.021,
+    "actual_minus_market_ci_pt": [
+     5.696,
+     8.402
+    ],
+    "place_roi_8plus": 0.8465,
+    "place_roi_8plus_ci": [
+     0.80919,
+     0.88548
+    ],
+    "horses_8plus": 3245
+   },
+   "どおり": {
+    "horses": 40109,
+    "actual": 0.1921,
+    "model": 0.1918,
+    "market": 0.1924,
+    "actual_over_model": 1.0016,
+    "actual_over_model_ci": [
+     0.99334,
+     1.01009
+    ],
+    "actual_minus_market_pt": -0.031,
+    "actual_minus_market_ci_pt": [
+     -0.187,
+     0.134
+    ],
+    "place_roi_8plus": 0.6989,
+    "place_roi_8plus_ci": [
+     0.67784,
+     0.72195
+    ],
+    "horses_8plus": 39602
+   },
+   "来にくい": {
+    "horses": 2897,
+    "actual": 0.2913,
+    "model": 0.2907,
+    "market": 0.3639,
+    "actual_over_model": 1.0022,
+    "actual_over_model_ci": [
+     0.94767,
+     1.05506
+    ],
+    "actual_minus_market_pt": -7.254,
+    "actual_minus_market_ci_pt": [
+     -8.842,
+     -5.686
+    ],
+    "place_roi_8plus": 0.7115,
+    "place_roi_8plus_ci": [
+     0.65863,
+     0.76629
+    ],
+    "horses_8plus": 2821
+   }
+  },
+  "pop_bands": {
+   "1": {
+    "horses": 3335,
+    "actual_over_model": 1.0088,
+    "actual_over_market": 0.9876
+   },
+   "2-3": {
+    "horses": 6670,
+    "actual_over_model": 0.9912,
+    "actual_over_market": 1.0207
+   },
+   "4-7": {
+    "horses": 13285,
+    "actual_over_model": 0.9991,
+    "actual_over_market": 1.0102
+   },
+   "8+": {
+    "horses": 23030,
+    "actual_over_model": 1.0134,
+    "actual_over_market": 0.9655
+   }
+  },
+  "gain_share": {
+   "c_prev_fin": 0.0781,
+   "c_runs_cls730": 0.0606,
+   "w_rel": 0.0525,
+   "c_days": 0.0462,
+   "c_prev_pass": 0.0434,
+   "pop_rel": 0.0408,
+   "T5": 0.0377,
+   "T6": 0.0375,
+   "prev_margin": 0.0347,
+   "c_prev_margin": 0.0343,
+   "logq": 0.0331,
+   "T3": 0.0329,
+   "days": 0.0316,
+   "lv_s": 0.0293,
+   "c_lv_s": 0.0292,
+   "T1": 0.0275,
+   "starts730": 0.0268,
+   "prev_pass": 0.0263,
+   "T8": 0.0255,
+   "c_T4": 0.0251,
+   "T4": 0.0246,
+   "c_T1": 0.0246,
+   "T2": 0.0233,
+   "c_T2": 0.0216,
+   "c_T8": 0.0208,
+   "prev_fin": 0.0156,
+   "c_sale_logp": 0.0141,
+   "sale_logp": 0.0131,
+   "w_diff_prev": 0.0115,
+   "runs_cls730": 0.011,
+   "age": 0.0106,
+   "lv_k": 0.0102,
+   "dist": 0.0095,
+   "cls_rank": 0.0086,
+   "dirt": 0.0074,
+   "n": 0.0072,
+   "female": 0.0067
+  },
+  "context_ll": {
+   "name": "context",
+   "ll": 0.4100832,
+   "diff_vs_market": -0.0022354,
+   "diff_ci": [
+    -0.00303,
+    -0.00144
+   ]
+  }
+ },
+ "gate4_tables": {
+  "90": {
+   "gate2": true,
+   "gate3": true,
+   "calibration_8": {
+    "groups": [
+     {
+      "expected": 91.85114341226208,
+      "actual": 92.0,
+      "ratio": 1.0016206285758447,
+      "eligible": false
+     },
+     {
+      "expected": 235.44649648612648,
+      "actual": 226.0,
+      "ratio": 0.9598783731034065,
+      "eligible": true
+     },
+     {
+      "expected": 444.4029995052713,
+      "actual": 479.0,
+      "ratio": 1.0778505107599266,
+      "eligible": true
+     },
+     {
+      "expected": 740.051245401755,
+      "actual": 703.0,
+      "ratio": 0.9499342165397738,
+      "eligible": true
+     },
+     {
+      "expected": 1109.786555380186,
+      "actual": 1159.0,
+      "ratio": 1.044344963796173,
+      "eligible": true
+     },
+     {
+      "expected": 1600.535191428266,
+      "actual": 1551.0,
+      "ratio": 0.9690508576796351,
+      "eligible": true
+     },
+     {
+      "expected": 2262.6775323779007,
+      "actual": 2238.0,
+      "ratio": 0.9890936591605405,
+      "eligible": true
+     },
+     {
+      "expected": 3520.2488360082325,
+      "actual": 3567.0,
+      "ratio": 1.0132806418437115,
+      "eligible": true
+     }
+    ],
+    "eligible": 7,
+    "pass": true
+   },
+   "labels": {
+    "来そう": {
+     "horses": 3338,
+     "actual": 0.441,
+     "model": 0.4388,
+     "market": 0.3674,
+     "actual_over_model": 1.0051,
+     "actual_over_model_ci": [
+      0.97377,
+      1.03639
+     ],
+     "actual_minus_market_pt": 7.363,
+     "actual_minus_market_ci_pt": [
+      5.962,
+      8.75
+     ],
+     "place_roi_8plus": 0.8523,
+     "place_roi_8plus_ci": [
+      0.81375,
+      0.8921
+     ],
+     "horses_8plus": 3269
+    },
+    "どおり": {
+     "horses": 40070,
+     "actual": 0.1924,
+     "model": 0.1922,
+     "market": 0.1928,
+     "actual_over_model": 1.0009,
+     "actual_over_model_ci": [
+      0.99239,
+      1.00977
+     ],
+     "actual_minus_market_pt": -0.045,
+     "actual_minus_market_ci_pt": [
+      -0.211,
+      0.125
+     ],
+     "place_roi_8plus": 0.699,
+     "place_roi_8plus_ci": [
+      0.67779,
+      0.72234
+     ],
+     "horses_8plus": 39563
+    },
+    "来にくい": {
+     "horses": 2912,
+     "actual": 0.2864,
+     "model": 0.288,
+     "market": 0.3612,
+     "actual_over_model": 0.9944,
+     "actual_over_model_ci": [
+      0.94077,
+      1.04635
+     ],
+     "actual_minus_market_pt": -7.475,
+     "actual_minus_market_ci_pt": [
+      -9.015,
+      -5.944
+     ],
+     "place_roi_8plus": 0.7018,
+     "place_roi_8plus_ci": [
+      0.65085,
+      0.75248
+     ],
+     "horses_8plus": 2836
+    }
+   },
+   "horses": 46320
+  },
+  "120": {
+   "gate2": true,
+   "gate3": true,
+   "calibration_8": {
+    "groups": [
+     {
+      "expected": 93.91741405814221,
+      "actual": 87.0,
+      "ratio": 0.9263457780698711,
+      "eligible": false
+     },
+     {
+      "expected": 240.52707490032026,
+      "actual": 237.0,
+      "ratio": 0.9853360587294301,
+      "eligible": true
+     },
+     {
+      "expected": 450.39861299748964,
+      "actual": 470.0,
+      "ratio": 1.0435200874000463,
+      "eligible": true
+     },
+     {
+      "expected": 745.2940461410619,
+      "actual": 712.0,
+      "ratio": 0.9553276370401055,
+      "eligible": true
+     },
+     {
+      "expected": 1114.4624030110606,
+      "actual": 1165.0,
+      "ratio": 1.0453470631691089,
+      "eligible": true
+     },
+     {
+      "expected": 1599.1716964292584,
+      "actual": 1556.0,
+      "ratio": 0.9730037140316733,
+      "eligible": true
+     },
+     {
+      "expected": 2252.4583880330515,
+      "actual": 2233.0,
+      "ratio": 0.9913612663672586,
+      "eligible": true
+     },
+     {
+      "expected": 3508.7703644296153,
+      "actual": 3555.0,
+      "ratio": 1.0131754520156238,
+      "eligible": true
+     }
+    ],
+    "eligible": 7,
+    "pass": true
+   },
+   "labels": {
+    "来そう": {
+     "horses": 3374,
+     "actual": 0.4384,
+     "model": 0.4382,
+     "market": 0.3668,
+     "actual_over_model": 1.0004,
+     "actual_over_model_ci": [
+      0.96942,
+      1.03126
+     ],
+     "actual_minus_market_pt": 7.153,
+     "actual_minus_market_ci_pt": [
+      5.761,
+      8.521
+     ],
+     "place_roi_8plus": 0.8497,
+     "place_roi_8plus_ci": [
+      0.81233,
+      0.88795
+     ],
+     "horses_8plus": 3305
+    },
+    "どおり": {
+     "horses": 40025,
+     "actual": 0.1924,
+     "model": 0.1921,
+     "market": 0.1928,
+     "actual_over_model": 1.0014,
+     "actual_over_model_ci": [
+      0.99256,
+      1.0102
+     ],
+     "actual_minus_market_pt": -0.041,
+     "actual_minus_market_ci_pt": [
+      -0.211,
+      0.129
+     ],
+     "place_roi_8plus": 0.6986,
+     "place_roi_8plus_ci": [
+      0.67734,
+      0.72163
+     ],
+     "horses_8plus": 39517
+    },
+    "来にくい": {
+     "horses": 2921,
+     "actual": 0.2865,
+     "model": 0.287,
+     "market": 0.3601,
+     "actual_over_model": 0.9983,
+     "actual_over_model_ci": [
+      0.94293,
+      1.05323
+     ],
+     "actual_minus_market_pt": -7.356,
+     "actual_minus_market_ci_pt": [
+      -8.952,
+      -5.759
+     ],
+     "place_roi_8plus": 0.7092,
+     "place_roi_8plus_ci": [
+      0.65557,
+      0.7651
+     ],
+     "horses_8plus": 2846
+    }
+   },
+   "horses": 46320
+  }
+ },
+ "gates": {
+  "gate0": true,
+  "gate1": true,
+  "gate2": true,
+  "gate3": true,
+  "gate4": true
+ },
+ "display_ok": true,
+ "runtime_sec": 3595.0
+}
