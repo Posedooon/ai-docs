@@ -81,18 +81,19 @@ def cmd_still(a) -> int:
     return 0
 
 
-def _cut(f: Path, start: float, dur: float, dst: Path) -> Path:
+def _cut(f: Path, start: float, dur: float, dst: Path, top: int = 0) -> Path:
+    """start から dur 秒を切り出す。top > 0 なら上から top px を落とす(上下 2 分割の上の全景を除き、寄りだけにする)。"""
     import cv2
 
     cap, fps = _cap(f)
     cap.set(cv2.CAP_PROP_POS_FRAMES, int(round(start * fps)))
     w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    vw = cv2.VideoWriter(str(dst), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
+    vw = cv2.VideoWriter(str(dst), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h - top))
     for _ in range(int(round(dur * fps))):
         ok, img = cap.read()
         if not ok:
             break
-        vw.write(img)
+        vw.write(img[top:])
     vw.release()
     return dst
 
@@ -110,7 +111,7 @@ def cmd_pose(a) -> int:
     f = Path(a.file)
     out = LOOK / f.stem / f"pose_{int(a.start):03d}"
     out.mkdir(parents=True, exist_ok=True)
-    clip = _cut(f, a.start, a.dur, out / "clip.mp4")
+    clip = _cut(f, a.start, a.dur, out / "clip.mp4", top=a.top)
     pose_ckpt, det_ckpt = checkpoints()
     deeplabcut.video_inference_superanimal(
         [str(clip)], "superanimal_quadruped", model_name="hrnet_w32",
@@ -134,6 +135,8 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--dur", type=float, default=6.0 if name == "still" else 1.0)  # pose は 1 秒 = 約 30 コマ(設計 4 章)
         if name == "still":
             p.add_argument("--every", type=float, default=0.5)
+        else:
+            p.add_argument("--top", type=int, default=240)  # 2025-10-19 の境の線は y 約 233(1280×720)。寄りだけを渡す
     a = ap.parse_args(argv)
     return {"sheet": cmd_sheet, "still": cmd_still, "pose": cmd_pose}[a.cmd](a)
 
