@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "design": "reports/phase266_central_screen_gauge_design.md",
+  "source": {
+    "file": "reports/phase230_logs/run.json",
+    "sha256": "95f07401ba1b590ecfedce8c5d38295161710077b8383d8a2551117f3ad0c682",
+    "window": ["2020-01-01", "2024-12-31"],
+    "races": 16644,
+    "values": {
+      "all_pop1_3": {"top3_pt": 0.6039, "place_roi": 82.0596},
+      "maiden_pop1_3": {"top3_pt": 2.3623, "ci95": [1.7789, 2.9635], "place_roi": 84.3162},
+      "small_pop1_3": {"top3_pt": 0.9453, "ci95": [0.11, 1.7676], "place_roi": 85.466},
+      "large_pop1_3": {"top3_pt": 0.9229, "place_roi": 81.1676},
+      "class3_pop1_3": {"top3_pt": -1.9355, "ci95": [-3.3226, -0.5917], "place_roi": 79.0313},
+      "class3_fav": {"top3_pt": -5.9896, "ci95": [-8.9294, -3.1628]}
+    }
+  },
+  "race": {
+    "small_field_max": 10,
+    "order": ["maiden", "small", "class3"],
+    "lines": {
+      "maiden": {"side": "easy", "word": "未勝利戦",
+                 "note": "1〜3番人気の3着内が見込みより約2ポイント多い。複勝の払戻は100円あたり84円(2020〜24年)。"},
+      "small": {"side": "easy", "word": "10頭以下",
+                "note": "1〜3番人気の複勝の払戻は100円あたり85円(15頭以上は81円、2020〜24年)。"},
+      "class3": {"side": "hard", "word": "3勝クラス",
+                 "note": "1〜3番人気の3着内が見込みより約2ポイント少ない。1番人気は約6ポイント少ない(2020〜24年)。"}
+    },
+    "heads": {"easy": "人気馬が来やすい条件", "hard": "人気馬が来にくい条件"},
+    "common_note": "どの条件でも、人気馬の複勝の払戻は100円に届いていない。"
+  },
+  "horse": {
+    "pop_max": 3,
+    "longshot_min_pop": 8,
+    "list_top": 5,
+    "tags": ["fade", "hour_move", "weak_win", "train_kind", "handicap_up"],
+    "words": {
+      "fade": "人気ほど来ない",
+      "hour_move": "1時間で急に売れた",
+      "weak_win": "前走は弱い相手に勝っただけ",
+      "train_kind": "調教が片方だけ",
+      "handicap_up": "ハンデ増",
+      "unwon": "来にくい人気薄"
+    },
+    "note": "1〜3番人気に、来にくい根拠の札が何個当たっているか。3着内に効く目安で、勝ち負けには差を確認できていない。2個以上のときの成績はまだ数えていない。"
+  }
+}
