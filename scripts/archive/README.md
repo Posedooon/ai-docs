@@ -98,3 +98,29 @@
 | tests/test_phase211_model_nagashi.py | scripts/archive/tests/test_phase211_model_nagashi.py |
 | tests/test_phase211_model_partner.py | scripts/archive/tests/test_phase211_model_partner.py |
 | tests/test_phase211_partner_wide.py | scripts/archive/tests/test_phase211_partner_wide.py |
+
+## 2026-11-12 に消した物(総点検、ユーザー「全部消していい」)
+
+ここには移さず、作業の場から消した。中身は右のコミットに残る。見るのは `git show <コミット>:<パス>`、戻すのは `git checkout <コミット> -- <パス>`。
+- 選び方: 固定・タスク・常駐の子・設定・運用の文書・メモを起点に読み込み(ast)をたどり、どこからも使われず、phase が閉じた物だけ。2027 年の材料・P-待機・表示の係数の作り直しの道具・取得と DB の道具は残した。
+- phase236・237・253 は reports/phase211_logs/fade_tags_standout_2026-11-10.py(2027-04 の危険度の設計の材料)が読むので残した。
+- このフォルダの phase196_umaren_t10_explore.py・umaren_band_roi.py(とそのテスト)は jvodds/r1_umaren.py を読むので、動かすときは先に r1_umaren を戻す。
+
+| パス | 中身が残るコミット |
+|---|---|
+| scripts/phase197_race_probe.py | c6176d3 |
+| scripts/phase227_dist_gate.py | fb19151 |
+| scripts/phase260_mark_longshot.py | 8172f91 |
+| scripts/phase264_v2_trio_long.py | fe1bfec |
+| scripts/h004_pedigree_going.py | a8ce345 |
+| scripts/h012_stability_detail.py | c496212 |
+| scripts/jvodds/probe_post.py | 71c1162 |
+| scripts/jvodds/r1_t3_detail.py | 403e0e1 |
+| scripts/jvodds/r1_umaren.py | 1743a44 |
+| tests/oneshot/test_phase260_mark_longshot.py | 89bff21 |
+| tests/oneshot/test_phase264_v2_trio_long.py | 89bff21 |
+| tests/test_h004_pedigree_going.py | 1724124 |
+| tests/test_jvodds_r1_umaren.py | 1724124 |
+| viz/mock/concept_easy.html・improve_inject.html(10/26 の画面の見本) | 0808471 |
+| viz/mock/improve_home.html・improve_race.html・improve_results.html | 0848a71 |
+| viz/predict_202506050811.html・_v2・viz/predict_202605021211_sim_demo.html・_sim_v2・viz/predict_202605040211.html・_scenario_demo・viz/replay_202506050811.html・viz/replay_202606040911.html(展開の見本 8 本) | 0848a71 |
