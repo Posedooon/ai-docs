@@ -525,6 +525,7 @@
 - 61c23ad 実装レビューの指摘の修正(19.3)
 - 凍結(model_freeze.json の main 区分)の照合は通る。テスト: test_oddscap 69 件、全体 634 件(修正の前の時点)が通過。
 - 2026-11-01 `config/predict_modules.json` を作り直した(ユーザーの許可)。10/31 13:58 の 2d3dfdb(netkeiba の新表記の天候・馬場、出馬表の予報の馬場も使う)で parser.py が変わり、11/01 の朝から model_mismatch になるところだった。モジュールの一覧 21 は同じで、変わったのは keiba_ai.parser のハッシュだけ。10/31 までの朝の予想の記録は前の parser(10/31 の 24 件は直しの前で一致)。
+- 2026-11-11 `config/predict_modules.json` を作り直した(ユーザーの許可、phase265、0a920ac)。cli.py が、予想2 で計算する回だけ騎手名を DB の書き方にそろえるようになった。モジュールの一覧は 21 → 22(`keiba_ai.jockey_names` が増えた)、ハッシュが変わったのは keiba_ai.cli だけ。朝の予想(A1)の出力は変わらない(regression_snapshot の a1 の側が基準と完全に一致)。11/08 までの朝の予想の記録は前の cli.py。
 
 ### 19.2 設計との差(関門・安全性は損なわないことをレビューで確認)
 1. netkeiba の PoliteFetcher の代わりに、JRA には GatedFetcher(GatedSession の上の post/get)を使う。関門は 2.1 と同じ。
