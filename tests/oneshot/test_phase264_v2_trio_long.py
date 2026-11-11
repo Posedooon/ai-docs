@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 import phase264_v2_trio_long as q  # noqa: E402
 from keiba_ai.probabilities import apply_temperature, compute_finish_probabilities  # noqa: E402

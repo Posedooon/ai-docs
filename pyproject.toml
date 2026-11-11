@@ -21,6 +21,9 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# tests/oneshot は run して閉じた調べのテスト(CLAUDE.md「テストを書くときの決め」5)。全体テストでは集めない。
+# 走らせるときはパスを指定する: pytest tests/oneshot
+norecursedirs = ["oneshot", "*.egg", ".*", "_darcs", "build", "CVS", "dist", "node_modules", "venv", "{arch}"]
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]
