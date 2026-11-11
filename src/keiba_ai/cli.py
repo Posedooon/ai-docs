@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from keiba_ai import parser, storage
 from keiba_ai.cache import TwoStageCache
+from keiba_ai.jockey_names import calc_entries, unmatched_jockeys
 
 if TYPE_CHECKING:
     from keiba_ai import pipeline
@@ -414,8 +415,19 @@ def predict_race(
                 )
         notices.append("当日バイアス(STEP2): 確認できない(当日の先行レース結果は使っていない)")
 
+    # 予想2 で計算する回だけ、計算に渡す写しの騎手名を DB の書き方(印 + 3 文字まで)にそろえる(phase265)。
+    # A1 で計算する回(本命が A1・障害の参考計算)と、画面・記録に出す名前は出馬表のまま。
+    calc_rows = calc_entries(kept_entries) if v2_active else kept_entries
+    if v2_active:
+        try:
+            for raw_name, db_name in unmatched_jockeys(conn, kept_entries, history_v2.jockey):
+                logger.warning("race_id=%s: 騎手名 %r は過去の記録(%r)と書き方が違い、成績を引けません", race_id, raw_name, db_name)
+                notices.append(f"騎手 {raw_name}: 名前の書き方が過去の記録と違うため、騎手の成績を使えていない")
+        except Exception:  # noqa: BLE001 - 見張りだけ。失敗しても予想は続ける
+            logger.warning("race_id=%s: 騎手名の見張りに失敗しました", race_id, exc_info=True)
+
     def v2_features(track_condition: str | None) -> list[dict[str, float]]:
-        return history_v2.features_for_race(dict(race, track_condition=track_condition), kept_entries, list(scores))
+        return history_v2.features_for_race(dict(race, track_condition=track_condition), calc_rows, list(scores))
 
     def v2_win_probs(feats: list[dict[str, float]]) -> dict[str, float]:
         import numpy as np
@@ -491,7 +503,7 @@ def predict_race(
 
     # --- レース展開予想(隊列・ペース。表示用、phase7) ---
     try:
-        prediction.pace_view = build_pace_view(conn, race, kept_entries, list(win_probs), before_date, race_id, history_v2)
+        prediction.pace_view = build_pace_view(conn, race, calc_rows, list(win_probs), before_date, race_id, history_v2)
     except Exception:  # noqa: BLE001 - 表示用の補助情報。失敗しても予想は続行する
         logger.warning("race_id=%s: 展開予想の計算に失敗しました", race_id, exc_info=True)
         prediction.pace_view = None
@@ -508,7 +520,7 @@ def predict_race(
                 main_win_probs, win_probs, announced_going, used_going, lam2, lam3,
                 feature_history=feature_history,
                 history_fn=lambda: history_v2 if history_v2 is not None else _build_history(conn, before_date, exclude_race_ids={race_id}),
-                race=race, entries=kept_entries, base_model="v2" if v2_active else "a1",
+                race=race, entries=calc_rows, base_model="v2" if v2_active else "a1",
                 scenario_model=scenario_model,
             )
         except Exception:  # noqa: BLE001 - 表示用の補助情報
@@ -525,7 +537,7 @@ def predict_race(
         try:
             hist = history_v2 if history_v2 is not None else _build_history2(conn, before_date, exclude_race_ids={race_id})
             prediction.simulation = build_simulation_view(
-                win_probs, race, kept_entries, hist, base_model="v2" if v2_active else "a1",
+                win_probs, race, calc_rows, hist, base_model="v2" if v2_active else "a1",
                 artifact=simulation_model, race_id=race_id)
         except Exception:  # noqa: BLE001 - 表示用の補助情報
             logger.warning("race_id=%s: 展開シミュレーションに失敗しました", race_id, exc_info=True)

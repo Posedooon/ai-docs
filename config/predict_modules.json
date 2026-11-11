@@ -27,7 +27,7 @@
   },
   "keiba_ai.cli": {
    "file": "src/keiba_ai/cli.py",
-   "sha256": "0862ed30e0e4dc1cea8ef86c5156f2e358ade1cb84f5658e86d9ec1a695bfc93"
+   "sha256": "ed7f7cfd4ff6f2331eb50379fc13107ba987b929d9393afa8e41b57f9fcbb8fd"
   },
   "keiba_ai.features": {
    "file": "src/keiba_ai/features.py",
@@ -36,6 +36,10 @@
   "keiba_ai.jockey_adj": {
    "file": "src/keiba_ai/jockey_adj.py",
    "sha256": "bc4bf3d46680282b33b31c61f1b8423172b22b56af77813c9d5754dbca263408"
+  },
+  "keiba_ai.jockey_names": {
+   "file": "src/keiba_ai/jockey_names.py",
+   "sha256": "12d21f9373d9d95d1ad2e3205286d387eba9f7ba99d9b86f6c60bcf5cdbd9f8e"
   },
   "keiba_ai.model": {
    "file": "src/keiba_ai/model.py",
@@ -88,6 +92,7 @@
  },
  "notes": [
   "2026-10-09 照合: 入口は cli.predict_race(朝の予想は weekend_batch と同じ引数: auto_fetch_odds=False・batch_race_date・model_v2 adopted=False)。この引数では odds_fetcher・jra_odds・fetcher(JRA・netkeiba の取得)は読まれない(predict_race の中の遅延の import は auto_fetch_odds が真のときだけ)。simulation・scenario_model の分岐は scenarios=False・simulate=False で通らないが scenario は読み込まれる(一覧に含む)。設定のファイル(config/calibration.json・betting_rules.json・model_v2.json など)は model_freeze の main で照合する(freeze_ok)。tracking・weekend_batch は記録の側で、予測の値には入らない。",
-  "2026-11-01 作り直し(ユーザーの許可「パーサーを治しただけなので予想には問題ないだろう。作り直して」): 10/31 13:58 の 2d3dfdb(netkeiba の新表記の天候・馬場を読む、出馬表の予報の馬場も使う)で src/keiba_ai/parser.py が変わり、基準とずれた。今のコードで probe し直した。10/31 までの朝の予想の記録は前の parser(10/31 の 24 件は直しの前で基準と一致)。"
+  "2026-11-01 作り直し(ユーザーの許可「パーサーを治しただけなので予想には問題ないだろう。作り直して」): 10/31 13:58 の 2d3dfdb(netkeiba の新表記の天候・馬場を読む、出馬表の予報の馬場も使う)で src/keiba_ai/parser.py が変わり、基準とずれた。今のコードで probe し直した。10/31 までの朝の予想の記録は前の parser(10/31 の 24 件は直しの前で基準と一致)。",
+  "2026-11-11 作り直し(ユーザーの許可「作り直してよい」、phase265): cli.py の predict_race で、予想2 で計算する回だけ、計算に渡す写しの騎手名を DB の書き方(印 + 3 文字まで)にそろえる。新しい部品 src/keiba_ai/jockey_names.py を cli.py の先頭で読む(一覧に 1 つ増える)。朝の予想(adopted=False = A1)の出力は変わらない(scripts/regression_snapshot.py の a1 の側が reports/phase13_logs/regression_before.json と完全に一致)。11/08 までの朝の予想の記録は前の cli.py。"
  ]
 }
