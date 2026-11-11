@@ -1,5 +1,6 @@
 """phase212 期日の知らせ(scripts/notify/schedule.py)と期日の表(config/notify_schedule.json)。tmp の root だけを読む。"""
 
+import importlib
 import json
 import re
 import sys
@@ -249,7 +250,9 @@ def test_paddock_short_night_or_old_night_is_quiet(root):
 
 
 # ---- 期間で動いている取得(phase257)---------------------------------------------------------------
-RUNNING_KEYS = {"name", "when", "from", "until", "until_text", "goal", "progress", "total"}
+RUNNING_KEYS = {"name", "when", "from", "until", "until_text", "goal", "progress", "total", "records"}
+# 中央の記録 3 つの進捗の名前 → (記録の道具, 記録のファイルの道を作る関数)。道具を読むのはテストだけ(見張りは読まない)
+RECORDERS = {"t10_t2": ("late_odds", "calls_path"), "valid": ("hour_move", "calls_path"), "decided": ("late_drop", "decisions_path")}
 SMALL_RUNNING = {"items": [
     {"name": "試行", "when": "毎日", "from": "2026-10-10", "until": "2026-11-20", "goal": "その後も続ける"},
     {"name": "始まる前", "when": "中央の開催日", "from": "2026-11-14", "goal": "10 頭で表"},
@@ -260,6 +263,7 @@ SMALL_RUNNING = {"items": [
 
 
 def test_real_running_list_is_plain_words_and_fits(tmp_path):
+    """本物の一覧の言葉と記録の置き場。置き場やファイル名の形を書き違えて、記録があるのに 0 レースに見えたら落ちる。"""
     raw = json.loads((ROOT / "config" / "notify_running.json").read_text(encoding="utf-8"))
     items = raw["items"]
     assert items and set().union(*(set(it) for it in items)) <= RUNNING_KEYS
@@ -270,12 +274,22 @@ def test_real_running_list_is_plain_words_and_fits(tmp_path):
         for k in ("name", "when", "until_text", "goal"):
             if k in it:
                 assert plain_ok(it[k]) and not any(w in it[k] for w in RESULT_WORDS), it[k]
-        assert it.get("progress") in (None, *schedule.PROGRESS_TARGETS)
-    write(tmp_path / "config" / "notify_running.json", raw)  # 本物の一覧を tmp の root で(取得の記録は空)
-    t = datetime(2026, 11, 10, 7, 30)
+        kind = it.get("progress")
+        assert kind in (None, *schedule.PROGRESS_TARGETS, *schedule.RACE_PROGRESS)
+        if kind in schedule.RACE_PROGRESS:  # 記録の道具の置き場と、記録のファイル名の形が見張りの数えと同じ
+            mod, fn = RECORDERS[kind]
+            m = importlib.import_module(mod)
+            assert m.BASE == ROOT / it["records"], it["name"]
+            assert getattr(m, fn)("2026-11-14", m.BASE).name == f"{schedule.RACE_PROGRESS[kind][0]}_2026-11-14.jsonl"
+    assert sorted(it["progress"] for it in items if it.get("progress") in schedule.RACE_PROGRESS) == sorted(RECORDERS)
+    write(tmp_path / "config" / "notify_running.json", raw)  # 本物の一覧を tmp の root で。11/14 はレースの一覧だけ(記録は無い)
+    late_odds_cfg(tmp_path)
+    write(tmp_path / "logs" / "jra_live" / "races_2026-11-14.json", [f"2026050502{n:02d}" for n in range(1, 37)])
+    t = datetime(2026, 11, 15, 7, 30)
     lines = schedule.running_lines(tmp_path, t)
     assert sum(x.startswith("**") for x in lines) == len(items)  # 1 行目(太字の名前)が行ごとに 1 つ
     assert all(x.startswith(("**", "-# ")) for x in lines)
+    assert sum("36 レース中 0 レースを記録" in x for x in lines) == len(RECORDERS)
     body = schedule.morning_body(tmp_path, t, {}, [])
     assert plain_ok(body) and len(body) < 1500  # 送り手は 2,000 字で切る。前のまとめからの知らせの分を残す
 
@@ -330,6 +344,125 @@ def test_morning_digest_without_or_with_broken_running_list(root, monkeypatch):
     assert "一覧の設定が読めません" in t and "ディスクの空き" in t and plain_ok(t)  # 一覧の不具合で朝のまとめを止めない
 
 
+# ---- 中央の記録 3 つの進捗(phase257 v1.2)----------------------------------------------------------
+RIDS = [f"2026050502{n:02d}" for n in range(1, 13)]  # 1 日 12 レースの作り物
+ODDS_ITEM = {"name": "締切前", "when": "中央の開催日", "from": "2026-11-14", "progress": "t10_t2", "records": "data/odds"}
+
+
+def races_list(root: Path, day: str, rids) -> None:
+    write(root / "logs" / "jra_live" / f"races_{day}.json", list(rids))
+
+
+def late_odds_cfg(root: Path) -> None:
+    """締切前の記録の有効の条件(本物の config/late_odds.json をそのまま tmp の root に)。"""
+    write(root / "config" / "late_odds.json", (ROOT / "config" / "late_odds.json").read_text(encoding="utf-8"))
+
+
+def odds_row(rid: str, slot: str, cls: str, day: str = "2026-11-14", latest_min: int | None = None) -> dict:
+    """締切前の最後のオッズの記録の結果の行の作り物(発走は 12 時、発表は発走の latest_min 分前。オッズの値は入れない)。"""
+    r = {"kind": "result", "race_id": rid, "slot": slot, "attempt": 1, "post": f"{day}T12:00:00+09:00", "class": cls}
+    if latest_min is not None:
+        r["latest"] = f"{day}T{11 if latest_min < 0 else 12}:{(60 + latest_min) % 60:02d}:00+09:00"
+    return r
+
+
+def odds_calls(day: str, both=(), t10_only=()) -> list[dict]:
+    rows = []
+    for rid in both:  # T10 は 10 分前、T2 は取り直しで 3 分前の発表
+        rows += [{"kind": "start", "race_id": rid, "slot": "T10"}, odds_row(rid, "T10", "ok", day, -10),
+                 odds_row(rid, "T2", "temp", day), odds_row(rid, "T2", "ok", day, -3)]
+    for rid in t10_only:
+        rows += [odds_row(rid, "T10", "ok", day, -10), odds_row(rid, "T2", "skipped", day)]
+    return rows
+
+
+def test_race_progress_counts_from_start_day_until_yesterday(tmp_path):
+    """数える日の境(from の日から昨日まで)を変えて、始まる前の試しの記録や書きかけの今日を数えるようになったら落ちる。"""
+    write(tmp_path / "config" / "notify_running.json", {"items": [ODDS_ITEM]})
+    late_odds_cfg(tmp_path)
+    for day, rows in (("2026-11-08", odds_calls("2026-11-08", RIDS)), ("2026-11-14", odds_calls("2026-11-14", RIDS[:9], RIDS[9:])),
+                      ("2026-11-15", odds_calls("2026-11-15", RIDS))):
+        races_list(tmp_path, day, RIDS)
+        jsonl(tmp_path / "data" / "odds" / f"calls_{day}.jsonl", rows)
+    at = lambda d: schedule.running_lines(tmp_path, datetime(2026, 11, d, 7, 30))  # noqa: E731
+    assert at(13) == ["**締切前**　11月14日から", "-# 中央の開催日"]  # 始まる前(11/08 の試しは数えない)
+    assert at(14) == ["**締切前**", "-# 中央の開催日"]  # 始まりの日の朝は数える日が無い
+    assert at(15) == ["**締切前**", "-# 中央の開催日。12 レース中 9 レースを記録"]  # 今日(11/15)は数えない
+    assert at(16)[1] == "-# 中央の開催日。24 レース中 21 レースを記録"
+
+
+def test_race_progress_denominator_is_the_race_list(tmp_path):
+    """分母を記録の行だけから数えるように変えて、取得が丸 1 日止まった日が見えなくなったら落ちる
+    (一覧の無い日はその日だけ外して日数を添える。急落は why が空の券種がある決めの行だけを数える)。"""
+    items = [{"name": "札", "when": "中央の開催日", "from": "2026-11-14", "progress": "valid", "records": "data/move"},
+             {"name": "急落", "when": "中央の開催日", "from": "2026-11-14", "progress": "decided", "records": "data/drop"}]
+    write(tmp_path / "config" / "notify_running.json", {"items": items})
+    races_list(tmp_path, "2026-11-14", RIDS)
+    races_list(tmp_path, "2026-11-15", RIDS)
+    jsonl(tmp_path / "data" / "move" / "calls_2026-11-14.jsonl",  # 11/15 の記録は無い(取得が止まった日)
+          [{"kind": "result", "race_id": r, "class": "ok", "valid": True} for r in RIDS[:10]]
+          + [{"kind": "result", "race_id": RIDS[10], "class": "ok", "valid": False}])
+    seen = {"TANSYO": {"why": None}, "UMAREN": {"why": "締切前の発表が古い"}, "UMATAN": {"why": None}}
+    stale = {t: {"why": "取れていない"} for t in ("TANSYO", "UMAREN", "UMATAN")}
+    drop = tmp_path / "data" / "drop"
+    for day in ("2026-11-14", "2026-11-15"):
+        jsonl(drop / f"decisions_{day}.jsonl",
+              [{"kind": "decision", "race_id": r, "mode": "none", "why": "急落なし", "types": seen} for r in RIDS[:6]]
+              + [{"kind": "decision", "race_id": r, "mode": "none", "why": "急落なし", "types": stale} for r in RIDS[6:9]]
+              + [{"kind": "decision", "race_id": r, "mode": "none", "why": "締切前が取れなかった"} for r in RIDS[9:]])
+    assert schedule.running_lines(tmp_path, datetime(2026, 11, 16, 7, 30)) == [
+        "**札**", "-# 中央の開催日。24 レース中 10 レースを記録", "**急落**", "-# 中央の開催日。24 レース中 12 レースを記録"]
+    jsonl(drop / "decisions_2026-11-16.jsonl", [{"kind": "decision", "race_id": RIDS[0], "types": seen}])  # 一覧の無い日の記録
+    lines = schedule.running_lines(tmp_path, datetime(2026, 11, 17, 7, 30))
+    assert lines[1] == "-# 中央の開催日。24 レース中 10 レースを記録"
+    assert lines[3] == "-# 中央の開催日。24 レース中 12 レースを記録(1 日は確認できない)"
+
+
+def test_one_items_trouble_stays_in_that_item(root, monkeypatch):
+    """項目ごとの閉じ込めを外して、数えの中の思わぬ例外で節全体が「一覧の設定が読めません」になったら落ちる。"""
+    items = [ODDS_ITEM, {"name": "映像", "when": "毎晩", "progress": "paddock_3b", "total": 100}]
+    write(root / "config" / "notify_running.json", {"items": items})
+    late_odds_cfg(root)
+    races_list(root, "2026-11-14", RIDS)
+    jsonl(root / schedule.PADDOCK_RUNS, [{"date": "targets", "targets": "targets_3b.json", "clips": 5}])
+
+    def boom(*_a):
+        raise RuntimeError
+
+    monkeypatch.setattr(schedule, "race_progress", boom)
+    t = by(schedule.check(root, datetime(2026, 11, 15, 7, 30), {}, {}), "S1")[0].text
+    assert "**締切前**\n-# 中央の開催日。進捗は確認できない\n**映像**\n-# 毎晩。100 本中 5 本を取得" in t
+    assert "一覧の設定が読めません" not in t and "ディスクの空き" in t and plain_ok(t)
+
+
+def test_race_progress_counts_like_the_recorders(tmp_path):
+    """締切前の有効の条件か 1時間の valid の数えを、記録の道具と見張りのどちらかだけ変えてずれたら落ちる(道具の counts と比べる)。"""
+    lo = importlib.import_module("late_odds")
+    hm = importlib.import_module("hour_move")
+    r = RIDS
+    odds = [odds_row(r[0], "T10", "ok", latest_min=-10), odds_row(r[0], "T2", "ok", latest_min=-3),  # 有効
+            odds_row(r[1], "T10", "ok", latest_min=-13), odds_row(r[1], "T2", "ok", latest_min=-3),  # T10 の発表が古い
+            odds_row(r[2], "T10", "ok", latest_min=-12), odds_row(r[2], "T2", "ok", latest_min=-4),  # 境目(どちらも含む)
+            odds_row(r[3], "T10", "ok", latest_min=-10), odds_row(r[3], "T2", "ok", latest_min=-5),  # T2 の発表が古い
+            odds_row(r[5], "T10", "ok", latest_min=-10), odds_row(r[5], "T2", "temp"),  # T2 が取れていない
+            odds_row(r[6], "T10", "ok", latest_min=-14), odds_row(r[6], "T10", "ok", latest_min=-10),  # 同じ回の後の行
+            odds_row(r[6], "T2", "ok", latest_min=-2)]
+    base = tmp_path / "odds"
+    jsonl(base / "calls_2026-11-14.jsonl", odds)
+    valid = json.loads((ROOT / "config" / "late_odds.json").read_text(encoding="utf-8"))["valid"]
+    assert schedule._t10_t2(odds, valid) == {r[0], r[2], r[6]}
+    assert lo.counts(base=base)["valid_races"] == 3
+    move = [{"kind": "result", "race_id": r[0], "class": "ok", "valid": True},
+            {"kind": "result", "race_id": r[1], "class": "ok", "valid": False},
+            {"kind": "result", "race_id": r[1], "class": "ok", "valid": True},  # 呼び直しで有効
+            {"kind": "result", "race_id": r[2], "class": "ok", "valid": False},
+            {"kind": "result", "race_id": r[3], "class": "skipped", "why": "呼ぶ時刻を過ぎた"}]
+    base = tmp_path / "move"
+    jsonl(base / "calls_2026-11-14.jsonl", move)
+    assert schedule._valid(move) == {r[0], r[1]}
+    assert hm.counts(base=base, db=tmp_path / "無い.db")["valid_races"] == 2
+
+
 # ---- 読むだけ ------------------------------------------------------------------------------------
 def test_check_writes_nothing_and_survives_missing_files(tmp_path):
     for t in (datetime(2026, 11, 7, 7, 30), datetime(2026, 12, 3, 22, 30)):
@@ -338,6 +471,8 @@ def test_check_writes_nothing_and_survives_missing_files(tmp_path):
 
 
 def test_source_has_no_db_or_secret_files():
+    """見張りが DB・秘密のファイルを開くか書くように変えるか、記録の道具(DB・JV-Link・購入の部品が入る)を読み込んだら落ちる。"""
     src = (ROOT / "scripts" / "notify" / "schedule.py").read_text(encoding="utf-8")
     for bad in ("sqlite3", "cred.bin", "session.bin", "unlink", "mkdir", "write_text", '"w"', '"a"'):
         assert bad not in src, bad
+    assert not re.search(r"^\s*(?:from|import)\s+(?:late_odds|hour_move|jvodds|ipat)", src, re.M)
