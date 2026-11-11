@@ -60,6 +60,8 @@ data/paddock/
 data/corner_live/
 # phase268 予想3 の発走前の記録と日ごとの材料(手元だけ。消さない)
 data/yosou3/
+# phase269 ばんえいの過去映像の取得の記録と止めの印(動画は D:\keiba_banei\video\。手元だけ、送付に出さない)
+data/banei_video/
 
 # 自分の馬券の記録と合言葉(phase126。手元だけ。消さない)
 data/bets/
