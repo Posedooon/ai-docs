@@ -1,0 +1,100 @@
+{
+ "made_at": "2026-11-11T18:47:09+09:00",
+ "lines": {
+  "missing": 0.99,
+  "horses": 0.98,
+  "z_tol": 0.05,
+  "tol": 1e-06
+ },
+ "dates": {
+  "2026-10-03": {
+   "guard_learning": null,
+   "guard_day": null,
+   "horses_learning": 337,
+   "horses_day": 337,
+   "common": 337,
+   "only_learning": 0,
+   "only_day": 0,
+   "missing_agree": 1.0,
+   "horses_all_agree": 1.0,
+   "diff_by_col": {},
+   "examples": []
+  },
+  "2026-10-04": {
+   "guard_learning": null,
+   "guard_day": null,
+   "horses_learning": 348,
+   "horses_day": 348,
+   "common": 348,
+   "only_learning": 0,
+   "only_day": 0,
+   "missing_agree": 1.0,
+   "horses_all_agree": 0.99425,
+   "diff_by_col": {
+    "T4": 2,
+    "T5": 1,
+    "T6": 1
+   },
+   "examples": [
+    {
+     "hid": "2020102724",
+     "col": "T4",
+     "learning": 1.1562698733884464,
+     "day": -0.6671593381779369
+    },
+    {
+     "hid": "2020102724",
+     "col": "T5",
+     "learning": 0.7869058860560294,
+     "day": 0.6744907594765963
+    },
+    {
+     "hid": "2020102724",
+     "col": "T6",
+     "learning": 14.0,
+     "day": 15.0
+    },
+    {
+     "hid": "2022107258",
+     "col": "T4",
+     "learning": 4.936698324679772,
+     "day": 5.051349274775812
+    }
+   ]
+  },
+  "2026-10-10": {
+   "guard_learning": null,
+   "guard_day": null,
+   "horses_learning": 301,
+   "horses_day": 301,
+   "common": 301,
+   "only_learning": 0,
+   "only_day": 0,
+   "missing_agree": 1.0,
+   "horses_all_agree": 0.99336,
+   "diff_by_col": {
+    "T4": 2
+   },
+   "examples": [
+    {
+     "hid": "2024106180",
+     "col": "T4",
+     "learning": 9.328063694889105,
+     "day": 9.538179109554909
+    },
+    {
+     "hid": "2024108374",
+     "col": "T4",
+     "learning": 2.984980382364513,
+     "day": 3.057202681540659
+    }
+   ]
+  }
+ },
+ "total": {
+  "horses": 986,
+  "missing_agree": 1.0,
+  "horses_all_agree": 0.99594
+ },
+ "verdict": "つなぐ"
+}
