@@ -379,13 +379,7 @@ def load_learning(periods: tuple[tuple[str, str], ...] = (LEARN, SELECT), result
     finally:
         jv.close()
     log("オッズ: 済み")
-    # 調教(TARGET の表、D−1 まで)・セリ・前走の相手のその後
-    train = h14.load_training(TRAIN_DB, last=hi)
-    log(f"調教: 馬 {len(train)}")
-    sales_list, sale_meta = s14.load_hs()
-    sales: dict = defaultdict(list)
-    for s in sales_list:
-        sales[s.hid].append(s)
+    # 前走の相手のその後 → セリ → 調教(TARGET の表、D−1 まで。いちばん大きいので最後に読み、static を作ったらすぐ捨てる)
     lv_cfg = srl.load_config()
     lv_rows = sorted(((r[0], r[1], r[4], r[5], r[6], r[13]) for r in rows), key=lambda t: t[1])
     lv_dates = [t[1] for t in lv_rows]
@@ -401,7 +395,15 @@ def load_learning(periods: tuple[tuple[str, str], ...] = (LEARN, SELECT), result
         levels[D] = lv
         if lv.get("day_guard"):
             why["level_day_guard"] += 1
+    del lv_rows, lv_dates
     log("前走の相手のその後: 済み")
+    sales_list, sale_meta = s14.load_hs()
+    sales: dict = defaultdict(list)
+    for s in sales_list:
+        sales[s.hid].append(s)
+    del sales_list
+    train = h14.load_training(TRAIN_DB, last=hi)
+    log(f"調教: 馬 {len(train)}")
     for x in lr.values():
         D = x.date
         lvh = levels[D]["horses"]
@@ -409,6 +411,7 @@ def load_learning(periods: tuple[tuple[str, str], ...] = (LEARN, SELECT), result
             hid = e["hid"]
             x.static[num] = static_features(D, x.conditions, x.dist, e, prior_runs(hist, hid, D), train.get(hid) if hid else None,
                                             sales.get(hid) if hid else None, origins.get(hid) if hid else None, lvh.get(hid) if hid else None)
+    del train
     return {"races": sorted(lr.values(), key=lambda z: (z.date, z.rid)), "why": dict(why), "db": ch.record(),
             "sale_meta": {k: v for k, v in sale_meta.items() if not isinstance(v, (list, dict))} if isinstance(sale_meta, dict) else None,
             "level_config_sha": lv_cfg.get("_sha256"), "n_rows": len(rows)}
