@@ -2,6 +2,7 @@
 
 import re
 import sqlite3
+from datetime import datetime
 
 import pytest
 
@@ -69,7 +70,7 @@ def test_before_switch_is_unchanged_form(db, tmp_path, monkeypatch):
 def test_after_switch_v2_marks_and_no_verdict(db, tmp_path, monkeypatch):
     monkeypatch.setattr(site_base, "MAIN_SWITCH", "2026-10-03")
     out = tmp_path / "site"
-    build_site.build(db, out, tmp_path)
+    build_site.build(db, out, tmp_path, now=datetime(2026, 10, 3, 18, 0, tzinfo=build_site.JST))  # トップ(今日だけ)にもこの日を出す
     race = (out / "race_202605040107.html").read_text(encoding="utf-8")
     head = race.split("data-model-tab", 1)[0]
     assert "買い判定" not in _text(head)  # 見出しの周りに判定の札を出さない
@@ -84,6 +85,10 @@ def test_after_switch_v2_marks_and_no_verdict(db, tmp_path, monkeypatch):
     assert re.search(r"◎\d+ 馬h3", dt) and "◎2着" in day  # カードの ◎ は予想2(h3 = 2 着)
     assert "3勝クラス(人気馬が来にくい)" in day
     assert "画面の印が予想2" in (out / "results.html").read_text(encoding="utf-8")
+    arc = (out / "archive.html").read_text(encoding="utf-8")
+    assert "◎ が 3着内 1" in arc and "的中・不的中は本線の買い目" not in arc  # 直近の振り返りは ◎(予想2 = h3、2 着)で数える
+    idx = (out / "index.html").read_text(encoding="utf-8")
+    assert "地方の買い判定" in idx  # 上の集計の言葉を地方に替えるスクリプト(替えの後の日だけ載る)
 
 
 def test_after_switch_not_recommended_and_state(db, tmp_path, monkeypatch):

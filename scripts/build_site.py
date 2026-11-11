@@ -1559,7 +1559,10 @@ cs.slice().reverse().forEach(function(x){if(x.dataset.state!=='結果待ち')dl.
 var vis=function(q){return all(q).filter(function(x){return !x.hidden}).length},w=vis('#jra-list .race'),n=vis('#jra-done-list .race');
 $('jra-h').textContent='中央 これからのレース '+w+'レース(印は予想2)';$('jra-h').hidden=!w;
 $('jra-done-sum').textContent='中央 結果の出たレース '+n+'レース';$('jra-done').hidden=!n;$('jra-done').open=!w;
-$('jra-sec').hidden=!w&&!n}
+$('jra-sec').hidden=!w&&!n;
+// 上の集計と「この日の結果」は地方の買い判定だけになるので、言葉を地方に(中央は判定を出さない)
+all('#today-stats .stat label').forEach(function(l){if(l.textContent==='買い判定')l.textContent='地方の買い判定';if(l.textContent==='的中(買い目A)')l.textContent='地方の的中'});
+var pn=$('pick-none');if(pn&&pn.innerHTML.indexOf('(買い目A)')>=0)pn.innerHTML=pn.innerHTML.replace('買い判定は全部終わった','地方の買い判定は全部終わった').replace('(買い目A)','(地方の買い判定)')}
 run();all('.filter[data-filter],.chips .filter').forEach(function(b){b.addEventListener('click',run)});
 ['f-r','f-state'].forEach(function(id){var x=$(id);if(x)x.addEventListener('change',run)})})();
 </script>"""

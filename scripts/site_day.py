@@ -388,6 +388,19 @@ def recent_review(by_date: dict) -> str:
         return "<section class='panel callout'><h3>直近の振り返り(中央)</h3><p>結果のある開催日はまだない</p></section>"
     d = ds[0]
     rs = by_date[d]
+    if any(r.get("main_v2") for r in rs):  # phase266: 替えの後は的中・不的中が無いので、画面の印(予想2)の ◎ が 3着内だったレースを数える
+        done = [r for r in rs if r["res"]["done"]]
+        top3 = 0
+        for r in done:
+            mp = main_pred(r)
+            probs = json.loads(mp[0]["probs_json"]) if mp and mp[0]["probs_json"] else {}
+            if probs:
+                k, v = ordered_probs(probs)[0]
+                f = finish_of(r["res"], k, v["name"])
+                top3 += bool(f and f.get("finish") in (1, 2, 3))
+        return (f"<section class='panel callout'><h3>直近の振り返り(中央)</h3><p><a href='day_{d.replace('-', '')}.html'>{e(d)}</a> の "
+                f"{len(rs)}レース: 結果のある {len(done)}レースのうち ◎ が 3着内 {top3}</p>"
+                "<p>◎ は画面の印(予想2)。予想1 の買い目A の的中は成績のページで数えている</p></section>")
     cnt: dict[str, int] = {}
     for r in rs:
         cnt[r["state"]["key"]] = cnt.get(r["state"]["key"], 0) + 1
