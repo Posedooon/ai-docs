@@ -1,0 +1,12 @@
+{
+ "_doc": "phase272 印の重なりの記録(phase105、data/signals)の突き合わせの決め(設計 reports/phase272_signal_join_design.md v1.3、ユーザーの承認 2026-11-12)。読むのは scripts/signal_join.py だけ。登録 reports/phase272_logs/registration.json の固定の対象なので、変えると run が止まる(変えるなら設計の変更としてユーザーの承認・登録の作り直し・台帳の行)。window = 記録の窓(レースの日、両端を含む。b・c を後から開けても延ばさない)、freeze_from = freeze を作ってよい最初の日、pop_bands = 人気の帯(1・2・3・4〜5・6〜8・9 以下)、min_horses = 主の頭数がこれ未満の行は「件数が足りない」、missing_cap = 記録のレースのうち結果と払戻の行が無いレースの上限(越えたら run は止まる)、n_boot・seed・level = 開催日のまとまりのブートストラップ(両側)、cancelled_races = 中止のレースとして欠けに数えない race_id(足すのはユーザーの決定と台帳の 1 行の後)。",
+ "window": ["2026-10-25", "2027-03-31"],
+ "freeze_from": "2027-04-01",
+ "pop_bands": [[1, 1], [2, 2], [3, 3], [4, 5], [6, 8], [9, 99]],
+ "min_horses": 100,
+ "missing_cap": 0.01,
+ "n_boot": 10000,
+ "seed": 0,
+ "level": 95,
+ "cancelled_races": []
+}
