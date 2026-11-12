@@ -1,4 +1,4 @@
-"""phase272 印の重なりの記録(phase105、data/signals)の突き合わせ(設計 reports/phase272_signal_join_design.md v1.3、ユーザーの承認 2026-11-12)。
+"""phase272 印の重なりの記録(phase105、data/signals)の突き合わせ(設計 reports/phase272_signal_join_design.md v1.4、ユーザーの承認 2026-11-12)。
 
 使い方(uv run python scripts/signal_join.py …):
   counts       いつでも。月ごとの行・レースと、行ごとの印の馬と比べる馬の頭数(中央は未勝利戦の別)。着順・払戻は読まない
@@ -15,7 +15,8 @@
 - 行 = 印の種類 × 向き × 市場。+ と − を両方持つ馬は両方の行。主 = 印の馬 − 比べる馬(その行の印の馬が 1 頭以上いるレースの、その行の
   印が付いていない馬)の 3着内率の差(pt)。人気の帯ごとに比べる馬の率を作り、印の馬の帯の分布で重みづける。比べる馬が 0 頭の帯の
   印の馬・人気の無い馬は主から外して数を出す。区間は開催日のまとまりのブートストラップ(10,000 回・seed 0・両側 95%)。
-- 副 = 複勝・単勝の回収率(確定の払戻、100 円あたり)、比べる馬との複勝の回収率の差(pt と区間)、単勝は一番大きい 1 本を除いた値も。
+- 副 = 複勝・単勝の回収率(確定の払戻、100 円あたり)、比べる馬との複勝の回収率の差(pt と区間と頭数。主と同じ馬で、人気の帯でそろえる
+  = v1.4)、単勝は一番大きい 1 本を除いた値も。
 - 中央の未勝利戦(site_unwon.is_maiden。新馬は残る)の馬は a〜d の印の側と比べる側の両方から外して件数だけ(D10)。
 - 取消・除外(着順も単勝も無い)は数えない、競走中止は着外。記録の top3(モデルの見込み)は読まない。a・c は grp・prev4 で分けない。
 - 読み(3 章): 主の頭数が 100 未満 → 「件数が足りない」/ 区間が印の向きの側だけ → 「向きどおり」/ 逆の側だけ → 「逆向き」/
@@ -78,7 +79,9 @@ NOTES = ["物差しは人気の帯の率(研究方針 14.6 の M-e)。記録に�
          "同じレースの中で比べるので、印の馬が来ない分はほかの馬が来る。差は少し大きめに出る(頭数 10 なら 1 割ほど)",
          "使い道は 4 月・10 月の札の棚卸しの材料。残す・外す・数え方を変えるはユーザーが決め、道具は何も変えない。お金の判断(R4)には使わない。"
          "「確認」「有意」とは書かない",
-         "頭数が 100 未満の行は「件数が足りない」(表は出すが読まない)。細かいコードの 1 本ずつは頭数と 3着内率だけ(区間なし・読まない)"]
+         "頭数が 100 未満の行は「件数が足りない」(表は出すが読まない)。細かいコードの 1 本ずつは頭数と 3着内率だけ(区間なし・読まない)",
+         "比べる馬との複勝の回収率の差は、主と同じ馬(差の頭数 = 主の頭数)で人気の帯でそろえた値なので、印の馬全部の複勝の回収率と"
+         "比べる馬の回収率の引き算とは合わない"]
 NOTE_B = "b は、H003 の結果ごとの印の扱い(台帳の「読み方の固定」2026-10-27、phase134 G3)が正。この設計は新しい「外す」決まりを足さない"
 
 
@@ -326,17 +329,19 @@ def row_table(row: Row, horses: list[dict], maiden: list[dict], cfg: dict) -> di
     idx = {d: i for i, d in enumerate(days)}
     k, B = len(days), len(bands)
     C = np.random.default_rng(int(cfg["seed"])).multinomial(k, np.full(k, 1.0 / k), size=int(cfg["n_boot"])).astype(float)
-    ns, ts, nc, tc = (np.zeros((B, k)) for _ in range(4))
+    ns, ts, nc, tc, ps, pc = (np.zeros((B, k)) for _ in range(6))
     for h in sig:
         b = band_of(h["pop"], bands)
         if b is not None:
             ns[b, idx[h["date"]]] += 1
             ts[b, idx[h["date"]]] += h["t3"]
+            ps[b, idx[h["date"]]] += h["pp"]
     for h in comp:
         b = band_of(h["pop"], bands)
         if b is not None:
             nc[b, idx[h["date"]]] += 1
             tc[b, idx[h["date"]]] += h["t3"]
+            pc[b, idx[h["date"]]] += h["pp"]
 
     def est(W: np.ndarray) -> np.ndarray:
         """帯ごとの (印の 3着内 − 印の数 × 比べる馬の率) の合計 ÷ 印の数(比べる馬が 0 の帯は外す)× 100。"""
@@ -346,21 +351,21 @@ def row_table(row: Row, horses: list[dict], maiden: list[dict], cfg: dict) -> di
         num, den = np.where(ok, TS - NS * rate, 0.0).sum(axis=1), np.where(ok, NS, 0.0).sum(axis=1)
         return np.where(den > 0, 100.0 * num / np.where(den > 0, den, 1.0), np.nan)
 
+    def est_place(W: np.ndarray) -> np.ndarray:
+        """副の複勝の回収率の差(v1.4。est と同じ形で、点と区間をここから出す): 帯ごとの (印の複勝の払戻の和 − 印の数 × 比べる馬の帯の
+        平均の払戻) の合計 ÷ 印の数(比べる馬が 0 の帯は外す。払戻は 100 円あたりなので ×100 はしない)。"""
+        NS, PS, NC, PC = W @ ns.T, W @ ps.T, W @ nc.T, W @ pc.T
+        ok = NC > 0
+        mean = np.where(ok, PC / np.where(ok, NC, 1.0), 0.0)
+        num, den = np.where(ok, PS - NS * mean, 0.0).sum(axis=1), np.where(ok, NS, 0.0).sum(axis=1)
+        return np.where(den > 0, num / np.where(den > 0, den, 1.0), np.nan)
+
     one = np.ones((1, k))
     pt = float(est(one)[0])
     no_comp_bands = nc.sum(axis=1) == 0
     n_main = int(ns[~no_comp_bands].sum())
     ci = _ci(est(C), float(cfg["level"]))
-    sn, sp = np.zeros(k), np.zeros(k)
-    cn, cp = np.zeros(k), np.zeros(k)
-    for h in sig:
-        sn[idx[h["date"]]] += 1
-        sp[idx[h["date"]]] += h["pp"]
-    for h in comp:
-        cn[idx[h["date"]]] += 1
-        cp[idx[h["date"]]] += h["pp"]
-    with np.errstate(divide="ignore", invalid="ignore"):
-        dpb = (C @ sp) / (C @ sn) - (C @ cp) / (C @ cn)
+    ppt = float(est_place(one)[0])
     wps = [h["wp"] for h in sig]
     roi_s = sum(h["pp"] for h in sig) / n
     out.update({
@@ -369,7 +374,7 @@ def row_table(row: Row, horses: list[dict], maiden: list[dict], cfg: dict) -> di
         "reading": reading(n_main, ci, row.sign, int(cfg["min_horses"])),
         "place_roi": round(roi_s, 1), "win_roi": round(sum(wps) / n, 1),
         "win_roi_without_top": round((sum(wps) - max(wps)) / n, 1),
-        "place_roi_diff": {"pt": round(roi_s - float(cp.sum() / cn.sum()), 1) if cn.sum() else None, "ci95": _ci(dpb, 95.0)},
+        "place_roi_diff": {"pt": round(ppt, 1) if np.isfinite(ppt) else None, "ci95": _ci(est_place(C), 95.0), "horses": n_main},
         "main_excluded": {"no_pop": sum(1 for h in sig if band_of(h["pop"], bands) is None), "no_comparison": int(ns[no_comp_bands].sum())},
         "comparison_no_pop": sum(1 for h in comp if band_of(h["pop"], bands) is None)})
     if row.kind == "fam" and row.key in DETAIL:

@@ -205,7 +205,8 @@ def test_maiden_horses_left_out_on_both_sides_newcomer_kept(tmp_path):
 
 
 def test_main_quantity_matches_hand_calculation():
-    """主の式(比べる馬は印のレースの中だけ・人気の帯でそろえる・+ と − を両方持つ馬は両方の行・取消は数えず中止は着外・人気なしと比べる馬なしは外す)を変えたら落ちる。"""
+    """主の式(比べる馬は印のレースの中だけ・人気の帯でそろえる・+ と − を両方持つ馬は両方の行・取消は数えず中止は着外・人気なしと比べる馬なしは外す)か、
+    複勝の回収率の差のそろえ方(主と同じ馬・人気の帯・点と区間を同じ式から)を変えたら落ちる。"""
     r1 = rec("jra", "r1", "2026-11-01", [
         {"num": 1, "pop": 1, "signals": [sig("P34", M)]},  # A 印・1 番人気・4 着
         {"num": 2, "pop": 2}, {"num": 3, "pop": 4}, {"num": 4, "pop": 9},  # B 1 着・C 2 着・D 3 着
@@ -229,5 +230,12 @@ def test_main_quantity_matches_hand_calculation():
     assert (p34["horses"], p34["races"], p34["comparison_horses"]) == (3, 2, 7)
     assert p34["main_excluded"] == {"no_pop": 1, "no_comparison": 0} and p34["top3_rate"] == 33.33 and p34["place_roi"] == 50.0
     assert p34["reading"] == "件数が足りない"  # 主の頭数 2 < 100
+    # 複勝の回収率の差(主と同じ A・G、人気の帯でそろえる): 帯 1 番人気 0 − 110(H)、帯 2 番人気 150 − (150 + 0 + 0) ÷ 3(B・I・F)
+    # → (−110 + 100) ÷ 2 = −5.0。そろえない引き算(印の馬 3 頭の 50.0 − 比べる馬 7 頭の 960 ÷ 7 = −87.1)とは違う
+    d = p34["place_roi_diff"]
+    assert d["pt"] == -5.0 and d["pt"] != round(p34["place_roi"] - 960 / 7, 1) and d["horses"] == p34["main"]["horses"] == 2
+    # 区間も同じ式から: 日の引き直しは 両日 −5.0・2 日目だけ (300 − 0) ÷ 2 = 150.0・1 日目だけ(印の帯に比べる馬なし)は外れる。
+    # 前のそろえない式の区間 [−212.5, 113.33] だと点を含んでも落ちる
+    assert d["ci95"] == [-5.0, 150.0] and d["ci95"][0] <= d["pt"] <= d["ci95"][1]
     for name in ("P78 +", "P78 −"):  # K は両方の行。9 番人気以下の比べる馬が r2 にいないので主から外れる
         assert rows[name]["horses"] == 1 and rows[name]["main_excluded"]["no_comparison"] == 1 and rows[name]["main"]["pt"] is None
