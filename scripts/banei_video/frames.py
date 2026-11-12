@@ -27,6 +27,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LOOK = Path(r"D:\keiba_banei\video\look")
 LOGS = ROOT / "reports" / "phase269_logs"
+SEGMENTS = LOGS / "climb_segments.json"  # 登りを横から映す区間(目で決めて track の前にコミット。設計 4 章 段 1b のやり直し)
+SLOPE_SAMPLE = 40
+SLOPE_SEED = 269
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pose_math as pm  # noqa: E402
 
@@ -303,14 +306,15 @@ def cmd_track(a) -> int:
     if (d / "tracks.json").exists():
         print("tracks.json がある(済み)")
         return 0
+    segs = json.loads(SEGMENTS.read_text(encoding="utf-8")).get(f.stem)
+    if not segs:
+        print(json.dumps({"error": f"{SEGMENTS.name} に {f.stem} の区間が無い(目で決めてコミットしてから動かす)"}, ensure_ascii=False))
+        return 1
     _guard(a.allow_night)
     guard.lower_priority()
-    seg = segment(f)
-    if seg["h"] is None:
-        print(json.dumps({"error": "H が見つからない(分割が 10 秒以上続いた後に消える所が無い)"}, ensure_ascii=False))
-        return 1
-    lo, hi = seg["window"]
-    ok_secs = {i for i in range(lo, hi) if seg["split"][i]}
+    lo, hi = min(s[0] for s in segs), max(s[1] for s in segs)
+    ok_secs = {i for s in segs for i in range(s[0], s[1])}
+    seg = {"h": None, "window": [lo, hi], "segments": segs}
     cap, fps = _cap(f)
     step = max(1, round(fps / DET_STEP_FPS))
     model, cats = _coco_model("cpu")
@@ -389,9 +393,9 @@ def cmd_track(a) -> int:
                 cv2.imwrite(str(d / "ids" / f"trk_{int(tid):03d}_{pick[tid][t]}.jpg"), piece, [cv2.IMWRITE_JPEG_QUALITY, 90])
     for w in writers.values():
         w.release()
-    (d / "tracks.json").write_text(json.dumps({"file": f.name, "h": seg["h"], "window": seg["window"], "top": a.top,
-                                               "frames_detected": n, "tracks": tracks}), encoding="utf-8")
-    print(json.dumps({"file": f.name, "h": seg["h"], "window": seg["window"], "frames": n, "tracks": len(tracks)}, ensure_ascii=False))
+    (d / "tracks.json").write_text(json.dumps({"file": f.name, "segments": seg["segments"], "window": seg["window"],
+                                               "top": a.top, "frames_detected": n, "tracks": tracks}), encoding="utf-8")
+    print(json.dumps({"file": f.name, "segments": seg["segments"], "frames": n, "tracks": len(tracks)}, ensure_ascii=False))
     return 0
 
 
@@ -465,7 +469,6 @@ def cmd_measure(a) -> int:
                 customized_pose_checkpoint=str(pose_ckpt), customized_detector_checkpoint=str(det_ckpt),
                 batch_size=8, detector_batch_size=4, create_labeled_video=a.labeled, plot_bboxes=False, device="cpu",
             )
-    per_t: dict[float, list] = {}
     rows = {}
     for v in vids:
         tid = str(int(v.stem.split("_")[1]))
@@ -488,34 +491,106 @@ def cmd_measure(a) -> int:
             m = pm.measures(kp)
             t, b = entries[i]
             conf = {p: kp[p][2] for p in USED_PARTS if p in kp}
-            frames.append({"t": t, "box_h": b[3] - b[1], "cy": (b[1] + b[3]) / 2, **m, "conf": conf})
-            if m["back_tilt"] is not None:
-                per_t.setdefault(t, []).append((tid, m["back_tilt"]))
+            frames.append({"t": t, "i": i, "box_h": b[3] - b[1], "cy": (b[1] + b[3]) / 2, **m, "slope": pm.on_slope(m),
+                           "conf": conf})
         rows[tid] = frames
-    # 体の傾きは同じコマの他の馬の中央値を引く(寄りの画面の中だけ)
-    for tid, frames in rows.items():
-        for fr in frames:
-            others = [v for k, v in per_t.get(fr["t"], []) if k != tid]
-            fr["back_tilt_rel"] = (round(fr["back_tilt"] - float(np.median(others)), 2)
-                                   if fr["back_tilt"] is not None and others else None)
     summary = {}
     for tid, frames in rows.items():
-        s = {"frames": len(frames), "t0": frames[0]["t"] if frames else None, "t1": frames[-1]["t"] if frames else None,
-             "box_h": float(np.median([x["box_h"] for x in frames])) if frames else None,
-             "cy": float(np.median([x["cy"] for x in frames])) if frames else None,
+        on = [x for x in frames if x["slope"]]  # 数値は「坂の上」のコマだけ(蹄の線 5 度以上)
+        s = {"frames": len(frames), "slope_frames": len(on),
+             "t0": frames[0]["t"] if frames else None, "t1": frames[-1]["t"] if frames else None,
+             "box_h": float(np.median([x["box_h"] for x in on])) if on else None,
+             "cy": float(np.median([x["cy"] for x in on])) if on else None,
              "conf_median": {p: round(float(np.median([x["conf"][p] for x in frames if p in x["conf"]])), 3)
                              for p in USED_PARTS if any(p in x["conf"] for x in frames)}}
-        for q in ("neck_drop", "back_tilt_rel", "hind_reach"):
-            vals = [x[q] for x in frames if x[q] is not None]
+        for q in ("neck_drop", "back_vs_ground", "hind_reach"):
+            vals = [x[q] for x in on if x[q] is not None]
             s[q] = {"n": len(vals), "median": round(float(np.median(vals)), 2) if vals else None,
                     "half1": round(float(np.median(vals[:len(vals) // 2])), 2) if len(vals) >= 4 else None,
                     "half2": round(float(np.median(vals[len(vals) // 2:])), 2) if len(vals) >= 4 else None}
         summary[tid] = s
+    # 規則の確かめ (v) 用に、コマごとの蹄の線の角度も残す(数だけ、data/banei_video。画像なし)
+    DATA_BV = ROOT / "data" / "banei_video"
+    DATA_BV.mkdir(parents=True, exist_ok=True)
+    (DATA_BV / f"frames_{f.stem}.json").write_text(json.dumps(
+        {tid: [{"i": x["i"], "t": x["t"], "ground_tilt": x["ground_tilt"], "slope": x["slope"]} for x in fr]
+         for tid, fr in rows.items()}), encoding="utf-8")
     LOGS.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"file": f.name, "h": tj["h"], "window": tj["window"], "tracks": summary,
+    out.write_text(json.dumps({"file": f.name, "segments": tj.get("segments"), "slope_min_deg": pm.SLOPE_MIN_DEG,
+                               "tracks": summary,
                                "created_at": datetime.now().isoformat(timespec="seconds")}, ensure_ascii=False, indent=1),
                    encoding="utf-8")
     print(json.dumps({"file": f.name, "tracks": len(summary), "out": str(out)}, ensure_ascii=False))
+    return 0
+
+
+SAMPLE_DIR = LOOK / "slope_sample"
+SAMPLE_KEY = ROOT / "data" / "banei_video" / "slope_sample_key.json"
+SLOPE_LABELS = LOGS / "slope_labels.json"  # Claude が切り出しだけを見て付ける(規則の値を見る前にコミット)
+
+
+def cmd_sample_slope(a) -> int:
+    """規則の確かめ (v): 追跡のコマから 40 を無作為に選び、切り出しを並べる(規則の値は出さない)。"""
+    import random
+
+    import cv2
+    import numpy as np
+
+    pool = []
+    for fp in a.files:
+        f = Path(fp)
+        tj = json.loads((_v11_dir(f) / "tracks.json").read_text(encoding="utf-8"))
+        for tid, v in tj["tracks"].items():
+            pool += [(f.stem, tid, i) for i in range(len(v))]
+    if SAMPLE_KEY.exists():
+        print(f"{SAMPLE_KEY} がある(選び直さない)")
+        return 1
+    rng = random.Random(SLOPE_SEED)
+    pick = rng.sample(pool, min(SLOPE_SAMPLE, len(pool)))
+    SAMPLE_DIR.mkdir(parents=True, exist_ok=True)
+    key, tiles = {}, []
+    for k, (stem, tid, i) in enumerate(pick):
+        sid = f"s{k:02d}"
+        cap = cv2.VideoCapture(str(LOOK / stem / "v11" / "trk" / f"trk_{int(tid):03d}.mp4"))
+        cap.set(cv2.CAP_PROP_POS_FRAMES, i)
+        ok, img = cap.read()
+        img = img if ok else np.zeros((CROP_SIZE[1], CROP_SIZE[0], 3), np.uint8)
+        cv2.putText(img, sid, (6, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 255, 255), 2)
+        tiles.append(img)
+        key[sid] = {"stem": stem, "tid": tid, "i": i}
+    SAMPLE_KEY.parent.mkdir(parents=True, exist_ok=True)
+    SAMPLE_KEY.write_text(json.dumps(key, indent=1), encoding="utf-8")
+    while len(tiles) % 8:
+        tiles.append(np.zeros((CROP_SIZE[1], CROP_SIZE[0], 3), np.uint8))
+    for s in range(0, len(tiles), 8):
+        g = np.vstack([np.hstack(tiles[k:k + 2]) for k in range(s, s + 8, 2)])
+        cv2.imwrite(str(SAMPLE_DIR / f"sheet_{s // 8}.jpg"), g, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    print(f"{len(pick)} コマ(母数 {len(pool)})→ {SAMPLE_DIR}")
+    return 0
+
+
+def cmd_slope_agree(_a) -> int:
+    """規則の確かめ (v): 目の札(坂の上・平ら・分からない)と規則(蹄の線 5 度以上)の一致。「分からない」は除く。"""
+    key = json.loads(SAMPLE_KEY.read_text(encoding="utf-8"))
+    lab = json.loads(SLOPE_LABELS.read_text(encoding="utf-8"))
+    frames = {}
+    hit = n = unk = 0
+    rows = []
+    for sid, k in key.items():
+        if k["stem"] not in frames:
+            frames[k["stem"]] = json.loads((ROOT / "data" / "banei_video" / f"frames_{k['stem']}.json").read_text(encoding="utf-8"))
+        fr = next((x for x in frames[k["stem"]].get(k["tid"], []) if x["i"] == k["i"]), None)
+        rule = bool(fr and fr["slope"])
+        eye = lab.get(sid)
+        if eye not in ("slope", "flat"):
+            unk += 1
+            continue
+        n += 1
+        hit += int(rule == (eye == "slope"))
+        rows.append({"sid": sid, "eye": eye, "rule": rule, "ground_tilt": fr and fr["ground_tilt"]})
+    res = {"labeled": n, "unknown": unk, "agree": hit, "rate": round(hit / n, 3) if n else None, "line": 0.85, "rows": rows}
+    (LOGS / "slope_agree.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps({k: res[k] for k in ("labeled", "unknown", "agree", "rate", "line")}, ensure_ascii=False))
     return 0
 
 
@@ -546,10 +621,14 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--allow-night", action="store_true")  # ユーザーの了承でパドックを止めた夜だけ
         if name == "measure":
             p.add_argument("--labeled", action="store_true")  # 段 1b の絵 10 枚の確かめ用に関節の絵の動画も作る
+    p = sub.add_parser("sample-slope")
+    p.add_argument("--files", nargs="+", required=True)
+    sub.add_parser("slope-agree")
     a = ap.parse_args(argv)
     try:
         return {"sheet": cmd_sheet, "still": cmd_still, "pose": cmd_pose, "detect": cmd_detect, "segment": cmd_segment,
-                "track": cmd_track, "measure": cmd_measure, "sheet-ids": cmd_sheet_ids}[a.cmd](a)
+                "track": cmd_track, "measure": cmd_measure, "sheet-ids": cmd_sheet_ids,
+                "sample-slope": cmd_sample_slope, "slope-agree": cmd_slope_agree}[a.cmd](a)
     except Halt as e:
         print(json.dumps({"halt": str(e)}, ensure_ascii=False))
         return 2

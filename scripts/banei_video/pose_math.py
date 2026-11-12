@@ -133,11 +133,12 @@ def measures(kp: dict, kp_min: float = KP_MIN) -> dict:
     back_tilt: 背中の線の前向きが水平から下がっている角度(前のめりほど大きい)。同じコマの他の馬の中央値は呼ぶ側で引く。
     hind_reach: 背中の線の後ろ向き(neck_base → tail_base)から後ろ脚(thai → paw)への角度。左右のうち後ろへ伸びている方
     (角度の小さい方)。小さいほど脚が後ろへ伸びて踏み込んでいる。
+    ground_tilt: 蹄の線の前上がりの角度。back_vs_ground: 坂(蹄の線)に対して背中の前が下がっている角度(前傾ほど大きい)。
     使う点の確信度が kp_min 未満なら None。"""
     def ok(n):
         return n in kp and kp[n][2] is not None and kp[n][2] >= kp_min
 
-    out = {"neck_drop": None, "back_tilt": None, "hind_reach": None}
+    out = {"neck_drop": None, "back_tilt": None, "hind_reach": None, "ground_tilt": None, "back_vs_ground": None}
     if not (ok("neck_base") and ok("tail_base")):
         return out
     flip = kp["nose"][0] > kp["tail_base"][0] if ok("nose") else kp["neck_base"][0] > kp["tail_base"][0]
@@ -159,4 +160,18 @@ def measures(kp: dict, kp_min: float = KP_MIN) -> dict:
             reach.append(abs(_between(-fwd, p(pw) - p(th))))
     if reach:
         out["hind_reach"] = round(min(reach), 2)
+    # 蹄の線(後ろ脚の蹄の中点 → 前脚の蹄の中点)。前が上がるほど正。坂の上のコマの判定と、坂に対する前傾に使う(やり直し 11/13)
+    fr = [p(n) for n in ("front_left_paw", "front_right_paw") if ok(n)]
+    hd = [p(n) for n in ("back_left_paw", "back_right_paw") if ok(n)]
+    if fr and hd:
+        g = np.mean(fr, axis=0) - np.mean(hd, axis=0)
+        out["ground_tilt"] = round(_between(np.array([-1.0, 0.0]), g), 2)
+        out["back_vs_ground"] = round(out["ground_tilt"] + out["back_tilt"], 2)  # 蹄の線より背中の前が下がっている角度
     return out
+
+
+SLOPE_MIN_DEG = 5.0  # 蹄の線がこれ以上前上がりのコマを「坂の上」とする(設計 4 章 段 1b のやり直し)
+
+
+def on_slope(m: dict) -> bool:
+    return m.get("ground_tilt") is not None and m["ground_tilt"] >= SLOPE_MIN_DEG

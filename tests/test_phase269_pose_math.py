@@ -22,12 +22,14 @@ def test_measures_unchanged_by_left_right_mirror():
     """進む向きをそろえずに角度を出すようにしたら(左右の反転で値が変わったら)落ちる。"""
     kp = {"nose": (100, 260, 0.9), "neck_base": (180, 200, 0.9), "tail_base": (380, 180, 0.9),
           "back_left_thai": (350, 220, 0.9), "back_left_paw": (420, 330, 0.9),
-          "back_right_thai": (345, 225, 0.9), "back_right_paw": (380, 335, 0.9)}
+          "back_right_thai": (345, 225, 0.9), "back_right_paw": (380, 335, 0.9),
+          "front_left_paw": (190, 300, 0.9), "front_right_paw": (210, 305, 0.9)}
     a = pm.measures(kp)
     mirrored = {k: (1280 - x, y, c) for k, (x, y, c) in kp.items()}
     b = pm.measures(mirrored)
     assert a == b
     assert a["back_tilt"] > 0 and a["neck_drop"] > 0  # 前のめり・頭が下がる向きが正
+    assert a["ground_tilt"] > pm.SLOPE_MIN_DEG and pm.on_slope(a)  # 前の蹄が高い = 坂の上
     assert pm.measures({**kp, "neck_base": (180, 200, 0.3)})["back_tilt"] is None  # 確信度 0.5 未満は使わない
 
 
