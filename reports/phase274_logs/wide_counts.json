@@ -1,0 +1,74 @@
+{
+ "made_at": "2026-11-12T23:52:36+09:00",
+ "head": "3778eaa",
+ "b1": {
+  "db": "keiba_jv_hist.db",
+  "window": [
+   "2012-01-01",
+   "2016-12-31"
+  ],
+  "split": "2015-01-01",
+  "races": 16623,
+  "races_used": 16622,
+  "max_date": "2016-12-25",
+  "starters_without_odds": 0,
+  "payout_duplicates": 0,
+  "races_with_win_and_place_rows": 16622,
+  "rides": 241517,
+  "first": 144946,
+  "second": 96571,
+  "pairs": 19651,
+  "look1_2_3_5_6": {
+   "candidates": 1060,
+   "selected": 106,
+   "measurable": true
+  },
+  "look4": {
+   "flat": {
+    "candidates": 669,
+    "selected": 66,
+    "measurable": true
+   },
+   "special": {
+    "candidates": 118,
+    "selected": 11,
+    "measurable": true
+   }
+  }
+ },
+ "b2": {
+  "db": "keiba_jv_hist.db",
+  "window": [
+   "2015-01-01",
+   "2019-12-31"
+  ],
+  "split": "2018-01-01",
+  "races": 16634,
+  "races_used": 16634,
+  "max_date": "2019-12-28",
+  "starters_without_odds": 0,
+  "payout_duplicates": 0,
+  "races_with_win_and_place_rows": 16634,
+  "rides": 236802,
+  "first": 144156,
+  "second": 92646,
+  "pairs": 18660,
+  "look1_2_3_5_6": {
+   "candidates": 1113,
+   "selected": 111,
+   "measurable": true
+  },
+  "look4": {
+   "flat": {
+    "candidates": 744,
+    "selected": 74,
+    "measurable": true
+   },
+   "special": {
+    "candidates": 100,
+    "selected": 10,
+    "measurable": true
+   }
+  }
+ }
+}
