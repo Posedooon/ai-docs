@@ -691,16 +691,19 @@
    "needs": [
     "date",
     "done:alloc",
-    "tool:"
+    "tool:scripts/nar_h028_29.py",
+    "ledger:phase273 look の開始"
    ],
    "needs_text": "分析の決めの固定・基準の決め(alloc = 3 月の相談。見るのは両方がそろった後)",
    "holds": "v5_train(この記録を特徴に使うなら)",
    "counts": null,
-   "command": "未作成",
-   "evidence": [],
-   "ledger_mark": null,
-   "ledger_baseline": null,
-   "frozen": "未(決め・基準)",
+   "command": "nar_h028_29.py look",
+   "evidence": [
+    "reports/phase273_logs/look.json"
+   ],
+   "ledger_mark": "phase273 look の開始",
+   "ledger_baseline": 0,
+   "frozen": "済(基準は alloc)",
    "waivable": false,
    "source": "oos_ledger 5 章の行・phase68 設計"
   },
@@ -973,7 +976,7 @@
    },
    {
     "物": "H028・H029",
-    "未固定の中身": "分析の細部(量・除外・出力・守り)。基準は 3 月の相談(alloc)のままで、ここでは決めない",
+    "未固定の中身": "分析の決めは固定済み(2026-11-12、台帳 6 章の行)。基準は 3 月の相談",
     "期限": "2026-12-27(遅くとも見る前)",
     "理由": "12/28 に同じ地方の窓で v4 の 1 回目が出る"
    },
