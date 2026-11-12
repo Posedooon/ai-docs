@@ -1,9 +1,9 @@
 {
  "note": "phase273 地方の当日の偏り(H028)・オッズの動き(H029)の分析の登録。この後に変えない(変えるなら設計の変更としてユーザーの承認と台帳の行)",
- "registered_at": "2026-11-12T16:05:00+09:00",
- "head": "068a8b7c741267f3586ad16479e5c59a6cd8426f",
+ "registered_at": "2026-11-12T20:31:58+09:00",
+ "head": "298ee25c0498fe959a3f5d828a740cbe60524b13",
  "modules": {
-  "scripts/nar_h028_29.py": "07e6f4a1e92deeb5c0b0d6a17a4a0084b0f18ed8aac4a6d57b87b3f5459549cf"
+  "scripts/nar_h028_29.py": "8a9a07670d57fd242023a03c0b2a2d10630858eac0b3c195faed1d0b486ad51f"
  },
  "fixed_files": {
   "config/nar_h028_29.json": "08cc45c2e8d5b7f98d1fb5bf77e331035ace8f98ccf37a0f7462876ebf32c871",
