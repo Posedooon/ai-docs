@@ -54,7 +54,8 @@ def reason_text(r: dict) -> str:
 def card(r: dict) -> str:
     badge = "まだ" if r["state"] == "件数待ち" else r["state"]  # 画面の札は 4 つ(件数待ちは「まだ」+ 件数がたまってから)
     why = ""
-    if badge == "まだ" and r["page_reasons"]:
+    only_date = all(x["kind"] == "date" for x in r["page_reasons"])  # 理由が日付だけなら「いつ」と重なるので出さない(D9)
+    if badge == "まだ" and r["page_reasons"] and not only_date:
         why = "<ul class='eo-why'>" + "".join(f"<li>{_e(reason_text(x))}</li>" for x in r["page_reasons"]) + "</ul>"
     note = f"<div class='note eo-note'>{_e(r['note'])}</div>" if r["note"] else ""
     return (f"<div class='card'><div class='eo-top'><b>{_e(r['title'])}</b><span class='eo-badge {BADGE[badge]}'>{_e(badge)}</span></div>"

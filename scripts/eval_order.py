@@ -6,8 +6,10 @@
 読む物はこれだけ(D5):
   ① ファイルの有無(済みの証拠・道具) ② 台帳 reports/oos_ledger.md と研究方針 reports/research_policy.md の印の文字
   ③ 今日の日付 ④ H006 の 1 回目の出力の verdict の先頭の語(終わり・2 回目へ・分からないの 3 つに畳み、語そのものは出さない)
-  (D5 ⑤ の keiba_extra.db の大きさと更新時刻は、使う決まりが設計にまだ無いので読まない)
-ほかの出力の中身・成績の値は読まない。証拠の記録(reports/eval_order_logs/<id>_<時刻>.json)にはパス・有無・印の文字だけを書く。
+  ⑤ keiba_extra.db の大きさと更新時刻(os.stat だけで DB は開かない。check p95 --run・check v3 --run の証拠の記録にだけ書く、N3)
+ほかの出力の中身・成績の値は読まない。証拠の記録(reports/eval_order_logs/<id>_<時刻>.json)に書くのは、
+時刻・通ったか・コマンドの文・パス・有無・印の文字・⑤ だけ(成績の値と判定の語は書かない)。
+h006_2 は、1 回目の判定の語が「合格」「逆向き」なら済み扱いの行が無くても「行わない」(D6)。
 
 台帳の印(D10): 固定の道具は「台帳にその文字があるか」だけを見るので、説明文に 1 回出ているだけでも通ってしまう。
 check --run は、自分の開始の行の印の出現数が表の ledger_baseline より多いときだけ「開始の行が足された」と読む。
@@ -36,6 +38,8 @@ POLICY = Path("reports") / "research_policy.md"
 LOG_DIR = Path("reports") / "eval_order_logs"
 CMD = "uv run python scripts/"
 H006_FIRST, H006_SECOND, V4_LAST = "h006_1", "h006_2", "v4_3"
+EXTRA_DB = Path("keiba_extra.db")
+EXTRA_DB_ROWS = ("p95", "v3")  # D5 ⑤(N3): この 2 つの --run の証拠にだけ keiba_extra.db の大きさと更新時刻を書く
 
 # H006 の 1 回目の判定の語(scripts/track_bias_check.py の forward_verdict が返す文の先頭の語を写した。
 # あちらは定数ではなく文の中の語)。知らない語・読めないファイルは「終わっていない」側に読む(D5 ④)
@@ -45,6 +49,7 @@ H006_ROUND2_WORDS = ("判定できない", "判定不能")
 WAIVE_REASONS = ("登録どおり行わない", "期限切れ")  # 済み扱いの理由(D6)
 DONE_LINE_IDS = ("alloc", "review1", "review2", "tana")  # 出力のファイルが無い行(「済み」の行で済みにする、D6)
 NEED_KINDS = ("date", "done", "done_or_moved", "tool", "ledger", "policy", "h006_closed", "h006_round2", "v4_closed")
+SKIPPED = ("decided", "waived")  # 「行わない」になる済み方(H006 の 1 回目の決着・済み扱いの行)
 STATE_ORDER = ("開けられる", "まだ", "件数待ち", "済み", "行わない")
 
 
@@ -213,10 +218,13 @@ def _files(ctx: Ctx, rid: str) -> list[dict]:
 
 
 def done_how(ctx: Ctx, rid: str) -> tuple[str | None, list[dict]]:
-    """済みなら (どう済んだか, 見た物)。files = 済みの証拠のファイルが全部ある / waived = 済み扱いの行 / line = 済みの行。"""
+    """済みなら (どう済んだか, 見た物)。files = 済みの証拠のファイルが全部ある / decided = H006 が 1 回目で決着(h006_2 は行わない)/
+    waived = 済み扱いの行 / line = 済みの行。"""
     seen = _files(ctx, rid)
     if seen and all(x["exists"] for x in seen):
         return "files", seen
+    if rid == H006_SECOND and h006_state(ctx) == "closed":
+        return "decided", seen + _files(ctx, H006_FIRST)
     if rid in ctx.lines["waived"]:
         return "waived", seen + [{"mark": ctx.lines["waived"][rid]}]
     if rid in ctx.lines["done"]:
@@ -253,11 +261,11 @@ def eval_need(ctx: Ctx, row: dict, need: str) -> dict:
         ok = bool(arg) and (ctx.root / arg).is_file()
         res.update(ok=ok, seen=[{"path": arg, "exists": ok}] if arg else [], page={"kind": "decide"},
                    text=f"道具 {arg} が無い(決めを固定してから)" if arg else "道具・決めが未固定(決めを固定してから)")
-    elif kind == "policy":
-        pat = re.compile(r"^- " + re.escape(arg) + r"(\d{4}-\d{2}-\d{2}): ", re.M)
+    elif kind == "policy":  # 行頭から「- <印> <日付>: 」(印と日付の間の空白は 1 つまで。設計 4.1)
+        pat = re.compile(r"^- " + re.escape(arg) + r" ?(\d{4}-\d{2}-\d{2}): ", re.M)
         hit = next((m.group(0) for m in pat.finditer(ctx.policy) if _is_day(m.group(1))), None)
         res.update(ok=hit is not None, seen=[{"mark": hit}] if hit else [], page={"kind": "decide"},
-                   text=f"研究方針に行頭から「- {arg}<日付>: 」の行が無い")
+                   text=f"研究方針に行頭から「- {arg} <日付>: 」の行が無い")
     elif kind == "ledger":
         base = row["ledger_baseline"]
         added = ctx.ledger.count(arg) > base
@@ -320,7 +328,7 @@ def row_status(ctx: Ctx, row: dict, memo: dict | None = None) -> dict:
             "order": ctx.table["order"][rid], "sort": sort_day(ctx, rid, memo)}
     how, _ = done_how(ctx, rid)
     if how is not None:
-        return base | {"state": "行わない" if how == "waived" else "済み", "group": "done", "via": how,
+        return base | {"state": "行わない" if how in SKIPPED else "済み", "group": "done", "via": how,
                        "reasons": [], "page_reasons": []}
     results = [eval_need(ctx, row, n) for n in row.get("needs", []) if parse_need(n)[0] != "ledger"]
     bad = [r for r in results if not r["ok"]]
@@ -340,12 +348,24 @@ def status(root: Path = ROOT, today: date | None = None, table: Path | None = No
     return {"today": ctx.today.isoformat(), "rows": [row_status(ctx, r, memo) for r in ctx.table["rows"]]}
 
 
+def extra_db_stat(root: Path) -> dict | None:
+    """keiba_extra.db の大きさと更新時刻(os.stat だけ。DB は開かない)。ファイルが無ければ None(D5 ⑤)。"""
+    try:
+        st = (root / EXTRA_DB).stat()
+    except OSError:
+        return None
+    return {"path": EXTRA_DB.as_posix(), "size": st.st_size,
+            "mtime": datetime.fromtimestamp(st.st_mtime).astimezone().isoformat(timespec="seconds")}
+
+
 def _write_log(ctx: Ctx, rid: str, results: list[dict], now: datetime) -> Path:
     log_dir = ctx.root / LOG_DIR
     log_dir.mkdir(parents=True, exist_ok=True)
     rec = {"id": rid, "at": now.isoformat(timespec="seconds"), "today": ctx.today.isoformat(),
            "needs": [{"need": r["need"], "ok": r["ok"], "seen": r["seen"]} for r in results],
            "command": ctx.by[rid].get("command", "")}
+    if rid in EXTRA_DB_ROWS:
+        rec["keiba_extra_db"] = extra_db_stat(ctx.root)
     p = log_dir / f"{rid}_{now.strftime('%Y%m%d%H%M%S')}.json"
     p.write_text(json.dumps(rec, ensure_ascii=False, indent=1), encoding="utf-8")
     return p
@@ -360,8 +380,9 @@ def check(rid: str, root: Path = ROOT, today: date | None = None, table: Path | 
     row = ctx.by[rid]
     how, _ = done_how(ctx, rid)
     if how is not None:
-        state = "行わない" if how == "waived" else "済み"
-        return {"id": rid, "ok": False, "run": run, "state": state, "error": f"{state}(1 回だけ。もう開けない)"}
+        state = "行わない" if how in SKIPPED else "済み"
+        why = {"decided": "H006 は 1 回目で決着。登録どおり 2 回目は行わない", "waived": "済み扱いの行がある"}.get(how, "1 回だけ。もう開けない")
+        return {"id": rid, "ok": False, "run": run, "state": state, "error": f"{state}({why})"}
     results = [eval_need(ctx, row, n) for n in row.get("needs", []) if run or parse_need(n)[0] != "ledger"]
     out = {"id": rid, "ok": all(r["ok"] for r in results), "run": run, "needs": results, "today": ctx.today.isoformat(),
            "counts": row.get("counts"), "ledger_mark": row.get("ledger_mark"), "ledger_baseline": row.get("ledger_baseline"),

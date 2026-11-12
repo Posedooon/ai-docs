@@ -53,7 +53,7 @@ def test_needs_and_run_needs_a_new_start_line(tmp_path):
 
 
 def test_h006_first_verdict_word_branches(tmp_path):
-    """H006 の 1 回目の語の読み分けを変えて、2 回目へ進むときに平場の合わせ方・重賞特化・偏りの印が先に開く、または知らない語で終わり扱いになったら落ちる。"""
+    """H006 の 1 回目の語の読み分けを変えて、2 回目へ進むときに平場の合わせ方・重賞特化・偏りの印が先に開く、決着しても 2 回目が「行わない」にならない、または知らない語で終わり扱いになったら落ちる。"""
     root = _root(tmp_path)
     for rid in ("h003", "h009b", "v3", "p95"):
         _touch(root, rid)
@@ -69,7 +69,7 @@ def test_h006_first_verdict_word_branches(tmp_path):
     first("合格(確認できた)")
     assert _ng(_check(root, "p105_c", "2027-03-31")) == ["date", "tool:"]
     assert _ng(_check(root, "p105_c", "2027-04-01")) == ["tool:"]  # 残るのは未固定の道具だけ
-    assert _ng(_check(root, "h006_2", "2027-06-28")) == ["h006_round2"]
+    assert _check(root, "h006_2", "2027-06-28")["state"] == "行わない"  # 済み扱いの行が無くても(設計 D6)
     first("見たことのない語")
     assert _ng(_check(root, "p107", "2027-05-07")) == ["h006_closed"]
 
