@@ -1,9 +1,9 @@
 {
  "note": "phase272 印の重なりの記録の突き合わせの登録。この後に変えない(変えるなら設計の変更としてユーザーの承認と台帳の行)",
- "registered_at": "2026-11-12T16:20:05+09:00",
- "head": "5cf77d4cdd5a5f839f577eb98ead7ecd5b74e519",
+ "registered_at": "2026-11-12T20:32:29+09:00",
+ "head": "7f7b5a7d23b556745b93b4679b29a38abde4528b",
  "modules": {
-  "scripts/signal_join.py": "f1a2c89c72d5972ac56373bca2e3ccd46fe24ab64ce6c7f7e02f5bdbf8ebf63a",
+  "scripts/signal_join.py": "7880c2ee477e6e22c10f68721dcc8e2d921c08261dbd499ce687890adef22989",
   "scripts/signal_join_db.py": "3afc285b546744b12ec504a8a22230fc3d3999ee933c0fd592db194b8d22ae7f"
  },
  "fixed_files": {
