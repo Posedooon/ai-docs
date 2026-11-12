@@ -1,9 +1,10 @@
-"""phase273 地方の当日の馬場の偏り(H028)・オッズの動き(H029)の記録の分析(設計 reports/phase273_nar_h028_29_design.md v1.2、
+"""phase273 地方の当日の馬場の偏り(H028)・オッズの動き(H029)の記録の分析(設計 reports/phase273_nar_h028_29_design.md v1.3、
 ユーザーの承認 2026-11-12)。読み取りのみ(keiba_nar.db は mode=ro)・ネットワークなし。固定の道具は呼ぶだけ(変えない)。
 
 使い方(uv run python scripts/nar_h028_29.py …):
   counts                          いつでも。窓の中の発走前の件数と除外の理由だけ(着順・確定オッズ・払戻は読まない)
-  freeze                          2027-01-16 以降に 1 回。発走前の入力を data/nar_h028_29/inputs.json.gz に写し、sha256 と件数を
+  freeze                          2027-01-16 以降に 1 回(races に、窓の終わりの日以降の地方のレースと、窓の中で朝の予想がある最後の日の
+                                  地方のレースが入ってから)。発走前の入力を data/nar_h028_29/inputs.json.gz に写し、sha256 と件数を
                                   reports/phase273_logs/freeze.json に書く(結果は読まない。あれば止まる)
   rehearse [--reps N] [--gain G]  写し(無ければ前日までの発走前の入力)に、土台の確率から引いた作り物の勝ち馬を当てて look と
                                   同じ計算を通す(本物の結果は読まない)。--reps N で、読みが出る割合を作り物で数える
@@ -22,7 +23,7 @@
   (開催日のまとまりで頑健な誤差 = サンドイッチ、まとまりの数の補正 G/(G−1)、正規の分位点)。水準は開始の行の level=<数>、90・95・99 も並べる。
 - 大きさ(D8、読みに使わない): 勝ちの対数損失の差 = 窓の中で当てはめた差と、開催日を連続 5 塊に分けて 4 塊で当てはめ残りに当てた差。
   副 = 土台を素・登録の M0 に替えた γ と区間、H029 の記述 2 つ(当てはめなし、開催日のまとまりのブートストラップ)。
-- 除外(D9・D10): counts は発走前の理由だけ。記録の欠け(発走前の行なし・読めない・オッズ欠け・偏りの記録なし)の割合が 20% を
+- 除外(D9・D10): counts は発走前の理由だけ。記録の欠け(発走時刻なし・発走前の行なし・読めない・オッズ欠け・偏りの記録なし)の割合が 20% を
   越えた仮説は主を「読めない」(数字は参考)。越えても決め(窓・列・除外)は変えない。
 - 出さない物(D11): 人気・馬場状態・場・クラスごとの内訳、着順や回収率の表、馬ごとの見込み。
 """
@@ -60,8 +61,9 @@ CFG_REL = "config/nar_h028_29.json"
 FIXED = (CFG_REL, "config/nar_market_base.json", "config/nar_v4_model.json")  # 設計 5.1
 HYPS = ("H028", "H029")
 EPS = 1e-12
-# 記録の欠け(D10)。parse_fail:… も入る(読めない)。頭数・発走時刻なしは欠けに数えない(D10 の括弧の 4 つだけ)
-GAP_COMMON = ("no_snapshot_in_window", "odds_missing", "dup_horse")
+# 記録の欠け(D10)。parse_fail:… も入る(読めない)。発走時刻なしは v1.3 で足した(H028・H029 とも。発走時刻が無いと頭数も朝の表示も
+# 分からないので、欠けの割合は多めの見積もり)。頭数は欠けに数えない(対象の定義)
+GAP_COMMON = ("no_post_time", "no_snapshot_in_window", "odds_missing", "dup_horse")
 GAP_BY_HYP = {"H028": ("no_bias_record",), "H029": ()}
 REASON_JA = {"no_post_time": "発走時刻なし", "no_snapshot_in_window": "発走前の行なし", "parse_fail": "読めない", "dup_horse": "読めない(馬の重なり)",
              "odds_missing": "オッズ欠け", "few_runners": "頭数(3 頭未満)", "lt5": "頭数(5 頭未満)", "no_bias_record": "偏りの記録なし",
@@ -268,7 +270,8 @@ def is_gap(why: str, hyp: str) -> bool:
 
 
 def gap_table(g: dict, cfg: dict) -> dict:
-    """仮説ごとの 対象(発走前)・記録の欠け・欠けの割合 = 欠け ÷(対象 + 欠け)。対象の外(頭数・発走時刻なし・朝の表示なし)は数えない。"""
+    """仮説ごとの 対象(発走前)・記録の欠け・欠けの割合 = 欠け ÷(対象 + 欠け)。対象の外(頭数・朝の表示なし)は数えない。
+    発走時刻なしは欠けに数える(v1.3。発走時刻が無いと頭数も朝の表示も分からないので、欠けの割合は多めの見積もり)。"""
     out = {}
     for h in HYPS:
         gaps: dict[str, int] = {}
@@ -646,9 +649,16 @@ def freeze(paths: Paths = Paths(), today: _date | None = None, now=_now) -> dict
     win = tuple(cfg["window"])
     conn = _ro(paths.db)
     try:
-        last = conn.execute("SELECT max(date) FROM races WHERE date BETWEEN ? AND ? AND substr(race_id,5,2) <> ?", (*win, fw.nm.BANEI)).fetchone()[0]
-        if last is None or last < win[1]:
-            raise SystemExit(f"races の窓の最後の日が {last}(窓の終わり {win[1]} の取り込みを待つ)")
+        # races の取り込みを待つ(v1.3。どちらも地方・帯広を除く。races は結果のページからだけ入る = nar.py の insert_race):
+        # ① 窓の終わりの日以降の日付のレースが 1 つ以上ある(日付の上限なし)、② 窓の中で朝の予想(post_time のある行)がある最後の日 L の
+        # レースが 1 つ以上ある。01-15 に開催が無ければ L は 01-14 以前になり、01-16 以降のレースが入れば進む
+        n_end = conn.execute("SELECT count(*) FROM races WHERE date >= ? AND substr(race_id,5,2) <> ?", (win[1], fw.nm.BANEI)).fetchone()[0]
+        L = conn.execute("SELECT max(race_date) FROM nar_predictions WHERE race_date BETWEEN ? AND ? AND post_time IS NOT NULL "
+                         "AND substr(race_id,5,2) <> ?", (*win, fw.nm.BANEI)).fetchone()[0]
+        n_L = conn.execute("SELECT count(*) FROM races WHERE date = ? AND substr(race_id,5,2) <> ?", (L, fw.nm.BANEI)).fetchone()[0] if L else 0
+        if not n_end or not n_L:
+            raise SystemExit(f"races の取り込みを待つ: 窓の終わり {win[1]} 以降のレース {n_end}、朝の予想がある最後の日 {L} のレース {n_L}"
+                             f"(その日の朝の予想にあって races に無い {missing_in_races(conn, (L, L)) if L else 0})")
         g = gather(conn, win, cfg)
         miss = missing_in_races(conn, win)
     finally:

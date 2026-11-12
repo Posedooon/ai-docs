@@ -123,15 +123,33 @@ def test_bias_row_choice():
 
 
 def test_window_edges(world):
-    """窓の読み方(設定の窓・期間の渡し方)を変えて、2026-10-15 か 2027-01-16 のレースが写しに入る、または窓の両端の日が抜けたら落ちる。"""
+    """窓の読み方(設定の窓・期間の渡し方)か freeze の待ち方を変えて、2026-10-15 か 2027-01-16 のレースが写しに入る・窓の両端の日が抜ける、
+    朝の予想がある最後の日か 01-15 以降のレースが races に無いのに写す、または 01-15 に開催が無いと止まり続ける、ようになったら落ちる。"""
     paths, db = world
     rng = np.random.default_rng(0)
-    rids = {d: add_race(db, d, 1, rng) for d in ("2026-10-15", "2026-10-16", "2027-01-15", "2027-01-16")}
-    db.commit()
-    nh.freeze(paths, today=date(2027, 1, 16))
+    rids = {d: add_race(db, d, 1, rng) for d in ("2026-10-15", "2026-10-16", "2027-01-14", "2027-01-15", "2027-01-16")}
+
+    def goes() -> bool:
+        """前の写しを消して freeze。進めば True、止まれば False。"""
+        db.commit()
+        for p in (paths.freeze, paths.inputs):
+            p.unlink(missing_ok=True)
+        try:
+            nh.freeze(paths, today=date(2027, 1, 16))
+        except SystemExit:
+            return False
+        return True
+
+    assert goes()
     _fz, inp = nh.load_freeze(paths)
     seen = {r["rid"] for r in inp["races"]} | set(inp["excluded"])
-    assert seen == {rids["2026-10-16"], rids["2027-01-15"]}
+    assert seen == {rids["2026-10-16"], rids["2027-01-14"], rids["2027-01-15"]}
+    db.execute("DELETE FROM races WHERE race_id=?", (rids["2027-01-15"],))
+    assert not goes()  # 01-15 に朝の予想があるのに races に 01-15 が無い(01-16 はある)→ 止まる
+    db.execute("DELETE FROM nar_predictions WHERE race_id=?", (rids["2027-01-15"],))
+    assert goes()  # 01-15 に朝の予想も結果も無い(開催なし)・01-14 と 01-16 が races にある → 進む
+    db.execute("DELETE FROM races WHERE race_id=?", (rids["2027-01-16"],))
+    assert not goes()  # races に 01-15 以降が無い → 止まる
 
 
 def test_look_stops_before_reading_results(world, monkeypatch):
@@ -175,7 +193,8 @@ def test_look_stops_before_reading_results(world, monkeypatch):
 
 
 def test_gap_cap_boundary():
-    """記録の欠けの割合の数え方か上限の比べを変えて、ちょうど 20% で「読めない」になる・越えても読める・朝の表示の無いレースを欠けに数える、ようになったら落ちる。"""
+    """記録の欠けの割合の数え方か上限の比べを変えて、ちょうど 20% で「読めない」になる・越えても読める・朝の表示の無いレースを欠けに数える・
+    発走時刻なしのレースを欠けに数えない(H028・H029 とも)、ようになったら落ちる。"""
     races, outcomes, cfg, m0s, art = synthetic(40, 0.0, 0.0, seed=2)
     excluded = {f"e{i}": ("no_snapshot_in_window" if i % 2 else "parse_fail:ValueError") for i in range(10)}
     inp = {"races": races, "excluded": excluded, "def_versions": {}}
@@ -185,6 +204,9 @@ def test_gap_cap_boundary():
     out = nh.analyze({**inp, "races": races + [extra]}, outcomes, cfg, m0s, art, 95.0)["hypotheses"]
     assert out["H028"]["reading"] == "読めない" and out["H028"]["gap_share"] > 0.2
     assert out["H029"]["gap_share"] == 0.2 and out["H029"]["readable"] and out["H029"]["reading"] != "読めない"
+    out = nh.analyze({**inp, "excluded": {**excluded, "np": "no_post_time"}}, outcomes, cfg, m0s, art, 95.0)["hypotheses"]
+    for h in nh.HYPS:  # 発走時刻なし 1 つで欠けと分母が 1 ずつ増え(11 ÷ 51)、20% を越えて読めない
+        assert out[h]["gaps"].get("no_post_time") == 1 and out[h]["gap_share"] == 11 / 51 and out[h]["reading"] == "読めない", (h, out[h])
 
 
 FORBIDDEN = ("人気", "pop", "馬場", "condition", "場", "track", "クラス", "class", "回収", "roi", "払戻", "payout", "着順", "finish",
