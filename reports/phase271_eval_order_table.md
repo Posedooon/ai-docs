@@ -1,4 +1,4 @@
-# phase271 評価の順番の表(案 v1.2、2026-11-12。設計 `phase271_eval_order_design.md` の付録。v1.1 = reviewer 5 件の反映、v1.2 = 画面の言葉 F を足した。実装の後は `config/eval_order.json` が正)
+# phase271 評価の順番の表(案 v1.3、2026-11-12。設計 `phase271_eval_order_design.md` の付録。v1.1 = reviewer 5 件の反映、v1.2 = 画面の言葉 F、v1.3 = 印の基準の数。実装の後は `config/eval_order.json` が正)
 
 - **各登録の文書が正**。この表は登録・台帳・凍結を変えず、「より厳しい順番」だけを足す(足した所は N1〜N7、設計 3 章)。
 - 条件は日付でなく**済みの証拠**(出力のファイル・台帳の印)で読む。日付は「早くて」。件数で決まる物は件数の道具(各設計の counts)で数える。
@@ -80,8 +80,10 @@
 | h028_29 | 未作成 | — | — | 未(決め・基準) | oos_ledger 5 章の行・phase68 設計 |
 | k1 | `phase205_k1_look_side.py check` → `k1_forward.py look` → `phase205_k1_look_side.py side --alpha` | `reports/phase150_logs/look.json` | 「phase150 H106 look の開始の行」 | 済(基準だけ未) | h106_registration.json・phase150 設計 D8・D9 |
 | p206 | 見る道具は未作成(件数は `phase206_nar_tree_display.py counts`) | — | 台帳 6 章の開始の行 | 未(量は設計 7 章) | phase206 設計 7 章 |
-| banei_1・2 | `phase210_banei_style.py confirm --look k` | `reports/phase210_logs/confirm_lookk.json` | 「phase210 確かめ look k の開始」(設計 4.8 の文。道具の中の文字は実装で確かめる) | 済 | phase210 設計 4.7・4.8 |
+| banei_1・2 | `phase210_banei_style.py confirm --look k` | `reports/phase210_logs/confirm_lookk.json` | 「phase210 確かめ look k の開始」(道具の `ledger_key`。行にモデルの sha256 の頭 12 字も要る) | 済 | phase210 設計 4.7・4.8 |
 | v5_train・db_merge・banei_odds | 設計なし | — | — | 未 | review_2026-11-06 2〜4 章・phase208 設計 |
+
+- **印の基準の数**(2026-11-12 の台帳での出現数。設計 D10): 「phase104 Forward 段2 の開始の行」「H003 forward の開始の行」「H009b forward の開始の行」「phase107_evaluate_started」「phase160 H113 look の開始の行」「phase233 look の開始の行」「phase150 H106 look の開始の行」は **1**(どれも登録・手順の行の説明文の中。本物の開始の行ではない)。「phase122 look 1〜3 の開始の行」「phase183 look の開始」「phase210 確かめ look 1・2 の開始」は **0**。`check <id> --run` は、この数より多いときだけ「開始の行が足された」と読む。
 
 ## C. 4 月の棚卸し・表で「件数だけ」にする札(その時点で済んでいない登録に重なる物。研究方針 15.3 A7)
 
