@@ -1,0 +1,492 @@
+{
+ "made_at": "2026-11-12T16:17:06+09:00",
+ "period": [
+  "2026-10-25",
+  "2026-11-11"
+ ],
+ "lines_by_month": {
+  "2026-10": 733,
+  "2026-11": 1218
+ },
+ "races_by_month": {
+  "2026-10": 364,
+  "2026-11": 560
+ },
+ "races": {
+  "jra": 156,
+  "nar": 768
+ },
+ "jra_conditions_missing": 0,
+ "stats": {
+  "lines": 1951,
+  "bad_lines": 0,
+  "other_kinds": 0,
+  "lines_built_after_post": 0
+ },
+ "unknown_codes": {},
+ "tables": {
+  "a": [
+   {
+    "row": "P34 −",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 14,
+      "comparison": 113
+     },
+     "それ以外": {
+      "signal": 15,
+      "comparison": 197
+     },
+     "不明": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "H075 +",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 0,
+      "comparison": 0
+     },
+     "それ以外": {
+      "signal": 1,
+      "comparison": 9
+     },
+     "不明": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "P78 +",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 15,
+      "comparison": 188
+     },
+     "それ以外": {
+      "signal": 56,
+      "comparison": 525
+     },
+     "不明": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "P78 −",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 18,
+      "comparison": 154
+     },
+     "それ以外": {
+      "signal": 72,
+      "comparison": 690
+     },
+     "不明": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "H066 +",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 0,
+      "comparison": 0
+     },
+     "それ以外": {
+      "signal": 34,
+      "comparison": 45
+     },
+     "不明": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "H066 −",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 0,
+      "comparison": 0
+     },
+     "それ以外": {
+      "signal": 42,
+      "comparison": 27
+     },
+     "不明": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "H044 −",
+    "market": "地方",
+    "counts": {
+     "全部": {
+      "signal": 65,
+      "comparison": 645
+     }
+    }
+   }
+  ],
+  "b": [
+   {
+    "row": "H003 −",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 0,
+      "comparison": 0
+     },
+     "それ以外": {
+      "signal": 39,
+      "comparison": 331
+     },
+     "不明": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "H069 −",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 47,
+      "comparison": 356
+     },
+     "それ以外": {
+      "signal": 84,
+      "comparison": 799
+     },
+     "不明": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "予想で前 −",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 161,
+      "comparison": 331
+     },
+     "それ以外": {
+      "signal": 397,
+      "comparison": 800
+     },
+     "不明": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "H070 −",
+    "market": "地方",
+    "counts": {
+     "全部": {
+      "signal": 814,
+      "comparison": 5347
+     }
+    }
+   },
+   {
+    "row": "予想で前 −",
+    "market": "地方",
+    "counts": {
+     "全部": {
+      "signal": 2714,
+      "comparison": 5422
+     }
+    }
+   }
+  ],
+  "c": [
+   {
+    "row": "H006 +",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 56,
+      "comparison": 100
+     },
+     "それ以外": {
+      "signal": 347,
+      "comparison": 614
+     },
+     "不明": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "H006 −",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 56,
+      "comparison": 100
+     },
+     "それ以外": {
+      "signal": 347,
+      "comparison": 614
+     },
+     "不明": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   }
+  ],
+  "d": [
+   {
+    "row": "− の数 1",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 113,
+      "comparison": 319
+     },
+     "それ以外": {
+      "signal": 410,
+      "comparison": 855
+     },
+     "不明": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "− の数 2 以上",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 11,
+      "comparison": 81
+     },
+     "それ以外": {
+      "signal": 95,
+      "comparison": 331
+     },
+     "不明": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "+ の数 1 以上",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 70,
+      "comparison": 234
+     },
+     "それ以外": {
+      "signal": 412,
+      "comparison": 738
+     },
+     "不明": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "− の数 1",
+    "market": "地方",
+    "counts": {
+     "全部": {
+      "signal": 873,
+      "comparison": 5447
+     }
+    }
+   },
+   {
+    "row": "− の数 2 以上",
+    "market": "地方",
+    "counts": {
+     "全部": {
+      "signal": 3,
+      "comparison": 26
+     }
+    }
+   },
+   {
+    "row": "+ の数 1 以上",
+    "market": "地方",
+    "counts": {
+     "全部": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   }
+  ],
+  "m": [
+   {
+    "row": "P34 −",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 14,
+      "comparison": 113
+     }
+    }
+   },
+   {
+    "row": "H075 +",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "P78 +",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 15,
+      "comparison": 188
+     }
+    }
+   },
+   {
+    "row": "P78 −",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 18,
+      "comparison": 154
+     }
+    }
+   },
+   {
+    "row": "H066 +",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "H066 −",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "H003 −",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 0,
+      "comparison": 0
+     }
+    }
+   },
+   {
+    "row": "H069 −",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 47,
+      "comparison": 356
+     }
+    }
+   },
+   {
+    "row": "予想で前 −",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 161,
+      "comparison": 331
+     }
+    }
+   },
+   {
+    "row": "H006 +",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 56,
+      "comparison": 100
+     }
+    }
+   },
+   {
+    "row": "H006 −",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 56,
+      "comparison": 100
+     }
+    }
+   },
+   {
+    "row": "− の数 1",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 113,
+      "comparison": 319
+     }
+    }
+   },
+   {
+    "row": "− の数 2 以上",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 11,
+      "comparison": 81
+     }
+    }
+   },
+   {
+    "row": "+ の数 1 以上",
+    "market": "中央",
+    "counts": {
+     "未勝利": {
+      "signal": 70,
+      "comparison": 234
+     }
+    }
+   }
+  ]
+ },
+ "note": "件数だけ(着順・払戻は読まない。取消・除外はまだ外していない)。中央の未勝利戦は site_unwon.is_maiden(races に行が無いレースは不明)"
+}
