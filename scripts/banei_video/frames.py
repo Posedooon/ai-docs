@@ -5,17 +5,38 @@ tools/paddock_env で動かす(opencv・DeepLabCut はそちらにある):
       1 秒ごとのコマを 5×4 の一覧(1 枚 20 秒、時刻つき)にして D:/keiba_banei/video/look/ に置く
   ... frames.py still --file ... --start 95 --dur 6 --every 0.5     その区間の元の大きさのコマ
   ... frames.py pose --file ... --start 95                            その 1 秒(約 30 コマ)だけ関節の絵(CPU。平日の昼に)
+
+v1.1(設計 4 章、枠は COCO・関節は枠ごとに SuperAnimal。どれも CPU・優先度を下げる・1 本ずつ続きから):
+  ... frames.py segment --file ...     1 秒ごとの上下 2 分割の有無と H(坂を正面から映す場面の始まり)
+  ... frames.py track --file ...       区間の寄りの画面で COCO の馬の枠 → 二重の整理 → 追跡 → 追跡ごとの切り出し動画と馬番を読む切り出し
+  ... frames.py measure --file ...     追跡ごとに SuperAnimal → 角度 3 つ → reports/phase269_logs/v11_<名前>.json(数だけ)
+  ... frames.py sheet-ids --file ...   馬番を読む一覧(1 追跡 2 枚)
+動かす時刻は 09:00〜20:30(--allow-night はユーザーの了承でパドックを止めた夜だけ)。パドックが GPU を使っている間・
+確約の余裕が 3GB 未満のときは始めない・途中でも止まる。
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LOOK = Path(r"D:\keiba_banei\video\look")
+LOGS = ROOT / "reports" / "phase269_logs"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pose_math as pm  # noqa: E402
+
+MIN_COMMIT_GB = 3.0
+HOURS = ("09:00", "20:30")
+SPLIT_BAND = (200, 260)  # 上下 2 分割の境の線を探す行(1280×720)
+SPLIT_FRAC = 0.9
+CUT_DIFF = 40.0  # 縮めた白黒の画面の平均の差がこれを越えたらカメラの切り替えとみなして追跡を切る
+CROP_SIZE = (512, 256)  # 追跡ごとの切り出し動画の大きさ(横 × 縦)。枠を 1.2 倍に広げて縦横比を保って収める
+DET_STEP_FPS = 10
 
 
 def _cap(f: Path):
@@ -175,6 +196,329 @@ def cmd_detect(a) -> int:
     return 0
 
 
+# ---- v1.1 ----
+
+class Halt(Exception):
+    """資源・時刻の見張りで止める(続きから再開できる)。"""
+
+
+def _guard(allow_night: bool) -> None:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from paddock import guard
+
+    now = datetime.now().strftime("%H:%M")
+    if not allow_night and not (HOURS[0] <= now < HOURS[1]):
+        raise Halt(f"{now} は動かす時刻(09:00〜20:30)の外")
+    lock = ROOT / "data" / "paddock" / "gpu.lock"
+    if lock.exists():
+        try:
+            pid = int(lock.read_text(encoding="utf-8").split()[0])
+        except (ValueError, IndexError, OSError):
+            pid = None
+        if pid is not None and guard.pid_alive(pid):
+            raise Halt(f"パドックの処理が GPU を使っている(pid {pid})")
+    free = guard.commit_free_gb()
+    if free < MIN_COMMIT_GB:
+        raise Halt(f"確約の余裕 {free:.1f}GB < {MIN_COMMIT_GB}GB")
+
+
+def _v11_dir(f: Path) -> Path:
+    d = LOOK / f.stem / "v11"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def split_present(img) -> bool:
+    """上下 2 分割の境の線(同じ色の帯が横幅の 9 割以上)があるか。"""
+    import cv2
+    import numpy as np
+
+    hsv = cv2.cvtColor(img[SPLIT_BAND[0]:SPLIT_BAND[1]], cv2.COLOR_BGR2HSV)
+    for row in hsv:
+        vivid = (row[:, 1] > 80) & (row[:, 2] > 80)
+        if vivid.mean() < SPLIT_FRAC:
+            continue
+        h = row[vivid, 0].astype(int)
+        med = int(np.median(h))
+        d = np.minimum(np.abs(h - med), 180 - np.abs(h - med))
+        if (d < 10).mean() * vivid.mean() >= SPLIT_FRAC:
+            return True
+    return False
+
+
+def segment(f: Path) -> dict:
+    import cv2
+
+    out = _v11_dir(f) / "segment.json"
+    if out.exists():
+        return json.loads(out.read_text(encoding="utf-8"))
+    cap, fps = _cap(f)
+    dur = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) / fps)
+    split = []
+    for i in range(dur):
+        img = _grab(cap, fps, i + 0.5)
+        split.append(bool(img is not None and split_present(img)))
+    h = pm.find_h(split)
+    res = {"file": f.name, "fps": fps, "dur": dur, "split": split, "h": h,
+           "window": None if h is None else [max(0, h + pm.WINDOW[0]), min(dur, h + pm.WINDOW[1])]}
+    out.write_text(json.dumps(res), encoding="utf-8")
+    return res
+
+
+def cmd_segment(a) -> int:
+    s = segment(Path(a.file))
+    print(json.dumps({k: s[k] for k in ("file", "dur", "h", "window")}, ensure_ascii=False))
+    return 0
+
+
+def _expand(b, w: int, h: int, k: float = 1.2) -> list[int]:
+    cx, cy, bw, bh = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, (b[2] - b[0]) * k, (b[3] - b[1]) * k
+    return [max(0, int(cx - bw / 2)), max(0, int(cy - bh / 2)), min(w, int(cx + bw / 2)), min(h, int(cy + bh / 2))]
+
+
+def _letterbox(img, size=CROP_SIZE):
+    import cv2
+    import numpy as np
+
+    W, H = size
+    h, w = img.shape[:2]
+    s = min(W / w, H / h)
+    r = cv2.resize(img, (max(1, int(w * s)), max(1, int(h * s))))
+    canvas = np.zeros((H, W, 3), np.uint8)
+    canvas[:r.shape[0], :r.shape[1]] = r
+    return canvas
+
+
+def cmd_track(a) -> int:
+    import cv2
+    import numpy as np
+    import torch
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from paddock import guard
+    from paddock.features import _coco_model
+
+    f = Path(a.file)
+    d = _v11_dir(f)
+    if (d / "tracks.json").exists():
+        print("tracks.json がある(済み)")
+        return 0
+    _guard(a.allow_night)
+    guard.lower_priority()
+    seg = segment(f)
+    if seg["h"] is None:
+        print(json.dumps({"error": "H が見つからない(分割が 10 秒以上続いた後に消える所が無い)"}, ensure_ascii=False))
+        return 1
+    lo, hi = seg["window"]
+    ok_secs = {i for i in range(lo, hi) if seg["split"][i]}
+    cap, fps = _cap(f)
+    step = max(1, round(fps / DET_STEP_FPS))
+    model, cats = _coco_model("cpu")
+    horse = cats.index("horse")
+    tr = pm.Tracker()
+    prev = None
+    cap.set(cv2.CAP_PROP_POS_FRAMES, int(lo * fps))
+    idx = int(lo * fps)
+    end = int(hi * fps)
+    n = 0
+    while idx < end:
+        ok, img = cap.read()
+        if not ok:
+            break
+        cur, idx = idx, idx + 1
+        if (cur - int(lo * fps)) % step:
+            continue
+        t = round(cur / fps, 3)
+        if int(t) not in ok_secs:
+            tr.cut()
+            prev = None
+            continue
+        crop = img[a.top:]
+        small = cv2.resize(cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY), (64, 24)).astype(float)
+        if prev is not None and float(np.abs(small - prev).mean()) > CUT_DIFF:
+            tr.cut()
+        prev = small
+        x = torch.from_numpy(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)).permute(2, 0, 1).float() / 255
+        with torch.no_grad():
+            r = model([x])[0]
+        sel = (r["labels"] == horse) & (r["scores"] >= pm.BOX_SCORE)
+        boxes, scores = r["boxes"][sel].tolist(), r["scores"][sel].tolist()
+        keep = pm.dedupe(boxes, scores)
+        tr.update(t, [[round(v, 1) for v in boxes[k]] for k in keep])
+        n += 1
+        if n % 50 == 0:
+            free = guard.commit_free_gb()
+            if free < MIN_COMMIT_GB:
+                print(json.dumps({"halt": f"確約の余裕 {free:.1f}GB(途中で止めた。もう一度動かせば最初から)"}, ensure_ascii=False))
+                return 2
+    tracks = {str(k): v for k, v in tr.tracks().items()}
+    # 追跡ごとの切り出し動画と、馬番を読む 2 枚(前半・後半で枠の一番大きいコマ)
+    by_t: dict[float, list] = {}
+    for tid, v in tracks.items():
+        for t, b in v:
+            by_t.setdefault(t, []).append((tid, b))
+    pick = {}
+    for tid, v in tracks.items():
+        half = len(v) // 2
+        pa = max(v[:half] or v, key=lambda e: (e[1][2] - e[1][0]) * (e[1][3] - e[1][1]))[0]
+        pb = max(v[half:] or v, key=lambda e: (e[1][2] - e[1][0]) * (e[1][3] - e[1][1]))[0]
+        pick[tid] = {pa: "a", pb: "b"}
+    (d / "trk").mkdir(exist_ok=True)
+    (d / "ids").mkdir(exist_ok=True)
+    writers = {}
+    cap.set(cv2.CAP_PROP_POS_FRAMES, int(lo * fps))
+    idx = int(lo * fps)
+    while idx < end:
+        ok, img = cap.read()
+        if not ok:
+            break
+        cur, idx = idx, idx + 1
+        t = round(cur / fps, 3)
+        if t not in by_t:
+            continue
+        crop = img[a.top:]
+        H, W = crop.shape[:2]
+        for tid, b in by_t[t]:
+            x0, y0, x1, y1 = _expand(b, W, H)
+            piece = crop[y0:y1, x0:x1]
+            if tid not in writers:
+                writers[tid] = cv2.VideoWriter(str(d / "trk" / f"trk_{int(tid):03d}.mp4"), cv2.VideoWriter_fourcc(*"mp4v"),
+                                               DET_STEP_FPS, CROP_SIZE)
+            writers[tid].write(_letterbox(piece))
+            if t in pick[tid]:
+                cv2.imwrite(str(d / "ids" / f"trk_{int(tid):03d}_{pick[tid][t]}.jpg"), piece, [cv2.IMWRITE_JPEG_QUALITY, 90])
+    for w in writers.values():
+        w.release()
+    (d / "tracks.json").write_text(json.dumps({"file": f.name, "h": seg["h"], "window": seg["window"], "top": a.top,
+                                               "frames_detected": n, "tracks": tracks}), encoding="utf-8")
+    print(json.dumps({"file": f.name, "h": seg["h"], "window": seg["window"], "frames": n, "tracks": len(tracks)}, ensure_ascii=False))
+    return 0
+
+
+def cmd_sheet_ids(a) -> int:
+    """馬番を読む一覧(1 行 = 1 追跡、前半・後半の 2 枚)。8 追跡で 1 枚。"""
+    import cv2
+    import numpy as np
+
+    d = _v11_dir(Path(a.file))
+    tids = sorted({p.stem.split("_")[1] for p in (d / "ids").glob("trk_*_a.jpg")})
+    rows = []
+    for tid in tids:
+        cells = [np.full((160, 120, 3), 255, np.uint8)]
+        cv2.putText(cells[0], tid, (8, 90), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 0, 0), 2)
+        for s in ("a", "b"):
+            im = cv2.imread(str(d / "ids" / f"trk_{tid}_{s}.jpg"))
+            if im is None:
+                im = np.zeros((160, 240, 3), np.uint8)
+            h, w = im.shape[:2]
+            im = cv2.resize(im, (max(1, int(w * 160 / h)), 160))
+            cells.append(im)
+        row = np.hstack(cells)
+        rows.append(row)
+    if not rows:
+        print("追跡が無い")
+        return 1
+    width = max(r.shape[1] for r in rows)
+    rows = [np.hstack([r, np.full((160, width - r.shape[1], 3), 255, np.uint8)]) for r in rows]
+    for k in range(0, len(rows), 8):
+        cv2.imwrite(str(d / f"ids_sheet_{k // 8:02d}.jpg"), np.vstack(rows[k:k + 8]), [cv2.IMWRITE_JPEG_QUALITY, 85])
+    print(f"{(len(rows) + 7) // 8} 枚 {d}")
+    return 0
+
+
+USED_PARTS = ("neck_base", "nose", "tail_base", "back_left_thai", "back_left_paw", "back_right_thai", "back_right_paw")
+
+
+def cmd_measure(a) -> int:
+    import numpy as np
+    import pandas as pd
+
+    f = Path(a.file)
+    d = _v11_dir(f)
+    out = LOGS / f"v11_{f.stem}.json"
+    if out.exists():
+        print(f"{out} がある(済み)")
+        return 0
+    tj = json.loads((d / "tracks.json").read_text(encoding="utf-8"))
+    vids = sorted((d / "trk").glob("trk_*.mp4"))
+    pose_dir = d / "pose"
+    pose_dir.mkdir(exist_ok=True)
+    todo = [v for v in vids if not list(pose_dir.glob(f"{v.stem}_*.h5"))]
+    if todo:
+        _guard(a.allow_night)
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from paddock import guard
+        from paddock.features import checkpoints
+
+        guard.lower_priority()
+        import deeplabcut
+
+        pose_ckpt, det_ckpt = checkpoints()
+        for k in range(0, len(todo), 10):  # 10 本ごとに余裕を見て、止めても続きから
+            if guard.commit_free_gb() < MIN_COMMIT_GB:
+                print(json.dumps({"halt": "確約の余裕が 3GB 未満(続きから再開できる)"}, ensure_ascii=False))
+                return 2
+            deeplabcut.video_inference_superanimal(
+                [str(v) for v in todo[k:k + 10]], "superanimal_quadruped", model_name="hrnet_w32",
+                detector_name="fasterrcnn_resnet50_fpn_v2", dest_folder=str(pose_dir), max_individuals=1,
+                customized_pose_checkpoint=str(pose_ckpt), customized_detector_checkpoint=str(det_ckpt),
+                batch_size=8, detector_batch_size=4, create_labeled_video=a.labeled, plot_bboxes=False, device="cpu",
+            )
+    per_t: dict[float, list] = {}
+    rows = {}
+    for v in vids:
+        tid = str(int(v.stem.split("_")[1]))
+        h5 = next(iter(pose_dir.glob(f"{v.stem}_*.h5")), None)
+        entries = tj["tracks"].get(tid)
+        if h5 is None or entries is None:
+            continue
+        df = pd.read_hdf(h5)
+        ind = df.columns.get_level_values("individuals").unique()[0]
+        sub = df.xs(ind, axis=1, level="individuals")
+        n = min(len(sub), len(entries))
+        frames = []
+        for i in range(n):
+            r = sub.iloc[i]
+            kp = {}
+            for col in sub.columns:
+                scorer, bp, c = col
+                if c == "x":
+                    kp[bp] = (float(r[(scorer, bp, "x")]), float(r[(scorer, bp, "y")]), float(r[(scorer, bp, "likelihood")]))
+            m = pm.measures(kp)
+            t, b = entries[i]
+            conf = {p: kp[p][2] for p in USED_PARTS if p in kp}
+            frames.append({"t": t, "box_h": b[3] - b[1], "cy": (b[1] + b[3]) / 2, **m, "conf": conf})
+            if m["back_tilt"] is not None:
+                per_t.setdefault(t, []).append((tid, m["back_tilt"]))
+        rows[tid] = frames
+    # 体の傾きは同じコマの他の馬の中央値を引く(寄りの画面の中だけ)
+    for tid, frames in rows.items():
+        for fr in frames:
+            others = [v for k, v in per_t.get(fr["t"], []) if k != tid]
+            fr["back_tilt_rel"] = (round(fr["back_tilt"] - float(np.median(others)), 2)
+                                   if fr["back_tilt"] is not None and others else None)
+    summary = {}
+    for tid, frames in rows.items():
+        s = {"frames": len(frames), "t0": frames[0]["t"] if frames else None, "t1": frames[-1]["t"] if frames else None,
+             "box_h": float(np.median([x["box_h"] for x in frames])) if frames else None,
+             "cy": float(np.median([x["cy"] for x in frames])) if frames else None,
+             "conf_median": {p: round(float(np.median([x["conf"][p] for x in frames if p in x["conf"]])), 3)
+                             for p in USED_PARTS if any(p in x["conf"] for x in frames)}}
+        for q in ("neck_drop", "back_tilt_rel", "hind_reach"):
+            vals = [x[q] for x in frames if x[q] is not None]
+            s[q] = {"n": len(vals), "median": round(float(np.median(vals)), 2) if vals else None,
+                    "half1": round(float(np.median(vals[:len(vals) // 2])), 2) if len(vals) >= 4 else None,
+                    "half2": round(float(np.median(vals[len(vals) // 2:])), 2) if len(vals) >= 4 else None}
+        summary[tid] = s
+    LOGS.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"file": f.name, "h": tj["h"], "window": tj["window"], "tracks": summary,
+                               "created_at": datetime.now().isoformat(timespec="seconds")}, ensure_ascii=False, indent=1),
+                   encoding="utf-8")
+    print(json.dumps({"file": f.name, "tracks": len(summary), "out": str(out)}, ensure_ascii=False))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -193,8 +537,22 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--bbox-threshold", type=float, default=None)  # 馬の枠の確信度の下限(None = DeepLabCut の既定)
         if name == "detect":
             p.add_argument("--step", type=int, default=3)  # 3 コマに 1 コマ(1 秒で 10 コマ)
+    for name in ("segment", "track", "measure", "sheet-ids"):
+        p = sub.add_parser(name)
+        p.add_argument("--file", required=True)
+        if name == "track":
+            p.add_argument("--top", type=int, default=240)
+        if name in ("track", "measure"):
+            p.add_argument("--allow-night", action="store_true")  # ユーザーの了承でパドックを止めた夜だけ
+        if name == "measure":
+            p.add_argument("--labeled", action="store_true")  # 段 1b の絵 10 枚の確かめ用に関節の絵の動画も作る
     a = ap.parse_args(argv)
-    return {"sheet": cmd_sheet, "still": cmd_still, "pose": cmd_pose, "detect": cmd_detect}[a.cmd](a)
+    try:
+        return {"sheet": cmd_sheet, "still": cmd_still, "pose": cmd_pose, "detect": cmd_detect, "segment": cmd_segment,
+                "track": cmd_track, "measure": cmd_measure, "sheet-ids": cmd_sheet_ids}[a.cmd](a)
+    except Halt as e:
+        print(json.dumps({"halt": str(e)}, ensure_ascii=False))
+        return 2
 
 
 if __name__ == "__main__":
