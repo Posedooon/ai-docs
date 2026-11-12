@@ -56,6 +56,22 @@ def count(sigs: list[Signal]) -> tuple[int, int]:
     return plus, minus
 
 
+def shown_sigs(sigs: list[Signal] | None) -> list[Signal]:
+    """画面に出す印(phase276): 騎手の傾向(P78)のうち画面に出さない候補(仮の量が 1 ポイント未満)を除く。
+    記録(record)・count・突き合わせ(phase272 の signal_join)は今までどおり全部の印を使う。"""
+    if not sigs:
+        return []
+    if not any(s.code.startswith("P78:") for s in sigs):
+        return list(sigs)
+    import site_jockey_trial as sjt
+    return [s for s in sigs if not s.code.startswith("P78:") or sjt.shown(s.code[4:])]
+
+
+def shown_count(sigs: list[Signal] | None) -> tuple[int, int]:
+    """画面に出す印の (+ の数, − の数)。直前の画面の「印 −○」に使う(phase276)。"""
+    return count(shown_sigs(sigs))
+
+
 def front_prev_hit(grp: str | None, pop: int | None, prev_pos4: float | None) -> bool:
     """H069・H070: 予想で前 かつ 1〜3 番人気 かつ 前走の4角の位置 ≤ THR。どれかが分からなければ当てない。"""
     return grp == "前" and pop is not None and pop <= MAX_POP and prev_pos4 is not None and prev_pos4 <= THR
@@ -353,8 +369,9 @@ def s_tag(s_pt: float | None, esc) -> str:
 
 
 def tag_html(sigs: list[Signal] | None, esc, s_pt: float | None = None) -> str:
-    """新しい印のタグと、+ / − の数のまとめ(地方は S も)。どちらも無ければ空。"""
+    """新しい印のタグと、+ / − の数のまとめ(地方は S も)。どちらも無ければ空。画面に出さない印は数えない(phase276)。"""
     st = s_tag(s_pt, esc)
+    sigs = shown_sigs(sigs)
     if not sigs:
         return " " + st if st else ""
     tags = [f"<span class='tag warn' title='{esc(NEW_NOTE)}'>{esc(s.label)}(探索)</span>" for s in sigs if s.code in NEW_CODES]

@@ -136,7 +136,7 @@ def reference_empty(row, adj) -> str | None:
     """分析マークがすべて該当なしなら、MODEL PICK のカードに入れる1行(右のカードを出さない。2026-10-26)。そうでなければ None。"""
     trial = row.get("trial")
     if (row.get("danger") or row.get("danger_reason") or row.get("danger_unknown") or row["a1"] is None
-            or (adj and (adj.get("applied") or adj.get("skipped"))) or (trial and (trial.get("reason") or trial.get("hits")))):
+            or (adj and (adj.get("applied") or adj.get("skipped"))) or (trial and (trial.get("reason") or _shown_trial(trial)))):
         return None
     return ("<p class='ref-line'><span class='eyebrow ref'>REFERENCE ONLY · 分析マーク</span> <b>該当なし</b> "
             "<span class='note'>(危険な人気馬・騎手補正" + ("・騎手の傾向" if trial else "") + ")</span></p>")
@@ -238,12 +238,22 @@ def graded_tags(info, key: str) -> str:
         return ""
 
 
+def _shown_trial(trial) -> dict:
+    """画面に出す騎手の傾向 {馬キー: [候補]}(1 ポイント未満の候補を除く、phase276)。作れなければ空。"""
+    try:
+        import site_jockey_trial
+        return site_jockey_trial.shown_hits(trial)
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return {}
+
+
 def trial_tags(trial, key: str) -> str:
-    if not trial or not trial.get("hits") or key not in trial["hits"]:
+    cs = _shown_trial(trial).get(key) if trial else None
+    if not cs:
         return ""
     try:
         import site_jockey_trial
-        return " " + " ".join(site_jockey_trial.tag_html(c, e) for c in trial["hits"][key])
+        return " " + " ".join(site_jockey_trial.tag_html(c, e) for c in cs)
     except Exception:  # noqa: BLE001
         return ""
 

@@ -4,6 +4,7 @@ import sqlite3
 
 import build_site as bs
 import site_jockey_trial as sj
+import site_signals
 
 
 class FakeP(dict):
@@ -71,6 +72,28 @@ def test_build_site_reference_card_and_tags_do_not_change_probs(tmp_path):
     assert "騎手の傾向(探索・参考)" in card and "三浦・ダートの人気馬" in card
     assert bs.trial_tags(row["trial"], "h1").count("<span") == 2 and bs.trial_tags(row["trial"], "h3") == ""
     assert json.loads(row["a1"][0]["probs_json"]) == probs  # 予想の確率は変えない
+
+
+def test_under_1pt_hidden_on_screen_but_kept_in_hits_and_signals(tmp_path):
+    """phase276: 1 ポイント未満の候補(丹内・1番人気 −0.7)を画面の 1 か所で絞り忘れたら・判定や印の記録の側で絞ったら落ちる。"""
+    row, probs = _row(meta_jockeys=False, tmp=tmp_path)
+    row["db_jockeys"]["h1"] = "01091"  # 1番人気を丹内に
+    row["trial"] = sj.trial_hits(row, FakeIdx(), tmp_path)
+    assert row["trial"]["hits"] == {"h1": ["C22"], "h2": ["C45"]}  # 判定(印の重なりの記録に回る)は全部の候補のまま
+    sig = site_signals.central(row, None, {}, {})
+    assert [s.code for s in sig["by_key"]["h1"]] == ["P78:C22"] and site_signals.count(sig["by_key"]["h1"]) == (0, 1)
+    row["danger"] = {}
+    card = bs.reference_card(row, probs, None)
+    assert "横山武・前走差し" in card and "丹内" not in card
+    assert bs.trial_tags(row["trial"], "h1") == "" and bs.trial_tags(row["trial"], "h2").count("<span") == 1
+    assert site_signals.tag_html(sig["by_key"]["h1"], html.escape) == ""  # 「印 +0 −0」も出さない
+    assert "印 +0 −1" in site_signals.tag_html(sig["by_key"]["h2"], html.escape)
+
+
+def test_shown_edges_exact_1pt_and_takasugi_kept():
+    """phase276: 未満を以下にしたら(ちょうど 1.0 の浜中・上里が消える)・高杉を残す例外を外したら落ちる。"""
+    assert sj.shown("C41") and sj.shown("C07")
+    assert sj.shown("C24")  # +0.9 だが出す(ユーザーの決定 2026-11-13)
 
 
 def test_prev_style_index():

@@ -5,6 +5,7 @@
   (段 B の期間 2026-10-19〜2027-03-10 の結果を途中で見ないため)。
 - 人気: 発走前・自動の予想はその予想のオッズ、一括の予想は確定オッズ(危険な人気馬と同じ決まり)。
 - 騎手: 出馬表の保存(meta)の jockey_id(予測の時点)。無ければ結果の DB の jockey_id(「結果の騎手」と印)。
+- 画面に出すのは仮の量が 1 ポイント以上の候補だけ(phase276。KEEP_UNDER は除く)。判定と記録は全部の候補のまま。
 """
 from __future__ import annotations
 
@@ -48,6 +49,11 @@ STAGE_A_WARN = {"R3": "開発期間でも予測が悪くなる向き", "C41": "�
 NOTE = ("過去の兆候から選んだ探索の候補。効果は確認されていない(2027-03 に前向きの記録をまとめて見る)。"
         "予想の確率・本命・買い目・見送りには使っていない")
 HIRABA = jl.HIRABA
+# 画面に出す仮の量の下限(phase276、2026-11-13 ユーザーの決定「1ポイント未満の指標は出さない」)。絶対値がこれ未満の候補は
+# 画面(馬の行の札・騎手の傾向の欄・「印」の数・直前の画面)に出さない。ちょうど 1.0 ポイントは出す。
+# 表示だけ: 判定(trial_hits)・印の重なりの記録(data/signals)・段 B の記録は今までどおり全部の候補で数える
+MIN_SHOW = 0.01
+KEEP_UNDER = {"C24"}  # 1 ポイント未満でも出す(ユーザーの決定 2026-11-13「高杉平場だけ残したい」)
 
 
 @dataclass
@@ -163,6 +169,21 @@ def site_spec(cid: str) -> dict:
     return spec
 
 
+def shown(cid: str) -> bool:
+    """画面に出す候補か(phase276)。仮の量の絶対値が MIN_SHOW 未満なら出さない。KEEP_UNDER は出す。"""
+    return cid in KEEP_UNDER or abs(site_spec(cid)["size"]) >= MIN_SHOW
+
+
+def shown_hits(trial: dict | None) -> dict:
+    """{馬キー: [画面に出す候補]}。出す候補の無い馬は入れない。trial["hits"](印の重なりの記録に回る)は変えない。"""
+    out = {}
+    for k, cs in ((trial or {}).get("hits") or {}).items():
+        keep = [c for c in cs if shown(c)]
+        if keep:
+            out[k] = keep
+    return out
+
+
 def tag_html(cid: str, esc) -> str:
     spec = site_spec(cid)
     sign = "minus" if spec["size"] < 0 else "plus"
@@ -176,16 +197,17 @@ def tag_html(cid: str, esc) -> str:
 
 
 def section_html(trial: dict | None, probs: dict, esc) -> str:
-    """分析マークの欄に入れる「騎手の傾向(探索・参考)」。"""
+    """分析マークの欄に入れる「騎手の傾向(探索・参考)」。1 ポイント未満の候補は出さない(phase276)。"""
     if not trial:
         return ""
     head = "<h3 style='margin-top:14px'>騎手の傾向(探索・参考)</h3>"
     if trial.get("reason"):
         return head + f"<p>判定できない({esc(trial['reason'])})</p>"
-    if not trial["hits"]:
+    hits = shown_hits(trial)
+    if not hits:
         return head + "<p><b>該当なし</b></p>"
     lines = "".join(f"<div>{esc(probs.get(k, {}).get('name', k))} {' '.join(tag_html(c, esc) for c in cs)}</div>"
-                    for k, cs in trial["hits"].items())
+                    for k, cs in hits.items())
     notes = []
     if trial.get("src") == "final":
         notes.append("一括の予想のため人気は確定オッズ")

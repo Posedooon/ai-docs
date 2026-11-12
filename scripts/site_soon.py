@@ -87,7 +87,7 @@ def minutes_to(post_time: str | None, now: datetime) -> int | None:
 
 
 def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict) -> dict | None:
-    """中央の 1 レースの材料。helpers = build_site の部品(signal_tag・num_frame・popularity・ordered_probs・site_signals.count)。"""
+    """中央の 1 レースの材料。helpers = build_site の部品(signal_tag・num_frame・popularity・ordered_probs・site_signals.shown_count)。"""
     a1 = row.get("a1")
     if not a1 or row.get("post_hoc"):
         return None

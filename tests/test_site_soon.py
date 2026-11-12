@@ -64,6 +64,14 @@ def test_jra_item_and_page():
     assert "<span class='lbl'>抜けた馬</span>" not in html
 
 
+def test_soon_minus_count_skips_hidden_jockey_tag():
+    """phase276: 直前の画面の「印 −○」を記録の count(1 ポイント未満の騎手の傾向も数える)に戻したら落ちる。"""
+    row = _row()
+    row["signals"]["by_key"]["h1"].append(site_signals.Signal("P78:C19", "ルメール・芝の1〜2番人気の勝ち −", "−"))
+    it = site_soon.jra_item(row, None, [], build_site.soon_helpers())
+    assert "1番人気・人気ほど来ない・印 −1</small>" in it["dangers"][0]  # 記録の count なら −2
+
+
 def test_s1_section_and_card_row():
     h = build_site.soon_helpers()
     row = _row()
