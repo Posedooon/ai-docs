@@ -99,7 +99,7 @@ def _cut(f: Path, start: float, dur: float, dst: Path, top: int = 0) -> Path:
 
 
 def cmd_pose(a) -> int:
-    os.environ["CUDA_VISIBLE_DEVICES"] = ""  # CPU だけ(パドックの処理と GPU を取り合わない)
+    # 計算は CPU(device="cpu")。GPU を隠すと GPU で保存された重みが読めない(11/12 に確かめた)ので隠さない
     os.environ["HF_HUB_OFFLINE"] = "1"  # 重みは手元の写し(パドックと同じ版・sha256)だけ。取りに行かない・環境を変えない
     sys.path.insert(0, str(ROOT / "scripts"))
     from paddock import guard
@@ -117,7 +117,7 @@ def cmd_pose(a) -> int:
         [str(clip)], "superanimal_quadruped", model_name="hrnet_w32",
         detector_name="fasterrcnn_resnet50_fpn_v2", dest_folder=str(out), max_individuals=10,
         customized_pose_checkpoint=str(pose_ckpt), customized_detector_checkpoint=str(det_ckpt),
-        batch_size=4, detector_batch_size=2, create_labeled_video=True, plot_bboxes=True,
+        batch_size=4, detector_batch_size=2, create_labeled_video=True, plot_bboxes=True, device="cpu",
     )
     print(f"関節の絵 {out}")
     return 0
