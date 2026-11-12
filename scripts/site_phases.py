@@ -349,7 +349,8 @@ def index_body(rows: list[dict], link_map: dict[str, str]) -> str:
              "<span class='note' id='ph-count'></span></div>")
     table = ("<div class='card ph-table'><div class='tablewrap'><table><thead><tr><th>phase</th><th>題名</th><th>状態・結論</th><th>文書</th></tr></thead>"
              f"<tbody>{''.join(trs)}</tbody></table></div></div>")
-    return head + tools + table + _FILTER_JS
+    links = "<div class='links'><a href='eval_order.html'>記録を開ける順番 →</a></div>"  # phase271
+    return head + links + tools + table + _FILTER_JS
 
 
 def doc_body(rel: str, row: dict | None, text: str, link_map: dict[str, str]) -> str:

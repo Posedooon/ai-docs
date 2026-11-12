@@ -489,6 +489,10 @@ try:  # 的中率・期待値(phase234、表示だけ)。読めなくてもサ�
     CSS += site_ev.CSS
 except Exception:  # noqa: BLE001
     site_ev = None
+try:  # 記録を開ける順番(phase271、状態だけ。CSS はそのページの本文の中なので全体の CSS は変えない)。読めなくてもサイトは作る
+    import site_eval_order
+except Exception:  # noqa: BLE001
+    site_eval_order = None
 # phase161: 説明文は隠す(.ex とパネルの見出しの下の説明。戻すときはこの 1 行を消す)。偏りの札(内有利・外有利)
 CSS += """
 .ex{display:none!important}.ph>div>p{display:none}
@@ -852,6 +856,12 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         except Exception as exc:  # noqa: BLE001
             (out / "phases.html").write_text(page("開発の記録", f"<div class='card warn'>作れませんでした: {e(f'{type(exc).__name__}: {exc}')}</div>",
                                                   active="phases"), encoding="utf-8")
+    if site_eval_order is not None:  # 記録を開ける順番(phase271、状態だけ)。壊れても他のページは作る
+        try:
+            site_eval_order.write(out, page, write_page)
+        except Exception as exc:  # noqa: BLE001
+            (out / site_eval_order.NAME).write_text(page(site_eval_order.TITLE, f"<div class='card warn'>作れませんでした: {e(f'{type(exc).__name__}: {exc}')}</div>",
+                                                         active="phases"), encoding="utf-8")
     # トラックバイアスのページ(trends_page)は作らない(phase106 11、ユーザーの決定 2026-10-25)。レースごとの図はレース詳細に残す
     write_today_pages(out, [d for d in by_date if d != "日付不明"], sorted({c["date"] for c in nar_cards}), today,
                       nar_error=nar_stats.get("error"), fresh=fresh)
@@ -1555,7 +1565,9 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
             "<p>前の開催日の予想と結果は <a href='archive.html'>過去予想のページ →</a>(中央・地方の開催日の一覧)。"
             "地方だけの一覧は <a href='nar_index.html'>地方の予想 →</a>。"
             "成績の集計は <a href='results.html'>成績のページ →</a>。"
-            "開発の経緯(phase ごとの結論と設計書)は <a href='phases.html'>記録のページ →</a></p></section>")  # phase219
+            "開発の経緯(phase ごとの結論と設計書)は <a href='phases.html'>記録のページ →</a>"  # phase219
+            + ("・<a href='eval_order.html'>記録を開ける順番 →</a>" if site_eval_order is not None else "")  # phase271
+            + "</p></section>")
     # 閲覧の日が生成の日より後なら、空にせず生成の日の一覧を出す(phase106 2。TOP_JS)
     body = (f"<div id='top-meta' data-built='{today}' data-now='{now.isoformat()[:16]}' data-at='{now.strftime('%m/%d %H:%M')}' hidden></div>"
             + "<div id='stale' class='card warn' hidden></div><div class='stats' id='today-stats'></div>"  # 今日の集計は TOP_JS が出す
