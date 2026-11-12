@@ -1,0 +1,124 @@
+{
+ "made_at": "2026-11-12T23:29:41+09:00",
+ "head": "ea44517",
+ "jra": {
+  "window": [
+   "2020-01-01",
+   "2024-12-31"
+  ],
+  "split": "2023-01-01",
+  "db": {
+   "path": "keiba_jv.db",
+   "purpose": "research",
+   "source": "keiba_jv.db",
+   "jv_max_date": "2026-11-08",
+   "nk_max_result_date": null,
+   "reason": "ok"
+  },
+  "races": 16647,
+  "max_date": "2024-12-28",
+  "rides": 230027,
+  "first": 138377,
+  "second": 91650,
+  "pairs": 18431,
+  "look1_2_3_5_6": {
+   "candidates": 1019,
+   "selected": 101,
+   "measurable": true
+  },
+  "look4": {
+   "flat": {
+    "candidates": 649,
+    "selected": 64,
+    "measurable": true
+   },
+   "special": {
+    "candidates": 109,
+    "selected": 10,
+    "measurable": true
+   }
+  }
+ },
+ "nar": {
+  "window": [
+   "2023-10-01",
+   "2026-06-30"
+  ],
+  "split": "2025-03-01",
+  "note": "取消・除外を含む数(オッズを読まないため)",
+  "db": "keiba_nar.db(load_window_nar)",
+  "races": 37146,
+  "max_date": "2026-06-30",
+  "races_with_payout_rows": {
+   "単勝": 37146,
+   "複勝": 37111
+  },
+  "rides": 384420,
+  "first": 196318,
+  "second": 188102,
+  "pairs": 14972,
+  "look1_2_3_5_6": {
+   "candidates": 1723,
+   "selected": 172,
+   "measurable": true
+  },
+  "rides_by_track_half": {
+   "門別": [
+    12076,
+    13455
+   ],
+   "盛岡": [
+    9938,
+    9518
+   ],
+   "水沢": [
+    9995,
+    11840
+   ],
+   "浦和": [
+    10134,
+    9740
+   ],
+   "船橋": [
+    11088,
+    10703
+   ],
+   "大井": [
+    19797,
+    18374
+   ],
+   "川崎": [
+    11736,
+    10879
+   ],
+   "金沢": [
+    12387,
+    12129
+   ],
+   "笠松": [
+    12975,
+    11608
+   ],
+   "名古屋": [
+    22206,
+    21000
+   ],
+   "園田": [
+    22057,
+    22361
+   ],
+   "姫路": [
+    5339,
+    3284
+   ],
+   "高知": [
+    17567,
+    15684
+   ],
+   "佐賀": [
+    19023,
+    17527
+   ]
+  }
+ }
+}
