@@ -1,0 +1,1006 @@
+{
+ "_doc": "phase271 評価の順番の表(設計 reports/phase271_eval_order_design.md v1.3 の付録 A・B・F を写した。実装の後はこのファイルが正、設計 D3)。読むのは scripts/eval_order.py(status・check)と scripts/site_eval_order.py(予想ページ「記録を開ける順番」)。列: name・earliest・window・needs_text・holds = 付録 A、command・evidence・ledger_mark・frozen・source = 付録 B、ledger_baseline = 付録 B の印の基準の数、title・when_text・note = 付録 F(画面の言葉はこの 3 つだけ)。date = 早くての日(「2027-04」などは月の 1 日)。counts がある行は件数で動く(日付で止めない。道具は件数を数えない)。needs の形: date(今日 ≥ date)/ done:<id>(済みの証拠のファイル、済み扱いの行、済みの行)/ done_or_moved:<id>(済みか「同値で移した」の行。db_merge だけ)/ tool:<パス>(道具のファイルがある。空 = 道具・決めが未固定で NG)/ ledger:<印>(自分の開始の行。check --run で台帳の出現数が ledger_baseline より多い)/ policy:<印>(研究方針に行頭から「- <印><日付>: 」の行)/ h006_closed(H006 の終わり)/ h006_round2(H006 の 1 回目が「判定できない」「判定不能」)/ v4_closed(v4_3 が済み)。",
+ "design": "reports/phase271_eval_order_design.md v1.3(2026-11-12 承認)",
+ "rows": [
+  {
+   "id": "h006_1",
+   "market": "中央",
+   "name": "H006 当日の内外の偏り 1 回目",
+   "title": "当日の内外の偏りの記録(1 回目)",
+   "when_text": "2026 年 12 月 29 日から",
+   "note": "",
+   "earliest": "2026-12-29",
+   "date": "2026-12-29",
+   "window": "2026-10-10〜12-28",
+   "needs": [
+    "date"
+   ],
+   "needs_text": "欠けの数え(結果は見ない、phase39 9.6 中5)",
+   "holds": "p107・p96・p105_c(N1)",
+   "counts": null,
+   "command": "track_bias_check.py --forward",
+   "evidence": [
+    "reports/phase38_logs/forward.json"
+   ],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "済",
+   "waivable": false,
+   "source": "phase39 9 章・model_freeze display"
+  },
+  {
+   "id": "stage_b",
+   "market": "中央",
+   "name": "段 B 騎手補正(phase78)",
+   "title": "騎手補正の試しの記録",
+   "when_text": "2027 年 3 月 31 日から",
+   "note": "",
+   "earliest": "2027-03-31",
+   "date": "2027-03-31",
+   "window": "2026-10-19〜2027-03-10",
+   "needs": [
+    "date"
+   ],
+   "needs_text": "—",
+   "holds": "p105_a(騎手の傾向の印)",
+   "counts": null,
+   "command": "phase78_stage_b.py --evaluate",
+   "evidence": [
+    "reports/phase78_logs/stage_b.json"
+   ],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "済",
+   "waivable": false,
+   "source": "phase78_jockey_trial_plan 8.5〜8.7"
+  },
+  {
+   "id": "p95",
+   "market": "中央",
+   "name": "重賞の候補(phase95、H066)",
+   "title": "重賞の傾向の記録",
+   "when_text": "2027 年 3 月 31 日から",
+   "note": "中央の新モデルの試験の「血統の取り込み」より先に開ける(順番が逆だと結果が変わる)",
+   "earliest": "2027-03-31",
+   "date": "2027-03-31",
+   "window": "重賞 〜2027-03-10",
+   "needs": [
+    "date"
+   ],
+   "needs_text": "—",
+   "holds": "p105_a(重賞の候補の印)・v3 の血統の取り込み(N3)",
+   "counts": null,
+   "command": "phase95_evaluate.py",
+   "evidence": [
+    "reports/phase95_logs/evaluated.json"
+   ],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "済",
+   "waivable": false,
+   "source": "phase95 計画 1.3"
+  },
+  {
+   "id": "review1",
+   "market": "中央",
+   "name": "共通の見直し 1(段 B・重賞の候補・待機の仮説)",
+   "title": "春の見直し ①(騎手補正・重賞の傾向・待機中の案)",
+   "when_text": "上の 2 つが済んだら",
+   "note": "",
+   "earliest": "stage_b・p95 の後",
+   "date": null,
+   "window": "—",
+   "needs": [
+    "done:stage_b",
+    "done:p95"
+   ],
+   "needs_text": "stage_b・p95",
+   "holds": "—",
+   "counts": null,
+   "command": "",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "",
+   "waivable": false,
+   "source": ""
+  },
+  {
+   "id": "v3",
+   "market": "中央",
+   "name": "v3 Forward",
+   "title": "中央の新モデルの試験",
+   "when_text": "2027 年 4 月 1 日から",
+   "note": "",
+   "earliest": "2027-04-01",
+   "date": "2027-04-01",
+   "window": "2026-10-31〜2027-03-31",
+   "needs": [
+    "date",
+    "done:p95",
+    "ledger:phase104 Forward 段2 の開始の行"
+   ],
+   "needs_text": "p95(N3)→ 指紋 → 血統の取り込み → 件数 → 台帳の印 → run",
+   "holds": "r4_main",
+   "counts": null,
+   "command": "v3_forward.py fingerprint → backfill_pedigree.py run → v3_forward.py counts → run",
+   "evidence": [
+    "reports/phase104_logs/forward.json"
+   ],
+   "ledger_mark": "phase104 Forward 段2 の開始の行",
+   "ledger_baseline": 1,
+   "frozen": "済",
+   "waivable": false,
+   "source": "v3_forward_registration.json"
+  },
+  {
+   "id": "p105_a",
+   "market": "中央",
+   "name": "印の突き合わせ(H003 系・当日の偏り以外: 障害帰り・重賞の候補・騎手の傾向・危険な人気馬・転入 × シルバーステート)",
+   "title": "印の重なりの記録(騎手・重賞・障害帰り・危険な人気馬・転入)",
+   "when_text": "2027 年 4 月 1 日から",
+   "note": "同じ印の成績が先に見えないよう、騎手補正の試しと重賞の傾向の記録の後に開ける",
+   "earliest": "2027-04-01",
+   "date": "2027-04-01",
+   "window": "2026-10-25〜2027-03-31",
+   "needs": [
+    "date",
+    "done:stage_b",
+    "done:p95",
+    "tool:"
+   ],
+   "needs_text": "道具の固定・stage_b・p95(N4)",
+   "holds": "—",
+   "counts": null,
+   "command": "未作成(系統ごとに別の出力、H003 系は H003 の出力が無ければ止まる)",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "未",
+   "waivable": false,
+   "source": "phase105 設計 8 章"
+  },
+  {
+   "id": "gauge1",
+   "market": "中央",
+   "name": "目安 1「レースの堅さ」の表(phase266)",
+   "title": "「レースの堅さ」の目安の成績表",
+   "when_text": "2027 年 4 月",
+   "note": "未勝利戦の分は「初出走が多い未勝利戦」の記録の後",
+   "earliest": "2027-04",
+   "date": "2027-04-01",
+   "window": "2026-11-14〜",
+   "needs": [
+    "date",
+    "tool:"
+   ],
+   "needs_text": "表の道具の固定",
+   "holds": "未勝利戦の区分は h113 の後(台帳の行)",
+   "counts": null,
+   "command": "未作成(件数は central_gauge.py counts)",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "未(量は台帳 6 章の行)",
+   "waivable": false,
+   "source": "phase266 設計・台帳 6 章"
+  },
+  {
+   "id": "yosou3",
+   "market": "中央",
+   "name": "予想3 の表(phase268)",
+   "title": "予想3 の成績表",
+   "when_text": "2027 年 4 月",
+   "note": "",
+   "earliest": "2027-04",
+   "date": "2027-04-01",
+   "window": "2026-11-21〜",
+   "needs": [
+    "date",
+    "tool:"
+   ],
+   "needs_text": "表の道具の固定",
+   "holds": "look・最後の report が済んでいない札の馬と未勝利戦は除く(台帳の行)",
+   "counts": null,
+   "command": "未作成(件数は yosou3_records.py counts)",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "未(量は台帳 6 章の行)",
+   "waivable": false,
+   "source": "phase268 設計・台帳 6 章"
+  },
+  {
+   "id": "tana",
+   "market": "中央",
+   "name": "札の半年の棚卸し(研究方針 15.3 A4)",
+   "title": "札の半年の棚卸し",
+   "when_text": "2027 年 4 月",
+   "note": "まだ開けていない記録に重なる札は、件数だけ出す",
+   "earliest": "2027-04",
+   "date": "2027-04-01",
+   "window": "全部の札",
+   "needs": [
+    "date",
+    "tool:"
+   ],
+   "needs_text": "道具の固定",
+   "holds": "C の一覧は件数だけ",
+   "counts": null,
+   "command": "未作成",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "未",
+   "waivable": false,
+   "source": "研究方針 15.3 A4・A7"
+  },
+  {
+   "id": "h003",
+   "market": "中央",
+   "name": "H003 前走逃げ勝ち",
+   "title": "「前走逃げ勝ち」の記録",
+   "when_text": "2027 年 5 月 7 日から",
+   "note": "",
+   "earliest": "2027-05-07",
+   "date": "2027-05-07",
+   "window": "2026-10-17〜2027-04-16",
+   "needs": [
+    "date",
+    "ledger:H003 forward の開始の行"
+   ],
+   "needs_text": "forward_guard の 4 つの確かめ",
+   "holds": "p105_b・gauge2・p107・p96・model_c・C の H003 系",
+   "counts": null,
+   "command": "forward_guard.py h003",
+   "evidence": [
+    "reports/h003_logs/forward.json"
+   ],
+   "ledger_mark": "H003 forward の開始の行",
+   "ledger_baseline": 1,
+   "frozen": "済",
+   "waivable": false,
+   "source": "prereg_h003_h009b.md"
+  },
+  {
+   "id": "h009b",
+   "market": "中央",
+   "name": "H009b 逃げ候補の数",
+   "title": "「逃げ馬の数」の記録",
+   "when_text": "2027 年 5 月 7 日から",
+   "note": "",
+   "earliest": "2027-05-07",
+   "date": "2027-05-07",
+   "window": "2026-10-17〜2027-04-16",
+   "needs": [
+    "date",
+    "ledger:H009b forward の開始の行"
+   ],
+   "needs_text": "forward_guard の 4 つの確かめ",
+   "holds": "p105_b・gauge2・p107・p96・model_c・C の H003 系",
+   "counts": null,
+   "command": "forward_guard.py h009b",
+   "evidence": [
+    "reports/h009b_logs/forward.json"
+   ],
+   "ledger_mark": "H009b forward の開始の行",
+   "ledger_baseline": 1,
+   "frozen": "済",
+   "waivable": false,
+   "source": "prereg_h003_h009b.md"
+  },
+  {
+   "id": "p105_b",
+   "market": "中央",
+   "name": "印の突き合わせ(H003 系: 前走逃げ勝ち・予想で前・H069・H045・H070)",
+   "title": "印の重なりの記録(前走逃げ勝ちの系統)",
+   "when_text": "「前走逃げ勝ち」「逃げ馬の数」の記録の後",
+   "note": "同じ量なので、先に見ると途中の成績が見えてしまう",
+   "earliest": "h003・h009b の後",
+   "date": null,
+   "window": "2026-10-25〜2027-03-31",
+   "needs": [
+    "done:h003",
+    "done:h009b",
+    "tool:"
+   ],
+   "needs_text": "h003・h009b・道具の固定",
+   "holds": "—",
+   "counts": null,
+   "command": "未作成(系統ごとに別の出力、H003 系は H003 の出力が無ければ止まる)",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "未",
+   "waivable": false,
+   "source": "phase105 設計 8 章"
+  },
+  {
+   "id": "gauge2",
+   "market": "中央",
+   "name": "目安 2「来にくい根拠の数」の表(phase266)",
+   "title": "「来にくい根拠の数」の目安の成績表",
+   "when_text": "「前走逃げ勝ち」の記録の後(2027 年 5 月)",
+   "note": "材料の札に「前走逃げ勝ち」が入っている",
+   "earliest": "h003・h009b の後(N2)",
+   "date": null,
+   "window": "2026-11-14〜(数える終わりは gauge1 と同じ日。遅らせても延ばさない)",
+   "needs": [
+    "done:h003",
+    "done:h009b",
+    "done:p105_a",
+    "done:p105_b",
+    "tool:"
+   ],
+   "needs_text": "h003・h009b・p105_a・p105_b・表の道具の固定",
+   "holds": "未勝利戦のレースは h113 の後・8 番人気以下は p233 の表で(台帳の行)",
+   "counts": null,
+   "command": "未作成(件数は central_gauge.py counts)",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "未(量は台帳 6 章の行)",
+   "waivable": false,
+   "source": "phase266 設計・台帳 6 章"
+  },
+  {
+   "id": "p107",
+   "market": "中央",
+   "name": "平場の影(phase107、H076)",
+   "title": "平場の合わせ方の記録",
+   "when_text": "2027 年 5 月 7 日から(偏りの記録が 2 回目に進んだら 6 月 28 日の後)",
+   "note": "材料に当日の内外の偏りを使う",
+   "earliest": "2027-05-07 かつ H006 の終わり(N1)",
+   "date": "2027-05-07",
+   "window": "2026-10-31〜2027-03-31",
+   "needs": [
+    "date",
+    "done:h003",
+    "done:h009b",
+    "done:v3",
+    "h006_closed",
+    "ledger:phase107_evaluate_started"
+   ],
+   "needs_text": "h003・h009b・v3・H006 の終わり・台帳の印",
+   "holds": "—",
+   "counts": null,
+   "command": "phase107_evaluate.py",
+   "evidence": [
+    "reports/phase107_logs/evaluated.json"
+   ],
+   "ledger_mark": "phase107_evaluate_started",
+   "ledger_baseline": 1,
+   "frozen": "済",
+   "waivable": false,
+   "source": "phase107 設計 4 章"
+  },
+  {
+   "id": "p96",
+   "market": "中央",
+   "name": "重賞特化(phase96、H068)",
+   "title": "重賞特化の予想の記録",
+   "when_text": "2027 年 5 月 7 日から(偏りの記録が 2 回目に進んだら 6 月 28 日の後)",
+   "note": "材料に当日の内外の偏りを使う",
+   "earliest": "2027-05-07 かつ H006 の終わり(N1)",
+   "date": "2027-05-07",
+   "window": "重賞 〜2027-03-10",
+   "needs": [
+    "date",
+    "done:h003",
+    "done:h009b",
+    "done:p95",
+    "h006_closed"
+   ],
+   "needs_text": "h003・h009b・p95(材料 M1 が同じ候補)・H006 の終わり",
+   "holds": "—",
+   "counts": null,
+   "command": "phase96_evaluate.py",
+   "evidence": [
+    "reports/phase96_logs/evaluated.json"
+   ],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "済",
+   "waivable": false,
+   "source": "phase96 計画 3 章・phase107 5.1"
+  },
+  {
+   "id": "p105_c",
+   "market": "中央",
+   "name": "印の突き合わせ(当日の内外の偏りの印)",
+   "title": "印の重なりの記録(当日の内外の偏り)",
+   "when_text": "2027 年 4 月 1 日から(偏りの記録が 2 回目に進んだら 6 月 28 日の後)",
+   "note": "偏りの記録と同じ量なので、その後に開ける",
+   "earliest": "2027-04-01 かつ H006 の終わり(N1)",
+   "date": "2027-04-01",
+   "window": "2026-10-25〜2027-03-31",
+   "needs": [
+    "date",
+    "h006_closed",
+    "tool:"
+   ],
+   "needs_text": "H006 の終わり・道具の固定",
+   "holds": "—",
+   "counts": null,
+   "command": "未作成(系統ごとに別の出力、H003 系は H003 の出力が無ければ止まる)",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "未",
+   "waivable": false,
+   "source": "phase105 設計 8 章"
+  },
+  {
+   "id": "review2",
+   "market": "中央",
+   "name": "共通の見直し 2(H003 系・平場の影・重賞特化)",
+   "title": "春の見直し ②(前走逃げ勝ちの系統)",
+   "when_text": "上の 3 つが済んだら",
+   "note": "",
+   "earliest": "p105_b・p107・p96 の後",
+   "date": null,
+   "window": "—",
+   "needs": [
+    "done:p105_b",
+    "done:p107",
+    "done:p96"
+   ],
+   "needs_text": "p105_b・p107・p96",
+   "holds": "—",
+   "counts": null,
+   "command": "",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "",
+   "waivable": false,
+   "source": ""
+  },
+  {
+   "id": "db_merge",
+   "market": "中央",
+   "name": "中央の DB の一本化(運用の読み手を keiba_jv.db へ)",
+   "title": "中央のデータベースの一本化",
+   "when_text": "2027 年 5 月",
+   "note": "古いデータベースを読む記録を開け終わるか、同じ値が出ると示してから",
+   "earliest": "2027-05",
+   "date": "2027-05-01",
+   "window": "—",
+   "needs": [
+    "date",
+    "done_or_moved:v3",
+    "done_or_moved:stage_b",
+    "done_or_moved:p95",
+    "done_or_moved:h003",
+    "done_or_moved:h009b",
+    "done_or_moved:p105_a",
+    "done_or_moved:p105_b",
+    "done_or_moved:p107",
+    "done_or_moved:p96",
+    "done_or_moved:h006_2",
+    "done_or_moved:p105_c",
+    "done_or_moved:h113",
+    "done_or_moved:p233",
+    "tool:"
+   ],
+   "needs_text": "keiba.db を読む固定の道具の全部が、済みか「同値の証明で移した」台帳の印を持つこと(N7)。分かっている物: v3・stage_b・p95・h003・h009b・p105_a・p105_b・p107・p96、窓が続く物: h006_2・p105_c・h113・p233。一覧は一本化の設計で grep から作り直す",
+   "holds": "—",
+   "counts": null,
+   "command": "設計なし",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "未",
+   "waivable": false,
+   "source": "review_2026-11-06 2〜4 章・phase208 設計"
+  },
+  {
+   "id": "h006_2",
+   "market": "中央",
+   "name": "H006 2 回目(1 回目が「判定できない」「判定不能」のときだけ)",
+   "title": "当日の内外の偏りの記録(2 回目)",
+   "when_text": "2027 年 6 月 28 日から(1 回目で決着しなかったときだけ)",
+   "note": "",
+   "earliest": "2027-06-28",
+   "date": "2027-06-28",
+   "window": "2026-10-10〜2027-06-27",
+   "needs": [
+    "date",
+    "done:h006_1",
+    "h006_round2"
+   ],
+   "needs_text": "h006_1",
+   "holds": "p107・p96・p105_c(N1)",
+   "counts": null,
+   "command": "track_bias_check.py --forward2",
+   "evidence": [
+    "reports/phase38_logs/forward2.json"
+   ],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "済",
+   "waivable": true,
+   "source": "phase39 9 章・model_freeze display"
+  },
+  {
+   "id": "p233",
+   "market": "中央",
+   "name": "来にくい人気薄の札(phase233)",
+   "title": "未勝利の来にくい人気薄の札の記録",
+   "when_text": "札の馬が 3,000 頭たまったら(見込み 2027 年 7 月)",
+   "note": "",
+   "earliest": "札あり 3,000 頭(見込み 2027-07、期限 2027-12-31)",
+   "date": null,
+   "window": "2026-11-08〜",
+   "needs": [
+    "ledger:phase233 look の開始の行"
+   ],
+   "needs_text": "台帳の印",
+   "holds": "gauge2 に入れない 8 番人気以下",
+   "counts": "phase233_unwon_fade.py counts",
+   "command": "phase233_unwon_fade.py look",
+   "evidence": [
+    "reports/phase233_logs/look.json"
+   ],
+   "ledger_mark": "phase233 look の開始の行",
+   "ledger_baseline": 1,
+   "frozen": "済",
+   "waivable": true,
+   "source": "phase233_logs/registration.json"
+  },
+  {
+   "id": "h113",
+   "market": "中央",
+   "name": "H113 中央の「固い」",
+   "title": "「初出走が多い未勝利戦」の記録",
+   "when_text": "印の馬が 250 頭たまった月の終わり",
+   "note": "",
+   "earliest": "印 250 頭の月末(最長 2028-04-29)",
+   "date": null,
+   "window": "2026-10-30〜",
+   "needs": [
+    "ledger:phase160 H113 look の開始の行"
+   ],
+   "needs_text": "台帳の印",
+   "holds": "gauge1・gauge2・yosou3 の未勝利戦",
+   "counts": "h113_forward.py counts",
+   "command": "h113_forward.py look",
+   "evidence": [
+    "reports/phase160_logs/look.json"
+   ],
+   "ledger_mark": "phase160 H113 look の開始の行",
+   "ledger_baseline": 1,
+   "frozen": "済",
+   "waivable": true,
+   "source": "h113_registration.json"
+  },
+  {
+   "id": "r4_main",
+   "market": "中央",
+   "name": "中央の本命(model_freeze の main)の入れ替えの判断(R4)",
+   "title": "中央の本命モデルを入れ替える判断",
+   "when_text": "中央の新モデルの試験の後",
+   "note": "入れ替えの門の読み方をまだ決めていない(決めるまで開けない)",
+   "earliest": "v3 の後",
+   "date": null,
+   "window": "—",
+   "needs": [
+    "done:v3",
+    "policy:phase271 Q5 の答え"
+   ],
+   "needs_text": "v3 と、研究方針への日付つきの追記の行(門の「A1 の判定」の読み。設計 6 章 Q5 の答え)。行ができるまで NG",
+   "holds": "—",
+   "counts": null,
+   "command": "",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "",
+   "waivable": false,
+   "source": ""
+  },
+  {
+   "id": "model_c",
+   "market": "中央",
+   "name": "中央の次のモデルの学習・危険度 1 本の設計が 2026-10-17 以降の結果を読むこと",
+   "title": "中央の次のモデルづくり(新しい結果を学習に使う)",
+   "when_text": "「前走逃げ勝ち」の記録の後(2027 年 5 月)",
+   "note": "まだ開けていない記録と同じ結果を学習に使うため",
+   "earliest": "v3・h003・h009b の後(N6)",
+   "date": null,
+   "window": "—",
+   "needs": [
+    "done:v3",
+    "done:h003",
+    "done:h009b"
+   ],
+   "needs_text": "v3・h003・h009b",
+   "holds": "H006 の 2 回目・h113・p233 が残る間は、その量と同じ形の特徴の寄与を出さない",
+   "counts": null,
+   "command": "",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "",
+   "waivable": false,
+   "source": ""
+  },
+  {
+   "id": "v4_1",
+   "market": "地方",
+   "name": "v4 look 1(同じ日に副 phase193)",
+   "title": "地方の新モデルの試験(1 回目)",
+   "when_text": "2026 年 12 月 28 日から",
+   "note": "",
+   "earliest": "2026-12-28",
+   "date": "2026-12-28",
+   "window": "2026-10-28〜12-27",
+   "needs": [
+    "date",
+    "ledger:phase122 look 1 の開始の行"
+   ],
+   "needs_text": "台帳の印",
+   "holds": "p206",
+   "counts": null,
+   "command": "nar_v4_forward.py look --k 1 → phase193_v4_look_side.py(副)",
+   "evidence": [
+    "reports/phase122_logs/look_1.json"
+   ],
+   "ledger_mark": "phase122 look 1 の開始の行",
+   "ledger_baseline": 0,
+   "frozen": "済",
+   "waivable": false,
+   "source": "nar_v4_registration.json・phase193 の登録"
+  },
+  {
+   "id": "p183",
+   "market": "地方",
+   "name": "◎ の複勝(phase183、R4 の候補 1 本目)",
+   "title": "地方の ◎ の複勝の記録",
+   "when_text": "2,000 レースたまったら(見込み 2027 年 1 月中旬)",
+   "note": "",
+   "earliest": "2,000R(見込み 2027-01 中旬、期限 2027-04-30)",
+   "date": null,
+   "window": "2026-11-02〜",
+   "needs": [
+    "ledger:phase183 look の開始"
+   ],
+   "needs_text": "台帳の印",
+   "holds": "—",
+   "counts": "nar_place_trial.py counts",
+   "command": "nar_place_trial.py look",
+   "evidence": [
+    "reports/phase183_logs/look.json"
+   ],
+   "ledger_mark": "phase183 look の開始",
+   "ledger_baseline": 0,
+   "frozen": "済",
+   "waivable": true,
+   "source": "phase183_logs/registration.json"
+  },
+  {
+   "id": "h028_29",
+   "market": "地方",
+   "name": "H028 当日の偏り・H029 オッズの動き",
+   "title": "地方の当日の馬場の偏り・オッズの動きの記録",
+   "when_text": "2027 年 1 月 16 日から(見方と基準を決めた後)",
+   "note": "見方の決めは 12 月 27 日まで、基準は 2027 年 3 月の相談で決める",
+   "earliest": "2027-01-16(台帳の行は窓 〜01-15、期日の表は「01-15 から」。窓の終わりの翌日に読む)",
+   "date": "2027-01-16",
+   "window": "2026-10-16〜2027-01-15",
+   "needs": [
+    "date",
+    "done:alloc",
+    "tool:"
+   ],
+   "needs_text": "分析の決めの固定・基準の決め(alloc = 3 月の相談。見るのは両方がそろった後)",
+   "holds": "v5_train(この記録を特徴に使うなら)",
+   "counts": null,
+   "command": "未作成",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "未(決め・基準)",
+   "waivable": false,
+   "source": "oos_ledger 5 章の行・phase68 設計"
+  },
+  {
+   "id": "v4_2",
+   "market": "地方",
+   "name": "v4 look 2",
+   "title": "地方の新モデルの試験(2 回目)",
+   "when_text": "2027 年 2 月 28 日から",
+   "note": "",
+   "earliest": "2027-02-28",
+   "date": "2027-02-28",
+   "window": "〜2027-02-27",
+   "needs": [
+    "date",
+    "ledger:phase122 look 2 の開始の行"
+   ],
+   "needs_text": "台帳の印",
+   "holds": "—",
+   "counts": null,
+   "command": "nar_v4_forward.py look --k 2 → phase193_v4_look_side.py(副)",
+   "evidence": [
+    "reports/phase122_logs/look_2.json"
+   ],
+   "ledger_mark": "phase122 look 2 の開始の行",
+   "ledger_baseline": 0,
+   "frozen": "済",
+   "waivable": true,
+   "source": "nar_v4_registration.json・phase193 の登録"
+  },
+  {
+   "id": "alloc",
+   "market": "地方",
+   "name": "基準の割り振りの相談(D)",
+   "title": "検定の基準の割り振りの相談",
+   "when_text": "2027 年 3 月",
+   "note": "",
+   "earliest": "2027-03-01",
+   "date": "2027-03-01",
+   "window": "—",
+   "needs": [
+    "date"
+   ],
+   "needs_text": "—",
+   "holds": "k1",
+   "counts": null,
+   "command": "",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "",
+   "waivable": false,
+   "source": ""
+  },
+  {
+   "id": "v4_3",
+   "market": "地方",
+   "name": "v4 look 3(最後)",
+   "title": "地方の新モデルの試験(3 回目)",
+   "when_text": "2027 年 4 月 28 日から",
+   "note": "",
+   "earliest": "2027-04-28",
+   "date": "2027-04-28",
+   "window": "〜2027-04-27",
+   "needs": [
+    "date",
+    "ledger:phase122 look 3 の開始の行"
+   ],
+   "needs_text": "台帳の印",
+   "holds": "v5_train・p206 の 3着内の量",
+   "counts": null,
+   "command": "nar_v4_forward.py look --k 3 → phase193_v4_look_side.py(副)",
+   "evidence": [
+    "reports/phase122_logs/look_3.json"
+   ],
+   "ledger_mark": "phase122 look 3 の開始の行",
+   "ledger_baseline": 0,
+   "frozen": "済",
+   "waivable": true,
+   "source": "nar_v4_registration.json・phase193 の登録"
+  },
+  {
+   "id": "v5_train",
+   "market": "地方",
+   "name": "地方 v5 の設計・学習(発走前オッズ × 結果 2026-10〜)",
+   "title": "地方の次の世代のモデルづくり",
+   "when_text": "地方の新モデルの試験が終わった後",
+   "note": "同じ期間の結果を学習に使うため",
+   "earliest": "v4 の終わりの後(N5)",
+   "date": null,
+   "window": "—",
+   "needs": [
+    "v4_closed",
+    "done:h028_29",
+    "tool:"
+   ],
+   "needs_text": "v4 の終わり・設計の固定・h028_29(使うなら)",
+   "holds": "K1 の量(重・不良の断然人気の 3着内 − 見込み)は k1 まで出さない。取り置き 2026-07〜09 は最終の検証 1 回",
+   "counts": null,
+   "command": "設計なし",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "未",
+   "waivable": false,
+   "source": "review_2026-11-06 2〜4 章・phase208 設計"
+  },
+  {
+   "id": "k1",
+   "market": "地方",
+   "name": "H106 勘 K1",
+   "title": "勘①「重いダートの断然人気」の記録",
+   "when_text": "候補が 600 頭たまった月の終わり",
+   "note": "基準を 2027 年 3 月の相談で決めてから",
+   "earliest": "重・不良の候補 600 頭の月末(最長 2028-04-29)",
+   "date": null,
+   "window": "2026-10-30〜",
+   "needs": [
+    "done:alloc",
+    "ledger:phase150 H106 look の開始の行"
+   ],
+   "needs_text": "alloc(基準)→ 副の check → 台帳の印(基準つき)",
+   "holds": "p206 の 3着内の量",
+   "counts": "k1_forward.py counts",
+   "command": "phase205_k1_look_side.py check → k1_forward.py look → phase205_k1_look_side.py side --alpha",
+   "evidence": [
+    "reports/phase150_logs/look.json"
+   ],
+   "ledger_mark": "phase150 H106 look の開始の行",
+   "ledger_baseline": 1,
+   "frozen": "済(基準だけ未)",
+   "waivable": true,
+   "source": "h106_registration.json・phase150 設計 D8・D9"
+  },
+  {
+   "id": "p206",
+   "market": "地方",
+   "name": "地方の木の札(phase206)",
+   "title": "地方の札「人気のわりに来そう」の記録",
+   "when_text": "札の馬が 600 頭たまり、地方の新モデルの試験の 1 回目が済んだら",
+   "note": "",
+   "earliest": "札の馬 600 頭 かつ v4_1 の後",
+   "date": null,
+   "window": "2026-11-05〜",
+   "needs": [
+    "done:v4_1",
+    "tool:"
+   ],
+   "needs_text": "v4_1・見る道具の固定・台帳の開始の行",
+   "holds": "3着内・帯・回収率は k1 と v4 の終わりの後(設計 7 章)",
+   "counts": "phase206_nar_tree_display.py counts",
+   "command": "見る道具は未作成(件数は phase206_nar_tree_display.py counts)",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "未(量は設計 7 章)",
+   "waivable": false,
+   "source": "phase206 設計 7 章"
+  },
+  {
+   "id": "banei_odds",
+   "market": "ばんえい",
+   "name": "発走前オッズの本分析(phase208)",
+   "title": "ばんえいの発走前オッズの記録のまとめ",
+   "when_text": "2027 年 2 月ごろ",
+   "note": "見方の決めを先に固める",
+   "earliest": "2027-02 ごろ",
+   "date": "2027-02-01",
+   "window": "2026-11-04〜",
+   "needs": [
+    "date",
+    "tool:"
+   ],
+   "needs_text": "分析の決めの固定(phase245 の最後の look までを使用済みに分ける、phase208 8 章)",
+   "holds": "—",
+   "counts": null,
+   "command": "設計なし",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "未",
+   "waivable": false,
+   "source": "review_2026-11-06 2〜4 章・phase208 設計"
+  },
+  {
+   "id": "banei_1",
+   "market": "ばんえい",
+   "name": "通過順位の確かめ look 1(phase210)",
+   "title": "ばんえいの通過順位の確かめ(1 回目)",
+   "when_text": "930 レースたまったら(見込み 2027 年 3 月下旬)",
+   "note": "",
+   "earliest": "930R(見込み 2027-03 下旬)",
+   "date": null,
+   "window": "2026-10-01〜",
+   "needs": [
+    "ledger:phase210 確かめ look 1 の開始"
+   ],
+   "needs_text": "台帳の印",
+   "holds": "—",
+   "counts": "phase210_banei_style.py counts",
+   "command": "phase210_banei_style.py confirm --look 1",
+   "evidence": [
+    "reports/phase210_logs/confirm_look1.json"
+   ],
+   "ledger_mark": "phase210 確かめ look 1 の開始",
+   "ledger_baseline": 0,
+   "frozen": "済",
+   "waivable": false,
+   "source": "phase210 設計 4.7・4.8"
+  },
+  {
+   "id": "banei_2",
+   "market": "ばんえい",
+   "name": "通過順位の確かめ look 2(phase210。look 1 で境を越えたら無し)",
+   "title": "ばんえいの通過順位の確かめ(2 回目)",
+   "when_text": "1,800 レースたまったら(見込み 2027 年 9 月。1 回目で決着したら行わない)",
+   "note": "",
+   "earliest": "1,800R(見込み 2027-09)",
+   "date": null,
+   "window": "2026-10-01〜",
+   "needs": [
+    "done:banei_1",
+    "ledger:phase210 確かめ look 2 の開始"
+   ],
+   "needs_text": "banei_1・台帳の印",
+   "holds": "—",
+   "counts": "phase210_banei_style.py counts",
+   "command": "phase210_banei_style.py confirm --look 2",
+   "evidence": [
+    "reports/phase210_logs/confirm_look2.json"
+   ],
+   "ledger_mark": "phase210 確かめ look 2 の開始",
+   "ledger_baseline": 0,
+   "frozen": "済",
+   "waivable": true,
+   "source": "phase210 設計 4.7・4.8"
+  }
+ ],
+ "notes": {
+  "A": [
+   "各登録の文書が正。この表は登録・台帳・凍結を変えず、「より厳しい順番」だけを足す(足した所は N1〜N7、設計 3 章)。",
+   "条件は日付でなく済みの証拠(出力のファイル・台帳の印)で読む。日付は「早くて」。件数で決まる物は件数の道具(各設計の counts)で数える。",
+   "載せるのは 2026-12-28 以降に結果を開ける物。閉じた物(A1 の確認・H035・H114・H115・H116)は載せない。調教の試行のまとめ(11/21。H014-T6 の登録は別の設計)とパドック(phase201 段 3b、12 月中ごろ)は窓の前に各設計の手順で済む(12/28 を越えたら行を足す)。",
+   "「H006 の終わり」= 1 回目の判定の語が「合格」「逆向き」で始まる、または 2 回目の出力がある(知らない語は「終わっていない」側に読む)。「v4 の終わり」= look 3 の出力がある、または済み扱いの行(早く終えたとき。設計 D6)。",
+   "頭数で動く札の表(phase240・242・246・252・255・245)は各設計の頭数と台帳 6 章の行の「重なり」のとおり。この表は順番を足さない。"
+  ],
+  "B": [
+   "コマンドは uv run python scripts/…。固定 = 済: ハッシュか台帳の印の守りがある / 未: 道具か決めがまだ無い。",
+   "印の基準の数(2026-11-12 の台帳での出現数。設計 D10): 「phase104 Forward 段2 の開始の行」「H003 forward の開始の行」「H009b forward の開始の行」「phase107_evaluate_started」「phase160 H113 look の開始の行」「phase233 look の開始の行」「phase150 H106 look の開始の行」は 1(どれも登録・手順の行の説明文の中。本物の開始の行ではない)。「phase122 look 1〜3 の開始の行」「phase183 look の開始」「phase210 確かめ look 1・2 の開始」は 0。check <id> --run は、この数より多いときだけ「開始の行が足された」と読む。"
+  ],
+  "C": [
+   "h003・h009b まで: 前走逃げ勝ち・予想で前・逃げ候補多の前の印、それを材料にする「人気ほど来ない」の札(消し候補。R1・R2・R7、`site_fade.py`)、phase105 の H003 系のタグ。",
+   "H006 の終わりまで: 当日の内外の偏り(track_bias_live)を材料にする札。",
+   "h113 まで: 未勝利戦の 1〜3 番人気に掛かる表。p233 まで: 未勝利戦の 8 番人気以下。",
+   "地方: k1 まで 重・不良の断然人気の 3着内、p183 まで ◎ の複勝、v4 の終わりまで v4 の確率を使う物。",
+   "自分の look・report の決まりがある札(phase206・233・240・242・246・252・255・245)は棚卸しで数え直さない。済んだ look・report の表を写し、済んでいなければ件数だけ。"
+  ],
+  "D": [
+   "基準が「未定」のままの既存の登録: H106(K1)・H028・H029。使わずに残った枠: H114 の片側 0.025。H014-T6 は調教の試行のまとめの後の設計で扱う。",
+   "hypothesis_status で「2027-03」が期限・相談の時期の仮説: H025(G2・G3)・H032(V1・V2)・H036 A・H037(H-b・H-c)・H066・H068・H076(H003 の後)・H078(C2・C3、H003 の後)・H080(D1)・H082(L・K)・H095・H112。",
+   "issue 47 の旧い候補(閉じた issue の物を含む): H044/H045・H056・H069・H070/H060・H061・H064・H065・H073・H074/H095/H090/H080・H081/H036 A/H013 Q1a/H088/H082・H083。",
+   "今の方針(研究方針 15 章)で選べる道: 札にする(表示が登録)・R4 の候補にする(件数と基準の行)・記録を続ける・閉じる(追記の行)。新しく始める物に検定の枠は配らない(15.2 S1)。"
+  ],
+  "E": [
+   {
+    "物": "印の突き合わせ(p105_a・b・c)",
+    "未固定の中身": "道具・量・印ごとの出力・守り",
+    "期限": "2026-12-27(遅くとも 2027-03-30)",
+    "理由": "12/29 に同じ窓・同じ印(当日の偏り)の H006 の 1 回目が出る"
+   },
+   {
+    "物": "H028・H029",
+    "未固定の中身": "分析の細部(量・除外・出力・守り)。基準は 3 月の相談(alloc)のままで、ここでは決めない",
+    "期限": "2026-12-27(遅くとも見る前)",
+    "理由": "12/28 に同じ地方の窓で v4 の 1 回目が出る"
+   },
+   {
+    "物": "4 月の表の道具(gauge1・gauge2・yosou3・tana)",
+    "未固定の中身": "道具(量は台帳の行)・C の当て方・数える終わりの日(案 2027-03-31。gauge1 と gauge2 は同じ日)",
+    "期限": "2027-03-30",
+    "理由": "3/31 から同じ窓の結果が出始める(phase266 設計「2027-03 までに」)。終わりの日を先に決めないと、遅らせた表の切りを結果の後に選べてしまう"
+   },
+   {
+    "物": "p206 の見る道具",
+    "未固定の中身": "道具(量は設計 7 章)",
+    "期限": "札の馬 600 頭の前",
+    "理由": "設計 7 章「見る前に」"
+   },
+   {
+    "物": "K1 の基準",
+    "未固定の中身": "検定の基準(未定)",
+    "期限": "2027-03 の相談 → 台帳の開始の行",
+    "理由": "登録の D9"
+   },
+   {
+    "物": "発走前オッズの本分析(banei_odds)・地方 v5",
+    "未固定の中身": "設計",
+    "期限": "結果を読む前",
+    "理由": "—"
+   }
+  ]
+ }
+}
