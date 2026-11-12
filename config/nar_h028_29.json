@@ -1,0 +1,17 @@
+{
+ "_doc": "phase273 地方の当日の馬場の偏り(H028)・オッズの動き(H029)の分析の決め(設計 reports/phase273_nar_h028_29_design.md v1.2、ユーザーの承認 2026-11-12)。読むのは scripts/nar_h028_29.py だけ。登録 reports/phase273_logs/registration.json の固定の対象なので、変えると freeze・look が止まる(変えるなら設計の変更としてユーザーの承認と台帳の行)。window = 記録の窓(レースの日、両端を含む)、freeze_from = 写しを作ってよい最初の日、exclude_cap = 記録の欠けの上限(越えたら主は「読めない」、D10)、warn_share = counts で伝える割合、min_runners = 頭数の下限、window_minutes = 発走前の出馬表の時間帯(nar_v4_forward と同じでなければ止まる)、morning_before_minutes = 朝の行は発走のこの分数より前、r_gap = 偏りの行の前のレースは今回の R − r_gap 以前だけ、blocks = 外に当てる差の連続の塊の数、n_boot・seed = 記述のブートストラップ、levels = 並べる区間の水準(読みの水準は台帳の開始の行の level=<数>)、market_base・registered_m0 = 土台の 2 つの見立てのファイルと sha256(違えば freeze・rehearse・look が止まる)。",
+ "window": ["2026-10-16", "2027-01-15"],
+ "freeze_from": "2027-01-16",
+ "exclude_cap": 0.2,
+ "warn_share": 0.15,
+ "min_runners": 5,
+ "window_minutes": [35, 15],
+ "morning_before_minutes": 60,
+ "r_gap": 2,
+ "blocks": 5,
+ "n_boot": 10000,
+ "seed": 0,
+ "levels": [90, 95, 99],
+ "market_base": {"path": "config/nar_market_base.json", "sha256": "5961332b8736ce3f62e49133d8ee8570c49ac951529358508bcd2c846449af9e"},
+ "registered_m0": {"path": "config/nar_v4_model.json", "sha256": "45c73dd0842aadb42cc8e88fb6c607076667629d6d33a3542e56884241f3e5b3"}
+}
