@@ -109,17 +109,69 @@ def cmd_pose(a) -> int:
     import deeplabcut
 
     f = Path(a.file)
-    out = LOOK / f.stem / f"pose_{int(a.start):03d}"
+    tag = "" if a.bbox_threshold is None else f"_t{a.bbox_threshold:g}"
+    out = LOOK / f.stem / f"pose_{int(a.start):03d}{tag}"
     out.mkdir(parents=True, exist_ok=True)
     clip = _cut(f, a.start, a.dur, out / "clip.mp4", top=a.top)
     pose_ckpt, det_ckpt = checkpoints()
+    extra = {} if a.bbox_threshold is None else {"bbox_threshold": a.bbox_threshold}
     deeplabcut.video_inference_superanimal(
         [str(clip)], "superanimal_quadruped", model_name="hrnet_w32",
         detector_name="fasterrcnn_resnet50_fpn_v2", dest_folder=str(out), max_individuals=10,
         customized_pose_checkpoint=str(pose_ckpt), customized_detector_checkpoint=str(det_ckpt),
-        batch_size=4, detector_batch_size=2, create_labeled_video=True, plot_bboxes=True, device="cpu",
+        batch_size=4, detector_batch_size=2, create_labeled_video=True, plot_bboxes=True, device="cpu", **extra,
     )
     print(f"関節の絵 {out}")
+    return 0
+
+
+DETECT_SCORES = (0.3, 0.5, 0.7)
+
+
+def cmd_detect(a) -> int:
+    """一般の物体認識(COCO、パドックの人の数えと同じ固定の重み)で、寄りの部分の「馬」を何頭見つけるかを数える。CPU。"""
+    import cv2
+    import torch
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from paddock import guard
+    from paddock.features import _coco_model
+
+    guard.lower_priority()
+    f = Path(a.file)
+    cap, fps = _cap(f)
+    cap.set(cv2.CAP_PROP_POS_FRAMES, int(round(a.start * fps)))
+    model, cats = _coco_model("cpu")
+    horse = cats.index("horse")
+    out = LOOK / f.stem / f"detect_{int(a.start):03d}"
+    out.mkdir(parents=True, exist_ok=True)
+    counts = {s: [] for s in DETECT_SCORES}
+    n = int(round(a.dur * fps))
+    for k in range(n):
+        ok, img = cap.read()
+        if not ok:
+            break
+        if k % a.step:
+            continue
+        crop = img[a.top:]
+        t = torch.from_numpy(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)).permute(2, 0, 1).float() / 255
+        with torch.no_grad():
+            r = model([t])[0]
+        sel = r["labels"] == horse
+        sc, bx = r["scores"][sel], r["boxes"][sel]
+        for s in DETECT_SCORES:
+            counts[s].append(int((sc >= s).sum()))
+        if k == 0:
+            for b, s in zip(bx.tolist(), sc.tolist()):
+                if s >= min(DETECT_SCORES):
+                    x0, y0, x1, y1 = map(int, b)
+                    cv2.rectangle(crop, (x0, y0), (x1, y1), (0, 0, 255), 2)
+                    cv2.putText(crop, f"{s:.2f}", (x0, max(15, y0 - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+            cv2.imwrite(str(out / "boxes_00.jpg"), crop, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    import statistics
+
+    print({f"score>={s}": {"min": min(v), "median": statistics.median(v), "max": max(v), "frames": len(v)}
+           for s, v in counts.items() if v}, out)
     return 0
 
 
@@ -128,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("sheet")
     s.add_argument("--file", required=True)
-    for name in ("still", "pose"):
+    for name in ("still", "pose", "detect"):
         p = sub.add_parser(name)
         p.add_argument("--file", required=True)
         p.add_argument("--start", type=float, required=True)
@@ -137,8 +189,12 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--every", type=float, default=0.5)
         else:
             p.add_argument("--top", type=int, default=240)  # 2025-10-19 の境の線は y 約 233(1280×720)。寄りだけを渡す
+        if name == "pose":
+            p.add_argument("--bbox-threshold", type=float, default=None)  # 馬の枠の確信度の下限(None = DeepLabCut の既定)
+        if name == "detect":
+            p.add_argument("--step", type=int, default=3)  # 3 コマに 1 コマ(1 秒で 10 コマ)
     a = ap.parse_args(argv)
-    return {"sheet": cmd_sheet, "still": cmd_still, "pose": cmd_pose}[a.cmd](a)
+    return {"sheet": cmd_sheet, "still": cmd_still, "pose": cmd_pose, "detect": cmd_detect}[a.cmd](a)
 
 
 if __name__ == "__main__":
