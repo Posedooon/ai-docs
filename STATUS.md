@@ -16,6 +16,7 @@
 - H113: 同じく `reports/phase160_logs/records_manifest.json` を見て `h113_forward.py counts`(火 22:00〜24:00 と 0B41 のタスクの実行中は避ける)→ 台帳 → コミット。
 - 地方の ◎ の複勝(phase183、R4): `nar_place_trial.py counts`。抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に開始の行 → コミット → `look`(1 回)。
 - 月の始め: `phase233_unwon_fade.py counts`(来にくい人気薄の札。件数だけ。記録の欠けが 5% を超える月があれば伝える。札の馬が 3,000 頭に届いたら台帳に開始の行 → コミット → `look`(1 回))・`central_gauge.py counts`(phase266 の目安、11/14〜。件数だけ。no_a1_pre が多ければ札の記録が途切れている。成績の表は 2027-04 の半年の見直しで 1 回、未勝利戦は除く)・`plan_up_wide.py report`(phase239)。
+- 月の始め: `nar_h028_29.py counts`(phase273、地方の当日の偏り・オッズの動き。件数だけ。記録の欠けが 15% を越えた・偏りの記録の定義の版が 2 種類以上なら伝える)。2027-01-16 以降に `freeze` を 1 回(結果は読まない)、look は 3 月の相談で水準を決めた後。
 - パドック(phase201 段 3b、タスク keiba_paddock_3b、毎晩、12 月中ごろまで): `logs/paddock/nightly3b.log` の最後の晩と `data/paddock/FETCH_STOP` を見る(印があれば理由を伝える。消すのはユーザー)。止めるときは `data/paddock/STOP`。
 - 中央の開催日の後(件数と欠けだけ。`data/late_odds/status.json`・`data/late_drop/status.json`・`data/hour_move/status.json` が stopped なら理由を伝える):
   - `late_odds.py counts`(phase240): 大きく売れた馬が 10 頭を超えたら `report`(10 頭・20 頭のときだけ動く)→ 表をユーザーに見せる。

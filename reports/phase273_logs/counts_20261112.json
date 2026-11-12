@@ -1,0 +1,66 @@
+{
+ "made_at": "2026-11-12T15:59:06+09:00",
+ "period": [
+  "2026-10-16",
+  "2026-11-11"
+ ],
+ "races_listed": 1114,
+ "pre_excluded": {
+  "no_snapshot_in_window": 42,
+  "odds_missing": 12
+ },
+ "H028": {
+  "targets": 1060,
+  "gaps": {
+   "no_snapshot_in_window": 42,
+   "odds_missing": 12
+  },
+  "gap_share": 0.04847396768402154,
+  "readable": true,
+  "bias_pick": {
+   "last_row": 856,
+   "no_qualifying_row": 26,
+   "r_le_gap": 172,
+   "went_back": 6
+  },
+  "rows_only_after_odds": 0
+ },
+ "H029": {
+  "targets": 980,
+  "gaps": {
+   "no_snapshot_in_window": 42,
+   "odds_missing": 12
+  },
+  "gap_share": 0.05222437137330754,
+  "readable": true,
+  "out_of_target": {
+   "no_morning_odds": 80
+  },
+  "out_of_target_by_track": {
+   "54": {
+    "no_morning_odds": 77
+   },
+   "55": {
+    "no_morning_odds": 3
+   }
+  }
+ },
+ "def_versions": {
+  "phase52-v2": 25075
+ },
+ "by_month": {
+  "2026-10": {
+   "H028": 627,
+   "H029": 573,
+   "excluded": 23
+  },
+  "2026-11": {
+   "H028": 433,
+   "H029": 407,
+   "excluded": 31
+  }
+ },
+ "warnings": [],
+ "missing_in_races": 7,
+ "note": "発走前の件数と除外の理由だけ(着順・確定オッズ・払戻は読まない)"
+}
