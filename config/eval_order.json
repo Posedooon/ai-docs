@@ -147,16 +147,19 @@
     "date",
     "done:stage_b",
     "done:p95",
-    "tool:"
+    "tool:scripts/signal_join.py",
+    "ledger:phase272 join a の開始"
    ],
    "needs_text": "道具の固定・stage_b・p95(N4)",
    "holds": "—",
    "counts": null,
-   "command": "未作成(系統ごとに別の出力、H003 系は H003 の出力が無ければ止まる)",
-   "evidence": [],
-   "ledger_mark": null,
-   "ledger_baseline": null,
-   "frozen": "未",
+   "command": "signal_join.py run a",
+   "evidence": [
+    "reports/phase272_logs/join_a.json"
+   ],
+   "ledger_mark": "phase272 join a の開始",
+   "ledger_baseline": 0,
+   "frozen": "済",
    "waivable": false,
    "source": "phase105 設計 8 章"
   },
@@ -302,16 +305,19 @@
    "needs": [
     "done:h003",
     "done:h009b",
-    "tool:"
+    "tool:scripts/signal_join.py",
+    "ledger:phase272 join b の開始"
    ],
    "needs_text": "h003・h009b・道具の固定",
    "holds": "—",
    "counts": null,
-   "command": "未作成(系統ごとに別の出力、H003 系は H003 の出力が無ければ止まる)",
-   "evidence": [],
-   "ledger_mark": null,
-   "ledger_baseline": null,
-   "frozen": "未",
+   "command": "signal_join.py run b",
+   "evidence": [
+    "reports/phase272_logs/join_b.json"
+   ],
+   "ledger_mark": "phase272 join b の開始",
+   "ledger_baseline": 0,
+   "frozen": "済",
    "waivable": false,
    "source": "phase105 設計 8 章"
   },
@@ -417,18 +423,65 @@
    "needs": [
     "date",
     "h006_closed",
-    "tool:"
+    "tool:scripts/signal_join.py",
+    "ledger:phase272 join c の開始"
    ],
    "needs_text": "H006 の終わり・道具の固定",
    "holds": "—",
    "counts": null,
-   "command": "未作成(系統ごとに別の出力、H003 系は H003 の出力が無ければ止まる)",
-   "evidence": [],
-   "ledger_mark": null,
-   "ledger_baseline": null,
-   "frozen": "未",
+   "command": "signal_join.py run c",
+   "evidence": [
+    "reports/phase272_logs/join_c.json"
+   ],
+   "ledger_mark": "phase272 join c の開始",
+   "ledger_baseline": 0,
+   "frozen": "済",
    "waivable": false,
    "source": "phase105 設計 8 章"
+  },
+  {
+   "id": "p105_d",
+   "market": "中央",
+   "name": "印の突き合わせ(印の数 +n・−m の表)",
+   "title": "印の重なりの記録(印の数ごとの表)",
+   "when_text": "印の重なりの記録の 3 つの組を開けた後",
+   "note": "3 つの組が混ざる数え方なので、最後に開ける",
+   "earliest": "p105_a・b・c の後",
+   "date": null,
+   "window": "2026-10-25〜2027-03-31",
+   "needs": ["done:p105_a", "done:p105_b", "done:p105_c", "tool:scripts/signal_join.py", "ledger:phase272 join d の開始"],
+   "needs_text": "p105_a・b・c・開始の行",
+   "holds": "—",
+   "counts": null,
+   "command": "signal_join.py run d",
+   "evidence": ["reports/phase272_logs/join_d.json"],
+   "ledger_mark": "phase272 join d の開始",
+   "ledger_baseline": 0,
+   "frozen": "済",
+   "waivable": false,
+   "source": "phase272 設計 6.1"
+  },
+  {
+   "id": "p105_m",
+   "market": "中央",
+   "name": "印の突き合わせ(中央の未勝利戦の馬の分)",
+   "title": "印の重なりの記録(未勝利戦の分)",
+   "when_text": "「初出走が多い未勝利戦」の記録と、未勝利の来にくい人気薄の札の記録の後",
+   "note": "未勝利戦の成績が先に見えないよう、その 2 つの記録の後に開ける",
+   "earliest": "p105_a・b・c・d・h113・p233 の後",
+   "date": null,
+   "window": "2026-10-25〜2027-03-31",
+   "needs": ["done:p105_a", "done:p105_b", "done:p105_c", "done:p105_d", "done:h113", "done:p233", "tool:scripts/signal_join.py", "ledger:phase272 join m の開始"],
+   "needs_text": "p105_a・b・c・d・h113・p233・開始の行",
+   "holds": "—",
+   "counts": null,
+   "command": "signal_join.py run m",
+   "evidence": ["reports/phase272_logs/join_m.json"],
+   "ledger_mark": "phase272 join m の開始",
+   "ledger_baseline": 0,
+   "frozen": "済",
+   "waivable": true,
+   "source": "phase272 設計 6.1"
   },
   {
    "id": "review2",
@@ -479,11 +532,13 @@
     "done_or_moved:p96",
     "done_or_moved:h006_2",
     "done_or_moved:p105_c",
+    "done_or_moved:p105_d",
+    "done_or_moved:p105_m",
     "done_or_moved:h113",
     "done_or_moved:p233",
     "tool:"
    ],
-   "needs_text": "keiba.db を読む固定の道具の全部が、済みか「同値の証明で移した」台帳の印を持つこと(N7)。分かっている物: v3・stage_b・p95・h003・h009b・p105_a・p105_b・p107・p96、窓が続く物: h006_2・p105_c・h113・p233。一覧は一本化の設計で grep から作り直す",
+   "needs_text": "keiba.db を読む固定の道具の全部が、済みか「同値の証明で移した」台帳の印を持つこと(N7)。分かっている物: v3・stage_b・p95・h003・h009b・p105_a・p105_b・p107・p96、窓が続く物: h006_2・p105_c・p105_d・p105_m・h113・p233。一覧は一本化の設計で grep から作り直す",
    "holds": "—",
    "counts": null,
    "command": "設計なし",
@@ -970,7 +1025,7 @@
   "E": [
    {
     "物": "印の突き合わせ(p105_a・b・c)",
-    "未固定の中身": "道具・量・印ごとの出力・守り",
+    "未固定の中身": "固定済み(2026-11-12、台帳 6 章の行)",
     "期限": "2026-12-27(遅くとも 2027-03-30)",
     "理由": "12/29 に同じ窓・同じ印(当日の偏り)の H006 の 1 回目が出る"
    },

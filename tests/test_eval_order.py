@@ -64,11 +64,11 @@ def test_h006_first_verdict_word_branches(tmp_path):
     first("判定できない(区間が 0 も開発期間の γ も含む)")
     assert _ng(_check(root, "p107", "2027-05-07")) == ["h006_closed"]
     assert _ng(_check(root, "p96", "2027-05-07")) == ["h006_closed"]
-    assert _ng(_check(root, "p105_c", "2027-05-07")) == ["h006_closed", "tool:"]
+    assert _ng(_check(root, "p105_c", "2027-05-07")) == ["h006_closed", "tool:scripts/signal_join.py"]
     assert _check(root, "h006_2", "2027-06-28")["ok"]
     first("合格(確認できた)")
-    assert _ng(_check(root, "p105_c", "2027-03-31")) == ["date", "tool:"]
-    assert _ng(_check(root, "p105_c", "2027-04-01")) == ["tool:"]  # 残るのは未固定の道具だけ
+    assert _ng(_check(root, "p105_c", "2027-03-31")) == ["date", "tool:scripts/signal_join.py"]
+    assert _ng(_check(root, "p105_c", "2027-04-01")) == ["tool:scripts/signal_join.py"]  # 残るのは道具だけ(一時フォルダに道具を置いていない)
     assert _check(root, "h006_2", "2027-06-28")["state"] == "行わない"  # 済み扱いの行が無くても(設計 D6)
     first("見たことのない語")
     assert _ng(_check(root, "p107", "2027-05-07")) == ["h006_closed"]
