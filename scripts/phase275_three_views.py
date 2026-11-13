@@ -201,17 +201,18 @@ def shrink_d(cond: list[float], base: list[float], k: float) -> float:
 
 
 def own_columns(prior: list[CRun], cur: CRun) -> list[float]:
-    """馬自身 6 列 + log(1 + 過去走の数)。馬場・距離帯・競馬場は同じ芝ダの中で比べる。prior は今回の日より前の走だけ。"""
+    """馬自身 6 列 + log(1 + 過去走の数)。馬場・距離帯・競馬場は同じ芝ダの中で比べる。prior は今回の日より前の走だけ。
+    今回が直線なら回りの列は 0、過去走の直線は回りの条件には入らず、全部の平均には入る(設計 1.9 の 4)。"""
     same = [r for r in prior if r.surface == cur.surface]
     base_same = [r.s for r in same]
+    base_all = [r.s for r in prior]
     out = []
     for attr in ("going", "band", "track"):
         v = getattr(cur, attr)
         out.append(0.0 if v is None else shrink_d([r.s for r in same if getattr(r, attr) == v], base_same, SHRINK_OWN))
     for attr in ("turn", "gate", "season"):
         v = getattr(cur, attr)
-        base = [r for r in prior if getattr(r, attr) is not None]
-        out.append(0.0 if v is None else shrink_d([r.s for r in base if getattr(r, attr) == v], [r.s for r in base], SHRINK_OWN))
+        out.append(0.0 if v is None else shrink_d([r.s for r in prior if getattr(r, attr) == v], base_all, SHRINK_OWN))
     out.append(math.log1p(len(prior)))
     return out
 
@@ -469,12 +470,24 @@ def c_runs(jv: JV) -> list[CRun]:
     return out
 
 
-def load_market(jv: JV) -> tuple[list[dict], Counter]:
-    """0B41 の発走 10 分前以前で最新の中間オッズ(60 分の窓)。jvodds/db.as_of だけで、全行は走査しない。"""
+MKT_WHY = {"cancelled": "中止", "no_post": "発走時刻なし", "no_odds": "10分前のオッズなし", "stale": "10分前のオッズが古い(60分の窓の外)",
+           "few": "頭数が足りない(5頭未満)"}
+
+
+def load_market(jv: JV) -> tuple[list[dict], Counter, dict]:
+    """0B41 の発走 10 分前以前で最新の中間オッズ(60 分の窓)。jvodds/db.as_of だけで、全行は走査しない。
+    → (行, 理由ごとのレース数(2021〜2024), 評価の期間の落とした理由ごとのレース数・頭数)。"""
     from jvodds import db as jdb
 
     why: Counter = Counter()
+    drop = {"races": Counter(), "horses": Counter()}
     out = []
+
+    def dropped(rid: str, r: dict, w: str) -> None:
+        why[w] += 1
+        if EVAL[0] <= r["date"] <= EVAL[1]:
+            drop["races"][MKT_WHY[w]] += 1
+            drop["horses"][MKT_WHY[w]] += sum(1 for e in jv.entries.get(rid, {}).values() if e["started"])
     yf.check_lock()
     conn = jdb.connect_ro()
     try:
@@ -483,21 +496,21 @@ def load_market(jv: JV) -> tuple[list[dict], Counter]:
             if i % 500 == 0:
                 yf.check_lock()
             if r["cancelled"]:
-                why["cancelled"] += 1
+                dropped(rid, r, "cancelled")
                 continue
             if not r["post"] or len(r["post"]) != 5:
-                why["no_post"] += 1
+                dropped(rid, r, "no_post")
                 continue
             post = yf.iso_post(r["date"], r["post"])
             res = jdb.as_of(conn, rid, (post - timedelta(minutes=T_MKT)).isoformat(timespec="seconds"))
             alive, _at, w = yf.alive_from_asof(res, post, T_MKT)
             if alive is None:
-                why[w] += 1
+                dropped(rid, r, w)
                 continue
             ents = jv.entries.get(rid, {})
             nums = [n for n in sorted(alive) if n in ents and ents[n]["started"]]
             if len(alive) < MIN_RUNNERS or len(nums) < MIN_RUNNERS:
-                why["few"] += 1
+                dropped(rid, r, "few")
                 continue
             mk = yf.market_block(alive, r["dirt"])
             fin = [ents[n]["fin"] for n in nums]
@@ -510,7 +523,7 @@ def load_market(jv: JV) -> tuple[list[dict], Counter]:
             why["ok"] += 1
     finally:
         conn.close()
-    return out, why
+    return out, why, {k: dict(v) for k, v in drop.items()}
 
 
 def b_params() -> dict:
@@ -620,7 +633,7 @@ def assemble(P: dict, BP: dict, a_map: dict, parents: dict) -> tuple[dict, dict]
     """評価の行(2022-01-01〜2024-03-29)。全馬に市場・A・B・C がそろうレースだけ(そろわない馬がいればレースごと落とす)。"""
     bidx = {(BP["rids"][g], int(n)): i for i, (g, n) in enumerate(zip(BP["gid"], BP["num"]))}
     starts = np.r_[0, np.cumsum(P["n"])[:-1]]
-    keep, why, horse = [], Counter(), Counter()
+    keep, why, why_h, horse = [], Counter(), Counter(), Counter()
     for g, (rid, d) in enumerate(zip(P["rids"], P["dates"])):
         if not (EVAL[0] <= d <= EVAL[1]):
             continue
@@ -631,10 +644,10 @@ def assemble(P: dict, BP: dict, a_map: dict, parents: dict) -> tuple[dict, dict]
         horse["with_a"] += sum(has_a)
         horse["with_b"] += sum(has_b)
         horse["with_all"] += sum(a and b for a, b in zip(has_a, has_b))
-        if not all(has_a):
-            why["no_a"] += 1
-        elif not all(has_b):
-            why["no_b"] += 1
+        w = "予想2なし" if not all(has_a) else ("60分前の行なし(予想3の材料)" if not all(has_b) else None)
+        if w:
+            why[w] += 1
+            why_h[w] += len(rows)
         else:
             keep.append(rows)
     rows = np.concatenate(keep)
@@ -649,7 +662,7 @@ def assemble(P: dict, BP: dict, a_map: dict, parents: dict) -> tuple[dict, dict]
          "sire": np.array([(parents.get(P["hid"][i]) or (None, None))[0] or f"?{P['hid'][i]}" for i in rows]),
          "num": P["num"][rows], "logq": P["logq"][rows], "odds": P["odds"][rows]}
     E["race_fold"] = np.array([d[:4] for d in E["race_dates"]])
-    return E, {"races_dropped": dict(why), "horses": dict(horse)}
+    return E, {"races_dropped": dict(why), "horses_dropped": dict(why_h), "horses": dict(horse)}
 
 
 # ---- 塊の計画(テスト 3) ----------------------------------------------------------------------------------
@@ -1051,8 +1064,10 @@ def load_all(payouts: bool) -> dict:
     wet_rows = [(r.rid, r.num, r.date, r.hid, r.surface, r.going) for r in runs if r.started and r.hid and r.date >= MKT_FROM]
     wet, ks = build_wet(wet_rows, rides, jv.parents)
     log(f"血統 × 馬場: 乗り {len(rides)}・k {[(y, round(v['k'], 1)) for y, v in ks.items() if y >= '2021']}")
-    mraces, mwhy = load_market(jv)
+    mraces, mwhy, mdrop = load_market(jv)
     log(f"10 分前のオッズ: {dict(mwhy)}")
+    ev_races = [rid for rid, r in jv.races.items() if EVAL[0] <= r["date"] <= EVAL[1]]
+    ev_total = {"races": len(ev_races), "horses": sum(1 for rid in ev_races for e in jv.entries.get(rid, {}).values() if e["started"])}
     P = pool_stack(mraces, c0, wet)
     del mraces, c0, runs
     barrs, binfo = load_b()
@@ -1071,7 +1086,15 @@ def load_all(payouts: bool) -> dict:
             a_join["rid_differs"] += int(j[0] != a_rid)
             a_join["horse_differs"] += int(str(j[1]) != a_hid)
     E, einfo = assemble(P, BP, a_map, jv.parents)
-    log(f"評価の行: レース {len(E['rids'])}・馬 {len(E['pidx'])}・落とした {einfo['races_dropped']}")
+    drops_r = {**mdrop["races"], **einfo["races_dropped"]}
+    drops_h = {**mdrop["horses"], **einfo["horses_dropped"]}
+    einfo["period_drops"] = {"keiba_jv_races": ev_total["races"], "keiba_jv_horses_started": ev_total["horses"],
+                             "kept_races": len(E["rids"]), "kept_horses": int(len(E["pidx"])),
+                             "dropped_races_by_reason": drops_r, "dropped_horses_by_reason": drops_h,
+                             "dropped_share_races": round(sum(drops_r.values()) / ev_total["races"], 4),
+                             "note": "評価の期間(2022-01-01〜2024-03-29)の keiba_jv.db の中央の平地のうち、評価と 2 段目から落としたレース。"
+                                     "初出走で過去走が無い馬は C の列が 0 で、落とす理由にしない。"}
+    log(f"評価の行: レース {len(E['rids'])}・馬 {len(E['pidx'])}・落とした {drops_r}")
     return {"P": P, "BP": BP, "E": E, "bpar": bpar, "jv_db": jv.db, "parents": jv.parents, "place_pay": jv.place_pay,
             "info": {"market_why": dict(mwhy), "b": binfo, "a": ainfo, "a_join": dict(a_join),
                      "eval": einfo, "wet": {**wet_info, "k_by_year": ks}, "load_sec": round(time.time() - t0, 1)}}
