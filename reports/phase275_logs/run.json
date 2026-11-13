@@ -1,0 +1,257 @@
+{
+ "made_at": "2026-11-13T12:39:54+09:00",
+ "deps_sha256": {
+  "scripts/phase275_three_views.py": "8f9956e6f3680e2a8621e3663e8162f42b34e81dc4c61cbce4ae38eb87c74420",
+  "scripts/yosou3_features.py": "8887467d6fe61b69e584f6795d3ee36bda7baedaa0ee2251ec3c65e2f34106a8",
+  "scripts/yosou3_model.py": "21cad3332fb6e06426d2bdd3abc45ecb9ff317cd36d8db194590fd53bf513c71",
+  "scripts/h014_training_explore.py": "1af5f1d5aa0044131fca9c558ebc450c8bd0f5a45bc3b6aa0c0ac2505935f83b",
+  "scripts/phase214_sale_price.py": "5892ba774dde0c4b9822f41dec03cdcfb77673adce48c6242454fd7780f554bb",
+  "scripts/site_race_level.py": "6deff532efe7848b1ec7ba31c3f0e165ce54b1d2c7add56db470958fb6328b74",
+  "config/race_level.json": "48f5ede523f0be5e4d4616c39b5d6aa0814032091d18d59f69c8bed17467ea4e",
+  "src/keiba_ai/market_d.py": "70281170786ec843c4cc5fe240cb5888474c178d605e8643912b8286ef9274ca",
+  "src/keiba_ai/model_v2.py": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834",
+  "src/keiba_ai/model.py": "5cd3d5df2f27c94f340c9bc323fcf7eabcc0f998899bdd56be310a6760b31b53",
+  "src/keiba_ai/probabilities.py": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da",
+  "scripts/jvodds/db.py": "4054ff8902f32307c22d57b9818c37e8167a842b65829ec61d3d64dba61667b7",
+  "scripts/db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "scripts/hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "scripts/horse_aptitude.py": "88cbc17f022656f38ff5b3755531752d15b0f7720056704c34ce68c872542cff",
+  "scripts/nar_market_base.py": "14220cee93f3f2b324c8215db7784534e33f7ce1d01cb5e31224db26fec25621",
+  "config/model_v2.json": "606786322174f1e1cec5cace2e058048f53be39d9e1dd4f161ac9e4bc43b9c1b",
+  "config/yosou3_model.json": "26c355bac90d5d90399b0f0399c1a4c0d3618ade3c0f1c1406de86660e1bbba4"
+ },
+ "counts_sha256": "0ae61c7bf13f71d21d5d73467e2ac27095e2ac5d7b2e614a083eabf8b74efddd",
+ "input_sha256": {
+  "pool_keys": "b560a5b2cc3ebfe0dbdd94ce7402037b3c978761a9e8ad8bc7419f8b23ca050c",
+  "eval_keys": "717c1c808ade71acd618fd986e51ad8429c2ebe1400e147ec4064bf567d64185",
+  "b_keys": "2478c0d2fccb7dea7a9bbe8070a8ca02c84df18c824e1ce05843903ef78436c7",
+  "c_features": "0982f60a15a775c0ce2b35031fb587dfe5e2820f552515926002e0d124aeeef3",
+  "mkt_logq": "ce538c4744f91b330ac02147842a5f7beb1c008d9bc1532e78e84ad32ab598ae",
+  "a_prob": "73c8de73450d61037c289f4af9eeba51acdf6b05506887563eeb00339c40b206",
+  "b_X": "b334bd54466cd284b28c08ac2f9d183b1312263dacdd0466cc95cd1a49f69c1f",
+  "b_logq": "cea58f04659594781cdb8fafd7fad25beee6bda9e31cbd767722f7b402f1b759",
+  "y_pool": "c8bf0bdc901aff6ba6800654094509744acc122d25fe178d1d7d0f5276f00fc1",
+  "y_b": "05ff4684d13b0cd5f328dba8401478f90a0911a274dd2ee2fa31232e2e93840a"
+ },
+ "compare": {
+  "M+A_vs_M": {
+   "label": "市場 + A 対 市場",
+   "horses": 103036,
+   "diff_per_horse": -0.0007651,
+   "ci95": [
+    -0.0010287,
+    -0.0005006
+   ]
+  },
+  "M+B_vs_M": {
+   "label": "市場 + B 対 市場",
+   "horses": 103036,
+   "diff_per_horse": -0.0014089,
+   "ci95": [
+    -0.0016728,
+    -0.0011436
+   ]
+  },
+  "M+C0_vs_M": {
+   "label": "市場 + C0 対 市場",
+   "horses": 103036,
+   "diff_per_horse": -3.52e-05,
+   "ci95": [
+    -0.0001052,
+    3.02e-05
+   ]
+  },
+  "main": {
+   "label": "主 = 市場 + A + B + C0 対 市場 + 一番良い 1 つ",
+   "horses": 103036,
+   "diff_per_horse": -0.0005035,
+   "ci95": [
+    -0.0007263,
+    -0.0002834
+   ],
+   "reading": "甲(見込みあり。画面に並べて前向きに記録する設計を相談する)",
+   "best_by_fold": {
+    "2022": "B",
+    "2023": "B",
+    "2024": "B"
+   },
+   "detect_rates": {
+    "i": 0.3,
+    "ii": 0.48,
+    "iii": 0.06
+   },
+   "note": "(ii) の見つかる割合が 48% なので、見込みなしと出ても「無い」とは書かない(設計 1.6)"
+  }
+ },
+ "by_fold": {
+  "2022": {
+   "M+A": -0.0007879,
+   "M+B": -0.0013505,
+   "M+C0": 1.27e-05,
+   "main": -0.0004851
+  },
+  "2023": {
+   "M+A": -0.0006294,
+   "M+B": -0.0012784,
+   "M+C0": -8.41e-05,
+   "main": -0.0004376
+  },
+  "2024": {
+   "M+A": -0.001217,
+   "M+B": -0.0021628,
+   "M+C0": -2.96e-05,
+   "main": -0.0008408
+  }
+ },
+ "c1": {
+  "run": false,
+  "iii_rate": 0.06,
+  "text": "見つけられる割合が 6% で、比べても読めないので走らせなかった"
+ },
+ "sub_win": {
+  "M+A_vs_M": {
+   "label": "勝ち: M+A 対 M",
+   "horses": 103036,
+   "diff_per_horse": -6.8e-06,
+   "ci95": [
+    -4.53e-05,
+    3.32e-05
+   ]
+  },
+  "M+B_vs_M": {
+   "label": "勝ち: M+B 対 M",
+   "horses": 103036,
+   "diff_per_horse": -6.01e-05,
+   "ci95": [
+    -0.0001279,
+    1.02e-05
+   ]
+  },
+  "M+C0_vs_M": {
+   "label": "勝ち: M+C0 対 M",
+   "horses": 103036,
+   "diff_per_horse": -2.01e-05,
+   "ci95": [
+    -8.55e-05,
+    4.68e-05
+   ]
+  },
+  "main": {
+   "label": "勝ち: M+A+B+C0 対 best1",
+   "horses": 103036,
+   "diff_per_horse": -3.22e-05,
+   "ci95": [
+    -9.75e-05,
+    3.55e-05
+   ]
+  },
+  "note": "副(読みに使わない)。勝ちの 0/1 で同じ 2 段目を当てはめた"
+ },
+ "agree_table": {
+  "cells": {
+   "推す0・人気1-3": {
+    "horses": 3594,
+    "actual_over_market": 0.9412,
+    "place_roi": 0.7994,
+    "win_roi_10min": 0.8234
+   },
+   "推す0・人気4-8": {
+    "horses": 18488,
+    "actual_over_market": 0.9367,
+    "place_roi": 0.7359,
+    "win_roi_10min": 0.6831
+   },
+   "推す0・人気9-": {
+    "horses": 30001,
+    "actual_over_market": 0.9156,
+    "place_roi": 0.6121,
+    "win_roi_10min": 0.4177
+   },
+   "推す1・人気1-3": {
+    "horses": 10566,
+    "actual_over_market": 0.9711,
+    "place_roi": 0.8018,
+    "win_roi_10min": 0.8074
+   },
+   "推す1・人気4-8": {
+    "horses": 13959,
+    "actual_over_market": 1.0483,
+    "place_roi": 0.79,
+    "win_roi_10min": 0.7987
+   },
+   "推す1・人気9-": {
+    "horses": 12042,
+    "actual_over_market": 1.1574,
+    "place_roi": 0.7297,
+    "win_roi_10min": 0.6475
+   },
+   "推す2・人気1-3": {
+    "horses": 6802,
+    "actual_over_market": 1.03,
+    "place_roi": 0.8315,
+    "win_roi_10min": 0.8598
+   },
+   "推す2・人気4-8": {
+    "horses": 4235,
+    "actual_over_market": 1.1081,
+    "place_roi": 0.795,
+    "win_roi_10min": 0.8521
+   },
+   "推す2・人気9-": {
+    "horses": 1386,
+    "actual_over_market": 0.9885,
+    "place_roi": 0.6017,
+    "win_roi_10min": 0.6816
+   },
+   "推す3・人気1-3": {
+    "horses": 1472,
+    "actual_over_market": 1.1222,
+    "place_roi": 0.8918,
+    "win_roi_10min": 0.9692
+   },
+   "推す3・人気4-8": {
+    "horses": 480,
+    "actual_over_market": 1.2661,
+    "place_roi": 0.8588,
+    "win_roi_10min": 0.9144
+   },
+   "推す3・人気9-": {
+    "horses": 11,
+    "actual_over_market": 1.385,
+    "place_roi": 1.4091,
+    "win_roi_10min": 3.4909
+   }
+  },
+  "simple_index": {
+   "1位": {
+    "horses": 7478,
+    "actual_over_market": 1.0776,
+    "place_roi": 0.825,
+    "win_roi_10min": 0.8779
+   },
+   "上位3頭": {
+    "horses": 22434,
+    "actual_over_market": 1.0537,
+    "place_roi": 0.8034,
+    "win_roi_10min": 0.8376
+   }
+  },
+  "learned_full": {
+   "1位": {
+    "horses": 7478,
+    "actual_over_market": 0.9795,
+    "place_roi": 0.8342,
+    "win_roi_10min": 0.8053
+   },
+   "上位3頭": {
+    "horses": 22434,
+    "actual_over_market": 1.0039,
+    "place_roi": 0.8163,
+    "win_roi_10min": 0.8397
+   }
+  },
+  "note": "回収率は読みに使わない。100% を越えるマスがあっても「12 マスの中の 1 つ」"
+ },
+ "n_looked": "比べ 4 本 + 入れる・入れない 2 本 + 副 4 本 + 12 マス",
+ "runtime_sec": 1928.9
+}
