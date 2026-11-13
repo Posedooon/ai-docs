@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import sqlite3
 
 import numpy as np
 import pytest
@@ -64,9 +65,18 @@ def _run(rid, date, hid, s, going="良", surface="芝", band=1, track="05", num=
     return p.CRun(rid, date, num, hid, surface, going, band, track, "左", "中", p.season_of(int(date[5:7])), True, s)
 
 
-def test_c_columns_match_phase275_within_windows():
+def _days_db(path, rows):
+    c = sqlite3.connect(path)
+    c.execute("CREATE TABLE IF NOT EXISTS races (race_id, date, surface)")
+    c.executemany("INSERT INTO races VALUES (?, ?, ?)", rows)
+    c.commit()
+    c.close()
+
+
+def test_c_columns_match_phase275_within_windows(tmp_path, monkeypatch):
     """過去走の切り方(5 年前の同じ日から当日より前)・本人を除く血統の集計・血統の年の固定(前の年の末までの 4 年)を変えると、
-    窓に収まる作り物の成績で phase275 の build_c と一致しなくなるか、窓の外の走が混ざって落ちる。"""
+    窓に収まる作り物の成績で phase275 の build_c と一致しなくなるか、窓の外の走が混ざって落ちる。
+    血統の集計を作ってよい印(keiba_jv.db の窓の終わりまでの最後の開催日 ≥ keiba.db の同じ物。中央の芝・ダート)を変えても落ちる。"""
     parents = {"T": ("S", "DS"), "A": ("S", "X"), "B": ("Y", "DS"), "C": ("S", "DS")}
     inside = [_run("t1", "2021-11-14", "T", 0.8),                                   # 馬自身の窓の始め(含む)
               _run("t2", "2023-05-01", "T", 0.3, going="重不良", track="06"),        # 血統の窓の中の本人の走(除く)
@@ -95,6 +105,17 @@ def test_c_columns_match_phase275_within_windows():
     assert live(inside + outside) == got   # 窓の外の走は使わない
     assert not np.allclose(p.build_c(inside + outside + [target("良")], parents)[(RID, 3)],
                            p.build_c(inside + [target("良")], parents)[(RID, 3)])   # 窓の外の走は、切らなければ値を変える
+
+    jv, nk = tmp_path / "jv.db", tmp_path / "nk.db"
+    _days_db(jv, [("202506050811", "2025-12-21", "芝"), ("202606010101", "2026-01-05", "芝")])   # 次の年の行はあるが、窓の中は 12/21 まで
+    _days_db(nk, [("202506050911", "2025-12-28", "ダート"), ("202530123101", "2025-12-31", "ダート"),   # 地方(場 30)は比べない
+                  ("202506051001", "2025-12-30", "障害")])                                          # 障害も比べない
+    monkeypatch.setattr(stv, "history_rows", lambda *a, **k: [])
+    ped, why = stv.ped_for(2026, _cfg(), tmp_path / "tv", save=False, parents={}, jv=jv, nk=nk)
+    assert ped is None and "2025-12-21" in why and "2025-12-28" in why
+    _days_db(jv, [("202506050911", "2025-12-28", "芝")])                                            # 同じ日まで入れば作る
+    ped, why = stv.ped_for(2026, _cfg(), tmp_path / "tv", save=False, parents={}, jv=jv, nk=nk)
+    assert why is None and ped["jv_last"] == ped["nk_last"] == "2025-12-28"
 
 
 # ---- 2. 札の条件 ------------------------------------------------------------------------------------
@@ -135,7 +156,8 @@ def test_nothing_before_start_and_reason_rows_without_values(tmp_path):
 
 # ---- 4. 記録 ---------------------------------------------------------------------------------------
 def test_record_only_before_post_and_once(tmp_path):
-    """発走後・post_hoc に書く、同じ中身を 2 度書く、結果を書く、または「最後の行」で理由の行が値の行に勝つと落ちる。"""
+    """発走後・post_hoc に書く、同じ中身を 2 度書く、結果を書く、「最後の行」で理由の行が値の行に勝つ、
+    または発走の後に見せる札を計算の結果から取る(発走前の最後の記録でない・理由だけの行や記録なしで札を出す)と落ちる。"""
     import three_views_records as tr
 
     row, feat = _race([0.9, 0.8, 0.7, 0.1, 0.1], [0.3, 0.2, 0.1, 0.0, 0.0], [0.3, 0.2, 0.1, 0.0, 0.0])
@@ -151,6 +173,16 @@ def test_record_only_before_post_and_once(tmp_path):
     assert not any(k in json.dumps(lines, ensure_ascii=False) for k in ("finish", "着順", "payout"))
     c = tr.counts(tmp_path)
     assert c["races"] == 1 and c["races_ok"] == 1 and c["why"] == {} and c["tagged"] == 3
+
+    after, other = _now("2026-11-14T15:30:00+09:00"), {**res, "tagged": [5]}
+    assert stv.shown_tags(row, other, cfg=_cfg(), now=_now(), log_dir=tmp_path) == [5]              # 発走前は今の計算
+    assert stv.shown_tags(row, other, cfg=_cfg(), now=after, log_dir=tmp_path) == [1, 2, 3]          # 発走の後は最後の記録
+    stv._LAST.clear()                                                                                # 読み直しても同じ
+    assert stv.shown_tags({**row, "post_hoc": True}, other, cfg=_cfg(), now=_now(), log_dir=tmp_path) == [1, 2, 3]
+    row2 = {**row, "rid": "202605050612"}
+    stv.record(row2, wait, now=_now(), log_dir=tmp_path)
+    assert stv.shown_tags(row2, other, cfg=_cfg(), now=after, log_dir=tmp_path) == []               # 最後が理由だけの行
+    assert stv.shown_tags({**row, "rid": "202605050613"}, other, cfg=_cfg(), now=after, log_dir=tmp_path) == []   # 記録が無い
 
 
 # ---- 5. 馬場状態が読めないとき ---------------------------------------------------------------------------

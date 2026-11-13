@@ -7,12 +7,14 @@ build_site を import しない。sklearn を import しない(係数は config/
 - 適性の 9 列は scripts/phase275_three_views.py の関数を呼ぶだけ(そのファイルは変えない。sha を係数のファイルと比べ、違えば出さない)。
   馬自身の過去走は当日の 5 年前の同じ日(2/29 は 2/28)から当日より前まで。keiba_jv.db の行、無いレースだけ keiba.db
   (site_yosou3.history_rows と同じ合わせ方)。血統は前の年の 12 月末までの 4 年(本人を除く)を年に 1 回 data/three_views/ped_<年>.json に作る
-  (config の ped_until で終わりを早められる。そのときも 4 年)。
+  (config の ped_until で終わりを早められる。そのときも 4 年)。作るのは keiba_jv.db の窓の終わりまでの最後の開催日が keiba.db の同じ物以上のとき。
 - 日ごとの材料 data/three_views/feat_<日>.json: 当日だけ・予想3 と同じ守り(site_yosou3.can_compute、時間と待ちは config/yosou3.json)。
   馬場の列は 良・稍重・重不良 の 3 通りを持ち、計算のたびに馬場状態で選ぶ(keiba.db の races.track_condition → 空なら予想のページの記録の
   going → どちらも無ければ馬場の列だけ 0 で、記録に going = null)。良と見なさない。
 - 記録 data/three_views/<年-月>.jsonl: 発走前だけ・中身が変わったときだけ・結果なし。出せないときは値なしで理由だけの行。
   始める日より前と予想3 の対象でないレース(予想3 が None)は何も書かない。
+- 見せる札(shown_tags): 発走前は今の計算の結果。発走の後は計算し直さず(呼ぶ側は after_post なら compute を呼ばない)、
+  発走前の最後の記録の札(記録が無い・最後が理由だけの行なら札なし)。
 - 表示だけ。印・本命・買い目・自動購入には使わない。作れなければ出さない(サイトは止めない)。
 """
 from __future__ import annotations
@@ -233,10 +235,34 @@ def ped_agg(ped: dict, hids) -> "p.PedAgg":
     return agg
 
 
+def last_day(path: Path, hi: str) -> str | None:
+    """hi までで一番新しい開催日(中央の芝・ダート、場 01〜10)。DB が無ければ None。"""
+    if not Path(path).exists():
+        return None
+    c = sy.ro(path)
+    try:
+        return c.execute("SELECT max(date) FROM races WHERE date <= ? AND surface IN ('芝', 'ダート') "
+                         "AND substr(race_id, 5, 2) BETWEEN '01' AND '10'", (hi,)).fetchone()[0]
+    finally:
+        c.close()
+
+
+def ped_ready(hi: str, jv: Path | None = None, nk: Path | None = None) -> tuple[str | None, dict]:
+    """血統の集計を作ってよいか(設計 v1.4 1.2): keiba_jv.db の「窓の終わりまでで一番新しい開催日」が keiba.db の同じ物以上。
+    → (作れない理由 or None, {jv, nk})。"""
+    j, n = last_day(Path(jv or JV_DB), hi), last_day(Path(nk or NK_DB), hi)
+    days = {"jv_last": j, "nk_last": n}
+    if j is None:
+        return f"keiba_jv.db に {hi} までの開催日が無い", days
+    if n is not None and j < n:
+        return f"keiba_jv.db の {hi} までの最後の開催日 {j} が keiba.db の {n} より前(血統の集計の窓がそろっていない)", days
+    return None, days
+
+
 def ped_for(year: int, cfg: dict, log_dir: Path = LOG_DIR, save: bool = True, parents: dict | None = None,
-            jv: Path | None = None) -> tuple[dict | None, str | None]:
+            jv: Path | None = None, nk: Path | None = None) -> tuple[dict | None, str | None]:
     """その年の血統の集計(保存があれば読む、無ければ作る)。→ (集計, 作れない理由)。
-    作るのは keiba_jv.db に窓の終わりより後の日付の行があるときだけ(前の年の 12 月末までがそろっている印)。"""
+    作るのは ped_ready が通るときだけ(keiba_jv.db の窓の終わりまでの最後の開催日が keiba.db の同じ物以上)。"""
     lo, hi = ped_window(year, cfg.get("ped_until"))
     key = (str(log_dir), year, lo, hi)
     if key in _PED:
@@ -251,17 +277,12 @@ def ped_for(year: int, cfg: dict, log_dir: Path = LOG_DIR, save: bool = True, pa
         _PED[key] = (ped, None)
         return _PED[key]
     jv = Path(jv or JV_DB)
-    c = sy.ro(jv)
-    try:
-        last = c.execute("SELECT max(date) FROM races").fetchone()[0]
-    finally:
-        c.close()
-    if not last or last <= hi:
-        return None, f"keiba_jv.db に {hi} より後の行が無い(血統の集計の窓がそろっていない)"
+    why, days = ped_ready(hi, jv, nk)
+    if why:
+        return None, why
     ped = ped_build(runs_of(history_rows(lo, _next_day(hi), jv=jv, with_nk=False)), parents if parents is not None else load_parents(jv),
                     lo, hi)
-    ped.update({"year": year, "ped_until": cfg.get("ped_until"), "jv_max_date": last,
-                "made_at": datetime.now(JST).isoformat(timespec="seconds")})
+    ped.update({"year": year, "ped_until": cfg.get("ped_until"), **days, "made_at": datetime.now(JST).isoformat(timespec="seconds")})
     raw = json.dumps(ped, ensure_ascii=False, sort_keys=True).encode("utf-8")
     if save:
         Path(log_dir).mkdir(parents=True, exist_ok=True)
@@ -461,7 +482,8 @@ def compute(row: dict, cfg: dict | None = None, art: dict | None = None, feat: d
 
 
 # ---- 記録(発走前だけ・結果なし) ----------------------------------------------------------------------
-def _last_hashes(path: Path) -> dict:
+def _last_rows(path: Path) -> dict:
+    """月の記録のファイルの、レースごとの最後の行。1 つの process では 1 回だけ読み、書いたときに差し替える。"""
     if path not in _LAST:
         last: dict = {}
         if path.exists():
@@ -471,7 +493,8 @@ def _last_hashes(path: Path) -> dict:
                         x = json.loads(line)
                     except ValueError:
                         continue
-                    last[x.get("race_id")] = x.get("hash")
+                    if x.get("race_id"):
+                        last[x["race_id"]] = x
         _LAST[path] = last
     return _LAST[path]
 
@@ -494,14 +517,43 @@ def record(row: dict, res: dict | None, now: datetime | None = None, log_dir: Pa
         body["why"] = res["why"]
     h = hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
     path = Path(log_dir or LOG_DIR) / f"{row['date'][:7]}.jsonl"
-    last = _last_hashes(path)
-    if last.get(row["rid"]) == h:
+    last = _last_rows(path)
+    if (last.get(row["rid"]) or {}).get("hash") == h:
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
+    line = {**body, "built_at": now.isoformat(timespec="seconds"), "hash": h}
     with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps({**body, "built_at": now.isoformat(timespec="seconds"), "hash": h}, ensure_ascii=False) + "\n")
-    last[row["rid"]] = h
+        f.write(json.dumps(line, ensure_ascii=False) + "\n")
+    last[row["rid"]] = line
     return True
+
+
+# ---- 見せる札(発走前 = 今の計算、発走の後 = 発走前の最後の記録。設計 v1.4 1.1) -----------------------------------
+def after_post(row: dict, now: datetime | None = None) -> bool:
+    """発走の後(post_hoc・発走時刻が無い・発走時刻を過ぎた)。このときは計算し直さない(呼ぶ側は compute を呼ばない)。"""
+    if row.get("post_hoc"):
+        return True
+    post = sy._when(row.get("post_time"))
+    return post is None or (now or datetime.now(JST)) >= post
+
+
+def recorded(row: dict, log_dir: Path | None = None) -> dict | None:
+    """そのレースの発走前の最後の記録の行(無ければ None)。"""
+    if not row.get("rid") or not row.get("date"):
+        return None
+    return _last_rows(Path(log_dir or LOG_DIR) / f"{row['date'][:7]}.jsonl").get(row["rid"])
+
+
+def shown_tags(row: dict, res: dict | None, cfg: dict | None = None, now: datetime | None = None, log_dir: Path | None = None) -> list[int]:
+    """画面に見せる札の馬番。発走前 = res(今の計算の結果)の札、発走の後 = 発走前の最後の記録の札
+    (記録が無い・最後が理由だけの行なら札なし。res は見ない)。enabled でない・始める日より前は札なし。"""
+    cfg = cfg or load_config()
+    if not cfg.get("enabled") or (row.get("date") or "") < str(cfg["start"]):
+        return []
+    if after_post(row, now):
+        rec = recorded(row, log_dir)
+        return [int(n) for n in (rec.get("tagged") or [])] if rec and rec.get("ok") else []
+    return sorted(tagged(res))
 
 
 # ---- 札の言葉 ----------------------------------------------------------------------------------------
