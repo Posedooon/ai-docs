@@ -214,6 +214,34 @@
    "source": "phase268 設計・台帳 6 章"
   },
   {
+   "id": "p277",
+   "market": "中央",
+   "name": "「3 つの見方がそろう」札の表(phase277、1 回目 = 途中の回)",
+   "title": "「3 つの見方がそろう」札の成績表",
+   "when_text": "2027 年 4 月(予想3 の成績表の後)",
+   "note": "途中の回は札の馬の来方だけ。2027 年 10 月にもう 1 回、最後は 2028 年 4 月",
+   "earliest": "2027-04",
+   "date": "2027-04-01",
+   "window": "2026-11-14〜",
+   "needs": [
+    "date",
+    "done:v3",
+    "done:gauge1",
+    "done:yosou3",
+    "tool:"
+   ],
+   "needs_text": "v3・目安 1・予想3 の表の後・表の道具の固定",
+   "holds": "未勝利戦(H113 の終わりまで)と、look・最後の report が済んでいない札の馬は除く(台帳の行)",
+   "counts": null,
+   "command": "未作成(件数は three_views_records.py counts)",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "未(量は台帳 6 章の行)",
+   "waivable": false,
+   "source": "phase277 設計・台帳 6 章"
+  },
+  {
    "id": "tana",
    "market": "中央",
    "name": "札の半年の棚卸し(研究方針 15.3 A4)",
