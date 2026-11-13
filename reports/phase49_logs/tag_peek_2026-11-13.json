@@ -1,0 +1,264 @@
+{
+ "meta": {
+  "cal": {
+   "nar": {
+    "races": 13413,
+    "ratio": {
+     "1": 0.896,
+     "2": 0.868,
+     "3": 0.935,
+     "4": 1.063,
+     "5": 1.174,
+     "6": 1.278,
+     "7": 1.38,
+     "8": 1.489,
+     "9": 1.541,
+     "10": 1.501,
+     "11": 1.479,
+     "12": 1.194
+    }
+   }
+  },
+  "nar": {
+   "rows": 631,
+   "no_result": 0,
+   "no_signals": 0,
+   "errors": {}
+  },
+  "start": {
+   "fade": "2026-10-29",
+   "up": "2026-10-29",
+   "transfer": "2026-11-02",
+   "jockey+": "2026-11-04",
+   "jockey-": "2026-11-04",
+   "distgate": "2026-11-08",
+   "jra_fade": "2026-10-31",
+   "jra_up": "2026-10-31",
+   "jra_checked": "2026-10-31"
+  },
+  "period": {
+   "nar": [
+    "2026-10-29",
+    "2026-11-12"
+   ]
+  },
+  "jra_from": "tag_peek_2026-11-09.json(中央は 11-09 以降の開催なし、回していない)"
+ },
+ "groups": {
+  "地方 1〜3番人気(表示の時点)": {
+   "roi_half95": 4.1,
+   "n": 1821,
+   "races": 604,
+   "days": 14,
+   "actual_top3": 57.5,
+   "exp_top3": 56.9,
+   "diff_pt": 0.6,
+   "half95_pt": 2.1,
+   "place_n": 1821,
+   "place_roi": 80.7
+  },
+  "地方 上がり好走": {
+   "roi_half95": 5.9,
+   "n": 1330,
+   "races": 518,
+   "days": 15,
+   "actual_top3": 47.4,
+   "exp_top3": 47.2,
+   "diff_pt": 0.3,
+   "half95_pt": 2.3,
+   "place_n": 1330,
+   "place_roi": 72.5
+  },
+  "地方 人気ほど来ない": {
+   "n": 625,
+   "races": 424,
+   "days": 14,
+   "held": "件数だけ"
+  },
+  "地方 人気ほど来ない騎手(この場)": {
+   "roi_half95": 11.1,
+   "n": 566,
+   "races": 339,
+   "days": 9,
+   "actual_top3": 29.2,
+   "exp_top3": 31.1,
+   "diff_pt": -2.0,
+   "half95_pt": 3.1,
+   "place_n": 566,
+   "place_roi": 56.1
+  },
+  "地方 人気ほど走らない(転入)": {
+   "roi_half95": 16.1,
+   "n": 74,
+   "races": 56,
+   "days": 11,
+   "actual_top3": 58.1,
+   "exp_top3": 58.9,
+   "diff_pt": -0.8,
+   "half95_pt": 10.0,
+   "place_n": 74,
+   "place_roi": 76.4
+  },
+  "地方 人気以上に来る騎手(この場)": {
+   "roi_half95": 17.5,
+   "n": 441,
+   "races": 305,
+   "days": 9,
+   "actual_top3": 27.9,
+   "exp_top3": 28.8,
+   "diff_pt": -0.9,
+   "half95_pt": 3.6,
+   "place_n": 441,
+   "place_roi": 69.0
+  },
+  "地方 全馬": {
+   "roi_half95": 4.4,
+   "n": 6779,
+   "races": 631,
+   "days": 15,
+   "actual_top3": 28.0,
+   "exp_top3": 27.9,
+   "diff_pt": 0.1,
+   "half95_pt": 0.9,
+   "place_n": 6779,
+   "place_roi": 65.8
+  },
+  "地方 距離を大きく縮めて外枠": {
+   "roi_half95": 29.7,
+   "n": 50,
+   "races": 28,
+   "days": 5,
+   "actual_top3": 28.0,
+   "exp_top3": 27.8,
+   "diff_pt": 0.2,
+   "half95_pt": 10.6,
+   "place_n": 50,
+   "place_roi": 56.2
+  },
+  "中央 全馬": {
+   "roi_half95": 11.7,
+   "n": 1617,
+   "races": 120,
+   "days": 4,
+   "actual_top3": 22.3,
+   "exp_top3": 22.3,
+   "diff_pt": 0.0,
+   "half95_pt": 1.8,
+   "place_n": 1617,
+   "place_roi": 75.4,
+   "source": "tag_peek_2026-11-09.json"
+  },
+  "中央 1〜3番人気(表示の時点)": {
+   "roi_half95": 9.8,
+   "n": 361,
+   "races": 120,
+   "days": 4,
+   "actual_top3": 54.3,
+   "exp_top3": 52.7,
+   "diff_pt": 1.6,
+   "half95_pt": 4.9,
+   "place_n": 361,
+   "place_roi": 87.2,
+   "source": "tag_peek_2026-11-09.json"
+  },
+  "中央 上がり好走": {
+   "roi_half95": 26.0,
+   "n": 254,
+   "races": 90,
+   "days": 4,
+   "actual_top3": 46.1,
+   "exp_top3": 40.3,
+   "diff_pt": 5.7,
+   "half95_pt": 5.3,
+   "place_n": 254,
+   "place_roi": 105.8,
+   "source": "tag_peek_2026-11-09.json"
+  }
+ },
+ "verdict": {
+  "地方 上がり好走": {
+   "class": "目安より効果がない",
+   "lean": "目安と 0 の間",
+   "target": [
+    3.0,
+    4.0
+   ],
+   "sign": 1,
+   "n": 1330,
+   "diff_pt": 0.3,
+   "half95_pt": 2.3,
+   "place_roi": 72.5,
+   "roi_half95": 5.9
+  },
+  "地方 人気ほど走らない(転入)": {
+   "class": "まだ分からない",
+   "lean": "目安と 0 の間",
+   "target": [
+    3.0,
+    3.0
+   ],
+   "sign": -1,
+   "n": 74,
+   "diff_pt": -0.8,
+   "half95_pt": 10.0,
+   "place_roi": 76.4,
+   "roi_half95": 16.1
+  },
+  "地方 人気以上に来る騎手(この場)": {
+   "class": "まだ分からない",
+   "lean": "逆向き",
+   "target": [
+    1.0,
+    1.0
+   ],
+   "sign": 1,
+   "n": 441,
+   "diff_pt": -0.9,
+   "half95_pt": 3.6,
+   "place_roi": 69.0,
+   "roi_half95": 17.5
+  },
+  "地方 人気ほど来ない騎手(この場)": {
+   "class": "まだ分からない",
+   "lean": "目安より大きい側",
+   "target": [
+    1.0,
+    1.0
+   ],
+   "sign": -1,
+   "n": 566,
+   "diff_pt": -2.0,
+   "half95_pt": 3.1,
+   "place_roi": 56.1,
+   "roi_half95": 11.1
+  },
+  "地方 距離を大きく縮めて外枠": {
+   "class": "まだ分からない",
+   "lean": "目安と 0 の間",
+   "target": [
+    2.0,
+    2.0
+   ],
+   "sign": 1,
+   "n": 50,
+   "diff_pt": 0.2,
+   "half95_pt": 10.6,
+   "place_roi": 56.2,
+   "roi_half95": 29.7
+  },
+  "中央 上がり好走": {
+   "class": "目安どおり",
+   "lean": "目安より大きい側",
+   "target": [
+    3.0,
+    4.0
+   ],
+   "sign": 1,
+   "n": 254,
+   "diff_pt": 5.7,
+   "half95_pt": 5.3,
+   "place_roi": 105.8,
+   "roi_half95": 26.0
+  }
+ }
+}
