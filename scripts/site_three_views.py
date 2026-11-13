@@ -416,7 +416,7 @@ def compute(row: dict, cfg: dict | None = None, art: dict | None = None, feat: d
     probs = _v2_probs(row)
     if probs is None:
         return {**base, "why": "予想2 が無い"}
-    art = art if art is not None else load_model()
+    art = art if art is not None else load_model(ROOT / cfg["model_path"])
     if art is None:
         return {**base, "why": "係数を読めない"}
     if not cfg.get("model_sha256") or art.get("_sha256") != cfg["model_sha256"]:
