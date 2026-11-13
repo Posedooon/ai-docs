@@ -1,7 +1,7 @@
 {
  "name": "「3 つの見方がそろう」札(phase277。設計 reports/phase277_three_views_tag_design.md)",
  "enabled": true,
- "start": "2026-11-14",
+ "start": "2026-11-15",
  "model_path": "config/three_views_model.json",
  "model_sha256": "dd92a7bbd38669d0d46e7e155e51b828f9e02ef7b0c58cc5063dd3c05c8a0c83",
  "ped_until": null,
