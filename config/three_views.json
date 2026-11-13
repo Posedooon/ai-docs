@@ -3,7 +3,7 @@
  "enabled": true,
  "start": "2099-01-01",
  "model_path": "config/three_views_model.json",
- "model_sha256": null,
+ "model_sha256": "dd92a7bbd38669d0d46e7e155e51b828f9e02ef7b0c58cc5063dd3c05c8a0c83",
  "ped_until": null,
  "tag": "3 つの見方がそろう",
  "note": "予想2・予想3 の人気との差・条件の相性(馬場・距離・コース・枠・季節・血統)のどれでも、この馬がレースの上位 3 頭です。2022〜24 年は、こういう馬の 3着内が人気から見込まれるより 1〜2 割多く、複勝の払戻は 100 円あたり 86〜89 円でした。"
