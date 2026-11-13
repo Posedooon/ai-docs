@@ -1,0 +1,397 @@
+{
+ "made_at": "2026-11-13T10:29:15+09:00",
+ "deps_sha256": {
+  "scripts/phase275_three_views.py": "8f9956e6f3680e2a8621e3663e8162f42b34e81dc4c61cbce4ae38eb87c74420",
+  "scripts/yosou3_features.py": "8887467d6fe61b69e584f6795d3ee36bda7baedaa0ee2251ec3c65e2f34106a8",
+  "scripts/yosou3_model.py": "21cad3332fb6e06426d2bdd3abc45ecb9ff317cd36d8db194590fd53bf513c71",
+  "scripts/h014_training_explore.py": "1af5f1d5aa0044131fca9c558ebc450c8bd0f5a45bc3b6aa0c0ac2505935f83b",
+  "scripts/phase214_sale_price.py": "5892ba774dde0c4b9822f41dec03cdcfb77673adce48c6242454fd7780f554bb",
+  "scripts/site_race_level.py": "6deff532efe7848b1ec7ba31c3f0e165ce54b1d2c7add56db470958fb6328b74",
+  "config/race_level.json": "48f5ede523f0be5e4d4616c39b5d6aa0814032091d18d59f69c8bed17467ea4e",
+  "src/keiba_ai/market_d.py": "70281170786ec843c4cc5fe240cb5888474c178d605e8643912b8286ef9274ca",
+  "src/keiba_ai/model_v2.py": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834",
+  "src/keiba_ai/model.py": "5cd3d5df2f27c94f340c9bc323fcf7eabcc0f998899bdd56be310a6760b31b53",
+  "src/keiba_ai/probabilities.py": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da",
+  "scripts/jvodds/db.py": "4054ff8902f32307c22d57b9818c37e8167a842b65829ec61d3d64dba61667b7",
+  "scripts/db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "scripts/hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "scripts/horse_aptitude.py": "88cbc17f022656f38ff5b3755531752d15b0f7720056704c34ce68c872542cff",
+  "scripts/nar_market_base.py": "14220cee93f3f2b324c8215db7784534e33f7ce1d01cb5e31224db26fec25621",
+  "config/model_v2.json": "606786322174f1e1cec5cace2e058048f53be39d9e1dd4f161ac9e4bc43b9c1b",
+  "config/yosou3_model.json": "26c355bac90d5d90399b0f0399c1a4c0d3618ade3c0f1c1406de86660e1bbba4"
+ },
+ "db": {
+  "path": "keiba_jv.db",
+  "purpose": "research",
+  "source": "keiba_jv.db",
+  "jv_max_date": "2026-11-08",
+  "nk_max_result_date": null,
+  "reason": "ok"
+ },
+ "periods": {
+  "hist_from": "2020-01-01",
+  "load_hi": "2024-12-31",
+  "eval": [
+   "2022-01-01",
+   "2024-03-29"
+  ],
+  "fit_years": [
+   "2021",
+   "2022",
+   "2023",
+   "2024"
+  ],
+  "b_years": [
+   "2022",
+   "2023",
+   "2024"
+  ],
+  "folds": [
+   "2022",
+   "2023",
+   "2024"
+  ],
+  "t_market": 10,
+  "t_b": 60
+ },
+ "b_params": {
+  "name": "grid3",
+  "params": {
+   "max_leaf_nodes": 15,
+   "min_samples_leaf": 800
+  },
+  "rounds": 144,
+  "nu": 0.1,
+  "l2": 1.0
+ },
+ "inputs": {
+  "market_why": {
+   "ok": 13315,
+   "few": 1
+  },
+  "b": {
+   "why": {},
+   "races_loaded": 9987,
+   "races_arrays": 9981,
+   "db": {
+    "path": "keiba_jv.db",
+    "purpose": "research",
+    "source": "keiba_jv.db",
+    "jv_max_date": "2026-11-08",
+    "nk_max_result_date": null,
+    "reason": "ok"
+   },
+   "level_config_sha": "48f5ede523f0be5e4d4616c39b5d6aa0814032091d18d59f69c8bed17467ea4e",
+   "n_rows": 230862
+  },
+  "a": {
+   "window": {
+    "start": "2020-01-05",
+    "end": "2024-03-29",
+    "rows": {
+     "races": 14688,
+     "entries": 202940,
+     "payouts": 175591
+    },
+    "min_date": "2020-01-05",
+    "max_date": "2024-03-24",
+    "race_id_sha256": "8aa8e06e1b7914223c154b8beb8dff79cc4812305b2221a3aecd2bf295a62c0f"
+   },
+   "model_v2_sha256": "606786322174f1e1cec5cace2e058048f53be39d9e1dd4f161ac9e4bc43b9c1b",
+   "train_period": [
+    "2024-03-30",
+    "2025-12-28"
+   ],
+   "tau": 1.086819104833247,
+   "lam2": 0.8570332416901143,
+   "lam3": 0.7203765786478021,
+   "races": 7483,
+   "horses": 103099
+  },
+  "a_join": {
+   "joined": 103099,
+   "rid_differs": 0,
+   "horse_differs": 0
+  },
+  "eval": {
+   "races_dropped": {
+    "予想2なし": 9,
+    "60分前の行なし(予想3の材料)": 4
+   },
+   "horses_dropped": {
+    "予想2なし": 123,
+    "60分前の行なし(予想3の材料)": 59
+   },
+   "horses": {
+    "candidates": 103218,
+    "with_a": 103095,
+    "with_b": 103159,
+    "with_all": 103036
+   },
+   "period_drops": {
+    "keiba_jv_races": 7492,
+    "keiba_jv_horses_started": 103222,
+    "kept_races": 7478,
+    "kept_horses": 103036,
+    "dropped_races_by_reason": {
+     "頭数が足りない(5頭未満)": 1,
+     "予想2なし": 9,
+     "60分前の行なし(予想3の材料)": 4
+    },
+    "dropped_horses_by_reason": {
+     "頭数が足りない(5頭未満)": 4,
+     "予想2なし": 123,
+     "60分前の行なし(予想3の材料)": 59
+    },
+    "dropped_share_races": 0.0019,
+    "note": "評価の期間(2022-01-01〜2024-03-29)の keiba_jv.db の中央の平地のうち、評価と 2 段目から落としたレース。初出走で過去走が無い馬は C の列が 0 で、落とす理由にしない。"
+   }
+  },
+  "wet": {
+   "races": 15142,
+   "market_fit": [
+    "2020-01-01",
+    "2021-12-31"
+   ],
+   "market": {
+    "lam2": 0.8470874192884915,
+    "lam3": 0.7133404312524354,
+    "calib_top3": [
+     0.005060005663013795,
+     1.0034710553764554
+    ],
+    "calib_win": [
+     0.05393515754644239,
+     1.0261285268913416
+    ]
+   },
+   "k_by_year": {
+    "2020": {
+     "k": 1000.0,
+     "tau2": null,
+     "groups": 0,
+     "note": "群が少ない"
+    },
+    "2021": {
+     "k": 1000.0,
+     "tau2": -0.0004790319803262516,
+     "groups": 161,
+     "sigma2": 0.1325297527534562,
+     "note": "本当のばらつきを確認できない(τ² ≤ 0)"
+    },
+    "2022": {
+     "k": 1000.0,
+     "tau2": -0.00031179193399042066,
+     "groups": 253,
+     "sigma2": 0.13112584572221486,
+     "note": "本当のばらつきを確認できない(τ² ≤ 0)"
+    },
+    "2023": {
+     "k": 1000.0,
+     "tau2": -0.00045871975073936717,
+     "groups": 324,
+     "sigma2": 0.13054146686571286,
+     "note": "本当のばらつきを確認できない(τ² ≤ 0)"
+    },
+    "2024": {
+     "k": 1000.0,
+     "tau2": -0.0004380156862364491,
+     "groups": 424,
+     "sigma2": 0.13025879161618356,
+     "note": "本当のばらつきを確認できない(τ² ≤ 0)"
+    }
+   }
+  },
+  "load_sec": 68.1
+ },
+ "counts": {
+  "by_year": {
+   "2021": {
+    "pool_races": 3329,
+    "pool_horses": 46168,
+    "b_races": 0,
+    "b_horses": 0,
+    "eval_races": 0,
+    "eval_horses": 0,
+    "eval_heavy_races": 0,
+    "eval_heavy_horses": 0
+   },
+   "2022": {
+    "pool_races": 3330,
+    "pool_horses": 45645,
+    "b_races": 3330,
+    "b_horses": 45645,
+    "eval_races": 3326,
+    "eval_horses": 45595,
+    "eval_heavy_races": 348,
+    "eval_heavy_horses": 4964
+   },
+   "2023": {
+    "pool_races": 3329,
+    "pool_horses": 46039,
+    "b_races": 3326,
+    "b_horses": 45996,
+    "eval_races": 3323,
+    "eval_horses": 45955,
+    "eval_heavy_races": 534,
+    "eval_heavy_horses": 7451
+   },
+   "2024": {
+    "pool_races": 3327,
+    "pool_horses": 45611,
+    "b_races": 3325,
+    "b_horses": 45579,
+    "eval_races": 829,
+    "eval_horses": 11486,
+    "eval_heavy_races": 137,
+    "eval_heavy_horses": 1893
+   }
+  },
+  "eval_races": 7478,
+  "eval_horses": 103036,
+  "share_all_points": 0.9982,
+  "share_a": 0.9988,
+  "share_b": 0.9994,
+  "parent_known": {
+   "eval_sire": 0.9999,
+   "eval_damsire": 0.9999,
+   "pool_sire": 0.9999,
+   "pool_damsire": 0.9999
+  },
+  "wet_nonzero_share_heavy_eval": 0.9952
+ },
+ "input_sha256": {
+  "pool_keys": "b560a5b2cc3ebfe0dbdd94ce7402037b3c978761a9e8ad8bc7419f8b23ca050c",
+  "eval_keys": "717c1c808ade71acd618fd986e51ad8429c2ebe1400e147ec4064bf567d64185",
+  "b_keys": "2478c0d2fccb7dea7a9bbe8070a8ca02c84df18c824e1ce05843903ef78436c7",
+  "c_features": "0982f60a15a775c0ce2b35031fb587dfe5e2820f552515926002e0d124aeeef3",
+  "mkt_logq": "ce538c4744f91b330ac02147842a5f7beb1c008d9bc1532e78e84ad32ab598ae",
+  "a_prob": "73c8de73450d61037c289f4af9eeba51acdf6b05506887563eeb00339c40b206",
+  "b_X": "b334bd54466cd284b28c08ac2f9d183b1312263dacdd0466cc95cd1a49f69c1f",
+  "b_logq": "cea58f04659594781cdb8fafd7fad25beee6bda9e31cbd767722f7b402f1b759",
+  "y_pool": "c8bf0bdc901aff6ba6800654094509744acc122d25fe178d1d7d0f5276f00fc1",
+  "y_b": "05ff4684d13b0cd5f328dba8401478f90a0911a274dd2ee2fa31232e2e93840a"
+ },
+ "stage1_fits": {
+  "mkt": 6,
+  "A": 0,
+  "B": 6,
+  "C0": 6
+ },
+ "overlap": {
+  "A-B": {
+   "spearman_median": 0.0,
+   "top1_agree": 0.0861,
+   "races": 7478,
+   "skipped_constant": 0
+  },
+  "A-C0": {
+   "spearman_median": -0.0818,
+   "top1_agree": 0.0582,
+   "races": 7478,
+   "skipped_constant": 0
+  },
+  "B-C0": {
+   "spearman_median": 0.0412,
+   "top1_agree": 0.0916,
+   "races": 7478,
+   "skipped_constant": 0
+  },
+  "stop_run": false
+ },
+ "detect": {
+  "delta": {
+   "i_C0": 0.07148371771891106,
+   "ii_C0": 0.07148371771891106,
+   "ii_B": 0.09795177601881733,
+   "iii_wet": 0.05941483810875067
+  },
+  "groups": {
+   "C0_up": 10304,
+   "C0_down": 10304,
+   "B_up": 10304,
+   "B_down": 10304,
+   "wet_up": 2371,
+   "wet_down": 2372,
+   "heavy_pool_rows": 23708
+  },
+  "null_main": {
+   "n": 200,
+   "found_rate": 0.025,
+   "point_mean": 4.298364756624724e-06,
+   "point_sd": 1.8151054653324156e-05,
+   "point_q025_q975": [
+    -3.190078730749076e-05,
+    4.2315638883568354e-05
+   ],
+   "ci_width_median": 4.768466445022833e-05,
+   "best_counts": {
+    "2022:B": 73,
+    "2023:B": 72,
+    "2024:B": 62,
+    "2022:A": 71,
+    "2023:A": 80,
+    "2024:A": 90,
+    "2023:C": 48,
+    "2024:C": 48,
+    "2022:C": 56
+   }
+  },
+  "i": {
+   "n": 100,
+   "found_rate": 0.3,
+   "point_mean": -6.255928037471626e-05,
+   "point_sd": 4.4150277540377856e-05,
+   "point_q025_q975": [
+    -0.00015053825660653314,
+    4.639173215631438e-06
+   ],
+   "ci_width_median": 0.00015225860263580221
+  },
+  "ii": {
+   "n": 100,
+   "found_rate": 0.48,
+   "point_mean": -6.0838796459104604e-05,
+   "point_sd": 4.242884170235671e-05,
+   "point_q025_q975": [
+    -0.00014310943606799968,
+    1.0412525477679739e-05
+   ],
+   "ci_width_median": 0.0001208053542285067,
+   "best_counts": {
+    "2022:C": 59,
+    "2023:C": 44,
+    "2024:C": 68,
+    "2022:B": 36,
+    "2024:B": 30,
+    "2023:B": 50,
+    "2022:A": 5,
+    "2024:A": 2,
+    "2023:A": 6
+   }
+  },
+  "iii": {
+   "n": 100,
+   "found_rate": 0.06,
+   "point_mean": 1.8809042952579318e-06,
+   "point_sd": 1.446174861018941e-05,
+   "point_q025_q975": [
+    -2.3268415787855322e-05,
+    4.0600513683206605e-05
+   ],
+   "ci_width_median": 3.75395641218947e-05,
+   "wider_counts": {
+    "sire": 42,
+    "day": 58
+   }
+  }
+ },
+ "gate": {
+  "iii_rate": 0.06,
+  "min": 0.5,
+  "run_c1": false
+ },
+ "run_allowed": true,
+ "runtime_sec": 3496.8,
+ "note": "1 段目(市場・B・C0)は本物の結果で当てはめたが、当たり具合(損失)は出していない。C1 は本物の結果で当てはめていない。見分けられる差は乱数の結果(10 分前の q から 3 頭を引く)だけで出した。"
+}
