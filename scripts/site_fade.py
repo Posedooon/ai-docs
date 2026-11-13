@@ -36,7 +36,9 @@ WORDS = {"R1": "先行しそう", "R2": "前走逃げ切り", "R3": "前走大�
 COVERS = {"R7": "R1", "R6": "R5"}  # 左があれば右は書かない(先行争いは先行しそうを必ず含む。転入のシルバーステート産駒は転入を含む)
 FADE_HEAD = "人気ほど来ない"
 CARD_LABEL = "1番人気が危ない"
-NOTE = ("1〜3番人気で、人気のわりに3着に来にくかった形が重なる馬。地方の過去のレースでは、形が3つ以上重なる1番人気は、"
+CARD_MIN = 3  # 一覧のカードは形が 3 つ以上の 1 番人気だけ(2026-11-13 ユーザーの決定「1」。2 つでは 1 番人気の約 4 割に付き、差は約 2.4pt)
+CARD_NOTE = "1番人気で、人気のわりに3着に来にくかった形が3つ以上重なる馬。地方の過去のレースでは、オッズの見込みより3着内が約6ポイント少なかった。"
+NOTE =("1〜3番人気で、人気のわりに3着に来にくかった形が重なる馬。地方の過去のレースでは、形が3つ以上重なる1番人気は、"
         "オッズの見込みより3着内が約6ポイント少なかった。")
 UP_NOTE = "前走3着以内で、上がり3ハロンがそのレースの3位以内だった馬。過去はオッズの見込みより3着内が3〜4ポイント多かった。"
 TRANSFER_LABEL = "人気ほど走らない(転入)"
@@ -299,9 +301,9 @@ def up_keys(fade: dict | None) -> list:
 
 
 def card_extra(fade: dict | None, esc) -> list[str]:
-    """一覧のカードの 1 語: 1 番人気が消し候補のレースだけ。"""
+    """一覧のカードの 1 語: 1 番人気が消し候補で、形が CARD_MIN 以上のレースだけ(馬の行の札は 2 つから)。"""
     if not fade:
         return []
-    if any(en.get("fade") and en.get("pop") == 1 for en in fade.values()):
-        return [f"<span class='tag warn' title='{esc(NOTE)}'>{CARD_LABEL}</span>"]
+    if any(en.get("fade") and en.get("pop") == 1 and (en.get("sum") or 0) >= CARD_MIN for en in fade.values()):
+        return [f"<span class='tag warn' title='{esc(CARD_NOTE)}'>{CARD_LABEL}</span>"]
     return []

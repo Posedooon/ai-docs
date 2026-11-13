@@ -121,6 +121,13 @@ def test_is_fade_needs_pop_and_two_materials():
     assert not sf.is_fade(4, 5) and not sf.is_fade(None, 5) and not sf.is_fade(1, 1)
 
 
+def test_card_needs_three_forms():
+    """カードの札の境目(形 3 つ)を 2 に戻すと、1 番人気の約 4 割に付く元の形に戻って落ちる。"""
+    e = lambda s: s  # noqa: E731
+    assert not sf.card_extra({1: {"fade": True, "pop": 1, "sum": 2}}, e)
+    assert sf.CARD_LABEL in sf.card_extra({1: {"fade": True, "pop": 1, "sum": 3}}, e)[0]
+
+
 def _nar_conn():
     c = sqlite3.connect(":memory:")
     c.executescript("""
