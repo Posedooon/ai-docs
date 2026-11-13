@@ -1,0 +1,113 @@
+{
+ "1R": {
+  "tracks": 37,
+  "tracks_labeled": 22,
+  "ii_horses": 8,
+  "ii_pass": true,
+  "horses": {
+   "2": {
+    "tracks": 2,
+    "frames": 287,
+    "slope_frames": 38
+   },
+   "3": {
+    "tracks": 3,
+    "frames": 107,
+    "slope_frames": 3
+   },
+   "4": {
+    "tracks": 1,
+    "frames": 111,
+    "slope_frames": 3
+   },
+   "5": {
+    "tracks": 8,
+    "frames": 310,
+    "slope_frames": 3
+   },
+   "6": {
+    "tracks": 4,
+    "frames": 91,
+    "slope_frames": 0
+   },
+   "8": {
+    "tracks": 1,
+    "frames": 11,
+    "slope_frames": 0
+   },
+   "9": {
+    "tracks": 2,
+    "frames": 60,
+    "slope_frames": 7
+   },
+   "10": {
+    "tracks": 1,
+    "frames": 63,
+    "slope_frames": 4
+   }
+  },
+  "horses_slope10": 1,
+  "iii_kou": {
+   "neck_base": 0.386,
+   "nose": 0.501,
+   "tail_base": 0.413,
+   "hind": 0.327
+  },
+  "iii_kou_pass": false,
+  "iii_otsu": 0.377,
+  "iii_otsu_pass": false
+ },
+ "11R": {
+  "tracks": 30,
+  "tracks_labeled": 18,
+  "ii_horses": 7,
+  "ii_pass": false,
+  "horses": {
+   "1": {
+    "tracks": 2,
+    "frames": 106,
+    "slope_frames": 0
+   },
+   "2": {
+    "tracks": 3,
+    "frames": 95,
+    "slope_frames": 0
+   },
+   "3": {
+    "tracks": 5,
+    "frames": 202,
+    "slope_frames": 0
+   },
+   "5": {
+    "tracks": 1,
+    "frames": 59,
+    "slope_frames": 1
+   },
+   "7": {
+    "tracks": 2,
+    "frames": 43,
+    "slope_frames": 0
+   },
+   "8": {
+    "tracks": 2,
+    "frames": 270,
+    "slope_frames": 16
+   },
+   "10": {
+    "tracks": 3,
+    "frames": 68,
+    "slope_frames": 0
+   }
+  },
+  "horses_slope10": 1,
+  "iii_kou": {
+   "neck_base": 0.129,
+   "nose": 0.097,
+   "tail_base": 0.16,
+   "hind": 0.139
+  },
+  "iii_kou_pass": false,
+  "iii_otsu": 0.147,
+  "iii_otsu_pass": false
+ }
+}

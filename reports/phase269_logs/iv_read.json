@@ -1,0 +1,28 @@
+{
+ "_comment": "phase269 段 1b のやり直し: 合格の線 (iv) の目の判定(2026-11-13)。stage1b_judge.py iv-sample(種 269)の 10 コマ。slope-agree と judge の数を見る前に書いた。読み方は phase269_history.md「動かす前に決めた読み方」。部位ごとに ○ = 点がその馬の正しい部位 / △ = 一部だけ正しい / × = 別の部位・別の馬・点が無い。used = 数値に使う点(確信度 0.5 以上)",
+ "_note": "DeepLabCut の絵は確信度の低い点も全部描くので「点が描かれていない部位」は iv09 だけ。そこで厳しい読みは「3 部位とも、数値に使う点があって全部正しい」、ゆるい読みは「数値に使う点がある部位だけを見て、× が無い」とした(△ も可)。絵の全部の点で見た読み(all_points)も並べる",
+ "rows": {
+  "iv00": {"race": "1R", "trk": 15, "frame": 128, "head": "×", "back": "×", "hind": "×", "strict": false, "loose": false, "all_points": false,
+           "why": "9 番を中心に 6 番・10 番が重なる。鼻の点は胸、背中の点は確信度が低く尾の付け根はゼッケンの上、後ろ脚の点は腹の下の黒い脚(後ろの 6 番か影。9 番の後ろ脚は 10 番に隠れる)で確かめられない"},
+  "iv01": {"race": "1R", "trk": 6, "frame": 8, "head": "○", "back": "△", "hind": "×", "strict": false, "loose": false, "all_points": false,
+           "why": "8 番の前半分だけが写り、後ろ半分は手前の柱の向こう。鼻・首の付け根は正しい。尾の付け根は背中の途中(使わない点)。後ろ脚の点は腹とわき、もう 1 本の前脚の近く"},
+  "iv02": {"race": "1R", "trk": 29, "frame": 5, "head": "○", "back": "○", "hind": "△", "strict": false, "loose": true, "all_points": false,
+           "why": "7 番の下半分は手前の 9 番に隠れる。鼻・首の付け根・尻の上は正しい。後ろ脚は太ももの点だけ正しく、蹄の点は隠している 9 番の上"},
+  "iv03": {"race": "11R", "trk": 3, "frame": 25, "head": "×", "back": "×", "hind": "×", "strict": false, "loose": false, "all_points": false,
+           "why": "画面の右端で体が切れ、手前に柱。馬は左向きなのに、頭の点が右端・尾の付け根が左(胸)と前後が逆。後ろ脚の点は前脚の上"},
+  "iv04": {"race": "11R", "trk": 145, "frame": 3, "head": "○", "back": "×", "hind": "×", "strict": false, "loose": true, "all_points": false,
+           "why": "夜のぶれた絵。鼻は正しい(使う点はこれだけ)。尾の付け根は背中の途中、後ろ脚の点はもう 1 本の前脚とわき(どれも確信度が低く数値には使われない)"},
+  "iv05": {"race": "11R", "trk": 88, "frame": 116, "head": "○", "back": "○", "hind": "○", "strict": true, "loose": true, "all_points": true,
+           "why": "1 頭だけの真横。頭・首の付け根・尾の付け根・手前の後ろ脚は正しい。奥の後ろ脚の点はソリの棒に沿っていて確かめられない"},
+  "iv06": {"race": "1R", "trk": 49, "frame": 23, "head": "×", "back": "○", "hind": "○", "strict": false, "loose": true, "all_points": false,
+           "why": "坂の上の 10 番。頭は前のソリと騎手に隠れ、鼻の点は隣の 9 番のゼッケンの上(確信度 0.09、使わない)。尾の付け根・後ろ脚の点は正しい"},
+  "iv07": {"race": "1R", "trk": 83, "frame": 50, "head": "○", "back": "○", "hind": "○", "strict": true, "loose": true, "all_points": true,
+           "why": "1 頭だけの真横(4 番)。頭・首の付け根・尾の付け根・手前の後ろ脚は正しい。奥の後ろ脚の蹄の点は後ろの馬の鼻の上(確信度が低く使わない)"},
+  "iv08": {"race": "1R", "trk": 79, "frame": 0, "head": "×", "back": "×", "hind": "×", "strict": false, "loose": false, "all_points": false,
+           "why": "8 番の前半分(頭を下げて引く)。尾の付け根の点が頭の上、鼻の点が右端と前後が逆。後ろ脚の点は顔と前脚の上"},
+  "iv09": {"race": "11R", "trk": 23, "frame": 0, "head": "×", "back": "×", "hind": "×", "strict": false, "loose": false, "all_points": false,
+           "why": "右端から頭と前脚 1 本だけが入った所。関節は 1 点も出ていない(値が無い)"}
+ },
+ "count": {"strict": 2, "loose": 5, "all_points": 2, "line": 8, "n": 10},
+ "pass": {"strict": false, "loose": false, "split": false}
+}
