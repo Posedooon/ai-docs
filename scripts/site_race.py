@@ -527,6 +527,52 @@ def central_yosou3(row) -> dict | None:
         return None
 
 
+TAG_MAX_DETAIL = 5  # 1 頭のレース詳細の札の上限(研究方針 15.3 A3)
+
+
+def central_three_views(row) -> dict | None:
+    """「3 つの見方がそろう」札(phase277、site_three_views。表示と発走前の記録だけ)。config/three_views.json の始める日から。
+    発走前: 予想3 の結果(予想3 の表示の前は裏の計算)で札を計算し、記録を書く。発走の後: 計算せず、発走前の最後の記録の札。
+    → {"tagged": [馬番], "res": 計算の結果 or None}。作れなければ None(サイトは止めない。発走前なら record_errors に残す)。"""
+    if not row.get("main_v2"):
+        return None
+    try:
+        import site_three_views as stv
+        cfg = stv.load_config()
+        if not cfg.get("enabled") or (row.get("date") or "") < str(cfg["start"]):
+            return None
+        if stv.after_post(row):
+            return {"tagged": stv.shown_tags(row, None, cfg), "res": None}
+        res = stv.compute({**row, "yosou3": stv.yosou3_for(row, cfg)}, cfg)
+        if res:
+            try:
+                stv.record(row, res)
+            except Exception as exc:  # noqa: BLE001 - 記録だけ(黙って捨てずに数える)
+                _record_error("3 つの見方がそろう", row, exc)
+        return {"tagged": stv.shown_tags(row, res, cfg), "res": res}
+    except Exception as exc:  # noqa: BLE001 - 参考の表示。発走前なら記録も欠けるので数える
+        if not row.get("post_hoc"):
+            _record_error("3 つの見方がそろう(作れなかった)", row, exc)
+        return None
+
+
+def three_views_tags(tv, num, before: str = "") -> str:
+    """馬のカードの「3 つの見方がそろう」の札(中央のレース詳細だけ)。1 頭 5 つまでの中で優先は一番後ろ
+    (before = その馬の行にすでに並んだ札。5 つあれば出さない)。"""
+    if not tv or num is None:
+        return ""
+    try:
+        if int(num) not in set(tv.get("tagged") or ()):
+            return ""
+        if before.count("class='tag") + before.count('class="tag') >= TAG_MAX_DETAIL:
+            return ""
+        import site_three_views as stv
+        cfg = stv.load_config()
+        return f" <span class='tag blue' title='{e(stv.tag_note(cfg))}'>{e(stv.tag_word(cfg))}</span>"
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def yosou3_panes(row) -> tuple[str, str, str] | None:
     """予想3 のタブ(phase268): (タブの言葉, 上の欄, 全頭の一覧)。row["yosou3"] が無ければ None(タブを出さない)。"""
     res = row.get("yosou3")

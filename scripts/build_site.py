@@ -187,6 +187,8 @@ from site_race import (  # noqa: F401
     gauge_card_tags,
     central_yosou3,
     yosou3_panes,
+    central_three_views,
+    three_views_tags,
     hour_move_missing,
     jump_tags,
     main_bets_panel,
@@ -797,6 +799,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["race_level"] = central_race_level(row)  # 前走の相手のその後の札 2 つ(s は日ごとに 1 回計算して保存。表示と発走前の記録だけ、phase255)
         row["gauge"] = central_gauge(row)  # 目安 2 つ(レースの堅さ・来にくい根拠の数)。替えの日からの中央だけ、表示と発走前の記録(phase266)
         row["yosou3"] = central_yosou3(row)  # 予想3(人気との差のモデル)。config/yosou3.json の始める日から、表示と発走前の記録(phase268)
+        row["three_views"] = central_three_views(row)  # 「3 つの見方がそろう」札(config/three_views.json の始める日から。表示と発走前の記録、phase277)
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
     central_hana(conn, rows_all, today)  # ハナの見込み(phase137、表示だけ)
@@ -1087,6 +1090,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                     + handicap_tags(row.get("handicap_up"), k) + hour_move_tags(row.get("hour_move"), num)
                     + slope_fast_tags(row.get("slope_fast"), k) + train_kind_tags(row.get("train_kind"), k)
                     + race_level_tags(row.get("race_level"), k))
+            tags += three_views_tags(row.get("three_views"), num, tags)  # phase277: 1 頭 5 つまでの中で一番後ろ
             ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"{other_no} {q_mark} {pct(q['top3'])}" if q else "",
                    e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
             rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and marked else "", num, frame, f"<b>{e(v['name'])}</b>",

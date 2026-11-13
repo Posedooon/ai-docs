@@ -406,6 +406,23 @@ def race_going(row: dict, nk: Path | None = None) -> tuple[str | None, str | Non
     return (g, "page") if g else (None, None)
 
 
+def yosou3_for(row: dict, cfg: dict | None = None, now: datetime | None = None, log_dir: Path | None = None) -> dict | None:
+    """札に使う予想3 の結果(設計 v1.5 1.1)。画面の予想3(row["yosou3"])があればそのまま。
+    予想3 の表示の前(row["yosou3"] が None で、札の start ≤ 日付 < 予想3 の start)だけ、site_yosou3.compute に start だけ替えた設定の写しを渡して
+    裏で計算する。材料は site_yosou3.features_for の log_dir を data/three_views/y3/ にして渡す(data/yosou3/ には何も書かない)。
+    site_yosou3.record は呼ばない。site_yosou3.py と config/yosou3.json は変えない。"""
+    if row.get("yosou3") is not None:
+        return row["yosou3"]
+    cfg = cfg or load_config()
+    D = row.get("date") or ""
+    y3cfg = sy.load_config()
+    if not D or D < str(cfg["start"]) or D >= str(y3cfg["start"]):
+        return None
+    shadow = {**y3cfg, "start": str(cfg["start"])}
+    feat = sy.features_for(D, shadow, now=now, log_dir=Path(log_dir or LOG_DIR) / "y3")
+    return sy.compute(row, cfg=shadow, feat=feat or {}, now=now)  # feat を None で渡すと data/yosou3/ の材料を読みに行くので {} にする
+
+
 def _v2_probs(row: dict) -> dict | None:
     it = row.get("v2")
     if not it:

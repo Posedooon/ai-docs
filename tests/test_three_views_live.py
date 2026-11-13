@@ -136,8 +136,31 @@ def test_tag_only_when_all_three_in_top3():
 
 
 # ---- 3. 何も書かない・理由だけの行 -------------------------------------------------------------------------
-def test_nothing_before_start_and_reason_rows_without_values(tmp_path):
-    """始める日より前・予想3 の対象外で何かを書く、または予想2 なし・予想3 が ok でない・係数や列の関数の sha 違いで札や値を作ると落ちる。"""
+def test_nothing_before_start_and_reason_rows_without_values(tmp_path, monkeypatch):
+    """始める日より前・予想3 の対象外で何かを書く、または予想2 なし・予想3 が ok でない・係数や列の関数の sha 違いで札や値を作ると落ちる。
+    予想3 の表示の前の裏の計算が、start だけ替えた写し・data/three_views/y3/ の材料を使わない(data/yosou3/ を使う)、
+    または予想3 の表示の日からも裏で計算すると落ちる。"""
+    import site_yosou3 as sy
+
+    real = dict(sy.load_config())
+    monkeypatch.setattr(sy, "load_config", lambda *a, **k: {**real, "start": "2026-11-21"})
+    calls = {}
+
+    def fake_feat(D_, cfg=None, now=None, log_dir=sy.LOG_DIR, **kw):
+        calls["feat"] = (D_, cfg["start"], log_dir)
+        return {"f": 1}
+
+    def fake_compute(row_, cfg=None, art=None, feat=None, now=None):
+        calls["compute"] = (cfg["start"], feat)
+        return {"ok": True, "via": "shadow"}
+    monkeypatch.setattr(sy, "features_for", fake_feat)
+    monkeypatch.setattr(sy, "compute", fake_compute)
+    r0, _f0 = _race([0.9] * 6, [0.1] * 6, [0.1] * 6)
+    assert stv.yosou3_for({**r0, "yosou3": None}, _cfg(start=D))["via"] == "shadow"
+    assert calls["feat"] == (D, D, stv.LOG_DIR / "y3") and calls["compute"] == (D, {"f": 1})
+    assert stv.yosou3_for(r0, _cfg(start=D)) is r0["yosou3"]                                       # 画面の予想3 があればそのまま
+    assert stv.yosou3_for({**r0, "yosou3": None, "date": "2026-11-21"}, _cfg(start=D)) is None     # 予想3 の表示の日からは裏で計算しない
+    assert stv.yosou3_for({**r0, "yosou3": None}, _cfg(start="2026-11-28")) is None                # 札の start より前
     row, feat = _race([0.9] * 6, [0.1] * 6, [0.1] * 6)
     assert stv.compute(row, cfg=_cfg(start="2026-11-28"), art=_art(), feat=feat) is None
     assert stv.compute({**row, "yosou3": None}, cfg=_cfg(), art=_art(), feat=feat) is None
