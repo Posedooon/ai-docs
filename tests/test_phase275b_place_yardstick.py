@@ -57,7 +57,7 @@ class _Reached(Exception):
 
 def test_mismatch_with_run1_stops_before_new_numbers(monkeypatch):
     """compute の「元の物差しの 4 本を run.json と照合してから市場2 を当てはめる」順を崩すか照合を外すと、
-    6 桁目で合わないときに市場2 の当てはめへ進んで落ちる。"""
+    6 桁目で合わないときに市場2 の当てはめへ進んで落ちる。fit_market2 の「反復が上限に達したら止まる」を外しても落ちる。"""
     best = {"2022": "B", "2023": "B", "2024": "B"}
     run1 = {"compare": {k: {"diff_per_horse": -0.001, "ci95": [-0.002, 0.0]} for k in q.ORIG4},
             "agree_table": {"cells": {}, "simple_index": {}, "learned_full": {}, "note": ""}}
@@ -83,6 +83,14 @@ def test_mismatch_with_run1_stops_before_new_numbers(monkeypatch):
     got["compare"]["main"]["diff_per_horse"] = -0.001
     with pytest.raises(_Reached):
         q.compute(D, {}, run1)
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(400, 3))
+    yy = (X[:, 0] + rng.normal(size=400) > 0).astype(float)
+    assert q.fit_market2(X, yy)["n_iter"] < q.MAX_ITER2
+    monkeypatch.setattr(q, "MAX_ITER2", 2)
+    with pytest.raises(SystemExit, match="収束しない"):
+        q.fit_market2(X, yy)
 
 
 @pytest.mark.parametrize("case", ["out_exists", "mark0", "mark2", "mark_outside_ch6", "mark1"])

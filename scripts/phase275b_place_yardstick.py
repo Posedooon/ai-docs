@@ -2,11 +2,14 @@
 
   uv run python scripts/phase275b_place_yardstick.py check   結果を使わない確かめ(複勝の列のそろい・張り付き・取り分の合計・
                                                              入力のハッシュが run.json と同じか・所要の見込み)。何も書かない
+  uv run python scripts/phase275b_place_yardstick.py verify  台帳の開始の行の前に 1 回: 本物の結果で元の 4 本と 3 段目の表だけを計算し直し、
+                                                             run.json と「一致・不一致」だけを出す(市場2 は計算しない。何も書かない)
   uv run python scripts/phase275b_place_yardstick.py run     1 回だけ → reports/phase275_logs/run2.json
 
 - 元の道具 scripts/phase275_three_views.py は import して呼ぶだけ(1 文字も変えない)。counts.json・run.json も変えない。
 - 変えるのは物差しの 1 段目だけ(9.2): 市場2 = 元の市場の列 + 複勝の列。複勝の高いほうのオッズは、単勝と同じ
   jvodds.db.as_of の戻り値(元の load_market の中の呼び出しを記録した物)から取る。A・B・C0・年の外し方・2 段目・区間・評価の行は元のまま。
+  市場2 の当てはめは式・C・tol が元のまま、反復の上限だけ 200,000 回。収束しない当てはめが 1 つでもあれば止まる(9.2)。
 - run は先に元の物差しで 4 本と 3 段目の表を計算し、run.json と合わなければ、市場2 を当てはめずに止まる(9.5 の 2)。
 - 2025-01-01 以降は開かない(元の load_all の守り)。どの DB にも書かない。書くのは run2.json だけ。
 """
@@ -44,6 +47,7 @@ LEDGER_CH6 = "\n## 6. "
 K_SPLIT = 8          # 10 分前に生きている頭数が 8 以上 = 3 着まで払う、7 以下 = 2 着まで
 STUCK_MAX = 1.1      # 複勝の高いほうがこれ以下 = 下限に張り付き(取り分が決まらない)
 TOL = 5e-7           # 元の 4 本の照合(小数 6 桁まで)
+MAX_ITER2 = 200_000  # 市場2 の当てはめの反復の上限(9.2。式・C 1e4・tol 1e-10 は元の ym.fit_market のまま)
 ORIG4 = ("M+A_vs_M", "M+B_vs_M", "M+C0_vs_M", "main")
 FULL = p.FULL
 MODELS5 = ("M", "M+A", "M+B", "M+C0", FULL)
@@ -130,10 +134,25 @@ def _with_place(st: dict, PL: dict, mask: np.ndarray | None = None) -> dict:
     return {**st, **{k: (PL[k] if mask is None else PL[k][mask]) for k in ("logx", "k2", "stuck")}}
 
 
+def fit_market2(Xm: np.ndarray, y: np.ndarray) -> dict:
+    """ym.fit_market と同じ形(C = 1e4・tol 1e-10)で、反復の上限だけ MAX_ITER2。反復が上限に達したか収束の警告が出たら止まる。"""
+    from sklearn.exceptions import ConvergenceWarning
+    from sklearn.linear_model import LogisticRegression
+
+    with warnings.catch_warnings(record=True) as wl:
+        warnings.simplefilter("always", ConvergenceWarning)
+        lr = LogisticRegression(C=1e4, max_iter=MAX_ITER2, tol=1e-10)
+        lr.fit(Xm, y.astype(int))
+    n = int(lr.n_iter_[0])
+    if n >= MAX_ITER2 or any(issubclass(w.category, ConvergenceWarning) for w in wl):
+        raise SystemExit(f"市場2 の当てはめが収束しない(反復 {n} / 上限 {MAX_ITER2})。新しい数字は出さない")
+    return {"coef": [float(v) for v in lr.coef_.ravel()], "intercept": float(lr.intercept_[0]), "n_iter": n}
+
+
 def fit_mkt2(P: dict, PL: dict, mask: np.ndarray, y: np.ndarray):
     sub = _with_place(p.sub_stack(P, mask, y), PL, mask)
     kq, kx = md.knots_of([sub["logq"]]), md.knots_of([sub["logx"]])
-    return kq, kx, ym.fit_market(market2_design(sub, kq, kx), sub["y"])
+    return kq, kx, fit_market2(market2_design(sub, kq, kx), sub["y"])
 
 
 def score_mkt2(P: dict, PL: dict, fit) -> np.ndarray:
@@ -144,9 +163,16 @@ def score_mkt2(P: dict, PL: dict, fit) -> np.ndarray:
 
 def stage1_mkt2(P: dict, PL: dict, E: dict, y_pool: np.ndarray) -> dict:
     t = time.time()
-    s = p.stage1_scores(lambda m: fit_mkt2(P, PL, m, y_pool), lambda f: score_mkt2(P, PL, f), P["year"], E["pidx"], E["fold"],
-                        p.FIT_YEARS)
+    iters = []
+
+    def fit(m):
+        f = fit_mkt2(P, PL, m, y_pool)
+        iters.append({"years": sorted(set(P["year"][m].tolist())), "n_iter": f[2]["n_iter"]})
+        return f
+
+    s = p.stage1_scores(fit, lambda f: score_mkt2(P, PL, f), P["year"], E["pidx"], E["fold"], p.FIT_YEARS)
     s["sec"] = round(time.time() - t, 1)
+    s["n_iter"] = iters
     return s
 
 
@@ -187,15 +213,21 @@ def original_four(S: dict, E: dict, y: np.ndarray) -> dict:
     return {"compare": comps, "best": st["best"], "ll": ll, "day": day}
 
 
-def verify_original(o: dict, run1: dict) -> None:
-    """元の 4 本(点・区間の両端)と年ごとの「一番良い 1 つ」が run.json と小数 6 桁まで合わなければ止まる。"""
+def diff_original(o: dict, run1: dict) -> list[str]:
+    """元の 4 本(点・区間の両端)と年ごとの「一番良い 1 つ」のうち、run.json と小数 6 桁まで合わない項目(とずれの大きさ)。"""
     bad = []
     for k in ORIG4:
         a, b = o["compare"][k], run1["compare"][k]
-        if any(abs(float(u) - float(v)) >= TOL for u, v in zip([a["diff_per_horse"], *a["ci95"]], [b["diff_per_horse"], *b["ci95"]])):
-            bad.append(k)
+        d = max(abs(float(u) - float(v)) for u, v in zip([a["diff_per_horse"], *a["ci95"]], [b["diff_per_horse"], *b["ci95"]]))
+        if d >= TOL:
+            bad.append(f"{k}(最大のずれ {d:.2e})")
     if o["best"] != run1["compare"]["main"].get("best_by_fold"):
-        bad.append("best_by_fold")
+        bad.append(f"best_by_fold({o['best']} / run.json {run1['compare']['main'].get('best_by_fold')})")
+    return bad
+
+
+def verify_original(o: dict, run1: dict) -> None:
+    bad = diff_original(o, run1)
     if bad:
         raise SystemExit(f"元の物差しの数字が run.json と合わない({bad})。新しい数字は出さない")
 
@@ -204,10 +236,24 @@ def original_table(S: dict, E: dict, y: np.ndarray, win: np.ndarray, place: np.n
     return p.agree_table(S, E, y, win, place, p.full_probs(S, E, y))
 
 
+def diff_table(t: dict, run1: dict) -> list[str]:
+    """元の物差しの 3 段目の表(12 マス・指数の 4 行)のうち、run.json と同じでない行(とずれの大きさ)。"""
+    a, b = json.loads(json.dumps(t, default=p._json_default)), run1["agree_table"]
+    bad = []
+    for part in ("cells", "simple_index", "learned_full"):
+        for row in sorted(set(a.get(part, {})) | set(b.get(part, {}))):
+            u, v = a.get(part, {}).get(row), b.get(part, {}).get(row)
+            if u != v:
+                d = max((abs(float(u[f]) - float(v[f])) for f in (u or {}) if v and f in v), default=float("nan"))
+                bad.append(f"{part}/{row}(最大のずれ {d:.2e})")
+    return bad
+
+
 def verify_table(t: dict, run1: dict) -> None:
-    """元の物差しの 3 段目の表(12 マス・指数の 4 行)が run.json と同じでなければ止まる(頭数・回収率の照合)。"""
-    if json.loads(json.dumps(t, default=p._json_default)) != run1["agree_table"]:
-        raise SystemExit("元の物差しの 3 段目の表が run.json と合わない。新しい数字は出さない")
+    """元の物差しの 3 段目の表が run.json と同じでなければ止まる(頭数・回収率の照合)。"""
+    bad = diff_table(t, run1)
+    if bad:
+        raise SystemExit(f"元の物差しの 3 段目の表が run.json と合わない({bad})。新しい数字は出さない")
 
 
 def reading_main2(c: dict) -> str:
@@ -227,10 +273,15 @@ def stuck_counts(PL: dict, P: dict, E: dict) -> dict:
             "eval_horses": int(se.sum()), "eval_races": int(len(np.unique(E["gid"][se])))}
 
 
+def place_rows(D: dict) -> np.ndarray:
+    E = D["E"]
+    return np.array([float(D["place_pay"].get(E["rids"][g], {}).get(int(n), 0)) for g, n in zip(E["gid"], E["num"])])
+
+
 def compute(D: dict, PL: dict, run1: dict) -> dict:
     P, BP, E, bpar = D["P"], D["BP"], D["E"], D["bpar"]
     y, win = P["y"][E["pidx"]], P["win"][E["pidx"]]
-    place = np.array([float(D["place_pay"].get(E["rids"][g], {}).get(int(n), 0)) for g, n in zip(E["gid"], E["num"])])
+    place = place_rows(D)
     S = p.stage1_all(P, BP, E, P["y"], bpar, ("mkt", "A", "B", "C0"))
     o = original_four(S, E, y)
     verify_original(o, run1)                                   # 合わなければここで止まる(市場2 の当てはめの前)
@@ -261,7 +312,7 @@ def compute(D: dict, PL: dict, run1: dict) -> dict:
     t2["note"] = ("actual_over_market は市場2 の見込みに対する来方。マスの頭数と回収率は元(run.json)と同じ作り(same_as_run1)。"
                   "学ばせた重みの 2 行は市場2 で選び直すので頭数だけが同じ。回収率は読みに使わない")
     return {"compare": comps, "by_fold": by_fold, "agree_table": t2, "same_as_run1": same, "stuck": stuck_counts(PL, P, E),
-            "stage1_mkt2": {"fits": S2["mkt"]["fits"], "sec": S2["mkt"]["sec"]},
+            "stage1_mkt2": {"fits": S2["mkt"]["fits"], "sec": S2["mkt"]["sec"], "n_iter": S2["mkt"]["n_iter"], "max_iter": MAX_ITER2},
             "n_looked": "比べ 5 本 + 年ごとの内訳 15 + 12 マス + 指数の 4 行 = 36(勝ちの比べ・C1 は出さない)"}
 
 
@@ -281,6 +332,42 @@ def cmd_run() -> None:
     OUT2.parent.mkdir(parents=True, exist_ok=True)
     OUT2.write_text(json.dumps(out, ensure_ascii=False, indent=1, default=p._json_default), encoding="utf-8")
     log(f"主2: {res['compare']['main2']['reading']}(run2.json sha256 {p.sha_file(OUT2)[:12]})")
+
+
+# ---- verify(台帳の開始の行の前に 1 回。1 回目の数字の計算し直しで、新しい読みではない) ------------------------------
+def guard_verify() -> dict:
+    if not RUN1.exists():
+        raise SystemExit("run.json が無い")
+    run1 = json.loads(RUN1.read_text(encoding="utf-8"))
+    if run1.get("deps_sha256") != p.deps_sha():
+        raise SystemExit("元の道具か DEPS のファイルが run.json の時と違う")
+    if run1.get("counts_sha256") != p.sha_file(p.COUNTS):
+        raise SystemExit("counts.json が run.json の時と違う")
+    return run1
+
+
+def cmd_verify() -> None:
+    """元の 4 本と 3 段目の表だけを本物の結果で計算し直し、run.json と「一致・不一致」だけを出す。市場2 は計算しない。
+    数字は出さない(不一致のときだけ、どの項目がどれだけずれたか。どれも 1 回目に見た数字)。何も書かない。"""
+    t0 = time.time()
+    run1 = guard_verify()
+    D = p.load_all(payouts=True)
+    got = p.input_hashes(D)
+    if got != run1["input_sha256"]:
+        raise SystemExit(f"入力が run.json の時と違う: {[k for k in got if got[k] != run1['input_sha256'].get(k)]}")
+    P, BP, E, bpar = D["P"], D["BP"], D["E"], D["bpar"]
+    y, win = P["y"][E["pidx"]], P["win"][E["pidx"]]
+    S = p.stage1_all(P, BP, E, P["y"], bpar, ("mkt", "A", "B", "C0"))
+    b4 = diff_original(original_four(S, E, y), run1)
+    bt = diff_table(original_table(S, E, y, win, place_rows(D)), run1)
+    out = {"元の4本(点・区間の両端・年ごとの一番良い1つ)": "一致" if not b4 else "不一致",
+           "3段目の表(12マス・指数の4行)": "一致" if not bt else "不一致",
+           "1段目の所要秒": {c: S[c]["sec"] for c in S}, "所要秒": round(time.time() - t0, 1)}
+    if b4 or bt:
+        out["ずれ"] = b4 + bt
+    print(json.dumps(out, ensure_ascii=False, indent=1), flush=True)
+    if b4 or bt:
+        raise SystemExit("不一致。開始の行に進まない(許す幅は変えない)")
 
 
 # ---- check(結果を使わない) -----------------------------------------------------------------------------------
@@ -325,19 +412,20 @@ def cmd_check() -> None:
     y_syn = p.top3_of(P["logq"] + np.random.default_rng(0).gumbel(size=len(P["logq"])), P["gid"])
     mask = np.isin(P["year"], ("2022", "2023", "2024"))
     t = time.time()
-    with warnings.catch_warnings(record=True) as wl:
-        warnings.simplefilter("always")
+    try:
         fit = fit_mkt2(P, PL, mask, y_syn)
         score_mkt2(P, PL, fit)
+        conv = {"converged": True, "n_iter": fit[2]["n_iter"], "max_iter": MAX_ITER2}
+    except SystemExit as e:
+        fit, conv = None, {"converged": False, "message": str(e)}
     sec3 = time.time() - t
     out = {"input_sha256_same_as_run1": {k: got[k] == run1["input_sha256"].get(k) for k in got},
            "asof_base_2021_2024": dict(base), "place_flags_alive": dict(flags),
            "pool_rows": {"races": len(P["rids"]), "horses": int(len(P["y"])), "stuck": stuck_counts(PL, P, E),
                          "races_k2": int((k_of(P["n_alive"]) == 2).sum()), "x_sum_in_race_quantiles": _q(xsum)},
            "eval_rows": {"races": len(E["rids"]), "horses": int(len(E["pidx"]))},
-           "market2_columns": int(market2_design(_with_place(P, PL), fit[0], fit[1]).shape[1]),
-           "fit_warnings_synthetic": sorted({type(w.message).__name__ for w in wl}), "n_fit_warnings_synthetic": len(wl),
-           "sec_one_fit_3years_synthetic": round(sec3, 1),
+           "market2_columns": None if fit is None else int(market2_design(_with_place(P, PL), fit[0], fit[1]).shape[1]),
+           "fit_3years_synthetic": conv, "sec_one_fit_3years_synthetic": round(sec3, 1),
            "estimate_sec": {"run1_runtime": run1.get("runtime_sec"), "market2_6_fits": round(sec3 * (3 + 3 * 2 / 3), 0),
                             "note": "run2 ≈ 1 回目の run(勝ちの比べを除く)+ 市場2 の 6 回 + 2 段目と 3 段目の表をもう 1 回"},
            "load_sec": D["info"]["load_sec"], "check_sec": round(time.time() - t0, 1)}
@@ -347,10 +435,10 @@ def cmd_check() -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
-    sp.add_parser("check")
-    sp.add_parser("run")
+    for c in ("check", "verify", "run"):
+        sp.add_parser(c)
     a = ap.parse_args()
-    cmd_check() if a.cmd == "check" else cmd_run()
+    {"check": cmd_check, "verify": cmd_verify, "run": cmd_run}[a.cmd]()
 
 
 if __name__ == "__main__":
