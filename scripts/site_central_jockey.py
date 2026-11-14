@@ -29,8 +29,9 @@ def load(path: Path = CONFIG) -> dict:
 def central(row: dict, meta_dir: Path | None, cfg: dict | None = None) -> dict | None:
     """{"by_key": {馬の鍵(horse_id): +1 / -1}}。始める日より前・札の馬なしは None。"""
     cfg = load() if cfg is None else cfg
-    if not cfg.get("enabled") or not cfg.get("start") or (row.get("date") or "") < str(cfg["start"]):
-        return None
+    date = str(row.get("date") or "")
+    if not cfg.get("enabled") or not cfg.get("start") or not date[:4].isdigit() or date < str(cfg["start"]):
+        return None  # 日付の形でない行(「日付不明」)は文字の比べで start を越えてしまうので、先に落とす
     tags = (cfg.get("tags") or {}).get(str(row.get("tcode") or ""))
     if not tags:
         return None

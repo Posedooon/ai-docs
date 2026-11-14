@@ -54,6 +54,7 @@ def test_tag_only_from_start_date_and_only_at_that_track(tmp_path):
     (tmp_path / "202605050301.json").write_text(json.dumps({"horses": [{"name": "ウマA", "jockey_id": "J1"}, {"name": "ウマB"}]}), encoding="utf-8")
     assert scj.central(_row("2026-11-21"), tmp_path, cfg) == {"by_key": {"h1": 1, "h2": -1}}
     assert scj.central(_row("2026-11-15"), tmp_path, cfg) is None
+    assert scj.central(_row("日付不明"), tmp_path, cfg) is None  # 文字の比べでは start より後ろになる
     assert scj.central(_row("2026-11-21", tcode="06"), tmp_path, cfg) is None
 
 
