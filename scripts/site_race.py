@@ -580,6 +580,30 @@ def three_views_tags(tv, num, before: str = "") -> str:
         return ""
 
 
+def central_jockey_track(row, meta_dir) -> dict | None:
+    """騎手の札「人気以上に来る/人気ほど来ない騎手(この場)」(phase281、表示だけ・記録なし)。config の始める日から。作れなくてもサイトは作る。"""
+    try:
+        import site_central_jockey
+        return site_central_jockey.central(row, meta_dir)
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return None
+
+
+def jockey_track_tags(res, key: str, before: str = "") -> str:
+    """馬の行の騎手の札(中央のレース詳細だけ)。1 頭 5 つまでの中で一番後ろ(before = すでに並んだ札。5 つあれば出さない)。"""
+    if not res:
+        return ""
+    try:
+        sign = res["by_key"].get(key)
+        if sign is None or before.count("class='tag") + before.count('class="tag') >= TAG_MAX_DETAIL:
+            return ""
+        import site_central_jockey
+        t = site_central_jockey.tag_html(sign, e)
+        return " " + t if t else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def yosou3_panes(row) -> tuple[str, str, str] | None:
     """予想3 のタブ(phase268): (タブの言葉, 上の欄, 全頭の一覧)。row["yosou3"] が無ければ None(タブを出さない)。"""
     res = row.get("yosou3")
