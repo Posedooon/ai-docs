@@ -1,4 +1,6 @@
-# phase280 設計: 急ぎの知らせに「できなくなること」と毎時の送り直し(v1.0、2026-11-14、承認待ち)
+# phase280 設計: 急ぎの知らせに「できなくなること」と毎時の送り直し(v1.1、2026-11-14、承認済み)
+
+承認: 11/14 ユーザー「入れて実装」(A〜D に E の見た目を足して全部)。
 
 レビュー: 不要(通知と launcher の表示だけ。凍結・登録・台帳・DB・外部アクセスに触らない)。
 
@@ -12,6 +14,7 @@
 - B 手を動かせば直る急ぎは、続いている間 1 時間ごとに送り直す。
 - C 新しい条件 N13「中央のオッズの記録が途中で止まった」(lock を直に見る)。
 - D 画面の赤い警告(launcher)も同じ書き方にし、lock を片づけたら 1 時間以内に消す。
+- E 見た目(11/14 ユーザー「criticalの場合色をつけたり、太字にすることはできない？」): 急ぎの 1 行目を「🔴 **[CRITICAL] 1 行目**」にする。LINE は太字の記号を外し 🔴 だけにする(今の plain_text のまま)。スマホの Discord は文字の色を出せないので色は印で代える。吹き出しの赤い帯(embed)は入れない。画面は急ぎの警告を先頭に並べ、太字・赤い枠・🔴 にする。
 
 ## 3. A 文の直し
 | 条件 | 足すこと |
@@ -54,7 +57,7 @@
 | 15:41 片づけ | 画面の警告は 0 時まで残る | N13 の直った知らせ・画面の警告は 16:00 ごろまでに消える |
 
 ## 8. ファイルとテスト
-- 変えるファイル: `scripts/notify/ops.py`(N1・N2・N7 の文、N13、SKIP_HEADS)、`scripts/notify/state.py`(every)、`scripts/live_launcher.py`(D)。
+- 変えるファイル: `scripts/notify/ops.py`(N1・N2・N7 の文、N13、SKIP_HEADS)、`scripts/notify/state.py`(every)、`scripts/notify/send.py`(E の 1 行目)、`scripts/live_launcher.py`(D)、`scripts/build_site.py`(E の画面。急ぎの警告の頭は launcher の文の頭で見分ける)。固定(pin_guard)・登録の modules に入っていないことを確かめた。
 - テスト 5 本(test_notify_ops.py・test_notify_state.py に足す):
   1. 開催日に lock の持ち主が終わっていたら、2 回目で N13 が critical になる。
   2. 今日も明日も開催日でなければ、critical にならない。
