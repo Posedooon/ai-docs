@@ -281,13 +281,12 @@ def shape_notes(hana_p: dict | None, pace_p: tuple | None, fprob: dict | None, s
         ps.append("ペース: 前半の速さが、このコース・距離・クラス・馬場のいつもと比べて速め・平均・遅めになる確率。")
         ft = favor_table(surface)
         if ft:
-            ps.append(f"向く馬: ペースと位置の見込みから、3着内に来やすくなる差が大きい 2 頭。過去の実際({ft[2]})は "
+            ps.append(f"ペースごとの前と後ろ: 過去の実際({ft[2]})は "
                       f"{flow_favor.case_text(ft[1])}(見込みより 3着内に来た差)。")
-    ps.append("前・中・後: 予想の 3角の順位を頭数で 3 等分。")
     rows = [(n, fprob_text(fprob, n)) for n in flow_nums(hana_p, focus)] if fprob else []
     rows = [(n, t) for n, t in rows if t]
     if rows:
-        ps.append("流れ: 3角・4角でいちばんありそうな位置とその割合。前・中・後の全部の割合は次のとおり。")
+        ps.append("流れ: 3角・4角で前・中・後(頭数で 3 等分)にいる割合の見込み。")
     if not (hana_p or pace_p or rows):
         return ""
     body = "".join(f"<p class='note'>{e(t)}</p>" for t in ps)
@@ -336,16 +335,15 @@ def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front
     pl = pace_line(pace_p)
     if pl:
         lines.append(pl)
-        lines.append(favor_lines(pace_p, fprob, surface, frames))
-    pop_tag = f"<span class='tag warn' title='{e(front_warn or '')}'>人気</span>"
-    for g in POS_GROUPS:
-        nums = sorted((x for x in rank if pos_group(rank[x], n) == g), key=lambda x: rank[x])
-        chips = "".join(num_chip(x, frames.get(x)) + (pop_tag if front_warn and g == "前" and x in (popular or ()) else "")
-                        for x in nums)
-        lines.append(f"<div class='grp'><b>{g}</b>{chips or '—'}</div>")
+    # 前・中・後の行、向く馬の行、流れの行は出さない(2026-11-14 ユーザー「情報量が多い。前後ろ中は見ればわかる」)。
+    # 流れの割合は「数字の見方」の中。地方の「前に行く人気馬」の注意だけは 1 行で残す
+    if front_warn:
+        front_pop = sorted((x for x in rank if pos_group(rank[x], n) == "前" and x in (popular or ())), key=lambda x: rank[x])
+        if front_pop:
+            lines.append(f"<div class='grp' title='{e(front_warn)}'><b>前の人気</b>"
+                         + "".join(num_chip(x, frames.get(x)) for x in front_pop) + "</div>")
     if nopos:
         lines.append(f"<div class='grp'><b class='note'>不明</b>{''.join(num_chip(x, frames.get(x)) for x in nopos)}</div>")
-    lines.append(flow_lines(fprob, hana_p, frames, focus, nar))
     lines.append(shape_notes(hana_p, pace_p, fprob, surface, frames, focus))  # 説明は折りたたみに(phase180)
     return "<div style='margin:8px 2px 0'>" + "".join(lines) + "</div>"
 

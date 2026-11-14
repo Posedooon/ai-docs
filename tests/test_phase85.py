@@ -94,7 +94,7 @@ def test_bias_figure_uses_rank_when_present():
     r["formation"] = {"rank3": {3: 1, 1: 2}}
     svg = site_nar.bias_figure(r, None)
     assert "進行方向" not in svg and "stroke-dasharray='2 2'" in svg  # 2 番は予想なし(点線)
-    assert "<b>前</b>" in svg and "<b>前</b>" not in site_nar.formation_lines(r, r["horses"])  # 前・中・後は図の下
+    assert "<b>前</b>" not in svg and "<b>前</b>" not in site_nar.formation_lines(r, r["horses"])  # 前・中・後の行は出さない(11/14)
     assert "逃げ候補" not in svg  # n_front が無ければ出さない
     r["formation"]["n_front"] = 2
     assert "逃げ候補" in site_nar.bias_figure(r, None) and "2頭" in site_nar.bias_figure(r, None)
@@ -109,10 +109,10 @@ def test_front_battle_display_phase125():
     assert site_nar.front_many(r) == 3 and site_nar.popular_nums(r) == {1, 5}
     svg = site_nar.bias_figure(r, None)
     assert "来にくい傾向(探索)" in svg and "tag warn" in svg
-    front_row = svg.split("<b>前</b>")[1].split("</div>")[0]
-    assert front_row.count(">人気<") == 1  # 前の 1〜3 番人気は 1 番だけ(5 番は後ろ、2 番は 5 番人気)
-    assert "人気" not in svg.split("<b>後</b>")[1].split("</div>")[0]
+    front_row = svg.split("<b>前の人気</b>")[1].split("</div>")[0]
+    assert front_row.count("class='waku") == 1 and ">1</span>" in front_row  # 前の 1〜3 番人気は 1 番だけ(5 番は後ろ、2 番は 5 番人気)
+    assert "<b>後</b>" not in svg  # 前・中・後の行は出さない(11/14)
     tag = site_nar.front_extra(r)
     assert len(tag) == 1 and "逃げ候補 3頭" in tag[0] and "荒れるとは言えない" in tag[0]
     r["signals"] = None  # 人気が取れなければ「人気」のタグは出さない
-    assert ">人気<" not in site_nar.bias_figure(r, None)
+    assert "前の人気" not in site_nar.bias_figure(r, None)

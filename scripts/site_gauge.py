@@ -225,27 +225,30 @@ def race_panel(g: dict | None, esc, cfg: dict | None = None) -> str:
 
 
 def pop_list_panel(g: dict | None, esc, chip, cfg: dict | None = None) -> str:
-    """「人気順と外す候補」: 発走前のオッズの人気順に上位 5 頭 + 来にくい根拠のある馬。根拠 0 の馬には何も足さない。
+    """「外す候補」: 来にくい理由のある馬だけ(2026-11-14 ユーザー「何の意図でこの馬が並んでるのかわからない」で、
+    人気順の上位 5 頭を並べるのをやめた)。人気馬は 1 行ずつ理由の言葉、人気薄は馬番だけを 1 行。数える中身と記録は変えない。
     chip(num) = 馬番の箱の HTML(呼ぶ側の部品)。"""
     cfg = cfg or load_config()
     hc = cfg["horse"]
-    head = "<section class='info poplist' style='margin-top:14px'><h3>人気順と外す候補</h3>"
+    head = "<section class='info poplist' style='margin-top:14px'><h3>外す候補(来にくい理由のある馬)</h3>"
     if not g:
         return ""
     hg = g["horse"]
     if not hg["ok"]:
-        return f"{head}<p>来にくい根拠は確認できない({esc(hg['why'])})</p></section>"
-    rows = sorted(hg["horses"].values(), key=lambda x: (x["pop"] or 99, x["num"] or 99))
-    show = [x for x in rows if (x["pop"] or 99) <= int(hc["list_top"]) or (x["count"] or 0) > 0]
+        return f"{head}<p>来にくい理由は確認できない({esc(hg['why'])})</p></section>"
+    rows = [x for x in sorted(hg["horses"].values(), key=lambda x: (x["pop"] or 99, x["num"] or 99)) if (x["count"] or 0) > 0]
+    if not rows:
+        return f"{head}<p>外す候補はいません。</p></section>"
+    favs = [x for x in rows if x["pop"] <= int(hc["pop_max"])]
+    longs = [x for x in rows if x["pop"] > int(hc["pop_max"])]
     items = []
-    for x in show:
+    for x in favs:
         odds = f"{x['odds']:.1f}倍" if isinstance(x.get("odds"), (int, float)) else ""
-        why = ""
-        if x["count"]:
-            why = (f" <span class='tag warn'>来にくい根拠 {x['count']}: {esc('・'.join(words_of(x, cfg)))}</span>")
-        items.append(f"<div class='pl-row'><b>{x['pop'] or '?'}番人気</b> {chip(x['num'])} {esc(x['name'] or '')} "
-                     f"<span class='note'>{esc(odds)}</span>{why}</div>")
-    return f"{head}{''.join(items)}<p class='note'>{esc(hc['note'])}</p></section>"
+        items.append(f"<div class='pl-row'><b>{x['pop']}番人気</b> {chip(x['num'])} {esc(x['name'] or '')} "
+                     f"<span class='note'>{esc(odds)}</span> <span class='tag warn'>{esc('・'.join(words_of(x, cfg)))}</span></div>")
+    if longs:
+        items.append("<div class='pl-row'><b>人気薄(来にくい型)</b> " + " ".join(chip(x["num"]) for x in longs) + "</div>")
+    return f"{head}{''.join(items)}<p class='note'>3着内に来にくい目安。勝ち負けには差を確認できていない。</p></section>"
 
 
 # ---- 記録(発走前だけ・結果なし) ------------------------------------------------------------------

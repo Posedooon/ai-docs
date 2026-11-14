@@ -80,7 +80,7 @@ def test_site_parts():
     assert "前62/中30/後8%" not in fl  # 全部の割合は「数字の見方」へ(phase180)
     assert bs.flow_lines({}, {1: 0.5}, frames, None, False) == ""
     g = bs.formation_groups({1: 1, 2: 2, 3: 3}, 3, frames, [], hana_p={1: 0.5, 2: 0.2, 3: 0.1}, fprob=fprob, focus=[3])
-    assert "流れ" in g and "単騎の見込み" not in g and "(2 頭で争う)" in g
+    assert "<b>流れ</b>" not in g and "<b>前</b>" not in g and "(2 頭で争う)" in g  # 流れと前・中・後の行は出さない(11/14)
     assert "数字の見方" in g and "前62/中30/後8%" in g and "前10/中30/後60%" in g
     assert "数字の見方" not in bs.formation_groups({1: 1, 2: 2}, 2, frames, [])  # 説明する数字が無ければ折りたたみも無し
 

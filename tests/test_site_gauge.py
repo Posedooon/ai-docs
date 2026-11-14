@@ -99,8 +99,13 @@ def test_panels_words_and_empty():
     r0 = _row(cond="サラ系3歳以上 1勝クラス 定量", n=14)
     assert g.race_panel(g.central(r0), e) == "" and g.card_tags(g.central(r0), e) == []
     pl = g.pop_list_panel(x, e, lambda n: f"[{n}]")
-    assert pl.count("pl-row") == 5 and "来にくい根拠 1: 人気ほど来ない" in pl and pl.count("来にくい根拠 ") == 1
-    assert "1番人気</b> [1] nh1" in pl and "6番人気" not in pl
+    # 理由のある馬だけ並ぶ(理由の無い 1 番人気を並べたら落ちる)
+    assert pl.count("pl-row") == 1 and "2番人気</b> [2] nh2" in pl and ">人気ほど来ない<" in pl and "1番人気" not in pl
+    rm = _row(cond="サラ系2歳 未勝利 馬齢", n=12)  # 人気薄は馬番だけの 1 行、候補なしは 1 文
+    rm["unwon"] = {"by_key": {"h9": {"show": True}, "h10": {"show": True}}}
+    pm = g.pop_list_panel(g.central(rm), e, lambda n: f"[{n}]")
+    assert pm.count("pl-row") == 1 and "人気薄(来にくい型)</b> [9] [10]" in pm
+    assert "外す候補はいません" in g.pop_list_panel(g.central(_row(n=12)), e, str)
     r["signals"] = {}
     assert "確認できない" in g.pop_list_panel(g.central(r), e, str)
 

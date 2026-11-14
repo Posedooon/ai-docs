@@ -117,7 +117,7 @@ def test_pace_bias_section_lists_groups_without_judgement():
           for i in range(1, 7)]
     hs.append({"num": 7, "frame": 7, "name": "馬7", "corners": [7, 7], "style": None, "no_position": True})
     t = _text(bs.pace_bias_section(_pace_row(hs), {}, None))
-    assert "想定ペース: 確認できない" in t and "前12" in t and "後67" not in t  # 7頭を3等分、位置データなしは「不明」
+    assert "想定ペース: 確認できない" in t and "前12" not in t  # 前・中・後の行は出さない(11/14)、位置データなしは「不明」
     assert "不明7" in t and "「逃げ」の予想 1頭" in t and "順位相関" in t
     assert "当日の内外の偏り" in t and "展開利" not in t and "有利な馬" not in t  # 合わせた判定の言葉を出さない
 
