@@ -647,6 +647,33 @@ def gauge_card_tags(row) -> list[str]:
         return []
 
 
+def gauge_buy_tag(row) -> str:
+    """一覧のカード・直前の画面の「目安の買い」の札(phase279、表示だけ)。出さないレース・作れないときは空。"""
+    if not row.get("main_v2"):
+        return ""
+    try:
+        import site_gauge_buy
+        return site_gauge_buy.card_tag(site_gauge_buy.shown(row), e)
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return ""
+
+
+def gauge_buy_html(row) -> str:
+    """レース詳細の「目安の買い」の 1 行(phase279)。"""
+    if not row.get("main_v2"):
+        return ""
+    try:
+        import site_gauge_buy
+        m, res = row["meta"], row["res"]
+        by_num = {hm["num"]: (name, hm.get("frame")) for name, hm in (m.get("horses") or {}).items() if hm.get("num")}
+        return site_gauge_buy.panel(
+            site_gauge_buy.shown(row), e,
+            lambda n: num_chip(n, (by_num.get(n) or (None, None))[1] or ((res.get("by_num") or {}).get(n) or {}).get("frame")),
+            lambda n: (by_num.get(n) or (None, None))[0])
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return ""
+
+
 def hour_move_missing(res) -> str:
     """1 時間前と 10 分前の値を取れなかったレースの「1時間の動き: 確認できない」の 1 行(phase246 reviewer 3)。"""
     if not res:

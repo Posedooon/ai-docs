@@ -184,6 +184,7 @@ from site_race import (  # noqa: F401
     central_race_level,
     race_level_tags,
     central_gauge,
+    gauge_buy_html,
     gauge_html,
     gauge_card_tags,
     central_yosou3,
@@ -1023,7 +1024,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
             continue
         part = []
         if new and key == "v2":  # phase266: 予想2 のタブ = 目安 2 つ → 本命・注目馬(判定・買い目は出さない)
-            panes[key] = gauge_html("race", row) + gauge_html("pop", row) + f"<div style='margin-top:14px'>{heroes[key]}</div>"
+            panes[key] = gauge_html("race", row) + gauge_buy_html(row) + gauge_html("pop", row) + f"<div style='margin-top:14px'>{heroes[key]}</div>"
             continue
         if rec:
             p = rec[0]
@@ -1064,7 +1065,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                     f"<div data-model='v2' style='margin-top:10px'>{panes['v2']}</div>")
     elif new:  # 予想2 が無い: 予想1 を出し、その旨と目安を先に
         body.append("<p class='warn' style='margin-top:14px'>予想2 の予想が無いので、予想1 の印を出しています。</p>"
-                    + gauge_html("race", row) + gauge_html("pop", row) + panes["a1"])
+                    + gauge_html("race", row) + gauge_buy_html(row) + gauge_html("pop", row) + panes["a1"])
     else:
         body.append(panes["a1"])
     pm = (p2 or p1) if new else (p1 or p2)  # 展開・重賞の印に使う予想(替えの後は予想2)

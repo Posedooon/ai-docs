@@ -33,6 +33,7 @@ from site_race import (
     signal_tag,
     num_box,
     _who,
+    gauge_buy_tag,
     gauge_card_tags,
 )
 
@@ -80,7 +81,7 @@ def soon_helpers() -> dict:
     global SOON_HELPERS
     if SOON_HELPERS is None:
         import site_signals
-        SOON_HELPERS = {"signal_tag": signal_tag, "a1_signal": a1_signal, "num_frame": num_frame, "popularity": popularity, "ordered_probs": ordered_probs,
+        SOON_HELPERS = {"signal_tag": signal_tag, "a1_signal": lambda row: a1_signal(row) + gauge_buy_tag(row), "num_frame": num_frame, "popularity": popularity, "ordered_probs": ordered_probs,
                         "count": site_signals.shown_count,  # 画面に出す印の数(phase276。1 ポイント未満の騎手の傾向は数えない)
                         "odds_time": odds_time, "num_chip": num_chip, "pct": pct}
     return SOON_HELPERS
@@ -275,6 +276,7 @@ def race_row(r, hide: str, extra: list | None = None) -> str:
     marks.append(lean_strong_tag(r.get("lean")))  # 前残り・差しが「強め」のレースだけ、内外の札の横に(phase263 v1.1)
     if new:
         marks += gauge_card_tags(r)  # 目安 1 の当たった行(言葉だけ、phase266)
+        marks.append(gauge_buy_tag(r))  # 「目安の買い 複勝 5・7」(phase279。空は race_card が落とす)
     rec = is_recommended(r)
     return race_card({"href": f"race_{r['rid']}.html", "date": r["date"], "region": "jra", "track": r["track"], "r": r["r"], "rec": rec,
                       "state_key": r["state"]["key"], "post_time": r["post_time"][11:16] if r.get("post_time") else None,
