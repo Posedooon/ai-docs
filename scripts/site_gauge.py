@@ -230,7 +230,7 @@ def pop_list_panel(g: dict | None, esc, chip, cfg: dict | None = None) -> str:
     chip(num) = 馬番の箱の HTML(呼ぶ側の部品)。"""
     cfg = cfg or load_config()
     hc = cfg["horse"]
-    head = "<section class='info poplist' style='margin-top:14px'><h3>外す候補(来にくい理由のある馬)</h3>"
+    head = "<section class='info poplist' style='margin-top:14px'><h3>外す候補</h3>"
     if not g:
         return ""
     hg = g["horse"]
@@ -247,7 +247,7 @@ def pop_list_panel(g: dict | None, esc, chip, cfg: dict | None = None) -> str:
         items.append(f"<div class='pl-row'><b>{x['pop']}番人気</b> {chip(x['num'])} {esc(x['name'] or '')} "
                      f"<span class='note'>{esc(odds)}</span> <span class='tag warn'>{esc('・'.join(words_of(x, cfg)))}</span></div>")
     if longs:
-        items.append("<div class='pl-row'><b>人気薄(来にくい型)</b> " + " ".join(chip(x["num"]) for x in longs) + "</div>")
+        items.append("<div class='pl-row'><b>人気薄</b> " + " ".join(chip(x["num"]) for x in longs) + "</div>")
     return f"{head}{''.join(items)}<p class='note'>3着内に来にくい目安。勝ち負けには差を確認できていない。</p></section>"
 
 

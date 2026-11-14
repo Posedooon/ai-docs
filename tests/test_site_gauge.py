@@ -104,7 +104,7 @@ def test_panels_words_and_empty():
     rm = _row(cond="サラ系2歳 未勝利 馬齢", n=12)  # 人気薄は馬番だけの 1 行、候補なしは 1 文
     rm["unwon"] = {"by_key": {"h9": {"show": True}, "h10": {"show": True}}}
     pm = g.pop_list_panel(g.central(rm), e, lambda n: f"[{n}]")
-    assert pm.count("pl-row") == 1 and "人気薄(来にくい型)</b> [9] [10]" in pm
+    assert pm.count("pl-row") == 1 and "人気薄</b> [9] [10]" in pm
     assert "外す候補はいません" in g.pop_list_panel(g.central(_row(n=12)), e, str)
     r["signals"] = {}
     assert "確認できない" in g.pop_list_panel(g.central(r), e, str)

@@ -61,7 +61,7 @@ def test_before_switch_is_unchanged_form(db, tmp_path, monkeypatch):
     out = tmp_path / "site"
     build_site.build(db, out, tmp_path)
     race = (out / "race_202605040107.html").read_text(encoding="utf-8")
-    assert "予想1 A1(本命)" in race and "このレースの目安" not in race and "外す候補(" not in race
+    assert "予想1 A1(本命)" in race and "このレースの目安" not in race and "<h3>外す候補</h3>" not in race
     assert "show('a1')" in race
     day = (out / "day_20261003.html").read_text(encoding="utf-8")
     assert "本命の予想は予想1 = A1" in day and "予想2(v2)の本命" in day
@@ -77,7 +77,7 @@ def test_after_switch_v2_marks_and_no_verdict(db, tmp_path, monkeypatch):
     assert "予想2(印)" in race and "予想1(前の本命・買い目A)" in race and "show('v2')" in race
     assert race.index("data-model='v2'") < race.index("data-model='a1'")  # 予想2 のタブが先
     assert "本線の買い目(買い目A)" in race  # 予想1 のタブの中に今のまま残す(ユーザー 11/11)
-    assert "人気馬が来にくい条件: 3勝クラス" in race and "外す候補(" in race
+    assert "人気馬が来にくい条件: 3勝クラス" in race and "<h3>外す候補</h3>" in race
     assert "予想の履歴(予想1)" in race
     day = (out / "day_20261003.html").read_text(encoding="utf-8")
     dt = _text(day)
