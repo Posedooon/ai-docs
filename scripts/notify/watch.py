@@ -71,7 +71,8 @@ def _event(e) -> state.Event | None:
         return e
     try:
         return state.Event(str(e.cond), str(e.target), e.bad, str(e.level), str(e.text),
-                           getattr(e, "recover_text", None), bool(getattr(e, "night_sound", False)))
+                           getattr(e, "recover_text", None), bool(getattr(e, "night_sound", False)),
+                           getattr(e, "every", None))  # phase280 の送り直しの間隔も写す
     except AttributeError:
         return None
 
