@@ -1,0 +1,10 @@
+{
+ "note": "phase242 の表の道具の登録(設計 reports/phase242_table_design.md v1.1)。この後に変えない(変えるなら設計の変更としてユーザーの承認と台帳の行)",
+ "registered_at": "2026-11-14T22:07:13+09:00",
+ "head": "8df342e4d208b9430dd3fdfbf5a9c435fd000fba",
+ "looks": [20, 50],
+ "count_from": "2026-11-14",
+ "modules": {
+  "scripts/late_drop_table.py": "b382f2629bf7b1559e160e071ddb640d1d31fb1f4e14d663151ffaaca6ada372"
+ }
+}

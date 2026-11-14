@@ -238,11 +238,15 @@ def test_not_reachable_from_web_or_launcher():
     # 設計 1.1: 閲覧のサーバー(Funnel → 8765)・launcher・予想の経路から ipat_buy を呼べる形にしない。
     # phase218 の送り手 ipat_auto.py だけが呼べる。ipat_auto(計画の読み書き)を呼べるのは phase239 の計画を書く係 plan_up_wide.py だけ。
     # phase242 の送り手 late_drop.py(タスク keiba-late-drop から起きる)は両方を呼ぶ。late_drop を呼べるファイルは無い
+    # (phase242 の表の道具 late_drop_table.py は記録の場所の名前を書くだけで、送り手を import しない。下で確かめる)
     # phase244 の期間の印 ipat_period.py は両方を読む。ipat_period を呼べるのは送り手 ipat_auto.py だけ(封)
     files = list((ROOT / "scripts").rglob("*.py")) + list((ROOT / "src").rglob("*.py"))
     for word, allowed in (("ipat_buy", {"ipat_buy.py", "ipat_auto.py", "late_drop.py", "ipat_period.py"}),
                           ("ipat_auto", {"ipat_auto.py", "plan_up_wide.py", "late_drop.py", "ipat_period.py"}),
-                          ("late_drop", {"late_drop.py"}),
+                          ("late_drop", {"late_drop.py", "late_drop_table.py"}),
                           ("ipat_period", {"ipat_period.py", "ipat_auto.py"})):
         hits = [p for p in files if p.name not in allowed and word in p.read_text(encoding="utf-8", errors="ignore")]
         assert hits == [], word
+    tbl = (ROOT / "scripts" / "late_drop_table.py").read_text(encoding="utf-8")
+    assert not [x for x in tbl.splitlines() if x.split()[:2] in (["import", "late_drop"], ["from", "late_drop"])]
+    assert "import_module" not in tbl and "__import__" not in tbl

@@ -214,6 +214,8 @@ SOURCES = [
     Source("phase272", "印の重なりの記録の突き合わせ(phase272。signal_join の run。道具 2 本と設定の sha)",
            _KEEP + "(reports/phase272_logs/registration.json)",
            r"reports/phase272_logs/registration\.json", _registration("reports/phase272_logs/registration.json", "raw")),
+    Source("phase242 表", "直前の急落の表の道具(phase242 の report。道具の sha)", _KEEP + "(reports/phase242_logs/table_registration.json)",
+           r"reports/phase242_logs/table_registration\.json", _registration("reports/phase242_logs/table_registration.json", "raw")),
     Source("v3", "中央 v3 の Forward(2027-04)", _KEEP + "(reports/v3_forward_registration.json)",
            r"reports/v3_forward_registration\.json", _registration("reports/v3_forward_registration.json", "lf")),
     Source("T3", "朝の予想の照合(T3)", "許可を取って config/predict_modules.json を作り直す(oddscap/modules.py)",

@@ -20,7 +20,7 @@
 - パドック(phase201 段 3b、タスク keiba_paddock_3b、毎晩、12 月中ごろまで): `logs/paddock/nightly3b.log` の最後の晩と `data/paddock/FETCH_STOP` を見る(印があれば理由を伝える。消すのはユーザー)。止めるときは `data/paddock/STOP`。
 - 中央の開催日の後(件数と欠けだけ。`data/late_odds/status.json`・`data/late_drop/status.json`・`data/hour_move/status.json` が stopped なら理由を伝える):
   - `late_odds.py counts`(phase240): 大きく売れた馬が 10 頭を超えたら `report`(10 頭・20 頭のときだけ動く)→ 表をユーザーに見せる。
-  - `late_drop.py counts`(phase242): 選んだ点が券種ごとに結果つき 20 点に届く前に、表の道具を作る(台帳 6 章の行)。
+  - `late_drop.py counts` と `late_drop_table.py report`(phase242、表の道具は 11/14 に固定): 返還を除いた結果つきの選んだ点が券種ごとに 20・50 点で表ができたら、ユーザーに見せる(11/14 は馬単 5・単勝 1)。
   - `hour_move.py counts`(phase246): 札の馬(結果つき)が 100・300 頭に届いたら `report` → 表をユーザーに見せる。
   - `train_kind.py counts`(phase252): unknown の割合が 5% を超えたら理由を伝える。札の馬が 300 頭で `report`(中間。外すか続けるかの読みだけを見せ、表は開かない)、600 頭で `report`(最後)→ 表をユーザーに見せる。
   - `race_level_tag.py counts`(phase255、札 2 つ): unknown の割合と、`data/race_level/levels_<日>.json` が開催日にできているか。JRA-VAN の週次の更新(月 21:00)の後に `check`(レベルの不一致が 2% を超えたら理由を伝える)。札ごとに 300・600 頭で `report`(中間は読みだけ見せる)→ 表をユーザーに見せる。
