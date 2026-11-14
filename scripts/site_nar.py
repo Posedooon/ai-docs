@@ -308,9 +308,8 @@ def bias_section(b: dict | None) -> str:
         trs = "".join(f"<tr><td class='num'>{h['number']}</td><td>{e(h['side'])}</td><td class='num'>{h['delta_pt']:+.1f}pt</td></tr>" for h in hs)
         body += ("<details class='more'><summary>馬番ごとの値</summary><div class='scroll'><table><tr><th>番</th><th>側</th>"
                  "<th>市場の見込みに対する超過の変化</th></tr>" + trs + "</table></div></details>")  # 図と重なるので折りたたむ(phase106 5)
-    body += ("<p class='note ex'>中央では、前のレースの内外の偏りが後のレースでも続く傾向が開発期間・2025 年で見られた(前向きの判定は 2026-12 以降)。"
-             "地方では検証中で、確認できていない。上の確率(勝率・3着内率)には入れていない。地方モデルは枠・馬番の位置の"
-             "普段の傾向を特徴量に持つので、足し合わせると二重に数える恐れがある。</p></div>")
+    # 「前向きの判定は〜」「検証中〜」の断りは外した(11/14 ユーザー)
+    body += "<p class='note ex'>上の確率(勝率・3着内率)には入れていない。</p></div>"
     return head + body
 
 

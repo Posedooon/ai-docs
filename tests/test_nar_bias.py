@@ -263,7 +263,7 @@ def test_bias_section_by_stage():
     s = site_nar.bias_section({**base, "stage": "summary", "horses_json": None})
     # phase161: 文は札「内有利」(ユーザーの要望 10/30)。説明は隠すだけで残す(class ex)
     assert "bb in strong" in s and "内有利" in s and "3R から" in s and "+0.05" not in s and "-0.050" not in s
-    assert "class='note ex'>中央では" in s and "確率(勝率・3着内率)には入れていない" in s
+    assert "確率(勝率・3着内率)には入れていない" in s and "検証中" not in s  # 検証の状態の断りは出さない(11/14)
     f = site_nar.bias_section({**base, "stage": "full", "horses_json": json.dumps([{"number": 1, "side": "有利", "delta_pt": 1.2}])})
     assert "有利" in f and "+1.2pt" in f
     assert site_nar.bias_section({**base, "stage": "hidden"}) == "" and site_nar.bias_section(None) == ""
