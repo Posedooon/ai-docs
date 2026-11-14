@@ -42,7 +42,7 @@
   - 会話の始めに STOP(`data/ipat/STOP`)が残っていたら伝える(11/08 夜に消えた。東京12R ワイド 5-7 は履歴に無く買えていない、phase241・239)。arm の前に `data/ipat/up_wide_<日>.json` の axis_model が v2・no_axis が半分より少ないか(phase267)。
   - 11/14 に見る(画面の替えの最初の日): 一覧・レース詳細・直前の画面が新しい形で出たか、`data/central_gauge/2026-11.jsonl` に行が出たか(phase266)/中央の記録 5 つに当日の行が出たかと `logs/record_errors_2026-11-14.json`(phase251)/予想2 の行が記録されたか・朝の予想の照合が結ばれたか(model_mismatch でない)・「騎手名 … 成績を引けません」の warning の数(phase265_jockey_name_fix_design 5 章 6)/`levels_2026-11-14.json` と札 2 つが出たか(phase255)/図の上の行と結果の図が当日のレースで出るか(phase254・256)/直前の急落の所要秒・0B32/0B34 の発表・phase240 の 1 回目(phase242)。
 - **地方の開催日ごと(phase235)**: 地方の複勝オッズの取れ方を `logs/nar_pre/odds_<日>.jsonl`(ok の数)と `odds_budget_<日>.json`(1 日 80 まで)で見る。`logs/nar_pre/ODDS_STOP` があれば止まっている(robots の不許可。消すのはユーザー)。
-- **11/21(土)の朝(予想3 の表示の初日、phase268)**: `feat_2026-11-21.json`・3 つ目のタブ(スマホの幅)・発走 30 分前ごろの数字・記録の行・record_errors を見る(設計 7 章)。11/14・15 の画面の替えに問題があれば `config/yosou3.json` の start を後ろに。
+- **11/21(土)の朝(予想3 の表示の初日、phase268)**: `feat_2026-11-21.json`・3 つ目のタブ(スマホの幅)・発走 30 分前ごろの数字・記録の行・record_errors を見る(設計 7 章)。11/14・15 の画面の替えに問題があれば `config/yosou3.json` の start を後ろに。同じ朝に中央の「目安の買い 複勝」の札(phase279、表示だけ・11/21 から)が一覧・詳細・直前の画面に出たかと `central_gauge.py counts` の gauge_buy を見る(戻しは `config/gauge_buy.json` の start を 2099-01-01 に + 台帳 1 行)。
 
 ## 4. 触ってはいけない物
 

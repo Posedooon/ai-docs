@@ -1,7 +1,7 @@
 {
   "version": 1,
   "design": "reports/phase279_central_gauge_buy_design.md",
-  "start": "2099-01-01",
+  "start": "2026-11-21",
   "easy": ["maiden", "small"],
   "hard": ["class3"],
   "pop_max": 3,

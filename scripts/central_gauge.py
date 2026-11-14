@@ -66,6 +66,27 @@ def counts(log_dir: Path = LOG_DIR, lo: str = "0000-00-00", hi: str = "9999-99-9
                 out["longshot_hit"] += c >= 1
     for k in ("a1_src", "v2_src", "race_hits", "race_unknown", "pop1_3"):
         out[k] = dict(sorted(out[k].items(), key=lambda x: str(x[0])))
+    out["gauge_buy"] = gauge_buy_counts(rows)
+    return out
+
+
+def gauge_buy_counts(rows: dict[str, dict]) -> dict:
+    """「目安の買い」の札(phase279)の件数だけ: 始める日以降の記録の最後の行に決まりを当てたレース数と馬の数。
+    決まりの版と sha256 が台帳(oos_ledger)の行に書いた値と同じかも出す(決まりが黙って変わったのに気づくため)。"""
+    import site_gauge_buy as gb
+    cfg = gb.load_config()
+    out = {"version": cfg.get("version"), "start": cfg.get("start"), "sha256": cfg["_sha256"], "sha_in_ledger": None,
+           "races": 0, "tag_races": 0, "tag_horses": 0}
+    ledger = ROOT / "reports" / "oos_ledger.md"
+    if ledger.exists():
+        out["sha_in_ledger"] = cfg["_sha256"] in ledger.read_text(encoding="utf-8", errors="replace")
+    for r in rows.values():
+        if (r.get("date") or "") < cfg["start"]:
+            continue
+        nums = gb.from_record(r, cfg)
+        out["races"] += 1
+        out["tag_races"] += bool(nums)
+        out["tag_horses"] += len(nums)
     return out
 
 

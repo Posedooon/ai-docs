@@ -378,6 +378,34 @@
    "source": "phase266 設計・台帳 6 章"
   },
   {
+   "id": "gauge_buy",
+   "market": "中央",
+   "name": "「目安の買い」の札の表(phase279)",
+   "title": "「目安の買い」の札の成績表",
+   "when_text": "「前走逃げ勝ち」の記録の後(2027 年 5 月)",
+   "note": "材料は目安 1・2。「来にくい根拠の数」の表と同じ時に開ける",
+   "earliest": "h003・h009b の後(N2)",
+   "date": null,
+   "window": "2026-11-21〜(数える終わりは gauge1 と同じ日。遅らせても延ばさない)",
+   "needs": [
+    "done:h003",
+    "done:h009b",
+    "done:p105_a",
+    "done:p105_b",
+    "tool:"
+   ],
+   "needs_text": "h003・h009b・p105_a・p105_b・表の道具の固定",
+   "holds": "未勝利戦のレースは h113 の後(台帳の行)",
+   "counts": null,
+   "command": "未作成(件数は central_gauge.py counts)",
+   "evidence": [],
+   "ledger_mark": null,
+   "ledger_baseline": null,
+   "frozen": "未(量は台帳 6 章の行)",
+   "waivable": false,
+   "source": "phase279 設計・台帳 6 章"
+  },
+  {
    "id": "p107",
    "market": "中央",
    "name": "平場の影(phase107、H076)",
