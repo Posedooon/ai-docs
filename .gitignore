@@ -62,6 +62,8 @@ data/corner_live/
 data/yosou3/
 # phase277 「3 つの見方がそろう」札の発走前の記録・日ごとの材料・血統の集計(手元だけ。消さない)
 data/three_views/
+# phase266 中央の画面の目安と札の発走前の記録(手元だけ。消さない)
+data/central_gauge/
 # phase269 ばんえいの過去映像の取得の記録と止めの印(動画は D:\keiba_banei\video\。手元だけ、送付に出さない)
 data/banei_video/
 
