@@ -80,7 +80,7 @@ def soon_helpers() -> dict:
     global SOON_HELPERS
     if SOON_HELPERS is None:
         import site_signals
-        SOON_HELPERS = {"signal_tag": signal_tag, "num_frame": num_frame, "popularity": popularity, "ordered_probs": ordered_probs,
+        SOON_HELPERS = {"signal_tag": signal_tag, "a1_signal": a1_signal, "num_frame": num_frame, "popularity": popularity, "ordered_probs": ordered_probs,
                         "count": site_signals.shown_count,  # 画面に出す印の数(phase276。1 ポイント未満の騎手の傾向は数えない)
                         "odds_time": odds_time, "num_chip": num_chip, "pct": pct}
     return SOON_HELPERS

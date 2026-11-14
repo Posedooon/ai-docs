@@ -102,3 +102,4 @@ research_policy に 15.5 を足す: 「中央の画面の印を予想1 → 予�
 
 ## 13. 今の状態
 - 11/11 実装: 部品 `site_gauge.py`・`central_gauge.py`・`config/central_gauge.json`、つなぎ(site_base の `main_v2`・`main_pred`・`is_recommended`、site_html の結果の状態、site_race・site_day・site_soon・build_site のレース詳細・開催日・トップ・成績と期待値の 1 行)、テスト `test_site_gauge.py`・`test_phase266_site_switch.py`、作り比べの道具に `--before-rev`。切り替えは config の switch(11/14)。台帳 6 章に 3 行・研究方針 15.5。
+- 11/14 3 章の「判定の札は出さない」を一部戻した(ユーザー 11/14「買い判定中央がない」「予想の軸がいくつかあって構わない」): 予想1 の発走前の判定が買い・少額のレースだけ、一覧のカード・レース詳細の見出し・直前の画面に「予想1 買い判定/少額」の札(`site_race.a1_signal`)。見送りは出さない。並びは発走順のまま、おすすめの欄と集計には入れない(`is_recommended` は False のまま)。買い目A は予想1 のタブの中のまま。

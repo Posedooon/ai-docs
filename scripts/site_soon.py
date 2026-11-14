@@ -161,7 +161,7 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
         n0, f0, _ = hh(st[0])
         s1 = {"num": n0, "frame": f0, "name": st[0], "odds": odds[st[0]], "rivals": [hh(nm) for nm in st[1]]}
     return {"kind": "jra", "rid": row["rid"], "href": f"race_{row['rid']}.html", "post_time": (row.get("post_time") or "")[:16] or None,
-            "track": row["track"], "r": row["r"], "name": m.get("name") or "", "signal": "" if new else helpers["signal_tag"](p), "top": top,
+            "track": row["track"], "r": row["r"], "name": m.get("name") or "", "signal": helpers["a1_signal"](row) if new else helpers["signal_tag"](p), "top": top,
             "dangers": dangers, "ups": ups, "front_n": front_count(replay), "bias": bias,
             "bias_side": side, "bias_strong": bool(side and bias_rec.get("strong")), "bias_n": bias_rec.get("n_prior") if side else None,
             "pop_at": helpers["odds_time"](p, row["date"]) if odds else None, "s1": s1, "hm_missing": hm_missing,

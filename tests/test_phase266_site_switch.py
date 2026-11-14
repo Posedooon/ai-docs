@@ -67,7 +67,7 @@ def test_before_switch_is_unchanged_form(db, tmp_path, monkeypatch):
     assert "本命の予想は予想1 = A1" in day and "予想2(v2)の本命" in day
 
 
-def test_after_switch_v2_marks_and_no_verdict(db, tmp_path, monkeypatch):
+def test_after_switch_v2_marks_and_a1_verdict_tag(db, tmp_path, monkeypatch):
     monkeypatch.setattr(site_base, "MAIN_SWITCH", "2026-10-03")
     out = tmp_path / "site"
     build_site.build(db, out, tmp_path, now=datetime(2026, 10, 3, 18, 0, tzinfo=build_site.JST))  # トップ(今日だけ)にもこの日を出す
