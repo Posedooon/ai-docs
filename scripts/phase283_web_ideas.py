@@ -70,7 +70,7 @@ ORDER = {"A_day": tuple(b for b, _, _ in DAY_BANDS), "A_long": tuple(b for b, _,
          "A_run": (*(b for b, _, _ in RUN_BANDS), RUN_NOWIN), "B_bw": tuple(b for b, _, _ in BW_BANDS),
          "C_pop": tuple(b for b, _, _ in PPOP_BANDS), "C_fin": (*(b for b, _, _ in PFIN_BANDS), PFIN_NONE)}
 LABEL = {"A_day": "A 最後に勝ってからの日数", "A_long": "A 366 日以上の内訳(2023〜24)", "A_run": "A 今回が勝ってから何走目か",
-         "B_bw": "B 当日の馬体重(kg)"}
+         "B_bw": "B 当日の馬体重(kg)", "C_pop": "C 前走の人気", "C_fin": "C 前走の着順"}
 
 MIN_COMMIT_GB = 6.0
 QUIET_FROM, QUIET_TO = time(7, 30), time(21, 30)
@@ -514,9 +514,10 @@ def _counts_body(meta, why, targets, skip, ent, hist, attrs) -> dict:
 
 def run_counts() -> dict:
     guard = guard_resources()
+    t0 = datetime.now(p.JST)
     body = _counts_body(*_common(results=False))
     return {"made_at": datetime.now(p.JST).isoformat(timespec="seconds"), "head": git_head(), "window": list(p.WINDOW),
-            "eval_from": EVAL_FROM, "guard": guard, **body, "memory": peak_mb()}
+            "eval_from": EVAL_FROM, "guard": guard, **body, "memory": peak_mb(), "elapsed_s": round((datetime.now(p.JST) - t0).total_seconds())}
 
 
 COUNT_KEYS = ("target_races", "target_rows", "B_era_x_bw", "A_target_rows", "C_rows_with_prev_pop", "C_prev_pop")
@@ -524,6 +525,7 @@ COUNT_KEYS = ("target_races", "target_rows", "B_era_x_bw", "A_target_rows", "C_r
 
 def run_explore() -> dict:
     guard = guard_resources()
+    t0 = datetime.now(p.JST)
     fixed = json.loads(p.P37_MARKET.read_text(encoding="utf-8"))["market"]
     meta, why, targets, skip, ent, hist, attrs = _common(results=True)
     body = _counts_body(meta, why, targets, skip, ent, hist, attrs)
@@ -539,7 +541,8 @@ def run_explore() -> dict:
     boot = p.Boot2([x["date"] for x in rows])
     rep = Table(rows, boot).report()
     return {"made_at": datetime.now(p.JST).isoformat(timespec="seconds"), "head": git_head(), "window": list(p.WINDOW), "eval_from": EVAL_FROM,
-            "guard": guard, "market_fixed": fixed, **body, "no_payout_races": no_pay, "rows": len(rows), "report": rep, "memory": peak_mb()}
+            "guard": guard, "market_fixed": fixed, **body, "no_payout_races": no_pay, "rows": len(rows), "report": rep, "memory": peak_mb(),
+            "elapsed_s": round((datetime.now(p.JST) - t0).total_seconds())}
 
 
 def git_head() -> str:
@@ -555,6 +558,10 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("mode", choices=("counts", "run", "html"))
     a = ap.parse_args(argv)
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")  # 「≤439」などを cp932 の画面に出すと落ちる(書いた後の print で)
+    except (AttributeError, ValueError):
+        pass
     LOGS.mkdir(parents=True, exist_ok=True)
     if a.mode == "counts":
         res = run_counts()
