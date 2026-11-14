@@ -141,7 +141,6 @@ from site_shape import (  # noqa: F401
     flow_nums,
     flow_lines,
     shape_notes,
-    elevation_section,
     formation_groups,
     anim_html,
     anim_details,
@@ -1189,12 +1188,9 @@ def bias_live_section(rec: dict | None, race_date: str) -> str:
         return f"<div class='card'>{title}<div>{none} <span class='note'>対象外: {e(rec['excluded'])}</span></div></div>"
     if rec["b_day"] is None:
         return f"<div class='card'>{title}<div>{none} <span class='note'>確定がまだ無い</span></div></div>"
-    horses = json.loads(rec["horses_json"] or "[]")
-    fav = [str(h["number"]) for h in horses if h["side"] == "有利"]
+    # 有利な側の馬番は上の図にあるので出さない・計算の時刻も外した(11/14 ユーザー「要点に絞って」)
     badge = bias_badge(rec["favored"], bool(rec["strong"]), rec["n_prior"])
-    return (f"<div class='card'>{title}<div>{badge}"
-            + (f" <span class='note'>有利な側の馬番 {e('・'.join(fav))}</span>" if fav and rec["favored"] else "")
-            + f" <span class='note'>{e(rec['computed_at'][11:16])} 計算</span></div></div>")
+    return f"<div class='card'>{title}<div>{badge}</div></div>"
 
 
 def pre_race_horses(row, meta_dir: Path | None = None) -> list[dict]:
@@ -1353,9 +1349,7 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
         rs_html = ""
     if rs_html:
         parts.insert(1 if diagram else 0, rs_html)
-    jump = "障害" in nfkc(m.get("conditions")) or "障" in (m.get("course") or "")[:2]
-    parts.append(elevation_section("jra", row.get("tcode"), None if jump else row.get("surface"), m.get("course_variant"),
-                                   row.get("distance")))
+    # コースの起伏の文は 11/14 に外した(ユーザー「起伏の説明がそもそもいりません」)
     bsec = bias_live_section(bias, row["date"])
     parts.append(bsec or "<h4>当日の内外の偏り</h4><p>データなし(当日の偏りの記録が無い)</p>")
     parts.append("<details class='more'><summary>ペースと隊列の予想の注記</summary>" + "".join(notes) + "</details>")

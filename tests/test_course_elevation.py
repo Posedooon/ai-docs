@@ -75,11 +75,3 @@ def test_summary_text():
     assert ce.lines("nar", "54", "ダート", data=DATA) == ["高低差 1.58m"]
     two = ce.lines("jra", "08", "芝", distance=2000, data=DATA, master=MASTER)
     assert two[0].startswith("内回り: 高低差 3.1m") and two[1].startswith("外回り: 高低差 4.3m")
-
-
-def test_site_section():
-    import build_site as bs
-    assert bs.elevation_section("jra", "05", None) == ""
-    s = bs.elevation_section("jra", "09", "ダート", distance=1800)
-    assert "<h4>コースの起伏</h4>" in s and "高低差 1.6m" in s and "JRA のコース紹介" in s
-    assert "地方競馬情報サイト" in bs.elevation_section("nar", "47", "ダート")

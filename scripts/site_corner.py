@@ -461,11 +461,12 @@ WAKU = {1: ("#ffffff", "#222"), 2: ("#222222", "#fff"), 3: ("#e60012", "#fff"), 
 
 
 def _pos_text(r, length) -> str:
+    """番手だけ(馬身は 11/14 に外した。ユーザー「要点に絞って」)。先頭と並んだ馬(馬身 0)も先頭。"""
     if r is None:
         return "—"
     if r == 1 or (length is not None and length == 0):
         return "先頭"
-    return f"{r}番手" + (f" {fmt_len(length)}馬身" if length is not None else "")
+    return f"{r}番手"
 
 
 def corner4_svg(sh: dict) -> str:
@@ -483,7 +484,7 @@ def corner4_svg(sh: dict) -> str:
     out = [f"<svg viewBox='0 0 {W} {H}' role='img' aria-label='4角の位置' style='width:100%;max-width:640px;height:auto;"
            f"display:block;margin:0 auto;border-radius:8px;background:#1b2a35'>",
            f"<text x='{RX}' y='14' font-size='10' text-anchor='end' fill='#92a1ad'>先頭 →</text>"
-           f"<text x='8' y='14' font-size='10' fill='#92a1ad'>4コーナー ← 先頭から {MAXL} 馬身</text>",
+           f"<text x='8' y='14' font-size='10' fill='#92a1ad'>4角</text>",
            f"<rect x='{LX - 40}' y='{y - 26}' width='{RX - LX + 52}' height='52' rx='6' fill='#4a3622'/>"]
     for num, v in L4.items():
         if num not in tops:
@@ -518,23 +519,20 @@ def result_html(sh: dict | None, chip, esc) -> str:
                 if sh["missing"] == "live" else "")
         return ("<div class='card' style='padding:8px 12px;margin-top:10px'><h4 style='margin:2px 0 4px'>実際の位置</h4>"
                 f"<p class='note' style='margin:0'>コーナー通過順位の表がまだ載っていないので出せない。{esc(tail)}</p></div>")
-    # スマホの幅に収まるよう表でなく 1 頭 2 行(着・馬・人気 / 3角 → 4角 → ゴール)
-    trs = "".join(f"<div style='padding:6px 4px;border-top:1px solid #ffffff12'>"
-                  f"<div class='grp' style='margin:0'><b>{t['fin']}着</b>{chip(t['num'], t['frame'])}"
-                  f"<span class='note'>{(str(t['pop']) + '番人気') if t['pop'] else '人気 —'}</span></div>"
-                  f"<div class='note'>3角 {esc(_pos_text(t['r3'], t['l3']))} → 4角 {esc(_pos_text(t['r4'], t['l4']))}"
-                  f" → {esc(t['goal_text'])}</div></div>" for t in sh["top"])
-    why = {"前残り": "3着内の 2 頭以上が 4角で前の 1/3", "差し・追い込み": "3着内の 2 頭以上が 4角で後ろの 1/3",
-           "前と後ろが混ざった": "3着内の 4角の位置がばらばら"}[sh["shape"]]
-    fallen = "、".join(f"{_circ(num)} {pop}番人気 → {(str(fin) + '着') if fin else '着順なし'}" for num, pop, fin in sh["fallen"])
+    # 1 頭 1 行(着・馬・人気・3角 → 4角の番手)。馬身・着差・かっこの理由・但し書きは 11/14 に外した(ユーザー「要点に絞って」)
+    trs = "".join(f"<div class='grp' style='margin:0;padding:6px 4px;border-top:1px solid #ffffff12'>"
+                  f"<b>{t['fin']}着</b>{chip(t['num'], t['frame'])}"
+                  f"<span class='note'>{(str(t['pop']) + '番人気') if t['pop'] else '人気 —'}</span>"
+                  f"<span class='note'>3角 {esc(_pos_text(t['r3'], t['l3']))} → 4角 {esc(_pos_text(t['r4'], t['l4']))}</span></div>"
+                  for t in sh["top"])
+    fallen = "・".join(f"{_circ(num)} {pop}番人気 {(str(fin) + '着') if fin else '着順なし'}" for num, pop, fin in sh["fallen"])
     fig = (corner4_svg(sh) if sh["L"].get(4) else
            "<p class='note' style='margin:0 4px'>このレースはコーナー通過順位の表が取れていないので、順位だけ(図は無し)。</p>")
-    return ("<div class='card' style='padding:8px;margin-top:10px'><h4 style='margin:2px 4px 6px'>実際の位置(4角の図と 3着内の動き)</h4>"
+    return ("<div class='card' style='padding:8px;margin-top:10px'><h4 style='margin:2px 4px 6px'>実際の位置</h4>"
             + fig
             + f"<div style='margin-top:6px'>{trs}</div>"
-            + f"<p style='margin:6px 4px 0'><b>このレースの形</b>: {esc(sh['shape'])}<span class='note'>({esc(why)})</span></p>"
-            + (f"<p style='margin:2px 4px 0'><b>4角で前にいた人気馬が下がった</b>: {esc(fallen)}</p>" if fallen else "")
-            + "<p class='note' style='margin:4px 4px 0'>馬身はコーナー通過順位の表の記号と着差からの目安。図の点は 4着以下の馬(図より後ろの馬は左端)。</p></div>")
+            + f"<p style='margin:6px 4px 0'><b>このレースの形</b>: {esc(sh['shape'])}</p>"
+            + (f"<p style='margin:2px 4px 0'><b>前で止まった人気馬</b>: {esc(fallen)}</p>" if fallen else "") + "</div>")
 
 
 LONGSHOT_POP = 6  # 人気薄 = 単勝の人気が 6 番人気以下(開催日のページの例の馬)

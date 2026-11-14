@@ -249,11 +249,11 @@ def test_result_shape():
 
 def test_result_html():
     html = sc.result_html(_shape(), lambda n, f: f"[{n}]", lambda s: s)
-    assert "実際の位置(4角の図と 3着内の動き)" in html and "aria-label='4角の位置'" in html
+    assert "aria-label='4角の位置'" in html
     assert html.count(">1着</text>") == 1 and html.count(">3着</text>") == 1 and "polyline" not in html  # 線でつながない(案 2)
-    assert "<b>1着</b>[2]<span class='note'>3番人気</span>" in html and "3角 2番手 1.5馬身 → 4角 先頭 → 1着" in html
-    assert "3角 4番手 5.5馬身 → 4角 4番手 8.5馬身 → 約2馬身差" in html
-    assert "このレースの形</b>: 前と後ろが混ざった" in html and "③ 1番人気 → 4着" in html
+    assert "<b>1着</b>[2]<span class='note'>3番人気</span><span class='note'>3角 2番手 → 4角 先頭</span>" in html
+    assert "3角 4番手 → 4角 4番手</span>" in html and "馬身" not in html  # 番手だけ(11/14 に馬身を外した)
+    assert "このレースの形</b>: 前と後ろが混ざった" in html and "③ 1番人気 4着" in html
     assert sc.result_html(None, None, None) == ""
 
 
@@ -306,7 +306,7 @@ def test_result_without_corner_table_uses_db_ranks():
     sh = sc.result_shape({}, ents, rk)
     assert [(t["num"], t["r4"], t["l4"]) for t in sh["top"]] == [(2, 1, None), (1, 2, None), (4, 4, None)]
     html = sc.result_html(sh, lambda n, f: f"[{n}]", lambda s: s)
-    assert "<svg" not in html and "表が取れていない" in html and "3角 3番手 → 4角 2番手 → クビ差" in html
+    assert "<svg" not in html and "表が取れていない" in html and "3角 3番手 → 4角 2番手</span>" in html
     assert sc.result_shape({}, ents, {}) is None
 
 

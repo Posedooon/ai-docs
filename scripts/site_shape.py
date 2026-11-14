@@ -295,20 +295,6 @@ def shape_notes(hana_p: dict | None, pace_p: tuple | None, fprob: dict | None, s
             "<p class='note'>どれも見込みで、予想の確率・判定・買い目には入っていない。</p></details>")
 
 
-def elevation_section(region: str, tcode: str | None, surface: str | None, variant: str | None = None,
-                      distance: int | None = None) -> str:
-    """コースの起伏(phase167、表示だけ)。公式の表の高低差と本文の坂の区間。データが無い場・障害は出さない。"""
-    from keiba_ai import course_elevation
-    from keiba_ai.course_map import load_master
-    texts = course_elevation.lines(region, tcode, surface, variant, distance, master=load_master())
-    if not texts:
-        return ""
-    src = "JRA のコース紹介" if region == "jra" else "地方競馬情報サイトのコース一覧"
-    return ("<h4>コースの起伏</h4>" + "".join(f"<p>{e(t)}</p>" for t in texts)
-            + f"<p class='note ex'>{src}の表と説明から(2026-10-31 取得)。区間はゴールから一周する順(スタートの位置からではない)。断面図は使っていないので、"
-            "細かな高さの変化は表していない。予想の確率・判定には入っていない。</p>")
-
-
 def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front: int | None = None,
                      front_warn: str | None = None, popular: set[int] | None = None,
                      hana_p: dict | None = None, nar: bool = False, fprob: dict | None = None,

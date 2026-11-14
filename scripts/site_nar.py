@@ -295,7 +295,6 @@ def bias_section(b: dict | None) -> str:
         return ""
     bs = _bs()
     e = bs.e
-    when = (b.get("computed_at") or "")[11:16]
     # 展開とバイアスの欄の中に置く(中央の bias_live_section と同じ並び、2026-10-26)。文は札に替えた(phase161)
     import site_soon
     head = f"<div class='card' style='margin:10px 0 0'><h4>当日の内外の偏り</h4>"
@@ -303,8 +302,7 @@ def bias_section(b: dict | None) -> str:
         return head + f"<div>{site_soon.bias_badge(None)} <span class='note'>対象外: {e(b['excluded'])}</span></div></div>"
     if b.get("b_day") is None:
         return head + f"<div>{site_soon.bias_badge(None)} <span class='note'>確定がまだ無い</span></div></div>"
-    body = (f"<div>{site_soon.bias_badge(b.get('lean'), bool(b.get('strong')), b.get('n_prior'))}"
-            f" <span class='note'>{e(when)} 計算</span></div>")
+    body = f"<div>{site_soon.bias_badge(b.get('lean'), bool(b.get('strong')), b.get('n_prior'))}</div>"  # 計算の時刻は外した(11/14)
     if b.get("stage") == "full" and b.get("horses_json"):
         hs = json.loads(b["horses_json"])
         trs = "".join(f"<tr><td class='num'>{h['number']}</td><td>{e(h['side'])}</td><td class='num'>{h['delta_pt']:+.1f}pt</td></tr>" for h in hs)
@@ -754,15 +752,13 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
     act = [h for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
     lines = formation_lines(r, act)
     # 中央の pace_bias_section と同じ1つの欄(図 → 当日の偏り → 注記)
-    surface, _direction = course_info(conn, r, b)
-    elev = bs.elevation_section("nar", str(r["race"].get("track_code") or r["race_id"][4:6]), surface,
-                                distance=r["race"].get("distance_m"))  # コースの起伏(phase167、表示だけ)
+    # コースの起伏の文は 11/14 に外した(ユーザー「起伏の説明がそもそもいりません」)
     try:  # 結果の後の 3角 → 4角 → ゴール(phase256 6.1)
         import site_corner
         rs_html = site_corner.result_html(r.get("result_shape"), bs.num_chip, e)
     except Exception:  # noqa: BLE001
         rs_html = ""
-    pace = ("<section class='info pb' style='margin-top:14px'><h3>展開とバイアス(参考)</h3>" + bias_figure(r, b, conn) + rs_html + elev
+    pace = ("<section class='info pb' style='margin-top:14px'><h3>展開とバイアス(参考)</h3>" + bias_figure(r, b, conn) + rs_html
             + (bias_section(b) if b else "<h4>当日の内外の偏り</h4><p>データなし(記録が無い)</p>")
             + "<details class='more'><summary>ペースと隊列の予想の注記</summary>"
             + "<p><b>想定ペース</b>: 確認できない(中央でも自動の予想が実際のペースとほぼ相関しないため出さない)</p>"
