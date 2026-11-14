@@ -91,6 +91,13 @@ def signal_tag(p) -> str:
     return f"<span class='signal {cls}'>{e({'買い': '買い判定'}.get(v, v))}{e(' ' + g) if g and v != '見送り' else ''}</span>"
 
 
+def a1_signal(row) -> str:
+    """画面の替えの後の中央(印は予想2): 予想1 の発走前の判定が「買い」「少額」のレースだけ、「予想1」を添えた判定の札
+    (ユーザー 11/14「予想の軸がいくつかあって構わない」)。見送り・一括の予想は出さない。"""
+    from site_base import a1_buy
+    return signal_tag(row["a1"][0]).replace(">", ">予想1 ", 1) if a1_buy(row) else ""
+
+
 def num_box(frame, num) -> str:
     """モックの馬番の箱。背景は枠色(UI 仕様 4.3)、数字は馬番。枠は title にも書く。"""
     bg, fg = WAKU_COLORS.get(int(frame), ("#f0f0e9", "#222")) if frame else ("#f0f0e9", "#222")
@@ -814,7 +821,7 @@ def model_compare_line(row) -> str:
         top = ordered_probs(json.loads(p["probs_json"]))[:3]
         marks = "".join(f"<span><b class='mark'>{MARKS[i]}</b>{num_chip(*num_frame(m, res, k, v['name']))} {e(v['name'])}</span>"
                         for i, (k, v) in enumerate(top))
-        lines.append(f"<div class='cmp-row'><b>{no}</b><span class='note'>{label}</span>{'' if new else signal_tag(p)}"
+        lines.append(f"<div class='cmp-row'><b>{no}</b><span class='note'>{label}</span>{'' if new and key != 'a1' else signal_tag(p)}"
                      f"<span class='cmp-marks'>{marks}</span></div>")
     return f"<section class='info cmpline' style='margin-top:14px'>{''.join(lines)}</section>"
 

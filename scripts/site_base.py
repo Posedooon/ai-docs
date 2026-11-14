@@ -277,7 +277,12 @@ def is_recommended(row) -> bool:
     発走時刻より後に作った予想は入れない(phase62 1章)。phase266: 画面の替えの後のレースは判定を出さないのでおすすめにしない。"""
     if row.get("main_v2"):
         return False
-    item = row["a1"]
+    return a1_buy(row)
+
+
+def a1_buy(row) -> bool:
+    """予想1 の発走前の予想(手・自動)の判定が「買い」「少額」。一括の予想と、発走時刻より後に作った予想は入れない。"""
+    item = row.get("a1")
     return bool(item and item[1] in ("pre", "auto") and item[0]["verdict"] in ("買い", "少額") and not row.get("post_hoc"))
 
 

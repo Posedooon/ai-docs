@@ -149,6 +149,7 @@ from site_shape import (  # noqa: F401
     jockey_adj_section,
 )
 from site_race import (  # noqa: F401
+    a1_signal,
     netkeiba_link,
     race_nav,
     hm_label,
@@ -1002,7 +1003,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
     sub = " · ".join(x for x in (e(m["course"] or ""), e(str(m["head_count"]) + "頭") if m["head_count"] else "", post) if x)  # 条件の全文は補足へ(phase106 4)
     nav = race_nav(prev_r, next_r, f"day_{row['date'].replace('-', '')}.html", row["date"])
     # 判定は見出しの右ではなく状態の行の先頭に(スマホで判定だけの行ができないように、2026-10-26)
-    sig_head = "" if new or str(row['state'].get('label', '')).endswith('見送り') else signal_tag(a1[0] if a1 else None)
+    sig_head = a1_signal(row) if new else "" if str(row['state'].get('label', '')).endswith('見送り') else signal_tag(a1[0] if a1 else None)
     body = [nav, heading("RACE DETAIL", f"{e(row['track'])} {row['r']}R　{e(m['name'] or row['rid'])}", sub),
             # 見送りのレースは判定の札と結果の札の両方に「見送り」が出ていたので、結果の札だけにする(2026-11-03 の点検)
             f"<div class='links'>{sig_head}"
@@ -1556,7 +1557,7 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
              + (f"<div id='banei-sec'><h3 class='sec plain' style='color:var(--amber)'>ばんえい(予想なし・参考)</h3>{''.join(banei_html)}</div>"
                 if banei_html else "")
              + f"{''.join(notes)}</div>")
-    listing = panel("今日のレース一覧", ("中央は発走の順に全部(印は予想2)。地方は買い判定のレースを先に、見送りなどは下の折りたたみの中"
+    listing = panel("今日のレース一覧", ("中央は発走の順に全部(印は予想2。予想1 が買い・少額としたレースに札)。地方は買い判定のレースを先に、見送りなどは下の折りたたみの中"
                                     if jra_new_html else "買い判定のレースを先に。見送りなどは下の折りたたみの中。どれも発走時刻の順"),
                     f"<span class='tag' id='day-tag'>{e(today)}(今日)</span>", filters + races, " id='races'")
     none_msg = "今日のおすすめ(発走前の予想で「買い」「少額」)はない"

@@ -28,6 +28,7 @@ from site_html import (
     state_tag,
 )
 from site_race import (
+    a1_signal,
     ordered_probs,
     signal_tag,
     num_box,
@@ -277,7 +278,7 @@ def race_row(r, hide: str, extra: list | None = None) -> str:
     rec = is_recommended(r)
     return race_card({"href": f"race_{r['rid']}.html", "date": r["date"], "region": "jra", "track": r["track"], "r": r["r"], "rec": rec,
                       "state_key": r["state"]["key"], "post_time": r["post_time"][11:16] if r.get("post_time") else None,
-                      "name": m["name"], "course": m["course"], "heads": m["head_count"], "signal": "" if new else signal_tag(p),
+                      "name": m["name"], "course": m["course"], "heads": m["head_count"], "signal": a1_signal(r) if new else signal_tag(p),
                       "top_num": num, "top_frame": frame, "top_name": name, "top3": top3,
                       "marks": marks + (extra or []), "result": result_line(r, k if order else None, name)}, hide)
 
