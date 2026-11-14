@@ -64,6 +64,8 @@ data/yosou3/
 data/three_views/
 # phase266 中央の画面の目安と札の発走前の記録(手元だけ。消さない)
 data/central_gauge/
+# phase282 当日の中央の出馬表(朝にそろった時に 1 回保存)と 11/15 の朝の写し(手元だけ。消さない)
+data/today_card/
 # phase269 ばんえいの過去映像の取得の記録と止めの印(動画は D:\keiba_banei\video\。手元だけ、送付に出さない)
 data/banei_video/
 
