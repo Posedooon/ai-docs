@@ -28,7 +28,6 @@ LAST_N = 5
 MOVE = 0.2  # 単勝の倍率が 2 割以上動いたら色を付ける
 LABEL_TEXT = {"morning": "朝", "m60": "60分前", "m30": "30分前", "m20": "20分前", "m10": "10分前", "m5": "5分前"}
 _WATER = re.compile(r"水分量\s*[:：]\s*([\d.]+)")
-COURSE_SRC = "https://www.banei-keiba.or.jp/spot_course.php"  # 11/07 に 1 回読んだ公式のコース案内(数字は設計書 1 章)
 
 
 def _bs():
@@ -225,34 +224,8 @@ CSS = """
 .bn-note{background:#1d1a12;border:1px solid #5a4a24;border-radius:10px;padding:12px 16px;margin:0 0 14px}
 .bn-note b{color:var(--amber)}.bn-note p{margin:4px 0 0;color:#d9cfb8;font-size:14px}
 .bn-tbl td,.bn-tbl th{white-space:nowrap}.bn-tbl .o.up{color:var(--lime);font-weight:900}.bn-tbl .o.down{color:var(--red);font-weight:900}
-.bn-tbl tr.scr td{opacity:.45}.bn-course svg{width:100%;min-width:560px;height:auto;display:block}
+.bn-tbl tr.scr td{opacity:.45}
 """
-
-
-def course_svg(winter: bool) -> str:
-    """コースの模式図。高さは公式の値(第1障害 1m・第2障害 1.6m・砂障害 0.5m)、横の位置は公式に無いので模式。"""
-    sand = ("" if winter else "<path d='M860 150 Q885 128 910 150' fill='none' stroke='#83c9ff' stroke-width='3'/>"
-            "<text x='885' y='118' fill='#a9b6c0' font-size='13' text-anchor='middle'>砂障害 0.5m</text>")
-    return ("<div class='bn-course' style='overflow-x:auto;margin:0 14px'><svg viewBox='0 0 1000 205' role='img' "
-            "aria-label='ばんえいのコースの模式図: スタートから第1障害・中間点・第2障害を越えてゴールまでの直線 200m'>"
-            "<line x1='20' y1='150' x2='980' y2='150' stroke='#2a3945' stroke-width='2'/>"
-            "<path d='M20 150 L180 150 Q230 105 280 150 L560 150 Q640 55 720 150 L980 150' fill='none' stroke='#83c9ff' stroke-width='4'/>"
-            + sand +
-            "<line x1='20' y1='40' x2='20' y2='160' stroke='#c5f36b' stroke-width='2'/><line x1='980' y1='40' x2='980' y2='160' stroke='#c5f36b' stroke-width='2'/>"
-            "<text x='26' y='34' fill='#c5f36b' font-size='15'>スタート</text><text x='974' y='34' fill='#c5f36b' font-size='15' text-anchor='end'>ゴール</text>"
-            "<text x='230' y='96' fill='#edf3f6' font-size='15' text-anchor='middle'>第1障害 1m</text>"
-            "<text x='640' y='46' fill='#edf3f6' font-size='15' text-anchor='middle'>第2障害 1.6m</text>"
-            "<line x1='500' y1='140' x2='500' y2='160' stroke='#a9b6c0' stroke-width='2'/><text x='500' y='130' fill='#a9b6c0' font-size='13' text-anchor='middle'>中間点</text>"
-            "<line x1='540' y1='150' x2='540' y2='178' stroke='#ffcc75' stroke-width='2' stroke-dasharray='4 4'/>"
-            "<text x='540' y='196' fill='#ffcc75' font-size='13' text-anchor='middle'>① 手前</text>"
-            "<line x1='640' y1='102' x2='640' y2='178' stroke='#ffcc75' stroke-width='2' stroke-dasharray='4 4'/>"
-            "<text x='660' y='196' fill='#ffcc75' font-size='13'>② 頂上</text>"
-            "<text x='800' y='140' fill='#a9b6c0' font-size='13' text-anchor='middle'>③ 上り(頂上 → ゴール)</text></svg></div>")
-
-
-def _winter(day: str) -> bool:
-    """砂障害を描かない時期。ヒーティングの期間は公式に日付が無いので、12〜3 月を冬として扱う(図だけ)。"""
-    return int(day[5:7]) in (12, 1, 2, 3)
 
 
 def result_of(nar: sqlite3.Connection | None, r: dict) -> dict | None:
@@ -308,13 +281,7 @@ def race_page(r: dict, res: dict | None, prev_r: dict | None, next_r: dict | Non
                        f"単勝 {_odds(mb['o60'])} → {_odds(mb['o5'])} 倍" if mb else ("2 割以上下がった馬なし" if r["has60"] else "60 分前の記録なし"), "plain")
              + bs.stat("重量", f"{min(kgs):.0f}〜{max(kgs):.0f}" if kgs else "—", "kg(そりの重さ、騎手込み)", "plain")
              + "</div>")
-    course = bs.panel("コースと通過の見どころ(参考)", "", "",
-                      course_svg(_winter(r["date"]))
-                      + "<div class='body'><p class='note'>高さは公式のコース案内の値(直線 200m・第1障害 1m・第2障害 1.6m"
-                      + ("" if _winter(r["date"]) else "・ゴール前の砂障害 0.5m") + ")。障害の横の位置は公式に無いので模式。"
-                      "① ② は過去 5 走の通過の平均の順位(前・中・後は頭数で 3 等分)、③ は過去 5 走の上り(第2障害の頂上からゴールの秒数)の平均。"
-                      "どれも過去走の記述で、着順の見込みではない。</p></div>", " style='margin-top:14px'")
-    fin = (res or {}).get("finish") or {}
+    fin =(res or {}).get("finish") or {}
     trs = []
     for h in r["horses"]:
         f = fin.get(h["num"]) if res and not res.get("cancelled") else None
@@ -329,11 +296,11 @@ def race_page(r: dict, res: dict | None, prev_r: dict | None, next_r: dict | Non
     first = "60分前" if r["has60"] else "朝"
     table = bs.panel("全頭の一覧", "", f"<span class='tag'>人気は{e(lbl)}</span>",
                      "<div class='tablewrap'><table class='bn-tbl' style='min-width:900px'><tr><th>着</th><th>人気</th><th>馬番</th><th class='l'>馬名 / 騎手 · 性齢</th>"
-                     f"<th>重量</th><th>馬体重</th><th>単勝 {first}→{e(lbl)}</th><th>3着内率(オッズから)</th><th>近 5 走</th><th>① 手前</th><th>② 頂上</th><th>③ 上り</th></tr>"
+                     f"<th>重量</th><th>馬体重</th><th>単勝 {first}→{e(lbl)}</th><th>3着内率(オッズから)</th><th>近 5 走</th><th>第2障害の手前</th><th>頂上</th><th>上り</th></tr>"
                      + "".join(trs) + "</table></div><div class='body'><p class='note'>単勝の色: 緑 = 倍率が 2 割以上下がった(売れた)、赤 = 2 割以上上がった。"
                      "3着内率は単勝オッズを合計 1 にそろえて換算した市場の見込み(モデルの推定ではない)。近 5 走は帯広の走りで新しい順。"
-                     "① ② ③ は過去 5 走の平均で、2 走未満は「—」。"
-                     + ("" if pass_ok else "<b>通過の記録(D ドライブ)を読めないため、① ② ③ は出していない。</b>")
+                     "手前・頂上は過去 5 走の通過の平均の順位(前・中・後は頭数で 3 等分)、上りは頂上からゴールまでの秒数の平均。2 走未満は「—」。"
+                     + ("" if pass_ok else "<b>通過の記録(D ドライブ)を読めないため、手前・頂上・上りは出していない。</b>")
                      + f" オッズは {e((r['fetched_at'] or '')[11:16])} 取得の出馬表。確定の人気とずれることがある。</p></div>", " style='margin-top:14px'")
     bets = ""
     if getattr(bs, "site_bets", None) is not None:  # 自分の馬券(記録だけ)。kind は地方(user_bets.KINDS)、場で帯広と分かる
@@ -348,7 +315,7 @@ def race_page(r: dict, res: dict | None, prev_r: dict | None, next_r: dict | Non
     title = f"{TRACK} {r['r']}R"
     head = bs.heading("RACE DETAIL · ばんえい(予想なし)", f"{e(title)} <span class='muted' style='font-size:18px'>{e(race.get('race_name') or '')}</span>", e(sub),
                       "<span class='tag banei'>ばんえい</span>")
-    body = head + nav + note + stats + course + table + bets + payout_html(res, r)
+    body = head + nav + note + stats + table + bets + payout_html(res, r)
     return bs.page(f"{title}(ばんえい)", body, active="banei")
 
 

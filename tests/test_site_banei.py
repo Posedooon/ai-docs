@@ -106,7 +106,7 @@ def test_build_writes_pages_and_card_without_prediction(tmp_path):
                         nar_db=_nar_db(tmp_path / "nar.db", hid), pass_db=_pass_db(tmp_path / "pass.db"))
     assert st["races"] == 1 and st["days"] == 1 and st["error"] is None
     html = (out / f"banei_race_{RID}.html").read_text(encoding="utf-8")
-    assert "AI の予想はなし" in html and "第2障害 1.6m" in html and "2.5%" in html
+    assert "AI の予想はなし" in html and "2.5%" in html
     rest = html.replace(html[html.index("<div class='bn-note'>"):html.index("<div class='stats'>")], "")
     rest = re.sub(r"<script>.*?</script>", "", rest, flags=re.S)  # 自分の馬券のフォームの JS の文言は除く
     if "data-bet=" in rest:  # 自分の馬券のカード(記録の説明に「買い目」の語がある)から後ろは除く
