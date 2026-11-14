@@ -53,6 +53,7 @@ CRED_LABELS = {"IPAT_INET_ID": "INET-ID", "IPAT_SUBSCRIBER": "加入者番号", 
 # run が台帳に書く断りの理由(place の物とは別): after_arm・plan_changed・too_late_for_auto・post_conflict・post_out_of_range・
 # over_auto_bet_cap・no_post_time。通知の言葉は notify/bets.py の REASON_WORDS
 RETRY_REASONS = ("lock",)  # place がこの理由で断った行は、窓の中なら次の回にもう一度渡す
+REARM_REASONS = ("after_arm", "plan_changed")  # 印と計画が合わないという断り。印を作り直したら済みから外す(phase218 v1.1)
 
 
 class PlanError(ValueError):
@@ -309,20 +310,39 @@ def _in_range(post: datetime, day: str, cfg: dict) -> bool:
     return post.astimezone(JST).date().isoformat() == day and lo <= post.astimezone(JST).time() <= hi
 
 
-def _done_keys(day: str, live: bool) -> set[str]:
-    """台帳から、もう扱った鍵(intent と断り。lock の断りだけは次の回にもう一度)。送った直後に落ちて起き直しても 2 回渡さない。"""
+def _arm_seen(armed: dict | None) -> str | None:
+    """印の at(作った時刻)の文字列。無い・文字列でなければ None。印の作り直しの見分けに使う(phase218 v1.1)。"""
+    v = armed.get("at") if isinstance(armed, dict) else None
+    return v if isinstance(v, str) and v else None
+
+
+def _done_keys(day: str, live: bool, arm_seen: str | None = None) -> set[str]:
+    """台帳から、もう扱った鍵(intent と断り。lock の断りだけは次の回にもう一度)。送った直後に落ちて起き直しても 2 回渡さない。
+    v1.1: after_arm・plan_changed の断りは、断った回に読んだ印の at(行の arm_at_seen)が今の印の at(arm_seen)と違えば
+    (印を作り直した)済みに数えない。どちらかが無い・文字列でない行は済みのまま。intent はいつも済み。"""
     out = set()
     for r in ipat.read_ledger(day):
         if r.get("live") is not live:
             continue
-        if r.get("kind") == "intent" or (r.get("kind") == "refused" and str(r.get("reason") or "") not in RETRY_REASONS):
+        kind = r.get("kind")
+        if kind == "intent":
+            out.add(r.get("key"))
+        elif kind == "refused":
+            reason = str(r.get("reason") or "")
+            if reason in RETRY_REASONS:
+                continue
+            seen = r.get("arm_at_seen")
+            if reason in REARM_REASONS and arm_seen and isinstance(seen, str) and seen and seen != arm_seen:
+                continue
             out.add(r.get("key"))
     return out
 
 
-def _refuse(day: str, b: ipat.Bet, reason: str, live: bool, t: datetime) -> dict:
+def _refuse(day: str, b: ipat.Bet, reason: str, live: bool, t: datetime, arm_seen: str | None = None) -> dict:
     row = {"at": t.isoformat(timespec="seconds"), "key": b.key(), "race_id": b.race_id, "strategy": b.strategy,
            "kind": "refused", "reason": reason, "live": live, "auto": True}
+    if arm_seen:
+        row["arm_at_seen"] = arm_seen
     ipat.append(day, row)
     return row
 
@@ -366,7 +386,8 @@ def once(day: str, t: datetime, cfg: dict, *, place=ipat.place, env=os.environ, 
             arm_at = datetime.fromisoformat(str(armed.get("at")))
         except ValueError:
             arm_at = None
-    done = _done_keys(day, live)
+    arm_seen = _arm_seen(armed)  # 印の種類に関係なく読む(上の arm_at はハッシュ無しの印の時刻の規則だけ)
+    done = _done_keys(day, live, arm_seen)
     posts = posts if posts is not None else ipat.jra_live.post_times(day)
     secrets = None
     end = datetime.combine(t.astimezone(JST).date(), _hm(cfg["end_time"]), tzinfo=JST)
@@ -404,7 +425,7 @@ def once(day: str, t: datetime, cfg: dict, *, place=ipat.place, env=os.environ, 
         if why is None and not _in_range(post, day, cfg):
             why = "post_out_of_range"
         if why:
-            _refuse(day, b, why, live, t)
+            _refuse(day, b, why, live, t, arm_seen)
             done.add(b.key())
             st["refused"] += 1
             continue
@@ -413,7 +434,7 @@ def once(day: str, t: datetime, cfg: dict, *, place=ipat.place, env=os.environ, 
             st["pending"] += 1
             continue
         if t > open_at + timedelta(seconds=cfg["late_sec"]):
-            _refuse(day, b, "too_late_for_auto", live, t)
+            _refuse(day, b, "too_late_for_auto", live, t, arm_seen)
             done.add(b.key())
             st["refused"] += 1
             continue
@@ -621,7 +642,8 @@ def same_bets(day: str, b: ipat.Bet) -> list[str]:
     me = _combo(b.key())
     out = [f"送った({r.get('strategy')})" for r in ipat.read_ledger(day)
            if r.get("kind") == "intent" and r.get("live") is True and _combo(r.get("key")) == me]
-    done = _done_keys(day, True)
+    arm_seen = _arm_seen(read_arm(day)) if ipat.armed_cap(day, ipat.load_config()) is not None else None
+    done = _done_keys(day, True, arm_seen)  # 送り手と同じ規則(印を作り直せば after_arm の行も送りうる)
     rows, _ = read_plan(day)
     for r in rows:
         if not _safe(day, r):

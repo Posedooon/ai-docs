@@ -197,6 +197,73 @@ def test_arm_without_hash_uses_time(env):
     assert [r["reason"] for r in ledger() if r["kind"] == "refused"] == ["after_arm"]
 
 
+# ---- 印の作り直し(v1.1、2026-11-14) ------------------------------------------------------------------
+def test_rearm_revives_after_arm_row_for_sender_and_same_bets(env):
+    """印の作り直しを _done_keys・same_bets が見ないと(11/08 の形)、作り直した後も after_arm の行が送られず落ちる。"""
+    a.add_plan(DAY, RID, "TANSYO", [5], 100)
+    a.arm(DAY, 1000, now=lambda: POST - timedelta(hours=2))
+    a.add_plan(DAY, RID2, "TANSYO", [6], 100)  # 印の後
+    fp = FakePlace()
+    a.once(DAY, POST - timedelta(seconds=400), cfg(), place=fp, posts=posts(), cred=lambda: CRED)
+    assert fp.calls == [] and [r["reason"] for r in ledger() if r["kind"] == "refused"] == ["after_arm"]
+    b2 = a.row_bet(DAY, a.read_plan(DAY)[0][1])
+    assert a.same_bets(DAY, b2) == []
+    a.arm(DAY, 1000, now=lambda: POST - timedelta(hours=1))  # 作り直す = 今の計画を受け入れる
+    assert a.same_bets(DAY, b2) == ["計画にある(auto)"]
+    a.once(DAY, POST2 - timedelta(seconds=300), cfg(), place=fp, posts=posts(), cred=lambda: CRED)
+    assert [b.race_id for b in fp.calls] == [RID2]
+    assert [r["kind"] for r in ledger() if r["key"] == b2.key()] == ["refused", "intent", "result"]
+
+
+def test_without_rearm_after_arm_row_stays_done_and_ledger_does_not_grow(env):
+    """断りの行の arm_at_seen と今の印を比べずに外すと、作り直していないのに送るか、毎回断り直して台帳が増えて落ちる。"""
+    a.add_plan(DAY, RID, "TANSYO", [5], 100)
+    a.arm(DAY, 1000, now=lambda: POST - timedelta(hours=2))
+    a.add_plan(DAY, RID2, "TANSYO", [6], 100)
+    fp = FakePlace()
+    for t in (POST2 - timedelta(seconds=400), POST2 - timedelta(seconds=300), POST2 - timedelta(seconds=250)):
+        a.once(DAY, t, cfg(), place=fp, posts=posts(), cred=lambda: CRED)
+    assert fp.calls == []
+    assert [r["reason"] for r in ledger() if r["kind"] == "refused" and r["race_id"] == RID2] == ["after_arm"]
+
+
+def test_rearm_does_not_revive_too_late(env):
+    """作り直しで外す理由を after_arm・plan_changed に絞らないと、窓を過ぎて断った行を作り直しの後にもう一度扱って落ちる。"""
+    a.add_plan(DAY, RID, "TANSYO", [5], 100)
+    a.arm(DAY, 1000, now=lambda: POST - timedelta(hours=2))
+    fp = FakePlace()
+    a.once(DAY, POST - timedelta(seconds=170), cfg(), place=fp, posts=posts(), cred=lambda: CRED)  # 窓を過ぎた
+    a.arm(DAY, 1000, now=lambda: POST - timedelta(seconds=160))
+    a.once(DAY, POST - timedelta(seconds=150), cfg(), place=fp, posts=posts(), cred=lambda: CRED)
+    assert fp.calls == [] and [r["reason"] for r in ledger() if r["kind"] == "refused"] == ["too_late_for_auto"]
+
+
+def test_rearm_does_not_resend_key_with_intent(env):
+    """intent のある鍵まで作り直しで外すと、送った買い目を 2 回送って落ちる。"""
+    a.add_plan(DAY, RID, "TANSYO", [5], 100)
+    a.arm(DAY, 1000, now=lambda: POST - timedelta(hours=2))
+    fp = FakePlace()
+    a.once(DAY, POST - timedelta(seconds=300), cfg(), place=fp, posts=posts(), cred=lambda: CRED)
+    a.arm(DAY, 1000, now=lambda: POST - timedelta(seconds=290))
+    a.once(DAY, POST - timedelta(seconds=280), cfg(), place=fp, posts=posts(), cred=lambda: CRED)
+    assert [b.race_id for b in fp.calls] == [RID]
+
+
+def test_old_or_broken_arm_at_seen_stays_done(env):
+    """arm_at_seen の欠け・型違いを済みから外すと、v1.1 の前の断り(11/08 の 27 行の形)を作り直しの後に送るか、比べで落ちる。"""
+    a.add_plan(DAY, RID, "TANSYO", [5], 100)
+    a.add_plan(DAY, RID2, "TANSYO", [6], 100)
+    a.arm(DAY, 1000, now=lambda: POST - timedelta(hours=2))
+    k1, k2 = (a.row_bet(DAY, r).key() for r in a.read_plan(DAY)[0])
+    m.append(DAY, {"at": "x", "key": k1, "race_id": RID, "kind": "refused", "reason": "after_arm", "live": True})
+    m.append(DAY, {"at": "x", "key": k2, "race_id": RID2, "kind": "refused", "reason": "plan_changed", "live": True,
+                   "arm_at_seen": 123})
+    fp = FakePlace()
+    for t in (POST - timedelta(seconds=300), POST2 - timedelta(seconds=300)):
+        a.once(DAY, t, cfg(), place=fp, posts=posts(), cred=lambda: CRED)
+    assert fp.calls == []
+
+
 # ---- 認証・STOP・lock -------------------------------------------------------------------------------
 def test_cred_only_when_armed_and_never_in_files(env, tmp_path):
     a.add_plan(DAY, RID, "TANSYO", [5], 100)
