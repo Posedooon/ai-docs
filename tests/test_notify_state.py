@@ -294,3 +294,26 @@ def test_texts_made_here_have_no_internal_words():
             if not line.startswith("・"):  # 見出しの行(条件の文はそれぞれの担当が確かめる)
                 # 札と大文字の重さの名前(CRITICAL 等)はユーザーが決めた表示なので許す
                 assert not own.search(re.sub(r"\b(CRITICAL|WARNING|INFO|DEBUG)\b", "", line)), line
+
+
+# ---- 毎時の送り直し(phase280 B)-------------------------------------------------------------------------
+def test_repeat_after_every_seconds_not_before_and_not_to_line():
+    """_repeat の間隔の比べ方か送り先を変えて、1 時間より早く鳴る・鳴らない・LINE の通数を食うようになったら落ちる。"""
+    ev = bad(level="critical", every=3600)
+    _, st = ap([ev])
+    m, st = ap([ev], st, NOON + timedelta(minutes=59))
+    assert m == []
+    m, st = ap([ev], st, NOON + timedelta(minutes=60))
+    assert [(x.level, x.to_line) for x in m] == [("critical", False)] and "まだ続いています(12:00 から)" in m[0].text
+    m, st = ap([ev], st, NOON + timedelta(minutes=119))
+    assert m == []  # 次は送り直した時刻から 1 時間
+
+
+def test_repeat_waits_in_quiet_hours_and_does_not_double_the_morning_remind():
+    """静かな時間の扱いを変えて、夜中に鳴る・明けに同じ知らせが 2 通重なるようになったら落ちる。"""
+    ev = bad(level="critical", every=3600)
+    _, st = ap([ev], now=datetime(2026, 11, 8, 0, 10))  # 静かな時間: 音なしですぐ、明けにもう 1 回の予約
+    m, st = ap([ev], st, datetime(2026, 11, 8, 2, 0))
+    assert m == []
+    m, st = ap([ev], st, datetime(2026, 11, 8, 6, 35))
+    assert len(m) == 1 and "夜のあいだに" in m[0].text  # 明けの 1 回だけ(送り直しは重ねない)

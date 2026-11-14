@@ -232,7 +232,7 @@ def test_outbox_resend_in_quiet_is_silent_except_purchase_urgent(tmp_path):
     assert send.flush_outbox(root=tmp_path, now=datetime(2026, 11, 8, 1, 0), http=http, cfg=cfg_on(),
                              secrets=SECRETS) == 2
     flags = {c.body["content"]: c.body.get("flags") for c in http.calls}
-    assert flags == {"[WARNING] 普通の知らせ": 4096, "[CRITICAL] 買えたか分からない券": None}
+    assert flags == {"[WARNING] 普通の知らせ": 4096, "🔴 **[CRITICAL] 買えたか分からない券**": None}
     other = tmp_path / "day"
     send.notify(send.Message("普通の知らせ", "normal", "N9"), root=other, now=late, http=FakeHTTP((500, {}, b"")),
                 cfg=cfg_on(), secrets=SECRETS)
@@ -346,7 +346,7 @@ def test_line_push_body_and_retry_key_kept_in_outbox(tmp_path):
     assert [(r.sender, r.ok) for r in rs] == [("discord_urgent", True), ("line", False)]
     c = http.calls[1]
     assert c.url == send.LINE_URL and c.headers["Authorization"] == "Bearer " + LINE_TOKEN
-    assert c.body == {"to": LINE_TO, "messages": [{"type": "text", "text": "[CRITICAL] 至急"}], "notificationDisabled": True}
+    assert c.body == {"to": LINE_TO, "messages": [{"type": "text", "text": "🔴 [CRITICAL] 至急"}], "notificationDisabled": True}
     key = c.headers["X-Line-Retry-Key"]
     (row,) = outbox(tmp_path)
     assert row["sender"] == "line" and row["retry_key"] == key

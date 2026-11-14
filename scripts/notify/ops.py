@@ -36,6 +36,9 @@ MAX_READ = 4 << 20  # 1 回に読む JSONL の上限(残りは次の回)
 TAIL = 64 * 1024  # 初めての回は JSONL の終わりのこれだけから読む
 DISK_DEFAULT = {"C": {"info": 20, "warning": 15}, "D": {"info": 25}, "recover": 2}  # 段の名前は重さ(11/05 の 4 段階)
 SENDERS = {"discord_urgent": "Discord の急ぎ", "discord_digest": "Discord のまとめ", "line": "LINE"}
+REPEAT_SEC = 3600  # 手を動かせば直る critical(N1・N2・N13)を続いている間に送り直す間隔(phase280 B)
+ODDS_LOCK = "odds_capture.lock"  # 中央のオッズの記録(T3)の起動の印。正しく終われば T3 が消す(phase48 8.3)
+T3_START = dtime(7, 0)  # launcher が T3 を起こす時刻
 
 
 # ---- 時刻 ---------------------------------------------------------------------------------------
@@ -265,8 +268,11 @@ def _n1(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
         m.setdefault("since", iso(now))
     by_user = (logs / "live_launcher.stop").exists()
     text = ("自動運用は止めの印で止まっています(意図して止めたなら、そのままで構いません)。" if by_user else
-            "自動運用が止まっています(プロセスが見当たりません)。\n毎時のタスクで起き直すのを待つか、起動し直してください。")
-    ev = [Event("N1", "launcher", bad, "info" if by_user else "critical", text, "自動運用が動いています(直りました)。")]
+            "自動運用が止まっています(プロセスが見当たりません)。\n"
+            "止まっている間は予想と札の更新・サイトの作り直しが動かず、開催日は中央のオッズの記録も止まることがあります。\n"
+            "毎時のタスクで起き直すのを待つか、起動し直してください。")
+    ev = [Event("N1", "launcher", bad, "info" if by_user else "critical", text,
+                "自動運用が動いています(直りました)。止まっていた間の更新・記録は後から埋まりません。", every=REPEAT_SEC)]
     today = now.date()
     since = parse_t(m.get("since"))
     night = datetime.combine(today - timedelta(days=1), dtime(23, 30))  # 静かな時間に止まった分は state が 06:30 に送り直す
@@ -283,8 +289,10 @@ def _n2_n3(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
     logs = root / "logs"
     return [
         Event("N2", "blocked", (logs / "live_launcher.blocked").exists(), "critical",
-              "自動運用の全体が止まっています(Bot 対策・取得の停止の印)。\n原因を確かめてから印を消し、起動し直してください。",
-              "自動運用の全体の停止の印が消えました。"),
+              "自動運用の全体が止まっています(Bot 対策・取得の停止の印)。\n"
+              "印を消すまで、予想・記録・サイトの作り直しが全部止まったままです。\n"
+              "原因を確かめてから印を消し、起動し直してください。",
+              "自動運用の全体の停止の印が消えました。", every=REPEAT_SEC),
         Event("N3", "nar_net", (logs / "live_launcher.nar_net").exists(), "warning",
               "地方の取得が 2 開催日続けて通信の不調です(アクセスの制限かもしれません)。\n地方のページが開けるか確かめてから印を消してください。",
               "地方の通信の不調の印が消えました。"),
@@ -296,6 +304,7 @@ _TIME = re.compile(r"^\d{1,2}:\d{2}\s+")
 _JRA_DAY_STOP = re.compile(r"^jra_\w+ をその日は止めた")
 SKIP_HEADS = (  # 別の条件が印のファイル・日の状態から見るので、警告からは数えない
     "全体を止めている",  # N2
+    "残っている lock: odds_capture.lock",  # N13(lock を直に見る。launcher の警告は片づけた後も 1 時間ほど残る)
     "地方の取得が 2 開催日続けて通信の不調",  # N3
     "ほかの処理: 自動購入が止めの印",  # P1(bets.py)
     "ほかの処理: ディスクの空き",  # N8
@@ -453,7 +462,8 @@ def _n7(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
                              "直りました: 中央の処理の止めが外れました。"))
     stop = (logs / f"odds_capture_stop_{today:%Y%m%d}.json").exists()
     ev.append(_day_event(mem, "N7", "odds_stop", today, stop, "critical",
-                         "中央のオッズの記録が、続けての失敗の印で今日は止まりました。",
+                         "中央のオッズの記録が、続けての失敗の印で今日は止まりました。\n"
+                         "今日の残りのレースの 10 分前のオッズは記録されません(後から取れません)。",
                          "直りました: 中央のオッズの記録の止めの印が消えました。"))
     return ev
 
@@ -684,7 +694,62 @@ def _n12(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
     return ev
 
 
-CHECKS = (_n1, _n2_n3, _n_warn, _n5_file, _n7, _n8, _n9, _n10, _n11, _n12)
+# ---- N13 中央のオッズの記録が途中で止まった(phase280 C。logs/odds_capture.lock を直に見る。消さない)--------
+def next_race_day(d: date, cfg: dict) -> date:
+    """d の翌日から見て最初の中央の開催日(race_day の近似)。"""
+    for i in range(1, 15):
+        x = d + timedelta(days=i)
+        if race_day(x, cfg):
+            return x
+    return d + timedelta(days=1)
+
+
+def odds_lock_dead(p: Path) -> tuple[bool, datetime | None] | None:
+    """(lock の持ち主が終わっているか, lock の起動の時刻)。lock が無ければ (False, None)。
+    読めない・形が違う・ほかの PC の lock は None(この回は見ない)。"""
+    try:
+        d = json.loads(read_small(p, 4096).decode("utf-8", "replace"))
+    except FileNotFoundError:
+        return False, None
+    except (OSError, ValueError):
+        return None
+    if not isinstance(d, dict):
+        return None
+    host = str(d.get("host") or "")
+    me = os.environ.get("COMPUTERNAME") or ""
+    if host and me and host.lower() != me.lower():
+        return None
+    started = parse_t(d.get("started"))
+    alive, start = proc_info(d.get("pid"))
+    if alive and (start is None or started is None or start <= epoch(started) + PID_SLACK_SEC):
+        return False, started
+    return True, started  # 終わっている・同じ番号の別のプロセス
+
+
+def _n13(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
+    r = odds_lock_dead(root / "logs" / ODDS_LOCK)
+    if r is None:
+        return []
+    dead, started = r
+    m = mem.setdefault("n13", {})
+    m["miss"] = int(m.get("miss", 0)) + 1 if dead else 0
+    bad = m["miss"] >= 2  # 2 回続けて見たら(N1 と同じ)
+    today = now.date()
+    nxt = today if race_day(today, cfg) and now.time() < T3_START else next_race_day(today, cfg)
+    nd = f"{nxt.month}月{nxt.day}日"  # 「/」は通知に載せない(パスと見分けない決まり)
+    if started is not None and started.date() == today and race_day(today, cfg):
+        text = ("中央の発走 10 分前のオッズの記録が途中で止まりました。\n"
+                "今日の残りのレースは記録されません(自動では起動し直しません)。\n"
+                f"残った起動の印(lock)を消さないと、次の開催日({nd})の記録も始まりません。確かめてから消してください。")
+    else:
+        text = ("中央のオッズの記録の起動の印(lock)が残っています。\n"
+                f"このままだと次の開催日({nd})の記録が始まりません。確かめてから消してください。")
+    level = "critical" if race_day(today, cfg) or race_day(today + timedelta(days=1), cfg) else "warning"
+    return [Event("N13", "odds_lock", bad, level, text, "直りました: 中央のオッズの記録の起動の印が片づきました。",
+                  every=REPEAT_SEC)]
+
+
+CHECKS = (_n1, _n2_n3, _n_warn, _n5_file, _n7, _n8, _n9, _n10, _n11, _n12, _n13)
 
 
 def check(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:

@@ -54,7 +54,7 @@ def test_status_section_collapses_without_warnings(tmp_path):
     p.write_text(json.dumps({"updated_at": "2026-10-15T08:00:00+09:00", "jobs": {},
                              "warnings": ["06:50 jra_races をその日は止めた(3 回失敗した)", "b"]}), encoding="utf-8")
     s = bs.status_section(p)  # 処理の名前は日本語に。元の文は中に残す
-    assert "⚠ 06:50 中央のレース一覧の取得 をその日は止めた(3 回失敗した)(ほか 1 件)" in s and "jra_races をその日は" in s
+    assert "🔴 06:50 中央のレース一覧の取得 をその日は止めた(3 回失敗した)(ほか 1 件)" in s and "jra_races をその日は" in s
 
 
 def test_result_tie_ci_words_and_heading():

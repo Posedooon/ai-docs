@@ -424,10 +424,23 @@ def planned(msg: Message, cfg: dict) -> list[str]:
     return out
 
 
+CRIT_MARK = "🔴 "  # critical の 1 行目の印(phase280 E。スマホの Discord は文字の色を出せないので印で代える)
+
+
 def tagged(level: str, text: str) -> str:
-    """本文の先頭に重さの札([CRITICAL] など)。もう付いていれば付けない。"""
+    """本文の先頭に重さの札([CRITICAL] など)。もう付いていれば付けない。
+    critical は「🔴 **[CRITICAL] 1 行目**」(phase280 E)。LINE は plain_text で ** を外すので 🔴 だけ残る。"""
     t = text or ""
-    return t if t.startswith(tuple(TAGS.values())) else TAGS[level_of(level)] + t
+    if t.startswith(tuple(TAGS.values())) or t.startswith(CRIT_MARK):
+        return t
+    lv = level_of(level)
+    if lv != "critical":
+        return TAGS[lv] + t
+    first, sep, rest = t.partition("\n")
+    head = (TAGS["critical"] + first).rstrip()
+    if "**" in first or first.lstrip().startswith("#") or not first.strip():
+        return CRIT_MARK + head + sep + rest  # 書き方の入った行・空の行は太字で包まない(崩れるので)
+    return f"{CRIT_MARK}**{head}**{sep}{rest}"
 
 
 def notify(msg: Message, *, root: Path = ROOT, now: datetime | None = None, http=None, cfg: dict | None = None,

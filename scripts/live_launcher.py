@@ -802,7 +802,9 @@ def stale_locks(seq_running: bool, now: float | None = None) -> list[str]:
         pid = info.get("pid") if isinstance(info, dict) else None
         if pid:
             if not pid_alive(pid):
-                out.append(f"{p.name}(PID {pid} は終わっている)")
+                # T3 の lock は自動では片づけない(T3 の設計 8.3)ので、残すと何が止まるかを書く(phase280 D)
+                lost = "。このままだと次の中央の開催日のオッズの記録が始まらない" if p.name == "odds_capture.lock" else ""
+                out.append(f"{p.name}(PID {pid} は終わっている{lost})")
         elif not seq_running and now - p.stat().st_mtime > 30 * 60:
             out.append(f"{p.name}(30 分以上残っている。作った処理が動いていないか確かめる)")
     return out
@@ -1490,8 +1492,14 @@ class Launcher:
         if self.next_lock_check and now < self.next_lock_check:
             return
         self.next_lock_check = now + LOCK_CHECK_EVERY
-        for w in stale_locks(self.seq is not None):
-            self.warn(f"残っている lock: {w}(自動では消さない。確かめてから消す)")
+        cur = [f"残っている lock: {w}(自動では消さない。確かめてから消す)" for w in stale_locks(self.seq is not None)]
+        # 片づけた lock の警告は次の点検(1 時間以内)で消す(phase280 D。今までは日付が替わるまで残った)
+        gone = [w for w in self.warnings if w.startswith("残っている lock: ") and w not in cur]
+        if gone:
+            self.warnings = [w for w in self.warnings if w not in gone]
+            self.need_build = True
+        for w in cur:
+            self.warn(w)
         self.warnings = [w for w in self.warnings if not w.startswith("ほかの処理: ")]
         for w in outside_problems():
             self.warn(f"ほかの処理: {w}")

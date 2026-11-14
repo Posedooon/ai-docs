@@ -560,6 +560,7 @@ def rich_root(root):
     mkjson(root, "logs/notify/broken.json", {"line": {"status": 401}})
     mkjson(root, "logs/night_check/latest.json", {"at": "2026-11-05T21:00:00+09:00", "ok": False,
                                                   "tests": {"rc": 1, "failed": 1, "errors": 0}, "pin": {"rc": 1}})
+    mkjson(root, "logs/odds_capture.lock", {"pid": 60748, "started": "2026-11-07T07:00:02+09:00"})
 
 
 def test_texts_plain_short_and_no_paths(root, fakes):
@@ -570,7 +571,7 @@ def test_texts_plain_short_and_no_paths(root, fakes):
     ops.check(root, datetime(2026, 11, 7, 21, 0), CFG, mem)
     evs = ops.check(root, datetime(2026, 11, 7, 22, 0), CFG, mem)
     bad = [e for e in evs if e.bad is not False]
-    assert {e.cond for e in bad} >= {"N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "N10", "N11", "N12", "W"}
+    assert {e.cond for e in bad} >= {"N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8", "N9", "N10", "N11", "N12", "N13", "W"}
     for e in evs:
         assert e.level in ("critical", "warning", "info", "debug") and isinstance(e, state.Event)
         for t in (e.text, e.recover_text or ""):
@@ -611,3 +612,46 @@ def test_events_work_with_state_apply(root):
     (root / "logs" / "live_launcher.blocked").unlink()
     out, st = state.apply(ops.check(root, TUE + timedelta(minutes=10), CFG, mem), st, TUE + timedelta(minutes=10), cfg)
     assert [m for m in out if "停止の印が消えました" in m.text]
+
+
+# ---- N13 中央のオッズの記録が途中で止まった(phase280)---------------------------------------------------
+SAT14 = datetime(2026, 11, 14, 9, 20)  # 土曜(11/14 に T3 が 09:14 ごろ止まった日)
+T3_LOCK = {"pid": 60748, "host": "PC1", "started": "2026-11-14T07:00:02+09:00"}
+
+
+def test_n13_dead_t3_lock_on_race_day_is_critical_and_repeats(root, monkeypatch):
+    """odds_lock_dead・_n13 の判定か重さを変えて、開催日に止まった記録が急ぎで(毎時)届かなくなったら落ちる。"""
+    monkeypatch.setenv("COMPUTERNAME", "PC1")
+    mkjson(root, "logs/odds_capture.lock", T3_LOCK)
+    warn(root, "残っている lock: odds_capture.lock(PID 60748 は終わっている)(自動では消さない。確かめてから消す)")
+    mem = {}
+    assert run(root, SAT14, mem)[("N13", "odds_lock")].bad is False  # 1 回目は数えるだけ
+    got = run(root, SAT14 + timedelta(minutes=5), mem)
+    e = got[("N13", "odds_lock")]
+    assert e.bad is True and e.level == "critical" and e.every == 3600 and "11月15日" in e.text
+    assert not [k for k in got if k[0] == "W"]  # launcher の同じ警告は N13 が見るので、まとめに重ねない
+
+
+def test_n13_not_critical_when_no_race_today_or_tomorrow(root, monkeypatch):
+    """_n13 の重さの決め方を変えて、開催の無い週の中ごろに急ぎで鳴るようになったら落ちる。"""
+    monkeypatch.setenv("COMPUTERNAME", "PC1")
+    mkjson(root, "logs/odds_capture.lock", {**T3_LOCK, "started": "2026-11-08T07:00:02+09:00"})
+    mem = {}
+    run(root, TUE, mem)
+    e = run(root, TUE + timedelta(minutes=5), mem)[("N13", "odds_lock")]
+    assert e.bad is True and e.level == "warning" and "11月14日" in e.text  # 火曜: 次の開催日は土曜
+
+
+def test_n13_recovers_once_when_lock_is_removed(root, monkeypatch):
+    """lock が消えた回の扱いを変えて、片づけた後も「まだ続いています」が鳴り続ける・直った知らせが出ないなら落ちる。"""
+    monkeypatch.setenv("COMPUTERNAME", "PC1")
+    lock = mkjson(root, "logs/odds_capture.lock", T3_LOCK)
+    st, mem = state.fresh(), {}
+    t = SAT14
+    for i in range(2):
+        _, st = state.apply(ops.check(root, t + timedelta(minutes=5 * i), CFG, mem), st, t + timedelta(minutes=5 * i), {})
+    lock.unlink()
+    out, st = state.apply(ops.check(root, t + timedelta(hours=6), CFG, mem), st, t + timedelta(hours=6), {})
+    assert [m.text for m in out if m.key.startswith("N13")] == ["直りました: 中央のオッズの記録の起動の印が片づきました。"]
+    out, st = state.apply(ops.check(root, t + timedelta(hours=7), CFG, mem), st, t + timedelta(hours=7), {})
+    assert not [m for m in out if m.key.startswith("N13")]

@@ -59,6 +59,7 @@ class Event:
     text: str
     recover_text: str | None = None
     night_sound: bool = False  # 静かな時間でも音ありですぐ(購入の critical)
+    every: int | None = None  # 秒。critical のまま続く間、この間隔で送り直す(phase280 B。静かな時間は送らない)
 
     @property
     def key(self) -> str:
@@ -230,7 +231,26 @@ def recover_level(top: str) -> str:
     return "warning" if top == "critical" else "debug" if top == "debug" else "info"
 
 
-def _transition(ev: Event, level: str, st: dict, now: datetime) -> list[dict]:
+def _repeat(ev: Event, level: str, c: dict, st: dict, now: datetime, quiet: bool) -> list[dict]:
+    """critical のまま続く条件を every 秒ごとに送り直す(phase280 B)。静かな時間は送らず、明けの 1 回(_remind)が
+    待っている間はそれに任せる。送り直しは LINE に送らない(月の通数の上限があるので、最初の 1 回だけ)。"""
+    if not ev.every or level != "critical" or quiet:
+        return []
+    if any(r.get("key") == ev.key for r in st["remind"]):
+        c["sent"] = iso(now)  # 明けの 1 回がこの回に出る
+        return []
+    last = parse(c.get("sent")) or parse(c.get("since")) or now
+    if now - last < timedelta(seconds=float(ev.every)):
+        return []
+    c["sent"] = iso(now)
+    since = parse(c.get("since"))
+    head = f"まだ続いています({since:%H:%M} から): " if since is not None else "まだ続いています: "
+    item = _item(level, head + (ev.text or ""), ev.key, ev.night_sound)
+    item["to_line"] = False
+    return [item]
+
+
+def _transition(ev: Event, level: str, st: dict, now: datetime, quiet: bool = False) -> list[dict]:
     """状態を進め、送る候補を返す(重さはまだ見ない)。"""
     key = ev.key
     if ev.bad is None:
@@ -242,14 +262,15 @@ def _transition(ev: Event, level: str, st: dict, now: datetime) -> list[dict]:
     if ev.bad:
         if c is None:
             st["conds"][key] = {"level": level, "top": level, "since": iso(now), "seen": iso(now),
-                                "text": first_line(ev.text)}
+                                "sent": iso(now), "text": first_line(ev.text)}
             return [_item(level, ev.text, key, ev.night_sound)]
         top = c.get("top") if c.get("top") in RANK else "info"
         c.update(level=level, seen=iso(now), text=first_line(ev.text))
         if RANK[level] > RANK[top]:  # 段が上がった(この異常の間で初めての段)
             c["top"] = level
+            c["sent"] = iso(now)
             return [_item(level, ev.text, key, ev.night_sound)]
-        return []
+        return _repeat(ev, level, c, st, now, quiet)
     if c is None:
         return []
     del st["conds"][key]
@@ -301,7 +322,8 @@ def _timely(x: dict) -> bool:
 def _message(group: list[dict], s: dict) -> Message:
     if len(group) == 1:
         x = group[0]
-        return Message(x["text"], x["level"], x["key"], silent=bool(x["silent"]), night_sound=_night(x))
+        return Message(x["text"], x["level"], x["key"], silent=bool(x["silent"]), night_sound=_night(x),
+                       to_line=x.get("to_line"))
     k = int(s["state"]["bundle_items"])
     lv = "critical" if any(x["level"] == "critical" for x in group) else "warning"
     lines = [f"知らせが {len(group)} 件重なったので、1 通にまとめました。"]
@@ -309,7 +331,8 @@ def _message(group: list[dict], s: dict) -> Message:
     if len(group) > k:
         lines.append(f"ほか {len(group) - k} 件")
     return Message("\n".join(lines), lv, "bundle", silent=all(x["silent"] for x in group),
-                   night_sound=any(_night(x) for x in group))
+                   night_sound=any(_night(x) for x in group),
+                   to_line=False if all(x.get("to_line") is False for x in group) else None)
 
 
 def _flush(st: dict, now: datetime, s: dict, urgent: list, normal: list) -> list[Message]:
@@ -402,7 +425,7 @@ def apply(events, st: dict, now: datetime | None, cfg: dict | None) -> tuple[lis
             digests.append(ev)
             continue
         level = level_of(ev.level)
-        for item in _transition(ev, level, st, now):
+        for item in _transition(ev, level, st, now, quiet):
             _route(item, st, now, quiet, s, urgent, normal)
     if not quiet:
         _remind(st, urgent)

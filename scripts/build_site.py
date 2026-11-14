@@ -190,6 +190,8 @@ from site_race import (  # noqa: F401
     yosou3_panes,
     central_three_views,
     three_views_tags,
+    central_jockey_track,
+    jockey_track_tags,
     hour_move_missing,
     jump_tags,
     main_bets_panel,
@@ -801,6 +803,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["gauge"] = central_gauge(row)  # 目安 2 つ(レースの堅さ・来にくい根拠の数)。替えの日からの中央だけ、表示と発走前の記録(phase266)
         row["yosou3"] = central_yosou3(row)  # 予想3(人気との差のモデル)。config/yosou3.json の始める日から、表示と発走前の記録(phase268)
         row["three_views"] = central_three_views(row)  # 「3 つの見方がそろう」札(config/three_views.json の始める日から。表示と発走前の記録、phase277)
+        row["jockey_track"] = central_jockey_track(row, JRA_LIVE_DIR / "meta")  # 騎手の札「人気以上に来る/人気ほど来ない騎手(この場)」(config/central_jockey_track.json の始める日から。表示だけ、phase281)
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
     central_hana(conn, rows_all, today)  # ハナの見込み(phase137、表示だけ)
@@ -1092,6 +1095,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                     + slope_fast_tags(row.get("slope_fast"), k) + train_kind_tags(row.get("train_kind"), k)
                     + race_level_tags(row.get("race_level"), k))
             tags += three_views_tags(row.get("three_views"), num, tags)  # phase277: 1 頭 5 つまでの中で一番後ろ
+            tags += jockey_track_tags(row.get("jockey_track"), k, tags)  # phase281: 騎手の札はその後ろ(5 つあれば出さない)
             ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"{other_no} {q_mark} {pct(q['top3'])}" if q else "",
                    e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
             rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and marked else "", num, frame, f"<b>{e(v['name'])}</b>",
@@ -1731,6 +1735,19 @@ JOB_LABEL = {"jra_races": "中央のレース一覧の取得", "jra_morning": "�
              "nar_bias": "地方の内外の偏りの取得", "weekend_batch": "週末の一括処理"}  # live_launcher の処理の名前
 
 
+# 急ぎ(通知の critical: N2・N5・N7・N13)に当たる launcher の警告の頭。先頭に並べ、🔴・太字・赤い枠にする(phase280 E)
+CRITICAL_WARN_HEADS = ("残っている lock: odds_capture.lock", "T3(odds_capture)が終了コード", "全体を止めている",
+                       "影の記録が 0 件", "記録の書き込みに失敗したレース")
+_WARN_TIME = re.compile(r"^\d{1,2}:\d{2}\s+")
+_JRA_DAY_STOP = re.compile(r"^jra_\w+ をその日は止めた")
+CRIT_BOX = "border:2px solid #ff5c5c;border-radius:8px;padding:6px 8px;margin:6px 0"
+
+
+def critical_warning(w: str) -> bool:
+    t = _WARN_TIME.sub("", str(w).strip())
+    return t.startswith(CRITICAL_WARN_HEADS) or _JRA_DAY_STOP.match(t) is not None
+
+
 def plain_warning(w: str) -> str:
     """live_launcher の警告の文の、処理の名前を日本語に置き換える(例: jra_races → 中央のレース一覧の取得)。"""
     for k, v in JOB_LABEL.items():
@@ -1783,14 +1800,16 @@ def status_section(path: Path = STATUS_FILE, jv_dir: Path = JV_UPDATE_DIR) -> st
     rows = "".join(f"<tr><td>{e(k)}</td><td>{e(v.get('last_ok') or '—')}</td><td>{e(v.get('last_result') or '')}</td></tr>"
                    for k, v in sorted((st.get("jobs") or {}).items()))
     rows += jv_update_row(jv_dir)
-    warns = st.get("warnings") or []
-    warn = "".join(f"<div class='warn'>{e(w)}</div>" for w in warns)
+    warns = sorted(st.get("warnings") or [], key=lambda w: not critical_warning(w))  # 急ぎを先頭に(順は保つ)
+    warn = "".join(f"<div class='warn' style='{CRIT_BOX}'>🔴 <b>{e(w)}</b></div>" if critical_warning(w)
+                   else f"<div class='warn'>{e(w)}</div>" for w in warns)
     t = st.get("updated_at") or ""
     when = f"{t[5:7]}/{t[8:10]} {t[11:16]}" if len(t) >= 16 else "時刻不明"
     # 折りたたみ(phase63 2.3)。閉じたまま、警告は 1 件目を処理の日本語の名前で見出しに出す(2026-10-26。元の文は中に)
     if warns:
         more = f"(ほか {len(warns) - 1} 件)" if len(warns) > 1 else ""
-        title = f"<b class='warn'>⚠ {e(plain_warning(warns[0]))}{more}</b>"
+        mark = "🔴" if critical_warning(warns[0]) else "⚠"
+        title = f"<b class='warn'>{mark} {e(plain_warning(warns[0]))}{more}</b>"
     else:
         title = "<b>自動の更新</b> <span class='note'>警告なし</span>"
     return (f"<div class='card'><details><summary>{title}<div class='note'>{e(when)} 時点 · 詳しく</div></summary>{warn}"

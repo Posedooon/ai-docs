@@ -305,7 +305,7 @@ def test_broken_config_keeps_watching_and_tells_once(root, monkeypatch):
     assert watch.run(root, sleep=sleep, clock=_ticks(6), max_loops=6, http=http, checks=checks(bets=bets_check)) == 0
     texts = [c.body.get("content") or c.body["messages"][0]["text"] for c in http.calls]
     # 至急は Discord と LINE に 1 通ずつ。設定の読めない知らせは警告。直った知らせは情報なので朝のまとめへ
-    assert texts == ["[CRITICAL] 地方の投票を止めの印で止めています。", "[CRITICAL] 地方の投票を止めの印で止めています。",
+    assert texts == ["🔴 **[CRITICAL] 地方の投票を止めの印で止めています。**", "🔴 [CRITICAL] 地方の投票を止めの印で止めています。",
                      "[WARNING] 通知の設定(config/notify.json)が読めません。前の設定のまま見張りを続けています。直してください。"]
     assert "通知の設定が読めるようになりました。" in [d["text"] for d in state.load_state(root)["digest"]]
     assert send.read_cfg(root) is not None
