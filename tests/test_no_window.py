@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENTRIES = ["scripts/live_launcher.py", "scripts/late_odds.py", "scripts/notify/watch.py", "scripts/plan_up_wide.py",
            "scripts/phase185_once.py", "scripts/phase235_stage0.py", "scripts/jvodds/weekly_task.py", "scripts/phase200_task.py",
            "scripts/paddock/nightly3b.py", "scripts/night_check.py", "scripts/blinker_today.py", "scripts/weather_live_nar.py",
-           "scripts/weather_live.py"]
+           "scripts/weather_live.py", "scripts/weather_fix.py"]
 
 
 class FakePopen:
