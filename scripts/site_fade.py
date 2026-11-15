@@ -69,7 +69,7 @@ def fade_words(hits) -> list[str]:
 
 def fade_label(en: dict) -> str:
     """馬の行の札の言葉(「人気ほど来ない: 先行しそう・休み明け」。H116 の形なら「(2014〜19年で来にくい)」を添える)。
-    phase293 の ★超危険馬の説明にも同じ言葉を使う。"""
+    phase293 の ‼超危険馬の説明にも同じ言葉を使う。"""
     return f"{FADE_HEAD}: " + "・".join(fade_words(en.get("hits"))) + (f"({CHECK_LABEL})" if en.get("checked") else "")
 
 

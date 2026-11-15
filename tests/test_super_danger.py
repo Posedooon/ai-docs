@@ -1,4 +1,4 @@
-"""phase293 ★超危険馬(reports/phase293_super_danger_tag_design.md 4 章のテスト 5 本)。"""
+"""phase293 ‼超危険馬(reports/phase293_super_danger_tag_design.md 4 章のテスト 5 本)。"""
 
 import copy
 import json
@@ -8,7 +8,7 @@ import site_race
 import site_super_danger as sd
 
 JST = timezone(timedelta(hours=9))
-CFG = {"enabled": True, "start": "2026-11-21", "label": "★超危険馬", "line": -5,
+CFG = {"enabled": True, "start": "2026-11-21", "label": "‼超危険馬", "line": -5,
        "parts": {"handicap_up": -12, "fade_checked": -9, "weak_win": -4, "train_kind": -4, "danger": -2},
        "tip": "{parts}。札の説明の数字を足すと {total}。", "roi_line": 60, "roi_only": {"unwon": 50}, "_sha256": "x"}
 BEFORE = datetime(2026, 11, 21, 15, 0, tzinfo=JST)
@@ -57,7 +57,7 @@ def test_fold_keeps_up_tag_and_leaves_row_untouched():
     assert drop == {"handicap_up", "fade_checked"}
     kept = site_race.fade_tags(row["fade"], "a", drop_fade=True)
     assert "上がり好走" in kept and "人気ほど来ない" not in kept
-    assert "★超危険馬" in star and "ハンデ増の人気馬(前走+2kg) −12" in star and "2014〜19年で来にくい) −9" in star and "足すと −21" in star
+    assert sd.load_config()["label"] in star and "ハンデ増の人気馬(前走+2kg) −12" in star and "2014〜19年で来にくい) −9" in star and "足すと −21" in star
     assert row == before
 
 

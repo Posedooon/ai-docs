@@ -3,7 +3,7 @@
   "design": "reports/phase293_super_danger_tag_design.md",
   "enabled": true,
   "start": "2026-11-21",
-  "label": "★超危険馬",
+  "label": "‼︎超危険馬",
   "line": -5,
   "parts": {"handicap_up": -12, "fade_checked": -9, "weak_win": -4, "train_kind": -4, "danger": -2},
   "tip": "{parts}。札の説明の数字を足すと {total}。",

@@ -323,7 +323,7 @@ def central_fade(row, gidx) -> dict | None:
 
 
 def fade_tags(fade, key: str, drop_fade: bool = False) -> str:
-    """drop_fade: ★超危険馬にまとめた馬は消し候補の札だけ外す(上がり好走・転入は残す。元の fade は書き換えない、phase293)。"""
+    """drop_fade: ‼超危険馬にまとめた馬は消し候補の札だけ外す(上がり好走・転入は残す。元の fade は書き換えない、phase293)。"""
     if not fade:
         return ""
     try:
@@ -386,7 +386,7 @@ def central_handicap(row) -> dict | None:
 
 
 def central_super_danger(row) -> dict | None:
-    """★超危険馬(phase293、表示と発走前の記録)。元の札(fade・danger・handicap_up・race_level・train_kind)の後に呼ぶ。
+    """‼超危険馬(phase293、表示と発走前の記録)。元の札(fade・danger・handicap_up・race_level・train_kind)の後に呼ぶ。
     start の前・切ってあれば None。作れなくてもサイトは作る。"""
     try:
         import site_super_danger
@@ -395,11 +395,11 @@ def central_super_danger(row) -> dict | None:
             try:
                 site_super_danger.record(row, res)
             except Exception as exc:  # noqa: BLE001 - 記録だけ(黙って捨てずに数える)
-                _record_error("★超危険馬", row, exc)
+                _record_error("‼超危険馬", row, exc)
         return res
     except Exception as exc:  # noqa: BLE001 - 参考の表示。発走前の予想なら記録も欠けるので数える
         if not row.get("post_hoc") and row.get("a1") and row["a1"][1] in ("pre", "auto"):
-            _record_error("★超危険馬(作れなかった)", row, exc)
+            _record_error("‼超危険馬(作れなかった)", row, exc)
         return None
 
 

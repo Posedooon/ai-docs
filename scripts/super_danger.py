@@ -1,4 +1,4 @@
-"""phase293 ★超危険馬の記録の数え(件数だけ。結果・着順・払戻は読まない。設計 reports/phase293_super_danger_tag_design.md 2 章)。
+"""phase293 ‼超危険馬の記録の数え(件数だけ。結果・着順・払戻は読まない。設計 reports/phase293_super_danger_tag_design.md 2 章)。
 
 使い方: uv run python scripts/super_danger.py counts
 
