@@ -1,4 +1,4 @@
-"""phase283 ネットの調査の 3 つ(reports/phase283_web_ideas_design.md)。run の後に tests/oneshot/ へ移す(承認の後)。"""
+"""phase283 ネットの調査の 3 つ(reports/phase283_web_ideas_design.md)。11/16 に run して閉じたので tests/oneshot/ に移した(全体テストでは集めない)。"""
 
 import phase283_web_ideas as g
 

@@ -1,4 +1,4 @@
-"""phase284 着順のばらつき(H019)・着差の改善の傾き(H022)(reports/phase284_h019_h022_stage1_design.md)。run の後に tests/oneshot/ へ移す(承認の後)。"""
+"""phase284 着順のばらつき(H019)・着差の改善の傾き(H022)(reports/phase284_h019_h022_stage1_design.md)。11/16 に run して閉じたので tests/oneshot/ に移した(全体テストでは集めない)。"""
 
 import pytest
 
