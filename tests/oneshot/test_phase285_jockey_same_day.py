@@ -1,4 +1,4 @@
-"""phase285 勝った騎手の同じ日の後の騎乗(reports/phase285_jockey_same_day_design.md)。run の後に tests/oneshot/ へ移す(承認の後)。"""
+"""phase285 勝った騎手の同じ日の後の騎乗(reports/phase285_jockey_same_day_design.md)。11/15 に run して閉じたので tests/oneshot/ に移した(全体テストでは集めない)。"""
 
 import numpy as np
 
