@@ -1,0 +1,8 @@
+{
+ "started_at": "2026-11-16T07:38:58+09:00",
+ "commit": "dc7c66e2b4a118c3f0579ffe1a6cb990e1d3668f",
+ "guard": {
+  "checked_at": "2026-11-16T07:38:58+09:00",
+  "commit_free_gb": 11.3
+ }
+}
