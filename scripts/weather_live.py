@@ -226,12 +226,25 @@ def compare(day: str, we: list[dict], races: list[tuple], posts: dict) -> dict:
     return {"counts": dict(c), "diffs": diffs[:40]}
 
 
+def analyze(day: str, raw: Path, db: Path = MAIN_DB, posts: dict | None = None) -> dict:
+    """生の応答 → 種類ごとの行数・WE・日の終わりの値・発表の並び・結果ページとの突き合わせ。"""
+    if posts is None:
+        import jra_live
+        posts = jra_live.post_times(day) or {}
+    posts = {k: v for k, v in posts.items() if len(k) == 12 and k[4:6] in jf.JRA_TRACKS and v}
+    kinds, we = read_raw(raw)
+    final, flags = fold(we, day)
+    hist = history(we, day)
+    return {"kinds": dict(kinds), "we_rows": len(we), "flags": flags, "final": final, "history": hist,
+            "first_announced": {j: min(h["at"] for h in hs) for j, hs in hist.items()},
+            "compare": compare(day, we, db_races(day, db), posts)}
+
+
 def probe(days: list[str], base: Path = BASE, today: _date | None = None) -> dict:
     today = today or datetime.now(wc.JST).date()
     why = why_not_call(today, base)
     if why:
         return {"skip": why}
-    import jra_live
     out = {}
     for day in days:
         if (today - _date.fromisoformat(day)).days > KEEP_DAYS:
@@ -244,13 +257,11 @@ def probe(days: list[str], base: Path = BASE, today: _date | None = None) -> dic
         row, raw = call_once(day, base)
         res: dict = {"call": row}
         if row["class"] in ("ok", "no_data") and raw.exists():
-            kinds, we = read_raw(raw)
-            final, flags = fold(we, day)
-            posts = {k: v for k, v in (jra_live.post_times(day) or {}).items() if len(k) == 12 and k[4:6] in jf.JRA_TRACKS and v}
-            res.update(kinds=dict(kinds), raw=raw.relative_to(base).as_posix(), raw_sha256=hashlib.sha256(raw.read_bytes()).hexdigest(),
-                       we_rows=len(we), flags=flags, final=final, history=history(we, day),
-                       first_announced={j: min(h["at"] for h in hs) for j, hs in history(we, day).items()},
-                       compare=compare(day, we, db_races(day), posts))
+            res.update(raw=raw.relative_to(base).as_posix(), raw_sha256=hashlib.sha256(raw.read_bytes()).hexdigest())
+            try:
+                res.update(analyze(day, raw))
+            except Exception as exc:  # noqa: BLE001 - 無人の予約で落ちて同じ日を呼び直さないように、結果のファイルは必ず書く(生は残る)
+                res["analysis_error"] = f"{type(exc).__name__}: {exc}"[:300]
         out[day] = res
         wc.write_json(base / "probe" / f"probe_{day}.json", {"day": day, "at": wc.now_iso(), **res})
     return out
