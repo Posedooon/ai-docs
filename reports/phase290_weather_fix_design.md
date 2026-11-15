@@ -26,7 +26,7 @@
 ## 3. 作る物
 
 - `scripts/weather_fix.py`: `check`(書かない。直す予定の件数と前後の組)・`apply --trigger <名>`(書く)・`status`。
-- タスク `keiba-weather-fix`(毎日 00:30、`.venv\Scripts\pythonw.exe` + no_window、`apply --trigger daily`)。**登録はユーザーの OK の後**。
+- タスク `keiba-weather-fix`(毎日 00:30、`.venv\Scripts\pythonw.exe` + no_window、`apply --trigger daily`、他の設定は keiba-blinker-today と同じ。ただし取り逃した回は後から走らせない = StartWhenAvailable を切る。朝の予想の最中に書かないため)。**登録はユーザーの OK の後**。
 - テスト 5 本(何を守るか。5 本目はレビュー 3 で足した):
   1. 下限の境目: 10-23 と 10-24 がどちらも違うとき 10-24 だけ書く(下限の比較を変えて指紋・取り置きの側まで書いたら落ちる)。
   2. 日付の読み直し: 形の違う日付(2026/05/01 は文字の比べで下限より後になる)のレースは書かない(守りを外したら落ちる)。
