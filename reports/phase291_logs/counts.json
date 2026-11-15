@@ -1,0 +1,7086 @@
+{
+ "started_at": "2026-11-16T07:59:28+09:00",
+ "commit": "4d72fd120183a4022b0bc4ee072ce33f6cda637c",
+ "code_sha256": {
+  "phase291_wet_aptitude.py": "b46671a87c645f34744d4cd269094c964cce5e091cc8393774e528ec3a3fdc2f",
+  "phase286_going.py": "078c0d87ca765a161807c83d13e86f3ee96dc766f8d93a374b82f3491bb7aa8d",
+  "m003_group_compare.py": "79e134f39b6af663c1d7c3f23feb24746622afc87dac96a0b526d4c6870b2bfc",
+  "db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "phase283_web_ideas.py": "6e8524a5a0f7eee6aa8253df19c0c2eaab60efb983e4ff2be6b1caedfd7292b2",
+  "v3_features.py": "1baaf4f44bb1b931f9ce5c77a25a0f46b9d86a40e7aac136e434e0093a149753",
+  "phase197_build_jv_db.py": "3f0b1a31fe4bf508ea624e6da4ce2be36e418a2e63b117096daa1d8d647a66d5"
+ },
+ "guard": {
+  "checked_at": "2026-11-16T07:59:28+09:00",
+  "commit_free_gb": 12.1
+ },
+ "v2": {
+  "train_period": [
+   "2024-03-30",
+   "2025-12-28"
+  ],
+  "fitted_at": "2026-10-02T17:49:13+09:00",
+  "calibration": {
+   "tau": 1.086819104833247,
+   "lam2": 0.8570332416901143,
+   "lam3": 0.7203765786478021
+  }
+ },
+ "convert_sha256": "63fcf4c488b25ea5298d1368373a6aa5a678599f0349540b95c6b5bf4897dff0",
+ "windows": {
+  "W_eval": [
+   "2014-06-07",
+   "2019-12-28"
+  ],
+  "W_load": [
+   "2012-01-01",
+   "2019-12-28"
+  ],
+  "past_only": [
+   "2012-01-01",
+   "2014-06-06"
+  ],
+  "A_eval": [
+   "2021-01-01",
+   "2024-03-29"
+  ],
+  "A_load": [
+   "2020-01-01",
+   "2024-03-29"
+  ],
+  "market_train": [
+   "2021-01-01",
+   "2023-12-31"
+  ]
+ },
+ "bands": {
+  "bounds": [
+   -0.0763188140446543,
+   -0.019230769230769273,
+   0.027513227513227555,
+   0.08088235294117645
+  ],
+  "n_for_bounds": 155677,
+  "rule": "x ≤ 境 は下の帯。経験なし = その芝ダの道悪か良の走が無い"
+ },
+ "G2": {
+  "races_cur": 10803,
+  "races_jv": 10803,
+  "races_union": 10803,
+  "races_missing_in_jv": 0,
+  "races_only_in_jv": 0,
+  "horses_union": 149154,
+  "horses_matched": 149154,
+  "horses_only_in_jv_in_shared_races": 0,
+  "g2a_group_same_share": 1.0,
+  "g2b_x_band_same_share": 1.0,
+  "g2c_q1_pred_pt": {
+   "cur": 1.2293507799872954,
+   "jv": 1.2285264945163994,
+   "abs_diff": 0.000824285470895969
+  },
+  "g2c_hon_p3_mean_pt": {
+   "cur": {
+    "芝・良": 59.56680102097368,
+    "芝・稍重": 59.02054500781446,
+    "芝・重不良": 60.09014902771494,
+    "ダート・良": 59.91239616155444,
+    "ダート・稍重": 60.02746662409552,
+    "ダート・重不良": 60.93805279287182
+   },
+   "jv": {
+    "芝・良": 59.55183891220205,
+    "芝・稍重": 59.009766300964564,
+    "芝・重不良": 60.08620416534253,
+    "ダート・良": 59.913677622164016,
+    "ダート・稍重": 60.06353622017534,
+    "ダート・重不良": 60.92646583425891
+   },
+   "abs_diff": {
+    "芝・良": 0.014962108771626959,
+    "芝・稍重": 0.010778706849897901,
+    "芝・重不良": 0.003944862372414093,
+    "ダート・良": 0.0012814606095759018,
+    "ダート・稍重": 0.03606959607981963,
+    "ダート・重不良": 0.01158695861290937
+   },
+   "max_abs_diff": 0.03606959607981963
+  },
+  "hon_same_share": 0.9804683884106267,
+  "x41_mismatch": {
+   "horses": 149154,
+   "share_of_union": 1.0,
+   "by_feature": [
+    [
+     "course_style_adv",
+     149154
+    ],
+    [
+     "pace_x_pos",
+     138558
+    ],
+    [
+     "fig_mean3",
+     133626
+    ],
+    [
+     "fig_best3",
+     133388
+    ],
+    [
+     "fig_last",
+     133144
+    ],
+    [
+     "jockey_top3",
+     104961
+    ],
+    [
+     "style_fit",
+     46491
+    ],
+    [
+     "jockey_score",
+     20681
+    ],
+    [
+     "pos3_pred",
+     9636
+    ],
+    [
+     "trainer_top3",
+     6568
+    ],
+    [
+     "pos4_pred",
+     4713
+    ],
+    [
+     "pop_norm_mean3",
+     3330
+    ],
+    [
+     "pace_style",
+     1949
+    ],
+    [
+     "time_index",
+     51
+    ],
+    [
+     "weight_dev",
+     34
+    ],
+    [
+     "lone_speed",
+     31
+    ],
+    [
+     "l3f_rank_mean3",
+     16
+    ],
+    [
+     "mkt_log_mean3",
+     1
+    ],
+    [
+     "weight_burden",
+     1
+    ]
+   ]
+  },
+  "verdict": {
+   "ok": true,
+   "name": "凍結の予想2",
+   "fails": []
+  }
+ },
+ "load": {
+  "W": {
+   "start": "2012-01-01",
+   "end": "2019-12-28",
+   "rows": {
+    "races": 27628,
+    "entries": 395861,
+    "payouts": 331138
+   },
+   "min_date": "2012-01-05",
+   "max_date": "2019-12-28",
+   "race_id_sha256": "864cf81a7ffb7ea30ce53773ef6ded1943f539aeeb668d82f97ebcbddacef1e9",
+   "rows_all": 24891,
+   "eval_rows": 18523,
+   "excluded_no_full_odds": {},
+   "going_default_horses": 0,
+   "first_eval_date": "2014-06-07",
+   "last_eval_date": "2019-12-28",
+   "rows_sec": 31.7,
+   "going_sec": 12.2
+  },
+  "A": {
+   "start": "2020-01-01",
+   "end": "2024-03-29",
+   "rows": {
+    "races": 14688,
+    "entries": 202940,
+    "payouts": 175591
+   },
+   "min_date": "2020-01-05",
+   "max_date": "2024-03-24",
+   "race_id_sha256": "8aa8e06e1b7914223c154b8beb8dff79cc4812305b2221a3aecd2bf295a62c0f",
+   "rows_all": 12414,
+   "eval_rows": 10803,
+   "excluded_no_full_odds": {},
+   "going_default_horses": 0,
+   "first_eval_date": "2021-01-05",
+   "last_eval_date": "2024-03-24",
+   "rows_sec": 14.7,
+   "going_sec": 6.3
+  },
+  "JV": {
+   "start": "2020-01-01",
+   "end": "2024-03-29",
+   "rows": {
+    "races": 14688,
+    "entries": 202940,
+    "payouts": 175591
+   },
+   "min_date": "2020-01-05",
+   "max_date": "2024-03-24",
+   "race_id_sha256": "8aa8e06e1b7914223c154b8beb8dff79cc4812305b2221a3aecd2bf295a62c0f",
+   "rows_all": 12414,
+   "eval_rows": 10803,
+   "excluded_no_full_odds": {},
+   "going_default_horses": 0,
+   "first_eval_date": "2021-01-05",
+   "last_eval_date": "2024-03-24",
+   "rows_sec": 15.3,
+   "going_sec": 5.9
+  }
+ },
+ "race_sha256": {
+  "old_db_w_load": "864cf81a7ffb7ea30ce53773ef6ded1943f539aeeb668d82f97ebcbddacef1e9",
+  "jv_db_a_load": "8aa8e06e1b7914223c154b8beb8dff79cc4812305b2221a3aecd2bf295a62c0f",
+  "a_window": "8aa8e06e1b7914223c154b8beb8dff79cc4812305b2221a3aecd2bf295a62c0f"
+ },
+ "missing": {
+  "defaults": {
+   "W": {
+    "2014": {
+     "mkt_log_mean3": 0.11788647430772585,
+     "pop_norm_mean3": 0.1272258158296388,
+     "mkt_missing": 0.11788647430772585,
+     "margin_mean3": 0.11828621266080384,
+     "margin_missing": 0.11810451340940475,
+     "l3f_rank_mean3": 0.12326477214913875,
+     "finish_mean5": 0.12224725634130387,
+     "finish_best5": 0.1302783632531434,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.11788647430772585,
+     "no_history_outside_db": 0.008612544516316593,
+     "recent_form": 0.12235627589214332,
+     "jockey_score": 0.0029798677229449814,
+     "time_index": 0.11814085325968457,
+     "fig_last": 0.12021222472563413,
+     "fig_best3": 0.11857693146304238,
+     "fig_mean3": 0.11857693146304238,
+     "fig_missing": 0.11857693146304238,
+     "prize_diff": 0.1904571553165201,
+     "runs_365_log": 0.12377353005305618,
+     "days_since_log": 0.12388254960389564,
+     "dist_change_km": 0.48411948542772004,
+     "weight_dev": 0.05476415437168399,
+     "age": 0.16730867068827676,
+     "umaban_rel": 0.04582455120284904,
+     "dnf_rate5": 0.9949124209608257,
+     "pace_style": 0.22646994694381858,
+     "weight_burden": 0.32124427647358095,
+     "style_fit": 0.6245003270586525,
+     "lone_speed": 0.9961116360200596,
+     "track_score": 0.4739079874990915,
+     "course_aptitude": 0.43030016716331126,
+     "track_condition_aptitude": 0.3880732611381641,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 27518
+    },
+    "2015": {
+     "mkt_log_mean3": 0.09443787473288937,
+     "pop_norm_mean3": 0.10391900582975457,
+     "mkt_missing": 0.09443787473288937,
+     "margin_mean3": 0.09516400074687247,
+     "margin_missing": 0.09474907159602498,
+     "l3f_rank_mean3": 0.10016389701458477,
+     "finish_mean5": 0.09925105288272028,
+     "finish_best5": 0.10696873508848365,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.09443787473288937,
+     "no_history_outside_db": 0.014211323416526629,
+     "recent_form": 0.09927179934026265,
+     "jockey_score": 0.0016182236883052219,
+     "time_index": 0.09474907159602498,
+     "fig_last": 0.09632580236924546,
+     "fig_best3": 0.09476981805356735,
+     "fig_mean3": 0.09476981805356735,
+     "fig_missing": 0.09476981805356735,
+     "prize_diff": 0.23721499553951164,
+     "runs_365_log": 0.09925105288272028,
+     "days_since_log": 0.09933403871288977,
+     "dist_change_km": 0.4819194622518205,
+     "weight_dev": 0.05313167776602145,
+     "age": 0.18640692101823614,
+     "umaban_rel": 0.0471981909089023,
+     "dnf_rate5": 0.9950208501898301,
+     "pace_style": 0.1987095703408643,
+     "weight_burden": 0.28146718947739674,
+     "style_fit": 0.5760253936640318,
+     "lone_speed": 0.9960581730669488,
+     "track_score": 0.41499139022011994,
+     "course_aptitude": 0.40793759465571255,
+     "track_condition_aptitude": 0.35212962386672475,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 48201
+    },
+    "2016": {
+     "mkt_log_mean3": 0.09507231961540055,
+     "pop_norm_mean3": 0.10483235940155,
+     "mkt_missing": 0.09507231961540055,
+     "margin_mean3": 0.09590119772887397,
+     "margin_missing": 0.09534170500227941,
+     "l3f_rank_mean3": 0.10046002735297775,
+     "finish_mean5": 0.09948609556964648,
+     "finish_best5": 0.1068216668738862,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.09507231961540055,
+     "no_history_outside_db": 0.013697210825148161,
+     "recent_form": 0.099548261428157,
+     "jockey_score": 0.0017199220854573335,
+     "time_index": 0.09534170500227941,
+     "fig_last": 0.09677151974802105,
+     "fig_best3": 0.09534170500227941,
+     "fig_mean3": 0.09534170500227941,
+     "fig_missing": 0.09534170500227941,
+     "prize_diff": 0.23848895519913796,
+     "runs_365_log": 0.09987981267354636,
+     "days_since_log": 0.09994197853205686,
+     "dist_change_km": 0.48319449624932653,
+     "weight_dev": 0.04260433503253347,
+     "age": 0.1797629408595466,
+     "umaban_rel": 0.04699738903394256,
+     "dnf_rate5": 0.9940113556301546,
+     "pace_style": 0.1923618881843425,
+     "weight_burden": 0.27326039205934766,
+     "style_fit": 0.568962659040988,
+     "lone_speed": 0.9957519996684487,
+     "track_score": 0.42181607194662024,
+     "course_aptitude": 0.41091632475444484,
+     "track_condition_aptitude": 0.3498487297442911,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 48258
+    },
+    "2017": {
+     "mkt_log_mean3": 0.09781031109989273,
+     "pop_norm_mean3": 0.10729685955280704,
+     "mkt_missing": 0.09781031109989273,
+     "margin_mean3": 0.09842031088954797,
+     "margin_missing": 0.0979996213794409,
+     "l3f_rank_mean3": 0.10296375759870427,
+     "finish_mean5": 0.10271134389264004,
+     "finish_best5": 0.11089375486422245,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.09781031109989273,
+     "no_history_outside_db": 0.016154477188111315,
+     "recent_form": 0.10279548179466146,
+     "jockey_score": 0.002145516501546034,
+     "time_index": 0.0979996213794409,
+     "fig_last": 0.0998927241749227,
+     "fig_best3": 0.0979996213794409,
+     "fig_mean3": 0.0979996213794409,
+     "fig_missing": 0.0979996213794409,
+     "prize_diff": 0.3587850486948108,
+     "runs_365_log": 0.10308996445173639,
+     "days_since_log": 0.10315306787825246,
+     "dist_change_km": 0.49012431375023663,
+     "weight_dev": 0.042300330241265435,
+     "age": 0.17662649081845144,
+     "umaban_rel": 0.048084811005237586,
+     "dnf_rate5": 0.9937948297259208,
+     "pace_style": 0.19185545108432722,
+     "weight_burden": 0.26913611409099514,
+     "style_fit": 0.5684777350076776,
+     "lone_speed": 0.9958772428009508,
+     "track_score": 0.4233819229717507,
+     "course_aptitude": 0.4141477882249006,
+     "track_condition_aptitude": 0.3559874634525988,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 47541
+    },
+    "2018": {
+     "mkt_log_mean3": 0.10121630576516107,
+     "pop_norm_mean3": 0.1111776148436331,
+     "mkt_missing": 0.10121630576516107,
+     "margin_mean3": 0.10170795835916291,
+     "margin_missing": 0.10143006776255317,
+     "l3f_rank_mean3": 0.10718026549240076,
+     "finish_mean5": 0.10598319830700498,
+     "finish_best5": 0.11393514460999124,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.10121630576516107,
+     "no_history_outside_db": 0.016352792800495928,
+     "recent_form": 0.10602595070648341,
+     "jockey_score": 0.002522391569226823,
+     "time_index": 0.10143006776255317,
+     "fig_last": 0.10254163014899212,
+     "fig_best3": 0.10143006776255317,
+     "fig_mean3": 0.10143006776255317,
+     "fig_missing": 0.10143006776255317,
+     "prize_diff": 0.3791069023748958,
+     "runs_365_log": 0.10724439409161839,
+     "days_since_log": 0.10728714649109682,
+     "dist_change_km": 0.48808276864539024,
+     "weight_dev": 0.05014856458818751,
+     "age": 0.18103503559137257,
+     "umaban_rel": 0.04775443021739595,
+     "dnf_rate5": 0.9951689788589385,
+     "pace_style": 0.19828562878091532,
+     "weight_burden": 0.27594536243346657,
+     "style_fit": 0.5783758363438148,
+     "lone_speed": 0.995831641050854,
+     "track_score": 0.43509116949188775,
+     "course_aptitude": 0.419165900686176,
+     "track_condition_aptitude": 0.3578589598341207,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 46781
+    },
+    "2019": {
+     "mkt_log_mean3": 0.10704909425045944,
+     "pop_norm_mean3": 0.11689419795221843,
+     "mkt_missing": 0.10704909425045944,
+     "margin_mean3": 0.10794609258773082,
+     "margin_missing": 0.10742102039030367,
+     "l3f_rank_mean3": 0.11295615647151483,
+     "finish_mean5": 0.11212479215892185,
+     "finish_best5": 0.12052594731775619,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.10704909425045944,
+     "no_history_outside_db": 0.016539774218955108,
+     "recent_form": 0.11212479215892185,
+     "jockey_score": 0.001640850616959832,
+     "time_index": 0.10742102039030367,
+     "fig_last": 0.10879933490854993,
+     "fig_best3": 0.10742102039030367,
+     "fig_mean3": 0.10742102039030367,
+     "fig_missing": 0.10742102039030367,
+     "prize_diff": 0.3760392053907412,
+     "runs_365_log": 0.11306554651264548,
+     "days_since_log": 0.11308742452087162,
+     "dist_change_km": 0.5039161634724775,
+     "weight_dev": 0.043515358361774746,
+     "age": 0.16918263761267174,
+     "umaban_rel": 0.0468626936203728,
+     "dnf_rate5": 0.9939179137131355,
+     "pace_style": 0.21005075697908462,
+     "weight_burden": 0.2754003675505382,
+     "style_fit": 0.5829832852017153,
+     "lone_speed": 0.9960619585192964,
+     "track_score": 0.4459613196814562,
+     "course_aptitude": 0.4286120591581342,
+     "track_condition_aptitude": 0.381836877570666,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 45708
+    }
+   },
+   "A": {
+    "2021": {
+     "mkt_log_mean3": 0.10313755292584953,
+     "pop_norm_mean3": 0.11227879709043535,
+     "mkt_missing": 0.10313755292584953,
+     "margin_mean3": 0.10402779285636739,
+     "margin_missing": 0.10348496363044186,
+     "l3f_rank_mean3": 0.10904353490391923,
+     "finish_mean5": 0.10889154272066008,
+     "finish_best5": 0.11766366301161654,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.10313755292584953,
+     "no_history_outside_db": 0.017891651286505265,
+     "recent_form": 0.10891325588969711,
+     "jockey_score": 0.0038649440885897297,
+     "time_index": 0.10350667679947888,
+     "fig_last": 0.10993377483443709,
+     "fig_best3": 0.10433177722288568,
+     "fig_mean3": 0.10433177722288568,
+     "fig_missing": 0.10433177722288568,
+     "prize_diff": 0.28848116382586036,
+     "runs_365_log": 0.1065248072956248,
+     "days_since_log": 0.10661165997177288,
+     "dist_change_km": 0.5080881554662903,
+     "weight_dev": 0.04750841385300185,
+     "age": 0.18213006188253175,
+     "umaban_rel": 0.04709586364129845,
+     "dnf_rate5": 0.9942025838671154,
+     "pace_style": 0.20588426880903268,
+     "weight_burden": 0.2983606557377049,
+     "style_fit": 0.8212789056562806,
+     "lone_speed": 0.9954402345022256,
+     "track_score": 0.4804472912821626,
+     "course_aptitude": 0.4511996525892954,
+     "track_condition_aptitude": 0.4109651503636956,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 46055
+    },
+    "2022": {
+     "mkt_log_mean3": 0.10353297221430295,
+     "pop_norm_mean3": 0.11285335204719402,
+     "mkt_missing": 0.10353297221430295,
+     "margin_mean3": 0.10421281168446676,
+     "margin_missing": 0.10368648435272704,
+     "l3f_rank_mean3": 0.1097611789732231,
+     "finish_mean5": 0.10855501217131955,
+     "finish_best5": 0.11745871619991667,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.10353297221430295,
+     "no_history_outside_db": 0.017412662558389438,
+     "recent_form": 0.1085769424768087,
+     "jockey_score": 0.005263273317397311,
+     "time_index": 0.10368648435272704,
+     "fig_last": 0.106361981622404,
+     "fig_best3": 0.10390578740761859,
+     "fig_mean3": 0.10390578740761859,
+     "fig_missing": 0.10390578740761859,
+     "prize_diff": 0.29945832145441786,
+     "runs_365_log": 0.10978310927871225,
+     "days_since_log": 0.10987083050066887,
+     "dist_change_km": 0.503870698918836,
+     "weight_dev": 0.05285203622886467,
+     "age": 0.18767955437619246,
+     "umaban_rel": 0.04734752955108665,
+     "dnf_rate5": 0.9951753327923858,
+     "pace_style": 0.20991688414219611,
+     "weight_burden": 0.27257176692471324,
+     "style_fit": 0.6634136713524419,
+     "lone_speed": 0.9957016601241255,
+     "track_score": 0.43994385841794775,
+     "course_aptitude": 0.4258865325993991,
+     "track_condition_aptitude": 0.3741748722559705,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 45599
+    },
+    "2023": {
+     "mkt_log_mean3": 0.10446106352450106,
+     "pop_norm_mean3": 0.11307013348406453,
+     "mkt_missing": 0.10446106352450106,
+     "margin_mean3": 0.10543936692899691,
+     "margin_missing": 0.10470020435671117,
+     "l3f_rank_mean3": 0.11128744728031653,
+     "finish_mean5": 0.10996130266533327,
+     "finish_best5": 0.11887473368407322,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.10446106352450106,
+     "no_history_outside_db": 0.019457367711639636,
+     "recent_form": 0.10993956258967781,
+     "jockey_score": 0.0042610548284708035,
+     "time_index": 0.10470020435671117,
+     "fig_last": 0.10720031305708944,
+     "fig_best3": 0.10496108526457672,
+     "fig_mean3": 0.10496108526457672,
+     "fig_missing": 0.10496108526457672,
+     "prize_diff": 0.2346406365494152,
+     "runs_365_log": 0.1105917648593417,
+     "days_since_log": 0.11063524501065264,
+     "dist_change_km": 0.5101743554067568,
+     "weight_dev": 0.042762728814296276,
+     "age": 0.19016044175833732,
+     "umaban_rel": 0.04598026001130484,
+     "dnf_rate5": 0.9944345406322014,
+     "pace_style": 0.21757467715987652,
+     "weight_burden": 0.26764207139440843,
+     "style_fit": 0.6013087525544589,
+     "lone_speed": 0.9961085264576721,
+     "track_score": 0.4661289621287882,
+     "course_aptitude": 0.423605374146702,
+     "track_condition_aptitude": 0.38912561415713726,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 45998
+    },
+    "2024": {
+     "mkt_log_mean3": 0.09433142062250044,
+     "pop_norm_mean3": 0.10398191618848895,
+     "mkt_missing": 0.09433142062250044,
+     "margin_mean3": 0.09546165884194054,
+     "margin_missing": 0.09450530342549122,
+     "l3f_rank_mean3": 0.10172143974960876,
+     "finish_mean5": 0.10050426012867328,
+     "finish_best5": 0.10806816205877239,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.09433142062250044,
+     "no_history_outside_db": 0.032776908363762826,
+     "recent_form": 0.10059120153016866,
+     "jockey_score": 0.005998956703182056,
+     "time_index": 0.09450530342549122,
+     "fig_last": 0.09563554164493132,
+     "fig_best3": 0.09467918622848201,
+     "fig_mean3": 0.09467918622848201,
+     "fig_missing": 0.09467918622848201,
+     "prize_diff": 0.2741262389149713,
+     "runs_365_log": 0.1011997913406364,
+     "days_since_log": 0.10137367414362719,
+     "dist_change_km": 0.5206920535559033,
+     "weight_dev": 0.04712223961050252,
+     "age": 0.19735698139454008,
+     "umaban_rel": 0.048165536428447224,
+     "dnf_rate5": 0.9956529299252304,
+     "pace_style": 0.20970266040688576,
+     "weight_burden": 0.24604416623195965,
+     "style_fit": 0.6024169709615719,
+     "lone_speed": 0.995565988523735,
+     "track_score": 0.4442705616414537,
+     "course_aptitude": 0.4332290036515389,
+     "track_condition_aptitude": 0.4175795513823683,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 11502
+    }
+   }
+  },
+  "raw": {
+   "W": {
+    "2014": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.0031537736533024,
+     "タイム": 0.0031175233814253606,
+     "着差": 0.07257304429783223,
+     "通過": 0.011165083738128035,
+     "上がり3F": 0.0031537736533024,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 1916,
+     "horses": 27586
+    },
+    "2015": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.002798507462686567,
+     "タイム": 0.002798507462686567,
+     "着差": 0.07172470978441128,
+     "通過": 0.009038142620232172,
+     "上がり3F": 0.002839966832504146,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 3326,
+     "horses": 48240
+    },
+    "2016": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.003062216796672943,
+     "タイム": 0.003062216796672943,
+     "着差": 0.07185864145165628,
+     "通過": 0.009703916740808177,
+     "上がり3F": 0.003082907450704517,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 3326,
+     "horses": 48331
+    },
+    "2017": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.003131238835767574,
+     "タイム": 0.003131238835767574,
+     "着差": 0.07304822948408111,
+     "通過": 0.009961122202374698,
+     "上がり3F": 0.003131238835767574,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 3329,
+     "horses": 47585
+    },
+    "2018": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.0031790735880859416,
+     "タイム": 0.0031790735880859416,
+     "着差": 0.07418549574345516,
+     "通過": 0.010070622372997077,
+     "上がり3F": 0.0031790735880859416,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 3328,
+     "horses": 46869
+    },
+    "2019": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.003101994451362038,
+     "タイム": 0.003101994451362038,
+     "着差": 0.07569303361950325,
+     "通過": 0.010376389890119492,
+     "上がり3F": 0.003101994451362038,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 3325,
+     "horses": 45777
+    }
+   },
+   "A": {
+    "2021": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.002664182983884942,
+     "タイム": 0.002664182983884942,
+     "着差": 0.0747704037428522,
+     "通過": 0.0007364408248137238,
+     "上がり3F": 0.002664182983884942,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 3329,
+     "horses": 46168
+    },
+    "2022": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.0028478170387084053,
+     "タイム": 0.0028478170387084053,
+     "着差": 0.07581765208438301,
+     "通過": 0.000985782821091371,
+     "上がり3F": 0.0028478170387084053,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 3331,
+     "horses": 45649
+    },
+    "2023": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.0029540172462477463,
+     "タイム": 0.0029540172462477463,
+     "着差": 0.07526227763417971,
+     "通過": 0.0007819457416538152,
+     "上がり3F": 0.0029540172462477463,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 3329,
+     "horses": 46039
+    },
+    "2024": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.002861106294433848,
+     "タイム": 0.002861106294433848,
+     "着差": 0.07499566499046298,
+     "通過": 0.000693601525923357,
+     "上がり3F": 0.002861106294433848,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 832,
+     "horses": 11534
+    }
+   },
+   "past_only_report": {
+    "2012": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.0038048111108800963,
+     "タイム": 0.003680063205605339,
+     "着差": 0.07283198536291245,
+     "通過": 0.010790693806266504,
+     "上がり3F": 0.0038048111108800963,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 3321,
+     "horses": 48097
+    },
+    "2013": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.003665127451183401,
+     "タイム": 0.003665127451183401,
+     "着差": 0.07249497856832253,
+     "通過": 0.009773673203155737,
+     "上がり3F": 0.003665127451183401,
+     "馬体重": 2.0706934752448596e-05,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 3324,
+     "horses": 48293
+    },
+    "2014(〜06-06)": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.0034804996662534567,
+     "タイム": 0.0034804996662534567,
+     "着差": 0.07070658911032707,
+     "通過": 0.006913321254887003,
+     "上がり3F": 0.0034804996662534567,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 1410,
+     "horses": 20974
+    }
+   }
+  },
+  "gated_defaults": [
+   "fig_best3",
+   "fig_last",
+   "fig_mean3",
+   "fig_missing",
+   "finish_best5",
+   "finish_mean5",
+   "jockey_score",
+   "l3f_rank_mean3",
+   "margin_mean3",
+   "margin_missing",
+   "mkt_log_mean3",
+   "mkt_missing",
+   "no_history",
+   "no_history_outside_db",
+   "pop_norm_mean3",
+   "prize_log",
+   "recent_form",
+   "time_index",
+   "umaban_missing",
+   "nan:mkt_log_mean3",
+   "nan:pop_norm_mean3",
+   "nan:mkt_missing",
+   "nan:margin_mean3",
+   "nan:margin_missing",
+   "nan:l3f_rank_mean3",
+   "nan:finish_mean5",
+   "nan:finish_best5",
+   "nan:prize_log",
+   "nan:prize_diff",
+   "nan:runs_365_log",
+   "nan:days_since_log",
+   "nan:dist_change_km",
+   "nan:jockey_top3",
+   "nan:trainer_top3",
+   "nan:weight_dev",
+   "nan:is_female",
+   "nan:age",
+   "nan:umaban_rel",
+   "nan:umaban_missing",
+   "nan:no_history",
+   "nan:no_history_outside_db",
+   "nan:dnf_rate5",
+   "nan:recent_form",
+   "nan:track_score",
+   "nan:jockey_score",
+   "nan:time_index",
+   "nan:course_aptitude",
+   "nan:track_condition_aptitude",
+   "nan:pace_style",
+   "nan:weight_burden",
+   "nan:fig_last",
+   "nan:fig_best3",
+   "nan:fig_mean3",
+   "nan:fig_missing",
+   "nan:pos3_pred",
+   "nan:pos4_pred",
+   "nan:pace_x_pos",
+   "nan:lone_speed",
+   "nan:course_style_adv",
+   "nan:style_fit",
+   "nan:予想2の見込み"
+  ],
+  "gated_raw": [
+   "馬場",
+   "芝ダ",
+   "距離",
+   "場",
+   "回り",
+   "着順",
+   "タイム",
+   "着差",
+   "通過",
+   "上がり3F",
+   "馬体重",
+   "単勝",
+   "斤量",
+   "性齢",
+   "騎手名",
+   "調教師名",
+   "馬番",
+   "本賞金"
+  ],
+  "report_only": [
+   "age",
+   "days_since_log",
+   "dist_change_km",
+   "dnf_rate5",
+   "lone_speed",
+   "pace_style",
+   "prize_diff",
+   "runs_365_log",
+   "style_fit",
+   "umaban_rel",
+   "weight_burden",
+   "weight_dev",
+   "course_aptitude",
+   "track_condition_aptitude",
+   "track_score"
+  ],
+  "no_fallback": [
+   "jockey_top3",
+   "trainer_top3",
+   "is_female",
+   "pos3_pred",
+   "pos4_pred",
+   "pace_x_pos",
+   "course_style_adv"
+  ],
+  "gate": {
+   "ok": true,
+   "fails": [],
+   "worst_defaults": {
+    "fig_best3": {
+     "year": "2014",
+     "gap_pt": 1.3615846198465662,
+     "a_max": 0.10496108526457672
+    },
+    "fig_last": {
+     "year": "2014",
+     "gap_pt": 1.0278449891197041,
+     "a_max": 0.10993377483443709
+    },
+    "fig_mean3": {
+     "year": "2014",
+     "gap_pt": 1.3615846198465662,
+     "a_max": 0.10496108526457672
+    },
+    "fig_missing": {
+     "year": "2014",
+     "gap_pt": 1.3615846198465662,
+     "a_max": 0.10496108526457672
+    },
+    "finish_best5": {
+     "year": "2014",
+     "gap_pt": 1.1403629569070177,
+     "a_max": 0.11887473368407322
+    },
+    "finish_mean5": {
+     "year": "2014",
+     "gap_pt": 1.2285953675970602,
+     "a_max": 0.10996130266533327
+    },
+    "jockey_score": {
+     "year": "2014",
+     "gap_pt": -0.3019088980237074,
+     "a_max": 0.005998956703182056
+    },
+    "l3f_rank_mean3": {
+     "year": "2014",
+     "gap_pt": 1.197732486882222,
+     "a_max": 0.11128744728031653
+    },
+    "margin_mean3": {
+     "year": "2014",
+     "gap_pt": 1.284684573180693,
+     "a_max": 0.10543936692899691
+    },
+    "margin_missing": {
+     "year": "2014",
+     "gap_pt": 1.3404309052693588,
+     "a_max": 0.10470020435671117
+    },
+    "mkt_log_mean3": {
+     "year": "2014",
+     "gap_pt": 1.342541078322479,
+     "a_max": 0.10446106352450106
+    },
+    "mkt_missing": {
+     "year": "2014",
+     "gap_pt": 1.342541078322479,
+     "a_max": 0.10446106352450106
+    },
+    "no_history": {
+     "year": "2014",
+     "gap_pt": 1.342541078322479,
+     "a_max": 0.10446106352450106
+    },
+    "no_history_outside_db": {
+     "year": "2019",
+     "gap_pt": -1.6237134144807719,
+     "a_max": 0.032776908363762826
+    },
+    "pop_norm_mean3": {
+     "year": "2014",
+     "gap_pt": 1.4155682345574268,
+     "a_max": 0.11307013348406453
+    },
+    "prize_log": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "recent_form": {
+     "year": "2014",
+     "gap_pt": 1.2416713302465507,
+     "a_max": 0.10993956258967781
+    },
+    "time_index": {
+     "year": "2014",
+     "gap_pt": 1.3440648902973404,
+     "a_max": 0.10470020435671117
+    },
+    "umaban_missing": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:mkt_log_mean3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:pop_norm_mean3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:mkt_missing": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:margin_mean3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:margin_missing": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:l3f_rank_mean3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:finish_mean5": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:finish_best5": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:prize_log": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:prize_diff": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:runs_365_log": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:days_since_log": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:dist_change_km": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:jockey_top3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:trainer_top3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:weight_dev": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:is_female": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:age": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:umaban_rel": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:umaban_missing": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:no_history": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:no_history_outside_db": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:dnf_rate5": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:recent_form": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:track_score": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:jockey_score": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:time_index": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:course_aptitude": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:track_condition_aptitude": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:pace_style": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:weight_burden": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:fig_last": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:fig_best3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:fig_mean3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:fig_missing": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:pos3_pred": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:pos4_pred": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:pace_x_pos": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:lone_speed": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:course_style_adv": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:style_fit": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:予想2の見込み": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    }
+   },
+   "worst_raw": {
+    "馬場": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "芝ダ": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "距離": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "場": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "回り": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "着順": {
+     "year": "2018",
+     "gap_pt": 0.02250563418381953,
+     "a_max": 0.0029540172462477463
+    },
+    "タイム": {
+     "year": "2018",
+     "gap_pt": 0.02250563418381953,
+     "a_max": 0.0029540172462477463
+    },
+    "着差": {
+     "year": "2019",
+     "gap_pt": -0.012461846487976658,
+     "a_max": 0.07581765208438301
+    },
+    "通過": {
+     "year": "2014",
+     "gap_pt": 1.0179300917036664,
+     "a_max": 0.000985782821091371
+    },
+    "上がり3F": {
+     "year": "2018",
+     "gap_pt": 0.02250563418381953,
+     "a_max": 0.0029540172462477463
+    },
+    "馬体重": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "単勝": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "斤量": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "性齢": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "騎手名": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "調教師名": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "馬番": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "本賞金": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    }
+   }
+  },
+  "same_source_report": {
+   "defaults_A_jv": {
+    "2021": {
+     "mkt_log_mean3": 0.10313755292584953,
+     "pop_norm_mean3": 0.11214851807621322,
+     "mkt_missing": 0.10313755292584953,
+     "margin_mean3": 0.10402779285636739,
+     "margin_missing": 0.10348496363044186,
+     "l3f_rank_mean3": 0.10904353490391923,
+     "finish_mean5": 0.10889154272066008,
+     "finish_best5": 0.11766366301161654,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.10313755292584953,
+     "no_history_outside_db": 0.017891651286505265,
+     "recent_form": 0.10891325588969711,
+     "jockey_score": 0.0028878514819237868,
+     "time_index": 0.10350667679947888,
+     "fig_last": 0.10993377483443709,
+     "fig_best3": 0.10433177722288568,
+     "fig_mean3": 0.10433177722288568,
+     "fig_missing": 0.10433177722288568,
+     "prize_diff": 0.28848116382586036,
+     "runs_365_log": 0.1065248072956248,
+     "days_since_log": 0.10661165997177288,
+     "dist_change_km": 0.5080881554662903,
+     "weight_dev": 0.04750841385300185,
+     "age": 0.18213006188253175,
+     "umaban_rel": 0.04709586364129845,
+     "dnf_rate5": 0.9942025838671154,
+     "pace_style": 0.20427749430029313,
+     "weight_burden": 0.2983606557377049,
+     "style_fit": 0.8212789056562806,
+     "lone_speed": 0.9954402345022256,
+     "track_score": 0.4804472912821626,
+     "course_aptitude": 0.4511996525892954,
+     "track_condition_aptitude": 0.4109651503636956,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 46055
+    },
+    "2022": {
+     "mkt_log_mean3": 0.10353297221430295,
+     "pop_norm_mean3": 0.11269983990876993,
+     "mkt_missing": 0.10353297221430295,
+     "margin_mean3": 0.10421281168446676,
+     "margin_missing": 0.10368648435272704,
+     "l3f_rank_mean3": 0.1097611789732231,
+     "finish_mean5": 0.10855501217131955,
+     "finish_best5": 0.11745871619991667,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.10353297221430295,
+     "no_history_outside_db": 0.017412662558389438,
+     "recent_form": 0.1085769424768087,
+     "jockey_score": 0.002785148797122744,
+     "time_index": 0.10368648435272704,
+     "fig_last": 0.106361981622404,
+     "fig_best3": 0.10390578740761859,
+     "fig_mean3": 0.10390578740761859,
+     "fig_missing": 0.10390578740761859,
+     "prize_diff": 0.29945832145441786,
+     "runs_365_log": 0.10978310927871225,
+     "days_since_log": 0.10987083050066887,
+     "dist_change_km": 0.503870698918836,
+     "weight_dev": 0.05285203622886467,
+     "age": 0.18767955437619246,
+     "umaban_rel": 0.04734752955108665,
+     "dnf_rate5": 0.9951753327923858,
+     "pace_style": 0.20851334459089016,
+     "weight_burden": 0.27257176692471324,
+     "style_fit": 0.6634136713524419,
+     "lone_speed": 0.9957016601241255,
+     "track_score": 0.43994385841794775,
+     "course_aptitude": 0.4258865325993991,
+     "track_condition_aptitude": 0.3741748722559705,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 45599
+    },
+    "2023": {
+     "mkt_log_mean3": 0.10446106352450106,
+     "pop_norm_mean3": 0.1130266533327536,
+     "mkt_missing": 0.10446106352450106,
+     "margin_mean3": 0.10543936692899691,
+     "margin_missing": 0.10470020435671117,
+     "l3f_rank_mean3": 0.11128744728031653,
+     "finish_mean5": 0.10996130266533327,
+     "finish_best5": 0.11887473368407322,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.10446106352450106,
+     "no_history_outside_db": 0.019457367711639636,
+     "recent_form": 0.10993956258967781,
+     "jockey_score": 0.0027175094569329102,
+     "time_index": 0.10470020435671117,
+     "fig_last": 0.10720031305708944,
+     "fig_best3": 0.10496108526457672,
+     "fig_mean3": 0.10496108526457672,
+     "fig_missing": 0.10496108526457672,
+     "prize_diff": 0.2346406365494152,
+     "runs_365_log": 0.1105917648593417,
+     "days_since_log": 0.11063524501065264,
+     "dist_change_km": 0.5101743554067568,
+     "weight_dev": 0.042762728814296276,
+     "age": 0.19016044175833732,
+     "umaban_rel": 0.04598026001130484,
+     "dnf_rate5": 0.9944345406322014,
+     "pace_style": 0.21598765163702768,
+     "weight_burden": 0.26764207139440843,
+     "style_fit": 0.6013087525544589,
+     "lone_speed": 0.9961302665333276,
+     "track_score": 0.4661289621287882,
+     "course_aptitude": 0.423605374146702,
+     "track_condition_aptitude": 0.38912561415713726,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 45998
+    },
+    "2024": {
+     "mkt_log_mean3": 0.09433142062250044,
+     "pop_norm_mean3": 0.10372109198400278,
+     "mkt_missing": 0.09433142062250044,
+     "margin_mean3": 0.09546165884194054,
+     "margin_missing": 0.09450530342549122,
+     "l3f_rank_mean3": 0.10172143974960876,
+     "finish_mean5": 0.10050426012867328,
+     "finish_best5": 0.10806816205877239,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.09433142062250044,
+     "no_history_outside_db": 0.032776908363762826,
+     "recent_form": 0.10059120153016866,
+     "jockey_score": 0.004607894279255781,
+     "time_index": 0.09450530342549122,
+     "fig_last": 0.09563554164493132,
+     "fig_best3": 0.09467918622848201,
+     "fig_mean3": 0.09467918622848201,
+     "fig_missing": 0.09467918622848201,
+     "prize_diff": 0.2741262389149713,
+     "runs_365_log": 0.1011997913406364,
+     "days_since_log": 0.10137367414362719,
+     "dist_change_km": 0.5206920535559033,
+     "weight_dev": 0.04712223961050252,
+     "age": 0.19735698139454008,
+     "umaban_rel": 0.048165536428447224,
+     "dnf_rate5": 0.9956529299252304,
+     "pace_style": 0.20865936358894105,
+     "weight_burden": 0.24604416623195965,
+     "style_fit": 0.6024169709615719,
+     "lone_speed": 0.9960876369327074,
+     "track_score": 0.4442705616414537,
+     "course_aptitude": 0.4332290036515389,
+     "track_condition_aptitude": 0.4175795513823683,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 11502
+    }
+   },
+   "raw_A_jv": {
+    "2021": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.002664182983884942,
+     "タイム": 0.002664182983884942,
+     "着差": 0.0747704037428522,
+     "通過": 0.009422110552763818,
+     "上がり3F": 0.002664182983884942,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 3329,
+     "horses": 46168
+    },
+    "2022": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.0028478170387084053,
+     "タイム": 0.0028478170387084053,
+     "着差": 0.07579574579946986,
+     "通過": 0.008499638546298934,
+     "上がり3F": 0.0028478170387084053,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 3331,
+     "horses": 45649
+    },
+    "2023": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.0029540172462477463,
+     "タイム": 0.0029540172462477463,
+     "着差": 0.07526227763417971,
+     "通過": 0.008796889593605422,
+     "上がり3F": 0.0029540172462477463,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 3329,
+     "horses": 46039
+    },
+    "2024": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.002861106294433848,
+     "タイム": 0.002861106294433848,
+     "着差": 0.07499566499046298,
+     "通過": 0.000693601525923357,
+     "上がり3F": 0.002861106294433848,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 832,
+     "horses": 11534
+    }
+   },
+   "worst_defaults_vs_A_jv": {
+    "fig_best3": {
+     "year": "2014",
+     "gap_pt": 1.3615846198465662,
+     "a_max": 0.10496108526457672
+    },
+    "fig_last": {
+     "year": "2014",
+     "gap_pt": 1.0278449891197041,
+     "a_max": 0.10993377483443709
+    },
+    "fig_mean3": {
+     "year": "2014",
+     "gap_pt": 1.3615846198465662,
+     "a_max": 0.10496108526457672
+    },
+    "fig_missing": {
+     "year": "2014",
+     "gap_pt": 1.3615846198465662,
+     "a_max": 0.10496108526457672
+    },
+    "finish_best5": {
+     "year": "2014",
+     "gap_pt": 1.1403629569070177,
+     "a_max": 0.11887473368407322
+    },
+    "finish_mean5": {
+     "year": "2014",
+     "gap_pt": 1.2285953675970602,
+     "a_max": 0.10996130266533327
+    },
+    "jockey_score": {
+     "year": "2014",
+     "gap_pt": -0.16280265563107998,
+     "a_max": 0.004607894279255781
+    },
+    "l3f_rank_mean3": {
+     "year": "2014",
+     "gap_pt": 1.197732486882222,
+     "a_max": 0.11128744728031653
+    },
+    "margin_mean3": {
+     "year": "2014",
+     "gap_pt": 1.284684573180693,
+     "a_max": 0.10543936692899691
+    },
+    "margin_missing": {
+     "year": "2014",
+     "gap_pt": 1.3404309052693588,
+     "a_max": 0.10470020435671117
+    },
+    "mkt_log_mean3": {
+     "year": "2014",
+     "gap_pt": 1.342541078322479,
+     "a_max": 0.10446106352450106
+    },
+    "mkt_missing": {
+     "year": "2014",
+     "gap_pt": 1.342541078322479,
+     "a_max": 0.10446106352450106
+    },
+    "no_history": {
+     "year": "2014",
+     "gap_pt": 1.342541078322479,
+     "a_max": 0.10446106352450106
+    },
+    "no_history_outside_db": {
+     "year": "2019",
+     "gap_pt": -1.6237134144807719,
+     "a_max": 0.032776908363762826
+    },
+    "pop_norm_mean3": {
+     "year": "2014",
+     "gap_pt": 1.41991624968852,
+     "a_max": 0.1130266533327536
+    },
+    "prize_log": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "recent_form": {
+     "year": "2014",
+     "gap_pt": 1.2416713302465507,
+     "a_max": 0.10993956258967781
+    },
+    "time_index": {
+     "year": "2014",
+     "gap_pt": 1.3440648902973404,
+     "a_max": 0.10470020435671117
+    },
+    "umaban_missing": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:mkt_log_mean3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:pop_norm_mean3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:mkt_missing": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:margin_mean3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:margin_missing": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:l3f_rank_mean3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:finish_mean5": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:finish_best5": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:prize_log": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:prize_diff": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:runs_365_log": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:days_since_log": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:dist_change_km": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:jockey_top3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:trainer_top3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:weight_dev": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:is_female": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:age": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:umaban_rel": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:umaban_missing": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:no_history": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:no_history_outside_db": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:dnf_rate5": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:recent_form": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:track_score": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:jockey_score": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:time_index": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:course_aptitude": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:track_condition_aptitude": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:pace_style": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:weight_burden": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:fig_last": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:fig_best3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:fig_mean3": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:fig_missing": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:pos3_pred": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:pos4_pred": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:pace_x_pos": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:lone_speed": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:course_style_adv": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:style_fit": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "nan:予想2の見込み": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    }
+   },
+   "worst_raw_vs_A_jv": {
+    "馬場": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "芝ダ": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "距離": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "場": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "回り": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "着順": {
+     "year": "2018",
+     "gap_pt": 0.02250563418381953,
+     "a_max": 0.0029540172462477463
+    },
+    "タイム": {
+     "year": "2018",
+     "gap_pt": 0.02250563418381953,
+     "a_max": 0.0029540172462477463
+    },
+    "着差": {
+     "year": "2019",
+     "gap_pt": -0.010271217996661586,
+     "a_max": 0.07579574579946986
+    },
+    "通過": {
+     "year": "2014",
+     "gap_pt": 0.17429731853642172,
+     "a_max": 0.009422110552763818
+    },
+    "上がり3F": {
+     "year": "2018",
+     "gap_pt": 0.02250563418381953,
+     "a_max": 0.0029540172462477463
+    },
+    "馬体重": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "単勝": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "斤量": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "性齢": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "騎手名": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "調教師名": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "馬番": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    },
+    "本賞金": {
+     "year": "2014",
+     "gap_pt": 0.0,
+     "a_max": 0.0
+    }
+   }
+  },
+  "season_report": {
+   "defaults_A_by_half": {
+    "2021前半": {
+     "mkt_log_mean3": 0.06316525910749088,
+     "pop_norm_mean3": 0.07221028434361101,
+     "mkt_missing": 0.06316525910749088,
+     "margin_mean3": 0.06406476437959123,
+     "margin_missing": 0.06361501174354105,
+     "l3f_rank_mean3": 0.06936185098195992,
+     "finish_mean5": 0.06961171355754335,
+     "finish_best5": 0.07780720603667983,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.06316525910749088,
+     "no_history_outside_db": 0.03013342661536155,
+     "recent_form": 0.06961171355754335,
+     "jockey_score": 0.005197141572135326,
+     "time_index": 0.06366498425865774,
+     "fig_last": 0.07246014691919445,
+     "fig_best3": 0.06471440707610814,
+     "fig_mean3": 0.06471440707610814,
+     "fig_missing": 0.06471440707610814,
+     "prize_diff": 0.2638548798161011,
+     "runs_365_log": 0.06441457198540802,
+     "days_since_log": 0.06441457198540802,
+     "dist_change_km": 0.500224876318025,
+     "weight_dev": 0.05961721053420619,
+     "age": 0.20003997801209336,
+     "umaban_rel": 0.04742391684573485,
+     "dnf_rate5": 0.9943031332766978,
+     "pace_style": 0.16116136125131178,
+     "weight_burden": 0.27764729398830645,
+     "style_fit": 0.8868622257758233,
+     "lone_speed": 0.9943531057918145,
+     "track_score": 0.4375093698465844,
+     "course_aptitude": 0.45175153665483986,
+     "track_condition_aptitude": 0.42521613112787965,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 20011
+    },
+    "2021後半": {
+     "mkt_log_mean3": 0.13385040700353248,
+     "pop_norm_mean3": 0.14306558132391337,
+     "mkt_missing": 0.13385040700353248,
+     "margin_mean3": 0.13473352787590231,
+     "margin_missing": 0.13411918292121025,
+     "l3f_rank_mean3": 0.13953309783443404,
+     "finish_mean5": 0.139072339118415,
+     "finish_best5": 0.14828751343879587,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.13385040700353248,
+     "no_history_outside_db": 0.008485639686684074,
+     "recent_form": 0.13911073567808324,
+     "jockey_score": 0.0028413454154507757,
+     "time_index": 0.13411918292121025,
+     "fig_last": 0.13872677008140072,
+     "fig_best3": 0.13477192443557057,
+     "fig_mean3": 0.13477192443557057,
+     "fig_missing": 0.13477192443557057,
+     "prize_diff": 0.30740285670403933,
+     "runs_365_log": 0.13888035632007373,
+     "days_since_log": 0.13903394255874674,
+     "dist_change_km": 0.5141299339579174,
+     "weight_dev": 0.03820457686991246,
+     "age": 0.1683689141452926,
+     "umaban_rel": 0.04684380279526954,
+     "dnf_rate5": 0.9941253263707572,
+     "pace_style": 0.24024727384426356,
+     "weight_burden": 0.3142758408846567,
+     "style_fit": 0.77088772845953,
+     "lone_speed": 0.9962755337121794,
+     "track_score": 0.5134387958838889,
+     "course_aptitude": 0.45077561050529874,
+     "track_condition_aptitude": 0.4000153586238673,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 26044
+    },
+    "2022前半": {
+     "mkt_log_mean3": 0.06353492637692974,
+     "pop_norm_mean3": 0.07290976715748713,
+     "mkt_missing": 0.06353492637692974,
+     "margin_mean3": 0.06414632903653131,
+     "margin_missing": 0.06363682682019667,
+     "l3f_rank_mean3": 0.06985275385947928,
+     "finish_mean5": 0.06781474499414072,
+     "finish_best5": 0.07708768533143119,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.06353492637692974,
+     "no_history_outside_db": 0.029245427217608398,
+     "recent_form": 0.06781474499414072,
+     "jockey_score": 0.00484027105517909,
+     "time_index": 0.06363682682019667,
+     "fig_last": 0.06735619299943955,
+     "fig_best3": 0.06368777704183014,
+     "fig_mean3": 0.06368777704183014,
+     "fig_missing": 0.06368777704183014,
+     "prize_diff": 0.16971518826106893,
+     "runs_365_log": 0.06812044632394151,
+     "days_since_log": 0.06817139654557497,
+     "dist_change_km": 0.488969277016355,
+     "weight_dev": 0.05864370510011718,
+     "age": 0.20675599938859734,
+     "umaban_rel": 0.048606511438324757,
+     "dnf_rate5": 0.995159728944821,
+     "pace_style": 0.16548631986549142,
+     "weight_burden": 0.23625617771437304,
+     "style_fit": 0.6880317929382993,
+     "lone_speed": 0.9956182809395221,
+     "track_score": 0.3866612319763591,
+     "course_aptitude": 0.4116268405767565,
+     "track_condition_aptitude": 0.37708259030926783,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 19627
+    },
+    "2022後半": {
+     "mkt_log_mean3": 0.1337594332357924,
+     "pop_norm_mean3": 0.14303865701524718,
+     "mkt_missing": 0.1337594332357924,
+     "margin_mean3": 0.13449099029724318,
+     "margin_missing": 0.13395194825196366,
+     "l3f_rank_mean3": 0.13991991375327276,
+     "finish_mean5": 0.13934236870475897,
+     "finish_best5": 0.14796704142923148,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.1337594332357924,
+     "no_history_outside_db": 0.0084706607115355,
+     "recent_form": 0.13938087170799324,
+     "jockey_score": 0.00558293546896658,
+     "time_index": 0.13395194825196366,
+     "fig_last": 0.13583859541044202,
+     "fig_best3": 0.13429847528107192,
+     "fig_mean3": 0.13429847528107192,
+     "fig_missing": 0.13429847528107192,
+     "prize_diff": 0.39750500539042044,
+     "runs_365_log": 0.1412675188664716,
+     "days_since_log": 0.14138302787617435,
+     "dist_change_km": 0.5151316802710612,
+     "weight_dev": 0.04847528107192361,
+     "age": 0.17326351455413522,
+     "umaban_rel": 0.046396118897273984,
+     "dnf_rate5": 0.9951871245957185,
+     "pace_style": 0.24349299245341136,
+     "weight_burden": 0.3000154012012937,
+     "style_fit": 0.6448097951640228,
+     "lone_speed": 0.9957646696442323,
+     "track_score": 0.4802094563375943,
+     "course_aptitude": 0.436662559679655,
+     "track_condition_aptitude": 0.3719775142461112,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 25972
+    },
+    "2023前半": {
+     "mkt_log_mean3": 0.06874592588878303,
+     "pop_norm_mean3": 0.07742064884922027,
+     "mkt_missing": 0.06874592588878303,
+     "margin_mean3": 0.06989921275635562,
+     "margin_missing": 0.06904678333249761,
+     "l3f_rank_mean3": 0.07476307476307477,
+     "finish_mean5": 0.07406107406107407,
+     "finish_best5": 0.08293636865065436,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.06874592588878303,
+     "no_history_outside_db": 0.034347891490748635,
+     "recent_form": 0.07411121696835983,
+     "jockey_score": 0.0034598606027177454,
+     "time_index": 0.06904678333249761,
+     "fig_last": 0.07180464323321466,
+     "fig_best3": 0.06909692623978338,
+     "fig_mean3": 0.06909692623978338,
+     "fig_missing": 0.06909692623978338,
+     "prize_diff": 0.1594544451687309,
+     "runs_365_log": 0.07451236022664594,
+     "days_since_log": 0.0745625031339317,
+     "dist_change_km": 0.4942084942084942,
+     "weight_dev": 0.046131474702903276,
+     "age": 0.2067893496464925,
+     "umaban_rel": 0.04738504738504738,
+     "dnf_rate5": 0.994032994032994,
+     "pace_style": 0.17474803189088903,
+     "weight_burden": 0.23025623025623027,
+     "style_fit": 0.6106403249260393,
+     "lone_speed": 0.9960387103244246,
+     "track_score": 0.43142957428671713,
+     "course_aptitude": 0.4072606929749787,
+     "track_condition_aptitude": 0.3989369703655418,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 19943
+    },
+    "2023後半": {
+     "mkt_log_mean3": 0.1317981193628862,
+     "pop_norm_mean3": 0.14035693724812895,
+     "mkt_missing": 0.1317981193628862,
+     "margin_mean3": 0.13264248704663212,
+     "margin_missing": 0.13199002110919208,
+     "l3f_rank_mean3": 0.13924390711955478,
+     "finish_mean5": 0.1374400307042794,
+     "finish_best5": 0.14638265208213394,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.1317981193628862,
+     "no_history_outside_db": 0.008059873344847437,
+     "recent_form": 0.13736327000575704,
+     "jockey_score": 0.004874304356169641,
+     "time_index": 0.13199002110919208,
+     "fig_last": 0.13429284206486278,
+     "fig_best3": 0.13241220495106507,
+     "fig_mean3": 0.13241220495106507,
+     "fig_missing": 0.13241220495106507,
+     "prize_diff": 0.29218959892535024,
+     "runs_365_log": 0.13820763768950298,
+     "days_since_log": 0.13824601803876416,
+     "dist_change_km": 0.5223949337938976,
+     "weight_dev": 0.040184225676453654,
+     "age": 0.17743235463442716,
+     "umaban_rel": 0.044905008635578586,
+     "dnf_rate5": 0.9947418921512186,
+     "pace_style": 0.2503550182306659,
+     "weight_burden": 0.2962579159470351,
+     "style_fit": 0.5941661869123009,
+     "lone_speed": 0.9961619650738822,
+     "track_score": 0.49268854346574553,
+     "course_aptitude": 0.43611590865476874,
+     "track_condition_aptitude": 0.3816158127038956,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 26055
+    },
+    "2024前半": {
+     "mkt_log_mean3": 0.09433142062250044,
+     "pop_norm_mean3": 0.10398191618848895,
+     "mkt_missing": 0.09433142062250044,
+     "margin_mean3": 0.09546165884194054,
+     "margin_missing": 0.09450530342549122,
+     "l3f_rank_mean3": 0.10172143974960876,
+     "finish_mean5": 0.10050426012867328,
+     "finish_best5": 0.10806816205877239,
+     "prize_log": 0.0,
+     "umaban_missing": 0.0,
+     "no_history": 0.09433142062250044,
+     "no_history_outside_db": 0.032776908363762826,
+     "recent_form": 0.10059120153016866,
+     "jockey_score": 0.005998956703182056,
+     "time_index": 0.09450530342549122,
+     "fig_last": 0.09563554164493132,
+     "fig_best3": 0.09467918622848201,
+     "fig_mean3": 0.09467918622848201,
+     "fig_missing": 0.09467918622848201,
+     "prize_diff": 0.2741262389149713,
+     "runs_365_log": 0.1011997913406364,
+     "days_since_log": 0.10137367414362719,
+     "dist_change_km": 0.5206920535559033,
+     "weight_dev": 0.04712223961050252,
+     "age": 0.19735698139454008,
+     "umaban_rel": 0.048165536428447224,
+     "dnf_rate5": 0.9956529299252304,
+     "pace_style": 0.20970266040688576,
+     "weight_burden": 0.24604416623195965,
+     "style_fit": 0.6024169709615719,
+     "lone_speed": 0.995565988523735,
+     "track_score": 0.4442705616414537,
+     "course_aptitude": 0.4332290036515389,
+     "track_condition_aptitude": 0.4175795513823683,
+     "nan:mkt_log_mean3": 0.0,
+     "nan:pop_norm_mean3": 0.0,
+     "nan:mkt_missing": 0.0,
+     "nan:margin_mean3": 0.0,
+     "nan:margin_missing": 0.0,
+     "nan:l3f_rank_mean3": 0.0,
+     "nan:finish_mean5": 0.0,
+     "nan:finish_best5": 0.0,
+     "nan:prize_log": 0.0,
+     "nan:prize_diff": 0.0,
+     "nan:runs_365_log": 0.0,
+     "nan:days_since_log": 0.0,
+     "nan:dist_change_km": 0.0,
+     "nan:jockey_top3": 0.0,
+     "nan:trainer_top3": 0.0,
+     "nan:weight_dev": 0.0,
+     "nan:is_female": 0.0,
+     "nan:age": 0.0,
+     "nan:umaban_rel": 0.0,
+     "nan:umaban_missing": 0.0,
+     "nan:no_history": 0.0,
+     "nan:no_history_outside_db": 0.0,
+     "nan:dnf_rate5": 0.0,
+     "nan:recent_form": 0.0,
+     "nan:track_score": 0.0,
+     "nan:jockey_score": 0.0,
+     "nan:time_index": 0.0,
+     "nan:course_aptitude": 0.0,
+     "nan:track_condition_aptitude": 0.0,
+     "nan:pace_style": 0.0,
+     "nan:weight_burden": 0.0,
+     "nan:fig_last": 0.0,
+     "nan:fig_best3": 0.0,
+     "nan:fig_mean3": 0.0,
+     "nan:fig_missing": 0.0,
+     "nan:pos3_pred": 0.0,
+     "nan:pos4_pred": 0.0,
+     "nan:pace_x_pos": 0.0,
+     "nan:lone_speed": 0.0,
+     "nan:course_style_adv": 0.0,
+     "nan:style_fit": 0.0,
+     "nan:予想2の見込み": 0.0,
+     "horses": 11502
+    }
+   },
+   "raw_A_by_half": {
+    "2021前半": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.0033376506924379795,
+     "タイム": 0.0033376506924379795,
+     "着差": 0.07457407591909933,
+     "通過": 0.0008966822755803527,
+     "上がり3F": 0.0033376506924379795,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 1430,
+     "horses": 20074
+    },
+    "2021後半": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.002146087223116425,
+     "タイム": 0.002146087223116425,
+     "着差": 0.07492143787843948,
+     "通過": 0.0006131677780332643,
+     "上がり3F": 0.002146087223116425,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 1899,
+     "horses": 26094
+    },
+    "2022前半": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.0026461757671365324,
+     "タイム": 0.0026461757671365324,
+     "着差": 0.07434736145743219,
+     "通過": 0.0009159839193934151,
+     "上がり3F": 0.0026461757671365324,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 1409,
+     "horses": 19651
+    },
+    "2022後半": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.003000230786983614,
+     "タイム": 0.003000230786983614,
+     "着差": 0.07692899453804139,
+     "通過": 0.0010385414262635588,
+     "上がり3F": 0.003000230786983614,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 1922,
+     "horses": 25998
+    },
+    "2023前半": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.0030064638973793657,
+     "タイム": 0.0030064638973793657,
+     "着差": 0.07355815002254848,
+     "通過": 0.0006012927794758731,
+     "上がり3F": 0.0030064638973793657,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 1408,
+     "horses": 19957
+    },
+    "2023後半": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.0029138869718579865,
+     "タイム": 0.0029138869718579865,
+     "着差": 0.07656621424737367,
+     "通過": 0.0009201748332183115,
+     "上がり3F": 0.0029138869718579865,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 1921,
+     "horses": 26082
+    },
+    "2024前半": {
+     "馬場": 0.0,
+     "芝ダ": 0.0,
+     "距離": 0.0,
+     "場": 0.0,
+     "回り": 0.0,
+     "着順": 0.002861106294433848,
+     "タイム": 0.002861106294433848,
+     "着差": 0.07499566499046298,
+     "通過": 0.000693601525923357,
+     "上がり3F": 0.002861106294433848,
+     "馬体重": 0.0,
+     "単勝": 0.0,
+     "斤量": 0.0,
+     "性齢": 0.0,
+     "騎手名": 0.0,
+     "調教師名": 0.0,
+     "馬番": 0.0,
+     "本賞金": 0.0,
+     "races": 832,
+     "horses": 11534
+    }
+   }
+  }
+ },
+ "G3": {
+  "z_mean_a": {
+   "mkt_log_mean3": 0.016546531637189606,
+   "pop_norm_mean3": -0.0025356916186879477,
+   "mkt_missing": -0.042655981702139745,
+   "margin_mean3": -0.003961553081986318,
+   "margin_missing": -0.0429351867945288,
+   "l3f_rank_mean3": 0.0005424273215014477,
+   "finish_mean5": 0.007398818188350971,
+   "finish_best5": 0.06501408823888256,
+   "prize_log": -0.05989007170408915,
+   "prize_diff": 0.0011163024235052923,
+   "runs_365_log": 0.10117441360062397,
+   "days_since_log": -0.056634535534328116,
+   "dist_change_km": -0.0037183411404247448,
+   "jockey_top3": -0.008607532913409939,
+   "trainer_top3": -0.03412528359881481,
+   "weight_dev": -1.0440208203194313e-17,
+   "is_female": 0.001776337811324096,
+   "age": 0.0655367575576148,
+   "umaban_rel": -0.0007964249347969383,
+   "umaban_missing": 0.0,
+   "no_history": -0.042655981702139745,
+   "no_history_outside_db": -0.042460856533532675,
+   "dnf_rate5": -0.017280863428869763,
+   "recent_form": 0.007464505013500405,
+   "track_score": 0.04002701264096343,
+   "jockey_score": -0.002416403146879012,
+   "time_index": 0.01718952108364153,
+   "course_aptitude": 0.04841250765014691,
+   "track_condition_aptitude": 0.045839450686224976,
+   "pace_style": 0.006489870415420854,
+   "weight_burden": -0.21286492500655718,
+   "fig_last": 0.16361971215895552,
+   "fig_best3": 0.16683809005315894,
+   "fig_mean3": 0.15789978479975256,
+   "fig_missing": -0.05044254372218157,
+   "pos3_pred": -3.6349431583829396e-16,
+   "pos4_pred": -7.516924598508738e-15,
+   "pace_x_pos": -0.10372546874186643,
+   "lone_speed": -0.00014575961289642168,
+   "course_style_adv": 8.464415725530953e-05,
+   "style_fit": -0.025822231316030193
+  },
+  "z_mean_w": {
+   "2014": {
+    "mkt_log_mean3": 0.04937171433813032,
+    "pop_norm_mean3": -0.007585024223331046,
+    "mkt_missing": 0.0037523232858021737,
+    "margin_mean3": -0.10751710324045212,
+    "margin_missing": 0.0033404982075963944,
+    "l3f_rank_mean3": -0.0028160908890797307,
+    "finish_mean5": -0.0007334936311326951,
+    "finish_best5": 0.04722400376750314,
+    "prize_log": -0.2375504608392151,
+    "prize_diff": -0.12559353316553742,
+    "runs_365_log": 0.15251088785455794,
+    "days_since_log": -0.1149450281560928,
+    "dist_change_km": 0.01960740703902603,
+    "jockey_top3": -0.10806176456286117,
+    "trainer_top3": -0.14831210827764887,
+    "weight_dev": 5.165010233756543e-17,
+    "is_female": -0.06002459569039829,
+    "age": -0.14682011881976675,
+    "umaban_rel": -0.007125394937043796,
+    "umaban_missing": 0.0,
+    "no_history": 0.0037523232858021737,
+    "no_history_outside_db": -0.10990590889670392,
+    "dnf_rate5": -0.023142044817505543,
+    "recent_form": -0.0010315396199458747,
+    "track_score": 0.03855238986253812,
+    "jockey_score": -0.008725370941652079,
+    "time_index": -0.01644161886240575,
+    "course_aptitude": 0.03971274747978526,
+    "track_condition_aptitude": 0.04597907435378975,
+    "pace_style": 0.0029005866709607767,
+    "weight_burden": 0.03580554305860447,
+    "fig_last": 0.19791233582458867,
+    "fig_best3": 0.19870226826203044,
+    "fig_mean3": 0.20826265268142688,
+    "fig_missing": -0.00451954001050469,
+    "pos3_pred": -3.6297087227787935e-16,
+    "pos4_pred": -7.512358510699856e-15,
+    "pace_x_pos": -0.23436208612793258,
+    "lone_speed": -0.0059049224255039055,
+    "course_style_adv": 0.021103091420870124,
+    "style_fit": -0.020377404418639264
+   },
+   "2015": {
+    "mkt_log_mean3": 0.038048494000776964,
+    "pop_norm_mean3": -0.003006910185813155,
+    "mkt_missing": -0.06928699644405874,
+    "margin_mean3": -0.10698324952277867,
+    "margin_missing": -0.06931448458688635,
+    "l3f_rank_mean3": 0.010768364431265668,
+    "finish_mean5": -0.007052118553123965,
+    "finish_best5": 0.08049092333365251,
+    "prize_log": -0.19718839053343212,
+    "prize_diff": -0.06625027571273004,
+    "runs_365_log": 0.22916952387695144,
+    "days_since_log": -0.16094358082154975,
+    "dist_change_km": 0.004545845620496755,
+    "jockey_top3": -0.04780984038981212,
+    "trainer_top3": -0.1553060047001808,
+    "weight_dev": -9.632482083322763e-18,
+    "is_female": -0.06835901954066645,
+    "age": 0.06936899161390374,
+    "umaban_rel": -0.007292296760734347,
+    "umaban_missing": 0.0,
+    "no_history": -0.06928699644405874,
+    "no_history_outside_db": -0.07482314242080568,
+    "dnf_rate5": -0.018789720156264043,
+    "recent_form": -0.007057765183974904,
+    "track_score": 0.0432897676284439,
+    "jockey_score": -0.015811326333276587,
+    "time_index": 0.012088794858805344,
+    "course_aptitude": 0.05664310793382215,
+    "track_condition_aptitude": 0.06641207615560188,
+    "pace_style": -0.00756467030444509,
+    "weight_burden": -0.15192957968897364,
+    "fig_last": 0.22741712798010702,
+    "fig_best3": 0.23579539587243808,
+    "fig_mean3": 0.22818032804727398,
+    "fig_missing": -0.07776878333317686,
+    "pos3_pred": -3.6274057230372273e-16,
+    "pos4_pred": -7.515666984309861e-15,
+    "pace_x_pos": -0.1657569419701694,
+    "lone_speed": -0.005085348473511659,
+    "course_style_adv": 0.011795302269680893,
+    "style_fit": -0.026903053632052976
+   },
+   "2016": {
+    "mkt_log_mean3": 0.005642417385739493,
+    "pop_norm_mean3": -0.004064467081278513,
+    "mkt_missing": -0.0673107836439375,
+    "margin_mean3": -0.07511985698022579,
+    "margin_missing": -0.06747089839918322,
+    "l3f_rank_mean3": 0.004164064302044294,
+    "finish_mean5": 0.0024022079545229003,
+    "finish_best5": 0.0745451250431159,
+    "prize_log": -0.19603278699334456,
+    "prize_diff": -0.07237763635456543,
+    "runs_365_log": 0.21293433595589176,
+    "days_since_log": -0.14357531528260492,
+    "dist_change_km": 0.0035905545359321417,
+    "jockey_top3": -0.09673215050655654,
+    "trainer_top3": -0.16953417316765934,
+    "weight_dev": -2.3364882585463737e-17,
+    "is_female": -0.05223342168981175,
+    "age": 0.06479445536811854,
+    "umaban_rel": -0.007106941217746001,
+    "umaban_missing": 0.0,
+    "no_history": -0.0673107836439375,
+    "no_history_outside_db": -0.07804464702156298,
+    "dnf_rate5": -0.011104250430435978,
+    "recent_form": 0.0023594454221190692,
+    "track_score": 0.05485890157298918,
+    "jockey_score": -0.01276315669066846,
+    "time_index": 0.028746649928575008,
+    "course_aptitude": 0.06604767365325022,
+    "track_condition_aptitude": 0.06954455502213183,
+    "pace_style": 0.007865001086870483,
+    "weight_burden": -0.12711707135068132,
+    "fig_last": 0.2217159517580703,
+    "fig_best3": 0.22607215900222374,
+    "fig_mean3": 0.22119145969427007,
+    "fig_missing": -0.07600921317703194,
+    "pos3_pred": -3.634302118738556e-16,
+    "pos4_pred": -7.515150220851847e-15,
+    "pace_x_pos": -0.19616058257714364,
+    "lone_speed": -0.0003917854059488592,
+    "course_style_adv": 0.013417511943802312,
+    "style_fit": -0.022218372939815337
+   },
+   "2017": {
+    "mkt_log_mean3": 0.018886084763759952,
+    "pop_norm_mean3": -0.0006779700402680917,
+    "mkt_missing": -0.058782298400491796,
+    "margin_mean3": -0.06224576550692687,
+    "margin_missing": -0.059202552623715425,
+    "l3f_rank_mean3": 0.005594669308472865,
+    "finish_mean5": -0.0036536842048927494,
+    "finish_best5": 0.07434062383597141,
+    "prize_log": -0.16998104049109528,
+    "prize_diff": -0.045771352007280414,
+    "runs_365_log": 0.19086852811582417,
+    "days_since_log": -0.12423624483413508,
+    "dist_change_km": 0.003106275817051188,
+    "jockey_top3": -0.08057543718918686,
+    "trainer_top3": -0.140884075906602,
+    "weight_dev": -7.358517386243176e-18,
+    "is_female": -0.0398834853975321,
+    "age": 0.0748087200228194,
+    "umaban_rel": -0.006214678531562979,
+    "umaban_missing": 0.0,
+    "no_history": -0.058782298400491796,
+    "no_history_outside_db": -0.06264705702605844,
+    "dnf_rate5": -0.011352629040560084,
+    "recent_form": -0.0035740487189516376,
+    "track_score": 0.05704438192425199,
+    "jockey_score": -0.010405238173904922,
+    "time_index": -0.014140961761852758,
+    "course_aptitude": 0.06567676393812054,
+    "track_condition_aptitude": 0.07084047367724979,
+    "pace_style": 0.004561980746511242,
+    "weight_burden": -0.1423236872626006,
+    "fig_last": 0.22663819340183786,
+    "fig_best3": 0.22890647823410976,
+    "fig_mean3": 0.22573914384917368,
+    "fig_missing": -0.06783139001580266,
+    "pos3_pred": -3.6336737171204876e-16,
+    "pos4_pred": -7.516476801033874e-15,
+    "pace_x_pos": -0.21886796311671952,
+    "lone_speed": -0.0023117318939751743,
+    "course_style_adv": 0.012349283875456826,
+    "style_fit": -0.005630046805340326
+   },
+   "2018": {
+    "mkt_log_mean3": -0.012461671880953033,
+    "pop_norm_mean3": -0.00706090333438506,
+    "mkt_missing": -0.04817307064849844,
+    "margin_mean3": -0.013091029052359766,
+    "margin_missing": -0.048530991583083154,
+    "l3f_rank_mean3": 0.0013937452239738504,
+    "finish_mean5": 0.0055630369421365115,
+    "finish_best5": 0.06395364574797874,
+    "prize_log": -0.17209676797586052,
+    "prize_diff": -0.04848339785048649,
+    "runs_365_log": 0.14843739219944418,
+    "days_since_log": -0.09326599349602421,
+    "dist_change_km": 0.005568453289085186,
+    "jockey_top3": -0.06000252426829704,
+    "trainer_top3": -0.12678005915540003,
+    "weight_dev": 1.5041562878250234e-17,
+    "is_female": -0.01960113488615873,
+    "age": 0.07286671562521893,
+    "umaban_rel": -0.0029579023351806776,
+    "umaban_missing": 0.0,
+    "no_history": -0.04817307064849844,
+    "no_history_outside_db": -0.06140438242828978,
+    "dnf_rate5": -0.02339393881532228,
+    "recent_form": 0.00536410087686203,
+    "track_score": 0.05921309807990454,
+    "jockey_score": -0.025731463997057048,
+    "time_index": -0.06376093382077842,
+    "course_aptitude": 0.06839415953512003,
+    "track_condition_aptitude": 0.0833981811196433,
+    "pace_style": 0.009680570949131991,
+    "weight_burden": -0.16729253680375614,
+    "fig_last": 0.21579224446028325,
+    "fig_best3": 0.22116797964278606,
+    "fig_mean3": 0.21928805593976416,
+    "fig_missing": -0.05727666221239055,
+    "pos3_pred": -3.642963056070002e-16,
+    "pos4_pred": -7.516775418592065e-15,
+    "pace_x_pos": -0.23715457360076003,
+    "lone_speed": -0.0016126682551384176,
+    "course_style_adv": 0.01128708229872054,
+    "style_fit": 0.0024730272830555695
+   },
+   "2019": {
+    "mkt_log_mean3": 0.01484840785989036,
+    "pop_norm_mean3": -0.006605931076459777,
+    "mkt_missing": -0.030004697661672453,
+    "margin_mean3": -0.03602243280421259,
+    "margin_missing": -0.02989411185416208,
+    "l3f_rank_mean3": -0.008974808380263759,
+    "finish_mean5": 0.02091949479463388,
+    "finish_best5": 0.05981780642557349,
+    "prize_log": -0.1552171022611484,
+    "prize_diff": -0.02656423980117658,
+    "runs_365_log": 0.09702830037776441,
+    "days_since_log": -0.07381210115966315,
+    "dist_change_km": -0.0015031522440100181,
+    "jockey_top3": -0.07201425257766397,
+    "trainer_top3": -0.08334985077886015,
+    "weight_dev": -2.3657942285483997e-17,
+    "is_female": -0.019349659384632328,
+    "age": 0.050780195884598645,
+    "umaban_rel": 0.0021319298104354105,
+    "umaban_missing": 0.0,
+    "no_history": -0.030004697661672453,
+    "no_history_outside_db": -0.060232729545392494,
+    "dnf_rate5": -0.008225883486238336,
+    "recent_form": 0.02098305280674181,
+    "track_score": 0.0756034697315937,
+    "jockey_score": -0.012967776994052828,
+    "time_index": -0.004335703071228582,
+    "course_aptitude": 0.07848567947210779,
+    "track_condition_aptitude": 0.09050704092290981,
+    "pace_style": 0.004420607912198412,
+    "weight_burden": -0.11213110723990251,
+    "fig_last": 0.21159156127428713,
+    "fig_best3": 0.20512407161149046,
+    "fig_mean3": 0.20678796553187298,
+    "fig_missing": -0.038843820766352524,
+    "pos3_pred": -3.6319556407226395e-16,
+    "pos4_pred": -7.51728930069092e-15,
+    "pace_x_pos": -0.25812129502597175,
+    "lone_speed": -0.005143378529093508,
+    "course_style_adv": 0.010591079264673923,
+    "style_fit": -0.01636515386295678
+   }
+  },
+  "overround_median_a": 1.2615716554328358,
+  "overround_median_w": {
+   "2014": 1.2631071131053955,
+   "2015": 1.2621175816644834,
+   "2016": 1.2627156005485687,
+   "2017": 1.2616086405794285,
+   "2018": 1.261896241554917,
+   "2019": 1.2614232533591725
+  },
+  "hon_p3_mean_pt_a": 59.83279505451801,
+  "hon_p3_mean_pt_w": {
+   "2014": 55.075193904573716,
+   "2015": 55.17513746970671,
+   "2016": 56.19765178998642,
+   "2017": 57.59691719484984,
+   "2018": 58.581706212176535,
+   "2019": 58.94315804446708
+  },
+  "quantiles_10_50_90": {
+   "W": {
+    "2014": {
+     "mkt_log_mean3": [
+      -2.1964297141110762,
+      -0.34220670725009916,
+      0.7964406278261775
+     ],
+     "pop_norm_mean3": [
+      0.1858974358974359,
+      0.5,
+      0.8377622377622377
+     ],
+     "mkt_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "margin_mean3": [
+      0.1851851851851878,
+      0.6666666666666695,
+      1.3943715161649946
+     ],
+     "margin_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "l3f_rank_mean3": [
+      0.15,
+      0.48412698412698413,
+      0.7627751877751878
+     ],
+     "finish_mean5": [
+      0.26666666666666666,
+      0.5247263520792932,
+      0.8082051282051281
+     ],
+     "finish_best5": [
+      0.41666666666666663,
+      0.8,
+      1.0
+     ],
+     "prize_log": [
+      6.133398042996649,
+      6.55250788703459,
+      7.484930283289661
+     ],
+     "prize_diff": [
+      -0.33590178594972553,
+      0.0,
+      0.3281156420302702
+     ],
+     "runs_365_log": [
+      0.0,
+      1.791759469228055,
+      2.302585092994046
+     ],
+     "days_since_log": [
+      2.70805020110221,
+      3.5553480614894135,
+      5.902633333401366
+     ],
+     "dist_change_km": [
+      -0.2,
+      0.0,
+      0.2
+     ],
+     "jockey_top3": [
+      0.10678661392344338,
+      0.20338972444121237,
+      0.340562929661991
+     ],
+     "trainer_top3": [
+      0.13042724053653232,
+      0.20453947159634794,
+      0.2909276926459756
+     ],
+     "weight_dev": [
+      -2.0,
+      0.25,
+      1.4444444444444429
+     ],
+     "is_female": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "age": [
+      2.0,
+      3.0,
+      5.0
+     ],
+     "umaban_rel": [
+      0.13333333333333333,
+      0.5384615384615384,
+      0.9375
+     ],
+     "umaban_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "no_history": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "no_history_outside_db": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "dnf_rate5": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "recent_form": [
+      0.26666666666666666,
+      0.5246116138763197,
+      0.8079737762237762
+     ],
+     "track_score": [
+      0.23529411764705882,
+      0.5552380952380952,
+      0.8666666666666667
+     ],
+     "jockey_score": [
+      0.2923319327731092,
+      0.49361344537815127,
+      0.7027615521733169
+     ],
+     "time_index": [
+      0.32726843948620865,
+      0.5,
+      0.6530152783284562
+     ],
+     "course_aptitude": [
+      0.26666666666666666,
+      0.5825825216450217,
+      0.8634183855360325
+     ],
+     "track_condition_aptitude": [
+      0.27242081447963806,
+      0.5530517276840806,
+      0.8159783913565426
+     ],
+     "pace_style": [
+      0.4642857142857143,
+      0.5,
+      0.5555555555555556
+     ],
+     "weight_burden": [
+      0.3636363636363633,
+      0.5,
+      0.681818181818182
+     ],
+     "fig_last": [
+      -1.0703022986543922,
+      0.06535387606529189,
+      1.157773478932378
+     ],
+     "fig_best3": [
+      -0.8218470072673606,
+      0.4377194614290484,
+      1.3406290376291456
+     ],
+     "fig_mean3": [
+      -1.0368912705586768,
+      0.011426981992422865,
+      1.0470205189819664
+     ],
+     "fig_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "pos3_pred": [
+      0.06666666666666667,
+      0.5,
+      0.9333333333333333
+     ],
+     "pos4_pred": [
+      0.07692307692307693,
+      0.5,
+      0.9230769230769231
+     ],
+     "pace_x_pos": [
+      -0.6840427614057861,
+      0.05060129659959721,
+      0.6745020114526411
+     ],
+     "lone_speed": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "course_style_adv": [
+      -0.13706741022234165,
+      -0.021379717346227484,
+      0.12998097138723916
+     ],
+     "style_fit": [
+      -0.18222786580150196,
+      -0.0,
+      0.1829617375637701
+     ]
+    },
+    "2015": {
+     "mkt_log_mean3": [
+      -2.2258749841439003,
+      -0.3940637555054542,
+      0.8074180030867932
+     ],
+     "pop_norm_mean3": [
+      0.18557422969187676,
+      0.5,
+      0.8396825396825397
+     ],
+     "mkt_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "margin_mean3": [
+      0.18333333333332824,
+      0.6599511599511635,
+      1.418518518518517
+     ],
+     "margin_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "l3f_rank_mean3": [
+      0.1535014005602241,
+      0.477124183006536,
+      0.7730158730158729
+     ],
+     "finish_mean5": [
+      0.25757575757575757,
+      0.5301587301587303,
+      0.8072916666666667
+     ],
+     "finish_best5": [
+      0.4117647058823529,
+      0.8235294117647058,
+      1.0
+     ],
+     "prize_log": [
+      6.133398042996649,
+      6.55250788703459,
+      7.507141079727608
+     ],
+     "prize_diff": [
+      -0.3084940200476014,
+      0.0,
+      0.3536880434411245
+     ],
+     "runs_365_log": [
+      0.6931471805599453,
+      1.791759469228055,
+      2.302585092994046
+     ],
+     "days_since_log": [
+      2.70805020110221,
+      3.5553480614894135,
+      5.877735781779639
+     ],
+     "dist_change_km": [
+      -0.2,
+      0.0,
+      0.2
+     ],
+     "jockey_top3": [
+      0.10836515841223514,
+      0.20081123091178288,
+      0.3480207149717213
+     ],
+     "trainer_top3": [
+      0.1298856163808137,
+      0.20284999900762668,
+      0.2891670680901367
+     ],
+     "weight_dev": [
+      -1.75,
+      0.2727272727272734,
+      1.3125
+     ],
+     "is_female": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "age": [
+      2.0,
+      3.0,
+      5.0
+     ],
+     "umaban_rel": [
+      0.125,
+      0.5384615384615384,
+      0.9375
+     ],
+     "umaban_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "no_history": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "no_history_outside_db": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "dnf_rate5": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "recent_form": [
+      0.25757575757575757,
+      0.5301206636500754,
+      0.8072916666666666
+     ],
+     "track_score": [
+      0.23529411764705882,
+      0.5666666666666667,
+      0.8666666666666667
+     ],
+     "jockey_score": [
+      0.2866596638655462,
+      0.4903571428571428,
+      0.7042797888386124
+     ],
+     "time_index": [
+      0.3282356269998342,
+      0.5005725341974219,
+      0.6581637730780263
+     ],
+     "course_aptitude": [
+      0.26666666666666666,
+      0.5939393939393939,
+      0.8666666666666667
+     ],
+     "track_condition_aptitude": [
+      0.26666666666666666,
+      0.5630681818181819,
+      0.8235294117647058
+     ],
+     "pace_style": [
+      0.4623529411764705,
+      0.5,
+      0.5553785103785104
+     ],
+     "weight_burden": [
+      0.35,
+      0.475,
+      0.6399999999999999
+     ],
+     "fig_last": [
+      -1.0707091534329942,
+      0.14250423806475299,
+      1.161870310845349
+     ],
+     "fig_best3": [
+      -0.8024524543837475,
+      0.514724041814443,
+      1.341362784356023
+     ],
+     "fig_mean3": [
+      -1.040968612508991,
+      0.08652593436736829,
+      1.0495838187966868
+     ],
+     "fig_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pos3_pred": [
+      0.06666666666666667,
+      0.5,
+      0.9333333333333333
+     ],
+     "pos4_pred": [
+      0.07142857142857142,
+      0.5,
+      0.9285714285714286
+     ],
+     "pace_x_pos": [
+      -0.5592801028616825,
+      0.06653060944996508,
+      0.6931245396138318
+     ],
+     "lone_speed": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "course_style_adv": [
+      -0.13745918287082737,
+      -0.022832322543685862,
+      0.12114321815268453
+     ],
+     "style_fit": [
+      -0.21670819032759422,
+      0.0,
+      0.19757371064271165
+     ]
+    },
+    "2016": {
+     "mkt_log_mean3": [
+      -2.30516766690844,
+      -0.4279471490158404,
+      0.8171027639952206
+     ],
+     "pop_norm_mean3": [
+      0.1851851851851852,
+      0.5,
+      0.84375
+     ],
+     "mkt_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "margin_mean3": [
+      0.18750000000000266,
+      0.6758750508750491,
+      1.4495039682539697
+     ],
+     "margin_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "l3f_rank_mean3": [
+      0.14722222222222223,
+      0.4781171442936149,
+      0.7647058823529411
+     ],
+     "finish_mean5": [
+      0.26333333333333336,
+      0.5312418831168831,
+      0.8101960784313725
+     ],
+     "finish_best5": [
+      0.41666666666666663,
+      0.8181818181818181,
+      1.0
+     ],
+     "prize_log": [
+      6.175867270105761,
+      6.55250788703459,
+      7.507141079727608
+     ],
+     "prize_diff": [
+      -0.3230088513717554,
+      0.0,
+      0.34756811940953447
+     ],
+     "runs_365_log": [
+      0.6931471805599453,
+      1.791759469228055,
+      2.302585092994046
+     ],
+     "days_since_log": [
+      2.70805020110221,
+      3.58351893845611,
+      5.8998973535824915
+     ],
+     "dist_change_km": [
+      -0.2,
+      0.0,
+      0.2
+     ],
+     "jockey_top3": [
+      0.10449698813698077,
+      0.1943905766728321,
+      0.3520775403084297
+     ],
+     "trainer_top3": [
+      0.12791499546979426,
+      0.2004321261086206,
+      0.2873842515898112
+     ],
+     "weight_dev": [
+      -1.75,
+      0.2666666666666657,
+      1.3125
+     ],
+     "is_female": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "age": [
+      2.0,
+      3.0,
+      5.0
+     ],
+     "umaban_rel": [
+      0.125,
+      0.5384615384615384,
+      0.9375
+     ],
+     "umaban_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "no_history": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "no_history_outside_db": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "dnf_rate5": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "recent_form": [
+      0.2633333333333333,
+      0.531392773892774,
+      0.8100660173160176
+     ],
+     "track_score": [
+      0.2392156862745098,
+      0.5714285714285714,
+      0.8666666666666667
+     ],
+     "jockey_score": [
+      0.2873001508295626,
+      0.49333333333333335,
+      0.7036363636363637
+     ],
+     "time_index": [
+      0.32974794109497135,
+      0.5045652607014527,
+      0.6583546949045216
+     ],
+     "course_aptitude": [
+      0.26666666666666666,
+      0.597010725181681,
+      0.8666666666666667
+     ],
+     "track_condition_aptitude": [
+      0.26666666666666666,
+      0.5655076731547319,
+      0.823529411764706
+     ],
+     "pace_style": [
+      0.46153846153846156,
+      0.5,
+      0.558438725490196
+     ],
+     "weight_burden": [
+      0.35,
+      0.4799999999999997,
+      0.6399999999999999
+     ],
+     "fig_last": [
+      -1.0663814646942384,
+      0.1333135021601513,
+      1.1603704886778112
+     ],
+     "fig_best3": [
+      -0.8209606139773604,
+      0.5012580126981245,
+      1.3269179143037024
+     ],
+     "fig_mean3": [
+      -1.040139020339104,
+      0.0799728014286061,
+      1.0306536891763949
+     ],
+     "fig_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pos3_pred": [
+      0.06666666666666667,
+      0.5,
+      0.9333333333333333
+     ],
+     "pos4_pred": [
+      0.07142857142857142,
+      0.5,
+      0.9285714285714286
+     ],
+     "pace_x_pos": [
+      -0.5785630813292738,
+      0.05553389188595219,
+      0.6603339906117919
+     ],
+     "lone_speed": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "course_style_adv": [
+      -0.13574150232965493,
+      -0.02462529382572165,
+      0.12246686476192223
+     ],
+     "style_fit": [
+      -0.18961513887285342,
+      0.0,
+      0.18252327208060262
+     ]
+    },
+    "2017": {
+     "mkt_log_mean3": [
+      -2.248783192725354,
+      -0.425407871797504,
+      0.8148076728761207
+     ],
+     "pop_norm_mean3": [
+      0.18614718614718614,
+      0.5,
+      0.84375
+     ],
+     "mkt_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "margin_mean3": [
+      0.18749999999999822,
+      0.6805555555555584,
+      1.4814814814814838
+     ],
+     "margin_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "l3f_rank_mean3": [
+      0.14814814814814814,
+      0.4777777777777778,
+      0.7666666666666666
+     ],
+     "finish_mean5": [
+      0.2635014005602241,
+      0.5273626373626373,
+      0.8093808152631683
+     ],
+     "finish_best5": [
+      0.4285714285714286,
+      0.8181818181818181,
+      1.0
+     ],
+     "prize_log": [
+      6.2166061010848646,
+      6.621405651764134,
+      7.507141079727608
+     ],
+     "prize_diff": [
+      -0.3237498022159766,
+      0.0,
+      0.3496235468752795
+     ],
+     "runs_365_log": [
+      0.0,
+      1.791759469228055,
+      2.302585092994046
+     ],
+     "days_since_log": [
+      2.70805020110221,
+      3.58351893845611,
+      5.902633333401366
+     ],
+     "dist_change_km": [
+      -0.2,
+      0.0,
+      0.2
+     ],
+     "jockey_top3": [
+      0.10376801623532426,
+      0.1938809500902418,
+      0.3495713037120394
+     ],
+     "trainer_top3": [
+      0.1309878593924062,
+      0.2014062160882704,
+      0.2890475409561539
+     ],
+     "weight_dev": [
+      -1.7999999999999972,
+      0.25,
+      1.357142857142854
+     ],
+     "is_female": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "age": [
+      2.0,
+      3.0,
+      5.0
+     ],
+     "umaban_rel": [
+      0.125,
+      0.5384615384615384,
+      0.9375
+     ],
+     "umaban_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "no_history": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "no_history_outside_db": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "dnf_rate5": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "recent_form": [
+      0.2638095238095238,
+      0.5274725274725275,
+      0.8093758093758093
+     ],
+     "track_score": [
+      0.2426470588235294,
+      0.5714285714285714,
+      0.8666666666666667
+     ],
+     "jockey_score": [
+      0.2866666666666667,
+      0.491764705882353,
+      0.7102197802197802
+     ],
+     "time_index": [
+      0.323344932127584,
+      0.5,
+      0.6545558294809097
+     ],
+     "course_aptitude": [
+      0.26666666666666666,
+      0.5961904761904762,
+      0.8666666666666667
+     ],
+     "track_condition_aptitude": [
+      0.26965811965811964,
+      0.5662818662818663,
+      0.8235294117647058
+     ],
+     "pace_style": [
+      0.4606060606060606,
+      0.5,
+      0.5595959595959595
+     ],
+     "weight_burden": [
+      0.3470588235294116,
+      0.47777777777777786,
+      0.6399999999999999
+     ],
+     "fig_last": [
+      -1.0642646305719332,
+      0.14575551888847474,
+      1.1564875969188386
+     ],
+     "fig_best3": [
+      -0.8197895338710274,
+      0.5014099135020885,
+      1.3314459035599766
+     ],
+     "fig_mean3": [
+      -1.044072782294459,
+      0.07847942937909777,
+      1.0327372765291518
+     ],
+     "fig_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pos3_pred": [
+      0.06666666666666667,
+      0.5,
+      0.9333333333333333
+     ],
+     "pos4_pred": [
+      0.07142857142857142,
+      0.5,
+      0.9285714285714286
+     ],
+     "pace_x_pos": [
+      -0.6234932823010992,
+      0.046707936141249275,
+      0.6583630635581005
+     ],
+     "lone_speed": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "course_style_adv": [
+      -0.13648238085655529,
+      -0.026969361870985892,
+      0.12270890737766227
+     ],
+     "style_fit": [
+      -0.17478353917440717,
+      0.0,
+      0.18623762083031384
+     ]
+    },
+    "2018": {
+     "mkt_log_mean3": [
+      -2.3879470926999,
+      -0.42797783782577065,
+      0.8305604646193968
+     ],
+     "pop_norm_mean3": [
+      0.18571428571428572,
+      0.5,
+      0.8402777777777778
+     ],
+     "mkt_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "margin_mean3": [
+      0.19444444444444522,
+      0.7142857142857144,
+      1.520833333333334
+     ],
+     "margin_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "l3f_rank_mean3": [
+      0.1459967320261438,
+      0.47985347985347987,
+      0.7656565656565656
+     ],
+     "finish_mean5": [
+      0.2627450980392157,
+      0.5301247771836007,
+      0.8157142857142856
+     ],
+     "finish_best5": [
+      0.41666666666666663,
+      0.8125,
+      1.0
+     ],
+     "prize_log": [
+      6.2166061010848646,
+      6.621405651764134,
+      7.507141079727608
+     ],
+     "prize_diff": [
+      -0.33590178594972553,
+      0.0,
+      0.3496235468752795
+     ],
+     "runs_365_log": [
+      0.0,
+      1.6094379124341003,
+      2.302585092994046
+     ],
+     "days_since_log": [
+      2.70805020110221,
+      3.6109179126442243,
+      5.902633333401366
+     ],
+     "dist_change_km": [
+      -0.2,
+      0.0,
+      0.2
+     ],
+     "jockey_top3": [
+      0.11020184272523174,
+      0.19281391076220952,
+      0.34616077009819207
+     ],
+     "trainer_top3": [
+      0.1297136619078318,
+      0.20466946681920667,
+      0.2904995116809366
+     ],
+     "weight_dev": [
+      -1.7142857142857153,
+      0.25,
+      1.3125
+     ],
+     "is_female": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "age": [
+      2.0,
+      3.0,
+      5.0
+     ],
+     "umaban_rel": [
+      0.125,
+      0.5384615384615384,
+      0.9375
+     ],
+     "umaban_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "no_history": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "no_history_outside_db": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "dnf_rate5": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "recent_form": [
+      0.26282051282051283,
+      0.53008658008658,
+      0.815686274509804
+     ],
+     "track_score": [
+      0.24242424242424243,
+      0.5696708683473389,
+      0.8666666666666667
+     ],
+     "jockey_score": [
+      0.2803921568627451,
+      0.48888888888888893,
+      0.709079939668175
+     ],
+     "time_index": [
+      0.3131796152393295,
+      0.5,
+      0.6489789342385591
+     ],
+     "course_aptitude": [
+      0.26666666666666666,
+      0.5942857142857143,
+      0.8666666666666667
+     ],
+     "track_condition_aptitude": [
+      0.26904761904761904,
+      0.5667483660130719,
+      0.8333333333333333
+     ],
+     "pace_style": [
+      0.46153846153846156,
+      0.5,
+      0.5588034188034188
+     ],
+     "weight_burden": [
+      0.34375,
+      0.475,
+      0.6299999999999997
+     ],
+     "fig_last": [
+      -1.0943164753386212,
+      0.1232586560557997,
+      1.1696449843300327
+     ],
+     "fig_best3": [
+      -0.822693669823366,
+      0.4862046699912925,
+      1.3437918514494411
+     ],
+     "fig_mean3": [
+      -1.0512797069193165,
+      0.058722858400770066,
+      1.049098720093599
+     ],
+     "fig_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "pos3_pred": [
+      0.06666666666666667,
+      0.5,
+      0.9333333333333333
+     ],
+     "pos4_pred": [
+      0.07142857142857142,
+      0.5,
+      0.9285714285714286
+     ],
+     "pace_x_pos": [
+      -0.6388691882473261,
+      0.046095564546037866,
+      0.6348309953391696
+     ],
+     "lone_speed": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "course_style_adv": [
+      -0.1387138080650076,
+      -0.029541499457991394,
+      0.12502640285935937
+     ],
+     "style_fit": [
+      -0.16801619628883613,
+      0.0,
+      0.18954411193822387
+     ]
+    },
+    "2019": {
+     "mkt_log_mean3": [
+      -2.321046225929284,
+      -0.37719874172842055,
+      0.8124274289233121
+     ],
+     "pop_norm_mean3": [
+      0.1875,
+      0.5,
+      0.8401228401228407
+     ],
+     "mkt_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "margin_mean3": [
+      0.1875000000000071,
+      0.7019360269360266,
+      1.4999999999999978
+     ],
+     "margin_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "l3f_rank_mean3": [
+      0.14722222222222223,
+      0.4761904761904762,
+      0.7571568627450982
+     ],
+     "finish_mean5": [
+      0.26666666666666666,
+      0.5333333333333333,
+      0.8141391941391941
+     ],
+     "finish_best5": [
+      0.4117647058823529,
+      0.8181818181818181,
+      1.0
+     ],
+     "prize_log": [
+      6.2166061010848646,
+      6.621405651764134,
+      7.507141079727608
+     ],
+     "prize_diff": [
+      -0.2963615190860249,
+      0.0,
+      0.35624689228063033
+     ],
+     "runs_365_log": [
+      0.0,
+      1.6094379124341003,
+      2.302585092994046
+     ],
+     "days_since_log": [
+      2.70805020110221,
+      3.7376696182833684,
+      5.902633333401366
+     ],
+     "dist_change_km": [
+      -0.2,
+      0.0,
+      0.2
+     ],
+     "jockey_top3": [
+      0.11311818445254815,
+      0.19228084409170054,
+      0.3440359552191212
+     ],
+     "trainer_top3": [
+      0.13082143352977632,
+      0.20922448688335454,
+      0.29658454299936216
+     ],
+     "weight_dev": [
+      -1.8125,
+      0.25,
+      1.375
+     ],
+     "is_female": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "age": [
+      2.0,
+      3.0,
+      5.0
+     ],
+     "umaban_rel": [
+      0.13333333333333333,
+      0.5384615384615384,
+      0.9375
+     ],
+     "umaban_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "no_history": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "no_history_outside_db": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "dnf_rate5": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "recent_form": [
+      0.26666666666666666,
+      0.5333333333333333,
+      0.8141241111829347
+     ],
+     "track_score": [
+      0.25,
+      0.5725490196078431,
+      0.8707077677224737
+     ],
+     "jockey_score": [
+      0.28666200466200464,
+      0.4909090909090909,
+      0.7103896103896103
+     ],
+     "time_index": [
+      0.3266899037181259,
+      0.5,
+      0.6571410471592699
+     ],
+     "course_aptitude": [
+      0.2727272727272727,
+      0.5977899877899877,
+      0.8666666666666667
+     ],
+     "track_condition_aptitude": [
+      0.2752397504456327,
+      0.5690993635216324,
+      0.8291517404164463
+     ],
+     "pace_style": [
+      0.4615384615384615,
+      0.5,
+      0.5589209956709957
+     ],
+     "weight_burden": [
+      0.35,
+      0.4888888888888886,
+      0.65
+     ],
+     "fig_last": [
+      -1.0852335139686655,
+      0.0979164731761021,
+      1.1746285789919362
+     ],
+     "fig_best3": [
+      -0.8460043335009604,
+      0.4627363128917287,
+      1.3477462917688598
+     ],
+     "fig_mean3": [
+      -1.053567576281624,
+      0.0231098647180648,
+      1.0534399188481762
+     ],
+     "fig_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "pos3_pred": [
+      0.06666666666666667,
+      0.5,
+      0.9333333333333333
+     ],
+     "pos4_pred": [
+      0.07692307692307693,
+      0.5,
+      0.9230769230769231
+     ],
+     "pace_x_pos": [
+      -0.6687827145789006,
+      0.035779869699735505,
+      0.6380628727386807
+     ],
+     "lone_speed": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "course_style_adv": [
+      -0.13855240991730294,
+      -0.027149813250430227,
+      0.12424950678977975
+     ],
+     "style_fit": [
+      -0.17656961843607322,
+      -0.0,
+      0.1793844318671818
+     ]
+    }
+   },
+   "A": {
+    "2021": {
+     "mkt_log_mean3": [
+      -2.239910182590177,
+      -0.3811991041814429,
+      0.8076659640728217
+     ],
+     "pop_norm_mean3": [
+      0.1875,
+      0.5,
+      0.8388888888888889
+     ],
+     "mkt_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "margin_mean3": [
+      0.20833333333333334,
+      0.7380952380952334,
+      1.5000000000000036
+     ],
+     "margin_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "l3f_rank_mean3": [
+      0.1494949494949495,
+      0.4822510822510823,
+      0.7666666666666666
+     ],
+     "finish_mean5": [
+      0.26471895424836606,
+      0.525,
+      0.8107658093540446
+     ],
+     "finish_best5": [
+      0.4117647058823529,
+      0.8125,
+      1.0
+     ],
+     "prize_log": [
+      6.236369590203704,
+      6.634633357861686,
+      7.507141079727608
+     ],
+     "prize_diff": [
+      -0.30884969287004616,
+      0.0,
+      0.3420245441654343
+     ],
+     "runs_365_log": [
+      0.0,
+      1.6094379124341003,
+      2.302585092994046
+     ],
+     "days_since_log": [
+      2.70805020110221,
+      3.7612001156935624,
+      5.902633333401366
+     ],
+     "dist_change_km": [
+      -0.2,
+      0.0,
+      0.2
+     ],
+     "jockey_top3": [
+      0.11583099623767043,
+      0.18556786581555199,
+      0.3320382514540118
+     ],
+     "trainer_top3": [
+      0.1274537951417592,
+      0.21261137752310152,
+      0.3059274087338587
+     ],
+     "weight_dev": [
+      -1.8333333333333357,
+      0.25,
+      1.375
+     ],
+     "is_female": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "age": [
+      2.0,
+      3.0,
+      5.0
+     ],
+     "umaban_rel": [
+      0.13333333333333333,
+      0.5384615384615384,
+      0.9375
+     ],
+     "umaban_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "no_history": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "no_history_outside_db": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "dnf_rate5": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "recent_form": [
+      0.2649034037857569,
+      0.525050505050505,
+      0.8109044289044289
+     ],
+     "track_score": [
+      0.21545299145299154,
+      0.5428571428571428,
+      0.8695634920634918
+     ],
+     "jockey_score": [
+      0.29439316239316243,
+      0.49027777777777776,
+      0.7076190476190476
+     ],
+     "time_index": [
+      0.33270226155914373,
+      0.5039091915045237,
+      0.6622340476886034
+     ],
+     "course_aptitude": [
+      0.25,
+      0.5666666666666667,
+      0.8743296703296702
+     ],
+     "track_condition_aptitude": [
+      0.2434632034632035,
+      0.5333333333333333,
+      0.8333333333333334
+     ],
+     "pace_style": [
+      0.4606366966366966,
+      0.5,
+      0.559087024087024
+     ],
+     "weight_burden": [
+      0.35714285714285693,
+      0.5,
+      0.6666666666666664
+     ],
+     "fig_last": [
+      -1.0882434116553692,
+      0.06026138674935633,
+      1.1048712754204693
+     ],
+     "fig_best3": [
+      -0.8332510838081467,
+      0.4276595504057744,
+      1.2872520776399736
+     ],
+     "fig_mean3": [
+      -1.050893247004159,
+      0.011042303201948442,
+      0.9761901976181879
+     ],
+     "fig_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "pos3_pred": [
+      0.06666666666666667,
+      0.5,
+      0.9333333333333333
+     ],
+     "pos4_pred": [
+      0.07142857142857142,
+      0.5,
+      0.9285714285714286
+     ],
+     "pace_x_pos": [
+      -0.49015424010702724,
+      0.10971778232090232,
+      0.7975064134112461
+     ],
+     "lone_speed": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "course_style_adv": [
+      -0.1408942293628741,
+      -0.029447807627137196,
+      0.13825039568305006
+     ],
+     "style_fit": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "2022": {
+     "mkt_log_mean3": [
+      -2.3330318578592175,
+      -0.38541764792320543,
+      0.8177317576216316
+     ],
+     "pop_norm_mean3": [
+      0.1875,
+      0.5,
+      0.8397435897435898
+     ],
+     "mkt_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "margin_mean3": [
+      0.1999999999999981,
+      0.7291666666666637,
+      1.5000000000000016
+     ],
+     "margin_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "l3f_rank_mean3": [
+      0.14705882352941177,
+      0.47843137254901963,
+      0.7633986928104575
+     ],
+     "finish_mean5": [
+      0.26404001554001555,
+      0.5285858585858586,
+      0.8125
+     ],
+     "finish_best5": [
+      0.4285714285714286,
+      0.8181818181818181,
+      1.0
+     ],
+     "prize_log": [
+      6.255750041753367,
+      6.647688373563329,
+      7.518064181233078
+     ],
+     "prize_diff": [
+      -0.2967578452812232,
+      0.0,
+      0.3572436685824574
+     ],
+     "runs_365_log": [
+      0.0,
+      1.6094379124341003,
+      2.302585092994046
+     ],
+     "days_since_log": [
+      2.70805020110221,
+      3.7612001156935624,
+      5.902633333401366
+     ],
+     "dist_change_km": [
+      -0.2,
+      0.0,
+      0.2
+     ],
+     "jockey_top3": [
+      0.11652360833953002,
+      0.2032938085289803,
+      0.340013558970167
+     ],
+     "trainer_top3": [
+      0.12442654699454428,
+      0.21472138277842287,
+      0.3058753124114414
+     ],
+     "weight_dev": [
+      -1.8666666666666671,
+      0.25,
+      1.4166666666666643
+     ],
+     "is_female": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "age": [
+      2.0,
+      3.0,
+      5.0
+     ],
+     "umaban_rel": [
+      0.13333333333333333,
+      0.5384615384615384,
+      0.9375
+     ],
+     "umaban_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "no_history": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "no_history_outside_db": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "dnf_rate5": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "recent_form": [
+      0.26443290043290046,
+      0.5286274509803921,
+      0.8125
+     ],
+     "track_score": [
+      0.23076923076923078,
+      0.5625,
+      0.8712828348122473
+     ],
+     "jockey_score": [
+      0.29126653738418445,
+      0.4930073847720906,
+      0.7047619047619047
+     ],
+     "time_index": [
+      0.3293656924581282,
+      0.5,
+      0.6574161512785927
+     ],
+     "course_aptitude": [
+      0.26666666666666666,
+      0.5833333333333334,
+      0.8738148996972528
+     ],
+     "track_condition_aptitude": [
+      0.26666666666666666,
+      0.5515151515151515,
+      0.8311688311688311
+     ],
+     "pace_style": [
+      0.46002397602397604,
+      0.5,
+      0.558577030812325
+     ],
+     "weight_burden": [
+      0.3411764705882355,
+      0.5,
+      0.6555555555555557
+     ],
+     "fig_last": [
+      -1.0741965319780593,
+      0.0670625962846934,
+      1.1070444347496329
+     ],
+     "fig_best3": [
+      -0.8340745700825988,
+      0.4391044582312278,
+      1.2816403584295049
+     ],
+     "fig_mean3": [
+      -1.0483222281859554,
+      0.008635293385212748,
+      0.9786850977127046
+     ],
+     "fig_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "pos3_pred": [
+      0.06666666666666667,
+      0.5,
+      0.9333333333333333
+     ],
+     "pos4_pred": [
+      0.07692307692307693,
+      0.5,
+      0.9230769230769231
+     ],
+     "pace_x_pos": [
+      -0.5550158130491128,
+      0.07653340179042381,
+      0.7594533588775395
+     ],
+     "lone_speed": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "course_style_adv": [
+      -0.14026659975967115,
+      -0.026348699196473008,
+      0.13772513400448494
+     ],
+     "style_fit": [
+      -0.18800145605491894,
+      0.0,
+      0.19280761339130545
+     ]
+    },
+    "2023": {
+     "mkt_log_mean3": [
+      -2.361354165167688,
+      -0.362245093232775,
+      0.8309798342095415
+     ],
+     "pop_norm_mean3": [
+      0.18611111111111112,
+      0.5,
+      0.8444444444444444
+     ],
+     "mkt_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "margin_mean3": [
+      0.19999999999999574,
+      0.7222222222222247,
+      1.5244420399151872
+     ],
+     "margin_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "l3f_rank_mean3": [
+      0.14814814814814814,
+      0.4777777777777778,
+      0.7616918049270993
+     ],
+     "finish_mean5": [
+      0.2666666666666667,
+      0.5329029304029305,
+      0.8133333333333332
+     ],
+     "finish_best5": [
+      0.41666666666666663,
+      0.8181818181818181,
+      1.0
+     ],
+     "prize_log": [
+      6.311734809152915,
+      6.68586094706836,
+      7.518064181233078
+     ],
+     "prize_diff": [
+      -0.24077307788167523,
+      0.0,
+      0.35344073148587807
+     ],
+     "runs_365_log": [
+      0.0,
+      1.6094379124341003,
+      2.1972245773362196
+     ],
+     "days_since_log": [
+      2.70805020110221,
+      3.784189633918261,
+      5.902633333401366
+     ],
+     "dist_change_km": [
+      -0.2,
+      0.0,
+      0.2
+     ],
+     "jockey_top3": [
+      0.11679319108046583,
+      0.2032070990763473,
+      0.34653757874765223
+     ],
+     "trainer_top3": [
+      0.13275090886108637,
+      0.21248805380585245,
+      0.30603079621599766
+     ],
+     "weight_dev": [
+      -1.8461538461538467,
+      0.25,
+      1.3999999999999986
+     ],
+     "is_female": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "age": [
+      2.0,
+      3.0,
+      5.0
+     ],
+     "umaban_rel": [
+      0.13333333333333333,
+      0.5384615384615384,
+      0.9375
+     ],
+     "umaban_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "no_history": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "no_history_outside_db": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "dnf_rate5": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "recent_form": [
+      0.26666666666666666,
+      0.5330124613948143,
+      0.8133333333333332
+     ],
+     "track_score": [
+      0.24110536522301226,
+      0.5685692738633916,
+      0.875
+     ],
+     "jockey_score": [
+      0.2875571095571095,
+      0.49367887014945844,
+      0.7072527472527472
+     ],
+     "time_index": [
+      0.32785752314812194,
+      0.5006649300901049,
+      0.6567612485887959
+     ],
+     "course_aptitude": [
+      0.26666666666666666,
+      0.5939477189477189,
+      0.875
+     ],
+     "track_condition_aptitude": [
+      0.26666666666666666,
+      0.5642857142857143,
+      0.8365384615384616
+     ],
+     "pace_style": [
+      0.4616666666666667,
+      0.5,
+      0.5581818181818182
+     ],
+     "weight_burden": [
+      0.26923076923076933,
+      0.45,
+      0.6
+     ],
+     "fig_last": [
+      -1.0942413070594637,
+      0.07213640306834997,
+      1.0846395286416215
+     ],
+     "fig_best3": [
+      -0.859798216227655,
+      0.43021672954439466,
+      1.2600706115308251
+     ],
+     "fig_mean3": [
+      -1.0571701028555607,
+      0.008749663389602166,
+      0.9542557403799891
+     ],
+     "fig_missing": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "pos3_pred": [
+      0.06666666666666667,
+      0.5,
+      0.9333333333333333
+     ],
+     "pos4_pred": [
+      0.07142857142857142,
+      0.5,
+      0.9285714285714286
+     ],
+     "pace_x_pos": [
+      -0.5814467131150766,
+      0.07536941230136891,
+      0.7413931928701435
+     ],
+     "lone_speed": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "course_style_adv": [
+      -0.14130307707317913,
+      -0.02380607634913251,
+      0.13607906136236708
+     ],
+     "style_fit": [
+      -0.22272734310440395,
+      0.0,
+      0.21498676506271172
+     ]
+    },
+    "2024": {
+     "mkt_log_mean3": [
+      -2.408228104838193,
+      -0.43583353553174037,
+      0.8273696197267721
+     ],
+     "pop_norm_mean3": [
+      0.1875,
+      0.5,
+      0.8446969696969697
+     ],
+     "mkt_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "margin_mean3": [
+      0.19314285714285767,
+      0.7113095238095232,
+      1.5499999999999987
+     ],
+     "margin_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "l3f_rank_mean3": [
+      0.14285714285714285,
+      0.4722222222222222,
+      0.7659887334887334
+     ],
+     "finish_mean5": [
+      0.26060606060606056,
+      0.5333333333333333,
+      0.8181818181818181
+     ],
+     "finish_best5": [
+      0.4,
+      0.8125,
+      1.0
+     ],
+     "prize_log": [
+      6.311734809152915,
+      6.68586094706836,
+      7.518064181233078
+     ],
+     "prize_diff": [
+      -0.2478531722573031,
+      0.0,
+      0.3235007427296957
+     ],
+     "runs_365_log": [
+      0.0,
+      1.6094379124341003,
+      2.1972245773362196
+     ],
+     "days_since_log": [
+      2.70805020110221,
+      3.784189633918261,
+      5.902633333401366
+     ],
+     "dist_change_km": [
+      -0.2,
+      0.0,
+      0.2
+     ],
+     "jockey_top3": [
+      0.11694499913600323,
+      0.20231977141977114,
+      0.33812303874580735
+     ],
+     "trainer_top3": [
+      0.13746138426025362,
+      0.2143351337346522,
+      0.3050634801677983
+     ],
+     "weight_dev": [
+      -1.7857142857142847,
+      0.2857142857142847,
+      1.3333333333333357
+     ],
+     "is_female": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "age": [
+      3.0,
+      3.0,
+      6.0
+     ],
+     "umaban_rel": [
+      0.125,
+      0.5384615384615384,
+      0.9375
+     ],
+     "umaban_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "no_history": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "no_history_outside_db": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "dnf_rate5": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "recent_form": [
+      0.2606060606060606,
+      0.5333333333333333,
+      0.8181818181818182
+     ],
+     "track_score": [
+      0.2308071536306831,
+      0.5736236802413273,
+      0.8768382352941176
+     ],
+     "jockey_score": [
+      0.2902272727272727,
+      0.4929957624075272,
+      0.7059848484848484
+     ],
+     "time_index": [
+      0.32238989669144674,
+      0.5,
+      0.6570218539499743
+     ],
+     "course_aptitude": [
+      0.26666666666666666,
+      0.6,
+      0.8736248473748474
+     ],
+     "track_condition_aptitude": [
+      0.26496153846153847,
+      0.5670853452103453,
+      0.8440464165464165
+     ],
+     "pace_style": [
+      0.46153846153846156,
+      0.5,
+      0.5604761904761905
+     ],
+     "weight_burden": [
+      0.275,
+      0.4,
+      0.5691497975708499
+     ],
+     "fig_last": [
+      -1.103123742251757,
+      0.03193700389814409,
+      1.1051525716529027
+     ],
+     "fig_best3": [
+      -0.9078549432186678,
+      0.3889149618605285,
+      1.2774823788994467
+     ],
+     "fig_mean3": [
+      -1.1007850478357173,
+      0.0,
+      0.9608378706515555
+     ],
+     "fig_missing": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pos3_pred": [
+      0.06666666666666667,
+      0.5,
+      0.9333333333333333
+     ],
+     "pos4_pred": [
+      0.07142857142857142,
+      0.5,
+      0.9285714285714286
+     ],
+     "pace_x_pos": [
+      -0.5354980290811544,
+      0.04862479510775068,
+      0.662256432707571
+     ],
+     "lone_speed": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "course_style_adv": [
+      -0.14663201883139598,
+      -0.04111792016261423,
+      0.13453574624345063
+     ],
+     "style_fit": [
+      -0.19929625780782695,
+      0.0,
+      0.17738711127243756
+     ]
+    }
+   }
+  },
+  "gate": {
+   "ok": false,
+   "fails": [
+    "◎ の見込みの平均 2014: A から 4.76pt",
+    "◎ の見込みの平均 2015: A から 4.66pt",
+    "◎ の見込みの平均 2016: A から 3.64pt"
+   ],
+   "worst": {
+    "z": [
+     "2014",
+     "weight_burden",
+     0.24867046806516166
+    ],
+    "overround": [
+     "2014",
+     0.0015354576725596925
+    ],
+    "hon_pt": [
+     "2014",
+     4.757601149944293
+    ]
+   }
+  }
+ },
+ "market": {
+  "calib": {
+   "tau": 1.1097729216144148,
+   "lam2": 0.7921746546810469,
+   "lam3": 0.6857980906274198
+  },
+  "inner_years": [
+   "2021",
+   "2022"
+  ],
+  "hold_year": "2023",
+  "knots": [
+   -5.8736445636571455,
+   -4.485000632204143,
+   -3.4265599171128107,
+   -2.4291965831668123,
+   -1.2943991215917232
+  ],
+  "train_races": 9973,
+  "train_dates": [
+   "2021-01-05",
+   "2023-12-28"
+  ]
+ },
+ "temps": {
+  "groups": {
+   "芝・良": 1.125,
+   "芝・稍重": 1.075,
+   "芝・重不良": 1.0,
+   "ダート・良": 1.09,
+   "ダート・稍重": 1.125,
+   "ダート・重不良": 1.1
+  },
+  "surfaces": {
+   "芝": 1.105,
+   "ダート": 1.1
+  },
+  "races": {
+   "芝・良": 4018,
+   "芝・稍重": 839,
+   "芝・重不良": 447,
+   "ダート・良": 3354,
+   "ダート・稍重": 1101,
+   "ダート・重不良": 1044
+  },
+  "at_grid_edge": [],
+  "grid": [
+   0.7,
+   1.6,
+   181
+  ],
+  "rows_dates": [
+   "2021-01-05",
+   "2024-03-24"
+  ]
+ },
+ "band_means_no_results": {
+  "W": {
+   "道悪・経験なし": {
+    "horses": 33270,
+    "p3_pt": 19.60923231114086,
+    "mkt_pt": 19.797073554117397,
+    "p3g_pt": 19.599934289313644,
+    "x_mean": null
+   },
+   "道悪・第1分位": {
+    "horses": 9434,
+    "p3_pt": 19.858429794234716,
+    "mkt_pt": 19.87275164743019,
+    "p3g_pt": 19.853934416356886,
+    "x_mean": -0.1339142387768674
+   },
+   "道悪・第2分位": {
+    "horses": 9586,
+    "p3_pt": 22.110381759661514,
+    "mkt_pt": 21.589693950913553,
+    "p3g_pt": 22.127829105148795,
+    "x_mean": -0.0459929545433382
+   },
+   "道悪・第3分位": {
+    "horses": 9649,
+    "p3_pt": 24.054299427844718,
+    "mkt_pt": 23.90279653763613,
+    "p3g_pt": 24.06983705240507,
+    "x_mean": 0.004194546466756688
+   },
+   "道悪・第4分位": {
+    "horses": 9565,
+    "p3_pt": 23.041288272672773,
+    "mkt_pt": 22.741496855625275,
+    "p3g_pt": 23.04679100198793,
+    "x_mean": 0.05250347046482376
+   },
+   "道悪・第5分位": {
+    "horses": 9585,
+    "p3_pt": 20.095611609184065,
+    "mkt_pt": 20.401931808397876,
+    "p3g_pt": 20.093728268752926,
+    "x_mean": 0.13603434422651728
+   },
+   "良・経験なし": {
+    "horses": 75060,
+    "p3_pt": 20.019379429520555,
+    "mkt_pt": 20.18118836462888,
+    "p3g_pt": 20.012940626196702,
+    "x_mean": null
+   },
+   "良・第1分位": {
+    "horses": 21702,
+    "p3_pt": 20.413475922320732,
+    "mkt_pt": 20.4317398318219,
+    "p3g_pt": 20.393736132758356,
+    "x_mean": -0.13379120917851245
+   },
+   "良・第2分位": {
+    "horses": 21551,
+    "p3_pt": 22.132095419503397,
+    "mkt_pt": 21.83664603255794,
+    "p3g_pt": 22.140388953725946,
+    "x_mean": -0.046246242117947284
+   },
+   "良・第3分位": {
+    "horses": 21484,
+    "p3_pt": 23.889186845855193,
+    "mkt_pt": 23.882470814749244,
+    "p3g_pt": 23.925784731920118,
+    "x_mean": 0.004145489128967212
+   },
+   "良・第4分位": {
+    "horses": 21570,
+    "p3_pt": 22.93549474860921,
+    "mkt_pt": 22.762689393159988,
+    "p3g_pt": 22.96327408633618,
+    "x_mean": 0.05271539988191089
+   },
+   "良・第5分位": {
+    "horses": 21551,
+    "p3_pt": 19.929906976215086,
+    "mkt_pt": 19.82305283646084,
+    "p3g_pt": 19.89962932021542,
+    "x_mean": 0.13384491148111063
+   }
+  },
+  "A": {
+   "道悪・経験なし": {
+    "horses": 19700,
+    "p3_pt": 20.11036739633689,
+    "mkt_pt": 20.33158575727558,
+    "p3g_pt": 20.10433619980733,
+    "x_mean": null
+   },
+   "道悪・第1分位": {
+    "horses": 5611,
+    "p3_pt": 20.812875394988232,
+    "mkt_pt": 20.715110044367577,
+    "p3g_pt": 20.796029580986588,
+    "x_mean": -0.13479746806384224
+   },
+   "道悪・第2分位": {
+    "horses": 5483,
+    "p3_pt": 22.770837561568108,
+    "mkt_pt": 22.26018763223701,
+    "p3g_pt": 22.779796114314674,
+    "x_mean": -0.04580524894736838
+   },
+   "道悪・第3分位": {
+    "horses": 5714,
+    "p3_pt": 24.547886950807936,
+    "mkt_pt": 24.53598171347478,
+    "p3g_pt": 24.577163517078677,
+    "x_mean": 0.003955256651856894
+   },
+   "道悪・第4分位": {
+    "horses": 5393,
+    "p3_pt": 23.75847451369361,
+    "mkt_pt": 23.460274462913354,
+    "p3g_pt": 23.74966141889335,
+    "x_mean": 0.05270336177369141
+   },
+   "道悪・第5分位": {
+    "horses": 5941,
+    "p3_pt": 20.71976721284971,
+    "mkt_pt": 20.83198277156749,
+    "p3g_pt": 20.727250702139884,
+    "x_mean": 0.13691612888888557
+   },
+   "良・経験なし": {
+    "horses": 42983,
+    "p3_pt": 21.013394050955604,
+    "mkt_pt": 21.283631024953504,
+    "p3g_pt": 21.007951872098456,
+    "x_mean": null
+   },
+   "良・第1分位": {
+    "horses": 11723,
+    "p3_pt": 21.40566801277575,
+    "mkt_pt": 21.77731228894237,
+    "p3g_pt": 21.395941450036947,
+    "x_mean": -0.13631041789659468
+   },
+   "良・第2分位": {
+    "horses": 11459,
+    "p3_pt": 22.81305061101077,
+    "mkt_pt": 22.548709355976683,
+    "p3g_pt": 22.82024726742261,
+    "x_mean": -0.046049547538754884
+   },
+   "良・第3分位": {
+    "horses": 11452,
+    "p3_pt": 24.67471605193097,
+    "mkt_pt": 24.49997356092859,
+    "p3g_pt": 24.7127865448283,
+    "x_mean": 0.004192061489981912
+   },
+   "良・第4分位": {
+    "horses": 11056,
+    "p3_pt": 23.48239535316172,
+    "mkt_pt": 23.136034246647043,
+    "p3g_pt": 23.50992488011858,
+    "x_mean": 0.05285983379018801
+   },
+   "良・第5分位": {
+    "horses": 12639,
+    "p3_pt": 20.083209050649838,
+    "mkt_pt": 19.520444918928025,
+    "p3g_pt": 20.045637205431476,
+    "x_mean": 0.13811801917747957
+   }
+  }
+ },
+ "races_by_year_group": {
+  "W": {
+   "2014": {
+    "races": {
+     "全体": 1911,
+     "道悪": 524,
+     "ダート・重不良": 159,
+     "芝・重不良": 47,
+     "良": 1387,
+     "ダート・良": 557,
+     "芝・良": 830,
+     "芝・稍重": 154,
+     "ダート・稍重": 164
+    },
+    "horses": {
+     "全体": 27518,
+     "道悪": 7701,
+     "ダート・重不良": 2350,
+     "芝・重不良": 709,
+     "良": 19817,
+     "ダート・良": 7902,
+     "芝・良": 11915,
+     "芝・稍重": 2263,
+     "ダート・稍重": 2379
+    }
+   },
+   "2015": {
+    "races": {
+     "全体": 3323,
+     "良": 2222,
+     "ダート・良": 890,
+     "芝・良": 1332,
+     "道悪": 1101,
+     "ダート・重不良": 408,
+     "ダート・稍重": 365,
+     "芝・稍重": 238,
+     "芝・重不良": 90
+    },
+    "horses": {
+     "全体": 48201,
+     "良": 32036,
+     "ダート・良": 12932,
+     "芝・良": 19104,
+     "道悪": 16165,
+     "ダート・重不良": 5994,
+     "ダート・稍重": 5343,
+     "芝・稍重": 3484,
+     "芝・重不良": 1344
+    }
+   },
+   "2016": {
+    "races": {
+     "全体": 3321,
+     "良": 2266,
+     "ダート・良": 947,
+     "芝・良": 1319,
+     "道悪": 1055,
+     "ダート・稍重": 410,
+     "芝・稍重": 235,
+     "ダート・重不良": 298,
+     "芝・重不良": 112
+    },
+    "horses": {
+     "全体": 48258,
+     "良": 32810,
+     "ダート・良": 13863,
+     "芝・良": 18947,
+     "道悪": 15448,
+     "ダート・稍重": 6045,
+     "芝・稍重": 3378,
+     "ダート・重不良": 4416,
+     "芝・重不良": 1609
+    }
+   },
+   "2017": {
+    "races": {
+     "全体": 3326,
+     "良": 2421,
+     "ダート・良": 1061,
+     "芝・良": 1360,
+     "道悪": 905,
+     "ダート・稍重": 304,
+     "芝・稍重": 180,
+     "芝・重不良": 132,
+     "ダート・重不良": 289
+    },
+    "horses": {
+     "全体": 47541,
+     "良": 34588,
+     "ダート・良": 15622,
+     "芝・良": 18966,
+     "道悪": 12953,
+     "ダート・稍重": 4495,
+     "芝・稍重": 2478,
+     "芝・重不良": 1780,
+     "ダート・重不良": 4200
+    }
+   },
+   "2018": {
+    "races": {
+     "全体": 3322,
+     "良": 2294,
+     "ダート・良": 975,
+     "芝・良": 1319,
+     "道悪": 1028,
+     "ダート・稍重": 416,
+     "芝・稍重": 275,
+     "ダート・重不良": 258,
+     "芝・重不良": 79
+    },
+    "horses": {
+     "全体": 46781,
+     "良": 32225,
+     "ダート・良": 14285,
+     "芝・良": 17940,
+     "道悪": 14556,
+     "ダート・稍重": 5938,
+     "芝・稍重": 3798,
+     "ダート・重不良": 3760,
+     "芝・重不良": 1060
+    }
+   },
+   "2019": {
+    "races": {
+     "全体": 3320,
+     "良": 2277,
+     "ダート・良": 978,
+     "芝・良": 1299,
+     "道悪": 1043,
+     "ダート・稍重": 404,
+     "芝・稍重": 256,
+     "ダート・重不良": 265,
+     "芝・重不良": 118
+    },
+    "horses": {
+     "全体": 45708,
+     "良": 31442,
+     "ダート・良": 14017,
+     "芝・良": 17425,
+     "道悪": 14266,
+     "ダート・稍重": 5629,
+     "芝・稍重": 3383,
+     "ダート・重不良": 3666,
+     "芝・重不良": 1588
+    }
+   }
+  },
+  "A": {
+   "2021": {
+    "races": {
+     "全体": 3320,
+     "良": 2292,
+     "ダート・良": 1032,
+     "芝・良": 1260,
+     "道悪": 1028,
+     "ダート・稍重": 336,
+     "芝・稍重": 223,
+     "芝・重不良": 127,
+     "ダート・重不良": 342
+    },
+    "horses": {
+     "全体": 46055,
+     "良": 31695,
+     "ダート・良": 14595,
+     "芝・良": 17100,
+     "道悪": 14360,
+     "ダート・稍重": 4745,
+     "芝・稍重": 3066,
+     "芝・重不良": 1711,
+     "ダート・重不良": 4838
+    }
+   },
+   "2022": {
+    "races": {
+     "全体": 3327,
+     "良": 2328,
+     "ダート・良": 1044,
+     "芝・良": 1284,
+     "道悪": 999,
+     "ダート・稍重": 378,
+     "芝・稍重": 273,
+     "芝・重不良": 79,
+     "ダート・重不良": 269
+    },
+    "horses": {
+     "全体": 45599,
+     "良": 31762,
+     "ダート・良": 14605,
+     "芝・良": 17157,
+     "道悪": 13837,
+     "ダート・稍重": 5263,
+     "芝・稍重": 3610,
+     "芝・重不良": 1102,
+     "ダート・重不良": 3862
+    }
+   },
+   "2023": {
+    "races": {
+     "全体": 3326,
+     "良": 2233,
+     "ダート・良": 1012,
+     "芝・良": 1221,
+     "道悪": 1093,
+     "芝・稍重": 273,
+     "ダート・重不良": 355,
+     "芝・重不良": 182,
+     "ダート・稍重": 283
+    },
+    "horses": {
+     "全体": 45998,
+     "良": 30730,
+     "ダート・良": 14458,
+     "芝・良": 16272,
+     "道悪": 15268,
+     "芝・稍重": 3656,
+     "ダート・重不良": 4987,
+     "芝・重不良": 2507,
+     "ダート・稍重": 4118
+    }
+   },
+   "2024": {
+    "races": {
+     "全体": 830,
+     "良": 519,
+     "ダート・良": 266,
+     "芝・良": 253,
+     "道悪": 311,
+     "ダート・稍重": 104,
+     "芝・稍重": 70,
+     "芝・重不良": 59,
+     "ダート・重不良": 78
+    },
+    "horses": {
+     "全体": 11502,
+     "良": 7125,
+     "ダート・良": 3781,
+     "芝・良": 3344,
+     "道悪": 4377,
+     "ダート・稍重": 1483,
+     "芝・稍重": 1001,
+     "芝・重不良": 770,
+     "ダート・重不良": 1123
+    }
+   }
+  }
+ },
+ "composition": {
+  "W": {
+   "全体": {
+    "races": 18523,
+    "surface": {
+     "ダート": 0.4939,
+     "芝": 0.5061
+    },
+    "month": {
+     "1": 0.0747,
+     "10": 0.093,
+     "11": 0.089,
+     "12": 0.0856,
+     "2": 0.0709,
+     "3": 0.0793,
+     "4": 0.0776,
+     "5": 0.0737,
+     "6": 0.0822,
+     "7": 0.0989,
+     "8": 0.0993,
+     "9": 0.0759
+    },
+    "class": {
+     "c1": 0.3121,
+     "c2": 0.1295,
+     "c3": 0.0538,
+     "debut": 0.0898,
+     "maiden": 0.3443,
+     "open": 0.0706
+    },
+    "track": {
+     "中京": 0.0849,
+     "中山": 0.1346,
+     "京都": 0.1533,
+     "函館": 0.0464,
+     "小倉": 0.07,
+     "新潟": 0.0882,
+     "札幌": 0.0478,
+     "東京": 0.159,
+     "福島": 0.0698,
+     "阪神": 0.1459
+    }
+   },
+   "道悪": {
+    "races": 5656,
+    "surface": {
+     "ダート": 0.6612,
+     "芝": 0.3388
+    },
+    "month": {
+     "1": 0.0794,
+     "10": 0.1202,
+     "11": 0.0681,
+     "12": 0.0598,
+     "2": 0.0886,
+     "3": 0.0902,
+     "4": 0.0718,
+     "5": 0.0446,
+     "6": 0.1139,
+     "7": 0.0951,
+     "8": 0.0863,
+     "9": 0.0822
+    },
+    "class": {
+     "c1": 0.3216,
+     "c2": 0.1155,
+     "c3": 0.0465,
+     "debut": 0.0808,
+     "maiden": 0.3849,
+     "open": 0.0507
+    },
+    "track": {
+     "中京": 0.0932,
+     "中山": 0.1262,
+     "京都": 0.1483,
+     "函館": 0.049,
+     "小倉": 0.0702,
+     "新潟": 0.0932,
+     "札幌": 0.0438,
+     "東京": 0.1577,
+     "福島": 0.0513,
+     "阪神": 0.1671
+    }
+   },
+   "良": {
+    "races": 12867,
+    "surface": {
+     "ダート": 0.4203,
+     "芝": 0.5797
+    },
+    "month": {
+     "1": 0.0726,
+     "10": 0.081,
+     "11": 0.0982,
+     "12": 0.097,
+     "2": 0.0631,
+     "3": 0.0745,
+     "4": 0.0801,
+     "5": 0.0866,
+     "6": 0.0682,
+     "7": 0.1006,
+     "8": 0.105,
+     "9": 0.0731
+    },
+    "class": {
+     "c1": 0.3079,
+     "c2": 0.1356,
+     "c3": 0.057,
+     "debut": 0.0938,
+     "maiden": 0.3264,
+     "open": 0.0793
+    },
+    "track": {
+     "中京": 0.0813,
+     "中山": 0.1383,
+     "京都": 0.1555,
+     "函館": 0.0453,
+     "小倉": 0.0699,
+     "新潟": 0.086,
+     "札幌": 0.0496,
+     "東京": 0.1596,
+     "福島": 0.0779,
+     "阪神": 0.1366
+    }
+   },
+   "芝・良": {
+    "races": 7459,
+    "surface": {
+     "芝": 1.0
+    },
+    "month": {
+     "1": 0.0601,
+     "10": 0.0849,
+     "11": 0.0995,
+     "12": 0.0879,
+     "2": 0.0654,
+     "3": 0.0648,
+     "4": 0.0756,
+     "5": 0.0779,
+     "6": 0.07,
+     "7": 0.1113,
+     "8": 0.1233,
+     "9": 0.0794
+    },
+    "class": {
+     "c1": 0.2727,
+     "c2": 0.1428,
+     "c3": 0.0637,
+     "debut": 0.1221,
+     "maiden": 0.2894,
+     "open": 0.1093
+    },
+    "track": {
+     "中京": 0.0701,
+     "中山": 0.126,
+     "京都": 0.1463,
+     "函館": 0.0499,
+     "小倉": 0.0892,
+     "新潟": 0.0957,
+     "札幌": 0.0542,
+     "東京": 0.1543,
+     "福島": 0.082,
+     "阪神": 0.1323
+    }
+   },
+   "芝・稍重": {
+    "races": 1338,
+    "surface": {
+     "芝": 1.0
+    },
+    "month": {
+     "1": 0.0568,
+     "10": 0.1129,
+     "11": 0.0703,
+     "12": 0.0546,
+     "2": 0.0717,
+     "3": 0.0837,
+     "4": 0.0478,
+     "5": 0.0448,
+     "6": 0.1278,
+     "7": 0.1263,
+     "8": 0.1241,
+     "9": 0.0792
+    },
+    "class": {
+     "c1": 0.2758,
+     "c2": 0.1338,
+     "c3": 0.0523,
+     "debut": 0.1188,
+     "maiden": 0.3281,
+     "open": 0.0912
+    },
+    "track": {
+     "中京": 0.1076,
+     "中山": 0.0957,
+     "京都": 0.1181,
+     "函館": 0.071,
+     "小倉": 0.0822,
+     "新潟": 0.1046,
+     "札幌": 0.071,
+     "東京": 0.1435,
+     "福島": 0.0613,
+     "阪神": 0.145
+    }
+   },
+   "芝・重不良": {
+    "races": 578,
+    "surface": {
+     "芝": 1.0
+    },
+    "month": {
+     "1": 0.0311,
+     "10": 0.1592,
+     "11": 0.1038,
+     "12": 0.0277,
+     "2": 0.0709,
+     "3": 0.0502,
+     "4": 0.0519,
+     "5": 0.0623,
+     "6": 0.1384,
+     "7": 0.1384,
+     "8": 0.0536,
+     "9": 0.1125
+    },
+    "class": {
+     "c1": 0.2526,
+     "c2": 0.128,
+     "c3": 0.0571,
+     "debut": 0.1505,
+     "maiden": 0.3131,
+     "open": 0.0986
+    },
+    "track": {
+     "中京": 0.1401,
+     "中山": 0.0363,
+     "京都": 0.1851,
+     "函館": 0.0519,
+     "小倉": 0.0986,
+     "新潟": 0.0952,
+     "札幌": 0.0173,
+     "東京": 0.1782,
+     "福島": 0.0571,
+     "阪神": 0.1401
+    }
+   },
+   "ダート・良": {
+    "races": 5408,
+    "surface": {
+     "ダート": 1.0
+    },
+    "month": {
+     "1": 0.0899,
+     "10": 0.0756,
+     "11": 0.0965,
+     "12": 0.1095,
+     "2": 0.0599,
+     "3": 0.0878,
+     "4": 0.0864,
+     "5": 0.0986,
+     "6": 0.0658,
+     "7": 0.0858,
+     "8": 0.0797,
+     "9": 0.0645
+    },
+    "class": {
+     "c1": 0.3565,
+     "c2": 0.1257,
+     "c3": 0.0477,
+     "debut": 0.0547,
+     "maiden": 0.3774,
+     "open": 0.0379
+    },
+    "track": {
+     "中京": 0.0967,
+     "中山": 0.1553,
+     "京都": 0.1683,
+     "函館": 0.039,
+     "小倉": 0.0435,
+     "新潟": 0.0725,
+     "札幌": 0.0433,
+     "東京": 0.167,
+     "福島": 0.0721,
+     "阪神": 0.1424
+    }
+   },
+   "ダート・稍重": {
+    "races": 2063,
+    "surface": {
+     "ダート": 1.0
+    },
+    "month": {
+     "1": 0.0974,
+     "10": 0.1018,
+     "11": 0.0601,
+     "12": 0.0805,
+     "2": 0.1149,
+     "3": 0.1309,
+     "4": 0.0848,
+     "5": 0.0373,
+     "6": 0.0785,
+     "7": 0.0746,
+     "8": 0.0732,
+     "9": 0.0659
+    },
+    "class": {
+     "c1": 0.3582,
+     "c2": 0.1076,
+     "c3": 0.046,
+     "debut": 0.0596,
+     "maiden": 0.3975,
+     "open": 0.031
+    },
+    "track": {
+     "中京": 0.0785,
+     "中山": 0.1682,
+     "京都": 0.1464,
+     "函館": 0.0359,
+     "小倉": 0.0596,
+     "新潟": 0.0877,
+     "札幌": 0.0334,
+     "東京": 0.1367,
+     "福島": 0.0524,
+     "阪神": 0.2012
+    }
+   },
+   "ダート・重不良": {
+    "races": 1677,
+    "surface": {
+     "ダート": 1.0
+    },
+    "month": {
+     "1": 0.0918,
+     "10": 0.1354,
+     "11": 0.0638,
+     "12": 0.0495,
+     "2": 0.0757,
+     "3": 0.059,
+     "4": 0.0817,
+     "5": 0.0471,
+     "6": 0.1377,
+     "7": 0.0805,
+     "8": 0.0835,
+     "9": 0.0942
+    },
+    "class": {
+     "c1": 0.3369,
+     "c2": 0.1061,
+     "c3": 0.0388,
+     "debut": 0.0525,
+     "maiden": 0.4395,
+     "open": 0.0262
+    },
+    "track": {
+     "中京": 0.0835,
+     "中山": 0.13,
+     "京都": 0.1622,
+     "函館": 0.0465,
+     "小倉": 0.0638,
+     "新潟": 0.09,
+     "札幌": 0.0441,
+     "東京": 0.1878,
+     "福島": 0.04,
+     "阪神": 0.1521
+    }
+   }
+  },
+  "A": {
+   "全体": {
+    "races": 10803,
+    "surface": {
+     "ダート": 0.509,
+     "芝": 0.491
+    },
+    "month": {
+     "1": 0.1091,
+     "10": 0.0875,
+     "11": 0.0704,
+     "12": 0.0773,
+     "2": 0.1019,
+     "3": 0.0987,
+     "4": 0.0778,
+     "5": 0.0817,
+     "6": 0.071,
+     "7": 0.0854,
+     "8": 0.073,
+     "9": 0.0662
+    },
+    "class": {
+     "c1": 0.2808,
+     "c2": 0.1414,
+     "c3": 0.0641,
+     "debut": 0.0875,
+     "maiden": 0.3472,
+     "open": 0.079
+    },
+    "track": {
+     "01": 0.0466,
+     "02": 0.0399,
+     "03": 0.0528,
+     "04": 0.0903,
+     "05": 0.155,
+     "06": 0.1536,
+     "07": 0.1404,
+     "08": 0.0483,
+     "09": 0.1752,
+     "10": 0.0979
+    }
+   },
+   "道悪": {
+    "races": 3431,
+    "surface": {
+     "ダート": 0.6252,
+     "芝": 0.3748
+    },
+    "month": {
+     "1": 0.0877,
+     "10": 0.0775,
+     "11": 0.0361,
+     "12": 0.051,
+     "2": 0.1081,
+     "3": 0.1676,
+     "4": 0.0906,
+     "5": 0.1,
+     "6": 0.0627,
+     "7": 0.0793,
+     "8": 0.06,
+     "9": 0.0793
+    },
+    "class": {
+     "c1": 0.3028,
+     "c2": 0.1306,
+     "c3": 0.0568,
+     "debut": 0.0641,
+     "maiden": 0.3836,
+     "open": 0.0621
+    },
+    "track": {
+     "01": 0.035,
+     "02": 0.0426,
+     "03": 0.0501,
+     "04": 0.0971,
+     "05": 0.1166,
+     "06": 0.169,
+     "07": 0.1431,
+     "08": 0.0428,
+     "09": 0.1682,
+     "10": 0.1355
+    }
+   },
+   "良": {
+    "races": 7372,
+    "surface": {
+     "ダート": 0.455,
+     "芝": 0.545
+    },
+    "month": {
+     "1": 0.1191,
+     "10": 0.0921,
+     "11": 0.0863,
+     "12": 0.0895,
+     "2": 0.099,
+     "3": 0.0666,
+     "4": 0.0718,
+     "5": 0.0733,
+     "6": 0.0749,
+     "7": 0.0883,
+     "8": 0.0791,
+     "9": 0.0601
+    },
+    "class": {
+     "c1": 0.2706,
+     "c2": 0.1465,
+     "c3": 0.0674,
+     "debut": 0.0983,
+     "maiden": 0.3303,
+     "open": 0.0868
+    },
+    "track": {
+     "01": 0.052,
+     "02": 0.0387,
+     "03": 0.054,
+     "04": 0.0871,
+     "05": 0.173,
+     "06": 0.1464,
+     "07": 0.1392,
+     "08": 0.0509,
+     "09": 0.1785,
+     "10": 0.0804
+    }
+   },
+   "芝・良": {
+    "races": 4018,
+    "surface": {
+     "芝": 1.0
+    },
+    "month": {
+     "1": 0.0976,
+     "10": 0.0916,
+     "11": 0.0931,
+     "12": 0.0836,
+     "2": 0.0926,
+     "3": 0.0555,
+     "4": 0.061,
+     "5": 0.0799,
+     "6": 0.0809,
+     "7": 0.1058,
+     "8": 0.0901,
+     "9": 0.0684
+    },
+    "class": {
+     "c1": 0.2437,
+     "c2": 0.1503,
+     "c3": 0.0734,
+     "debut": 0.1254,
+     "maiden": 0.2842,
+     "open": 0.1229
+    },
+    "track": {
+     "01": 0.0572,
+     "02": 0.0458,
+     "03": 0.0622,
+     "04": 0.0921,
+     "05": 0.1822,
+     "06": 0.1282,
+     "07": 0.1249,
+     "08": 0.0463,
+     "09": 0.158,
+     "10": 0.103
+    }
+   },
+   "芝・稍重": {
+    "races": 839,
+    "surface": {
+     "芝": 1.0
+    },
+    "month": {
+     "1": 0.0667,
+     "10": 0.0727,
+     "11": 0.0298,
+     "12": 0.0441,
+     "2": 0.112,
+     "3": 0.124,
+     "4": 0.0894,
+     "5": 0.0965,
+     "6": 0.0656,
+     "7": 0.1144,
+     "8": 0.1073,
+     "9": 0.0775
+    },
+    "class": {
+     "c1": 0.2801,
+     "c2": 0.1228,
+     "c3": 0.0632,
+     "debut": 0.1025,
+     "maiden": 0.3445,
+     "open": 0.087
+    },
+    "track": {
+     "01": 0.0656,
+     "02": 0.0679,
+     "03": 0.0787,
+     "04": 0.118,
+     "05": 0.0787,
+     "06": 0.1359,
+     "07": 0.0787,
+     "08": 0.0405,
+     "09": 0.1585,
+     "10": 0.1776
+    }
+   },
+   "芝・重不良": {
+    "races": 447,
+    "surface": {
+     "芝": 1.0
+    },
+    "month": {
+     "1": 0.1678,
+     "10": 0.1051,
+     "11": 0.0112,
+     "12": 0.0022,
+     "2": 0.094,
+     "3": 0.2729,
+     "4": 0.0761,
+     "5": 0.047,
+     "6": 0.0313,
+     "7": 0.0559,
+     "8": 0.0515,
+     "9": 0.085
+    },
+    "class": {
+     "c1": 0.2908,
+     "c2": 0.1275,
+     "c3": 0.0559,
+     "debut": 0.0738,
+     "maiden": 0.3378,
+     "open": 0.1141
+    },
+    "track": {
+     "01": 0.0246,
+     "02": 0.0291,
+     "03": 0.0112,
+     "04": 0.1074,
+     "05": 0.0447,
+     "06": 0.2013,
+     "07": 0.2013,
+     "08": 0.0626,
+     "09": 0.1096,
+     "10": 0.2081
+    }
+   },
+   "ダート・良": {
+    "races": 3354,
+    "surface": {
+     "ダート": 1.0
+    },
+    "month": {
+     "1": 0.1449,
+     "10": 0.0927,
+     "11": 0.0781,
+     "12": 0.0966,
+     "2": 0.1067,
+     "3": 0.0799,
+     "4": 0.0847,
+     "5": 0.0653,
+     "6": 0.0677,
+     "7": 0.0674,
+     "8": 0.0659,
+     "9": 0.0501
+    },
+    "class": {
+     "c1": 0.3029,
+     "c2": 0.1419,
+     "c3": 0.0602,
+     "debut": 0.0659,
+     "maiden": 0.3855,
+     "open": 0.0435
+    },
+    "track": {
+     "01": 0.0456,
+     "02": 0.0301,
+     "03": 0.0441,
+     "04": 0.0811,
+     "05": 0.1619,
+     "06": 0.1682,
+     "07": 0.1562,
+     "08": 0.0564,
+     "09": 0.203,
+     "10": 0.0534
+    }
+   },
+   "ダート・稍重": {
+    "races": 1101,
+    "surface": {
+     "ダート": 1.0
+    },
+    "month": {
+     "1": 0.0781,
+     "10": 0.0618,
+     "11": 0.0618,
+     "12": 0.0954,
+     "2": 0.1426,
+     "3": 0.1017,
+     "4": 0.079,
+     "5": 0.129,
+     "6": 0.0563,
+     "7": 0.0699,
+     "8": 0.0427,
+     "9": 0.0817
+    },
+    "class": {
+     "c1": 0.3152,
+     "c2": 0.1408,
+     "c3": 0.0536,
+     "debut": 0.0572,
+     "maiden": 0.3915,
+     "open": 0.0418
+    },
+    "track": {
+     "01": 0.0345,
+     "02": 0.0291,
+     "03": 0.0454,
+     "04": 0.0799,
+     "05": 0.1599,
+     "06": 0.1889,
+     "07": 0.1317,
+     "08": 0.0327,
+     "09": 0.1971,
+     "10": 0.1008
+    }
+   },
+   "ダート・重不良": {
+    "races": 1044,
+    "surface": {
+     "ダート": 1.0
+    },
+    "month": {
+     "1": 0.0805,
+     "10": 0.0862,
+     "11": 0.0249,
+     "12": 0.0307,
+     "2": 0.0747,
+     "3": 0.227,
+     "4": 0.1102,
+     "5": 0.0948,
+     "6": 0.0805,
+     "7": 0.0709,
+     "8": 0.0441,
+     "9": 0.0757
+    },
+    "class": {
+     "c1": 0.3132,
+     "c2": 0.1274,
+     "c3": 0.0556,
+     "debut": 0.0364,
+     "maiden": 0.4262,
+     "open": 0.0412
+    },
+    "track": {
+     "01": 0.0153,
+     "02": 0.0421,
+     "03": 0.0489,
+     "04": 0.0939,
+     "05": 0.1322,
+     "06": 0.1609,
+     "07": 0.182,
+     "08": 0.0469,
+     "09": 0.1705,
+     "10": 0.1073
+    }
+   }
+  }
+ },
+ "groups_unknown_races": {
+  "W": 0,
+  "A": 0
+ },
+ "M2": {
+  "M": 7.934510121923827e-05,
+  "kl_up_mean": 0.0003868100985401778,
+  "kl_down_mean": 0.0004066409136522047,
+  "n_in_range": 230479,
+  "n_all": 264007,
+  "share_in_range": 0.873003367334957,
+  "p_range": [
+   0.05,
+   0.8
+  ],
+  "dp": 0.01,
+  "f_each_side_of_all_horses": 0.1,
+  "M_x1000": 0.07934510121923827
+ },
+ "width_sim": {
+  "seeds": [
+   0,
+   1,
+   2
+  ],
+  "Q1_width_pt": [
+   2.3012425682297617,
+   2.38006536069521,
+   2.387115417614326
+  ],
+  "Q1_mean_half_width_pt": 1.1780705577565496,
+  "Q2_width_x1000": [
+   0.06749271052015038,
+   0.0653161998877674,
+   0.0648942401624399
+  ],
+  "Q2_mean_half_width_x1000": 0.032950525095059614
+ },
+ "hashes": {
+  "W_rows": "2b74772bd1c48c7a9543d73be5c0089ccd4f7fdc3478bd2c38fa5ef32442c1d9",
+  "A_rows": "569eb49452aba40bf7f3c6ff0b50faa485d61f35d97ad1f78cf088e584fcce10",
+  "W_mkt": "8adc9af326d30b9c80c837a67f34c8418e7612755ab8b5513c227a68b8a47eec",
+  "A_mkt": "1d638663b1a837bfc9ae018a37b11211e69976de725ca4b8bb528d5fc194afbd"
+ },
+ "gates": {
+  "G1": true,
+  "G2": true,
+  "missing": true,
+  "G3": false,
+  "fails": [
+   "◎ の見込みの平均 2014: A から 4.76pt",
+   "◎ の見込みの平均 2015: A から 4.66pt",
+   "◎ の見込みの平均 2016: A から 3.64pt"
+  ],
+  "name": "凍結の予想2",
+  "all_ok": false
+ },
+ "elapsed_sec": 322.9,
+ "memory": {
+  "peak_working_set_mb": 878.2,
+  "peak_commit_mb": 2311.2
+ },
+ "freeze_mismatch_after": [],
+ "finished_at": "2026-11-16T08:04:51+09:00"
+}
