@@ -13,6 +13,8 @@
   uv run python scripts/phase286_going.py --counts       件数・構成・突き合わせ・R²・M・D の幅の見込み(成績は出さない。1 回だけ)
   uv run python scripts/phase286_going.py --set-l <pt>   致命的の線 L(pt)を固定(counts の後・台帳の開始の行の前。1 回だけ)
   uv run python scripts/phase286_going.py --dev          主 1・主 2 を 1 回だけ(counts.json と l.json が要る)
+  --counts・--dev の後ろに --off-hours を付けると、土日・21:30〜07:30 でも動かす(ユーザーの指示のときだけ。夜はパドックの
+  夜の処理を先に data/paddock/STOP で止めておく。確約の残り 6GB は同じく見る。使ったことは出力の guard に残る)。
 """
 from __future__ import annotations
 
@@ -22,6 +24,7 @@ import subprocess
 import sys
 import time
 from collections import Counter, defaultdict
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -44,7 +47,8 @@ MAIN1 = ("2021-01-01", "2024-03-29")  # 予想2 の重みの当てはめ(2024-03
 BASE_P = ("2021-01-01", "2022-12-31")
 EVAL_YEARS = ("2023", "2024")
 OUT_DIR = ROOT / "reports" / "phase286_logs"
-CODE_FILES = (THIS, ROOT / "scripts" / "m003_group_compare.py", ROOT / "scripts" / "db_window.py",
+PADDOCK_STOP = ROOT / "data" / "paddock" / "STOP"
+CODE_FILES =(THIS, ROOT / "scripts" / "m003_group_compare.py", ROOT / "scripts" / "db_window.py",
               ROOT / "scripts" / "hist_recheck.py", ROOT / "scripts" / "phase283_web_ideas.py",
               ROOT / "scripts" / "v3_features.py")
 
@@ -506,19 +510,35 @@ def _write(name: str, obj) -> None:
     (OUT_DIR / name).write_text(json.dumps(obj, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
 
 
-def _guards() -> dict:
+def resource_guard(off_hours: bool, now: datetime | None = None) -> dict:
+    """phase283 の guard_resources(土日・21:30〜07:30・確約の残り 6GB 未満で止まる)。off_hours はユーザーの指示のときだけで、
+    土日と夜の止めを外す代わりに、夜はパドックの夜の処理が STOP で止めてあることを求める。確約の残りは同じく見る。"""
+    if not off_hours:
+        return g283.guard_resources(now)
+    now = now or datetime.now(g283.p.JST)
+    night = not (g283.QUIET_FROM <= now.time() < g283.QUIET_TO)
+    if night and not PADDOCK_STOP.exists():
+        raise SystemExit("夜に動かすときは、先にパドックの夜の処理を data/paddock/STOP で止める")
+    free = g283.commit_free_gb()
+    if free is not None and free < g283.MIN_COMMIT_GB:
+        raise SystemExit(f"確約の残りが {free}GB(< {g283.MIN_COMMIT_GB}GB)。他の重い処理が終わってから")
+    return {"checked_at": now.isoformat(timespec="seconds"), "commit_free_gb": free, "off_hours": True,
+            "weekend": now.weekday() >= 5, "night": night, "paddock_stop": PADDOCK_STOP.exists()}
+
+
+def _guards(off_hours: bool = False) -> dict:
     if git_dirty():
         raise RuntimeError("使うコード(src・config・この道具・M003・db_window・hist_recheck・phase283・v3_features)に未コミットの変更があります")
     bad = mg.freeze_mismatches()
     if bad:
         raise RuntimeError(f"凍結のハッシュが違う: {bad}")
-    return g283.guard_resources()
+    return resource_guard(off_hours)
 
 
-def run_counts() -> dict:
+def run_counts(off_hours: bool = False) -> dict:
     if (OUT_DIR / "counts.json").exists():
         raise RuntimeError("counts.json が既にあります(固定した M・突き合わせを変えないため 1 回だけ)")
-    guard = _guards()
+    guard = _guards(off_hours)
     t0 = time.monotonic()
     races, info, check = prepare(with_payouts=False, with_check=True)
     rows1 = main1_rows(races)
@@ -653,7 +673,7 @@ def analyse_main2(races: list[dict], M: float, log=print) -> dict:
             "fit_sec": round(time.monotonic() - t0, 1)}
 
 
-def run_dev() -> dict:
+def run_dev(off_hours: bool = False) -> dict:
     cpath, lpath = OUT_DIR / "counts.json", OUT_DIR / "l.json"
     started, result = OUT_DIR / "dev_started.json", OUT_DIR / "dev.json"
     if not cpath.exists():
@@ -662,7 +682,7 @@ def run_dev() -> dict:
         raise RuntimeError("l.json がありません(counts の後にユーザーと決めた L を --set-l で)")
     if started.exists() or result.exists():
         raise RuntimeError("dev_started.json か dev.json が既にあります(1 回だけ)")
-    guard = _guards()
+    guard = _guards(off_hours)
     counts = json.loads(cpath.read_text(encoding="utf-8"))
     lfix = json.loads(lpath.read_text(encoding="utf-8"))
     if counts.get("code_sha256") != code_hashes():
@@ -697,8 +717,9 @@ def main(argv: list[str]) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     except (AttributeError, ValueError):
         pass
-    if argv[1:] == ["--counts"]:
-        out = run_counts()
+    off_hours = "--off-hours" in argv[2:]
+    if argv[1:] in (["--counts"], ["--counts", "--off-hours"]):
+        out = run_counts(off_hours)
         keys = ("name_main1", "going_missing_share", "M_wet", "d_width_sim", "r2_on_v2", "prepare_sec", "elapsed_sec", "memory")
         print(json.dumps({k: out[k] for k in keys}, ensure_ascii=False, indent=1, default=float))
         print(json.dumps({k: out["path_check"][k] for k in ("horses", "mismatch_horses", "mismatch_share", "history_sec")},
@@ -707,8 +728,8 @@ def main(argv: list[str]) -> int:
     if len(argv) == 3 and argv[1] == "--set-l":
         print(json.dumps(run_set_l(argv[2]), ensure_ascii=False))
         return 0
-    if argv[1:] == ["--dev"]:
-        out = run_dev()
+    if argv[1:] in (["--dev"], ["--dev", "--off-hours"]):
+        out = run_dev(off_hours)
         r1, r2 = out["main1"], out["main2"]
         print(json.dumps({"reading": out["reading"], "D_pt": r1["D_pt"], "L_pt": r1["L_pt"],
                           "main2_wet_x1000": r2["pooled_2023_2024"]["main2"]["道悪"]["x1000"], "M_x1000": r2["M_x1000"]},

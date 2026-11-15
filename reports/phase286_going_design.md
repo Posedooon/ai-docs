@@ -64,7 +64,7 @@
 
 ## 3. 変えるファイル
 
-- 新規 `scripts/phase286_going.py`(`--counts` → `--dev` 1 回)。守りは phase284 と同じ(counts は 1 回、dev_started・dev があれば止まる、未コミットの検査、凍結のハッシュ、コードのハッシュ、race_id の集合のハッシュ、土日・21:30〜07:30・確約の残り 6GB 未満で止まる)。v3_features・m003_group_compare・db_window・model_v2 は import だけ。足した守り: 馬場の群・雨の項の値と主 1 の ◎・1 番人気・見込みの sha256 を counts と dev で比べる(血統の keiba_extra.db は窓のハッシュに入らないため)。dev_started.json は読み込みと照合の後・結果の計算の前に書く。
+- 新規 `scripts/phase286_going.py`(`--counts` → `--dev` 1 回)。守りは phase284 と同じ(counts は 1 回、dev_started・dev があれば止まる、未コミットの検査、凍結のハッシュ、コードのハッシュ、race_id の集合のハッシュ、土日・21:30〜07:30・確約の残り 6GB 未満で止まる)。v3_features・m003_group_compare・db_window・model_v2 は import だけ。足した守り: 馬場の群・雨の項の値と主 1 の ◎・1 番人気・見込みの sha256 を counts と dev で比べる(血統の keiba_extra.db は窓のハッシュに入らないため)。dev_started.json は読み込みと照合の後・結果の計算の前に書く。`--off-hours`(ユーザーの指示のときだけ)で土日・夜も動かす(夜はパドックの夜の処理を data/paddock/STOP で止めてあることを求め、確約の残り 6GB は見る。使ったことは guard に残る)。
 - 新規 `tests/test_phase286_going.py`(4 本)。出力 `reports/phase286_logs/`(counts.json・l.json・dev_started.json・dev.json)。
 - 台帳: oos_ledger 6 章に開始の行(L の値・試した本数 5・重なりの列に 1 章の 9 件と窓)と結果の行(A2)。README の行を直す、STATUS 5 章に 1 行。
 - 変えない: cli.py・model.py・model_v2.json・画面・記録・v3 の Forward(v3 の確率は使わない)。予想ページの馬場の切り替えが動かない件も、この phase では触らない(cli.py は凍結)。
