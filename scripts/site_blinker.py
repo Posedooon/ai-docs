@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,7 +52,9 @@ def gap_days(jv_last: str | None, day: str, race_days: set[str], copy_ok) -> lis
 
 
 # ---- 読み込み(読むだけ) ------------------------------------------------------------------------
+@lru_cache(maxsize=4)
 def load_config(path: Path = CONFIG) -> dict:
+    """作り直し 1 回の中では 1 回だけ読む(site_central_jockey.load と同じ)。"""
     try:
         return json.loads(Path(path).read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001 - 無ければ札を出さない
