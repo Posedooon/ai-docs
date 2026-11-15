@@ -322,12 +322,16 @@ def central_fade(row, gidx) -> dict | None:
         return None
 
 
-def fade_tags(fade, key: str) -> str:
+def fade_tags(fade, key: str, drop_fade: bool = False) -> str:
+    """drop_fade: ★超危険馬にまとめた馬は消し候補の札だけ外す(上がり好走・転入は残す。元の fade は書き換えない、phase293)。"""
     if not fade:
         return ""
     try:
         import site_fade
-        t = site_fade.tag_html(fade.get(key), e)
+        en = fade.get(key)
+        if drop_fade and en:
+            en = {**en, "fade": False}
+        t = site_fade.tag_html(en, e)
         return " " + t if t else ""
     except Exception:  # noqa: BLE001
         return ""
@@ -350,12 +354,15 @@ def central_unwon(row) -> dict | None:
         return None
 
 
-def unwon_tags(res, key: str) -> str:
+def unwon_tags(res, key: str, strong: bool = False) -> str:
+    """strong: 回収率だけの札で 60% 未満なので色だけ濃く(phase293。site_unwon は phase233 の固定なので呼ぶ側で包む)。"""
     if not res:
         return ""
     try:
         import site_unwon
         t = site_unwon.tag_html(res["by_key"].get(key), e)
+        if t and strong:
+            t = f"<span class='sd-strong'>{t}</span>"
         return " " + t if t else ""
     except Exception:  # noqa: BLE001
         return ""
@@ -376,6 +383,37 @@ def central_handicap(row) -> dict | None:
         if not row.get("post_hoc") and row.get("a1") and row["a1"][1] in ("pre", "auto"):
             _record_error("ハンデを重くされた人気馬(作れなかった)", row, exc)
         return None
+
+
+def central_super_danger(row) -> dict | None:
+    """★超危険馬(phase293、表示と発走前の記録)。元の札(fade・danger・handicap_up・race_level・train_kind)の後に呼ぶ。
+    start の前・切ってあれば None。作れなくてもサイトは作る。"""
+    try:
+        import site_super_danger
+        res = site_super_danger.central(row)
+        if res and row.get("a1") and row["a1"][1] in ("pre", "auto") and not row.get("post_hoc"):
+            try:
+                site_super_danger.record(row, res)
+            except Exception as exc:  # noqa: BLE001 - 記録だけ(黙って捨てずに数える)
+                _record_error("★超危険馬", row, exc)
+        return res
+    except Exception as exc:  # noqa: BLE001 - 参考の表示。発走前の予想なら記録も欠けるので数える
+        if not row.get("post_hoc") and row.get("a1") and row["a1"][1] in ("pre", "auto"):
+            _record_error("★超危険馬(作れなかった)", row, exc)
+        return None
+
+
+def super_danger_fold(res, key: str) -> tuple[str, set]:
+    """(★ の札の HTML, 馬の行から外す札の id)。まとめない馬・作れないときは ("", set())(元の札をそのまま出す)。"""
+    if not res:
+        return "", set()
+    try:
+        import site_super_danger
+        en = res["by_key"].get(key)
+        t = site_super_danger.star_html(en, e)
+        return (" " + t, site_super_danger.dropped(en)) if t else ("", set())
+    except Exception:  # noqa: BLE001
+        return "", set()
 
 
 def handicap_tags(res, key: str) -> str:

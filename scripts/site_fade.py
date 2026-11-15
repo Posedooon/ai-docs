@@ -67,6 +67,12 @@ def fade_words(hits) -> list[str]:
     return [WORDS.get(cover_of.get(k, k), k) for k in hs if not (k in COVERS and COVERS[k] in hs)]
 
 
+def fade_label(en: dict) -> str:
+    """馬の行の札の言葉(「人気ほど来ない: 先行しそう・休み明け」。H116 の形なら「(2014〜19年で来にくい)」を添える)。
+    phase293 の ★超危険馬の説明にも同じ言葉を使う。"""
+    return f"{FADE_HEAD}: " + "・".join(fade_words(en.get("hits"))) + (f"({CHECK_LABEL})" if en.get("checked") else "")
+
+
 def fade_reason(en: dict) -> str:
     """危ない人気馬の行の理由(site_soon。「前走大敗・休み明け」)。H116 の形なら「(2014〜19年で来にくい)」を添える。"""
     return "・".join(fade_words(en.get("hits"))) + (f"({CHECK_LABEL})" if en.get("checked") else "")
@@ -286,8 +292,7 @@ def tag_html(en: dict | None, esc) -> str:
     out = []
     if en.get("fade"):
         title = NOTE + (CHECK_NOTE if en.get("checked") else "")
-        label = f"{FADE_HEAD}: " + "・".join(fade_words(en.get("hits"))) + (f"({CHECK_LABEL})" if en.get("checked") else "")
-        out.append(f"<span class='tag warn' title='{esc(title)}'>{esc(label)}</span>")
+        out.append(f"<span class='tag warn' title='{esc(title)}'>{esc(fade_label(en))}</span>")
     if en.get("transfer"):
         out.append(f"<span class='tag warn' title='{esc(TRANSFER_NOTE)}'>{TRANSFER_LABEL}</span>")
     if en.get("up"):

@@ -194,6 +194,8 @@ from site_race import (  # noqa: F401
     jockey_track_tags,
     central_first_blinker,
     first_blinker_tags,
+    central_super_danger,
+    super_danger_fold,
     hour_move_missing,
     jump_tags,
     main_bets_panel,
@@ -361,6 +363,7 @@ th.sort{cursor:pointer}th.sort::after{content:" ↕";opacity:.4}
 details{margin:4px 0}summary{cursor:pointer;color:var(--blue);font-weight:700}
 .tag.hit{background:#c5f36b19;color:var(--lime)}.tag.miss{background:#ffffff0b;color:#aab5bd}.tag.small{background:#ffcc7519;color:var(--amber)}
 .tag.warn{background:#ff858a1a;color:var(--red)}.tag.blue{background:#83c9ff1b;color:var(--blue)}
+.tag.warn.strong,.sd-strong>.tag.warn{background:var(--red);color:#2b0a0d}/* phase293: ★超危険馬と回収率 60% 未満の札は明るい赤の塗りつぶし */
 .mark{font-weight:900}.bar{height:4px;background:var(--lime);border-radius:3px;opacity:.7;margin-left:auto}
 .waku{display:inline-grid;place-items:center;width:26px;height:22px;border-radius:5px;border:1px solid #ffffff88;font-weight:900;font-size:12px;font-variant-numeric:tabular-nums;vertical-align:middle;flex:0 0 auto}
 .waku.nofr{background:#293642;color:var(--txt);border-color:#ffffff33}.combo{white-space:nowrap}
@@ -807,6 +810,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["three_views"] = central_three_views(row)  # 「3 つの見方がそろう」札(config/three_views.json の始める日から。表示と発走前の記録、phase277)
         row["jockey_track"] = central_jockey_track(row, JRA_LIVE_DIR / "meta")  # 騎手の札「人気以上に来る/人気ほど来ない騎手(この場)」(config/central_jockey_track.json の始める日から。表示だけ、phase281)
         row["first_blinker"] = central_first_blinker(row)  # 初ブリンカー(当日の 0B15 の写しから blinker_today.py が判定したファイルを読むだけ。config/first_blinker.json の始める日から、表示だけ、phase287)
+        row["super_danger"] = central_super_danger(row)  # ★超危険馬(上の札の数字を足して −5 以下。config/super_danger.json の始める日から、表示と発走前の記録、phase293)
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
     central_hana(conn, rows_all, today)  # ハナの見込み(phase137、表示だけ)
@@ -1090,16 +1094,25 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
             fin = finish_of(res, k, v["name"]) if res["done"] else None
             q, j = name_other.get(v["name"]), other_rank.get(v["name"])
             q_mark = (MARKS[j] if j < len(MARKS) else f"{j + 1}位") if j is not None else ""
-            tags = ((" <span class='tag blue'>騎手補正</span>" if adj_on and k in adj_keys else "")
-                    + (f" <span class='tag warn' title='{e(DANGER_TITLE)}'>危険な人気馬</span>" if k in danger else "")
-                    + trial_tags(row.get("trial"), k) + graded_tags(row.get("graded"), k) + jump_tags(row.get("jump"), k)
-                    + signal_tags(row.get("signals"), k) + fade_tags(row.get("fade"), k) + unwon_tags(row.get("unwon"), k)
-                    + handicap_tags(row.get("handicap_up"), k) + hour_move_tags(row.get("hour_move"), num)
-                    + slope_fast_tags(row.get("slope_fast"), k) + train_kind_tags(row.get("train_kind"), k)
-                    + race_level_tags(row.get("race_level"), k))
-            tags += three_views_tags(row.get("three_views"), num, tags)  # phase277: 1 頭 5 つまでの中で一番後ろ
-            tags += jockey_track_tags(row.get("jockey_track"), k, tags)  # phase281: 騎手の札はその後ろ(5 つあれば出さない)
-            tags += first_blinker_tags(row.get("first_blinker"), num, tags)  # phase287: 初ブリンカーは一番後ろ(空きがあるときだけ)
+            sd = row.get("super_danger")
+            star, drop = super_danger_fold(sd, k)  # phase293: マイナスの札の数字を足して −5 以下なら ★超危険馬 1 つにまとめる
+            t_head = " <span class='tag blue'>騎手補正</span>" if adj_on and k in adj_keys else ""
+            t_danger = f" <span class='tag warn' title='{e(DANGER_TITLE)}'>危険な人気馬</span>" if k in danger else ""
+            t_mid1 = (trial_tags(row.get("trial"), k) + graded_tags(row.get("graded"), k) + jump_tags(row.get("jump"), k)
+                      + signal_tags(row.get("signals"), k))
+            t_unwon = unwon_tags(row.get("unwon"), k, strong=bool((sd or {}).get("unwon_strong")))
+            t_hu, t_mid2 = handicap_tags(row.get("handicap_up"), k), hour_move_tags(row.get("hour_move"), num) + slope_fast_tags(row.get("slope_fast"), k)
+            t_tk, t_rl = train_kind_tags(row.get("train_kind"), k), race_level_tags(row.get("race_level"), k)
+            base = t_head + t_danger + t_mid1 + fade_tags(row.get("fade"), k) + t_unwon + t_hu + t_mid2 + t_tk + t_rl  # まとめる前の列(並びは今までと同じ)
+            tags = base if not drop else (star + t_head + ("" if "danger" in drop else t_danger) + t_mid1
+                                          + fade_tags(row.get("fade"), k, drop_fade="fade_checked" in drop) + t_unwon
+                                          + ("" if "handicap_up" in drop else t_hu) + t_mid2
+                                          + ("" if "train_kind" in drop else t_tk) + ("" if "weak_win" in drop else t_rl))
+            # 1 頭 5 つまで(A3)の後ろの札は、まとめる前の列で数えて決める(まとめて空いた枠に札を足さない、phase293)
+            more = three_views_tags(row.get("three_views"), num, base)  # phase277: 1 頭 5 つまでの中で一番後ろ
+            more += jockey_track_tags(row.get("jockey_track"), k, base + more)  # phase281: 騎手の札はその後ろ(5 つあれば出さない)
+            more += first_blinker_tags(row.get("first_blinker"), num, base + more)  # phase287: 初ブリンカーは一番後ろ(空きがあるときだけ)
+            tags += more
             ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"{other_no} {q_mark} {pct(q['top3'])}" if q else "",
                    e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
             rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and marked else "", num, frame, f"<b>{e(v['name'])}</b>",

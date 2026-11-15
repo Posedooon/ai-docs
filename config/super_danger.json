@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "design": "reports/phase293_super_danger_tag_design.md",
+  "enabled": true,
+  "start": "2026-11-21",
+  "label": "★超危険馬",
+  "line": -5,
+  "parts": {"handicap_up": -12, "fade_checked": -9, "weak_win": -4, "train_kind": -4, "danger": -2},
+  "tip": "{parts}。札の説明の数字を足すと {total}。",
+  "roi_line": 60,
+  "roi_only": {"unwon": 50},
+  "_note": "parts = 札の説明にある「3着内が見込みより○ポイント少ない」で中央で測った物だけ(1 つの札に数字は 1 つ)。合計が line 以下なら当たった札を外して label の札 1 つにまとめる。roi_only = 3着内の数字が無く回収率だけの札(%)、roi_line 未満なら色だけ濃く。start より前の日のレースでは何もしない。戻しは start を 2099-01-01 に + 台帳 1 行"
+}
