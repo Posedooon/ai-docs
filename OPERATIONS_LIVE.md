@@ -19,6 +19,7 @@
 | 発走の 10 分前ごろ・締切の 45 秒前ごろ | — | 締切直前の急落に乗る自動投票(`late_drop.py run`、タスク `keiba-late-drop` 09:00〜16:30 の 30 分おき。0B31・0B32・0B34 をまとめて 1 レース 2 回、1 日 100 回まで。締切前の回は phase240 のそのレースの 2 分前が ok で済んでから。phase240 の他の回の窓・調教の取得の前後・TARGET の起動中は呼ばない。既定は dry、止めるのは `data/late_drop/STOP`、phase242) |
 | 発走の 9 分前〜5 分 30 秒前 | — | 1 時間で急に売れた馬の札の材料(`hour_move.py run`、タスク `keiba-hour-move` 09:00〜16:30 の 30 分おき。0B41 を 1 レース 1 回、1 日 50 回まで。そのレースの phase242 の 10 分前の回が済んでから(−450 秒まで待つ)。phase240 の各回・phase242 の締切前の回と送りの窓・調教の取得の前後・TARGET の起動中は呼ばない。lock を持った間に phase240・242 が始めたら記録し、困る待たせ方(phase240 の各回・phase242 の締切前の回)が 1 日 3 回でその日は止める。表示だけ、止めるのは `data/hour_move/STOP`、件数は `hour_move.py counts`、phase246。タスク `keiba-hour-move` は 2026-11-09 に登録済み(keiba-late-drop と同じ形)) |
 | 発走の 35〜15 分前(10 分ごと) | 30 分前の確かめ(`nar_pre.py`)。保存の後に同じレースのオッズのページ(単勝・複勝)を 1 回(phase235、1 日 80 まで、止めるのは `logs/nar_pre/ODDS_STOP`) | — |
+| 09:40〜22:10(10 分おき) | 当日の天候・馬場の記録(`weather_live_nar.py read`、タスク `keiba-weather-nar`、2026-11-16 から。keiba_nar.db の出馬表・結果ページを読むだけで取得はしない。記録は `data/weather_live/nar_<日>.json`、状態は `weather_live_nar.py status`、phase289) | — |
 | 09:45〜22:00 の :00/:15/:30/:45 | 当日の偏り(`nar_bias_live.py`) | — |
 | 09:52〜17:30 の :07/:22/:37/:52 | — | 当日の偏り(`track_bias_fetch.py`) |
 | 17:30 以降(T3 が終わってから) | — | 夜の一括処理(`weekend_batch.py`、1 回) |
