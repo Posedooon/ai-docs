@@ -1,0 +1,195 @@
+{
+ "started_at": "2026-11-16T07:57:21+09:00",
+ "commit": "5cc3e56a4466e783ce3fe06a9096c12741b254dd",
+ "code_sha256": {
+  "phase291_wet_aptitude.py": "b46671a87c645f34744d4cd269094c964cce5e091cc8393774e528ec3a3fdc2f",
+  "phase286_going.py": "078c0d87ca765a161807c83d13e86f3ee96dc766f8d93a374b82f3491bb7aa8d",
+  "m003_group_compare.py": "79e134f39b6af663c1d7c3f23feb24746622afc87dac96a0b526d4c6870b2bfc",
+  "db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "phase283_web_ideas.py": "6e8524a5a0f7eee6aa8253df19c0c2eaab60efb983e4ff2be6b1caedfd7292b2",
+  "v3_features.py": "1baaf4f44bb1b931f9ce5c77a25a0f46b9d86a40e7aac136e434e0093a149753",
+  "phase197_build_jv_db.py": "3f0b1a31fe4bf508ea624e6da4ce2be36e418a2e63b117096daa1d8d647a66d5"
+ },
+ "guard": {
+  "checked_at": "2026-11-16T07:57:21+09:00",
+  "commit_free_gb": 12.1
+ },
+ "snapshot_before": {
+  "ok": true,
+  "n_registered": 3150,
+  "n_files": 3150,
+  "missing": [],
+  "extra": [],
+  "sha_mismatch": [],
+  "n_missing": 0,
+  "n_extra": 0,
+  "n_sha_mismatch": 0
+ },
+ "snapshot_read": {
+  "ok": true,
+  "n_registered": 3150,
+  "n_files": 3150,
+  "missing": [],
+  "extra": [],
+  "sha_mismatch": [],
+  "n_missing": 0,
+  "n_extra": 0,
+  "n_sha_mismatch": 0
+ },
+ "sources_sha256": "fc814160dc418632d48d2f8d3c3221c851c7efeedc584ee106b480f920cb77e7",
+ "build": {
+  "started_at": "2026-11-16T07:57:42+09:00",
+  "ended_at": "2026-11-16T07:58:37+09:00",
+  "files": 3150,
+  "lines": 817879,
+  "blank": 100794,
+  "by_type": {
+   "HR_2": 27628,
+   "RA_7": 27628,
+   "RA_A": 23226,
+   "RA_B": 739,
+   "SE_7": 395861,
+   "SE_A": 239271,
+   "SE_B": 2732,
+   "finalize_dead_heat_margin": 860
+  },
+  "max_race_date": "2019-12-28",
+  "tables": {
+   "races": 27628,
+   "entries": 395861,
+   "payouts": 331138,
+   "races_jv": 27628,
+   "entries_jv": 395861,
+   "payout_heads": 27628,
+   "races_ext": 23518,
+   "runs_ext": 240181
+  },
+  "races_by_year": {
+   "2012": 3454,
+   "2013": 3454,
+   "2014": 3451,
+   "2015": 3454,
+   "2016": 3454,
+   "2017": 3455,
+   "2018": 3454,
+   "2019": 3452
+  },
+  "holdout": {
+   "races_jv": 0,
+   "runs_ext": 0
+  }
+ },
+ "shape": {
+  "races_by_year": {
+   "2012": 3454,
+   "2013": 3454,
+   "2014": 3451,
+   "2015": 3454,
+   "2016": 3454,
+   "2017": 3455,
+   "2018": 3454,
+   "2019": 3452
+  },
+  "entries_by_year": {
+   "2012": 49956,
+   "2013": 50044,
+   "2014": 50302,
+   "2015": 49992,
+   "2016": 50076,
+   "2017": 49299,
+   "2018": 48618,
+   "2019": 47574
+  },
+  "jump_races_by_year": {
+   "2012": 133,
+   "2013": 130,
+   "2014": 125,
+   "2015": 128,
+   "2016": 128,
+   "2017": 126,
+   "2018": 126,
+   "2019": 127
+  },
+  "races_jv_kind_by_year": {
+   "2012": {
+    "7": 3454
+   },
+   "2013": {
+    "7": 3454
+   },
+   "2014": {
+    "7": 3451
+   },
+   "2015": {
+    "7": 3454
+   },
+   "2016": {
+    "7": 3454
+   },
+   "2017": {
+    "7": 3455
+   },
+   "2018": {
+    "7": 3454
+   },
+   "2019": {
+    "7": 3452
+   }
+  },
+  "entries_jv_kind_by_year": {
+   "2012": {
+    "7": 49956
+   },
+   "2013": {
+    "7": 50044
+   },
+   "2014": {
+    "7": 50302
+   },
+   "2015": {
+    "7": 49992
+   },
+   "2016": {
+    "7": 50076
+   },
+   "2017": {
+    "7": 49299
+   },
+   "2018": {
+    "7": 48618
+   },
+   "2019": {
+    "7": 47574
+   }
+  },
+  "cancelled_by_year": {},
+  "races_ext_by_year": {
+   "2012": 3322,
+   "2013": 2810,
+   "2014": 2814,
+   "2015": 3124,
+   "2016": 2888,
+   "2017": 2890,
+   "2018": 2794,
+   "2019": 2876
+  },
+  "entries_without_race": 0,
+  "holdout": 0,
+  "min_date": "2012-01-05",
+  "max_date": "2019-12-28"
+ },
+ "G1": {
+  "ok": true,
+  "fails": [],
+  "unreadable_lines": 0
+ },
+ "old_db_bytes": 202518528,
+ "old_db_race_sha256_w_load": "864cf81a7ffb7ea30ce53773ef6ded1943f539aeeb668d82f97ebcbddacef1e9",
+ "elapsed_sec": 76.8,
+ "memory": {
+  "peak_working_set_mb": 51.5,
+  "peak_commit_mb": 779.8
+ },
+ "finished_at": "2026-11-16T07:58:38+09:00"
+}
