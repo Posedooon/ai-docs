@@ -70,6 +70,8 @@ data/today_card/
 data/banei_video/
 # phase287 当日の中央のブリンカーの着用(0B15 の生の応答・写し・初ブリンカーの判定。手元だけ、送付に出さない。消さない)
 data/blinker_today/
+# phase288・289 当日の天候・馬場の記録(中央の 0B14 の生の応答・地方の読み取り。手元だけ、送付に出さない。消さない)
+data/weather_live/
 
 # 自分の馬券の記録と合言葉(phase126。手元だけ。消さない)
 data/bets/
