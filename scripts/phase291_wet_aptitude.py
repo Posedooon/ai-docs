@@ -993,10 +993,12 @@ def run_counts(off_hours: bool = False) -> dict:
     try:
         load_jv = dw.describe(conn, *A_LOAD)
         jv, info_jv = prepare_path(conn, A_EVAL, A_LOAD[1], frozen)
+        raw_jv = raw_missing(conn, A_EVAL)
     finally:
         conn.close()
     assign_bands(jv, bounds)
     out["G2"] = g2_compare(a, jv)
+    dsh_jv = default_shares(jv)
     del jv
     out["load"] = {"W": {**load_w, **info_w}, "A": {**load_a_, **info_a}, "JV": {**load_jv, **info_jv}}
     out["race_sha256"] = {"old_db_w_load": db_race_sha(OLD_DB, W_LOAD), "jv_db_a_load": db_race_sha(JV_DB, A_LOAD),
@@ -1009,6 +1011,11 @@ def run_counts(off_hours: bool = False) -> dict:
     md, mr = miss_gate(dsh_w, dsh_a, sorted(FALLBACK)), miss_gate(raw_w, raw_a, RAW_COLS)
     out["missing"]["gate"] = {"ok": md["ok"] and mr["ok"], "fails": md["fails"] + mr["fails"],
                               "worst_defaults": md["worst"], "worst_raw": mr["worst"]}
+    # 出すだけ: 同じ出どころ(keiba_jv.db の 2021〜24)との比べ。止まったときに「古い年の欠け」と「出どころの書き方の違い」を分けて読む
+    out["missing"]["same_source_report"] = {
+        "defaults_A_jv": dsh_jv, "raw_A_jv": raw_jv,
+        "worst_defaults_vs_A_jv": miss_gate(dsh_w, dsh_jv, sorted(FALLBACK))["worst"],
+        "worst_raw_vs_A_jv": miss_gate(raw_w, raw_jv, RAW_COLS)["worst"]}
     out["G3"] = g3_stats(w, a, model, idx)
     # 市場の見込み・温度(A で当てる)
     mk, out["market"] = market_p3(a, w + a)
