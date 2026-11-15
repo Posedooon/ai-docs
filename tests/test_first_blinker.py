@@ -68,7 +68,7 @@ def test_gap_day_without_copy_blocks_the_day_and_copy_fills_history(tmp_path):
 
 def test_no_jvlink_call_when_a_guard_holds(tmp_path):
     """呼ぶ前の守りを外したら落ちる: STOP・写しが ok・その日 3 回・第 1 レースの 67 分前を過ぎた・TARGET(確かめられないときも)
-    のどれかがあれば呼ばない(締め切りは 1 時間前の 0B41・10 分前の 0B31 と lock を取り合わないため)。"""
+    のどれかがあれば呼ばない(締め切りは朝の直前の呼び出し 0B31・0B41 と lock を取り合わないため)。"""
     posts = lambda d: {"202605050501": f"{d}T10:00:00+09:00", "202605050502": f"{d}T10:30:00+09:00"}  # noqa: E731
     at = lambda d, hm: (lambda: datetime.fromisoformat(f"{d}T{hm}:00+09:00"))  # noqa: E731
     ok = dict(target=lambda: False, now=at(D, "08:52"))

@@ -12,6 +12,7 @@
 | 06:30 | — | 開催の確認(`jra_live.py races`) |
 | 07:00〜15:00 | — | T3(`odds_capture.py run`、常駐。1 日 1 回だけ) |
 | 07:30〜 | — | 朝の版(`jra_live.py morning`。T3 の朝の予想の後) |
+| 07:50〜08:50(15 分おき) | — | 初ブリンカーの材料(`blinker_today.py run`、タスク `keiba-blinker-today`。0B15 を開催日に 1 回(失敗でも 3 回まで)、第 1 レースの発走の 67 分前まで(09:00 からの直前の呼び出しのタスクより前)。調教の取得の前後・TARGET の起動中は呼ばない。止めるのは `data/blinker_today/STOP`、状態は `blinker_today.py status`、phase287) |
 | 08:30 | 朝の予想(`nar_predict.py run`) | — |
 | 発走の 30〜10 分前(5 分ごと) | — | 30 分前の版(`jra_live.py pre`) |
 | 発走の 10 分前・2 分前 | — | 締切前の最後のオッズの記録(`late_odds.py run`、タスク `keiba-late-odds` 09:00〜16:30 の 30 分おき。0B31、1 日 120 回まで、調教の取得の 2 分前〜15 分後(その枠の取得が終わったと調教のログで分かれば 3 分後まで。取得中はいつでも、phase247)と TARGET の起動中は呼ばない。止めるのは `data/late_odds/STOP`、phase240) |
