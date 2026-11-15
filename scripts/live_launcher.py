@@ -961,9 +961,14 @@ PIN_WARN = "固定が合わない"
 
 
 def pin_problems() -> list[str]:
-    """動いている固定と今のファイルが合わない物(「止まる物: パス」、phase188 の pin_guard.check)。確かめられなければその旨の 1 行。"""
+    """動いている固定と今のファイルが合わない物(「止まる物: パス」、phase188 の pin_guard.check)。確かめられなければその旨の 1 行。
+
+    pin_guard は毎回読み直す: 起動の後に SOURCES へ足した固定を「未知の固定」と数える空振りを出さない(11/15)。"""
     try:
+        import importlib
+
         import pin_guard
+        importlib.reload(pin_guard)
         return pin_guard.check_lines()
     except Exception as ex:  # noqa: BLE001 見張りが落ちても自動運用は止めない
         return [f"確かめられなかった({type(ex).__name__}: {ex})"]

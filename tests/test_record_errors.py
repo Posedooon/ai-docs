@@ -82,3 +82,22 @@ def test_launcher_warns_and_checks_pins_hourly(tmp_path, monkeypatch):
     la.check_pins(NOW + timedelta(minutes=30))
     la.check_pins(NOW + timedelta(hours=1))
     assert len(calls) == 2  # 1 時間に 1 回
+
+
+def test_pin_problems_reads_pin_guard_edited_after_start(tmp_path, monkeypatch):
+    """pin_problems の読み直し(importlib.reload)を外すと、launcher の起動の後に pin_guard.py へ足した固定を古い一覧のまま
+    「未知の固定」と数える空振り(11/15 の phase242 の表)が戻り、落ちる。"""
+    import importlib.util
+    import sys
+
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)  # 読み直しを pyc ではなくソースから
+    src = tmp_path / "pin_guard.py"
+    src.write_text("def check_lines():\n    return ['(どの点検か決まっていない): reports/x/registration.json']\n",
+                   encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    spec = importlib.util.spec_from_file_location("pin_guard", src)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setitem(sys.modules, "pin_guard", mod)  # 起動のときに読んだ一覧
+    src.write_text("def check_lines():\n    return []\n", encoding="utf-8")  # 起動の後に一覧へ足した
+    assert ll.pin_problems() == []
