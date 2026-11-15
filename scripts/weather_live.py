@@ -54,10 +54,18 @@ def parse_we(rec: bytes, order: int = 0) -> dict:
             "now": {k: s[p:p + 1] for k, p, _ in ITEMS}, "before": {k: s[p + 3:p + 4] for k, p, _ in ITEMS}, "len": len(rec)}
 
 
-def announced_at(r: dict) -> datetime:
-    """発表月日時分(MMDDhhmm)+ 開催年 → 時刻(JST)。"""
+def announced_at(r: dict) -> datetime | None:
+    """発表月日時分(MMDDhhmm)+ 開催年 → 時刻(JST)。「初めの状態」の行は前の日に作られ、発表時刻が 00000000(11/15 に実データで確かめた)
+    → None(時刻なし。その日のいちばん初めに効かせる)。"""
     a = r["announced"]
+    if a == "00000000":
+        return None
     return datetime(int(r["day"][:4]), int(a[0:2]), int(a[2:4]), int(a[4:6]), int(a[6:8]), tzinfo=wc.JST)
+
+
+def _order_key(r: dict) -> tuple:
+    """時刻なし(初めの状態)を先に、あとは発表時刻の順、同じ時刻は応答の中の順。"""
+    return (r["announced"] != "00000000", r["announced"], r["order"])
 
 
 def fold(we: list[dict], day: str, until: datetime | None = None) -> tuple[dict, list[str]]:
@@ -75,9 +83,9 @@ def fold(we: list[dict], day: str, until: datetime | None = None) -> tuple[dict,
         else:
             good.append(r)
     out: dict = {}
-    for r in sorted(good, key=lambda r: (r["announced"], r["order"])):
+    for r in sorted(good, key=_order_key):
         at = announced_at(r)
-        if until is not None and at > until:
+        if until is not None and at is not None and at > until:
             continue
         st = out.setdefault(r["jyo"], {k: None for k, _, _ in ITEMS})
         for k, _, table in ITEMS:
@@ -87,7 +95,8 @@ def fold(we: list[dict], day: str, until: datetime | None = None) -> tuple[dict,
             if code not in table:
                 flags.append(f"{r['jyo']} {k} の知らないコード {code}")
                 continue
-            st[k] = {"value": table[code], "code": code, "announced_at": at.isoformat(timespec="minutes")}
+            st[k] = {"value": table[code], "code": code, "announced_at": at.isoformat(timespec="minutes") if at else None,
+                     "made": r["made"]}
     return out, flags
 
 
@@ -95,10 +104,12 @@ def history(we: list[dict], day: str) -> dict:
     """場ごとの発表の並び(初めの状態と変更)。変更前の値が前の状態とつながるかも見る(段 0 で確かめる)。"""
     out: dict = {}
     state: dict = {}
-    for r in sorted((r for r in we if r["kubun"] == "1" and r["day"] == day and r["len"] >= 40), key=lambda r: (r["announced"], r["order"])):
+    for r in sorted((r for r in we if r["kubun"] == "1" and r["day"] == day and r["len"] >= 40), key=_order_key):
         prev = state.setdefault(r["jyo"], {k: "0" for k, _, _ in ITEMS})
         joined = all(r["before"][k] in ("0", prev[k]) or prev[k] == "0" for k, _, _ in ITEMS) if r["kind"] != "1" else None
-        out.setdefault(r["jyo"], []).append({"at": announced_at(r).isoformat(timespec="minutes"), "kind": CHANGE_KIND.get(r["kind"], r["kind"]),
+        at = announced_at(r)
+        out.setdefault(r["jyo"], []).append({"at": at.isoformat(timespec="minutes") if at else None, "made": r["made"],
+                                             "kind": CHANGE_KIND.get(r["kind"], r["kind"]),
                                              "now": {k: r["now"][k] for k, _, _ in ITEMS}, "before": {k: r["before"][k] for k, _, _ in ITEMS},
                                              "joins_previous": joined})
         for k, _, _ in ITEMS:
@@ -128,9 +139,19 @@ def popen_ps(key: str, raw: Path, summary: Path):
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def central_race_day(day: str) -> bool:
-    import jra_live
-    return any(len(r) == 12 and r[4:6] in jf.JRA_TRACKS for r in (jra_live.post_times(day) or {}))
+AFTER_LAST_POST = timedelta(minutes=30)
+
+
+def race_day_busy(day: str, now: datetime, post_times=None) -> str | None:
+    """中央の開催日の最後のレースの発走 + 30 分より前なら理由(開催日の他の係 phase240・242・246 を待たせない)。
+    開催日でない日・最後のレースの後は None(ユーザー 11/15「今から取ってみて欲しい」で、開催日の夜も呼べるようにした)。"""
+    if post_times is None:
+        import jra_live
+        post_times = jra_live.post_times
+    posts = [datetime.fromisoformat(v) for k, v in (post_times(day) or {}).items() if len(k) == 12 and k[4:6] in jf.JRA_TRACKS and v]
+    if posts and now < max(posts) + AFTER_LAST_POST:
+        return f"中央の開催日は最後のレースの発走 + 30 分({max(posts) + AFTER_LAST_POST:%H:%M})より前は呼ばない"
+    return None
 
 
 def recent_race_days(today: _date, db: Path = MAIN_DB, n: int = 2) -> list[str]:
@@ -143,11 +164,12 @@ def recent_race_days(today: _date, db: Path = MAIN_DB, n: int = 2) -> list[str]:
     return sorted(r[0] for r in rows)
 
 
-def why_not_call(today: _date, base: Path = BASE, target=None) -> str | None:
+def why_not_call(today: _date, base: Path = BASE, target=None, now=lambda: datetime.now(wc.JST), post_times=None) -> str | None:
     if (base / "STOP").exists():
         return "STOP がある"
-    if central_race_day(today.isoformat()):
-        return "中央の開催日は試しをしない(開催日の他の係を待たせない)"
+    busy = race_day_busy(today.isoformat(), now(), post_times)
+    if busy:
+        return busy
     if target is None:
         from jvhist.target_src import target_running as target
     tr = target()
@@ -236,8 +258,27 @@ def analyze(day: str, raw: Path, db: Path = MAIN_DB, posts: dict | None = None) 
     final, flags = fold(we, day)
     hist = history(we, day)
     return {"kinds": dict(kinds), "we_rows": len(we), "flags": flags, "final": final, "history": hist,
-            "first_announced": {j: min(h["at"] for h in hs) for j, hs in hist.items()},
+            "initial": {j: next(({"made": h["made"], "now": h["now"]} for h in hs if h["kind"] == CHANGE_KIND["1"]), None)
+                        for j, hs in hist.items()},
+            "first_change": {j: min((h["at"] for h in hs if h["at"]), default=None) for j, hs in hist.items()},
+            "all_joined": all(h["joins_previous"] is not False for hs in hist.values() for h in hs),
             "compare": compare(day, we, db_races(day, db), posts)}
+
+
+def reanalyze(days: list[str], base: Path = BASE) -> dict:
+    """呼び直さずに、残っている生の応答から probe_<日>.json の解析を書き直す(呼んだ行は残す)。"""
+    out = {}
+    for day in days:
+        p = base / "probe" / f"probe_{day}.json"
+        prev = wc.read_json(p)
+        if not prev or not prev.get("raw"):
+            out[day] = {"skip": "probe の結果か生の応答が無い"}
+            continue
+        keep = {k: prev[k] for k in ("day", "call", "raw", "raw_sha256") if k in prev}
+        res = {**keep, "at": wc.now_iso(), "reanalyzed": True, **analyze(day, base / prev["raw"])}
+        wc.write_json(p, res)
+        out[day] = res
+    return out
 
 
 def probe(days: list[str], base: Path = BASE, today: _date | None = None) -> dict:
@@ -270,14 +311,15 @@ def probe(days: list[str], base: Path = BASE, today: _date | None = None) -> dic
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="phase288 当日の中央の天候・馬場(0B14)")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    pp = sub.add_parser("probe")
-    pp.add_argument("--dates", default=None, help="カンマ区切り。既定は直近の中央の開催日 2 日")
+    for name in ("probe", "reanalyze"):
+        sub.add_parser(name).add_argument("--dates", default=None, help="カンマ区切り。既定は直近の中央の開催日 2 日")
     a = ap.parse_args(argv)
     today = datetime.now(wc.JST).date()
     days = a.dates.split(",") if a.dates else recent_race_days(today)
-    out = probe(days, today=today)
+    out = probe(days, today=today) if a.cmd == "probe" else reanalyze(days)
     summary = {d: ({"call": {k: v.get("call", {}).get(k) for k in ("class", "why", "seconds", "open_rc", "records")},
-                    "we_rows": v.get("we_rows"), "first_announced": v.get("first_announced"),
+                    "kinds": v.get("kinds"), "we_rows": v.get("we_rows"), "first_change": v.get("first_change"),
+                    "all_joined": v.get("all_joined"), "analysis_error": v.get("analysis_error"),
                     "compare": (v.get("compare") or {}).get("counts")} if isinstance(v, dict) and "call" in v else v)
                for d, v in out.items()} if "skip" not in out else out
     print(json.dumps(summary, ensure_ascii=False, indent=1))
