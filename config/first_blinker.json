@@ -1,0 +1,5 @@
+{
+ "_doc": "phase287 初ブリンカーの札(表示だけ、reports/phase287_first_blinker_design.md)。start の日のレースから中央のレース詳細の馬の行と直前の画面に出す。戻すときは start を 2099-01-01 に + 台帳 6 章に 1 行。取得(scripts/blinker_today.py)はこの値に関係なく開催日の朝に動く",
+ "enabled": true,
+ "start": "2099-01-01"
+}

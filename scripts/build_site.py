@@ -192,6 +192,8 @@ from site_race import (  # noqa: F401
     three_views_tags,
     central_jockey_track,
     jockey_track_tags,
+    central_first_blinker,
+    first_blinker_tags,
     hour_move_missing,
     jump_tags,
     main_bets_panel,
@@ -804,6 +806,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["yosou3"] = central_yosou3(row)  # 予想3(人気との差のモデル)。config/yosou3.json の始める日から、表示と発走前の記録(phase268)
         row["three_views"] = central_three_views(row)  # 「3 つの見方がそろう」札(config/three_views.json の始める日から。表示と発走前の記録、phase277)
         row["jockey_track"] = central_jockey_track(row, JRA_LIVE_DIR / "meta")  # 騎手の札「人気以上に来る/人気ほど来ない騎手(この場)」(config/central_jockey_track.json の始める日から。表示だけ、phase281)
+        row["first_blinker"] = central_first_blinker(row)  # 初ブリンカー(当日の 0B15 の写しから blinker_today.py が判定したファイルを読むだけ。config/first_blinker.json の始める日から、表示だけ、phase287)
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
     central_hana(conn, rows_all, today)  # ハナの見込み(phase137、表示だけ)
@@ -1096,6 +1099,7 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
                     + race_level_tags(row.get("race_level"), k))
             tags += three_views_tags(row.get("three_views"), num, tags)  # phase277: 1 頭 5 つまでの中で一番後ろ
             tags += jockey_track_tags(row.get("jockey_track"), k, tags)  # phase281: 騎手の札はその後ろ(5 つあれば出さない)
+            tags += first_blinker_tags(row.get("first_blinker"), num, tags)  # phase287: 初ブリンカーは一番後ろ(空きがあるときだけ)
             ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"{other_no} {q_mark} {pct(q['top3'])}" if q else "",
                    e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
             rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and marked else "", num, frame, f"<b>{e(v['name'])}</b>",

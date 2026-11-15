@@ -160,7 +160,14 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
         hh = lambda nm: (*nf(m, res, key_of.get(nm), nm), nm)  # noqa: E731  (馬番, 枠, 名前)
         n0, f0, _ = hh(st[0])
         s1 = {"num": n0, "frame": f0, "name": st[0], "odds": odds[st[0]], "rivals": [hh(nm) for nm in st[1]]}
-    return {"kind": "jra", "rid": row["rid"], "href": f"race_{row['rid']}.html", "post_time": (row.get("post_time") or "")[:16] or None,
+    fb = []  # 初ブリンカー(phase287、表示だけ)。該当があるときだけ行を出す
+    if row.get("first_blinker"):
+        try:
+            import site_blinker
+            fb = site_blinker.soon_list(row["first_blinker"], m)
+        except Exception:  # noqa: BLE001 - 参考の表示。作れなければ出さない
+            fb = []
+    return {"fb": fb,"kind": "jra", "rid": row["rid"], "href": f"race_{row['rid']}.html", "post_time": (row.get("post_time") or "")[:16] or None,
             "track": row["track"], "r": row["r"], "name": m.get("name") or "", "signal": helpers["a1_signal"](row) if new else helpers["signal_tag"](p), "top": top,
             "dangers": dangers, "ups": ups, "front_n": front_count(replay), "bias": bias,
             "bias_side": side, "bias_strong": bool(side and bias_rec.get("strong")), "bias_n": bias_rec.get("n_prior") if side else None,
@@ -230,6 +237,8 @@ def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
             + f"<div><span class='lbl'>危ない人気馬</span>{dang}</div>"
             + (f"<div><span class='lbl' title='{e(it['hm_missing'][1])}'>1時間の動き</span>確認できない</div>" if it.get("hm_missing") else "")
             + f"<div><span class='lbl'>上がり好走</span>{ups}</div>"
+            + (f"<div><span class='lbl'>初ブリンカー</span>{'、'.join(f'{_chip(n, f, helpers)} {e(nm)}' for n, f, nm in it['fb'])}</div>"
+               if it.get("fb") else "")
             + (f"<div><span class='lbl' title='{e(JPLUS_NOTE)}'>人気以上に来る騎手</span>{jplus_html(it, helpers)}</div>" if it.get("jplus") is not None else "")
             + f"<div><span class='lbl'>展開</span>{front}<span style='margin-left:12px'>{bias_html(it)}</span></div></div></a>")
 

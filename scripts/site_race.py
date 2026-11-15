@@ -580,6 +580,35 @@ def three_views_tags(tv, num, before: str = "") -> str:
         return ""
 
 
+def central_first_blinker(row) -> dict | None:
+    """初ブリンカーの札(phase287、表示だけ。判定のファイルが日ごとに残る)。config/first_blinker.json の始める日から。判定は blinker_today.py が
+    取得の後に 1 回書いたファイルを読むだけ(DB は読まない)。判定がまだ無い(朝の取得の前)・取れなかった・履歴の穴の日は
+    record_errors に数えない(毎朝の取得の前に全レースが数えられるため)。それは blinker_today.py status と status.json で見る。
+    数えるのは例外だけ。作れなくてもサイトは作る。"""
+    try:
+        import site_blinker
+        return site_blinker.central(row)
+    except Exception as exc:  # noqa: BLE001 - 参考の表示
+        if not row.get("post_hoc") and row.get("a1") and row["a1"][1] in ("pre", "auto"):
+            _record_error("初ブリンカー(作れなかった)", row, exc)
+        return None
+
+
+def first_blinker_tags(res, num, before: str = "") -> str:
+    """馬の行の「初ブリンカー」(中央のレース詳細)。既存の札を全部並べた後ろに、空きがあるときだけ足す
+    (1 頭 5 つまで。5 つあれば出さない。登録の札を押し出さない、レビュー v1-2)。"""
+    if not res or not res.get("by_num"):
+        return ""
+    try:
+        if before.count("class='tag") + before.count('class="tag') >= TAG_MAX_DETAIL:
+            return ""
+        import site_blinker
+        t = site_blinker.tag_html(res, num, e)
+        return " " + t if t else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def central_jockey_track(row, meta_dir) -> dict | None:
     """騎手の札「人気以上に来る/人気ほど来ない騎手(この場)」(phase281、表示だけ・記録なし)。config の始める日から。作れなくてもサイトは作る。"""
     try:

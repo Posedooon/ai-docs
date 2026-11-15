@@ -68,6 +68,8 @@ data/central_gauge/
 data/today_card/
 # phase269 ばんえいの過去映像の取得の記録と止めの印(動画は D:\keiba_banei\video\。手元だけ、送付に出さない)
 data/banei_video/
+# phase287 当日の中央のブリンカーの着用(0B15 の生の応答・写し・初ブリンカーの判定。手元だけ、送付に出さない。消さない)
+data/blinker_today/
 
 # 自分の馬券の記録と合言葉(phase126。手元だけ。消さない)
 data/bets/
