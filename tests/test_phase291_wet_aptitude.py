@@ -100,3 +100,15 @@ def test_w_gates_stop_on_one_column():
                    {"z_w": {"2015": {"f1": 0.5, "f2": 0.1}, "2016": {"f1": float("nan"), "f2": 0.1}}},
                    {"or_w": {"2015": 1.2701, "2016": 1.25}}, {"hon_w": {"2015": 63.0, "2016": 56.99}}):
         assert not w.g3_gate(**{**base, **change})["ok"], change
+
+
+def test_gate_acceptance_tied_to_counts():
+    """止まりの受け入れを counts.json のハッシュ・止まりの一覧と照らさないように変えるか、形・突き合わせの門の止まりも越えられるように変えたら落ちる。"""
+    fails = ["◎ の見込みの平均 2014: A から 4.76pt"]
+    counts = {"gates": {"all_ok": False, "G1": True, "G2": True, "fails": fails}}
+    acc = {"counts_sha256": "abc", "accepted_fails": fails}
+    assert w.gates_cleared(counts, acc, "abc")[0]
+    assert not w.gates_cleared(counts, None, "abc")[0]
+    assert not w.gates_cleared(counts, acc, "xyz")[0]
+    assert not w.gates_cleared(counts, {**acc, "accepted_fails": []}, "abc")[0]
+    assert not w.gates_cleared({"gates": {**counts["gates"], "G2": False}}, acc, "abc")[0]

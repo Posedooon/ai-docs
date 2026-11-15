@@ -14,6 +14,8 @@ jvdata・phase197 の道具・画面は変えない(import して呼ぶだけ)�
 
   uv run python scripts/phase291_wet_aptitude.py --convert      写しから keiba_jv_old.db を作る(形の門 G1。1 回だけ)
   uv run python scripts/phase291_wet_aptitude.py --counts       突き合わせ G2・欠けの率・古い年の値の門 G3・件数(成績は出さない。1 回だけ)
+  uv run python scripts/phase291_wet_aptitude.py --accept-gates "<ユーザーの判断>"  counts の止まり(古い年の値の門・欠けの率だけ)を
+                                                                ユーザーの判断で越えた記録 accept.json(1 回だけ。set-m1 の前)
   uv run python scripts/phase291_wet_aptitude.py --set-m1 <pt>  線 M1(pt)を固定(counts の後・台帳の開始の行の前。1 回だけ)
   uv run python scripts/phase291_wet_aptitude.py --dev          問い 1・2 を 1 回だけ(counts.json と m1.json が要る)
   --convert・--counts・--dev の後ろに --off-hours を付けると、土日・21:30〜07:30 でも動かす(ユーザーの指示のときだけ。
@@ -451,6 +453,23 @@ def miss_gate(w_by_year: dict, a_by_year: dict, cols) -> dict:
         fails += [f"{c} {y}: A の最大より +{g:.2f}pt" for y, g in sorted(gaps.items())
                   if not math.isfinite(g) or g >= MISS_GAP_PT - EPS]
     return {"ok": not fails, "fails": fails, "worst": worst}
+
+
+def gates_cleared(counts: dict, accept: dict | None, counts_sha: str | None) -> tuple[bool, str]:
+    """counts の門を通ったか、通らなかった止まりをユーザーが判断で越えたか。越えられるのは古い年の値の門と欠けの率の止まりだけで、
+    形・突き合わせの門の止まりは越えない。受け入れの記録は counts.json のハッシュと止まりの一覧の両方に結びつく。"""
+    g = counts["gates"]
+    if g["all_ok"]:
+        return True, "門を通った"
+    if accept is None:
+        return False, "counts の門を通っていない(run しないで相談)"
+    if not (g["G1"] and g["G2"]):
+        return False, "形か突き合わせの門の止まりは、判断で越えられない"
+    if accept.get("counts_sha256") != counts_sha:
+        return False, "受け入れの記録が今の counts.json と結びついていない"
+    if accept.get("accepted_fails") != g["fails"]:
+        return False, "受け入れた止まりが counts.json の止まりと違う"
+    return True, "止まりをユーザーの判断で越えた"
 
 
 def g3_gate(z_w: dict, z_a: dict, or_w: dict, or_a: float, hon_w: dict, hon_a: float) -> dict:
@@ -1072,6 +1091,40 @@ def run_counts(off_hours: bool = False) -> dict:
     return out
 
 
+def _accept() -> dict | None:
+    return _read("accept.json") if (OUT_DIR / "accept.json").exists() else None
+
+
+def run_accept_gates(reason: str) -> dict:
+    """counts の止まりを、ユーザーの判断で越えた記録(止まりの一覧・counts.json のハッシュ・前後のコードのハッシュ)。"""
+    cpath = OUT_DIR / "counts.json"
+    if not cpath.exists():
+        raise RuntimeError("counts.json がありません(先に --counts)")
+    if (OUT_DIR / "accept.json").exists():
+        raise RuntimeError("accept.json が既にあります(1 回だけ)")
+    if any((OUT_DIR / n).exists() for n in ("m1.json", "dev_started.json", "dev.json")):
+        raise RuntimeError("M1 を決めた後・dev を始めた後には受け入れられない")
+    if not reason.strip():
+        raise RuntimeError("ユーザーの判断の言葉を書く")
+    counts = _read("counts.json")
+    g = counts["gates"]
+    if g["all_ok"]:
+        raise RuntimeError("門は通っている(受け入れは要らない)")
+    if not (g["G1"] and g["G2"]):
+        raise RuntimeError("形か突き合わせの門の止まりは、判断で越えられない")
+    if git_dirty():
+        raise RuntimeError("使うコードに未コミットの変更があります(道具を直したらコミットしてから)")
+    now, before = code_hashes(), counts["code_sha256"]
+    changed = sorted(k for k in set(now) | set(before) if now.get(k) != before.get(k))
+    if any(k != THIS.name for k in changed):
+        raise RuntimeError(f"counts の後に、この道具の外のコードが変わった: {changed}")
+    out = {"decided_by": "ユーザー", "decision": reason, "accepted_fails": g["fails"], "counts_sha256": mg._sha(cpath),
+           "code_sha256_before": before, "code_sha256_after": now, "changed_code": changed, "fixed_at": mg.now_iso(),
+           "commit": mg.git_head()}
+    _write("accept.json", out)
+    return out
+
+
 def run_set_m1(value: str) -> dict:
     cpath = OUT_DIR / "counts.json"
     if not cpath.exists():
@@ -1080,12 +1133,15 @@ def run_set_m1(value: str) -> dict:
         raise RuntimeError("m1.json が既にあります(1 回だけ)")
     if (OUT_DIR / "dev_started.json").exists() or (OUT_DIR / "dev.json").exists():
         raise RuntimeError("dev を始めた後には M1 を決められない")
-    if not _read("counts.json")["gates"]["all_ok"]:
-        raise RuntimeError("counts の門を通っていない(run しないで相談)")
+    accept = _accept()
+    ok, why = gates_cleared(_read("counts.json"), accept, mg._sha(cpath))
+    if not ok:
+        raise RuntimeError(why)
     m1 = float(value)
     if not 0 < m1 < 100:
         raise RuntimeError(f"M1 は 0 より大きく 100 より小さい pt で: {value}")
-    out = {"M1_pt": m1, "fixed_at": mg.now_iso(), "commit": mg.git_head(), "counts_sha256": mg._sha(cpath)}
+    out = {"M1_pt": m1, "fixed_at": mg.now_iso(), "commit": mg.git_head(), "counts_sha256": mg._sha(cpath),
+           "gates": why, "accept_sha256": mg._sha(OUT_DIR / "accept.json") if accept else None}
     _write("m1.json", out)
     return out
 
@@ -1182,13 +1238,18 @@ def run_dev(off_hours: bool = False) -> dict:
         raise RuntimeError("m1.json がありません(counts の後にユーザーと決めた M1 を --set-m1 で)")
     if started.exists() or result.exists():
         raise RuntimeError("dev_started.json か dev.json が既にあります(1 回だけ)")
-    counts, m1 = _read("counts.json"), _read("m1.json")
-    if not counts["gates"]["all_ok"]:
-        raise RuntimeError(f"counts の門を通っていない(run しないで相談): {counts['gates']['fails']}")
-    if counts.get("code_sha256") != code_hashes():
-        raise RuntimeError("コードが counts.json の時点と違う")
+    counts, m1, accept = _read("counts.json"), _read("m1.json"), _accept()
+    ok, why = gates_cleared(counts, accept, mg._sha(cpath))
+    if not ok:
+        raise RuntimeError(f"{why}: {counts['gates']['fails']}")
+    now = code_hashes()
+    if counts.get("code_sha256") != now and not (accept is not None and accept.get("code_sha256_before") == counts.get("code_sha256")
+                                                and accept.get("code_sha256_after") == now):
+        raise RuntimeError("コードが counts.json(と受け入れの記録)の時点と違う")
     if m1.get("counts_sha256") != mg._sha(cpath):
         raise RuntimeError("m1.json が今の counts.json と結びついていない")
+    if m1.get("accept_sha256") != (mg._sha(OUT_DIR / "accept.json") if accept else None):
+        raise RuntimeError("m1.json が今の accept.json と結びついていない")
     guard = _guards(off_hours)
     jv_writer_check()
     t0 = time.monotonic()
@@ -1226,8 +1287,8 @@ def run_dev(off_hours: bool = False) -> dict:
     if temps["groups"] != counts["temps"]["groups"] or temps["surfaces"] != counts["temps"]["surfaces"]:
         raise RuntimeError("温度が counts.json と違う")
     attach_corrected(w + a, temps, cal)
-    _write("dev_started.json", {"started_at": mg.now_iso(), "commit": mg.git_head(), "guard": guard, "M1": m1,
-                                "prepare_sec": round(time.monotonic() - t0, 1)})  # W の結果を使う計算の前
+    _write("dev_started.json", {"started_at": mg.now_iso(), "commit": mg.git_head(), "guard": guard, "M1": m1, "gates": why,
+                                "accept": accept, "prepare_sec": round(time.monotonic() - t0, 1)})  # W の結果を使う計算の前
     m2_x1000 = float(counts["M2"]["M_x1000"])
     res_w = analyse_w(w, float(m1["M1_pt"]), m2_x1000)
     res_a = analyse_a(a, float(m1["M1_pt"]))
@@ -1236,7 +1297,8 @@ def run_dev(off_hours: bool = False) -> dict:
                "Q1c": q1["corr"]["reading"], "Q2": res_w["Q2"]["reading"]}
     reading["next"] = next_steps(reading["Q1"], reading["Q1m"], reading["Q1c"], reading["Q2"])
     out = {"started_at": _read("dev_started.json")["started_at"], "commit": mg.git_head(), "M1_pt": float(m1["M1_pt"]),
-           "M2_x1000": m2_x1000, "temps": temps, "W": res_w, "A_ref": res_a, "reading": reading,
+           "M2_x1000": m2_x1000, "gates": why, "accepted_fails": (accept or {}).get("accepted_fails", []),
+           "temps": temps, "W": res_w, "A_ref": res_a, "reading": reading,
            "elapsed_sec": round(time.monotonic() - t0, 1), "memory": g283.peak_mb(),
            "freeze_mismatch_after": mg.freeze_mismatches(), "finished_at": mg.now_iso()}
     _write("dev.json", out)
@@ -1266,6 +1328,10 @@ def main(argv: list[str]) -> int:
                           "G3_worst": out["G3"]["gate"]["worst"], "bounds": out["bands"]["bounds"], "temps": out["temps"]["groups"],
                           "M2_x1000": out["M2"]["M_x1000"], "width_sim": out["width_sim"], "elapsed_sec": out["elapsed_sec"],
                           "memory": out["memory"]}, ensure_ascii=False, indent=1, default=float))
+        return 0
+    if len(argv) == 3 and argv[1] == "--accept-gates":
+        out = run_accept_gates(argv[2])
+        print(json.dumps({k: out[k] for k in ("decision", "accepted_fails", "changed_code", "fixed_at")}, ensure_ascii=False, indent=1))
         return 0
     if len(argv) == 3 and argv[1] == "--set-m1":
         print(json.dumps(run_set_m1(argv[2]), ensure_ascii=False))
