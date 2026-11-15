@@ -1,0 +1,35 @@
+{
+ "decided_by": "ユーザー",
+ "decision": "ユーザー 11/16 朝「おすすめで進めて」= 古い年の値の門の ◎ の見込みの年の平均(2014〜2016 が A から 3.6〜4.8pt 低い。1 レースの平均頭数が 14.4〜14.5 頭と多い年で、ほかの門はすべて通過)の止まりを越えて続ける。線・列・年の区切りは変えない",
+ "accepted_fails": [
+  "◎ の見込みの平均 2014: A から 4.76pt",
+  "◎ の見込みの平均 2015: A から 4.66pt",
+  "◎ の見込みの平均 2016: A から 3.64pt"
+ ],
+ "counts_sha256": "c332b2401bc051b5a5b67fef0e2566532108096163a3288ff062eea90d58db64",
+ "code_sha256_before": {
+  "phase291_wet_aptitude.py": "b46671a87c645f34744d4cd269094c964cce5e091cc8393774e528ec3a3fdc2f",
+  "phase286_going.py": "078c0d87ca765a161807c83d13e86f3ee96dc766f8d93a374b82f3491bb7aa8d",
+  "m003_group_compare.py": "79e134f39b6af663c1d7c3f23feb24746622afc87dac96a0b526d4c6870b2bfc",
+  "db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "phase283_web_ideas.py": "6e8524a5a0f7eee6aa8253df19c0c2eaab60efb983e4ff2be6b1caedfd7292b2",
+  "v3_features.py": "1baaf4f44bb1b931f9ce5c77a25a0f46b9d86a40e7aac136e434e0093a149753",
+  "phase197_build_jv_db.py": "3f0b1a31fe4bf508ea624e6da4ce2be36e418a2e63b117096daa1d8d647a66d5"
+ },
+ "code_sha256_after": {
+  "phase291_wet_aptitude.py": "44586c261efe7882c9e96e63a16e64b048711a5575560b2d26edc4ca3a7a6535",
+  "phase286_going.py": "078c0d87ca765a161807c83d13e86f3ee96dc766f8d93a374b82f3491bb7aa8d",
+  "m003_group_compare.py": "79e134f39b6af663c1d7c3f23feb24746622afc87dac96a0b526d4c6870b2bfc",
+  "db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "phase283_web_ideas.py": "6e8524a5a0f7eee6aa8253df19c0c2eaab60efb983e4ff2be6b1caedfd7292b2",
+  "v3_features.py": "1baaf4f44bb1b931f9ce5c77a25a0f46b9d86a40e7aac136e434e0093a149753",
+  "phase197_build_jv_db.py": "3f0b1a31fe4bf508ea624e6da4ce2be36e418a2e63b117096daa1d8d647a66d5"
+ },
+ "changed_code": [
+  "phase291_wet_aptitude.py"
+ ],
+ "fixed_at": "2026-11-16T08:15:21+09:00",
+ "commit": "898cc0742d39f72e18e4abc3742113bbef3a6c1f"
+}

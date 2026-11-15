@@ -1,0 +1,8 @@
+{
+ "M1_pt": 2.0,
+ "fixed_at": "2026-11-16T08:15:21+09:00",
+ "commit": "898cc0742d39f72e18e4abc3742113bbef3a6c1f",
+ "counts_sha256": "c332b2401bc051b5a5b67fef0e2566532108096163a3288ff062eea90d58db64",
+ "gates": "止まりをユーザーの判断で越えた",
+ "accept_sha256": "900f1f1bb73b8be687ec7887a29e6f62a32bed534669adb9922a84b4f24a6951"
+}
