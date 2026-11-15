@@ -296,7 +296,7 @@ def tag_html(en: dict | None, esc) -> str:
     if en.get("transfer"):
         out.append(f"<span class='tag warn' title='{esc(TRANSFER_NOTE)}'>{TRANSFER_LABEL}</span>")
     if en.get("up"):
-        out.append(f"<span class='tag' title='{esc(UP_NOTE)}'>上がり好走(探索)</span>")
+        out.append(f"<span class='tag' title='{esc(UP_NOTE)}'>上がり好走</span>")  # 「(探索)」は外した(11/16 ユーザー「意味わからん」)
     return " ".join(out)
 
 

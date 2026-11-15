@@ -312,7 +312,7 @@ def formation_groups(rank: dict, n: int, frames: dict, nopos: list[int], n_front
     if n_front is not None:
         if front_warn:
             lines.append(f"<div class='grp'><b>逃げ候補</b><span class='tag warn' title='{e(front_warn)}'>{n_front}頭</span>"
-                         "<span class='note'>前に行く人気馬は来にくい傾向(探索)</span></div>")
+                         "<span class='note'>前に行く人気馬は来にくい傾向</span></div>")  # 「(探索)」は外した(11/16 ユーザー)
         else:
             lines.append(f"<div class='grp'><b>逃げ候補</b><span>{n_front}頭</span></div>")
     hl = hana_line(hana_p, frames, nar)

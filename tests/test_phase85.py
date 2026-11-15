@@ -108,7 +108,7 @@ def test_front_battle_display_phase125():
          "signals": {"info": {1: {"pop": 1}, 2: {"pop": 5}, 5: {"pop": 2}, 6: {"pop": None}}}}
     assert site_nar.front_many(r) == 3 and site_nar.popular_nums(r) == {1, 5}
     svg = site_nar.bias_figure(r, None)
-    assert "来にくい傾向(探索)" in svg and "tag warn" in svg
+    assert "前に行く人気馬は来にくい傾向" in svg and "tag warn" in svg
     front_row = svg.split("<b>前の人気</b>")[1].split("</div>")[0]
     assert front_row.count("class='waku") == 1 and ">1</span>" in front_row  # 前の 1〜3 番人気は 1 番だけ(5 番は後ろ、2 番は 5 番人気)
     assert "<b>後</b>" not in svg  # 前・中・後の行は出さない(11/14)

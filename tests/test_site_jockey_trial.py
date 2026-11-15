@@ -69,7 +69,7 @@ def test_build_site_reference_card_and_tags_do_not_change_probs(tmp_path):
     row["trial"] = sj.trial_hits(row, FakeIdx(), tmp_path)
     row["danger"] = {}
     card = bs.reference_card(row, probs, None)
-    assert "騎手の傾向(探索・参考)" in card and "三浦・ダートの人気馬" in card
+    assert "騎手の傾向</h3>" in card and "三浦・ダートの人気馬" in card
     assert bs.trial_tags(row["trial"], "h1").count("<span") == 2 and bs.trial_tags(row["trial"], "h3") == ""
     assert json.loads(row["a1"][0]["probs_json"]) == probs  # 予想の確率は変えない
 
