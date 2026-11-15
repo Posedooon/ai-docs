@@ -1,0 +1,69 @@
+{
+ "made_at": "2026-11-15T16:30:42+09:00",
+ "head": "206e7f6",
+ "window": [
+  "2021-01-01",
+  "2024-12-31"
+ ],
+ "gap_min": 20,
+ "min_other": 100,
+ "guard": {
+  "checked_at": "2026-11-15T16:30:29+09:00",
+  "commit_free_gb": 13.9,
+  "weekend_stop_lifted_once": "2026-11-15(日)中央の最終レース 16:25 の後。ユーザー「今できる？」で counts だけ 1 回、土日の守りを外した"
+ },
+ "db": {
+  "path": "keiba_jv.db",
+  "purpose": "research",
+  "source": "keiba_jv.db",
+  "jv_max_date": "2026-11-08",
+  "nk_max_result_date": null,
+  "reason": "ok"
+ },
+ "races": 16647,
+ "max_date": "2024-12-28",
+ "rides_db": {
+  "path": "keiba_jv.db",
+  "purpose": "research",
+  "source": "keiba_jv.db",
+  "jv_max_date": "2026-11-08",
+  "nk_max_result_date": null,
+  "reason": "ok"
+ },
+ "reasons": {
+  "t10_ok": 16644,
+  "no_t10": 2,
+  "few_runners": 1
+ },
+ "skip": {},
+ "bad_rides": {},
+ "rides": 189201,
+ "jockey_days": 47015,
+ "jump_rides": 5734,
+ "multi_track_days": 0,
+ "same_time_pairs": 0,
+ "min_gap_min": 24,
+ "short_gap_pairs": 0,
+ "target_races": 13315,
+ "target_rows": 183463,
+ "rows_without_state": 0,
+ "by_year": {
+  "2021": 3329,
+  "2022": 3330,
+  "2023": 3329,
+  "2024": 3327
+ },
+ "n_jockeys": 265,
+ "ride_order": {
+  "1": 42156,
+  "2": 34831,
+  "3": 28559,
+  "4 以上": 77917
+ },
+ "adj_excluded_rows": 1721,
+ "memory": {
+  "peak_working_set_mb": 311.8,
+  "peak_commit_mb": 1039.5
+ },
+ "elapsed_s": 13
+}
