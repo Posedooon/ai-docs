@@ -20,6 +20,7 @@ from keiba_ai.pace import FRONT_THRESHOLD  # noqa: E402  phase135(閾値を 1 �
 
 import site_manbaken  # noqa: E402  phase179(万馬券の見込み)
 import site_market  # noqa: E402  phase157(抜けた馬)
+from site_nar_kochi import LABEL as KPLUS_LABEL, NOTE as KPLUS_NOTE  # noqa: E402  phase292(人気以上に来る(高知馬))
 
 SOON_MIN = 90  # これより先のレースは折りたたみ
 FRONT_POS = FRONT_THRESHOLD  # 逃げ候補 = 予想の3角の順位 ÷ 頭数 ≤ 0.25(phase88 と同じ。pace の値を読む、phase135)
@@ -240,6 +241,8 @@ def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
             + (f"<div><span class='lbl'>初ブリンカー</span>{'、'.join(f'{_chip(n, f, helpers)} {e(nm)}' for n, f, nm in it['fb'])}</div>"
                if it.get("fb") else "")
             + (f"<div><span class='lbl' title='{e(JPLUS_NOTE)}'>人気以上に来る騎手</span>{jplus_html(it, helpers)}</div>" if it.get("jplus") is not None else "")
+            + (f"<div><span class='lbl' title='{e(KPLUS_NOTE)}'>{KPLUS_LABEL}</span>{'、'.join(f'{_chip(n, f, helpers)} {e(nm)}' for n, f, nm in it['kplus'])}</div>"
+               if it.get("kplus") else "")  # phase292、該当がある時だけ
             + f"<div><span class='lbl'>展開</span>{front}<span style='margin-left:12px'>{bias_html(it)}</span></div></div></a>")
 
 

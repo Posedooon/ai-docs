@@ -561,6 +561,33 @@ def distgate_tag(r: dict, h: dict, tags: list[str]) -> list[str]:
         return []
 
 
+def kochi_tag(r: dict, h: dict, tags: list[str], conn) -> list[str]:
+    """人気以上に来る(高知馬)(phase292、表示だけ)。距離の札の後・騎手の札の前。その行の札がすでに上限なら出さない。"""
+    if sum(t.count("class='tag") for t in tags) >= TAG_MAX_DETAIL:
+        return []
+    try:
+        import site_nar_kochi
+        if "kochi" not in r:
+            r["kochi"] = site_nar_kochi.pick(r, conn)
+        t = site_nar_kochi.tag_html(r["kochi"], h.get("horse_number"), _bs().e)
+        return [t] if t else []
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return []
+
+
+def kochi_soon(r: dict, conn) -> list[tuple]:
+    """直前の画面の「人気以上に来る(高知馬)」の行(phase292)。[(馬番, 枠, 馬名)] を馬番の順。作れなければ空。"""
+    try:
+        import site_nar_kochi
+        if "kochi" not in r:
+            r["kochi"] = site_nar_kochi.pick(r, conn)
+        return [(int(h["horse_number"]), h.get("post_position"), h.get("horse_name") or "")
+                for h in sorted(r["horses"], key=lambda h: h.get("horse_number") or 99)
+                if h.get("horse_number") and not h.get("scratched") and int(h["horse_number"]) in r["kochi"]]
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return []
+
+
 def jockey_tag(r: dict, h: dict, tags: list[str]) -> list[str]:
     """騎手の札(phase189、表示だけ)。優先順位は一番下で、その行の札がすでに上限なら出さない。"""
     if sum(t.count("class='tag") for t in tags) >= TAG_MAX_DETAIL:
@@ -736,6 +763,7 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
                 + value_tag(r, h.get("horse_number"))  # 合成 S の位置(phase206)
                 + ([t2] if (t2 := fade_tag(r, h.get("horse_number"))) else []))
         tags += distgate_tag(r, h, tags)  # 距離を大きく縮めて外枠(phase227)
+        tags += kochi_tag(r, h, tags, conn)  # 人気以上に来る(高知馬)(phase292)
         rows.append(bs.hl_row(mark_of.get(id(h), ""), h.get("horse_number"), h.get("post_position"),
                               f"<b>{e(h.get('horse_name') or '')}</b>", who, pct(h["top3"]), "推定3着内率",
                               [f"勝率 {pct(h['win'])}", f"連対※ {pct(h['top2'])}"] + pop_text(h.get("horse_number"))
@@ -1124,6 +1152,7 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
         jminus, jplus = jockey_soon(r, pop_of)  # 騎手の札(phase189)を直前の画面にも(2026-11-06)
         for num in jminus:
             add(num, "人気ほど来ない騎手(この場)")
+        kplus = kochi_soon(r, conn)  # 人気以上に来る(高知馬)(phase292)
         dangers = site_soon.danger_rows(dacc, bs.soon_helpers())
         b = load_bias(conn, r) if conn is not None else None
         if b is None or b.get("stage") == "hidden":
@@ -1148,7 +1177,7 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
                 "r": r["race_number"], "name": r["race"].get("race_name") or "", "signal": signal(jd),
                 "top": {"num": top.get("horse_number"), "frame": top.get("post_position"), "name": top.get("horse_name"),
                         "top3": top.get("top3"), "pop": pop_of.get(top.get("horse_number"))},
-                "dangers": dangers, "ups": ups, "jplus": jplus, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None,
+                "dangers": dangers, "ups": ups, "jplus": jplus, "kplus": kplus, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None,
                 "bias_side": b_side, "bias_strong": bool(b_side and b.get("strong")), "bias_n": b.get("n_prior") if b_side else None,
                 "s1": s1, "mb": mb_of(r), "value": value_item(r)}
     except Exception:  # noqa: BLE001
