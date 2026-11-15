@@ -104,8 +104,8 @@ REPORT_ONLY = {"prize_diff": 0.0, "runs_365_log": 0.0, "days_since_log": math.lo
                "style_fit": 0.0, "lone_speed": 0.0}
 SAME_AS = {"track_score": "recent_form", "course_aptitude": "recent_form", "track_condition_aptitude": "recent_form"}
 NO_FALLBACK = ("jockey_top3", "trainer_top3", "is_female", "pos3_pred", "pos4_pred", "pace_x_pos", "course_style_adv")
-# 元の列(設計の 9 列 + 実装で足した 6 列。足した列は 41 の値のうち止めに使わない列の元)。どれも止めに使う
-RAW_RACE_COLS = {"馬場": "track_condition", "芝ダ": "surface"}
+# 元の列(設計の 9 列 + 実装で足した 9 列。足した列は 41 の値のうち止めに使わない列の元)。どれも止めに使う
+RAW_RACE_COLS = {"馬場": "track_condition", "芝ダ": "surface", "距離": "distance_m", "場": "track_code", "回り": "direction"}
 RAW_ENTRY_COLS = {"着順": "finish_position", "タイム": "time", "着差": "margin", "通過": "passing_order", "上がり3F": "final_3f",
                   "馬体重": "body_weight", "単勝": "win_odds", "斤量": "weight_carried", "性齢": "sex_age",
                   "騎手名": "jockey_name", "調教師名": "trainer_name", "馬番": "horse_number"}
@@ -439,14 +439,17 @@ def g2_verdict(a_share: float, b_share: float, q1_pred_diff_pt: float, hon_diff_
 
 
 def miss_gate(w_by_year: dict, a_by_year: dict, cols) -> dict:
-    """列ごとの欠けの率: W のどれかの年が A の年の最大より 2pt 以上高い列があれば止まる(ちょうど 2pt も止まる)。"""
+    """列ごとの欠けの率: W のどれかの年が A の年の最大より 2pt 以上高い列があれば止まる(ちょうど 2pt も止まる。
+    計算できない率も止まる)。"""
     fails, worst = [], {}
     for c in cols:
-        a_max = max(a_by_year[y][c] for y in a_by_year)
+        a_vals = [a_by_year[y][c] for y in a_by_year]
+        a_max = max(a_vals) if a_vals and all(math.isfinite(v) for v in a_vals) else math.nan
         gaps = {y: (row[c] - a_max) * 100 for y, row in w_by_year.items()}
-        y_w = max(gaps, key=gaps.get)
+        y_w = max(gaps, key=lambda y: gaps[y] if math.isfinite(gaps[y]) else math.inf)
         worst[c] = {"year": y_w, "gap_pt": gaps[y_w], "a_max": a_max}
-        fails += [f"{c} {y}: A の最大より +{g:.2f}pt" for y, g in sorted(gaps.items()) if g >= MISS_GAP_PT - EPS]
+        fails += [f"{c} {y}: A の最大より +{g:.2f}pt" for y, g in sorted(gaps.items())
+                  if not math.isfinite(g) or g >= MISS_GAP_PT - EPS]
     return {"ok": not fails, "fails": fails, "worst": worst}
 
 
@@ -454,22 +457,25 @@ def g3_gate(z_w: dict, z_a: dict, or_w: dict, or_a: float, hon_w: dict, hon_a: f
     """W の値の門(設計 2 章): 41 の値の年の平均が A から 0.5 標準偏差・Σ(1÷単勝オッズ)の年の中央値が A から 0.02・
     ◎ の見込みの年の平均が A から 3pt より離れたら止まる(ちょうどの値は止まらない)。"""
     fails, worst = [], {"z": (None, None, 0.0), "overround": (None, 0.0), "hon_pt": (None, 0.0)}
+
+    def far(d: float, line: float) -> bool:  # 計算できない差も止まる
+        return not math.isfinite(d) or d > line + EPS
     for y, row in sorted(z_w.items()):
         for f, v in row.items():
             d = abs(v - z_a[f])
-            if d > worst["z"][2]:
+            if not math.isfinite(d) or d > worst["z"][2]:
                 worst["z"] = (y, f, d)
-            if d > G3_Z_MAX + EPS:
+            if far(d, G3_Z_MAX):
                 fails.append(f"41 の値 {f} {y}: A から {d:.3f} 標準偏差")
     for y, v in sorted(or_w.items()):
         d = abs(v - or_a)
-        worst["overround"] = max(worst["overround"], (y, d), key=lambda t: t[1])
-        if d > G3_OVERROUND_MAX + EPS:
+        worst["overround"] = max(worst["overround"], (y, d), key=lambda t: t[1] if math.isfinite(t[1]) else math.inf)
+        if far(d, G3_OVERROUND_MAX):
             fails.append(f"Σ(1÷単勝オッズ)の中央値 {y}: A から {d:.4f}")
     for y, v in sorted(hon_w.items()):
         d = abs(v - hon_a)
-        worst["hon_pt"] = max(worst["hon_pt"], (y, d), key=lambda t: t[1])
-        if d > G3_HON_MAX_PT + EPS:
+        worst["hon_pt"] = max(worst["hon_pt"], (y, d), key=lambda t: t[1] if math.isfinite(t[1]) else math.inf)
+        if far(d, G3_HON_MAX_PT):
             fails.append(f"◎ の見込みの平均 {y}: A から {d:.2f}pt")
     return {"ok": not fails, "fails": fails, "worst": {k: list(v) for k, v in worst.items()}}
 
@@ -701,19 +707,26 @@ def raw_missing(conn: sqlite3.Connection, win: tuple[str, str], label=lambda d: 
     return out
 
 
-def default_shares(races: list[dict]) -> dict:
-    """年ごとの、予想2 の 41 の値が既定の値に落ちた割合(SAME_AS は元にした列と同じ値の割合)。"""
+NAN_COLS = tuple(f"nan:{f}" for f in m2.FEATURE_NAMES) + ("nan:予想2の見込み",)  # 計算できない値の割合(止めに使う)
+
+
+def default_shares(races: list[dict], key=lambda r: r["year"]) -> dict:
+    """年ごとの、予想2 の 41 の値が既定の値に落ちた割合(SAME_AS は元にした列と同じ値の割合)と、41 の値・予想2 の
+    3着内の見込みが計算できない値(nan・inf)の割合。"""
     names = list(m2.FEATURE_NAMES)
-    by_year: dict = defaultdict(list)
+    by_key: dict = defaultdict(list)
     for r in races:
-        by_year[r["year"]].append(r["row"].X)
+        by_key[key(r)].append(r)
     out = {}
-    for y, xs in sorted(by_year.items()):
-        X = np.vstack(xs)
+    for k, rr in sorted(by_key.items()):
+        X = np.vstack([r["row"].X for r in rr])
+        P = np.concatenate([r["p3"] for r in rr])
         row = {f: float(np.mean(X[:, names.index(f)] == v)) for f, v in {**FALLBACK, **REPORT_ONLY}.items()}
         row.update({f: float(np.mean(X[:, names.index(f)] == X[:, names.index(g)])) for f, g in SAME_AS.items()})
+        row.update({f"nan:{f}": float(np.mean(~np.isfinite(X[:, i]))) for i, f in enumerate(names)})
+        row["nan:予想2の見込み"] = float(np.mean(~np.isfinite(P)))
         row["horses"] = int(len(X))
-        out[y] = row
+        out[k] = row
     return out
 
 
@@ -765,12 +778,16 @@ def hon_means_pt(races: list[dict], key: str = "p3") -> dict:
 
 
 def g2_compare(cur: list[dict], jv: list[dict]) -> dict:
-    """A で、keiba_jv.db から作った予想2 と今の道を比べる(結果は使わない)。分母は今の道の行(相手に無い行は「違う」)。"""
+    """A で、keiba_jv.db から作った予想2 と今の道を比べる(結果は使わない)。分母は両方の道の行を合わせた物で、
+    片方の道にしか無いレース・馬は「違う」に数える。"""
     if not cur:
         raise RuntimeError("今の道の行が無い")
     names = list(m2.FEATURE_NAMES)
     by_id = {r["row"].race_id: r for r in jv}
-    n_h = grp_same = hon_same = xb_same = missing = matched_h = x41_bad = 0
+    cur_ids = {r["row"].race_id for r in cur}
+    only_jv = [r for r in jv if r["row"].race_id not in cur_ids]
+    n_h = sum(r["n"] for r in only_jv)
+    grp_same = hon_same = xb_same = missing = matched_h = x41_bad = horses_only_jv = 0
     bad_cols: Counter = Counter()
     for r in cur:
         n_h += r["n"]
@@ -781,6 +798,9 @@ def g2_compare(cur: list[dict], jv: list[dict]) -> dict:
         grp_same += int((r["surface"], g286.going_group(r["going"])) == (o["surface"], g286.going_group(o["going"])))
         hon_same += int(r["nums"][r["hon"]] == o["nums"][o["hon"]])
         pos = {num: k for k, num in enumerate(o["nums"])}
+        extra = len(set(o["nums"]) - set(r["nums"]))
+        horses_only_jv += extra
+        n_h += extra
         for j, num in enumerate(r["nums"]):
             k = pos.get(num)
             if k is None:
@@ -798,14 +818,15 @@ def g2_compare(cur: list[dict], jv: list[dict]) -> dict:
     h_cur, h_jv = hon_means_pt(cur), hon_means_pt(jv)
     h_diff = {g: (abs(h_cur[g] - h_jv[g]) if h_cur[g] is not None and h_jv[g] is not None else None) for g in GROUPS6}
     h_max = None if any(v is None for v in h_diff.values()) else max(h_diff.values())
-    cur_ids = {r["row"].race_id for r in cur}
-    out = {"races_cur": len(cur), "races_jv": len(jv), "races_missing_in_jv": missing,
-           "races_only_in_jv": sum(1 for rid in by_id if rid not in cur_ids), "horses_cur": n_h, "horses_matched": matched_h,
-           "g2a_group_same_share": grp_same / len(cur), "g2b_x_band_same_share": xb_same / n_h,
+    n_r = len(cur) + len(only_jv)
+    out = {"races_cur": len(cur), "races_jv": len(jv), "races_union": n_r, "races_missing_in_jv": missing,
+           "races_only_in_jv": len(only_jv), "horses_union": n_h, "horses_matched": matched_h,
+           "horses_only_in_jv_in_shared_races": horses_only_jv,
+           "g2a_group_same_share": grp_same / n_r, "g2b_x_band_same_share": xb_same / n_h,
            "g2c_q1_pred_pt": {"cur": q_cur, "jv": q_jv, "abs_diff": abs(q_cur - q_jv)},
            "g2c_hon_p3_mean_pt": {"cur": h_cur, "jv": h_jv, "abs_diff": h_diff, "max_abs_diff": h_max},
-           "hon_same_share": hon_same / len(cur),
-           "x41_mismatch": {"horses": x41_bad, "share_of_cur": x41_bad / n_h, "by_feature": bad_cols.most_common(41)}}
+           "hon_same_share": hon_same / n_r,
+           "x41_mismatch": {"horses": x41_bad, "share_of_union": x41_bad / n_h, "by_feature": bad_cols.most_common(41)}}
     out["verdict"] = g2_verdict(out["g2a_group_same_share"], out["g2b_x_band_same_share"], out["g2c_q1_pred_pt"]["abs_diff"],
                                 h_max, out["hon_same_share"])
     return out
@@ -984,6 +1005,7 @@ def run_counts(off_hours: bool = False) -> dict:
         load_a_ = dw.describe(conn, *A_LOAD)
         a, info_a = prepare_path(conn, A_EVAL, A_LOAD[1], frozen)
         raw_a = raw_missing(conn, A_EVAL)
+        raw_a_half = raw_missing(conn, A_EVAL, label=lambda d: d[:4] + ("後半" if d[5:7] >= "06" else "前半"))
     finally:
         conn.close()
     assign_bands(a, bounds)
@@ -1006,16 +1028,20 @@ def run_counts(off_hours: bool = False) -> dict:
     # 欠けの率と W の値の門
     dsh_w, dsh_a = default_shares(w), default_shares(a)
     out["missing"] = {"defaults": {"W": dsh_w, "A": dsh_a}, "raw": {"W": raw_w, "A": raw_a, "past_only_report": raw_past},
-                      "gated_defaults": sorted(FALLBACK), "gated_raw": list(RAW_COLS),
+                      "gated_defaults": sorted(FALLBACK) + list(NAN_COLS), "gated_raw": list(RAW_COLS),
                       "report_only": sorted(REPORT_ONLY) + sorted(SAME_AS), "no_fallback": list(NO_FALLBACK)}
-    md, mr = miss_gate(dsh_w, dsh_a, sorted(FALLBACK)), miss_gate(raw_w, raw_a, RAW_COLS)
+    md, mr = miss_gate(dsh_w, dsh_a, sorted(FALLBACK) + list(NAN_COLS)), miss_gate(raw_w, raw_a, RAW_COLS)
     out["missing"]["gate"] = {"ok": md["ok"] and mr["ok"], "fails": md["fails"] + mr["fails"],
                               "worst_defaults": md["worst"], "worst_raw": mr["worst"]}
     # 出すだけ: 同じ出どころ(keiba_jv.db の 2021〜24)との比べ。止まったときに「古い年の欠け」と「出どころの書き方の違い」を分けて読む
     out["missing"]["same_source_report"] = {
         "defaults_A_jv": dsh_jv, "raw_A_jv": raw_jv,
-        "worst_defaults_vs_A_jv": miss_gate(dsh_w, dsh_jv, sorted(FALLBACK))["worst"],
+        "worst_defaults_vs_A_jv": miss_gate(dsh_w, dsh_jv, sorted(FALLBACK) + list(NAN_COLS))["worst"],
         "worst_raw_vs_A_jv": miss_gate(raw_w, raw_jv, RAW_COLS)["worst"]}
+    # 出すだけ: 季節の読み分け(W の 2014 は 6 月からの半年。A の 6〜12 月だけの率と並べる)
+    out["missing"]["season_report"] = {
+        "defaults_A_by_half": default_shares(a, key=lambda r: r["year"] + ("後半" if r["date"][5:7] >= "06" else "前半")),
+        "raw_A_by_half": raw_a_half}
     out["G3"] = g3_stats(w, a, model, idx)
     # 市場の見込み・温度(A で当てる)
     mk, out["market"] = market_p3(a, w + a)
