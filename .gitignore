@@ -74,6 +74,8 @@ data/blinker_today/
 data/weather_live/
 # phase293 ‼超危険馬の発走前の記録(手元だけ。消さない)
 data/super_danger/
+# phase302 番長の今の状態(毎日 keiba_nar.db から作り直せる。手元だけ)
+data/bancho/
 
 # 自分の馬券の記録と合言葉(phase126。手元だけ。消さない)
 data/bets/

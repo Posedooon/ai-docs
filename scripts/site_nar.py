@@ -41,7 +41,30 @@ def _bs():
 
 def page(title: str, body: str, active: str = "nar") -> str:
     """見た目はサイト全体と同じモック準拠の枠(phase62 10章)。ナビは「地方」を active(phase106 1)。"""
-    return _bs().page(title, body, nav=NAV_NAR, active=active)
+    return _bs().page(title, body, nav=NAV_NAR + _bancho_nav(), active=active)
+
+
+def _bancho_nav() -> str:
+    """番長の一覧へのリンク(phase302。start の前は出さない)。作れなければ出さない。"""
+    try:
+        import site_nar_bancho
+        return site_nar_bancho.nav_link()
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return ""
+
+
+def _bancho_refresh(nar_db: Path | None, today: str | None) -> bool:
+    """番長の今の状態を、結果の取り込みで量が変わったときだけ作り直す(phase302、約 4 秒)。start の前は何もしない。
+    True = 番長の一覧のページを作る。作り直せなければ前の状態のまま(無ければ札なし)。"""
+    try:
+        import site_nar_bancho
+        day = today or datetime.now(JST).date().isoformat()
+        if nar_db is None or not site_nar_bancho.active(day, site_nar_bancho.load_cfg()):
+            return False
+        site_nar_bancho.ensure(nar_db)
+        return True
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return False
 
 
 def track_name(rid: str, race: dict) -> str:
@@ -601,6 +624,31 @@ def jockey_tag(r: dict, h: dict, tags: list[str]) -> list[str]:
         return []
 
 
+def bancho_tag(r: dict, h: dict, tags: list[str]) -> list[str]:
+    """番長(phase302、表示だけ。成績の事実の札)。優先順位は騎手の札の後で一番下。その行の札がすでに上限なら出さない。"""
+    if sum(t.count("class='tag") for t in tags) >= TAG_MAX_DETAIL:
+        return []
+    try:
+        import site_nar_bancho
+        if "bancho" not in r:
+            r["bancho"] = site_nar_bancho.pick(r)
+        t = site_nar_bancho.tag_html(r["bancho"], h.get("horse_number"), _bs().e)
+        return [t] if t else []
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return []
+
+
+def bancho_soon(r: dict) -> dict | None:
+    """直前の画面の「番長」の行の材料(phase302。該当がある時だけ)。作れなければ None。"""
+    try:
+        import site_nar_bancho
+        if "bancho" not in r:
+            r["bancho"] = site_nar_bancho.pick(r)
+        return site_nar_bancho.soon_block(r, r["bancho"]) if r["bancho"] else None
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return None
+
+
 def popular_nums(r: dict) -> set[int]:
     """1〜3 番人気の馬番(印の重なり phase105 の発走前の人気)。取れなければ空。"""
     info = (r.get("signals") or {}).get("info") or {}
@@ -764,12 +812,14 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
                 + ([t2] if (t2 := fade_tag(r, h.get("horse_number"))) else []))
         tags += distgate_tag(r, h, tags)  # 距離を大きく縮めて外枠(phase227)
         tags += kochi_tag(r, h, tags, conn)  # 人気以上に来る(高知馬)(phase292)
+        tags += jockey_tag(r, h, tags)  # 騎手の札(phase189)
+        tags += bancho_tag(r, h, tags)  # 番長(phase302。一番下)
         rows.append(bs.hl_row(mark_of.get(id(h), ""), h.get("horse_number"), h.get("post_position"),
                               f"<b>{e(h.get('horse_name') or '')}</b>", who, pct(h["top3"]), "推定3着内率",
                               [f"勝率 {pct(h['win'])}", f"連対※ {pct(h['top2'])}"] + pop_text(h.get("horse_number"))
                               + ([] if show_fin else [f"<b>{e(_finish_text(res, h.get('horse_number')))}</b>"]),
                               "top" if h.get("top3_max") else "", fin=fin_of(h),
-                              tags=" ".join(tags + jockey_tag(r, h, tags))))  # 札は中央と同じく横幅いっぱいの行(2026-11-03)
+                              tags=" ".join(tags)))  # 札は中央と同じく横幅いっぱいの行(2026-11-03)
     fin_note = e(res["note"]) if res else "結果の取り込みなし(中止のレースは取り込まれない)"
     table = bs.panel("全頭の予測一覧", "推定3着内率の順。" + ("左端は着順。" if show_fin else "") + "2段目は勝率・連対率・人気", bs.HL_SORT,
                      f"<div class='body' style='padding:4px 13px'>{''.join(rows)}"
@@ -1177,7 +1227,8 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
                 "r": r["race_number"], "name": r["race"].get("race_name") or "", "signal": signal(jd),
                 "top": {"num": top.get("horse_number"), "frame": top.get("post_position"), "name": top.get("horse_name"),
                         "top3": top.get("top3"), "pop": pop_of.get(top.get("horse_number"))},
-                "dangers": dangers, "ups": ups, "jplus": jplus, "kplus": kplus, "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None,
+                "dangers": dangers, "ups": ups, "jplus": jplus, "kplus": kplus, "bancho": bancho_soon(r),  # 番長(phase302)
+                "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None,
                 "bias_side": b_side, "bias_strong": bool(b_side and b.get("strong")), "bias_n": b.get("n_prior") if b_side else None,
                 "s1": s1, "mb": mb_of(r), "value": value_item(r)}
     except Exception:  # noqa: BLE001
@@ -1252,6 +1303,7 @@ def build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
 
 def _build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict:
     rows, conn = _load(nar_db)
+    bancho_on = _bancho_refresh(nar_db, today)  # 番長の今の状態(phase302。start の日から、結果の取り込みの後に作り直す)
     attach_formation(rows, conn)  # 隊列の予想(phase85、表示だけ)
     attach_hana(rows, conn, today)  # ハナの見込み(phase137、表示だけ)
     attach_corner(rows, conn, today)  # 上がりやすい馬の矢印と今日のここまでの前残り・差し(phase256 6 章、表示だけ)
@@ -1276,6 +1328,13 @@ def _build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict
         _bs().write_page(out, f"nar_day_{d.replace('-', '')}.html", day_page(d, rs, conn))
     _bs().write_page(out, "nar_index.html", index_page(by_date))
     _bs().write_page(out, "nar_guide.html", guide_page())
+    if bancho_on:  # 番長の一覧(phase302、表示だけ)。作れなくても地方のページは作る
+        try:
+            import site_nar_bancho
+            day = today or datetime.now(JST).date().isoformat()
+            _bs().write_page(out, "nar_bancho.html", page("番長の一覧(地方)", site_nar_bancho.page_body(rows, day, _bs())))
+        except Exception:  # noqa: BLE001 - 参考の表示(前のページのまま)
+            pass
     try:  # 的中率・期待値(phase234、表示だけ)の材料。作れなくても地方のページは作る
         ev = ev_material(rows, conn, today)
     except Exception as exc:  # noqa: BLE001

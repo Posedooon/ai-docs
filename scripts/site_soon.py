@@ -243,6 +243,9 @@ def card_html(it: dict, helpers: dict, hidden: bool = False) -> str:
             + (f"<div><span class='lbl' title='{e(JPLUS_NOTE)}'>人気以上に来る騎手</span>{jplus_html(it, helpers)}</div>" if it.get("jplus") is not None else "")
             + (f"<div><span class='lbl' title='{e(KPLUS_NOTE)}'>{KPLUS_LABEL}</span>{'、'.join(f'{_chip(n, f, helpers)} {e(nm)}' for n, f, nm in it['kplus'])}</div>"
                if it.get("kplus") else "")  # phase292、該当がある時だけ
+            + (f"<div><span class='lbl' title='{e(it['bancho']['note'])}'>{e(it['bancho']['label'])}</span>"
+               f"{'、'.join(f'{_chip(n, f, helpers)} {e(nm)}' for n, f, nm in it['bancho']['rows'])}</div>"
+               if it.get("bancho") else "")  # phase302、該当がある時だけ(言葉は site_nar_bancho から材料として渡る)
             + f"<div><span class='lbl'>展開</span>{front}<span style='margin-left:12px'>{bias_html(it)}</span></div></div></a>")
 
 
