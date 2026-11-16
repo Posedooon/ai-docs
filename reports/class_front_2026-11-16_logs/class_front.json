@@ -1,0 +1,6732 @@
+{
+ "meta": {
+  "commit": "3a8db2a1fef0c1ea4c5a497b9879e18763480112",
+  "made_at": "2026-11-16T19:51:41",
+  "periods": {
+   "jra": [
+    "2021-01-01",
+    "2024-12-31"
+   ],
+   "nar": [
+    "2023-10-01",
+    "2026-06-30"
+   ]
+  },
+  "ladder": {
+   "jra": [
+    "未勝利",
+    "1勝",
+    "2勝",
+    "3勝",
+    "OP",
+    "重賞"
+   ],
+   "nar": [
+    "C",
+    "B",
+    "A",
+    "重賞・OP"
+   ]
+  },
+  "low": {
+   "jra": [
+    "未勝利"
+   ],
+   "nar": [
+    "C"
+   ]
+  },
+  "high": {
+   "jra": [
+    "2勝",
+    "3勝",
+    "OP",
+    "重賞"
+   ],
+   "nar": [
+    "B",
+    "A",
+    "重賞・OP"
+   ]
+  },
+  "min_races": 100,
+  "n_boot": 2000,
+  "jra": {
+   "source": {
+    "path": "keiba_jv.db",
+    "purpose": "research",
+    "source": "keiba_jv.db",
+    "jv_max_date": "2026-11-08",
+    "nk_max_result_date": null,
+    "reason": "ok"
+   },
+   "window": {
+    "start": "2021-01-01",
+    "end": "2024-12-31",
+    "rows": {
+     "races": 13822,
+     "entries": 189894,
+     "payouts": 165073
+    },
+    "min_date": "2021-01-05",
+    "max_date": "2024-12-28",
+    "race_id_sha256": "da1df68268aaccce47c93e2dc64ce349e825a6354639426628de7a99957dd873"
+   },
+   "market": {
+    "lam2": 0.8383539627105687,
+    "lam3": 0.7090808716789938,
+    "calib_top3": [
+     0.00814174454213093,
+     1.007419996282006
+    ],
+    "calib_win": [
+     0.090630241648061,
+     1.0468553911063134
+    ]
+   },
+   "skip_base": {
+    "障害・新馬・芝ダの無い(帯広)": 1708,
+    "直線のコース": 90,
+    "通過順のある馬が 8 割未満": 1,
+    "5 頭未満・馬の重複": 1
+   },
+   "skip_run": {
+    "使ったレース": 12022,
+    "counts にあり load_races に無い": 0
+   },
+   "horse_rows": 166082
+  },
+  "nar": {
+   "source": {
+    "path": "keiba_nar.db",
+    "via": "db_window_nar.load_window_nar"
+   },
+   "window": {
+    "start": "2023-10-01",
+    "end": "2026-06-30",
+    "rows": {
+     "races": 41934,
+     "entries": 429302,
+     "payouts": 493532
+    },
+    "min_date": "2023-10-01",
+    "max_date": "2026-06-30",
+    "race_id_sha256": "327eba9d1ac0cbdc8cafc0aeb3c4a19e4df2213bafa08afec7bd1586c2ef59c5"
+   },
+   "market": {
+    "lam2": 0.7968343070985126,
+    "lam3": 0.6412947789650982,
+    "calib_top3": [
+     0.000959862494783293,
+     0.9997060484787552
+    ],
+    "calib_win": [
+     0.08800623001662597,
+     1.0569859238738673
+    ]
+   },
+   "skip_base": {
+    "障害・新馬・芝ダの無い(帯広)": 5126,
+    "地方の芝": 41,
+    "通過順のある馬が 8 割未満": 10,
+    "5 頭未満・馬の重複": 19
+   },
+   "skip_run": {
+    "使ったレース": 36738,
+    "counts にあり load_races に無い": 0
+   },
+   "horse_rows": 376629
+  },
+  "n_tried": 168
+ },
+ "scopes": {
+  "jra|全場": {
+   "races": 12022,
+   "levels": {
+    "未勝利": {
+     "races": 4579,
+     "shown": true,
+     "first": {
+      "front_top3": 0.347,
+      "back_top3": 0.084,
+      "front_ae_adj": 1.109,
+      "back_ae_adj": 0.765,
+      "D_raw": 1.268,
+      "D_mkt": 0.507,
+      "D_adj": 0.345,
+      "D_mkt_adj": 0.123
+     },
+     "last": {
+      "front_top3": 0.409,
+      "back_top3": 0.038,
+      "front_ae_adj": 1.122,
+      "back_ae_adj": 0.601,
+      "D_raw": 1.783,
+      "D_mkt": 0.893,
+      "D_adj": 0.521,
+      "D_mkt_adj": 0.248
+     }
+    },
+    "1勝": {
+     "races": 3686,
+     "shown": true,
+     "first": {
+      "front_top3": 0.324,
+      "back_top3": 0.134,
+      "front_ae_adj": 0.95,
+      "back_ae_adj": 1.116,
+      "D_raw": 0.842,
+      "D_mkt": 0.396,
+      "D_adj": -0.166,
+      "D_mkt_adj": -0.032
+     },
+     "last": {
+      "front_top3": 0.378,
+      "back_top3": 0.081,
+      "front_ae_adj": 0.948,
+      "back_ae_adj": 1.178,
+      "D_raw": 1.311,
+      "D_mkt": 0.739,
+      "D_adj": -0.23,
+      "D_mkt_adj": -0.065
+     }
+    },
+    "2勝": {
+     "races": 1868,
+     "shown": true,
+     "first": {
+      "front_top3": 0.308,
+      "back_top3": 0.145,
+      "front_ae_adj": 0.918,
+      "back_ae_adj": 1.187,
+      "D_raw": 0.725,
+      "D_mkt": 0.318,
+      "D_adj": -0.269,
+      "D_mkt_adj": -0.113
+     },
+     "last": {
+      "front_top3": 0.356,
+      "back_top3": 0.098,
+      "front_ae_adj": 0.913,
+      "back_ae_adj": 1.315,
+      "D_raw": 1.135,
+      "D_mkt": 0.638,
+      "D_adj": -0.403,
+      "D_mkt_adj": -0.159
+     }
+    },
+    "3勝": {
+     "races": 844,
+     "shown": true,
+     "first": {
+      "front_top3": 0.279,
+      "back_top3": 0.13,
+      "front_ae_adj": 0.9,
+      "back_ae_adj": 1.165,
+      "D_raw": 0.714,
+      "D_mkt": 0.346,
+      "D_adj": -0.265,
+      "D_mkt_adj": -0.085
+     },
+     "last": {
+      "front_top3": 0.309,
+      "back_top3": 0.092,
+      "front_ae_adj": 0.876,
+      "back_ae_adj": 1.289,
+      "D_raw": 1.034,
+      "D_mkt": 0.599,
+      "D_adj": -0.413,
+      "D_mkt_adj": -0.151
+     }
+    },
+    "OP": {
+     "races": 533,
+     "shown": true,
+     "first": {
+      "front_top3": 0.295,
+      "back_top3": 0.136,
+      "front_ae_adj": 0.909,
+      "back_ae_adj": 1.168,
+      "D_raw": 0.727,
+      "D_mkt": 0.336,
+      "D_adj": -0.259,
+      "D_mkt_adj": -0.094
+     },
+     "last": {
+      "front_top3": 0.324,
+      "back_top3": 0.099,
+      "front_ae_adj": 0.883,
+      "back_ae_adj": 1.28,
+      "D_raw": 1.027,
+      "D_mkt": 0.572,
+      "D_adj": -0.397,
+      "D_mkt_adj": -0.159
+     }
+    },
+    "重賞": {
+     "races": 512,
+     "shown": true,
+     "first": {
+      "front_top3": 0.247,
+      "back_top3": 0.131,
+      "front_ae_adj": 0.914,
+      "back_ae_adj": 1.107,
+      "D_raw": 0.584,
+      "D_mkt": 0.335,
+      "D_adj": -0.193,
+      "D_mkt_adj": -0.03
+     },
+     "last": {
+      "front_top3": 0.278,
+      "back_top3": 0.093,
+      "front_ae_adj": 0.904,
+      "back_ae_adj": 1.206,
+      "D_raw": 0.929,
+      "D_mkt": 0.583,
+      "D_adj": -0.303,
+      "D_mkt_adj": -0.065
+     }
+    }
+   },
+   "low_races": 4579,
+   "high_races": 3757,
+   "shown": true,
+   "blocks": 1152,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.6,
+      "lo": 0.534,
+      "hi": 0.665,
+      "low_D": 0.345,
+      "high_D": -0.256
+     },
+     "mkt_adj": {
+      "est": 0.216,
+      "lo": 0.156,
+      "hi": 0.275,
+      "low_D": 0.123,
+      "high_D": -0.093
+     },
+     "raw": {
+      "est": 0.565,
+      "lo": 0.511,
+      "hi": 0.617,
+      "low_D": 1.268,
+      "high_D": 0.703
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.91,
+      "lo": 0.832,
+      "hi": 0.993,
+      "low_D": 0.521,
+      "high_D": -0.389
+     },
+     "mkt_adj": {
+      "est": 0.391,
+      "lo": 0.316,
+      "hi": 0.467,
+      "low_D": 0.248,
+      "high_D": -0.143
+     },
+     "raw": {
+      "est": 0.715,
+      "lo": 0.67,
+      "hi": 0.765,
+      "low_D": 1.783,
+      "high_D": 1.068
+     }
+    }
+   }
+  },
+  "jra|全場|芝": {
+   "races": 5686,
+   "levels": {
+    "未勝利": {
+     "races": 1951,
+     "shown": true,
+     "first": {
+      "front_top3": 0.302,
+      "back_top3": 0.101,
+      "front_ae_adj": 1.09,
+      "back_ae_adj": 0.828,
+      "D_raw": 0.976,
+      "D_mkt": 0.376,
+      "D_adj": 0.263,
+      "D_mkt_adj": 0.043
+     },
+     "last": {
+      "front_top3": 0.354,
+      "back_top3": 0.053,
+      "front_ae_adj": 1.114,
+      "back_ae_adj": 0.667,
+      "D_raw": 1.457,
+      "D_mkt": 0.715,
+      "D_adj": 0.446,
+      "D_mkt_adj": 0.16
+     }
+    },
+    "1勝": {
+     "races": 1599,
+     "shown": true,
+     "first": {
+      "front_top3": 0.303,
+      "back_top3": 0.149,
+      "front_ae_adj": 0.967,
+      "back_ae_adj": 1.069,
+      "D_raw": 0.671,
+      "D_mkt": 0.368,
+      "D_adj": -0.102,
+      "D_mkt_adj": 0.004
+     },
+     "last": {
+      "front_top3": 0.351,
+      "back_top3": 0.1,
+      "front_ae_adj": 0.963,
+      "back_ae_adj": 1.13,
+      "D_raw": 1.078,
+      "D_mkt": 0.646,
+      "D_adj": -0.167,
+      "D_mkt_adj": -0.036
+     }
+    },
+    "2勝": {
+     "races": 930,
+     "shown": true,
+     "first": {
+      "front_top3": 0.321,
+      "back_top3": 0.167,
+      "front_ae_adj": 0.946,
+      "back_ae_adj": 1.13,
+      "D_raw": 0.624,
+      "D_mkt": 0.35,
+      "D_adj": -0.184,
+      "D_mkt_adj": -0.042
+     },
+     "last": {
+      "front_top3": 0.359,
+      "back_top3": 0.126,
+      "front_ae_adj": 0.932,
+      "back_ae_adj": 1.246,
+      "D_raw": 0.934,
+      "D_mkt": 0.58,
+      "D_adj": -0.313,
+      "D_mkt_adj": -0.087
+     }
+    },
+    "3勝": {
+     "races": 453,
+     "shown": true,
+     "first": {
+      "front_top3": 0.282,
+      "back_top3": 0.138,
+      "front_ae_adj": 0.94,
+      "back_ae_adj": 1.094,
+      "D_raw": 0.663,
+      "D_mkt": 0.379,
+      "D_adj": -0.154,
+      "D_mkt_adj": -0.03
+     },
+     "last": {
+      "front_top3": 0.298,
+      "back_top3": 0.106,
+      "front_ae_adj": 0.897,
+      "back_ae_adj": 1.184,
+      "D_raw": 0.882,
+      "D_mkt": 0.545,
+      "D_adj": -0.287,
+      "D_mkt_adj": -0.082
+     }
+    },
+    "OP": {
+     "races": 301,
+     "shown": true,
+     "first": {
+      "front_top3": 0.312,
+      "back_top3": 0.136,
+      "front_ae_adj": 0.969,
+      "back_ae_adj": 1.021,
+      "D_raw": 0.758,
+      "D_mkt": 0.406,
+      "D_adj": -0.052,
+      "D_mkt_adj": 0.004
+     },
+     "last": {
+      "front_top3": 0.341,
+      "back_top3": 0.107,
+      "front_ae_adj": 0.954,
+      "back_ae_adj": 1.115,
+      "D_raw": 1.008,
+      "D_mkt": 0.592,
+      "D_adj": -0.161,
+      "D_mkt_adj": -0.034
+     }
+    },
+    "重賞": {
+     "races": 452,
+     "shown": true,
+     "first": {
+      "front_top3": 0.244,
+      "back_top3": 0.135,
+      "front_ae_adj": 0.915,
+      "back_ae_adj": 1.128,
+      "D_raw": 0.548,
+      "D_mkt": 0.333,
+      "D_adj": -0.213,
+      "D_mkt_adj": -0.039
+     },
+     "last": {
+      "front_top3": 0.274,
+      "back_top3": 0.097,
+      "front_ae_adj": 0.908,
+      "back_ae_adj": 1.208,
+      "D_raw": 0.882,
+      "D_mkt": 0.555,
+      "D_adj": -0.3,
+      "D_mkt_adj": -0.076
+     }
+    }
+   },
+   "low_races": 1951,
+   "high_races": 2136,
+   "shown": true,
+   "blocks": 1152,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.428,
+      "lo": 0.331,
+      "hi": 0.524,
+      "low_D": 0.263,
+      "high_D": -0.165
+     },
+     "mkt_adj": {
+      "est": 0.076,
+      "lo": -0.013,
+      "hi": 0.157,
+      "low_D": 0.043,
+      "high_D": -0.033
+     },
+     "raw": {
+      "est": 0.341,
+      "lo": 0.258,
+      "hi": 0.42,
+      "low_D": 0.976,
+      "high_D": 0.635
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.729,
+      "lo": 0.621,
+      "hi": 0.836,
+      "low_D": 0.446,
+      "high_D": -0.283
+     },
+     "mkt_adj": {
+      "est": 0.236,
+      "lo": 0.134,
+      "hi": 0.337,
+      "low_D": 0.16,
+      "high_D": -0.076
+     },
+     "raw": {
+      "est": 0.535,
+      "lo": 0.46,
+      "hi": 0.605,
+      "low_D": 1.457,
+      "high_D": 0.922
+     }
+    }
+   }
+  },
+  "jra|全場|ダート": {
+   "races": 6336,
+   "levels": {
+    "未勝利": {
+     "races": 2628,
+     "shown": true,
+     "first": {
+      "front_top3": 0.381,
+      "back_top3": 0.071,
+      "front_ae_adj": 1.121,
+      "back_ae_adj": 0.708,
+      "D_raw": 1.484,
+      "D_mkt": 0.608,
+      "D_adj": 0.413,
+      "D_mkt_adj": 0.191
+     },
+     "last": {
+      "front_top3": 0.451,
+      "back_top3": 0.027,
+      "front_ae_adj": 1.127,
+      "back_ae_adj": 0.526,
+      "D_raw": 2.03,
+      "D_mkt": 1.031,
+      "D_adj": 0.601,
+      "D_mkt_adj": 0.343
+     }
+    },
+    "1勝": {
+     "races": 2087,
+     "shown": true,
+     "first": {
+      "front_top3": 0.339,
+      "back_top3": 0.124,
+      "front_ae_adj": 0.939,
+      "back_ae_adj": 1.159,
+      "D_raw": 0.972,
+      "D_mkt": 0.416,
+      "D_adj": -0.22,
+      "D_mkt_adj": -0.061
+     },
+     "last": {
+      "front_top3": 0.398,
+      "back_top3": 0.068,
+      "front_ae_adj": 0.939,
+      "back_ae_adj": 1.233,
+      "D_raw": 1.489,
+      "D_mkt": 0.812,
+      "D_adj": -0.294,
+      "D_mkt_adj": -0.093
+     }
+    },
+    "2勝": {
+     "races": 938,
+     "shown": true,
+     "first": {
+      "front_top3": 0.298,
+      "back_top3": 0.127,
+      "front_ae_adj": 0.896,
+      "back_ae_adj": 1.256,
+      "D_raw": 0.823,
+      "D_mkt": 0.286,
+      "D_adj": -0.36,
+      "D_mkt_adj": -0.188
+     },
+     "last": {
+      "front_top3": 0.353,
+      "back_top3": 0.076,
+      "front_ae_adj": 0.897,
+      "back_ae_adj": 1.419,
+      "D_raw": 1.332,
+      "D_mkt": 0.699,
+      "D_adj": -0.522,
+      "D_mkt_adj": -0.252
+     }
+    },
+    "3勝": {
+     "races": 391,
+     "shown": true,
+     "first": {
+      "front_top3": 0.276,
+      "back_top3": 0.122,
+      "front_ae_adj": 0.861,
+      "back_ae_adj": 1.259,
+      "D_raw": 0.773,
+      "D_mkt": 0.307,
+      "D_adj": -0.399,
+      "D_mkt_adj": -0.148
+     },
+     "last": {
+      "front_top3": 0.321,
+      "back_top3": 0.078,
+      "front_ae_adj": 0.856,
+      "back_ae_adj": 1.469,
+      "D_raw": 1.211,
+      "D_mkt": 0.662,
+      "D_adj": -0.612,
+      "D_mkt_adj": -0.261
+     }
+    },
+    "OP": {
+     "races": 232,
+     "shown": true,
+     "first": {
+      "front_top3": 0.275,
+      "back_top3": 0.135,
+      "front_ae_adj": 0.842,
+      "back_ae_adj": 1.387,
+      "D_raw": 0.687,
+      "D_mkt": 0.249,
+      "D_adj": -0.545,
+      "D_mkt_adj": -0.219
+     },
+     "last": {
+      "front_top3": 0.305,
+      "back_top3": 0.09,
+      "front_ae_adj": 0.807,
+      "back_ae_adj": 1.592,
+      "D_raw": 1.052,
+      "D_mkt": 0.546,
+      "D_adj": -0.785,
+      "D_mkt_adj": -0.352
+     }
+    },
+    "重賞": {
+     "races": 60,
+     "shown": false
+    }
+   },
+   "low_races": 2628,
+   "high_races": 1621,
+   "shown": true,
+   "blocks": 1152,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.795,
+      "lo": 0.694,
+      "hi": 0.893,
+      "low_D": 0.413,
+      "high_D": -0.382
+     },
+     "mkt_adj": {
+      "est": 0.365,
+      "lo": 0.275,
+      "hi": 0.452,
+      "low_D": 0.191,
+      "high_D": -0.174
+     },
+     "raw": {
+      "est": 0.692,
+      "lo": 0.614,
+      "hi": 0.771,
+      "low_D": 1.484,
+      "high_D": 0.792
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 1.176,
+      "lo": 1.045,
+      "hi": 1.32,
+      "low_D": 0.601,
+      "high_D": -0.575
+     },
+     "mkt_adj": {
+      "est": 0.6,
+      "lo": 0.484,
+      "hi": 0.725,
+      "low_D": 0.343,
+      "high_D": -0.257
+     },
+     "raw": {
+      "est": 0.77,
+      "lo": 0.703,
+      "hi": 0.838,
+      "low_D": 2.03,
+      "high_D": 1.26
+     }
+    }
+   }
+  },
+  "jra|札幌": {
+   "races": 619,
+   "levels": {
+    "未勝利": {
+     "races": 267,
+     "shown": true,
+     "first": {
+      "front_top3": 0.326,
+      "back_top3": 0.138,
+      "front_ae_adj": 1.041,
+      "back_ae_adj": 0.946,
+      "D_raw": 0.81,
+      "D_mkt": 0.292,
+      "D_adj": 0.095,
+      "D_mkt_adj": 0.022
+     },
+     "last": {
+      "front_top3": 0.464,
+      "back_top3": 0.035,
+      "front_ae_adj": 1.056,
+      "back_ae_adj": 0.761,
+      "D_raw": 1.857,
+      "D_mkt": 1.077,
+      "D_adj": 0.296,
+      "D_mkt_adj": 0.151
+     }
+    },
+    "1勝": {
+     "races": 198,
+     "shown": true,
+     "first": {
+      "front_top3": 0.311,
+      "back_top3": 0.149,
+      "front_ae_adj": 0.985,
+      "back_ae_adj": 1.036,
+      "D_raw": 0.698,
+      "D_mkt": 0.283,
+      "D_adj": -0.051,
+      "D_mkt_adj": -0.023
+     },
+     "last": {
+      "front_top3": 0.429,
+      "back_top3": 0.049,
+      "front_ae_adj": 0.974,
+      "back_ae_adj": 1.086,
+      "D_raw": 1.633,
+      "D_mkt": 1.008,
+      "D_adj": -0.113,
+      "D_mkt_adj": -0.035
+     }
+    },
+    "2勝": {
+     "races": 86,
+     "shown": false
+    },
+    "3勝": {
+     "races": 22,
+     "shown": false
+    },
+    "OP": {
+     "races": 27,
+     "shown": false
+    },
+    "重賞": {
+     "races": 19,
+     "shown": false
+    }
+   },
+   "low_races": 267,
+   "high_races": 154,
+   "shown": true,
+   "blocks": 56,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.196,
+      "lo": -0.131,
+      "hi": 0.537,
+      "low_D": 0.095,
+      "high_D": -0.101
+     },
+     "mkt_adj": {
+      "est": 0.031,
+      "lo": -0.272,
+      "hi": 0.332,
+      "low_D": 0.022,
+      "high_D": -0.009
+     },
+     "raw": {
+      "est": 0.19,
+      "lo": -0.086,
+      "hi": 0.483,
+      "low_D": 0.81,
+      "high_D": 0.619
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.652,
+      "lo": 0.215,
+      "hi": 1.103,
+      "low_D": 0.296,
+      "high_D": -0.356
+     },
+     "mkt_adj": {
+      "est": 0.313,
+      "lo": -0.055,
+      "hi": 0.697,
+      "low_D": 0.151,
+      "high_D": -0.162
+     },
+     "raw": {
+      "est": 0.398,
+      "lo": 0.201,
+      "hi": 0.599,
+      "low_D": 1.857,
+      "high_D": 1.46
+     }
+    }
+   }
+  },
+  "jra|札幌|芝": {
+   "races": 351,
+   "levels": {
+    "未勝利": {
+     "races": 134,
+     "shown": true,
+     "first": {
+      "front_top3": 0.329,
+      "back_top3": 0.137,
+      "front_ae_adj": 1.057,
+      "back_ae_adj": 0.949,
+      "D_raw": 0.826,
+      "D_mkt": 0.293,
+      "D_adj": 0.107,
+      "D_mkt_adj": -0.019
+     },
+     "last": {
+      "front_top3": 0.421,
+      "back_top3": 0.053,
+      "front_ae_adj": 1.035,
+      "back_ae_adj": 0.88,
+      "D_raw": 1.594,
+      "D_mkt": 0.851,
+      "D_adj": 0.155,
+      "D_mkt_adj": -0.032
+     }
+    },
+    "1勝": {
+     "races": 105,
+     "shown": true,
+     "first": {
+      "front_top3": 0.282,
+      "back_top3": 0.151,
+      "front_ae_adj": 0.937,
+      "back_ae_adj": 1.064,
+      "D_raw": 0.585,
+      "D_mkt": 0.276,
+      "D_adj": -0.126,
+      "D_mkt_adj": -0.046
+     },
+     "last": {
+      "front_top3": 0.391,
+      "back_top3": 0.06,
+      "front_ae_adj": 0.973,
+      "back_ae_adj": 1.094,
+      "D_raw": 1.46,
+      "D_mkt": 0.949,
+      "D_adj": -0.121,
+      "D_mkt_adj": 0.003
+     }
+    },
+    "2勝": {
+     "races": 55,
+     "shown": false
+    },
+    "3勝": {
+     "races": 15,
+     "shown": false
+    },
+    "OP": {
+     "races": 26,
+     "shown": false
+    },
+    "重賞": {
+     "races": 16,
+     "shown": false
+    }
+   },
+   "low_races": 134,
+   "high_races": 112,
+   "shown": true,
+   "blocks": 56,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.12,
+      "lo": -0.277,
+      "hi": 0.53,
+      "low_D": 0.107,
+      "high_D": -0.013
+     },
+     "mkt_adj": {
+      "est": -0.082,
+      "lo": -0.438,
+      "hi": 0.279,
+      "low_D": -0.019,
+      "high_D": 0.064
+     },
+     "raw": {
+      "est": 0.093,
+      "lo": -0.263,
+      "hi": 0.452,
+      "low_D": 0.826,
+      "high_D": 0.733
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.239,
+      "lo": -0.247,
+      "hi": 0.719,
+      "low_D": 0.155,
+      "high_D": -0.084
+     },
+     "mkt_adj": {
+      "est": -0.072,
+      "lo": -0.518,
+      "hi": 0.366,
+      "low_D": -0.032,
+      "high_D": 0.04
+     },
+     "raw": {
+      "est": 0.115,
+      "lo": -0.134,
+      "hi": 0.376,
+      "low_D": 1.594,
+      "high_D": 1.479
+     }
+    }
+   }
+  },
+  "jra|札幌|ダート": {
+   "races": 268,
+   "levels": {
+    "未勝利": {
+     "races": 133,
+     "shown": true,
+     "first": {
+      "front_top3": 0.322,
+      "back_top3": 0.138,
+      "front_ae_adj": 1.027,
+      "back_ae_adj": 0.943,
+      "D_raw": 0.793,
+      "D_mkt": 0.29,
+      "D_adj": 0.083,
+      "D_mkt_adj": 0.062
+     },
+     "last": {
+      "front_top3": 0.51,
+      "back_top3": 0.017,
+      "front_ae_adj": 1.076,
+      "back_ae_adj": 0.53,
+      "D_raw": 2.135,
+      "D_mkt": 1.317,
+      "D_adj": 0.546,
+      "D_mkt_adj": 0.458
+     }
+    },
+    "1勝": {
+     "races": 93,
+     "shown": false
+    },
+    "2勝": {
+     "races": 31,
+     "shown": false
+    },
+    "3勝": {
+     "races": 7,
+     "shown": false
+    },
+    "OP": {
+     "races": 1,
+     "shown": false
+    },
+    "重賞": {
+     "races": 3,
+     "shown": false
+    }
+   },
+   "low_races": 133,
+   "high_races": 42,
+   "shown": false,
+   "blocks": 56
+  },
+  "jra|函館": {
+   "races": 525,
+   "levels": {
+    "未勝利": {
+     "races": 239,
+     "shown": true,
+     "first": {
+      "front_top3": 0.371,
+      "back_top3": 0.102,
+      "front_ae_adj": 1.058,
+      "back_ae_adj": 0.921,
+      "D_raw": 1.174,
+      "D_mkt": 0.53,
+      "D_adj": 0.138,
+      "D_mkt_adj": 0.017
+     },
+     "last": {
+      "front_top3": 0.449,
+      "back_top3": 0.033,
+      "front_ae_adj": 1.049,
+      "back_ae_adj": 0.698,
+      "D_raw": 1.811,
+      "D_mkt": 1.066,
+      "D_adj": 0.35,
+      "D_mkt_adj": 0.168
+     }
+    },
+    "1勝": {
+     "races": 173,
+     "shown": true,
+     "first": {
+      "front_top3": 0.351,
+      "back_top3": 0.13,
+      "front_ae_adj": 0.924,
+      "back_ae_adj": 1.052,
+      "D_raw": 0.88,
+      "D_mkt": 0.472,
+      "D_adj": -0.128,
+      "D_mkt_adj": -0.01
+     },
+     "last": {
+      "front_top3": 0.436,
+      "back_top3": 0.071,
+      "front_ae_adj": 0.938,
+      "back_ae_adj": 1.342,
+      "D_raw": 1.451,
+      "D_mkt": 0.887,
+      "D_adj": -0.404,
+      "D_mkt_adj": -0.197
+     }
+    },
+    "2勝": {
+     "races": 71,
+     "shown": false
+    },
+    "3勝": {
+     "races": 14,
+     "shown": false
+    },
+    "OP": {
+     "races": 15,
+     "shown": false
+    },
+    "重賞": {
+     "races": 13,
+     "shown": false
+    }
+   },
+   "low_races": 239,
+   "high_races": 113,
+   "shown": true,
+   "blocks": 48,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.219,
+      "lo": -0.138,
+      "hi": 0.581,
+      "low_D": 0.138,
+      "high_D": -0.081
+     },
+     "mkt_adj": {
+      "est": 0.038,
+      "lo": -0.292,
+      "hi": 0.407,
+      "low_D": 0.017,
+      "high_D": -0.021
+     },
+     "raw": {
+      "est": 0.316,
+      "lo": 0.038,
+      "hi": 0.602,
+      "low_D": 1.174,
+      "high_D": 0.859
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.452,
+      "lo": -0.085,
+      "hi": 1.053,
+      "low_D": 0.35,
+      "high_D": -0.102
+     },
+     "mkt_adj": {
+      "est": 0.128,
+      "lo": -0.406,
+      "hi": 0.702,
+      "low_D": 0.168,
+      "high_D": 0.04
+     },
+     "raw": {
+      "est": 0.333,
+      "lo": 0.087,
+      "hi": 0.587,
+      "low_D": 1.811,
+      "high_D": 1.479
+     }
+    }
+   }
+  },
+  "jra|函館|芝": {
+   "races": 297,
+   "levels": {
+    "未勝利": {
+     "races": 124,
+     "shown": true,
+     "first": {
+      "front_top3": 0.288,
+      "back_top3": 0.131,
+      "front_ae_adj": 1.016,
+      "back_ae_adj": 1.008,
+      "D_raw": 0.73,
+      "D_mkt": 0.208,
+      "D_adj": 0.009,
+      "D_mkt_adj": -0.128
+     },
+     "last": {
+      "front_top3": 0.354,
+      "back_top3": 0.047,
+      "front_ae_adj": 1.018,
+      "back_ae_adj": 0.692,
+      "D_raw": 1.413,
+      "D_mkt": 0.798,
+      "D_adj": 0.326,
+      "D_mkt_adj": 0.111
+     }
+    },
+    "1勝": {
+     "races": 95,
+     "shown": false
+    },
+    "2勝": {
+     "races": 45,
+     "shown": false
+    },
+    "3勝": {
+     "races": 13,
+     "shown": false
+    },
+    "OP": {
+     "races": 8,
+     "shown": false
+    },
+    "重賞": {
+     "races": 12,
+     "shown": false
+    }
+   },
+   "low_races": 124,
+   "high_races": 78,
+   "shown": false,
+   "blocks": 48
+  },
+  "jra|函館|ダート": {
+   "races": 228,
+   "levels": {
+    "未勝利": {
+     "races": 115,
+     "shown": true,
+     "first": {
+      "front_top3": 0.475,
+      "back_top3": 0.065,
+      "front_ae_adj": 1.093,
+      "back_ae_adj": 0.756,
+      "D_raw": 1.67,
+      "D_mkt": 0.892,
+      "D_adj": 0.336,
+      "D_mkt_adj": 0.247
+     },
+     "last": {
+      "front_top3": 0.569,
+      "back_top3": 0.016,
+      "front_ae_adj": 1.074,
+      "back_ae_adj": 0.721,
+      "D_raw": 2.251,
+      "D_mkt": 1.344,
+      "D_adj": 0.353,
+      "D_mkt_adj": 0.259
+     }
+    },
+    "1勝": {
+     "races": 78,
+     "shown": false
+    },
+    "2勝": {
+     "races": 26,
+     "shown": false
+    },
+    "3勝": {
+     "races": 1,
+     "shown": false
+    },
+    "OP": {
+     "races": 7,
+     "shown": false
+    },
+    "重賞": {
+     "races": 1,
+     "shown": false
+    }
+   },
+   "low_races": 115,
+   "high_races": 35,
+   "shown": false,
+   "blocks": 48
+  },
+  "jra|福島": {
+   "races": 712,
+   "levels": {
+    "未勝利": {
+     "races": 268,
+     "shown": true,
+     "first": {
+      "front_top3": 0.366,
+      "back_top3": 0.055,
+      "front_ae_adj": 1.152,
+      "back_ae_adj": 0.583,
+      "D_raw": 1.552,
+      "D_mkt": 0.75,
+      "D_adj": 0.569,
+      "D_mkt_adj": 0.343
+     },
+     "last": {
+      "front_top3": 0.441,
+      "back_top3": 0.017,
+      "front_ae_adj": 1.151,
+      "back_ae_adj": 0.424,
+      "D_raw": 2.111,
+      "D_mkt": 1.168,
+      "D_adj": 0.726,
+      "D_mkt_adj": 0.477
+     }
+    },
+    "1勝": {
+     "races": 284,
+     "shown": true,
+     "first": {
+      "front_top3": 0.307,
+      "back_top3": 0.122,
+      "front_ae_adj": 0.94,
+      "back_ae_adj": 1.231,
+      "D_raw": 0.891,
+      "D_mkt": 0.364,
+      "D_adj": -0.291,
+      "D_mkt_adj": -0.167
+     },
+     "last": {
+      "front_top3": 0.376,
+      "back_top3": 0.054,
+      "front_ae_adj": 0.943,
+      "back_ae_adj": 1.337,
+      "D_raw": 1.55,
+      "D_mkt": 0.923,
+      "D_adj": -0.394,
+      "D_mkt_adj": -0.212
+     }
+    },
+    "2勝": {
+     "races": 84,
+     "shown": false
+    },
+    "3勝": {
+     "races": 34,
+     "shown": false
+    },
+    "OP": {
+     "races": 27,
+     "shown": false
+    },
+    "重賞": {
+     "races": 15,
+     "shown": false
+    }
+   },
+   "low_races": 268,
+   "high_races": 160,
+   "shown": true,
+   "blocks": 72,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.995,
+      "lo": 0.666,
+      "hi": 1.343,
+      "low_D": 0.569,
+      "high_D": -0.426
+     },
+     "mkt_adj": {
+      "est": 0.509,
+      "lo": 0.203,
+      "hi": 0.822,
+      "low_D": 0.343,
+      "high_D": -0.166
+     },
+     "raw": {
+      "est": 0.832,
+      "lo": 0.603,
+      "hi": 1.071,
+      "low_D": 1.552,
+      "high_D": 0.72
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 1.312,
+      "lo": 0.846,
+      "hi": 1.785,
+      "low_D": 0.726,
+      "high_D": -0.585
+     },
+     "mkt_adj": {
+      "est": 0.704,
+      "lo": 0.282,
+      "hi": 1.115,
+      "low_D": 0.477,
+      "high_D": -0.227
+     },
+     "raw": {
+      "est": 0.775,
+      "lo": 0.6,
+      "hi": 0.953,
+      "low_D": 2.111,
+      "high_D": 1.335
+     }
+    }
+   }
+  },
+  "jra|福島|芝": {
+   "races": 380,
+   "levels": {
+    "未勝利": {
+     "races": 138,
+     "shown": true,
+     "first": {
+      "front_top3": 0.347,
+      "back_top3": 0.059,
+      "front_ae_adj": 1.159,
+      "back_ae_adj": 0.564,
+      "D_raw": 1.434,
+      "D_mkt": 0.699,
+      "D_adj": 0.595,
+      "D_mkt_adj": 0.355
+     },
+     "last": {
+      "front_top3": 0.412,
+      "back_top3": 0.022,
+      "front_ae_adj": 1.166,
+      "back_ae_adj": 0.412,
+      "D_raw": 1.934,
+      "D_mkt": 1.079,
+      "D_adj": 0.754,
+      "D_mkt_adj": 0.512
+     }
+    },
+    "1勝": {
+     "races": 154,
+     "shown": true,
+     "first": {
+      "front_top3": 0.286,
+      "back_top3": 0.131,
+      "front_ae_adj": 0.962,
+      "back_ae_adj": 1.183,
+      "D_raw": 0.755,
+      "D_mkt": 0.311,
+      "D_adj": -0.221,
+      "D_mkt_adj": -0.093
+     },
+     "last": {
+      "front_top3": 0.341,
+      "back_top3": 0.066,
+      "front_ae_adj": 0.949,
+      "back_ae_adj": 1.26,
+      "D_raw": 1.342,
+      "D_mkt": 0.777,
+      "D_adj": -0.312,
+      "D_mkt_adj": -0.15
+     }
+    },
+    "2勝": {
+     "races": 44,
+     "shown": false
+    },
+    "3勝": {
+     "races": 14,
+     "shown": false
+    },
+    "OP": {
+     "races": 15,
+     "shown": false
+    },
+    "重賞": {
+     "races": 15,
+     "shown": false
+    }
+   },
+   "low_races": 138,
+   "high_races": 88,
+   "shown": false,
+   "blocks": 72
+  },
+  "jra|福島|ダート": {
+   "races": 332,
+   "levels": {
+    "未勝利": {
+     "races": 130,
+     "shown": true,
+     "first": {
+      "front_top3": 0.384,
+      "back_top3": 0.05,
+      "front_ae_adj": 1.145,
+      "back_ae_adj": 0.609,
+      "D_raw": 1.673,
+      "D_mkt": 0.802,
+      "D_adj": 0.536,
+      "D_mkt_adj": 0.33
+     },
+     "last": {
+      "front_top3": 0.47,
+      "back_top3": 0.011,
+      "front_ae_adj": 1.137,
+      "back_ae_adj": 0.454,
+      "D_raw": 2.3,
+      "D_mkt": 1.269,
+      "D_adj": 0.683,
+      "D_mkt_adj": 0.403
+     }
+    },
+    "1勝": {
+     "races": 130,
+     "shown": true,
+     "first": {
+      "front_top3": 0.332,
+      "back_top3": 0.111,
+      "front_ae_adj": 0.919,
+      "back_ae_adj": 1.31,
+      "D_raw": 1.052,
+      "D_mkt": 0.428,
+      "D_adj": -0.391,
+      "D_mkt_adj": -0.276
+     },
+     "last": {
+      "front_top3": 0.417,
+      "back_top3": 0.038,
+      "front_ae_adj": 0.938,
+      "back_ae_adj": 1.536,
+      "D_raw": 1.795,
+      "D_mkt": 1.1,
+      "D_adj": -0.598,
+      "D_mkt_adj": -0.359
+     }
+    },
+    "2勝": {
+     "races": 40,
+     "shown": false
+    },
+    "3勝": {
+     "races": 20,
+     "shown": false
+    },
+    "OP": {
+     "races": 12,
+     "shown": false
+    }
+   },
+   "low_races": 130,
+   "high_races": 72,
+   "shown": false,
+   "blocks": 72
+  },
+  "jra|新潟": {
+   "races": 1086,
+   "levels": {
+    "未勝利": {
+     "races": 461,
+     "shown": true,
+     "first": {
+      "front_top3": 0.331,
+      "back_top3": 0.09,
+      "front_ae_adj": 1.078,
+      "back_ae_adj": 0.832,
+      "D_raw": 1.182,
+      "D_mkt": 0.453,
+      "D_adj": 0.246,
+      "D_mkt_adj": 0.045
+     },
+     "last": {
+      "front_top3": 0.383,
+      "back_top3": 0.052,
+      "front_ae_adj": 1.101,
+      "back_ae_adj": 0.763,
+      "D_raw": 1.63,
+      "D_mkt": 0.769,
+      "D_adj": 0.338,
+      "D_mkt_adj": 0.066
+     }
+    },
+    "1勝": {
+     "races": 394,
+     "shown": true,
+     "first": {
+      "front_top3": 0.321,
+      "back_top3": 0.131,
+      "front_ae_adj": 0.962,
+      "back_ae_adj": 1.096,
+      "D_raw": 0.872,
+      "D_mkt": 0.41,
+      "D_adj": -0.134,
+      "D_mkt_adj": -0.021
+     },
+     "last": {
+      "front_top3": 0.364,
+      "back_top3": 0.072,
+      "front_ae_adj": 0.953,
+      "back_ae_adj": 1.006,
+      "D_raw": 1.331,
+      "D_mkt": 0.797,
+      "D_adj": -0.052,
+      "D_mkt_adj": 0.078
+     }
+    },
+    "2勝": {
+     "races": 123,
+     "shown": true,
+     "first": {
+      "front_top3": 0.292,
+      "back_top3": 0.128,
+      "front_ae_adj": 0.902,
+      "back_ae_adj": 1.122,
+      "D_raw": 0.761,
+      "D_mkt": 0.344,
+      "D_adj": -0.22,
+      "D_mkt_adj": -0.082
+     },
+     "last": {
+      "front_top3": 0.338,
+      "back_top3": 0.092,
+      "front_ae_adj": 0.908,
+      "back_ae_adj": 1.285,
+      "D_raw": 1.143,
+      "D_mkt": 0.669,
+      "D_adj": -0.377,
+      "D_mkt_adj": -0.123
+     }
+    },
+    "3勝": {
+     "races": 51,
+     "shown": false
+    },
+    "OP": {
+     "races": 36,
+     "shown": false
+    },
+    "重賞": {
+     "races": 21,
+     "shown": false
+    }
+   },
+   "low_races": 461,
+   "high_races": 231,
+   "shown": true,
+   "blocks": 116,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.512,
+      "lo": 0.274,
+      "hi": 0.751,
+      "low_D": 0.246,
+      "high_D": -0.265
+     },
+     "mkt_adj": {
+      "est": 0.082,
+      "lo": -0.128,
+      "hi": 0.285,
+      "low_D": 0.045,
+      "high_D": -0.037
+     },
+     "raw": {
+      "est": 0.471,
+      "lo": 0.275,
+      "hi": 0.674,
+      "low_D": 1.182,
+      "high_D": 0.711
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.909,
+      "lo": 0.595,
+      "hi": 1.218,
+      "low_D": 0.338,
+      "high_D": -0.571
+     },
+     "mkt_adj": {
+      "est": 0.268,
+      "lo": -0.005,
+      "hi": 0.537,
+      "low_D": 0.066,
+      "high_D": -0.202
+     },
+     "raw": {
+      "est": 0.662,
+      "lo": 0.486,
+      "hi": 0.838,
+      "low_D": 1.63,
+      "high_D": 0.968
+     }
+    }
+   }
+  },
+  "jra|新潟|芝": {
+   "races": 513,
+   "levels": {
+    "未勝利": {
+     "races": 217,
+     "shown": true,
+     "first": {
+      "front_top3": 0.278,
+      "back_top3": 0.107,
+      "front_ae_adj": 1.052,
+      "back_ae_adj": 0.893,
+      "D_raw": 0.855,
+      "D_mkt": 0.297,
+      "D_adj": 0.16,
+      "D_mkt_adj": -0.056
+     },
+     "last": {
+      "front_top3": 0.318,
+      "back_top3": 0.08,
+      "front_ae_adj": 1.107,
+      "back_ae_adj": 0.834,
+      "D_raw": 1.195,
+      "D_mkt": 0.515,
+      "D_adj": 0.274,
+      "D_mkt_adj": -0.004
+     }
+    },
+    "1勝": {
+     "races": 166,
+     "shown": true,
+     "first": {
+      "front_top3": 0.265,
+      "back_top3": 0.132,
+      "front_ae_adj": 0.963,
+      "back_ae_adj": 0.987,
+      "D_raw": 0.634,
+      "D_mkt": 0.388,
+      "D_adj": -0.024,
+      "D_mkt_adj": 0.058
+     },
+     "last": {
+      "front_top3": 0.294,
+      "back_top3": 0.095,
+      "front_ae_adj": 0.96,
+      "back_ae_adj": 0.919,
+      "D_raw": 0.944,
+      "D_mkt": 0.624,
+      "D_adj": 0.04,
+      "D_mkt_adj": 0.142
+     }
+    },
+    "2勝": {
+     "races": 59,
+     "shown": false
+    },
+    "3勝": {
+     "races": 29,
+     "shown": false
+    },
+    "OP": {
+     "races": 25,
+     "shown": false
+    },
+    "重賞": {
+     "races": 17,
+     "shown": false
+    }
+   },
+   "low_races": 217,
+   "high_races": 130,
+   "shown": true,
+   "blocks": 116,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.416,
+      "lo": 0.083,
+      "hi": 0.731,
+      "low_D": 0.16,
+      "high_D": -0.256
+     },
+     "mkt_adj": {
+      "est": -0.086,
+      "lo": -0.37,
+      "hi": 0.191,
+      "low_D": -0.056,
+      "high_D": 0.03
+     },
+     "raw": {
+      "est": 0.281,
+      "lo": 0.009,
+      "hi": 0.541,
+      "low_D": 0.855,
+      "high_D": 0.574
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.797,
+      "lo": 0.431,
+      "hi": 1.148,
+      "low_D": 0.274,
+      "high_D": -0.523
+     },
+     "mkt_adj": {
+      "est": 0.155,
+      "lo": -0.141,
+      "hi": 0.454,
+      "low_D": -0.004,
+      "high_D": -0.159
+     },
+     "raw": {
+      "est": 0.584,
+      "lo": 0.323,
+      "hi": 0.845,
+      "low_D": 1.195,
+      "high_D": 0.611
+     }
+    }
+   }
+  },
+  "jra|新潟|ダート": {
+   "races": 573,
+   "levels": {
+    "未勝利": {
+     "races": 244,
+     "shown": true,
+     "first": {
+      "front_top3": 0.379,
+      "back_top3": 0.074,
+      "front_ae_adj": 1.096,
+      "back_ae_adj": 0.759,
+      "D_raw": 1.473,
+      "D_mkt": 0.6,
+      "D_adj": 0.337,
+      "D_mkt_adj": 0.149
+     },
+     "last": {
+      "front_top3": 0.443,
+      "back_top3": 0.025,
+      "front_ae_adj": 1.097,
+      "back_ae_adj": 0.614,
+      "D_raw": 2.017,
+      "D_mkt": 1.042,
+      "D_adj": 0.483,
+      "D_mkt_adj": 0.218
+     }
+    },
+    "1勝": {
+     "races": 228,
+     "shown": true,
+     "first": {
+      "front_top3": 0.364,
+      "back_top3": 0.129,
+      "front_ae_adj": 0.961,
+      "back_ae_adj": 1.201,
+      "D_raw": 1.042,
+      "D_mkt": 0.421,
+      "D_adj": -0.24,
+      "D_mkt_adj": -0.091
+     },
+     "last": {
+      "front_top3": 0.42,
+      "back_top3": 0.054,
+      "front_ae_adj": 0.95,
+      "back_ae_adj": 1.155,
+      "D_raw": 1.613,
+      "D_mkt": 0.933,
+      "D_adj": -0.205,
+      "D_mkt_adj": -0.021
+     }
+    },
+    "2勝": {
+     "races": 64,
+     "shown": false
+    },
+    "3勝": {
+     "races": 22,
+     "shown": false
+    },
+    "OP": {
+     "races": 11,
+     "shown": false
+    },
+    "重賞": {
+     "races": 4,
+     "shown": false
+    }
+   },
+   "low_races": 244,
+   "high_races": 101,
+   "shown": true,
+   "blocks": 116,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.586,
+      "lo": 0.216,
+      "hi": 0.935,
+      "low_D": 0.337,
+      "high_D": -0.249
+     },
+     "mkt_adj": {
+      "est": 0.243,
+      "lo": -0.092,
+      "hi": 0.551,
+      "low_D": 0.149,
+      "high_D": -0.094
+     },
+     "raw": {
+      "est": 0.593,
+      "lo": 0.316,
+      "hi": 0.864,
+      "low_D": 1.473,
+      "high_D": 0.88
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 1.236,
+      "lo": 0.612,
+      "hi": 1.921,
+      "low_D": 0.483,
+      "high_D": -0.753
+     },
+     "mkt_adj": {
+      "est": 0.538,
+      "lo": 0.005,
+      "hi": 1.114,
+      "low_D": 0.218,
+      "high_D": -0.32
+     },
+     "raw": {
+      "est": 0.599,
+      "lo": 0.363,
+      "hi": 0.835,
+      "low_D": 2.017,
+      "high_D": 1.418
+     }
+    }
+   }
+  },
+  "jra|東京": {
+   "races": 1880,
+   "levels": {
+    "未勝利": {
+     "races": 684,
+     "shown": true,
+     "first": {
+      "front_top3": 0.326,
+      "back_top3": 0.079,
+      "front_ae_adj": 1.12,
+      "back_ae_adj": 0.753,
+      "D_raw": 1.227,
+      "D_mkt": 0.515,
+      "D_adj": 0.367,
+      "D_mkt_adj": 0.119
+     },
+     "last": {
+      "front_top3": 0.353,
+      "back_top3": 0.059,
+      "front_ae_adj": 1.143,
+      "back_ae_adj": 0.669,
+      "D_raw": 1.451,
+      "D_mkt": 0.653,
+      "D_adj": 0.474,
+      "D_mkt_adj": 0.186
+     }
+    },
+    "1勝": {
+     "races": 484,
+     "shown": true,
+     "first": {
+      "front_top3": 0.299,
+      "back_top3": 0.141,
+      "front_ae_adj": 0.931,
+      "back_ae_adj": 1.184,
+      "D_raw": 0.71,
+      "D_mkt": 0.323,
+      "D_adj": -0.253,
+      "D_mkt_adj": -0.105
+     },
+     "last": {
+      "front_top3": 0.316,
+      "back_top3": 0.12,
+      "front_ae_adj": 0.927,
+      "back_ae_adj": 1.21,
+      "D_raw": 0.868,
+      "D_mkt": 0.401,
+      "D_adj": -0.283,
+      "D_mkt_adj": -0.13
+     }
+    },
+    "2勝": {
+     "races": 334,
+     "shown": true,
+     "first": {
+      "front_top3": 0.307,
+      "back_top3": 0.139,
+      "front_ae_adj": 0.942,
+      "back_ae_adj": 1.119,
+      "D_raw": 0.746,
+      "D_mkt": 0.427,
+      "D_adj": -0.177,
+      "D_mkt_adj": -0.002
+     },
+     "last": {
+      "front_top3": 0.32,
+      "back_top3": 0.12,
+      "front_ae_adj": 0.925,
+      "back_ae_adj": 1.167,
+      "D_raw": 0.877,
+      "D_mkt": 0.516,
+      "D_adj": -0.242,
+      "D_mkt_adj": -0.016
+     }
+    },
+    "3勝": {
+     "races": 172,
+     "shown": true,
+     "first": {
+      "front_top3": 0.265,
+      "back_top3": 0.125,
+      "front_ae_adj": 0.911,
+      "back_ae_adj": 1.087,
+      "D_raw": 0.683,
+      "D_mkt": 0.365,
+      "D_adj": -0.175,
+      "D_mkt_adj": -0.043
+     },
+     "last": {
+      "front_top3": 0.283,
+      "back_top3": 0.105,
+      "front_ae_adj": 0.918,
+      "back_ae_adj": 1.11,
+      "D_raw": 0.872,
+      "D_mkt": 0.48,
+      "D_adj": -0.192,
+      "D_mkt_adj": -0.032
+     }
+    },
+    "OP": {
+     "races": 95,
+     "shown": false
+    },
+    "重賞": {
+     "races": 111,
+     "shown": true,
+     "first": {
+      "front_top3": 0.233,
+      "back_top3": 0.145,
+      "front_ae_adj": 0.889,
+      "back_ae_adj": 1.154,
+      "D_raw": 0.442,
+      "D_mkt": 0.295,
+      "D_adj": -0.265,
+      "D_mkt_adj": -0.065
+     },
+     "last": {
+      "front_top3": 0.228,
+      "back_top3": 0.139,
+      "front_ae_adj": 0.857,
+      "back_ae_adj": 1.36,
+      "D_raw": 0.446,
+      "D_mkt": 0.265,
+      "D_adj": -0.502,
+      "D_mkt_adj": -0.194
+     }
+    }
+   },
+   "low_races": 684,
+   "high_races": 712,
+   "shown": true,
+   "blocks": 178,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.539,
+      "lo": 0.384,
+      "hi": 0.707,
+      "low_D": 0.367,
+      "high_D": -0.172
+     },
+     "mkt_adj": {
+      "est": 0.138,
+      "lo": -0.011,
+      "hi": 0.287,
+      "low_D": 0.119,
+      "high_D": -0.019
+     },
+     "raw": {
+      "est": 0.534,
+      "lo": 0.41,
+      "hi": 0.664,
+      "low_D": 1.227,
+      "high_D": 0.692
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.739,
+      "lo": 0.555,
+      "hi": 0.919,
+      "low_D": 0.474,
+      "high_D": -0.265
+     },
+     "mkt_adj": {
+      "est": 0.237,
+      "lo": 0.065,
+      "hi": 0.408,
+      "low_D": 0.186,
+      "high_D": -0.051
+     },
+     "raw": {
+      "est": 0.645,
+      "lo": 0.521,
+      "hi": 0.77,
+      "low_D": 1.451,
+      "high_D": 0.806
+     }
+    }
+   }
+  },
+  "jra|東京|芝": {
+   "races": 885,
+   "levels": {
+    "未勝利": {
+     "races": 289,
+     "shown": true,
+     "first": {
+      "front_top3": 0.304,
+      "back_top3": 0.105,
+      "front_ae_adj": 1.109,
+      "back_ae_adj": 0.835,
+      "D_raw": 0.953,
+      "D_mkt": 0.383,
+      "D_adj": 0.274,
+      "D_mkt_adj": 0.032
+     },
+     "last": {
+      "front_top3": 0.315,
+      "back_top3": 0.08,
+      "front_ae_adj": 1.112,
+      "back_ae_adj": 0.745,
+      "D_raw": 1.111,
+      "D_mkt": 0.478,
+      "D_adj": 0.367,
+      "D_mkt_adj": 0.085
+     }
+    },
+    "1勝": {
+     "races": 204,
+     "shown": true,
+     "first": {
+      "front_top3": 0.323,
+      "back_top3": 0.17,
+      "front_ae_adj": 0.978,
+      "back_ae_adj": 1.079,
+      "D_raw": 0.612,
+      "D_mkt": 0.352,
+      "D_adj": -0.101,
+      "D_mkt_adj": -0.002
+     },
+     "last": {
+      "front_top3": 0.329,
+      "back_top3": 0.144,
+      "front_ae_adj": 0.964,
+      "back_ae_adj": 1.095,
+      "D_raw": 0.717,
+      "D_mkt": 0.379,
+      "D_adj": -0.131,
+      "D_mkt_adj": -0.041
+     }
+    },
+    "2勝": {
+     "races": 160,
+     "shown": true,
+     "first": {
+      "front_top3": 0.318,
+      "back_top3": 0.201,
+      "front_ae_adj": 0.888,
+      "back_ae_adj": 1.192,
+      "D_raw": 0.433,
+      "D_mkt": 0.318,
+      "D_adj": -0.305,
+      "D_mkt_adj": -0.072
+     },
+     "last": {
+      "front_top3": 0.334,
+      "back_top3": 0.17,
+      "front_ae_adj": 0.911,
+      "back_ae_adj": 1.18,
+      "D_raw": 0.602,
+      "D_mkt": 0.418,
+      "D_adj": -0.269,
+      "D_mkt_adj": -0.023
+     }
+    },
+    "3勝": {
+     "races": 92,
+     "shown": false
+    },
+    "OP": {
+     "races": 44,
+     "shown": false
+    },
+    "重賞": {
+     "races": 96,
+     "shown": false
+    }
+   },
+   "low_races": 289,
+   "high_races": 392,
+   "shown": true,
+   "blocks": 178,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.418,
+      "lo": 0.183,
+      "hi": 0.646,
+      "low_D": 0.274,
+      "high_D": -0.145
+     },
+     "mkt_adj": {
+      "est": 0.049,
+      "lo": -0.16,
+      "hi": 0.249,
+      "low_D": 0.032,
+      "high_D": -0.017
+     },
+     "raw": {
+      "est": 0.41,
+      "lo": 0.224,
+      "hi": 0.59,
+      "low_D": 0.953,
+      "high_D": 0.542
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.574,
+      "lo": 0.301,
+      "hi": 0.831,
+      "low_D": 0.367,
+      "high_D": -0.207
+     },
+     "mkt_adj": {
+      "est": 0.108,
+      "lo": -0.143,
+      "hi": 0.333,
+      "low_D": 0.085,
+      "high_D": -0.023
+     },
+     "raw": {
+      "est": 0.468,
+      "lo": 0.268,
+      "hi": 0.657,
+      "low_D": 1.111,
+      "high_D": 0.643
+     }
+    }
+   }
+  },
+  "jra|東京|ダート": {
+   "races": 995,
+   "levels": {
+    "未勝利": {
+     "races": 395,
+     "shown": true,
+     "first": {
+      "front_top3": 0.342,
+      "back_top3": 0.062,
+      "front_ae_adj": 1.127,
+      "back_ae_adj": 0.68,
+      "D_raw": 1.425,
+      "D_mkt": 0.619,
+      "D_adj": 0.447,
+      "D_mkt_adj": 0.198
+     },
+     "last": {
+      "front_top3": 0.38,
+      "back_top3": 0.045,
+      "front_ae_adj": 1.161,
+      "back_ae_adj": 0.599,
+      "D_raw": 1.704,
+      "D_mkt": 0.785,
+      "D_adj": 0.562,
+      "D_mkt_adj": 0.274
+     }
+    },
+    "1勝": {
+     "races": 280,
+     "shown": true,
+     "first": {
+      "front_top3": 0.285,
+      "back_top3": 0.125,
+      "front_ae_adj": 0.902,
+      "back_ae_adj": 1.282,
+      "D_raw": 0.782,
+      "D_mkt": 0.299,
+      "D_adj": -0.381,
+      "D_mkt_adj": -0.194
+     },
+     "last": {
+      "front_top3": 0.308,
+      "back_top3": 0.107,
+      "front_ae_adj": 0.906,
+      "back_ae_adj": 1.315,
+      "D_raw": 0.978,
+      "D_mkt": 0.414,
+      "D_adj": -0.41,
+      "D_mkt_adj": -0.204
+     }
+    },
+    "2勝": {
+     "races": 174,
+     "shown": true,
+     "first": {
+      "front_top3": 0.3,
+      "back_top3": 0.096,
+      "front_ae_adj": 0.982,
+      "back_ae_adj": 1.028,
+      "D_raw": 1.026,
+      "D_mkt": 0.538,
+      "D_adj": -0.047,
+      "D_mkt_adj": 0.08
+     },
+     "last": {
+      "front_top3": 0.311,
+      "back_top3": 0.087,
+      "front_ae_adj": 0.936,
+      "back_ae_adj": 1.152,
+      "D_raw": 1.123,
+      "D_mkt": 0.608,
+      "D_adj": -0.216,
+      "D_mkt_adj": -0.006
+     }
+    },
+    "3勝": {
+     "races": 80,
+     "shown": false
+    },
+    "OP": {
+     "races": 51,
+     "shown": false
+    },
+    "重賞": {
+     "races": 15,
+     "shown": false
+    }
+   },
+   "low_races": 395,
+   "high_races": 320,
+   "shown": true,
+   "blocks": 178,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.662,
+      "lo": 0.434,
+      "hi": 0.895,
+      "low_D": 0.447,
+      "high_D": -0.215
+     },
+     "mkt_adj": {
+      "est": 0.22,
+      "lo": 0.005,
+      "hi": 0.428,
+      "low_D": 0.198,
+      "high_D": -0.023
+     },
+     "raw": {
+      "est": 0.554,
+      "lo": 0.373,
+      "hi": 0.723,
+      "low_D": 1.425,
+      "high_D": 0.872
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.906,
+      "lo": 0.65,
+      "hi": 1.152,
+      "low_D": 0.562,
+      "high_D": -0.343
+     },
+     "mkt_adj": {
+      "est": 0.356,
+      "lo": 0.118,
+      "hi": 0.591,
+      "low_D": 0.274,
+      "high_D": -0.082
+     },
+     "raw": {
+      "est": 0.704,
+      "lo": 0.533,
+      "hi": 0.864,
+      "low_D": 1.704,
+      "high_D": 1.0
+     }
+    }
+   }
+  },
+  "jra|中山": {
+   "races": 1750,
+   "levels": {
+    "未勝利": {
+     "races": 657,
+     "shown": true,
+     "first": {
+      "front_top3": 0.36,
+      "back_top3": 0.062,
+      "front_ae_adj": 1.136,
+      "back_ae_adj": 0.664,
+      "D_raw": 1.531,
+      "D_mkt": 0.623,
+      "D_adj": 0.472,
+      "D_mkt_adj": 0.201
+     },
+     "last": {
+      "front_top3": 0.429,
+      "back_top3": 0.017,
+      "front_ae_adj": 1.135,
+      "back_ae_adj": 0.408,
+      "D_raw": 2.119,
+      "D_mkt": 1.097,
+      "D_adj": 0.727,
+      "D_mkt_adj": 0.43
+     }
+    },
+    "1勝": {
+     "races": 481,
+     "shown": true,
+     "first": {
+      "front_top3": 0.321,
+      "back_top3": 0.126,
+      "front_ae_adj": 0.917,
+      "back_ae_adj": 1.188,
+      "D_raw": 0.9,
+      "D_mkt": 0.458,
+      "D_adj": -0.271,
+      "D_mkt_adj": -0.048
+     },
+     "last": {
+      "front_top3": 0.395,
+      "back_top3": 0.055,
+      "front_ae_adj": 0.938,
+      "back_ae_adj": 1.174,
+      "D_raw": 1.554,
+      "D_mkt": 0.949,
+      "D_adj": -0.236,
+      "D_mkt_adj": -0.014
+     }
+    },
+    "2勝": {
+     "races": 297,
+     "shown": true,
+     "first": {
+      "front_top3": 0.311,
+      "back_top3": 0.131,
+      "front_ae_adj": 0.924,
+      "back_ae_adj": 1.231,
+      "D_raw": 0.832,
+      "D_mkt": 0.406,
+      "D_adj": -0.307,
+      "D_mkt_adj": -0.121
+     },
+     "last": {
+      "front_top3": 0.373,
+      "back_top3": 0.083,
+      "front_ae_adj": 0.921,
+      "back_ae_adj": 1.657,
+      "D_raw": 1.345,
+      "D_mkt": 0.784,
+      "D_adj": -0.736,
+      "D_mkt_adj": -0.359
+     }
+    },
+    "3勝": {
+     "races": 138,
+     "shown": true,
+     "first": {
+      "front_top3": 0.297,
+      "back_top3": 0.112,
+      "front_ae_adj": 0.906,
+      "back_ae_adj": 1.126,
+      "D_raw": 0.892,
+      "D_mkt": 0.464,
+      "D_adj": -0.22,
+      "D_mkt_adj": -0.071
+     },
+     "last": {
+      "front_top3": 0.337,
+      "back_top3": 0.062,
+      "front_ae_adj": 0.876,
+      "back_ae_adj": 1.317,
+      "D_raw": 1.337,
+      "D_mkt": 0.859,
+      "D_adj": -0.44,
+      "D_mkt_adj": -0.139
+     }
+    },
+    "OP": {
+     "races": 77,
+     "shown": false
+    },
+    "重賞": {
+     "races": 100,
+     "shown": true,
+     "first": {
+      "front_top3": 0.257,
+      "back_top3": 0.118,
+      "front_ae_adj": 0.903,
+      "back_ae_adj": 1.084,
+      "D_raw": 0.691,
+      "D_mkt": 0.367,
+      "D_adj": -0.181,
+      "D_mkt_adj": -0.071
+     },
+     "last": {
+      "front_top3": 0.309,
+      "back_top3": 0.052,
+      "front_ae_adj": 0.895,
+      "back_ae_adj": 1.07,
+      "D_raw": 1.283,
+      "D_mkt": 0.858,
+      "D_adj": -0.175,
+      "D_mkt_adj": 0.017
+     }
+    }
+   },
+   "low_races": 657,
+   "high_races": 612,
+   "shown": true,
+   "blocks": 167,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.767,
+      "lo": 0.598,
+      "hi": 0.943,
+      "low_D": 0.472,
+      "high_D": -0.294
+     },
+     "mkt_adj": {
+      "est": 0.326,
+      "lo": 0.161,
+      "hi": 0.489,
+      "low_D": 0.201,
+      "high_D": -0.125
+     },
+     "raw": {
+      "est": 0.717,
+      "lo": 0.589,
+      "hi": 0.848,
+      "low_D": 1.531,
+      "high_D": 0.814
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 1.296,
+      "lo": 1.07,
+      "hi": 1.543,
+      "low_D": 0.727,
+      "high_D": -0.569
+     },
+     "mkt_adj": {
+      "est": 0.685,
+      "lo": 0.457,
+      "hi": 0.923,
+      "low_D": 0.43,
+      "high_D": -0.255
+     },
+     "raw": {
+      "est": 0.793,
+      "lo": 0.685,
+      "hi": 0.907,
+      "low_D": 2.119,
+      "high_D": 1.326
+     }
+    }
+   }
+  },
+  "jra|中山|芝": {
+   "races": 748,
+   "levels": {
+    "未勝利": {
+     "races": 211,
+     "shown": true,
+     "first": {
+      "front_top3": 0.305,
+      "back_top3": 0.08,
+      "front_ae_adj": 1.122,
+      "back_ae_adj": 0.758,
+      "D_raw": 1.169,
+      "D_mkt": 0.476,
+      "D_adj": 0.364,
+      "D_mkt_adj": 0.066
+     },
+     "last": {
+      "front_top3": 0.382,
+      "back_top3": 0.022,
+      "front_ae_adj": 1.159,
+      "back_ae_adj": 0.458,
+      "D_raw": 1.876,
+      "D_mkt": 0.991,
+      "D_adj": 0.701,
+      "D_mkt_adj": 0.329
+     }
+    },
+    "1勝": {
+     "races": 182,
+     "shown": true,
+     "first": {
+      "front_top3": 0.316,
+      "back_top3": 0.15,
+      "front_ae_adj": 0.92,
+      "back_ae_adj": 1.159,
+      "D_raw": 0.696,
+      "D_mkt": 0.461,
+      "D_adj": -0.239,
+      "D_mkt_adj": -0.029
+     },
+     "last": {
+      "front_top3": 0.383,
+      "back_top3": 0.071,
+      "front_ae_adj": 0.928,
+      "back_ae_adj": 1.159,
+      "D_raw": 1.303,
+      "D_mkt": 0.872,
+      "D_adj": -0.231,
+      "D_mkt_adj": -0.048
+     }
+    },
+    "2勝": {
+     "races": 148,
+     "shown": true,
+     "first": {
+      "front_top3": 0.336,
+      "back_top3": 0.149,
+      "front_ae_adj": 0.972,
+      "back_ae_adj": 1.155,
+      "D_raw": 0.783,
+      "D_mkt": 0.466,
+      "D_adj": -0.183,
+      "D_mkt_adj": -0.066
+     },
+     "last": {
+      "front_top3": 0.39,
+      "back_top3": 0.096,
+      "front_ae_adj": 0.951,
+      "back_ae_adj": 1.505,
+      "D_raw": 1.223,
+      "D_mkt": 0.786,
+      "D_adj": -0.554,
+      "D_mkt_adj": -0.263
+     }
+    },
+    "3勝": {
+     "races": 75,
+     "shown": false
+    },
+    "OP": {
+     "races": 40,
+     "shown": false
+    },
+    "重賞": {
+     "races": 92,
+     "shown": false
+    }
+   },
+   "low_races": 211,
+   "high_races": 355,
+   "shown": true,
+   "blocks": 167,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.463,
+      "lo": 0.225,
+      "hi": 0.707,
+      "low_D": 0.364,
+      "high_D": -0.099
+     },
+     "mkt_adj": {
+      "est": 0.076,
+      "lo": -0.139,
+      "hi": 0.286,
+      "low_D": 0.066,
+      "high_D": -0.01
+     },
+     "raw": {
+      "est": 0.341,
+      "lo": 0.151,
+      "hi": 0.538,
+      "low_D": 1.169,
+      "high_D": 0.828
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.996,
+      "lo": 0.691,
+      "hi": 1.304,
+      "low_D": 0.701,
+      "high_D": -0.295
+     },
+     "mkt_adj": {
+      "est": 0.417,
+      "lo": 0.094,
+      "hi": 0.732,
+      "low_D": 0.329,
+      "high_D": -0.088
+     },
+     "raw": {
+      "est": 0.588,
+      "lo": 0.433,
+      "hi": 0.751,
+      "low_D": 1.876,
+      "high_D": 1.287
+     }
+    }
+   }
+  },
+  "jra|中山|ダート": {
+   "races": 1002,
+   "levels": {
+    "未勝利": {
+     "races": 446,
+     "shown": true,
+     "first": {
+      "front_top3": 0.388,
+      "back_top3": 0.053,
+      "front_ae_adj": 1.142,
+      "back_ae_adj": 0.611,
+      "D_raw": 1.703,
+      "D_mkt": 0.697,
+      "D_adj": 0.531,
+      "D_mkt_adj": 0.273
+     },
+     "last": {
+      "front_top3": 0.453,
+      "back_top3": 0.014,
+      "front_ae_adj": 1.125,
+      "back_ae_adj": 0.379,
+      "D_raw": 2.238,
+      "D_mkt": 1.146,
+      "D_adj": 0.746,
+      "D_mkt_adj": 0.484
+     }
+    },
+    "1勝": {
+     "races": 299,
+     "shown": true,
+     "first": {
+      "front_top3": 0.324,
+      "back_top3": 0.113,
+      "front_ae_adj": 0.916,
+      "back_ae_adj": 1.208,
+      "D_raw": 1.022,
+      "D_mkt": 0.456,
+      "D_adj": -0.292,
+      "D_mkt_adj": -0.061
+     },
+     "last": {
+      "front_top3": 0.402,
+      "back_top3": 0.048,
+      "front_ae_adj": 0.944,
+      "back_ae_adj": 1.186,
+      "D_raw": 1.709,
+      "D_mkt": 0.993,
+      "D_adj": -0.242,
+      "D_mkt_adj": 0.009
+     }
+    },
+    "2勝": {
+     "races": 149,
+     "shown": true,
+     "first": {
+      "front_top3": 0.291,
+      "back_top3": 0.118,
+      "front_ae_adj": 0.884,
+      "back_ae_adj": 1.315,
+      "D_raw": 0.88,
+      "D_mkt": 0.347,
+      "D_adj": -0.431,
+      "D_mkt_adj": -0.175
+     },
+     "last": {
+      "front_top3": 0.36,
+      "back_top3": 0.073,
+      "front_ae_adj": 0.897,
+      "back_ae_adj": 1.847,
+      "D_raw": 1.465,
+      "D_mkt": 0.781,
+      "D_adj": -0.95,
+      "D_mkt_adj": -0.466
+     }
+    },
+    "3勝": {
+     "races": 63,
+     "shown": false
+    },
+    "OP": {
+     "races": 37,
+     "shown": false
+    },
+    "重賞": {
+     "races": 8,
+     "shown": false
+    }
+   },
+   "low_races": 446,
+   "high_races": 257,
+   "shown": true,
+   "blocks": 167,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 1.106,
+      "lo": 0.868,
+      "hi": 1.361,
+      "low_D": 0.531,
+      "high_D": -0.575
+     },
+     "mkt_adj": {
+      "est": 0.553,
+      "lo": 0.333,
+      "hi": 0.782,
+      "low_D": 0.273,
+      "high_D": -0.28
+     },
+     "raw": {
+      "est": 0.906,
+      "lo": 0.724,
+      "hi": 1.094,
+      "low_D": 1.703,
+      "high_D": 0.797
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 1.769,
+      "lo": 1.388,
+      "hi": 2.18,
+      "low_D": 0.746,
+      "high_D": -1.023
+     },
+     "mkt_adj": {
+      "est": 0.991,
+      "lo": 0.656,
+      "hi": 1.322,
+      "low_D": 0.484,
+      "high_D": -0.506
+     },
+     "raw": {
+      "est": 0.857,
+      "lo": 0.7,
+      "hi": 1.021,
+      "low_D": 2.238,
+      "high_D": 1.381
+     }
+    }
+   }
+  },
+  "jra|中京": {
+   "races": 1644,
+   "levels": {
+    "未勝利": {
+     "races": 568,
+     "shown": true,
+     "first": {
+      "front_top3": 0.365,
+      "back_top3": 0.08,
+      "front_ae_adj": 1.127,
+      "back_ae_adj": 0.693,
+      "D_raw": 1.35,
+      "D_mkt": 0.542,
+      "D_adj": 0.434,
+      "D_mkt_adj": 0.173
+     },
+     "last": {
+      "front_top3": 0.403,
+      "back_top3": 0.042,
+      "front_ae_adj": 1.14,
+      "back_ae_adj": 0.531,
+      "D_raw": 1.702,
+      "D_mkt": 0.83,
+      "D_adj": 0.608,
+      "D_mkt_adj": 0.316
+     }
+    },
+    "1勝": {
+     "races": 576,
+     "shown": true,
+     "first": {
+      "front_top3": 0.334,
+      "back_top3": 0.139,
+      "front_ae_adj": 0.954,
+      "back_ae_adj": 1.119,
+      "D_raw": 0.859,
+      "D_mkt": 0.384,
+      "D_adj": -0.165,
+      "D_mkt_adj": -0.027
+     },
+     "last": {
+      "front_top3": 0.364,
+      "back_top3": 0.103,
+      "front_ae_adj": 0.955,
+      "back_ae_adj": 1.204,
+      "D_raw": 1.142,
+      "D_mkt": 0.586,
+      "D_adj": -0.249,
+      "D_mkt_adj": -0.076
+     }
+    },
+    "2勝": {
+     "races": 247,
+     "shown": true,
+     "first": {
+      "front_top3": 0.312,
+      "back_top3": 0.159,
+      "front_ae_adj": 0.897,
+      "back_ae_adj": 1.256,
+      "D_raw": 0.668,
+      "D_mkt": 0.252,
+      "D_adj": -0.359,
+      "D_mkt_adj": -0.184
+     },
+     "last": {
+      "front_top3": 0.337,
+      "back_top3": 0.124,
+      "front_ae_adj": 0.889,
+      "back_ae_adj": 1.394,
+      "D_raw": 0.924,
+      "D_mkt": 0.433,
+      "D_adj": -0.505,
+      "D_mkt_adj": -0.264
+     }
+    },
+    "3勝": {
+     "races": 112,
+     "shown": true,
+     "first": {
+      "front_top3": 0.289,
+      "back_top3": 0.136,
+      "front_ae_adj": 0.914,
+      "back_ae_adj": 1.216,
+      "D_raw": 0.722,
+      "D_mkt": 0.291,
+      "D_adj": -0.302,
+      "D_mkt_adj": -0.13
+     },
+     "last": {
+      "front_top3": 0.298,
+      "back_top3": 0.107,
+      "front_ae_adj": 0.867,
+      "back_ae_adj": 1.326,
+      "D_raw": 0.908,
+      "D_mkt": 0.476,
+      "D_adj": -0.459,
+      "D_mkt_adj": -0.202
+     }
+    },
+    "OP": {
+     "races": 74,
+     "shown": false
+    },
+    "重賞": {
+     "races": 67,
+     "shown": false
+    }
+   },
+   "low_races": 568,
+   "high_races": 500,
+   "shown": true,
+   "blocks": 151,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.738,
+      "lo": 0.556,
+      "hi": 0.929,
+      "low_D": 0.434,
+      "high_D": -0.304
+     },
+     "mkt_adj": {
+      "est": 0.297,
+      "lo": 0.13,
+      "hi": 0.479,
+      "low_D": 0.173,
+      "high_D": -0.124
+     },
+     "raw": {
+      "est": 0.652,
+      "lo": 0.508,
+      "hi": 0.805,
+      "low_D": 1.35,
+      "high_D": 0.698
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 1.017,
+      "lo": 0.797,
+      "hi": 1.25,
+      "low_D": 0.608,
+      "high_D": -0.409
+     },
+     "mkt_adj": {
+      "est": 0.48,
+      "lo": 0.278,
+      "hi": 0.687,
+      "low_D": 0.316,
+      "high_D": -0.164
+     },
+     "raw": {
+      "est": 0.759,
+      "lo": 0.613,
+      "hi": 0.911,
+      "low_D": 1.702,
+      "high_D": 0.943
+     }
+    }
+   }
+  },
+  "jra|中京|芝": {
+   "races": 694,
+   "levels": {
+    "未勝利": {
+     "races": 216,
+     "shown": true,
+     "first": {
+      "front_top3": 0.332,
+      "back_top3": 0.081,
+      "front_ae_adj": 1.147,
+      "back_ae_adj": 0.688,
+      "D_raw": 1.225,
+      "D_mkt": 0.583,
+      "D_adj": 0.459,
+      "D_mkt_adj": 0.169
+     },
+     "last": {
+      "front_top3": 0.353,
+      "back_top3": 0.047,
+      "front_ae_adj": 1.139,
+      "back_ae_adj": 0.529,
+      "D_raw": 1.486,
+      "D_mkt": 0.809,
+      "D_adj": 0.61,
+      "D_mkt_adj": 0.286
+     }
+    },
+    "1勝": {
+     "races": 208,
+     "shown": true,
+     "first": {
+      "front_top3": 0.296,
+      "back_top3": 0.164,
+      "front_ae_adj": 0.928,
+      "back_ae_adj": 1.247,
+      "D_raw": 0.591,
+      "D_mkt": 0.329,
+      "D_adj": -0.319,
+      "D_mkt_adj": -0.16
+     },
+     "last": {
+      "front_top3": 0.324,
+      "back_top3": 0.131,
+      "front_ae_adj": 0.949,
+      "back_ae_adj": 1.347,
+      "D_raw": 0.846,
+      "D_mkt": 0.499,
+      "D_adj": -0.399,
+      "D_mkt_adj": -0.23
+     }
+    },
+    "2勝": {
+     "races": 118,
+     "shown": true,
+     "first": {
+      "front_top3": 0.346,
+      "back_top3": 0.153,
+      "front_ae_adj": 0.94,
+      "back_ae_adj": 1.017,
+      "D_raw": 0.736,
+      "D_mkt": 0.473,
+      "D_adj": -0.077,
+      "D_mkt_adj": 0.04
+     },
+     "last": {
+      "front_top3": 0.365,
+      "back_top3": 0.133,
+      "front_ae_adj": 0.923,
+      "back_ae_adj": 1.173,
+      "D_raw": 0.875,
+      "D_mkt": 0.591,
+      "D_adj": -0.25,
+      "D_mkt_adj": -0.03
+     }
+    },
+    "3勝": {
+     "races": 56,
+     "shown": false
+    },
+    "OP": {
+     "races": 42,
+     "shown": false
+    },
+    "重賞": {
+     "races": 54,
+     "shown": false
+    }
+   },
+   "low_races": 216,
+   "high_races": 270,
+   "shown": true,
+   "blocks": 151,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.576,
+      "lo": 0.323,
+      "hi": 0.847,
+      "low_D": 0.459,
+      "high_D": -0.117
+     },
+     "mkt_adj": {
+      "est": 0.15,
+      "lo": -0.091,
+      "hi": 0.39,
+      "low_D": 0.169,
+      "high_D": 0.019
+     },
+     "raw": {
+      "est": 0.482,
+      "lo": 0.282,
+      "hi": 0.694,
+      "low_D": 1.225,
+      "high_D": 0.744
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.801,
+      "lo": 0.515,
+      "hi": 1.125,
+      "low_D": 0.61,
+      "high_D": -0.191
+     },
+     "mkt_adj": {
+      "est": 0.267,
+      "lo": -0.034,
+      "hi": 0.568,
+      "low_D": 0.286,
+      "high_D": 0.019
+     },
+     "raw": {
+      "est": 0.558,
+      "lo": 0.361,
+      "hi": 0.777,
+      "low_D": 1.486,
+      "high_D": 0.929
+     }
+    }
+   }
+  },
+  "jra|中京|ダート": {
+   "races": 950,
+   "levels": {
+    "未勝利": {
+     "races": 352,
+     "shown": true,
+     "first": {
+      "front_top3": 0.387,
+      "back_top3": 0.079,
+      "front_ae_adj": 1.117,
+      "back_ae_adj": 0.696,
+      "D_raw": 1.427,
+      "D_mkt": 0.515,
+      "D_adj": 0.421,
+      "D_mkt_adj": 0.175
+     },
+     "last": {
+      "front_top3": 0.435,
+      "back_top3": 0.04,
+      "front_ae_adj": 1.14,
+      "back_ae_adj": 0.533,
+      "D_raw": 1.838,
+      "D_mkt": 0.844,
+      "D_adj": 0.607,
+      "D_mkt_adj": 0.333
+     }
+    },
+    "1勝": {
+     "races": 368,
+     "shown": true,
+     "first": {
+      "front_top3": 0.355,
+      "back_top3": 0.126,
+      "front_ae_adj": 0.967,
+      "back_ae_adj": 1.044,
+      "D_raw": 1.01,
+      "D_mkt": 0.418,
+      "D_adj": -0.077,
+      "D_mkt_adj": 0.05
+     },
+     "last": {
+      "front_top3": 0.387,
+      "back_top3": 0.089,
+      "front_ae_adj": 0.958,
+      "back_ae_adj": 1.113,
+      "D_raw": 1.309,
+      "D_mkt": 0.641,
+      "D_adj": -0.154,
+      "D_mkt_adj": 0.02
+     }
+    },
+    "2勝": {
+     "races": 129,
+     "shown": true,
+     "first": {
+      "front_top3": 0.287,
+      "back_top3": 0.163,
+      "front_ae_adj": 0.863,
+      "back_ae_adj": 1.501,
+      "D_raw": 0.602,
+      "D_mkt": 0.039,
+      "D_adj": -0.638,
+      "D_mkt_adj": -0.39
+     },
+     "last": {
+      "front_top3": 0.318,
+      "back_top3": 0.117,
+      "front_ae_adj": 0.864,
+      "back_ae_adj": 1.631,
+      "D_raw": 0.968,
+      "D_mkt": 0.283,
+      "D_adj": -0.767,
+      "D_mkt_adj": -0.505
+     }
+    },
+    "3勝": {
+     "races": 56,
+     "shown": false
+    },
+    "OP": {
+     "races": 32,
+     "shown": false
+    },
+    "重賞": {
+     "races": 13,
+     "shown": false
+    }
+   },
+   "low_races": 352,
+   "high_races": 230,
+   "shown": true,
+   "blocks": 151,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.947,
+      "lo": 0.704,
+      "hi": 1.196,
+      "low_D": 0.421,
+      "high_D": -0.526
+     },
+     "mkt_adj": {
+      "est": 0.46,
+      "lo": 0.245,
+      "hi": 0.693,
+      "low_D": 0.175,
+      "high_D": -0.285
+     },
+     "raw": {
+      "est": 0.783,
+      "lo": 0.582,
+      "hi": 1.004,
+      "low_D": 1.427,
+      "high_D": 0.643
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 1.299,
+      "lo": 1.014,
+      "hi": 1.579,
+      "low_D": 0.607,
+      "high_D": -0.692
+     },
+     "mkt_adj": {
+      "est": 0.729,
+      "lo": 0.472,
+      "hi": 0.987,
+      "low_D": 0.333,
+      "high_D": -0.396
+     },
+     "raw": {
+      "est": 0.876,
+      "lo": 0.696,
+      "hi": 1.059,
+      "low_D": 1.838,
+      "high_D": 0.962
+     }
+    }
+   }
+  },
+  "jra|京都": {
+   "races": 935,
+   "levels": {
+    "未勝利": {
+     "races": 337,
+     "shown": true,
+     "first": {
+      "front_top3": 0.353,
+      "back_top3": 0.092,
+      "front_ae_adj": 1.126,
+      "back_ae_adj": 0.753,
+      "D_raw": 1.219,
+      "D_mkt": 0.411,
+      "D_adj": 0.374,
+      "D_mkt_adj": 0.127
+     },
+     "last": {
+      "front_top3": 0.415,
+      "back_top3": 0.043,
+      "front_ae_adj": 1.149,
+      "back_ae_adj": 0.559,
+      "D_raw": 1.732,
+      "D_mkt": 0.802,
+      "D_adj": 0.59,
+      "D_mkt_adj": 0.316
+     }
+    },
+    "1勝": {
+     "races": 236,
+     "shown": true,
+     "first": {
+      "front_top3": 0.35,
+      "back_top3": 0.151,
+      "front_ae_adj": 0.974,
+      "back_ae_adj": 1.136,
+      "D_raw": 0.822,
+      "D_mkt": 0.343,
+      "D_adj": -0.162,
+      "D_mkt_adj": 0.007
+     },
+     "last": {
+      "front_top3": 0.398,
+      "back_top3": 0.102,
+      "front_ae_adj": 0.957,
+      "back_ae_adj": 1.225,
+      "D_raw": 1.213,
+      "D_mkt": 0.582,
+      "D_adj": -0.268,
+      "D_mkt_adj": -0.094
+     }
+    },
+    "2勝": {
+     "races": 171,
+     "shown": true,
+     "first": {
+      "front_top3": 0.294,
+      "back_top3": 0.161,
+      "front_ae_adj": 0.867,
+      "back_ae_adj": 1.235,
+      "D_raw": 0.574,
+      "D_mkt": 0.071,
+      "D_adj": -0.368,
+      "D_mkt_adj": -0.272
+     },
+     "last": {
+      "front_top3": 0.345,
+      "back_top3": 0.114,
+      "front_ae_adj": 0.881,
+      "back_ae_adj": 1.359,
+      "D_raw": 0.986,
+      "D_mkt": 0.383,
+      "D_adj": -0.478,
+      "D_mkt_adj": -0.306
+     }
+    },
+    "3勝": {
+     "races": 85,
+     "shown": false
+    },
+    "OP": {
+     "races": 58,
+     "shown": false
+    },
+    "重賞": {
+     "races": 48,
+     "shown": false
+    }
+   },
+   "low_races": 337,
+   "high_races": 362,
+   "shown": true,
+   "blocks": 89,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.625,
+      "lo": 0.419,
+      "hi": 0.817,
+      "low_D": 0.374,
+      "high_D": -0.252
+     },
+     "mkt_adj": {
+      "est": 0.233,
+      "lo": 0.039,
+      "hi": 0.419,
+      "low_D": 0.127,
+      "high_D": -0.107
+     },
+     "raw": {
+      "est": 0.598,
+      "lo": 0.414,
+      "hi": 0.768,
+      "low_D": 1.219,
+      "high_D": 0.621
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.968,
+      "lo": 0.681,
+      "hi": 1.232,
+      "low_D": 0.59,
+      "high_D": -0.378
+     },
+     "mkt_adj": {
+      "est": 0.474,
+      "lo": 0.206,
+      "hi": 0.737,
+      "low_D": 0.316,
+      "high_D": -0.159
+     },
+     "raw": {
+      "est": 0.749,
+      "lo": 0.568,
+      "hi": 0.923,
+      "low_D": 1.732,
+      "high_D": 0.983
+     }
+    }
+   }
+  },
+  "jra|京都|芝": {
+   "races": 423,
+   "levels": {
+    "未勝利": {
+     "races": 140,
+     "shown": true,
+     "first": {
+      "front_top3": 0.297,
+      "back_top3": 0.111,
+      "front_ae_adj": 1.08,
+      "back_ae_adj": 0.842,
+      "D_raw": 0.881,
+      "D_mkt": 0.257,
+      "D_adj": 0.237,
+      "D_mkt_adj": -0.008
+     },
+     "last": {
+      "front_top3": 0.338,
+      "back_top3": 0.068,
+      "front_ae_adj": 1.111,
+      "back_ae_adj": 0.693,
+      "D_raw": 1.266,
+      "D_mkt": 0.538,
+      "D_adj": 0.417,
+      "D_mkt_adj": 0.139
+     }
+    },
+    "1勝": {
+     "races": 89,
+     "shown": false
+    },
+    "2勝": {
+     "races": 79,
+     "shown": false
+    },
+    "3勝": {
+     "races": 44,
+     "shown": false
+    },
+    "OP": {
+     "races": 29,
+     "shown": false
+    },
+    "重賞": {
+     "races": 42,
+     "shown": false
+    }
+   },
+   "low_races": 140,
+   "high_races": 194,
+   "shown": true,
+   "blocks": 89,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.42,
+      "lo": 0.084,
+      "hi": 0.767,
+      "low_D": 0.237,
+      "high_D": -0.183
+     },
+     "mkt_adj": {
+      "est": 0.042,
+      "lo": -0.258,
+      "hi": 0.331,
+      "low_D": -0.008,
+      "high_D": -0.049
+     },
+     "raw": {
+      "est": 0.355,
+      "lo": 0.068,
+      "hi": 0.649,
+      "low_D": 0.881,
+      "high_D": 0.526
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.757,
+      "lo": 0.386,
+      "hi": 1.136,
+      "low_D": 0.417,
+      "high_D": -0.339
+     },
+     "mkt_adj": {
+      "est": 0.27,
+      "lo": -0.073,
+      "hi": 0.604,
+      "low_D": 0.139,
+      "high_D": -0.131
+     },
+     "raw": {
+      "est": 0.503,
+      "lo": 0.243,
+      "hi": 0.764,
+      "low_D": 1.266,
+      "high_D": 0.763
+     }
+    }
+   }
+  },
+  "jra|京都|ダート": {
+   "races": 512,
+   "levels": {
+    "未勝利": {
+     "races": 197,
+     "shown": true,
+     "first": {
+      "front_top3": 0.394,
+      "back_top3": 0.079,
+      "front_ae_adj": 1.153,
+      "back_ae_adj": 0.681,
+      "D_raw": 1.459,
+      "D_mkt": 0.52,
+      "D_adj": 0.472,
+      "D_mkt_adj": 0.227
+     },
+     "last": {
+      "front_top3": 0.473,
+      "back_top3": 0.026,
+      "front_ae_adj": 1.171,
+      "back_ae_adj": 0.418,
+      "D_raw": 2.072,
+      "D_mkt": 1.005,
+      "D_adj": 0.753,
+      "D_mkt_adj": 0.495
+     }
+    },
+    "1勝": {
+     "races": 147,
+     "shown": true,
+     "first": {
+      "front_top3": 0.341,
+      "back_top3": 0.146,
+      "front_ae_adj": 0.929,
+      "back_ae_adj": 1.185,
+      "D_raw": 0.847,
+      "D_mkt": 0.275,
+      "D_adj": -0.256,
+      "D_mkt_adj": -0.059
+     },
+     "last": {
+      "front_top3": 0.4,
+      "back_top3": 0.096,
+      "front_ae_adj": 0.917,
+      "back_ae_adj": 1.444,
+      "D_raw": 1.314,
+      "D_mkt": 0.572,
+      "D_adj": -0.526,
+      "D_mkt_adj": -0.254
+     }
+    },
+    "2勝": {
+     "races": 92,
+     "shown": false
+    },
+    "3勝": {
+     "races": 41,
+     "shown": false
+    },
+    "OP": {
+     "races": 29,
+     "shown": false
+    },
+    "重賞": {
+     "races": 6,
+     "shown": false
+    }
+   },
+   "low_races": 197,
+   "high_races": 168,
+   "shown": true,
+   "blocks": 89,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.803,
+      "lo": 0.531,
+      "hi": 1.066,
+      "low_D": 0.472,
+      "high_D": -0.331
+     },
+     "mkt_adj": {
+      "est": 0.4,
+      "lo": 0.14,
+      "hi": 0.654,
+      "low_D": 0.227,
+      "high_D": -0.173
+     },
+     "raw": {
+      "est": 0.729,
+      "lo": 0.494,
+      "hi": 0.952,
+      "low_D": 1.459,
+      "high_D": 0.73
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 1.182,
+      "lo": 0.806,
+      "hi": 1.58,
+      "low_D": 0.753,
+      "high_D": -0.429
+     },
+     "mkt_adj": {
+      "est": 0.694,
+      "lo": 0.333,
+      "hi": 1.065,
+      "low_D": 0.495,
+      "high_D": -0.199
+     },
+     "raw": {
+      "est": 0.837,
+      "lo": 0.621,
+      "hi": 1.076,
+      "low_D": 2.072,
+      "high_D": 1.236
+     }
+    }
+   }
+  },
+  "jra|阪神": {
+   "races": 1802,
+   "levels": {
+    "未勝利": {
+     "races": 657,
+     "shown": true,
+     "first": {
+      "front_top3": 0.364,
+      "back_top3": 0.084,
+      "front_ae_adj": 1.129,
+      "back_ae_adj": 0.733,
+      "D_raw": 1.297,
+      "D_mkt": 0.534,
+      "D_adj": 0.396,
+      "D_mkt_adj": 0.155
+     },
+     "last": {
+      "front_top3": 0.421,
+      "back_top3": 0.046,
+      "front_ae_adj": 1.149,
+      "back_ae_adj": 0.633,
+      "D_raw": 1.734,
+      "D_mkt": 0.799,
+      "D_adj": 0.515,
+      "D_mkt_adj": 0.212
+     }
+    },
+    "1勝": {
+     "races": 470,
+     "shown": true,
+     "first": {
+      "front_top3": 0.352,
+      "back_top3": 0.142,
+      "front_ae_adj": 0.947,
+      "back_ae_adj": 1.09,
+      "D_raw": 0.855,
+      "D_mkt": 0.445,
+      "D_adj": -0.143,
+      "D_mkt_adj": 0.016
+     },
+     "last": {
+      "front_top3": 0.396,
+      "back_top3": 0.097,
+      "front_ae_adj": 0.941,
+      "back_ae_adj": 1.152,
+      "D_raw": 1.212,
+      "D_mkt": 0.663,
+      "D_adj": -0.212,
+      "D_mkt_adj": -0.037
+     }
+    },
+    "2勝": {
+     "races": 317,
+     "shown": true,
+     "first": {
+      "front_top3": 0.328,
+      "back_top3": 0.157,
+      "front_ae_adj": 0.929,
+      "back_ae_adj": 1.203,
+      "D_raw": 0.722,
+      "D_mkt": 0.298,
+      "D_adj": -0.274,
+      "D_mkt_adj": -0.136
+     },
+     "last": {
+      "front_top3": 0.364,
+      "back_top3": 0.109,
+      "front_ae_adj": 0.916,
+      "back_ae_adj": 1.222,
+      "D_raw": 1.061,
+      "D_mkt": 0.569,
+      "D_adj": -0.306,
+      "D_mkt_adj": -0.091
+     }
+    },
+    "3勝": {
+     "races": 164,
+     "shown": true,
+     "first": {
+      "front_top3": 0.271,
+      "back_top3": 0.142,
+      "front_ae_adj": 0.861,
+      "back_ae_adj": 1.244,
+      "D_raw": 0.602,
+      "D_mkt": 0.244,
+      "D_adj": -0.383,
+      "D_mkt_adj": -0.205
+     },
+     "last": {
+      "front_top3": 0.296,
+      "back_top3": 0.103,
+      "front_ae_adj": 0.836,
+      "back_ae_adj": 1.31,
+      "D_raw": 0.898,
+      "D_mkt": 0.47,
+      "D_adj": -0.474,
+      "D_mkt_adj": -0.227
+     }
+    },
+    "OP": {
+     "races": 99,
+     "shown": false
+    },
+    "重賞": {
+     "races": 95,
+     "shown": false
+    }
+   },
+   "low_races": 657,
+   "high_races": 675,
+   "shown": true,
+   "blocks": 169,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.684,
+      "lo": 0.527,
+      "hi": 0.833,
+      "low_D": 0.396,
+      "high_D": -0.288
+     },
+     "mkt_adj": {
+      "est": 0.293,
+      "lo": 0.141,
+      "hi": 0.435,
+      "low_D": 0.155,
+      "high_D": -0.138
+     },
+     "raw": {
+      "est": 0.633,
+      "lo": 0.502,
+      "hi": 0.758,
+      "low_D": 1.297,
+      "high_D": 0.664
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.847,
+      "lo": 0.675,
+      "hi": 1.006,
+      "low_D": 0.515,
+      "high_D": -0.332
+     },
+     "mkt_adj": {
+      "est": 0.331,
+      "lo": 0.164,
+      "hi": 0.493,
+      "low_D": 0.212,
+      "high_D": -0.119
+     },
+     "raw": {
+      "est": 0.769,
+      "lo": 0.659,
+      "hi": 0.877,
+      "low_D": 1.734,
+      "high_D": 0.965
+     }
+    }
+   }
+  },
+  "jra|阪神|芝": {
+   "races": 755,
+   "levels": {
+    "未勝利": {
+     "races": 220,
+     "shown": true,
+     "first": {
+      "front_top3": 0.3,
+      "back_top3": 0.106,
+      "front_ae_adj": 1.087,
+      "back_ae_adj": 0.796,
+      "D_raw": 0.921,
+      "D_mkt": 0.385,
+      "D_adj": 0.29,
+      "D_mkt_adj": 0.061
+     },
+     "last": {
+      "front_top3": 0.33,
+      "back_top3": 0.08,
+      "front_ae_adj": 1.121,
+      "back_ae_adj": 0.72,
+      "D_raw": 1.181,
+      "D_mkt": 0.464,
+      "D_adj": 0.4,
+      "D_mkt_adj": 0.08
+     }
+    },
+    "1勝": {
+     "races": 163,
+     "shown": true,
+     "first": {
+      "front_top3": 0.365,
+      "back_top3": 0.155,
+      "front_ae_adj": 1.001,
+      "back_ae_adj": 0.934,
+      "D_raw": 0.778,
+      "D_mkt": 0.498,
+      "D_adj": 0.067,
+      "D_mkt_adj": 0.129
+     },
+     "last": {
+      "front_top3": 0.386,
+      "back_top3": 0.145,
+      "front_ae_adj": 1.01,
+      "back_ae_adj": 1.027,
+      "D_raw": 0.895,
+      "D_mkt": 0.529,
+      "D_adj": -0.017,
+      "D_mkt_adj": 0.078
+     }
+    },
+    "2勝": {
+     "races": 145,
+     "shown": true,
+     "first": {
+      "front_top3": 0.368,
+      "back_top3": 0.192,
+      "front_ae_adj": 0.985,
+      "back_ae_adj": 1.124,
+      "D_raw": 0.644,
+      "D_mkt": 0.339,
+      "D_adj": -0.139,
+      "D_mkt_adj": -0.035
+     },
+     "last": {
+      "front_top3": 0.375,
+      "back_top3": 0.166,
+      "front_ae_adj": 0.957,
+      "back_ae_adj": 1.139,
+      "D_raw": 0.762,
+      "D_mkt": 0.405,
+      "D_adj": -0.183,
+      "D_mkt_adj": -0.038
+     }
+    },
+    "3勝": {
+     "races": 85,
+     "shown": false
+    },
+    "OP": {
+     "races": 54,
+     "shown": false
+    },
+    "重賞": {
+     "races": 88,
+     "shown": false
+    }
+   },
+   "low_races": 220,
+   "high_races": 372,
+   "shown": true,
+   "blocks": 169,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.494,
+      "lo": 0.235,
+      "hi": 0.757,
+      "low_D": 0.29,
+      "high_D": -0.203
+     },
+     "mkt_adj": {
+      "est": 0.143,
+      "lo": -0.093,
+      "hi": 0.39,
+      "low_D": 0.061,
+      "high_D": -0.082
+     },
+     "raw": {
+      "est": 0.349,
+      "lo": 0.131,
+      "hi": 0.57,
+      "low_D": 0.921,
+      "high_D": 0.571
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.631,
+      "lo": 0.382,
+      "hi": 0.893,
+      "low_D": 0.4,
+      "high_D": -0.231
+     },
+     "mkt_adj": {
+      "est": 0.146,
+      "lo": -0.103,
+      "hi": 0.41,
+      "low_D": 0.08,
+      "high_D": -0.066
+     },
+     "raw": {
+      "est": 0.446,
+      "lo": 0.251,
+      "hi": 0.649,
+      "low_D": 1.181,
+      "high_D": 0.735
+     }
+    }
+   }
+  },
+  "jra|阪神|ダート": {
+   "races": 1047,
+   "levels": {
+    "未勝利": {
+     "races": 437,
+     "shown": true,
+     "first": {
+      "front_top3": 0.397,
+      "back_top3": 0.073,
+      "front_ae_adj": 1.146,
+      "back_ae_adj": 0.692,
+      "D_raw": 1.486,
+      "D_mkt": 0.611,
+      "D_adj": 0.454,
+      "D_mkt_adj": 0.208
+     },
+     "last": {
+      "front_top3": 0.47,
+      "back_top3": 0.029,
+      "front_ae_adj": 1.16,
+      "back_ae_adj": 0.548,
+      "D_raw": 2.016,
+      "D_mkt": 0.984,
+      "D_adj": 0.612,
+      "D_mkt_adj": 0.327
+     }
+    },
+    "1勝": {
+     "races": 307,
+     "shown": true,
+     "first": {
+      "front_top3": 0.347,
+      "back_top3": 0.136,
+      "front_ae_adj": 0.923,
+      "back_ae_adj": 1.192,
+      "D_raw": 0.895,
+      "D_mkt": 0.419,
+      "D_adj": -0.269,
+      "D_mkt_adj": -0.046
+     },
+     "last": {
+      "front_top3": 0.4,
+      "back_top3": 0.075,
+      "front_ae_adj": 0.914,
+      "back_ae_adj": 1.288,
+      "D_raw": 1.376,
+      "D_mkt": 0.744,
+      "D_adj": -0.374,
+      "D_mkt_adj": -0.122
+     }
+    },
+    "2勝": {
+     "races": 172,
+     "shown": true,
+     "first": {
+      "front_top3": 0.303,
+      "back_top3": 0.134,
+      "front_ae_adj": 0.89,
+      "back_ae_adj": 1.287,
+      "D_raw": 0.787,
+      "D_mkt": 0.263,
+      "D_adj": -0.398,
+      "D_mkt_adj": -0.234
+     },
+     "last": {
+      "front_top3": 0.357,
+      "back_top3": 0.073,
+      "front_ae_adj": 0.89,
+      "back_ae_adj": 1.365,
+      "D_raw": 1.312,
+      "D_mkt": 0.721,
+      "D_adj": -0.475,
+      "D_mkt_adj": -0.17
+     }
+    },
+    "3勝": {
+     "races": 79,
+     "shown": false
+    },
+    "OP": {
+     "races": 45,
+     "shown": false
+    },
+    "重賞": {
+     "races": 7,
+     "shown": false
+    }
+   },
+   "low_races": 437,
+   "high_races": 303,
+   "shown": true,
+   "blocks": 169,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.853,
+      "lo": 0.596,
+      "hi": 1.097,
+      "low_D": 0.454,
+      "high_D": -0.399
+     },
+     "mkt_adj": {
+      "est": 0.418,
+      "lo": 0.175,
+      "hi": 0.65,
+      "low_D": 0.208,
+      "high_D": -0.21
+     },
+     "raw": {
+      "est": 0.709,
+      "lo": 0.512,
+      "hi": 0.897,
+      "low_D": 1.486,
+      "high_D": 0.777
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 1.145,
+      "lo": 0.839,
+      "hi": 1.471,
+      "low_D": 0.612,
+      "high_D": -0.533
+     },
+     "mkt_adj": {
+      "est": 0.558,
+      "lo": 0.279,
+      "hi": 0.853,
+      "low_D": 0.327,
+      "high_D": -0.23
+     },
+     "raw": {
+      "est": 0.767,
+      "lo": 0.609,
+      "hi": 0.922,
+      "low_D": 2.016,
+      "high_D": 1.249
+     }
+    }
+   }
+  },
+  "jra|小倉": {
+   "races": 1069,
+   "levels": {
+    "未勝利": {
+     "races": 441,
+     "shown": true,
+     "first": {
+      "front_top3": 0.312,
+      "back_top3": 0.099,
+      "front_ae_adj": 1.054,
+      "back_ae_adj": 0.897,
+      "D_raw": 1.062,
+      "D_mkt": 0.367,
+      "D_adj": 0.157,
+      "D_mkt_adj": 0.021
+     },
+     "last": {
+      "front_top3": 0.41,
+      "back_top3": 0.021,
+      "front_ae_adj": 1.083,
+      "back_ae_adj": 0.508,
+      "D_raw": 1.924,
+      "D_mkt": 1.072,
+      "D_adj": 0.575,
+      "D_mkt_adj": 0.373
+     }
+    },
+    "1勝": {
+     "races": 390,
+     "shown": true,
+     "first": {
+      "front_top3": 0.31,
+      "back_top3": 0.119,
+      "front_ae_adj": 0.989,
+      "back_ae_adj": 0.981,
+      "D_raw": 0.892,
+      "D_mkt": 0.428,
+      "D_adj": 0.008,
+      "D_mkt_adj": 0.062
+     },
+     "last": {
+      "front_top3": 0.392,
+      "back_top3": 0.052,
+      "front_ae_adj": 0.965,
+      "back_ae_adj": 1.166,
+      "D_raw": 1.569,
+      "D_mkt": 0.959,
+      "D_adj": -0.201,
+      "D_mkt_adj": -0.061
+     }
+    },
+    "2勝": {
+     "races": 138,
+     "shown": true,
+     "first": {
+      "front_top3": 0.308,
+      "back_top3": 0.144,
+      "front_ae_adj": 0.974,
+      "back_ae_adj": 1.181,
+      "D_raw": 0.765,
+      "D_mkt": 0.343,
+      "D_adj": -0.207,
+      "D_mkt_adj": -0.033
+     },
+     "last": {
+      "front_top3": 0.384,
+      "back_top3": 0.061,
+      "front_ae_adj": 0.93,
+      "back_ae_adj": 1.421,
+      "D_raw": 1.485,
+      "D_mkt": 0.942,
+      "D_adj": -0.491,
+      "D_mkt_adj": -0.162
+     }
+    },
+    "3勝": {
+     "races": 52,
+     "shown": false
+    },
+    "OP": {
+     "races": 25,
+     "shown": false
+    },
+    "重賞": {
+     "races": 23,
+     "shown": false
+    }
+   },
+   "low_races": 441,
+   "high_races": 238,
+   "shown": true,
+   "blocks": 106,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.46,
+      "lo": 0.2,
+      "hi": 0.722,
+      "low_D": 0.157,
+      "high_D": -0.303
+     },
+     "mkt_adj": {
+      "est": 0.145,
+      "lo": -0.087,
+      "hi": 0.39,
+      "low_D": 0.021,
+      "high_D": -0.124
+     },
+     "raw": {
+      "est": 0.403,
+      "lo": 0.191,
+      "hi": 0.614,
+      "low_D": 1.062,
+      "high_D": 0.659
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 1.305,
+      "lo": 0.884,
+      "hi": 1.744,
+      "low_D": 0.575,
+      "high_D": -0.73
+     },
+     "mkt_adj": {
+      "est": 0.749,
+      "lo": 0.365,
+      "hi": 1.14,
+      "low_D": 0.373,
+      "high_D": -0.376
+     },
+     "raw": {
+      "est": 0.579,
+      "lo": 0.42,
+      "hi": 0.751,
+      "low_D": 1.924,
+      "high_D": 1.345
+     }
+    }
+   }
+  },
+  "jra|小倉|芝": {
+   "races": 640,
+   "levels": {
+    "未勝利": {
+     "races": 262,
+     "shown": true,
+     "first": {
+      "front_top3": 0.267,
+      "back_top3": 0.113,
+      "front_ae_adj": 1.043,
+      "back_ae_adj": 0.913,
+      "D_raw": 0.789,
+      "D_mkt": 0.216,
+      "D_adj": 0.13,
+      "D_mkt_adj": 0.021
+     },
+     "last": {
+      "front_top3": 0.37,
+      "back_top3": 0.028,
+      "front_ae_adj": 1.115,
+      "back_ae_adj": 0.51,
+      "D_raw": 1.731,
+      "D_mkt": 0.934,
+      "D_adj": 0.605,
+      "D_mkt_adj": 0.392
+     }
+    },
+    "1勝": {
+     "races": 233,
+     "shown": true,
+     "first": {
+      "front_top3": 0.279,
+      "back_top3": 0.138,
+      "front_ae_adj": 0.992,
+      "back_ae_adj": 0.992,
+      "D_raw": 0.661,
+      "D_mkt": 0.259,
+      "D_adj": -0.001,
+      "D_mkt_adj": 0.034
+     },
+     "last": {
+      "front_top3": 0.354,
+      "back_top3": 0.074,
+      "front_ae_adj": 0.955,
+      "back_ae_adj": 1.222,
+      "D_raw": 1.282,
+      "D_mkt": 0.728,
+      "D_adj": -0.267,
+      "D_mkt_adj": -0.113
+     }
+    },
+    "2勝": {
+     "races": 77,
+     "shown": false
+    },
+    "3勝": {
+     "races": 30,
+     "shown": false
+    },
+    "OP": {
+     "races": 18,
+     "shown": false
+    },
+    "重賞": {
+     "races": 20,
+     "shown": false
+    }
+   },
+   "low_races": 262,
+   "high_races": 145,
+   "shown": true,
+   "blocks": 106,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.37,
+      "lo": 0.047,
+      "hi": 0.704,
+      "low_D": 0.13,
+      "high_D": -0.24
+     },
+     "mkt_adj": {
+      "est": 0.102,
+      "lo": -0.202,
+      "hi": 0.404,
+      "low_D": 0.021,
+      "high_D": -0.081
+     },
+     "raw": {
+      "est": 0.256,
+      "lo": -0.012,
+      "hi": 0.527,
+      "low_D": 0.789,
+      "high_D": 0.532
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 1.271,
+      "lo": 0.817,
+      "hi": 1.723,
+      "low_D": 0.605,
+      "high_D": -0.666
+     },
+     "mkt_adj": {
+      "est": 0.735,
+      "lo": 0.312,
+      "hi": 1.137,
+      "low_D": 0.392,
+      "high_D": -0.342
+     },
+     "raw": {
+      "est": 0.688,
+      "lo": 0.455,
+      "hi": 0.913,
+      "low_D": 1.731,
+      "high_D": 1.043
+     }
+    }
+   }
+  },
+  "jra|小倉|ダート": {
+   "races": 429,
+   "levels": {
+    "未勝利": {
+     "races": 179,
+     "shown": true,
+     "first": {
+      "front_top3": 0.385,
+      "back_top3": 0.079,
+      "front_ae_adj": 1.065,
+      "back_ae_adj": 0.864,
+      "D_raw": 1.467,
+      "D_mkt": 0.587,
+      "D_adj": 0.202,
+      "D_mkt_adj": 0.012
+     },
+     "last": {
+      "front_top3": 0.472,
+      "back_top3": 0.011,
+      "front_ae_adj": 1.046,
+      "back_ae_adj": 0.501,
+      "D_raw": 2.213,
+      "D_mkt": 1.269,
+      "D_adj": 0.545,
+      "D_mkt_adj": 0.345
+     }
+    },
+    "1勝": {
+     "races": 157,
+     "shown": true,
+     "first": {
+      "front_top3": 0.358,
+      "back_top3": 0.093,
+      "front_ae_adj": 0.985,
+      "back_ae_adj": 0.957,
+      "D_raw": 1.235,
+      "D_mkt": 0.667,
+      "D_adj": 0.028,
+      "D_mkt_adj": 0.117
+     },
+     "last": {
+      "front_top3": 0.452,
+      "back_top3": 0.022,
+      "front_ae_adj": 0.978,
+      "back_ae_adj": 0.963,
+      "D_raw": 2.003,
+      "D_mkt": 1.288,
+      "D_adj": 0.015,
+      "D_mkt_adj": 0.135
+     }
+    },
+    "2勝": {
+     "races": 61,
+     "shown": false
+    },
+    "3勝": {
+     "races": 22,
+     "shown": false
+    },
+    "OP": {
+     "races": 7,
+     "shown": false
+    },
+    "重賞": {
+     "races": 3,
+     "shown": false
+    }
+   },
+   "low_races": 179,
+   "high_races": 93,
+   "shown": false,
+   "blocks": 106
+  },
+  "nar|全場": {
+   "races": 36738,
+   "levels": {
+    "C": {
+     "races": 21002,
+     "shown": true,
+     "first": {
+      "front_top3": 0.472,
+      "back_top3": 0.129,
+      "front_ae_adj": 1.011,
+      "back_ae_adj": 0.971,
+      "D_raw": 1.209,
+      "D_mkt": 0.453,
+      "D_adj": 0.04,
+      "D_mkt_adj": 0.017
+     },
+     "last": {
+      "front_top3": 0.637,
+      "back_top3": 0.04,
+      "front_ae_adj": 1.009,
+      "back_ae_adj": 0.963,
+      "D_raw": 2.1,
+      "D_mkt": 1.129,
+      "D_adj": 0.046,
+      "D_mkt_adj": 0.027
+     }
+    },
+    "B": {
+     "races": 5303,
+     "shown": true,
+     "first": {
+      "front_top3": 0.449,
+      "back_top3": 0.157,
+      "front_ae_adj": 0.961,
+      "back_ae_adj": 1.102,
+      "D_raw": 1.003,
+      "D_mkt": 0.366,
+      "D_adj": -0.141,
+      "D_mkt_adj": -0.063
+     },
+     "last": {
+      "front_top3": 0.622,
+      "back_top3": 0.054,
+      "front_ae_adj": 0.97,
+      "back_ae_adj": 1.181,
+      "D_raw": 1.943,
+      "D_mkt": 1.072,
+      "D_adj": -0.212,
+      "D_mkt_adj": -0.126
+     }
+    },
+    "A": {
+     "races": 1638,
+     "shown": true,
+     "first": {
+      "front_top3": 0.465,
+      "back_top3": 0.172,
+      "front_ae_adj": 0.936,
+      "back_ae_adj": 1.088,
+      "D_raw": 0.926,
+      "D_mkt": 0.33,
+      "D_adj": -0.152,
+      "D_mkt_adj": -0.071
+     },
+     "last": {
+      "front_top3": 0.663,
+      "back_top3": 0.053,
+      "front_ae_adj": 0.938,
+      "back_ae_adj": 1.201,
+      "D_raw": 1.912,
+      "D_mkt": 1.055,
+      "D_adj": -0.263,
+      "D_mkt_adj": -0.205
+     }
+    },
+    "重賞・OP": {
+     "races": 809,
+     "shown": true,
+     "first": {
+      "front_top3": 0.431,
+      "back_top3": 0.134,
+      "front_ae_adj": 0.971,
+      "back_ae_adj": 0.987,
+      "D_raw": 1.064,
+      "D_mkt": 0.298,
+      "D_adj": -0.017,
+      "D_mkt_adj": -0.106
+     },
+     "last": {
+      "front_top3": 0.631,
+      "back_top3": 0.037,
+      "front_ae_adj": 0.982,
+      "back_ae_adj": 1.067,
+      "D_raw": 2.114,
+      "D_mkt": 1.088,
+      "D_adj": -0.085,
+      "D_mkt_adj": -0.211
+     }
+    },
+    "2・3歳": {
+     "races": 7532,
+     "shown": true,
+     "first": {
+      "front_top3": 0.502,
+      "back_top3": 0.135,
+      "front_ae_adj": 1.014,
+      "back_ae_adj": 0.986,
+      "D_raw": 1.236,
+      "D_mkt": 0.484,
+      "D_adj": 0.027,
+      "D_mkt_adj": 0.026
+     },
+     "last": {
+      "front_top3": 0.662,
+      "back_top3": 0.043,
+      "front_ae_adj": 1.013,
+      "back_ae_adj": 0.908,
+      "D_raw": 2.067,
+      "D_mkt": 1.115,
+      "D_adj": 0.104,
+      "D_mkt_adj": 0.096
+     }
+    },
+    "混合": {
+     "races": 438,
+     "shown": true,
+     "first": {
+      "front_top3": 0.467,
+      "back_top3": 0.151,
+      "front_ae_adj": 0.974,
+      "back_ae_adj": 0.989,
+      "D_raw": 1.06,
+      "D_mkt": 0.408,
+      "D_adj": -0.015,
+      "D_mkt_adj": 0.014
+     },
+     "last": {
+      "front_top3": 0.633,
+      "back_top3": 0.065,
+      "front_ae_adj": 0.975,
+      "back_ae_adj": 1.264,
+      "D_raw": 1.885,
+      "D_mkt": 0.98,
+      "D_adj": -0.288,
+      "D_mkt_adj": -0.218
+     }
+    },
+    "その他": {
+     "races": 16,
+     "shown": false
+    }
+   },
+   "low_races": 21002,
+   "high_races": 7750,
+   "shown": true,
+   "blocks": 3211,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.17,
+      "lo": 0.13,
+      "hi": 0.209,
+      "low_D": 0.04,
+      "high_D": -0.13
+     },
+     "mkt_adj": {
+      "est": 0.086,
+      "lo": 0.052,
+      "hi": 0.122,
+      "low_D": 0.017,
+      "high_D": -0.069
+     },
+     "raw": {
+      "est": 0.216,
+      "lo": 0.182,
+      "hi": 0.248,
+      "low_D": 1.209,
+      "high_D": 0.994
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.257,
+      "lo": 0.186,
+      "hi": 0.325,
+      "low_D": 0.046,
+      "high_D": -0.211
+     },
+     "mkt_adj": {
+      "est": 0.176,
+      "lo": 0.111,
+      "hi": 0.24,
+      "low_D": 0.027,
+      "high_D": -0.15
+     },
+     "raw": {
+      "est": 0.146,
+      "lo": 0.121,
+      "hi": 0.171,
+      "low_D": 2.1,
+      "high_D": 1.955
+     }
+    }
+   }
+  },
+  "nar|門別": {
+   "races": 2504,
+   "levels": {
+    "C": {
+     "races": 1202,
+     "shown": true,
+     "first": {
+      "front_top3": 0.474,
+      "back_top3": 0.121,
+      "front_ae_adj": 1.009,
+      "back_ae_adj": 1.014,
+      "D_raw": 1.239,
+      "D_mkt": 0.417,
+      "D_adj": -0.005,
+      "D_mkt_adj": -0.01
+     },
+     "last": {
+      "front_top3": 0.561,
+      "back_top3": 0.055,
+      "front_ae_adj": 1.001,
+      "back_ae_adj": 0.982,
+      "D_raw": 1.772,
+      "D_mkt": 0.864,
+      "D_adj": 0.019,
+      "D_mkt_adj": 0.026
+     }
+    },
+    "B": {
+     "races": 207,
+     "shown": true,
+     "first": {
+      "front_top3": 0.477,
+      "back_top3": 0.12,
+      "front_ae_adj": 1.024,
+      "back_ae_adj": 0.889,
+      "D_raw": 1.218,
+      "D_mkt": 0.394,
+      "D_adj": 0.135,
+      "D_mkt_adj": 0.038
+     },
+     "last": {
+      "front_top3": 0.592,
+      "back_top3": 0.049,
+      "front_ae_adj": 1.012,
+      "back_ae_adj": 0.843,
+      "D_raw": 1.834,
+      "D_mkt": 0.889,
+      "D_adj": 0.169,
+      "D_mkt_adj": 0.078
+     }
+    },
+    "A": {
+     "races": 191,
+     "shown": true,
+     "first": {
+      "front_top3": 0.458,
+      "back_top3": 0.149,
+      "front_ae_adj": 0.906,
+      "back_ae_adj": 0.96,
+      "D_raw": 0.943,
+      "D_mkt": 0.303,
+      "D_adj": -0.054,
+      "D_mkt_adj": -0.026
+     },
+     "last": {
+      "front_top3": 0.616,
+      "back_top3": 0.073,
+      "front_ae_adj": 0.945,
+      "back_ae_adj": 1.094,
+      "D_raw": 1.633,
+      "D_mkt": 0.745,
+      "D_adj": -0.148,
+      "D_mkt_adj": -0.176
+     }
+    },
+    "重賞・OP": {
+     "races": 42,
+     "shown": false
+    },
+    "2・3歳": {
+     "races": 862,
+     "shown": true,
+     "first": {
+      "front_top3": 0.515,
+      "back_top3": 0.127,
+      "front_ae_adj": 1.008,
+      "back_ae_adj": 1.015,
+      "D_raw": 1.273,
+      "D_mkt": 0.448,
+      "D_adj": -0.007,
+      "D_mkt_adj": 0.019
+     },
+     "last": {
+      "front_top3": 0.61,
+      "back_top3": 0.063,
+      "front_ae_adj": 1.009,
+      "back_ae_adj": 1.03,
+      "D_raw": 1.788,
+      "D_mkt": 0.852,
+      "D_adj": -0.021,
+      "D_mkt_adj": 0.005
+     }
+    }
+   },
+   "low_races": 1202,
+   "high_races": 440,
+   "shown": true,
+   "blocks": 212,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": -0.021,
+      "lo": -0.208,
+      "hi": 0.167,
+      "low_D": -0.005,
+      "high_D": 0.016
+     },
+     "mkt_adj": {
+      "est": 0.004,
+      "lo": -0.157,
+      "hi": 0.167,
+      "low_D": -0.01,
+      "high_D": -0.014
+     },
+     "raw": {
+      "est": 0.18,
+      "lo": 0.041,
+      "hi": 0.314,
+      "low_D": 1.239,
+      "high_D": 1.059
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.029,
+      "lo": -0.217,
+      "hi": 0.277,
+      "low_D": 0.019,
+      "high_D": -0.01
+     },
+     "mkt_adj": {
+      "est": 0.108,
+      "lo": -0.14,
+      "hi": 0.356,
+      "low_D": 0.026,
+      "high_D": -0.082
+     },
+     "raw": {
+      "est": 0.025,
+      "lo": -0.082,
+      "hi": 0.131,
+      "low_D": 1.772,
+      "high_D": 1.747
+     }
+    }
+   }
+  },
+  "nar|盛岡": {
+   "races": 1855,
+   "levels": {
+    "C": {
+     "races": 1029,
+     "shown": true,
+     "first": {
+      "front_top3": 0.508,
+      "back_top3": 0.12,
+      "front_ae_adj": 1.018,
+      "back_ae_adj": 0.958,
+      "D_raw": 1.3,
+      "D_mkt": 0.541,
+      "D_adj": 0.06,
+      "D_mkt_adj": 0.02
+     },
+     "last": {
+      "front_top3": 0.62,
+      "back_top3": 0.066,
+      "front_ae_adj": 1.012,
+      "back_ae_adj": 0.997,
+      "D_raw": 1.855,
+      "D_mkt": 0.964,
+      "D_adj": 0.015,
+      "D_mkt_adj": -0.019
+     }
+    },
+    "B": {
+     "races": 410,
+     "shown": true,
+     "first": {
+      "front_top3": 0.43,
+      "back_top3": 0.178,
+      "front_ae_adj": 0.9,
+      "back_ae_adj": 1.373,
+      "D_raw": 0.863,
+      "D_mkt": 0.391,
+      "D_adj": -0.473,
+      "D_mkt_adj": -0.163
+     },
+     "last": {
+      "front_top3": 0.546,
+      "back_top3": 0.09,
+      "front_ae_adj": 0.919,
+      "back_ae_adj": 1.377,
+      "D_raw": 1.556,
+      "D_mkt": 0.945,
+      "D_adj": -0.458,
+      "D_mkt_adj": -0.165
+     }
+    },
+    "A": {
+     "races": 60,
+     "shown": false
+    },
+    "重賞・OP": {
+     "races": 61,
+     "shown": false
+    },
+    "2・3歳": {
+     "races": 295,
+     "shown": true,
+     "first": {
+      "front_top3": 0.542,
+      "back_top3": 0.084,
+      "front_ae_adj": 1.113,
+      "back_ae_adj": 0.645,
+      "D_raw": 1.544,
+      "D_mkt": 0.696,
+      "D_adj": 0.468,
+      "D_mkt_adj": 0.28
+     },
+     "last": {
+      "front_top3": 0.657,
+      "back_top3": 0.036,
+      "front_ae_adj": 1.078,
+      "back_ae_adj": 0.557,
+      "D_raw": 2.087,
+      "D_mkt": 1.135,
+      "D_adj": 0.521,
+      "D_mkt_adj": 0.381
+     }
+    }
+   },
+   "low_races": 1029,
+   "high_races": 531,
+   "shown": true,
+   "blocks": 164,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.429,
+      "lo": 0.239,
+      "hi": 0.625,
+      "low_D": 0.06,
+      "high_D": -0.369
+     },
+     "mkt_adj": {
+      "est": 0.176,
+      "lo": 0.023,
+      "hi": 0.336,
+      "low_D": 0.02,
+      "high_D": -0.156
+     },
+     "raw": {
+      "est": 0.405,
+      "lo": 0.272,
+      "hi": 0.544,
+      "low_D": 1.3,
+      "high_D": 0.896
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.34,
+      "lo": 0.069,
+      "hi": 0.603,
+      "low_D": 0.015,
+      "high_D": -0.325
+     },
+     "mkt_adj": {
+      "est": 0.119,
+      "lo": -0.097,
+      "hi": 0.329,
+      "low_D": -0.019,
+      "high_D": -0.138
+     },
+     "raw": {
+      "est": 0.241,
+      "lo": 0.12,
+      "hi": 0.369,
+      "low_D": 1.855,
+      "high_D": 1.614
+     }
+    }
+   }
+  },
+  "nar|水沢": {
+   "races": 2148,
+   "levels": {
+    "C": {
+     "races": 1218,
+     "shown": true,
+     "first": {
+      "front_top3": 0.527,
+      "back_top3": 0.125,
+      "front_ae_adj": 1.026,
+      "back_ae_adj": 0.942,
+      "D_raw": 1.339,
+      "D_mkt": 0.606,
+      "D_adj": 0.084,
+      "D_mkt_adj": 0.064
+     },
+     "last": {
+      "front_top3": 0.712,
+      "back_top3": 0.025,
+      "front_ae_adj": 1.015,
+      "back_ae_adj": 0.919,
+      "D_raw": 2.285,
+      "D_mkt": 1.351,
+      "D_adj": 0.096,
+      "D_mkt_adj": 0.084
+     }
+    },
+    "B": {
+     "races": 493,
+     "shown": true,
+     "first": {
+      "front_top3": 0.444,
+      "back_top3": 0.151,
+      "front_ae_adj": 0.929,
+      "back_ae_adj": 1.141,
+      "D_raw": 1.014,
+      "D_mkt": 0.483,
+      "D_adj": -0.212,
+      "D_mkt_adj": -0.08
+     },
+     "last": {
+      "front_top3": 0.639,
+      "back_top3": 0.035,
+      "front_ae_adj": 0.956,
+      "back_ae_adj": 1.312,
+      "D_raw": 2.084,
+      "D_mkt": 1.31,
+      "D_adj": -0.356,
+      "D_mkt_adj": -0.21
+     }
+    },
+    "A": {
+     "races": 65,
+     "shown": false
+    },
+    "重賞・OP": {
+     "races": 66,
+     "shown": false
+    },
+    "2・3歳": {
+     "races": 306,
+     "shown": true,
+     "first": {
+      "front_top3": 0.488,
+      "back_top3": 0.137,
+      "front_ae_adj": 1.015,
+      "back_ae_adj": 0.909,
+      "D_raw": 1.189,
+      "D_mkt": 0.434,
+      "D_adj": 0.107,
+      "D_mkt_adj": -0.015
+     },
+     "last": {
+      "front_top3": 0.72,
+      "back_top3": 0.02,
+      "front_ae_adj": 1.031,
+      "back_ae_adj": 0.748,
+      "D_raw": 2.36,
+      "D_mkt": 1.323,
+      "D_adj": 0.283,
+      "D_mkt_adj": 0.15
+     }
+    }
+   },
+   "low_races": 1218,
+   "high_races": 624,
+   "shown": true,
+   "blocks": 186,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.301,
+      "lo": 0.146,
+      "hi": 0.459,
+      "low_D": 0.084,
+      "high_D": -0.217
+     },
+     "mkt_adj": {
+      "est": 0.172,
+      "lo": 0.034,
+      "hi": 0.312,
+      "low_D": 0.064,
+      "high_D": -0.108
+     },
+     "raw": {
+      "est": 0.338,
+      "lo": 0.217,
+      "hi": 0.456,
+      "low_D": 1.339,
+      "high_D": 1.001
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.423,
+      "lo": 0.103,
+      "hi": 0.757,
+      "low_D": 0.096,
+      "high_D": -0.327
+     },
+     "mkt_adj": {
+      "est": 0.303,
+      "lo": -0.001,
+      "hi": 0.621,
+      "low_D": 0.084,
+      "high_D": -0.219
+     },
+     "raw": {
+      "est": 0.191,
+      "lo": 0.107,
+      "hi": 0.273,
+      "low_D": 2.285,
+      "high_D": 2.094
+     }
+    }
+   }
+  },
+  "nar|浦和": {
+   "races": 1834,
+   "levels": {
+    "C": {
+     "races": 1078,
+     "shown": true,
+     "first": {
+      "front_top3": 0.479,
+      "back_top3": 0.109,
+      "front_ae_adj": 1.013,
+      "back_ae_adj": 0.957,
+      "D_raw": 1.377,
+      "D_mkt": 0.579,
+      "D_adj": 0.055,
+      "D_mkt_adj": 0.047
+     },
+     "last": {
+      "front_top3": 0.704,
+      "back_top3": 0.006,
+      "front_ae_adj": 1.025,
+      "back_ae_adj": 0.633,
+      "D_raw": 2.586,
+      "D_mkt": 1.556,
+      "D_adj": 0.392,
+      "D_mkt_adj": 0.372
+     }
+    },
+    "B": {
+     "races": 207,
+     "shown": true,
+     "first": {
+      "front_top3": 0.463,
+      "back_top3": 0.127,
+      "front_ae_adj": 0.998,
+      "back_ae_adj": 1.066,
+      "D_raw": 1.242,
+      "D_mkt": 0.42,
+      "D_adj": -0.068,
+      "D_mkt_adj": -0.103
+     },
+     "last": {
+      "front_top3": 0.671,
+      "back_top3": 0.02,
+      "front_ae_adj": 0.975,
+      "back_ae_adj": 2.131,
+      "D_raw": 2.404,
+      "D_mkt": 1.424,
+      "D_adj": -1.156,
+      "D_mkt_adj": -1.116
+     }
+    },
+    "A": {
+     "races": 31,
+     "shown": false
+    },
+    "重賞・OP": {
+     "races": 31,
+     "shown": false
+    },
+    "2・3歳": {
+     "races": 458,
+     "shown": true,
+     "first": {
+      "front_top3": 0.534,
+      "back_top3": 0.137,
+      "front_ae_adj": 0.981,
+      "back_ae_adj": 1.102,
+      "D_raw": 1.313,
+      "D_mkt": 0.539,
+      "D_adj": -0.122,
+      "D_mkt_adj": -0.083
+     },
+     "last": {
+      "front_top3": 0.737,
+      "back_top3": 0.018,
+      "front_ae_adj": 0.961,
+      "back_ae_adj": 1.412,
+      "D_raw": 2.358,
+      "D_mkt": 1.422,
+      "D_adj": -0.452,
+      "D_mkt_adj": -0.383
+     }
+    },
+    "混合": {
+     "races": 29,
+     "shown": false
+    }
+   },
+   "low_races": 1078,
+   "high_races": 269,
+   "shown": true,
+   "blocks": 154,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.101,
+      "lo": -0.098,
+      "hi": 0.29,
+      "low_D": 0.055,
+      "high_D": -0.046
+     },
+     "mkt_adj": {
+      "est": 0.123,
+      "lo": -0.065,
+      "hi": 0.316,
+      "low_D": 0.047,
+      "high_D": -0.076
+     },
+     "raw": {
+      "est": 0.167,
+      "lo": 0.019,
+      "hi": 0.312,
+      "low_D": 1.377,
+      "high_D": 1.21
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 1.127,
+      "lo": 0.217,
+      "hi": 2.067,
+      "low_D": 0.392,
+      "high_D": -0.735
+     },
+     "mkt_adj": {
+      "est": 1.114,
+      "lo": 0.219,
+      "hi": 2.041,
+      "low_D": 0.372,
+      "high_D": -0.742
+     },
+     "raw": {
+      "est": 0.188,
+      "lo": 0.087,
+      "hi": 0.293,
+      "low_D": 2.586,
+      "high_D": 2.397
+     }
+    }
+   }
+  },
+  "nar|船橋": {
+   "races": 2046,
+   "levels": {
+    "C": {
+     "races": 980,
+     "shown": true,
+     "first": {
+      "front_top3": 0.429,
+      "back_top3": 0.144,
+      "front_ae_adj": 1.015,
+      "back_ae_adj": 0.986,
+      "D_raw": 1.063,
+      "D_mkt": 0.314,
+      "D_adj": 0.029,
+      "D_mkt_adj": -0.02
+     },
+     "last": {
+      "front_top3": 0.514,
+      "back_top3": 0.079,
+      "front_ae_adj": 1.006,
+      "back_ae_adj": 0.967,
+      "D_raw": 1.623,
+      "D_mkt": 0.716,
+      "D_adj": 0.039,
+      "D_mkt_adj": -0.026
+     }
+    },
+    "B": {
+     "races": 360,
+     "shown": true,
+     "first": {
+      "front_top3": 0.423,
+      "back_top3": 0.173,
+      "front_ae_adj": 0.981,
+      "back_ae_adj": 1.101,
+      "D_raw": 0.897,
+      "D_mkt": 0.211,
+      "D_adj": -0.12,
+      "D_mkt_adj": -0.102
+     },
+     "last": {
+      "front_top3": 0.519,
+      "back_top3": 0.107,
+      "front_ae_adj": 0.979,
+      "back_ae_adj": 1.224,
+      "D_raw": 1.48,
+      "D_mkt": 0.648,
+      "D_adj": -0.244,
+      "D_mkt_adj": -0.148
+     }
+    },
+    "A": {
+     "races": 26,
+     "shown": false
+    },
+    "重賞・OP": {
+     "races": 48,
+     "shown": false
+    },
+    "2・3歳": {
+     "races": 586,
+     "shown": true,
+     "first": {
+      "front_top3": 0.509,
+      "back_top3": 0.166,
+      "front_ae_adj": 1.008,
+      "back_ae_adj": 0.962,
+      "D_raw": 1.086,
+      "D_mkt": 0.436,
+      "D_adj": 0.046,
+      "D_mkt_adj": 0.098
+     },
+     "last": {
+      "front_top3": 0.609,
+      "back_top3": 0.091,
+      "front_ae_adj": 1.013,
+      "back_ae_adj": 0.913,
+      "D_raw": 1.636,
+      "D_mkt": 0.817,
+      "D_adj": 0.1,
+      "D_mkt_adj": 0.134
+     }
+    },
+    "混合": {
+     "races": 46,
+     "shown": false
+    }
+   },
+   "low_races": 980,
+   "high_races": 434,
+   "shown": true,
+   "blocks": 172,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.129,
+      "lo": -0.041,
+      "hi": 0.295,
+      "low_D": 0.029,
+      "high_D": -0.099
+     },
+     "mkt_adj": {
+      "est": 0.066,
+      "lo": -0.09,
+      "hi": 0.228,
+      "low_D": -0.02,
+      "high_D": -0.086
+     },
+     "raw": {
+      "est": 0.163,
+      "lo": 0.023,
+      "hi": 0.304,
+      "low_D": 1.063,
+      "high_D": 0.9
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.248,
+      "lo": 0.017,
+      "hi": 0.47,
+      "low_D": 0.039,
+      "high_D": -0.209
+     },
+     "mkt_adj": {
+      "est": 0.107,
+      "lo": -0.095,
+      "hi": 0.31,
+      "low_D": -0.026,
+      "high_D": -0.134
+     },
+     "raw": {
+      "est": 0.118,
+      "lo": -0.024,
+      "hi": 0.255,
+      "low_D": 1.623,
+      "high_D": 1.505
+     }
+    }
+   }
+  },
+  "nar|大井": {
+   "races": 3026,
+   "levels": {
+    "C": {
+     "races": 1558,
+     "shown": true,
+     "first": {
+      "front_top3": 0.392,
+      "back_top3": 0.102,
+      "front_ae_adj": 0.98,
+      "back_ae_adj": 1.006,
+      "D_raw": 1.233,
+      "D_mkt": 0.494,
+      "D_adj": -0.026,
+      "D_mkt_adj": -0.026
+     },
+     "last": {
+      "front_top3": 0.467,
+      "back_top3": 0.058,
+      "front_ae_adj": 0.984,
+      "back_ae_adj": 1.006,
+      "D_raw": 1.741,
+      "D_mkt": 0.85,
+      "D_adj": -0.023,
+      "D_mkt_adj": -0.02
+     }
+    },
+    "B": {
+     "races": 420,
+     "shown": true,
+     "first": {
+      "front_top3": 0.423,
+      "back_top3": 0.113,
+      "front_ae_adj": 1.021,
+      "back_ae_adj": 1.004,
+      "D_raw": 1.254,
+      "D_mkt": 0.526,
+      "D_adj": 0.017,
+      "D_mkt_adj": 0.036
+     },
+     "last": {
+      "front_top3": 0.497,
+      "back_top3": 0.064,
+      "front_ae_adj": 1.001,
+      "back_ae_adj": 1.04,
+      "D_raw": 1.747,
+      "D_mkt": 0.885,
+      "D_adj": -0.039,
+      "D_mkt_adj": 0.019
+     }
+    },
+    "A": {
+     "races": 33,
+     "shown": false
+    },
+    "重賞・OP": {
+     "races": 79,
+     "shown": false
+    },
+    "2・3歳": {
+     "races": 879,
+     "shown": true,
+     "first": {
+      "front_top3": 0.473,
+      "back_top3": 0.106,
+      "front_ae_adj": 1.048,
+      "back_ae_adj": 0.956,
+      "D_raw": 1.402,
+      "D_mkt": 0.606,
+      "D_adj": 0.092,
+      "D_mkt_adj": 0.069
+     },
+     "last": {
+      "front_top3": 0.548,
+      "back_top3": 0.063,
+      "front_ae_adj": 1.045,
+      "back_ae_adj": 0.924,
+      "D_raw": 1.856,
+      "D_mkt": 0.9,
+      "D_adj": 0.12,
+      "D_mkt_adj": 0.083
+     }
+    },
+    "混合": {
+     "races": 57,
+     "shown": false
+    }
+   },
+   "low_races": 1558,
+   "high_races": 532,
+   "shown": true,
+   "blocks": 268,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.005,
+      "lo": -0.158,
+      "hi": 0.156,
+      "low_D": -0.026,
+      "high_D": -0.032
+     },
+     "mkt_adj": {
+      "est": -0.025,
+      "lo": -0.175,
+      "hi": 0.113,
+      "low_D": -0.026,
+      "high_D": -0.001
+     },
+     "raw": {
+      "est": 0.038,
+      "lo": -0.084,
+      "hi": 0.152,
+      "low_D": 1.233,
+      "high_D": 1.195
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.062,
+      "lo": -0.142,
+      "hi": 0.271,
+      "low_D": -0.023,
+      "high_D": -0.085
+     },
+     "mkt_adj": {
+      "est": 0.022,
+      "lo": -0.169,
+      "hi": 0.202,
+      "low_D": -0.02,
+      "high_D": -0.042
+     },
+     "raw": {
+      "est": 0.019,
+      "lo": -0.09,
+      "hi": 0.125,
+      "low_D": 1.741,
+      "high_D": 1.722
+     }
+    }
+   }
+  },
+  "nar|川崎": {
+   "races": 1956,
+   "levels": {
+    "C": {
+     "races": 1057,
+     "shown": true,
+     "first": {
+      "front_top3": 0.441,
+      "back_top3": 0.113,
+      "front_ae_adj": 0.995,
+      "back_ae_adj": 0.985,
+      "D_raw": 1.273,
+      "D_mkt": 0.529,
+      "D_adj": 0.01,
+      "D_mkt_adj": 0.026
+     },
+     "last": {
+      "front_top3": 0.566,
+      "back_top3": 0.031,
+      "front_ae_adj": 1.005,
+      "back_ae_adj": 0.882,
+      "D_raw": 2.071,
+      "D_mkt": 1.196,
+      "D_adj": 0.123,
+      "D_mkt_adj": 0.125
+     }
+    },
+    "B": {
+     "races": 261,
+     "shown": true,
+     "first": {
+      "front_top3": 0.427,
+      "back_top3": 0.129,
+      "front_ae_adj": 0.988,
+      "back_ae_adj": 1.062,
+      "D_raw": 1.154,
+      "D_mkt": 0.44,
+      "D_adj": -0.075,
+      "D_mkt_adj": -0.017
+     },
+     "last": {
+      "front_top3": 0.555,
+      "back_top3": 0.051,
+      "front_ae_adj": 0.985,
+      "back_ae_adj": 1.435,
+      "D_raw": 1.941,
+      "D_mkt": 1.087,
+      "D_adj": -0.451,
+      "D_mkt_adj": -0.343
+     }
+    },
+    "A": {
+     "races": 17,
+     "shown": false
+    },
+    "重賞・OP": {
+     "races": 24,
+     "shown": false
+    },
+    "2・3歳": {
+     "races": 555,
+     "shown": true,
+     "first": {
+      "front_top3": 0.505,
+      "back_top3": 0.131,
+      "front_ae_adj": 1.018,
+      "back_ae_adj": 1.009,
+      "D_raw": 1.287,
+      "D_mkt": 0.437,
+      "D_adj": 0.008,
+      "D_mkt_adj": -0.063
+     },
+     "last": {
+      "front_top3": 0.634,
+      "back_top3": 0.042,
+      "front_ae_adj": 1.001,
+      "back_ae_adj": 1.029,
+      "D_raw": 2.029,
+      "D_mkt": 1.089,
+      "D_adj": -0.028,
+      "D_mkt_adj": -0.076
+     }
+    },
+    "混合": {
+     "races": 34,
+     "shown": false
+    },
+    "その他": {
+     "races": 8,
+     "shown": false
+    }
+   },
+   "low_races": 1057,
+   "high_races": 302,
+   "shown": true,
+   "blocks": 171,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.095,
+      "lo": -0.091,
+      "hi": 0.289,
+      "low_D": 0.01,
+      "high_D": -0.086
+     },
+     "mkt_adj": {
+      "est": 0.053,
+      "lo": -0.113,
+      "hi": 0.22,
+      "low_D": 0.026,
+      "high_D": -0.027
+     },
+     "raw": {
+      "est": 0.121,
+      "lo": -0.023,
+      "hi": 0.27,
+      "low_D": 1.273,
+      "high_D": 1.152
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.537,
+      "lo": 0.163,
+      "hi": 0.922,
+      "low_D": 0.123,
+      "high_D": -0.414
+     },
+     "mkt_adj": {
+      "est": 0.436,
+      "lo": 0.081,
+      "hi": 0.813,
+      "low_D": 0.125,
+      "high_D": -0.311
+     },
+     "raw": {
+      "est": 0.112,
+      "lo": -0.003,
+      "hi": 0.233,
+      "low_D": 2.071,
+      "high_D": 1.958
+     }
+    }
+   }
+  },
+  "nar|金沢": {
+   "races": 2694,
+   "levels": {
+    "C": {
+     "races": 1392,
+     "shown": true,
+     "first": {
+      "front_top3": 0.548,
+      "back_top3": 0.154,
+      "front_ae_adj": 1.026,
+      "back_ae_adj": 0.911,
+      "D_raw": 1.17,
+      "D_mkt": 0.406,
+      "D_adj": 0.115,
+      "D_mkt_adj": 0.077
+     },
+     "last": {
+      "front_top3": 0.761,
+      "back_top3": 0.047,
+      "front_ae_adj": 1.018,
+      "back_ae_adj": 0.956,
+      "D_raw": 2.123,
+      "D_mkt": 1.113,
+      "D_adj": 0.062,
+      "D_mkt_adj": 0.022
+     }
+    },
+    "B": {
+     "races": 614,
+     "shown": true,
+     "first": {
+      "front_top3": 0.465,
+      "back_top3": 0.207,
+      "front_ae_adj": 0.912,
+      "back_ae_adj": 1.233,
+      "D_raw": 0.793,
+      "D_mkt": 0.166,
+      "D_adj": -0.321,
+      "D_mkt_adj": -0.178
+     },
+     "last": {
+      "front_top3": 0.693,
+      "back_top3": 0.059,
+      "front_ae_adj": 0.953,
+      "back_ae_adj": 1.234,
+      "D_raw": 1.937,
+      "D_mkt": 1.073,
+      "D_adj": -0.281,
+      "D_mkt_adj": -0.157
+     }
+    },
+    "A": {
+     "races": 188,
+     "shown": true,
+     "first": {
+      "front_top3": 0.506,
+      "back_top3": 0.193,
+      "front_ae_adj": 0.966,
+      "back_ae_adj": 1.126,
+      "D_raw": 0.928,
+      "D_mkt": 0.218,
+      "D_adj": -0.159,
+      "D_mkt_adj": -0.174
+     },
+     "last": {
+      "front_top3": 0.731,
+      "back_top3": 0.055,
+      "front_ae_adj": 0.959,
+      "back_ae_adj": 1.162,
+      "D_raw": 1.985,
+      "D_mkt": 1.06,
+      "D_adj": -0.202,
+      "D_mkt_adj": -0.215
+     }
+    },
+    "2・3歳": {
+     "races": 487,
+     "shown": true,
+     "first": {
+      "front_top3": 0.545,
+      "back_top3": 0.156,
+      "front_ae_adj": 1.043,
+      "back_ae_adj": 0.92,
+      "D_raw": 1.179,
+      "D_mkt": 0.393,
+      "D_adj": 0.122,
+      "D_mkt_adj": 0.075
+     },
+     "last": {
+      "front_top3": 0.761,
+      "back_top3": 0.035,
+      "front_ae_adj": 1.027,
+      "back_ae_adj": 0.75,
+      "D_raw": 2.184,
+      "D_mkt": 1.188,
+      "D_adj": 0.277,
+      "D_mkt_adj": 0.254
+     }
+    },
+    "混合": {
+     "races": 5,
+     "shown": false
+    },
+    "その他": {
+     "races": 8,
+     "shown": false
+    }
+   },
+   "low_races": 1392,
+   "high_races": 802,
+   "shown": true,
+   "blocks": 238,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.398,
+      "lo": 0.275,
+      "hi": 0.522,
+      "low_D": 0.115,
+      "high_D": -0.284
+     },
+     "mkt_adj": {
+      "est": 0.254,
+      "lo": 0.142,
+      "hi": 0.362,
+      "low_D": 0.077,
+      "high_D": -0.177
+     },
+     "raw": {
+      "est": 0.346,
+      "lo": 0.249,
+      "hi": 0.442,
+      "low_D": 1.17,
+      "high_D": 0.824
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.326,
+      "lo": 0.1,
+      "hi": 0.551,
+      "low_D": 0.062,
+      "high_D": -0.263
+     },
+     "mkt_adj": {
+      "est": 0.193,
+      "lo": -0.021,
+      "hi": 0.404,
+      "low_D": 0.022,
+      "high_D": -0.171
+     },
+     "raw": {
+      "est": 0.175,
+      "lo": 0.098,
+      "hi": 0.254,
+      "low_D": 2.123,
+      "high_D": 1.948
+     }
+    }
+   }
+  },
+  "nar|笠松": {
+   "races": 2843,
+   "levels": {
+    "C": {
+     "races": 1379,
+     "shown": true,
+     "first": {
+      "front_top3": 0.539,
+      "back_top3": 0.165,
+      "front_ae_adj": 1.03,
+      "back_ae_adj": 0.925,
+      "D_raw": 1.084,
+      "D_mkt": 0.407,
+      "D_adj": 0.104,
+      "D_mkt_adj": 0.024
+     },
+     "last": {
+      "front_top3": 0.753,
+      "back_top3": 0.05,
+      "front_ae_adj": 1.014,
+      "back_ae_adj": 0.892,
+      "D_raw": 2.03,
+      "D_mkt": 1.086,
+      "D_adj": 0.123,
+      "D_mkt_adj": 0.061
+     }
+    },
+    "B": {
+     "races": 557,
+     "shown": true,
+     "first": {
+      "front_top3": 0.49,
+      "back_top3": 0.211,
+      "front_ae_adj": 0.957,
+      "back_ae_adj": 1.122,
+      "D_raw": 0.807,
+      "D_mkt": 0.355,
+      "D_adj": -0.165,
+      "D_mkt_adj": -0.021
+     },
+     "last": {
+      "front_top3": 0.724,
+      "back_top3": 0.07,
+      "front_ae_adj": 0.974,
+      "back_ae_adj": 1.204,
+      "D_raw": 1.883,
+      "D_mkt": 1.094,
+      "D_adj": -0.23,
+      "D_mkt_adj": -0.061
+     }
+    },
+    "A": {
+     "races": 235,
+     "shown": true,
+     "first": {
+      "front_top3": 0.537,
+      "back_top3": 0.21,
+      "front_ae_adj": 1.005,
+      "back_ae_adj": 1.042,
+      "D_raw": 0.891,
+      "D_mkt": 0.433,
+      "D_adj": -0.037,
+      "D_mkt_adj": 0.05
+     },
+     "last": {
+      "front_top3": 0.764,
+      "back_top3": 0.072,
+      "front_ae_adj": 0.969,
+      "back_ae_adj": 1.209,
+      "D_raw": 1.879,
+      "D_mkt": 1.059,
+      "D_adj": -0.24,
+      "D_mkt_adj": -0.183
+     }
+    },
+    "重賞・OP": {
+     "races": 35,
+     "shown": false
+    },
+    "2・3歳": {
+     "races": 533,
+     "shown": true,
+     "first": {
+      "front_top3": 0.533,
+      "back_top3": 0.182,
+      "front_ae_adj": 0.956,
+      "back_ae_adj": 1.023,
+      "D_raw": 0.986,
+      "D_mkt": 0.39,
+      "D_adj": -0.068,
+      "D_mkt_adj": -0.057
+     },
+     "last": {
+      "front_top3": 0.772,
+      "back_top3": 0.05,
+      "front_ae_adj": 0.998,
+      "back_ae_adj": 0.897,
+      "D_raw": 2.005,
+      "D_mkt": 1.103,
+      "D_adj": 0.101,
+      "D_mkt_adj": 0.062
+     }
+    },
+    "混合": {
+     "races": 104,
+     "shown": true,
+     "first": {
+      "front_top3": 0.504,
+      "back_top3": 0.218,
+      "front_ae_adj": 0.965,
+      "back_ae_adj": 1.197,
+      "D_raw": 0.822,
+      "D_mkt": 0.268,
+      "D_adj": -0.232,
+      "D_mkt_adj": -0.127
+     },
+     "last": {
+      "front_top3": 0.752,
+      "back_top3": 0.083,
+      "front_ae_adj": 0.998,
+      "back_ae_adj": 1.517,
+      "D_raw": 1.904,
+      "D_mkt": 0.978,
+      "D_adj": -0.518,
+      "D_mkt_adj": -0.438
+     }
+    }
+   },
+   "low_races": 1379,
+   "high_races": 827,
+   "shown": true,
+   "blocks": 260,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.201,
+      "lo": 0.079,
+      "hi": 0.324,
+      "low_D": 0.104,
+      "high_D": -0.096
+     },
+     "mkt_adj": {
+      "est": 0.005,
+      "lo": -0.109,
+      "hi": 0.109,
+      "low_D": 0.024,
+      "high_D": 0.019
+     },
+     "raw": {
+      "est": 0.224,
+      "lo": 0.113,
+      "hi": 0.327,
+      "low_D": 1.084,
+      "high_D": 0.86
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.323,
+      "lo": 0.121,
+      "hi": 0.534,
+      "low_D": 0.123,
+      "high_D": -0.2
+     },
+     "mkt_adj": {
+      "est": 0.129,
+      "lo": -0.058,
+      "hi": 0.317,
+      "low_D": 0.061,
+      "high_D": -0.068
+     },
+     "raw": {
+      "est": 0.129,
+      "lo": 0.055,
+      "hi": 0.201,
+      "low_D": 2.03,
+      "high_D": 1.901
+     }
+    }
+   }
+  },
+  "nar|名古屋": {
+   "races": 3836,
+   "levels": {
+    "C": {
+     "races": 1858,
+     "shown": true,
+     "first": {
+      "front_top3": 0.454,
+      "back_top3": 0.105,
+      "front_ae_adj": 1.017,
+      "back_ae_adj": 0.974,
+      "D_raw": 1.319,
+      "D_mkt": 0.518,
+      "D_adj": 0.043,
+      "D_mkt_adj": -0.002
+     },
+     "last": {
+      "front_top3": 0.625,
+      "back_top3": 0.026,
+      "front_ae_adj": 1.007,
+      "back_ae_adj": 1.021,
+      "D_raw": 2.258,
+      "D_mkt": 1.228,
+      "D_adj": -0.014,
+      "D_mkt_adj": -0.048
+     }
+    },
+    "B": {
+     "races": 724,
+     "shown": true,
+     "first": {
+      "front_top3": 0.436,
+      "back_top3": 0.124,
+      "front_ae_adj": 0.984,
+      "back_ae_adj": 1.017,
+      "D_raw": 1.147,
+      "D_mkt": 0.474,
+      "D_adj": -0.033,
+      "D_mkt_adj": 0.006
+     },
+     "last": {
+      "front_top3": 0.631,
+      "back_top3": 0.025,
+      "front_ae_adj": 0.991,
+      "back_ae_adj": 0.954,
+      "D_raw": 2.219,
+      "D_mkt": 1.283,
+      "D_adj": 0.037,
+      "D_mkt_adj": 0.066
+     }
+    },
+    "A": {
+     "races": 408,
+     "shown": true,
+     "first": {
+      "front_top3": 0.425,
+      "back_top3": 0.139,
+      "front_ae_adj": 0.919,
+      "back_ae_adj": 1.113,
+      "D_raw": 1.018,
+      "D_mkt": 0.45,
+      "D_adj": -0.193,
+      "D_mkt_adj": -0.031
+     },
+     "last": {
+      "front_top3": 0.612,
+      "back_top3": 0.034,
+      "front_ae_adj": 0.925,
+      "back_ae_adj": 1.262,
+      "D_raw": 2.043,
+      "D_mkt": 1.187,
+      "D_adj": -0.337,
+      "D_mkt_adj": -0.191
+     }
+    },
+    "重賞・OP": {
+     "races": 40,
+     "shown": false
+    },
+    "2・3歳": {
+     "races": 796,
+     "shown": true,
+     "first": {
+      "front_top3": 0.46,
+      "back_top3": 0.109,
+      "front_ae_adj": 1.017,
+      "back_ae_adj": 1.003,
+      "D_raw": 1.313,
+      "D_mkt": 0.549,
+      "D_adj": 0.015,
+      "D_mkt_adj": 0.014
+     },
+     "last": {
+      "front_top3": 0.646,
+      "back_top3": 0.022,
+      "front_ae_adj": 1.031,
+      "back_ae_adj": 0.864,
+      "D_raw": 2.329,
+      "D_mkt": 1.305,
+      "D_adj": 0.167,
+      "D_mkt_adj": 0.159
+     }
+    },
+    "混合": {
+     "races": 10,
+     "shown": false
+    }
+   },
+   "low_races": 1858,
+   "high_races": 1172,
+   "shown": true,
+   "blocks": 323,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.126,
+      "lo": 0.011,
+      "hi": 0.238,
+      "low_D": 0.043,
+      "high_D": -0.083
+     },
+     "mkt_adj": {
+      "est": 0.011,
+      "lo": -0.084,
+      "hi": 0.108,
+      "low_D": -0.002,
+      "high_D": -0.013
+     },
+     "raw": {
+      "est": 0.216,
+      "lo": 0.129,
+      "hi": 0.302,
+      "low_D": 1.319,
+      "high_D": 1.103
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.084,
+      "lo": -0.146,
+      "hi": 0.309,
+      "low_D": -0.014,
+      "high_D": -0.098
+     },
+     "mkt_adj": {
+      "est": -0.008,
+      "lo": -0.225,
+      "hi": 0.207,
+      "low_D": -0.048,
+      "high_D": -0.04
+     },
+     "raw": {
+      "est": 0.101,
+      "lo": 0.038,
+      "hi": 0.165,
+      "low_D": 2.258,
+      "high_D": 2.157
+     }
+    }
+   }
+  },
+  "nar|園田": {
+   "races": 4376,
+   "levels": {
+    "C": {
+     "races": 3110,
+     "shown": true,
+     "first": {
+      "front_top3": 0.471,
+      "back_top3": 0.143,
+      "front_ae_adj": 1.003,
+      "back_ae_adj": 1.009,
+      "D_raw": 1.132,
+      "D_mkt": 0.368,
+      "D_adj": -0.006,
+      "D_mkt_adj": -0.008
+     },
+     "last": {
+      "front_top3": 0.639,
+      "back_top3": 0.041,
+      "front_ae_adj": 1.005,
+      "back_ae_adj": 1.016,
+      "D_raw": 2.058,
+      "D_mkt": 1.077,
+      "D_adj": -0.011,
+      "D_mkt_adj": -0.009
+     }
+    },
+    "B": {
+     "races": 454,
+     "shown": true,
+     "first": {
+      "front_top3": 0.463,
+      "back_top3": 0.15,
+      "front_ae_adj": 0.956,
+      "back_ae_adj": 0.956,
+      "D_raw": 1.032,
+      "D_mkt": 0.313,
+      "D_adj": 0.0,
+      "D_mkt_adj": -0.027
+     },
+     "last": {
+      "front_top3": 0.642,
+      "back_top3": 0.048,
+      "front_ae_adj": 0.967,
+      "back_ae_adj": 1.083,
+      "D_raw": 1.939,
+      "D_mkt": 0.96,
+      "D_adj": -0.116,
+      "D_mkt_adj": -0.199
+     }
+    },
+    "A": {
+     "races": 108,
+     "shown": true,
+     "first": {
+      "front_top3": 0.437,
+      "back_top3": 0.198,
+      "front_ae_adj": 0.918,
+      "back_ae_adj": 1.092,
+      "D_raw": 0.772,
+      "D_mkt": 0.126,
+      "D_adj": -0.174,
+      "D_mkt_adj": -0.144
+     },
+     "last": {
+      "front_top3": 0.61,
+      "back_top3": 0.051,
+      "front_ae_adj": 0.909,
+      "back_ae_adj": 1.002,
+      "D_raw": 1.77,
+      "D_mkt": 0.954,
+      "D_adj": -0.093,
+      "D_mkt_adj": -0.04
+     }
+    },
+    "重賞・OP": {
+     "races": 65,
+     "shown": false
+    },
+    "2・3歳": {
+     "races": 562,
+     "shown": true,
+     "first": {
+      "front_top3": 0.517,
+      "back_top3": 0.144,
+      "front_ae_adj": 1.027,
+      "back_ae_adj": 0.989,
+      "D_raw": 1.231,
+      "D_mkt": 0.491,
+      "D_adj": 0.039,
+      "D_mkt_adj": 0.07
+     },
+     "last": {
+      "front_top3": 0.678,
+      "back_top3": 0.034,
+      "front_ae_adj": 1.014,
+      "back_ae_adj": 0.79,
+      "D_raw": 2.103,
+      "D_mkt": 1.172,
+      "D_adj": 0.225,
+      "D_mkt_adj": 0.245
+     }
+    },
+    "混合": {
+     "races": 77,
+     "shown": false
+    }
+   },
+   "low_races": 3110,
+   "high_races": 627,
+   "shown": true,
+   "blocks": 367,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.029,
+      "lo": -0.077,
+      "hi": 0.142,
+      "low_D": -0.006,
+      "high_D": -0.034
+     },
+     "mkt_adj": {
+      "est": 0.045,
+      "lo": -0.052,
+      "hi": 0.147,
+      "low_D": -0.008,
+      "high_D": -0.053
+     },
+     "raw": {
+      "est": 0.147,
+      "lo": 0.052,
+      "hi": 0.244,
+      "low_D": 1.132,
+      "high_D": 0.985
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.076,
+      "lo": -0.161,
+      "hi": 0.309,
+      "low_D": -0.011,
+      "high_D": -0.087
+     },
+     "mkt_adj": {
+      "est": 0.128,
+      "lo": -0.106,
+      "hi": 0.366,
+      "low_D": -0.009,
+      "high_D": -0.136
+     },
+     "raw": {
+      "est": 0.127,
+      "lo": 0.051,
+      "hi": 0.203,
+      "low_D": 2.058,
+      "high_D": 1.931
+     }
+    }
+   }
+  },
+  "nar|姫路": {
+   "races": 861,
+   "levels": {
+    "C": {
+     "races": 599,
+     "shown": true,
+     "first": {
+      "front_top3": 0.459,
+      "back_top3": 0.161,
+      "front_ae_adj": 1.003,
+      "back_ae_adj": 1.013,
+      "D_raw": 1.018,
+      "D_mkt": 0.326,
+      "D_adj": -0.009,
+      "D_mkt_adj": -0.006
+     },
+     "last": {
+      "front_top3": 0.631,
+      "back_top3": 0.05,
+      "front_ae_adj": 1.007,
+      "back_ae_adj": 1.001,
+      "D_raw": 1.979,
+      "D_mkt": 1.049,
+      "D_adj": 0.006,
+      "D_mkt_adj": 0.007
+     }
+    },
+    "B": {
+     "races": 91,
+     "shown": false
+    },
+    "A": {
+     "races": 21,
+     "shown": false
+    },
+    "重賞・OP": {
+     "races": 11,
+     "shown": false
+    },
+    "2・3歳": {
+     "races": 121,
+     "shown": true,
+     "first": {
+      "front_top3": 0.501,
+      "back_top3": 0.162,
+      "front_ae_adj": 1.018,
+      "back_ae_adj": 0.968,
+      "D_raw": 1.095,
+      "D_mkt": 0.432,
+      "D_adj": 0.05,
+      "D_mkt_adj": 0.077
+     },
+     "last": {
+      "front_top3": 0.678,
+      "back_top3": 0.055,
+      "front_ae_adj": 0.996,
+      "back_ae_adj": 1.004,
+      "D_raw": 1.963,
+      "D_mkt": 1.056,
+      "D_adj": -0.008,
+      "D_mkt_adj": 0.037
+     }
+    },
+    "混合": {
+     "races": 18,
+     "shown": false
+    }
+   },
+   "low_races": 599,
+   "high_races": 123,
+   "shown": true,
+   "blocks": 72,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": -0.04,
+      "lo": -0.336,
+      "hi": 0.234,
+      "low_D": -0.009,
+      "high_D": 0.031
+     },
+     "mkt_adj": {
+      "est": -0.017,
+      "lo": -0.273,
+      "hi": 0.22,
+      "low_D": -0.006,
+      "high_D": 0.011
+     },
+     "raw": {
+      "est": 0.007,
+      "lo": -0.259,
+      "hi": 0.249,
+      "low_D": 1.018,
+      "high_D": 1.011
+     }
+    },
+    "last": {
+     "adj": {
+      "est": -0.022,
+      "lo": -0.48,
+      "hi": 0.426,
+      "low_D": 0.006,
+      "high_D": 0.028
+     },
+     "mkt_adj": {
+      "est": 0.021,
+      "lo": -0.418,
+      "hi": 0.454,
+      "low_D": 0.007,
+      "high_D": -0.013
+     },
+     "raw": {
+      "est": 0.059,
+      "lo": -0.122,
+      "hi": 0.238,
+      "low_D": 1.979,
+      "high_D": 1.92
+     }
+    }
+   }
+  },
+  "nar|高知": {
+   "races": 3264,
+   "levels": {
+    "C": {
+     "races": 2303,
+     "shown": true,
+     "first": {
+      "front_top3": 0.498,
+      "back_top3": 0.138,
+      "front_ae_adj": 1.024,
+      "back_ae_adj": 0.956,
+      "D_raw": 1.22,
+      "D_mkt": 0.454,
+      "D_adj": 0.068,
+      "D_mkt_adj": 0.043
+     },
+     "last": {
+      "front_top3": 0.68,
+      "back_top3": 0.036,
+      "front_ae_adj": 1.015,
+      "back_ae_adj": 0.908,
+      "D_raw": 2.178,
+      "D_mkt": 1.183,
+      "D_adj": 0.107,
+      "D_mkt_adj": 0.09
+     }
+    },
+    "B": {
+     "races": 214,
+     "shown": true,
+     "first": {
+      "front_top3": 0.479,
+      "back_top3": 0.187,
+      "front_ae_adj": 0.926,
+      "back_ae_adj": 1.149,
+      "D_raw": 0.914,
+      "D_mkt": 0.265,
+      "D_adj": -0.223,
+      "D_mkt_adj": -0.13
+     },
+     "last": {
+      "front_top3": 0.681,
+      "back_top3": 0.06,
+      "front_ae_adj": 0.94,
+      "back_ae_adj": 1.342,
+      "D_raw": 1.936,
+      "D_mkt": 1.013,
+      "D_adj": -0.401,
+      "D_mkt_adj": -0.321
+     }
+    },
+    "A": {
+     "races": 132,
+     "shown": true,
+     "first": {
+      "front_top3": 0.506,
+      "back_top3": 0.183,
+      "front_ae_adj": 0.91,
+      "back_ae_adj": 1.006,
+      "D_raw": 0.927,
+      "D_mkt": 0.319,
+      "D_adj": -0.096,
+      "D_mkt_adj": -0.033
+     },
+     "last": {
+      "front_top3": 0.748,
+      "back_top3": 0.064,
+      "front_ae_adj": 0.949,
+      "back_ae_adj": 1.272,
+      "D_raw": 1.955,
+      "D_mkt": 1.066,
+      "D_adj": -0.323,
+      "D_mkt_adj": -0.222
+     }
+    },
+    "重賞・OP": {
+     "races": 86,
+     "shown": false
+    },
+    "2・3歳": {
+     "races": 471,
+     "shown": true,
+     "first": {
+      "front_top3": 0.488,
+      "back_top3": 0.167,
+      "front_ae_adj": 0.946,
+      "back_ae_adj": 1.139,
+      "D_raw": 1.051,
+      "D_mkt": 0.401,
+      "D_adj": -0.193,
+      "D_mkt_adj": -0.077
+     },
+     "last": {
+      "front_top3": 0.682,
+      "back_top3": 0.046,
+      "front_ae_adj": 0.969,
+      "back_ae_adj": 1.185,
+      "D_raw": 2.066,
+      "D_mkt": 1.164,
+      "D_adj": -0.216,
+      "D_mkt_adj": -0.116
+     }
+    },
+    "混合": {
+     "races": 58,
+     "shown": false
+    }
+   },
+   "low_races": 2303,
+   "high_races": 432,
+   "shown": true,
+   "blocks": 305,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.24,
+      "lo": 0.082,
+      "hi": 0.4,
+      "low_D": 0.068,
+      "high_D": -0.172
+     },
+     "mkt_adj": {
+      "est": 0.174,
+      "lo": 0.041,
+      "hi": 0.31,
+      "low_D": 0.043,
+      "high_D": -0.13
+     },
+     "raw": {
+      "est": 0.287,
+      "lo": 0.158,
+      "hi": 0.417,
+      "low_D": 1.22,
+      "high_D": 0.932
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.441,
+      "lo": 0.14,
+      "hi": 0.748,
+      "low_D": 0.107,
+      "high_D": -0.333
+     },
+     "mkt_adj": {
+      "est": 0.388,
+      "lo": 0.11,
+      "hi": 0.675,
+      "low_D": 0.09,
+      "high_D": -0.297
+     },
+     "raw": {
+      "est": 0.17,
+      "lo": 0.059,
+      "hi": 0.278,
+      "low_D": 2.178,
+      "high_D": 2.008
+     }
+    }
+   }
+  },
+  "nar|佐賀": {
+   "races": 3495,
+   "levels": {
+    "C": {
+     "races": 2239,
+     "shown": true,
+     "first": {
+      "front_top3": 0.452,
+      "back_top3": 0.124,
+      "front_ae_adj": 1.005,
+      "back_ae_adj": 0.963,
+      "D_raw": 1.176,
+      "D_mkt": 0.445,
+      "D_adj": 0.041,
+      "D_mkt_adj": 0.022
+     },
+     "last": {
+      "front_top3": 0.706,
+      "back_top3": 0.018,
+      "front_ae_adj": 1.012,
+      "back_ae_adj": 0.946,
+      "D_raw": 2.455,
+      "D_mkt": 1.358,
+      "D_adj": 0.067,
+      "D_mkt_adj": 0.061
+     }
+    },
+    "B": {
+     "races": 291,
+     "shown": true,
+     "first": {
+      "front_top3": 0.455,
+      "back_top3": 0.17,
+      "front_ae_adj": 0.963,
+      "back_ae_adj": 1.152,
+      "D_raw": 0.946,
+      "D_mkt": 0.337,
+      "D_adj": -0.19,
+      "D_mkt_adj": -0.075
+     },
+     "last": {
+      "front_top3": 0.719,
+      "back_top3": 0.024,
+      "front_ae_adj": 0.958,
+      "back_ae_adj": 1.238,
+      "D_raw": 2.294,
+      "D_mkt": 1.246,
+      "D_adj": -0.28,
+      "D_mkt_adj": -0.267
+     }
+    },
+    "A": {
+     "races": 123,
+     "shown": true,
+     "first": {
+      "front_top3": 0.506,
+      "back_top3": 0.187,
+      "front_ae_adj": 1.002,
+      "back_ae_adj": 1.189,
+      "D_raw": 0.993,
+      "D_mkt": 0.305,
+      "D_adj": -0.187,
+      "D_mkt_adj": -0.088
+     },
+     "last": {
+      "front_top3": 0.73,
+      "back_top3": 0.035,
+      "front_ae_adj": 0.911,
+      "back_ae_adj": 1.511,
+      "D_raw": 2.152,
+      "D_mkt": 1.171,
+      "D_adj": -0.6,
+      "D_mkt_adj": -0.594
+     }
+    },
+    "重賞・OP": {
+     "races": 221,
+     "shown": true,
+     "first": {
+      "front_top3": 0.474,
+      "back_top3": 0.158,
+      "front_ae_adj": 0.991,
+      "back_ae_adj": 1.03,
+      "D_raw": 1.02,
+      "D_mkt": 0.209,
+      "D_adj": -0.039,
+      "D_mkt_adj": -0.168
+     },
+     "last": {
+      "front_top3": 0.752,
+      "back_top3": 0.038,
+      "front_ae_adj": 0.976,
+      "back_ae_adj": 1.963,
+      "D_raw": 2.295,
+      "D_mkt": 1.15,
+      "D_adj": -0.987,
+      "D_mkt_adj": -1.052
+     }
+    },
+    "2・3歳": {
+     "races": 621,
+     "shown": true,
+     "first": {
+      "front_top3": 0.499,
+      "back_top3": 0.136,
+      "front_ae_adj": 1.003,
+      "back_ae_adj": 1.002,
+      "D_raw": 1.193,
+      "D_mkt": 0.495,
+      "D_adj": 0.001,
+      "D_mkt_adj": 0.042
+     },
+     "last": {
+      "front_top3": 0.759,
+      "back_top3": 0.013,
+      "front_ae_adj": 1.0,
+      "back_ae_adj": 0.66,
+      "D_raw": 2.449,
+      "D_mkt": 1.408,
+      "D_adj": 0.34,
+      "D_mkt_adj": 0.359
+     }
+    }
+   },
+   "low_races": 2239,
+   "high_races": 635,
+   "shown": true,
+   "blocks": 319,
+   "gap": {
+    "first": {
+     "adj": {
+      "est": 0.178,
+      "lo": 0.046,
+      "hi": 0.311,
+      "low_D": 0.041,
+      "high_D": -0.137
+     },
+     "mkt_adj": {
+      "est": 0.131,
+      "lo": 0.021,
+      "hi": 0.241,
+      "low_D": 0.022,
+      "high_D": -0.109
+     },
+     "raw": {
+      "est": 0.195,
+      "lo": 0.085,
+      "hi": 0.304,
+      "low_D": 1.176,
+      "high_D": 0.981
+     }
+    },
+    "last": {
+     "adj": {
+      "est": 0.649,
+      "lo": 0.267,
+      "hi": 1.033,
+      "low_D": 0.067,
+      "high_D": -0.582
+     },
+     "mkt_adj": {
+      "est": 0.653,
+      "lo": 0.288,
+      "hi": 1.007,
+      "low_D": 0.061,
+      "high_D": -0.591
+     },
+     "raw": {
+      "est": 0.188,
+      "lo": 0.118,
+      "hi": 0.258,
+      "low_D": 2.455,
+      "high_D": 2.267
+     }
+    }
+   }
+  }
+ }
+}
