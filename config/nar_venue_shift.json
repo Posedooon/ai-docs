@@ -1,0 +1,16 @@
+{
+ "phase": 305,
+ "note": "地方の場の特徴を表示の 3着内率に足し引きする(scripts/site_nar_venue.py、設計 reports/phase305_nar_venue_shift_design.md)。from より前の開催日には掛けない。戻すときは from を 2099-01-01 にして台帳 6 章に 1 行。",
+ "versions": [
+  {"from": "2099-01-01", "model_sha256": "036961ee50e29c5c20dae7021732fcf742ed728c46d41bffa066dc5fd3d68802", "fit": "reports/phase305_logs/shift_fit.json",
+   "rules": [
+    {"id": "N01", "kind": "gate", "code": "50", "dist": 820, "label": "園田 820m の枠", "b": {"外": 0.0, "内": 0.0}},
+    {"id": "N02", "kind": "gate", "code": "48", "dist": 920, "label": "名古屋 920m の枠", "b": {"外": 0.0, "内": 0.0}},
+    {"id": "N03", "kind": "gate", "code": "30", "dist": 1200, "label": "門別 1200m の枠", "b": {"外": 0.0, "内": 0.0}},
+    {"id": "N04", "kind": "gate", "code": "45", "dist": null, "label": "川崎の枠", "b": {"外": 0.0, "内": 0.0}},
+    {"id": "N06", "kind": "gate", "code": "51", "dist": null, "label": "姫路の枠", "b": {"外": 0.0, "内": 0.0}},
+    {"id": "N08", "kind": "first", "code": "50", "label": "園田が初めて", "b": 0.0},
+    {"id": "N09", "kind": "first", "code": "54", "label": "高知が初めて", "b": 0.0}
+   ]}
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "phase": 305,
+ "db": "keiba_nar.db(mode=ro)",
+ "days": {
+  "first": "2026-10-11",
+  "last": "2026-11-16",
+  "n": 37
+ },
+ "races_ok": 1550,
+ "horses_active": 16434,
+ "past_index": {
+  "窓の entries の行": 492742,
+  "走でない行(オッズも着順も無い)": 5152,
+  "過去走に使う行": 487590,
+  "馬": 29191
+ },
+ "a_gate": {
+  "races": 1550,
+  "horses": 16434,
+  "diff": 0,
+  "dup_numbers": 0,
+  "examples": []
+ },
+ "b_race_ok": {
+  "races": 1550,
+  "diff": 0,
+  "race_ok_true": 1529,
+  "name_match": 1550,
+  "name_mismatch": 0,
+  "name_none": 0,
+  "code_not_in_NAR_NAME": {},
+  "examples": [],
+  "name_mismatch_examples": []
+ },
+ "c_first": {
+  "races": 307,
+  "horses": 3103,
+  "no_horse_id": 0,
+  "diff": 0,
+  "first_true": 52,
+  "examples": []
+ },
+ "d_surface": {
+  "races": 775,
+  "no_row": 0,
+  "surface_null": 0,
+  "surface_not_dirt": 0,
+  "direction_straight": 0,
+  "examples": []
+ },
+ "note": "成績(3着内率・回収率)は出さない。着順は classify の「この場で 3着内があるか」の分けにだけ使う。"
+}
