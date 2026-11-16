@@ -1,0 +1,6294 @@
+{
+ "nar": {
+  "commit": "847b66c3b5da0cb3029980df740e6b8cfd43644b",
+  "made_at": "2026-11-16T21:57:22",
+  "source": {
+   "path": "keiba_nar.db",
+   "via": "db_window_nar.load_window_nar"
+  },
+  "period": [
+   "2023-10-01",
+   "2026-06-30"
+  ],
+  "split": "2025-03-01",
+  "window": {
+   "start": "2023-10-01",
+   "end": "2026-06-30",
+   "rows": {
+    "races": 41934,
+    "entries": 429302,
+    "payouts": 493532
+   },
+   "min_date": "2023-10-01",
+   "max_date": "2026-06-30",
+   "race_id_sha256": "327eba9d1ac0cbdc8cafc0aeb3c4a19e4df2213bafa08afec7bd1586c2ef59c5"
+  },
+  "base_races": 36738,
+  "base_skip": {
+   "障害・新馬・芝ダの無い(帯広)": 5126,
+   "地方の芝": 41,
+   "通過順のある馬が 8 割未満": 10,
+   "5 頭未満・馬の重複": 19
+  },
+  "past_runs": {
+   "races": 37146,
+   "horses": 24755,
+   "horse_runs": 380312,
+   "with_corner": 379467,
+   "corner_zero": 0,
+   "corner_over_n": 0
+  },
+  "scopes": {
+   "地方|全場": {
+    "races": 36738,
+    "used": 32244,
+    "excluded": 4494,
+    "前半": {
+     "races": 18834,
+     "used": 15606,
+     "excluded": 3228
+    },
+    "後半": {
+     "races": 17904,
+     "used": 16638,
+     "excluded": 1266
+    },
+    "runners": 377418,
+    "with_pos": 332255,
+    "pos_share": 0.88,
+    "heads_used": {
+     "front": 95674,
+     "mid": 106435,
+     "back": 116242,
+     "unknown": 14630
+    },
+    "shown": true
+   },
+   "地方|門別": {
+    "races": 2504,
+    "used": 1892,
+    "excluded": 612,
+    "前半": {
+     "races": 1193,
+     "used": 820,
+     "excluded": 373
+    },
+    "後半": {
+     "races": 1311,
+     "used": 1072,
+     "excluded": 239
+    },
+    "runners": 25110,
+    "with_pos": 19456,
+    "pos_share": 0.775,
+    "heads_used": {
+     "front": 5328,
+     "mid": 5978,
+     "back": 6547,
+     "unknown": 1344
+    },
+    "shown": true
+   },
+   "地方|門別|ダート|1000": {
+    "races": 968,
+    "used": 727,
+    "excluded": 241,
+    "前半": {
+     "races": 439,
+     "used": 299,
+     "excluded": 140
+    },
+    "後半": {
+     "races": 529,
+     "used": 428,
+     "excluded": 101
+    },
+    "runners": 9956,
+    "with_pos": 7670,
+    "pos_share": 0.77,
+    "heads_used": {
+     "front": 2117,
+     "mid": 2374,
+     "back": 2571,
+     "unknown": 526
+    },
+    "shown": true
+   },
+   "地方|門別|ダート|1100": {
+    "races": 147,
+    "used": 51,
+    "excluded": 96,
+    "前半": {
+     "races": 64,
+     "used": 23,
+     "excluded": 41
+    },
+    "後半": {
+     "races": 83,
+     "used": 28,
+     "excluded": 55
+    },
+    "runners": 1420,
+    "with_pos": 604,
+    "pos_share": 0.425,
+    "heads_used": {
+     "front": 142,
+     "mid": 160,
+     "back": 172,
+     "unknown": 69
+    },
+    "shown": true
+   },
+   "地方|門別|ダート|1200": {
+    "races": 884,
+    "used": 699,
+    "excluded": 185,
+    "前半": {
+     "races": 434,
+     "used": 308,
+     "excluded": 126
+    },
+    "後半": {
+     "races": 450,
+     "used": 391,
+     "excluded": 59
+    },
+    "runners": 8914,
+    "with_pos": 7218,
+    "pos_share": 0.81,
+    "heads_used": {
+     "front": 1968,
+     "mid": 2200,
+     "back": 2430,
+     "unknown": 494
+    },
+    "shown": true
+   },
+   "地方|門別|ダート|1500": {
+    "races": 14,
+    "used": 10,
+    "excluded": 4,
+    "前半": {
+     "races": 6,
+     "used": 4,
+     "excluded": 2
+    },
+    "後半": {
+     "races": 8,
+     "used": 6,
+     "excluded": 2
+    },
+    "runners": 132,
+    "with_pos": 103,
+    "pos_share": 0.78,
+    "heads_used": {
+     "front": 25,
+     "mid": 30,
+     "back": 33,
+     "unknown": 12
+    },
+    "shown": false
+   },
+   "地方|門別|ダート|1600": {
+    "races": 93,
+    "used": 83,
+    "excluded": 10,
+    "前半": {
+     "races": 47,
+     "used": 37,
+     "excluded": 10
+    },
+    "後半": {
+     "races": 46,
+     "used": 46,
+     "excluded": 0
+    },
+    "runners": 891,
+    "with_pos": 774,
+    "pos_share": 0.869,
+    "heads_used": {
+     "front": 223,
+     "mid": 252,
+     "back": 277,
+     "unknown": 46
+    },
+    "shown": false
+   },
+   "地方|門別|ダート|1700": {
+    "races": 271,
+    "used": 217,
+    "excluded": 54,
+    "前半": {
+     "races": 138,
+     "used": 101,
+     "excluded": 37
+    },
+    "後半": {
+     "races": 133,
+     "used": 116,
+     "excluded": 17
+    },
+    "runners": 2582,
+    "with_pos": 2082,
+    "pos_share": 0.806,
+    "heads_used": {
+     "front": 580,
+     "mid": 651,
+     "back": 716,
+     "unknown": 134
+    },
+    "shown": true
+   },
+   "地方|門別|ダート|1800": {
+    "races": 112,
+    "used": 92,
+    "excluded": 20,
+    "前半": {
+     "races": 60,
+     "used": 44,
+     "excluded": 16
+    },
+    "後半": {
+     "races": 52,
+     "used": 48,
+     "excluded": 4
+    },
+    "runners": 1077,
+    "with_pos": 885,
+    "pos_share": 0.822,
+    "heads_used": {
+     "front": 242,
+     "mid": 274,
+     "back": 307,
+     "unknown": 54
+    },
+    "shown": true
+   },
+   "地方|門別|ダート|2000": {
+    "races": 13,
+    "used": 11,
+    "excluded": 2,
+    "前半": {
+     "races": 4,
+     "used": 3,
+     "excluded": 1
+    },
+    "後半": {
+     "races": 9,
+     "used": 8,
+     "excluded": 1
+    },
+    "runners": 124,
+    "with_pos": 106,
+    "pos_share": 0.855,
+    "heads_used": {
+     "front": 27,
+     "mid": 33,
+     "back": 35,
+     "unknown": 9
+    },
+    "shown": false
+   },
+   "地方|門別|ダート|2600": {
+    "races": 2,
+    "used": 2,
+    "excluded": 0,
+    "前半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "runners": 14,
+    "with_pos": 14,
+    "pos_share": 1.0,
+    "heads_used": {
+     "front": 4,
+     "mid": 4,
+     "back": 6,
+     "unknown": 0
+    },
+    "shown": false
+   },
+   "地方|盛岡": {
+    "races": 1855,
+    "used": 1584,
+    "excluded": 271,
+    "前半": {
+     "races": 958,
+     "used": 735,
+     "excluded": 223
+    },
+    "後半": {
+     "races": 897,
+     "used": 849,
+     "excluded": 48
+    },
+    "runners": 18653,
+    "with_pos": 16223,
+    "pos_share": 0.87,
+    "heads_used": {
+     "front": 4647,
+     "mid": 5197,
+     "back": 5655,
+     "unknown": 505
+    },
+    "shown": true
+   },
+   "地方|盛岡|ダート|1000": {
+    "races": 283,
+    "used": 253,
+    "excluded": 30,
+    "前半": {
+     "races": 158,
+     "used": 130,
+     "excluded": 28
+    },
+    "後半": {
+     "races": 125,
+     "used": 123,
+     "excluded": 2
+    },
+    "runners": 2894,
+    "with_pos": 2619,
+    "pos_share": 0.905,
+    "heads_used": {
+     "front": 779,
+     "mid": 858,
+     "back": 923,
+     "unknown": 42
+    },
+    "shown": true
+   },
+   "地方|盛岡|ダート|1200": {
+    "races": 589,
+    "used": 467,
+    "excluded": 122,
+    "前半": {
+     "races": 321,
+     "used": 236,
+     "excluded": 85
+    },
+    "後半": {
+     "races": 268,
+     "used": 231,
+     "excluded": 37
+    },
+    "runners": 6033,
+    "with_pos": 5002,
+    "pos_share": 0.829,
+    "heads_used": {
+     "front": 1373,
+     "mid": 1542,
+     "back": 1673,
+     "unknown": 222
+    },
+    "shown": true
+   },
+   "地方|盛岡|ダート|1400": {
+    "races": 592,
+    "used": 541,
+    "excluded": 51,
+    "前半": {
+     "races": 244,
+     "used": 200,
+     "excluded": 44
+    },
+    "後半": {
+     "races": 348,
+     "used": 341,
+     "excluded": 7
+    },
+    "runners": 5819,
+    "with_pos": 5337,
+    "pos_share": 0.917,
+    "heads_used": {
+     "front": 1560,
+     "mid": 1742,
+     "back": 1914,
+     "unknown": 134
+    },
+    "shown": true
+   },
+   "地方|盛岡|ダート|1600": {
+    "races": 362,
+    "used": 298,
+    "excluded": 64,
+    "前半": {
+     "races": 222,
+     "used": 159,
+     "excluded": 63
+    },
+    "後半": {
+     "races": 140,
+     "used": 139,
+     "excluded": 1
+    },
+    "runners": 3601,
+    "with_pos": 2993,
+    "pos_share": 0.831,
+    "heads_used": {
+     "front": 859,
+     "mid": 973,
+     "back": 1052,
+     "unknown": 94
+    },
+    "shown": true
+   },
+   "地方|盛岡|ダート|1800": {
+    "races": 20,
+    "used": 20,
+    "excluded": 0,
+    "前半": {
+     "races": 7,
+     "used": 7,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 13,
+     "used": 13,
+     "excluded": 0
+    },
+    "runners": 204,
+    "with_pos": 199,
+    "pos_share": 0.975,
+    "heads_used": {
+     "front": 60,
+     "mid": 65,
+     "back": 74,
+     "unknown": 5
+    },
+    "shown": false
+   },
+   "地方|盛岡|ダート|2000": {
+    "races": 8,
+    "used": 5,
+    "excluded": 3,
+    "前半": {
+     "races": 5,
+     "used": 3,
+     "excluded": 2
+    },
+    "後半": {
+     "races": 3,
+     "used": 2,
+     "excluded": 1
+    },
+    "runners": 91,
+    "with_pos": 67,
+    "pos_share": 0.736,
+    "heads_used": {
+     "front": 16,
+     "mid": 17,
+     "back": 19,
+     "unknown": 8
+    },
+    "shown": false
+   },
+   "地方|盛岡|ダート|2600": {
+    "races": 1,
+    "used": 0,
+    "excluded": 1,
+    "前半": {
+     "races": 1,
+     "used": 0,
+     "excluded": 1
+    },
+    "後半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "runners": 11,
+    "with_pos": 6,
+    "pos_share": 0.545,
+    "heads_used": {
+     "front": 0,
+     "mid": 0,
+     "back": 0,
+     "unknown": 0
+    },
+    "shown": false
+   },
+   "地方|水沢": {
+    "races": 2148,
+    "used": 2072,
+    "excluded": 76,
+    "前半": {
+     "races": 977,
+     "used": 942,
+     "excluded": 35
+    },
+    "後半": {
+     "races": 1171,
+     "used": 1130,
+     "excluded": 41
+    },
+    "runners": 21560,
+    "with_pos": 20570,
+    "pos_share": 0.954,
+    "heads_used": {
+     "front": 6086,
+     "mid": 6726,
+     "back": 7479,
+     "unknown": 563
+    },
+    "shown": true
+   },
+   "地方|水沢|ダート|850": {
+    "races": 462,
+    "used": 459,
+    "excluded": 3,
+    "前半": {
+     "races": 228,
+     "used": 225,
+     "excluded": 3
+    },
+    "後半": {
+     "races": 234,
+     "used": 234,
+     "excluded": 0
+    },
+    "runners": 4319,
+    "with_pos": 4232,
+    "pos_share": 0.98,
+    "heads_used": {
+     "front": 1274,
+     "mid": 1333,
+     "back": 1609,
+     "unknown": 74
+    },
+    "shown": true
+   },
+   "地方|水沢|ダート|1300": {
+    "races": 403,
+    "used": 338,
+    "excluded": 65,
+    "前半": {
+     "races": 186,
+     "used": 160,
+     "excluded": 26
+    },
+    "後半": {
+     "races": 217,
+     "used": 178,
+     "excluded": 39
+    },
+    "runners": 3929,
+    "with_pos": 3392,
+    "pos_share": 0.863,
+    "heads_used": {
+     "front": 932,
+     "mid": 1060,
+     "back": 1182,
+     "unknown": 159
+    },
+    "shown": true
+   },
+   "地方|水沢|ダート|1400": {
+    "races": 891,
+    "used": 886,
+    "excluded": 5,
+    "前半": {
+     "races": 375,
+     "used": 371,
+     "excluded": 4
+    },
+    "後半": {
+     "races": 516,
+     "used": 515,
+     "excluded": 1
+    },
+    "runners": 9231,
+    "with_pos": 8999,
+    "pos_share": 0.975,
+    "heads_used": {
+     "front": 2704,
+     "mid": 3010,
+     "back": 3256,
+     "unknown": 210
+    },
+    "shown": true
+   },
+   "地方|水沢|ダート|1600": {
+    "races": 370,
+    "used": 367,
+    "excluded": 3,
+    "前半": {
+     "races": 179,
+     "used": 177,
+     "excluded": 2
+    },
+    "後半": {
+     "races": 191,
+     "used": 190,
+     "excluded": 1
+    },
+    "runners": 3866,
+    "with_pos": 3744,
+    "pos_share": 0.968,
+    "heads_used": {
+     "front": 1115,
+     "mid": 1256,
+     "back": 1357,
+     "unknown": 108
+    },
+    "shown": true
+   },
+   "地方|水沢|ダート|1800": {
+    "races": 1,
+    "used": 1,
+    "excluded": 0,
+    "前半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "runners": 7,
+    "with_pos": 6,
+    "pos_share": 0.857,
+    "heads_used": {
+     "front": 2,
+     "mid": 2,
+     "back": 2,
+     "unknown": 1
+    },
+    "shown": false
+   },
+   "地方|水沢|ダート|1900": {
+    "races": 10,
+    "used": 10,
+    "excluded": 0,
+    "前半": {
+     "races": 3,
+     "used": 3,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 7,
+     "used": 7,
+     "excluded": 0
+    },
+    "runners": 93,
+    "with_pos": 84,
+    "pos_share": 0.903,
+    "heads_used": {
+     "front": 25,
+     "mid": 28,
+     "back": 31,
+     "unknown": 9
+    },
+    "shown": false
+   },
+   "地方|水沢|ダート|2000": {
+    "races": 9,
+    "used": 9,
+    "excluded": 0,
+    "前半": {
+     "races": 4,
+     "used": 4,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 5,
+     "used": 5,
+     "excluded": 0
+    },
+    "runners": 96,
+    "with_pos": 94,
+    "pos_share": 0.979,
+    "heads_used": {
+     "front": 29,
+     "mid": 30,
+     "back": 35,
+     "unknown": 2
+    },
+    "shown": false
+   },
+   "地方|水沢|ダート|2500": {
+    "races": 2,
+    "used": 2,
+    "excluded": 0,
+    "前半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "runners": 19,
+    "with_pos": 19,
+    "pos_share": 1.0,
+    "heads_used": {
+     "front": 5,
+     "mid": 7,
+     "back": 7,
+     "unknown": 0
+    },
+    "shown": false
+   },
+   "地方|浦和": {
+    "races": 1834,
+    "used": 1542,
+    "excluded": 292,
+    "前半": {
+     "races": 940,
+     "used": 724,
+     "excluded": 216
+    },
+    "後半": {
+     "races": 894,
+     "used": 818,
+     "excluded": 76
+    },
+    "runners": 19632,
+    "with_pos": 17034,
+    "pos_share": 0.868,
+    "heads_used": {
+     "front": 4971,
+     "mid": 5431,
+     "back": 5807,
+     "unknown": 653
+    },
+    "shown": true
+   },
+   "地方|浦和|ダート|800": {
+    "races": 285,
+    "used": 233,
+    "excluded": 52,
+    "前半": {
+     "races": 139,
+     "used": 102,
+     "excluded": 37
+    },
+    "後半": {
+     "races": 146,
+     "used": 131,
+     "excluded": 15
+    },
+    "runners": 2982,
+    "with_pos": 2554,
+    "pos_share": 0.856,
+    "heads_used": {
+     "front": 770,
+     "mid": 823,
+     "back": 882,
+     "unknown": 84
+    },
+    "shown": true
+   },
+   "地方|浦和|ダート|1300": {
+    "races": 36,
+    "used": 23,
+    "excluded": 13,
+    "前半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 35,
+     "used": 22,
+     "excluded": 13
+    },
+    "runners": 337,
+    "with_pos": 257,
+    "pos_share": 0.763,
+    "heads_used": {
+     "front": 61,
+     "mid": 74,
+     "back": 80,
+     "unknown": 11
+    },
+    "shown": false
+   },
+   "地方|浦和|ダート|1400": {
+    "races": 850,
+    "used": 679,
+    "excluded": 171,
+    "前半": {
+     "races": 471,
+     "used": 346,
+     "excluded": 125
+    },
+    "後半": {
+     "races": 379,
+     "used": 333,
+     "excluded": 46
+    },
+    "runners": 9072,
+    "with_pos": 7635,
+    "pos_share": 0.842,
+    "heads_used": {
+     "front": 2160,
+     "mid": 2367,
+     "back": 2553,
+     "unknown": 343
+    },
+    "shown": true
+   },
+   "地方|浦和|ダート|1500": {
+    "races": 464,
+    "used": 418,
+    "excluded": 46,
+    "前半": {
+     "races": 244,
+     "used": 200,
+     "excluded": 44
+    },
+    "後半": {
+     "races": 220,
+     "used": 218,
+     "excluded": 2
+    },
+    "runners": 4992,
+    "with_pos": 4471,
+    "pos_share": 0.896,
+    "heads_used": {
+     "front": 1325,
+     "mid": 1458,
+     "back": 1558,
+     "unknown": 177
+    },
+    "shown": true
+   },
+   "地方|浦和|ダート|2000": {
+    "races": 199,
+    "used": 189,
+    "excluded": 10,
+    "前半": {
+     "races": 85,
+     "used": 75,
+     "excluded": 10
+    },
+    "後半": {
+     "races": 114,
+     "used": 114,
+     "excluded": 0
+    },
+    "runners": 2249,
+    "with_pos": 2117,
+    "pos_share": 0.941,
+    "heads_used": {
+     "front": 655,
+     "mid": 709,
+     "back": 734,
+     "unknown": 38
+    },
+    "shown": true
+   },
+   "地方|船橋": {
+    "races": 2046,
+    "used": 1685,
+    "excluded": 361,
+    "前半": {
+     "races": 1066,
+     "used": 814,
+     "excluded": 252
+    },
+    "後半": {
+     "races": 980,
+     "used": 871,
+     "excluded": 109
+    },
+    "runners": 21507,
+    "with_pos": 18227,
+    "pos_share": 0.847,
+    "heads_used": {
+     "front": 5180,
+     "mid": 5779,
+     "back": 6231,
+     "unknown": 1015
+    },
+    "shown": true
+   },
+   "地方|船橋|ダート|1000": {
+    "races": 157,
+    "used": 99,
+    "excluded": 58,
+    "前半": {
+     "races": 78,
+     "used": 41,
+     "excluded": 37
+    },
+    "後半": {
+     "races": 79,
+     "used": 58,
+     "excluded": 21
+    },
+    "runners": 1600,
+    "with_pos": 1196,
+    "pos_share": 0.748,
+    "heads_used": {
+     "front": 351,
+     "mid": 395,
+     "back": 426,
+     "unknown": 40
+    },
+    "shown": true
+   },
+   "地方|船橋|ダート|1200": {
+    "races": 1013,
+    "used": 835,
+    "excluded": 178,
+    "前半": {
+     "races": 517,
+     "used": 391,
+     "excluded": 126
+    },
+    "後半": {
+     "races": 496,
+     "used": 444,
+     "excluded": 52
+    },
+    "runners": 10497,
+    "with_pos": 8910,
+    "pos_share": 0.849,
+    "heads_used": {
+     "front": 2514,
+     "mid": 2804,
+     "back": 3008,
+     "unknown": 513
+    },
+    "shown": true
+   },
+   "地方|船橋|ダート|1500": {
+    "races": 384,
+    "used": 333,
+    "excluded": 51,
+    "前半": {
+     "races": 222,
+     "used": 186,
+     "excluded": 36
+    },
+    "後半": {
+     "races": 162,
+     "used": 147,
+     "excluded": 15
+    },
+    "runners": 3971,
+    "with_pos": 3424,
+    "pos_share": 0.862,
+    "heads_used": {
+     "front": 995,
+     "mid": 1104,
+     "back": 1192,
+     "unknown": 220
+    },
+    "shown": true
+   },
+   "地方|船橋|ダート|1600": {
+    "races": 296,
+    "used": 250,
+    "excluded": 46,
+    "前半": {
+     "races": 157,
+     "used": 125,
+     "excluded": 32
+    },
+    "後半": {
+     "races": 139,
+     "used": 125,
+     "excluded": 14
+    },
+    "runners": 3285,
+    "with_pos": 2801,
+    "pos_share": 0.853,
+    "heads_used": {
+     "front": 787,
+     "mid": 885,
+     "back": 963,
+     "unknown": 146
+    },
+    "shown": true
+   },
+   "地方|船橋|ダート|1700": {
+    "races": 41,
+    "used": 33,
+    "excluded": 8,
+    "前半": {
+     "races": 20,
+     "used": 13,
+     "excluded": 7
+    },
+    "後半": {
+     "races": 21,
+     "used": 20,
+     "excluded": 1
+    },
+    "runners": 424,
+    "with_pos": 353,
+    "pos_share": 0.833,
+    "heads_used": {
+     "front": 98,
+     "mid": 107,
+     "back": 120,
+     "unknown": 19
+    },
+    "shown": false
+   },
+   "地方|船橋|ダート|1800": {
+    "races": 107,
+    "used": 91,
+    "excluded": 16,
+    "前半": {
+     "races": 39,
+     "used": 29,
+     "excluded": 10
+    },
+    "後半": {
+     "races": 68,
+     "used": 62,
+     "excluded": 6
+    },
+    "runners": 1216,
+    "with_pos": 1082,
+    "pos_share": 0.89,
+    "heads_used": {
+     "front": 300,
+     "mid": 337,
+     "back": 360,
+     "unknown": 48
+    },
+    "shown": true
+   },
+   "地方|船橋|ダート|2200": {
+    "races": 45,
+    "used": 41,
+    "excluded": 4,
+    "前半": {
+     "races": 32,
+     "used": 28,
+     "excluded": 4
+    },
+    "後半": {
+     "races": 13,
+     "used": 13,
+     "excluded": 0
+    },
+    "runners": 478,
+    "with_pos": 427,
+    "pos_share": 0.893,
+    "heads_used": {
+     "front": 124,
+     "mid": 136,
+     "back": 150,
+     "unknown": 27
+    },
+    "shown": false
+   },
+   "地方|船橋|ダート|2400": {
+    "races": 3,
+    "used": 3,
+    "excluded": 0,
+    "前半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 2,
+     "used": 2,
+     "excluded": 0
+    },
+    "runners": 36,
+    "with_pos": 34,
+    "pos_share": 0.944,
+    "heads_used": {
+     "front": 11,
+     "mid": 11,
+     "back": 12,
+     "unknown": 2
+    },
+    "shown": false
+   },
+   "地方|大井": {
+    "races": 3026,
+    "used": 2604,
+    "excluded": 422,
+    "前半": {
+     "races": 1541,
+     "used": 1214,
+     "excluded": 327
+    },
+    "後半": {
+     "races": 1485,
+     "used": 1390,
+     "excluded": 95
+    },
+    "runners": 36959,
+    "with_pos": 31930,
+    "pos_share": 0.864,
+    "heads_used": {
+     "front": 9074,
+     "mid": 10048,
+     "back": 10955,
+     "unknown": 1914
+    },
+    "shown": true
+   },
+   "地方|大井|ダート|1000": {
+    "races": 23,
+    "used": 20,
+    "excluded": 3,
+    "前半": {
+     "races": 17,
+     "used": 14,
+     "excluded": 3
+    },
+    "後半": {
+     "races": 6,
+     "used": 6,
+     "excluded": 0
+    },
+    "runners": 247,
+    "with_pos": 211,
+    "pos_share": 0.854,
+    "heads_used": {
+     "front": 62,
+     "mid": 69,
+     "back": 76,
+     "unknown": 9
+    },
+    "shown": false
+   },
+   "地方|大井|ダート|1200": {
+    "races": 1147,
+    "used": 946,
+    "excluded": 201,
+    "前半": {
+     "races": 591,
+     "used": 441,
+     "excluded": 150
+    },
+    "後半": {
+     "races": 556,
+     "used": 505,
+     "excluded": 51
+    },
+    "runners": 14761,
+    "with_pos": 12544,
+    "pos_share": 0.85,
+    "heads_used": {
+     "front": 3512,
+     "mid": 3859,
+     "back": 4210,
+     "unknown": 710
+    },
+    "shown": true
+   },
+   "地方|大井|ダート|1400": {
+    "races": 630,
+    "used": 527,
+    "excluded": 103,
+    "前半": {
+     "races": 314,
+     "used": 241,
+     "excluded": 73
+    },
+    "後半": {
+     "races": 316,
+     "used": 286,
+     "excluded": 30
+    },
+    "runners": 7511,
+    "with_pos": 6407,
+    "pos_share": 0.853,
+    "heads_used": {
+     "front": 1790,
+     "mid": 2001,
+     "back": 2175,
+     "unknown": 443
+    },
+    "shown": true
+   },
+   "地方|大井|ダート|1600": {
+    "races": 866,
+    "used": 788,
+    "excluded": 78,
+    "前半": {
+     "races": 447,
+     "used": 378,
+     "excluded": 69
+    },
+    "後半": {
+     "races": 419,
+     "used": 410,
+     "excluded": 9
+    },
+    "runners": 10167,
+    "with_pos": 9051,
+    "pos_share": 0.89,
+    "heads_used": {
+     "front": 2631,
+     "mid": 2932,
+     "back": 3196,
+     "unknown": 488
+    },
+    "shown": true
+   },
+   "地方|大井|ダート|1650": {
+    "races": 52,
+    "used": 49,
+    "excluded": 3,
+    "前半": {
+     "races": 26,
+     "used": 23,
+     "excluded": 3
+    },
+    "後半": {
+     "races": 26,
+     "used": 26,
+     "excluded": 0
+    },
+    "runners": 592,
+    "with_pos": 543,
+    "pos_share": 0.917,
+    "heads_used": {
+     "front": 162,
+     "mid": 177,
+     "back": 195,
+     "unknown": 25
+    },
+    "shown": false
+   },
+   "地方|大井|ダート|1700": {
+    "races": 21,
+    "used": 16,
+    "excluded": 5,
+    "前半": {
+     "races": 17,
+     "used": 13,
+     "excluded": 4
+    },
+    "後半": {
+     "races": 4,
+     "used": 3,
+     "excluded": 1
+    },
+    "runners": 250,
+    "with_pos": 186,
+    "pos_share": 0.744,
+    "heads_used": {
+     "front": 49,
+     "mid": 56,
+     "back": 63,
+     "unknown": 21
+    },
+    "shown": false
+   },
+   "地方|大井|ダート|1800": {
+    "races": 178,
+    "used": 158,
+    "excluded": 20,
+    "前半": {
+     "races": 86,
+     "used": 69,
+     "excluded": 17
+    },
+    "後半": {
+     "races": 92,
+     "used": 89,
+     "excluded": 3
+    },
+    "runners": 2084,
+    "with_pos": 1796,
+    "pos_share": 0.862,
+    "heads_used": {
+     "front": 517,
+     "mid": 566,
+     "back": 625,
+     "unknown": 142
+    },
+    "shown": true
+   },
+   "地方|大井|ダート|2000": {
+    "races": 95,
+    "used": 87,
+    "excluded": 8,
+    "前半": {
+     "races": 37,
+     "used": 30,
+     "excluded": 7
+    },
+    "後半": {
+     "races": 58,
+     "used": 57,
+     "excluded": 1
+    },
+    "runners": 1172,
+    "with_pos": 1034,
+    "pos_share": 0.882,
+    "heads_used": {
+     "front": 306,
+     "mid": 337,
+     "back": 360,
+     "unknown": 66
+    },
+    "shown": false
+   },
+   "地方|大井|ダート|2400": {
+    "races": 8,
+    "used": 8,
+    "excluded": 0,
+    "前半": {
+     "races": 2,
+     "used": 2,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 6,
+     "used": 6,
+     "excluded": 0
+    },
+    "runners": 88,
+    "with_pos": 84,
+    "pos_share": 0.955,
+    "heads_used": {
+     "front": 25,
+     "mid": 28,
+     "back": 31,
+     "unknown": 4
+    },
+    "shown": false
+   },
+   "地方|大井|ダート|2600": {
+    "races": 6,
+    "used": 5,
+    "excluded": 1,
+    "前半": {
+     "races": 4,
+     "used": 3,
+     "excluded": 1
+    },
+    "後半": {
+     "races": 2,
+     "used": 2,
+     "excluded": 0
+    },
+    "runners": 87,
+    "with_pos": 74,
+    "pos_share": 0.851,
+    "heads_used": {
+     "front": 20,
+     "mid": 23,
+     "back": 24,
+     "unknown": 6
+    },
+    "shown": false
+   },
+   "地方|川崎": {
+    "races": 1956,
+    "used": 1646,
+    "excluded": 310,
+    "前半": {
+     "races": 1014,
+     "used": 781,
+     "excluded": 233
+    },
+    "後半": {
+     "races": 942,
+     "used": 865,
+     "excluded": 77
+    },
+    "runners": 21847,
+    "with_pos": 18663,
+    "pos_share": 0.854,
+    "heads_used": {
+     "front": 5334,
+     "mid": 5920,
+     "back": 6349,
+     "unknown": 984
+    },
+    "shown": true
+   },
+   "地方|川崎|ダート|900": {
+    "races": 379,
+    "used": 348,
+    "excluded": 31,
+    "前半": {
+     "races": 183,
+     "used": 154,
+     "excluded": 29
+    },
+    "後半": {
+     "races": 196,
+     "used": 194,
+     "excluded": 2
+    },
+    "runners": 4265,
+    "with_pos": 3830,
+    "pos_share": 0.898,
+    "heads_used": {
+     "front": 1138,
+     "mid": 1255,
+     "back": 1321,
+     "unknown": 195
+    },
+    "shown": true
+   },
+   "地方|川崎|ダート|1400": {
+    "races": 796,
+    "used": 636,
+    "excluded": 160,
+    "前半": {
+     "races": 414,
+     "used": 307,
+     "excluded": 107
+    },
+    "後半": {
+     "races": 382,
+     "used": 329,
+     "excluded": 53
+    },
+    "runners": 8479,
+    "with_pos": 7043,
+    "pos_share": 0.831,
+    "heads_used": {
+     "front": 1980,
+     "mid": 2194,
+     "back": 2343,
+     "unknown": 430
+    },
+    "shown": true
+   },
+   "地方|川崎|ダート|1500": {
+    "races": 448,
+    "used": 383,
+    "excluded": 65,
+    "前半": {
+     "races": 241,
+     "used": 188,
+     "excluded": 53
+    },
+    "後半": {
+     "races": 207,
+     "used": 195,
+     "excluded": 12
+    },
+    "runners": 5287,
+    "with_pos": 4550,
+    "pos_share": 0.861,
+    "heads_used": {
+     "front": 1299,
+     "mid": 1447,
+     "back": 1573,
+     "unknown": 207
+    },
+    "shown": true
+   },
+   "地方|川崎|ダート|1600": {
+    "races": 178,
+    "used": 142,
+    "excluded": 36,
+    "前半": {
+     "races": 98,
+     "used": 72,
+     "excluded": 26
+    },
+    "後半": {
+     "races": 80,
+     "used": 70,
+     "excluded": 10
+    },
+    "runners": 2019,
+    "with_pos": 1652,
+    "pos_share": 0.818,
+    "heads_used": {
+     "front": 456,
+     "mid": 514,
+     "back": 557,
+     "unknown": 86
+    },
+    "shown": true
+   },
+   "地方|川崎|ダート|2000": {
+    "races": 132,
+    "used": 120,
+    "excluded": 12,
+    "前半": {
+     "races": 66,
+     "used": 54,
+     "excluded": 12
+    },
+    "後半": {
+     "races": 66,
+     "used": 66,
+     "excluded": 0
+    },
+    "runners": 1535,
+    "with_pos": 1379,
+    "pos_share": 0.898,
+    "heads_used": {
+     "front": 407,
+     "mid": 451,
+     "back": 488,
+     "unknown": 50
+    },
+    "shown": true
+   },
+   "地方|川崎|ダート|2100": {
+    "races": 23,
+    "used": 17,
+    "excluded": 6,
+    "前半": {
+     "races": 12,
+     "used": 6,
+     "excluded": 6
+    },
+    "後半": {
+     "races": 11,
+     "used": 11,
+     "excluded": 0
+    },
+    "runners": 262,
+    "with_pos": 209,
+    "pos_share": 0.798,
+    "heads_used": {
+     "front": 54,
+     "mid": 59,
+     "back": 67,
+     "unknown": 16
+    },
+    "shown": false
+   },
+   "地方|金沢": {
+    "races": 2694,
+    "used": 2412,
+    "excluded": 282,
+    "前半": {
+     "races": 1359,
+     "used": 1162,
+     "excluded": 197
+    },
+    "後半": {
+     "races": 1335,
+     "used": 1250,
+     "excluded": 85
+    },
+    "runners": 24105,
+    "with_pos": 21544,
+    "pos_share": 0.894,
+    "heads_used": {
+     "front": 6146,
+     "mid": 6964,
+     "back": 7717,
+     "unknown": 766
+    },
+    "shown": true
+   },
+   "地方|金沢|ダート|900": {
+    "races": 58,
+    "used": 51,
+    "excluded": 7,
+    "前半": {
+     "races": 22,
+     "used": 17,
+     "excluded": 5
+    },
+    "後半": {
+     "races": 36,
+     "used": 34,
+     "excluded": 2
+    },
+    "runners": 510,
+    "with_pos": 462,
+    "pos_share": 0.906,
+    "heads_used": {
+     "front": 133,
+     "mid": 145,
+     "back": 163,
+     "unknown": 8
+    },
+    "shown": false
+   },
+   "地方|金沢|ダート|1400": {
+    "races": 1332,
+    "used": 1185,
+    "excluded": 147,
+    "前半": {
+     "races": 678,
+     "used": 573,
+     "excluded": 105
+    },
+    "後半": {
+     "races": 654,
+     "used": 612,
+     "excluded": 42
+    },
+    "runners": 11906,
+    "with_pos": 10554,
+    "pos_share": 0.886,
+    "heads_used": {
+     "front": 3013,
+     "mid": 3396,
+     "back": 3772,
+     "unknown": 412
+    },
+    "shown": true
+   },
+   "地方|金沢|ダート|1500": {
+    "races": 1165,
+    "used": 1047,
+    "excluded": 118,
+    "前半": {
+     "races": 589,
+     "used": 511,
+     "excluded": 78
+    },
+    "後半": {
+     "races": 576,
+     "used": 536,
+     "excluded": 40
+    },
+    "runners": 10429,
+    "with_pos": 9365,
+    "pos_share": 0.898,
+    "heads_used": {
+     "front": 2666,
+     "mid": 3041,
+     "back": 3360,
+     "unknown": 309
+    },
+    "shown": true
+   },
+   "地方|金沢|ダート|1700": {
+    "races": 109,
+    "used": 104,
+    "excluded": 5,
+    "前半": {
+     "races": 52,
+     "used": 47,
+     "excluded": 5
+    },
+    "後半": {
+     "races": 57,
+     "used": 57,
+     "excluded": 0
+    },
+    "runners": 954,
+    "with_pos": 893,
+    "pos_share": 0.936,
+    "heads_used": {
+     "front": 256,
+     "mid": 296,
+     "back": 331,
+     "unknown": 30
+    },
+    "shown": true
+   },
+   "地方|金沢|ダート|1900": {
+    "races": 8,
+    "used": 5,
+    "excluded": 3,
+    "前半": {
+     "races": 7,
+     "used": 4,
+     "excluded": 3
+    },
+    "後半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "runners": 60,
+    "with_pos": 41,
+    "pos_share": 0.683,
+    "heads_used": {
+     "front": 11,
+     "mid": 13,
+     "back": 13,
+     "unknown": 0
+    },
+    "shown": false
+   },
+   "地方|金沢|ダート|2000": {
+    "races": 14,
+    "used": 14,
+    "excluded": 0,
+    "前半": {
+     "races": 7,
+     "used": 7,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 7,
+     "used": 7,
+     "excluded": 0
+    },
+    "runners": 157,
+    "with_pos": 154,
+    "pos_share": 0.981,
+    "heads_used": {
+     "front": 48,
+     "mid": 52,
+     "back": 54,
+     "unknown": 3
+    },
+    "shown": false
+   },
+   "地方|金沢|ダート|2100": {
+    "races": 5,
+    "used": 4,
+    "excluded": 1,
+    "前半": {
+     "races": 2,
+     "used": 2,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 3,
+     "used": 2,
+     "excluded": 1
+    },
+    "runners": 58,
+    "with_pos": 51,
+    "pos_share": 0.879,
+    "heads_used": {
+     "front": 13,
+     "mid": 14,
+     "back": 16,
+     "unknown": 3
+    },
+    "shown": false
+   },
+   "地方|金沢|ダート|2600": {
+    "races": 3,
+    "used": 2,
+    "excluded": 1,
+    "前半": {
+     "races": 2,
+     "used": 1,
+     "excluded": 1
+    },
+    "後半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "runners": 31,
+    "with_pos": 24,
+    "pos_share": 0.774,
+    "heads_used": {
+     "front": 6,
+     "mid": 7,
+     "back": 8,
+     "unknown": 1
+    },
+    "shown": false
+   },
+   "地方|笠松": {
+    "races": 2843,
+    "used": 2538,
+    "excluded": 305,
+    "前半": {
+     "races": 1521,
+     "used": 1301,
+     "excluded": 220
+    },
+    "後半": {
+     "races": 1322,
+     "used": 1237,
+     "excluded": 85
+    },
+    "runners": 24169,
+    "with_pos": 21731,
+    "pos_share": 0.899,
+    "heads_used": {
+     "front": 6059,
+     "mid": 6984,
+     "back": 7883,
+     "unknown": 770
+    },
+    "shown": true
+   },
+   "地方|笠松|ダート|800": {
+    "races": 99,
+    "used": 70,
+    "excluded": 29,
+    "前半": {
+     "races": 54,
+     "used": 38,
+     "excluded": 16
+    },
+    "後半": {
+     "races": 45,
+     "used": 32,
+     "excluded": 13
+    },
+    "runners": 785,
+    "with_pos": 598,
+    "pos_share": 0.762,
+    "heads_used": {
+     "front": 150,
+     "mid": 173,
+     "back": 198,
+     "unknown": 44
+    },
+    "shown": false
+   },
+   "地方|笠松|ダート|1400": {
+    "races": 2129,
+    "used": 1877,
+    "excluded": 252,
+    "前半": {
+     "races": 1144,
+     "used": 964,
+     "excluded": 180
+    },
+    "後半": {
+     "races": 985,
+     "used": 913,
+     "excluded": 72
+    },
+    "runners": 18115,
+    "with_pos": 16167,
+    "pos_share": 0.892,
+    "heads_used": {
+     "front": 4479,
+     "mid": 5178,
+     "back": 5825,
+     "unknown": 584
+    },
+    "shown": true
+   },
+   "地方|笠松|ダート|1580": {
+    "races": 68,
+    "used": 68,
+    "excluded": 0,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 68,
+     "used": 68,
+     "excluded": 0
+    },
+    "runners": 598,
+    "with_pos": 593,
+    "pos_share": 0.992,
+    "heads_used": {
+     "front": 175,
+     "mid": 197,
+     "back": 221,
+     "unknown": 5
+    },
+    "shown": false
+   },
+   "地方|笠松|ダート|1600": {
+    "races": 489,
+    "used": 467,
+    "excluded": 22,
+    "前半": {
+     "races": 295,
+     "used": 273,
+     "excluded": 22
+    },
+    "後半": {
+     "races": 194,
+     "used": 194,
+     "excluded": 0
+    },
+    "runners": 4152,
+    "with_pos": 3887,
+    "pos_share": 0.936,
+    "heads_used": {
+     "front": 1114,
+     "mid": 1277,
+     "back": 1462,
+     "unknown": 113
+    },
+    "shown": true
+   },
+   "地方|笠松|ダート|1800": {
+    "races": 24,
+    "used": 23,
+    "excluded": 1,
+    "前半": {
+     "races": 15,
+     "used": 14,
+     "excluded": 1
+    },
+    "後半": {
+     "races": 9,
+     "used": 9,
+     "excluded": 0
+    },
+    "runners": 190,
+    "with_pos": 175,
+    "pos_share": 0.921,
+    "heads_used": {
+     "front": 48,
+     "mid": 57,
+     "back": 65,
+     "unknown": 11
+    },
+    "shown": false
+   },
+   "地方|笠松|ダート|1900": {
+    "races": 32,
+    "used": 31,
+    "excluded": 1,
+    "前半": {
+     "races": 12,
+     "used": 11,
+     "excluded": 1
+    },
+    "後半": {
+     "races": 20,
+     "used": 20,
+     "excluded": 0
+    },
+    "runners": 306,
+    "with_pos": 289,
+    "pos_share": 0.944,
+    "heads_used": {
+     "front": 87,
+     "mid": 94,
+     "back": 104,
+     "unknown": 12
+    },
+    "shown": false
+   },
+   "地方|笠松|ダート|2500": {
+    "races": 2,
+    "used": 2,
+    "excluded": 0,
+    "前半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "runners": 23,
+    "with_pos": 22,
+    "pos_share": 0.957,
+    "heads_used": {
+     "front": 6,
+     "mid": 8,
+     "back": 8,
+     "unknown": 1
+    },
+    "shown": false
+   },
+   "地方|名古屋": {
+    "races": 3836,
+    "used": 3428,
+    "excluded": 408,
+    "前半": {
+     "races": 1982,
+     "used": 1713,
+     "excluded": 269
+    },
+    "後半": {
+     "races": 1854,
+     "used": 1715,
+     "excluded": 139
+    },
+    "runners": 42619,
+    "with_pos": 37993,
+    "pos_share": 0.891,
+    "heads_used": {
+     "front": 11104,
+     "mid": 12305,
+     "back": 13090,
+     "unknown": 1488
+    },
+    "shown": true
+   },
+   "地方|名古屋|ダート|900": {
+    "races": 2,
+    "used": 0,
+    "excluded": 2,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 2,
+     "used": 0,
+     "excluded": 2
+    },
+    "runners": 15,
+    "with_pos": 0,
+    "pos_share": 0.0,
+    "heads_used": {
+     "front": 0,
+     "mid": 0,
+     "back": 0,
+     "unknown": 0
+    },
+    "shown": false
+   },
+   "地方|名古屋|ダート|920": {
+    "races": 294,
+    "used": 257,
+    "excluded": 37,
+    "前半": {
+     "races": 151,
+     "used": 127,
+     "excluded": 24
+    },
+    "後半": {
+     "races": 143,
+     "used": 130,
+     "excluded": 13
+    },
+    "runners": 3202,
+    "with_pos": 2834,
+    "pos_share": 0.885,
+    "heads_used": {
+     "front": 813,
+     "mid": 898,
+     "back": 953,
+     "unknown": 145
+    },
+    "shown": true
+   },
+   "地方|名古屋|ダート|1400": {
+    "races": 486,
+    "used": 461,
+    "excluded": 25,
+    "前半": {
+     "races": 144,
+     "used": 140,
+     "excluded": 4
+    },
+    "後半": {
+     "races": 342,
+     "used": 321,
+     "excluded": 21
+    },
+    "runners": 5424,
+    "with_pos": 5104,
+    "pos_share": 0.941,
+    "heads_used": {
+     "front": 1517,
+     "mid": 1682,
+     "back": 1786,
+     "unknown": 159
+    },
+    "shown": true
+   },
+   "地方|名古屋|ダート|1500": {
+    "races": 2451,
+    "used": 2134,
+    "excluded": 317,
+    "前半": {
+     "races": 1377,
+     "used": 1163,
+     "excluded": 214
+    },
+    "後半": {
+     "races": 1074,
+     "used": 971,
+     "excluded": 103
+    },
+    "runners": 27451,
+    "with_pos": 23931,
+    "pos_share": 0.872,
+    "heads_used": {
+     "front": 6944,
+     "mid": 7679,
+     "back": 8189,
+     "unknown": 990
+    },
+    "shown": true
+   },
+   "地方|名古屋|ダート|1700": {
+    "races": 511,
+    "used": 492,
+    "excluded": 19,
+    "前半": {
+     "races": 277,
+     "used": 258,
+     "excluded": 19
+    },
+    "後半": {
+     "races": 234,
+     "used": 234,
+     "excluded": 0
+    },
+    "runners": 5557,
+    "with_pos": 5219,
+    "pos_share": 0.939,
+    "heads_used": {
+     "front": 1570,
+     "mid": 1753,
+     "back": 1854,
+     "unknown": 168
+    },
+    "shown": true
+   },
+   "地方|名古屋|ダート|2000": {
+    "races": 71,
+    "used": 68,
+    "excluded": 3,
+    "前半": {
+     "races": 24,
+     "used": 21,
+     "excluded": 3
+    },
+    "後半": {
+     "races": 47,
+     "used": 47,
+     "excluded": 0
+    },
+    "runners": 740,
+    "with_pos": 707,
+    "pos_share": 0.955,
+    "heads_used": {
+     "front": 207,
+     "mid": 234,
+     "back": 248,
+     "unknown": 23
+    },
+    "shown": false
+   },
+   "地方|名古屋|ダート|2100": {
+    "races": 21,
+    "used": 16,
+    "excluded": 5,
+    "前半": {
+     "races": 9,
+     "used": 4,
+     "excluded": 5
+    },
+    "後半": {
+     "races": 12,
+     "used": 12,
+     "excluded": 0
+    },
+    "runners": 230,
+    "with_pos": 198,
+    "pos_share": 0.861,
+    "heads_used": {
+     "front": 53,
+     "mid": 59,
+     "back": 60,
+     "unknown": 3
+    },
+    "shown": false
+   },
+   "地方|園田": {
+    "races": 4376,
+    "used": 3778,
+    "excluded": 598,
+    "前半": {
+     "races": 2182,
+     "used": 1721,
+     "excluded": 461
+    },
+    "後半": {
+     "races": 2194,
+     "used": 2057,
+     "excluded": 137
+    },
+    "runners": 44099,
+    "with_pos": 38422,
+    "pos_share": 0.871,
+    "heads_used": {
+     "front": 11090,
+     "mid": 12068,
+     "back": 13385,
+     "unknown": 1905
+    },
+    "shown": true
+   },
+   "地方|園田|ダート|820": {
+    "races": 590,
+    "used": 517,
+    "excluded": 73,
+    "前半": {
+     "races": 263,
+     "used": 214,
+     "excluded": 49
+    },
+    "後半": {
+     "races": 327,
+     "used": 303,
+     "excluded": 24
+    },
+    "runners": 6308,
+    "with_pos": 5640,
+    "pos_share": 0.894,
+    "heads_used": {
+     "front": 1711,
+     "mid": 1835,
+     "back": 1950,
+     "unknown": 198
+    },
+    "shown": true
+   },
+   "地方|園田|ダート|1230": {
+    "races": 563,
+    "used": 507,
+    "excluded": 56,
+    "前半": {
+     "races": 268,
+     "used": 219,
+     "excluded": 49
+    },
+    "後半": {
+     "races": 295,
+     "used": 288,
+     "excluded": 7
+    },
+    "runners": 5895,
+    "with_pos": 5257,
+    "pos_share": 0.892,
+    "heads_used": {
+     "front": 1533,
+     "mid": 1692,
+     "back": 1825,
+     "unknown": 277
+    },
+    "shown": true
+   },
+   "地方|園田|ダート|1400": {
+    "races": 2861,
+    "used": 2445,
+    "excluded": 416,
+    "前半": {
+     "races": 1461,
+     "used": 1137,
+     "excluded": 324
+    },
+    "後半": {
+     "races": 1400,
+     "used": 1308,
+     "excluded": 92
+    },
+    "runners": 28524,
+    "with_pos": 24691,
+    "pos_share": 0.866,
+    "heads_used": {
+     "front": 7066,
+     "mid": 7650,
+     "back": 8628,
+     "unknown": 1230
+    },
+    "shown": true
+   },
+   "地方|園田|ダート|1700": {
+    "races": 206,
+    "used": 184,
+    "excluded": 22,
+    "前半": {
+     "races": 109,
+     "used": 91,
+     "excluded": 18
+    },
+    "後半": {
+     "races": 97,
+     "used": 93,
+     "excluded": 4
+    },
+    "runners": 1922,
+    "with_pos": 1662,
+    "pos_share": 0.865,
+    "heads_used": {
+     "front": 461,
+     "mid": 533,
+     "back": 586,
+     "unknown": 119
+    },
+    "shown": true
+   },
+   "地方|園田|ダート|1870": {
+    "races": 154,
+    "used": 123,
+    "excluded": 31,
+    "前半": {
+     "races": 80,
+     "used": 59,
+     "excluded": 21
+    },
+    "後半": {
+     "races": 74,
+     "used": 64,
+     "excluded": 10
+    },
+    "runners": 1427,
+    "with_pos": 1151,
+    "pos_share": 0.807,
+    "heads_used": {
+     "front": 313,
+     "mid": 351,
+     "back": 388,
+     "unknown": 79
+    },
+    "shown": true
+   },
+   "地方|園田|ダート|2400": {
+    "races": 2,
+    "used": 2,
+    "excluded": 0,
+    "前半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "runners": 23,
+    "with_pos": 21,
+    "pos_share": 0.913,
+    "heads_used": {
+     "front": 6,
+     "mid": 7,
+     "back": 8,
+     "unknown": 2
+    },
+    "shown": false
+   },
+   "地方|姫路": {
+    "races": 861,
+    "used": 822,
+    "excluded": 39,
+    "前半": {
+     "races": 537,
+     "used": 506,
+     "excluded": 31
+    },
+    "後半": {
+     "races": 324,
+     "used": 316,
+     "excluded": 8
+    },
+    "runners": 8552,
+    "with_pos": 7915,
+    "pos_share": 0.926,
+    "heads_used": {
+     "front": 2344,
+     "mid": 2531,
+     "back": 2841,
+     "unknown": 467
+    },
+    "shown": true
+   },
+   "地方|姫路|ダート|800": {
+    "races": 147,
+    "used": 144,
+    "excluded": 3,
+    "前半": {
+     "races": 88,
+     "used": 85,
+     "excluded": 3
+    },
+    "後半": {
+     "races": 59,
+     "used": 59,
+     "excluded": 0
+    },
+    "runners": 1550,
+    "with_pos": 1478,
+    "pos_share": 0.954,
+    "heads_used": {
+     "front": 451,
+     "mid": 486,
+     "back": 526,
+     "unknown": 63
+    },
+    "shown": true
+   },
+   "地方|姫路|ダート|1400": {
+    "races": 556,
+    "used": 534,
+    "excluded": 22,
+    "前半": {
+     "races": 340,
+     "used": 323,
+     "excluded": 17
+    },
+    "後半": {
+     "races": 216,
+     "used": 211,
+     "excluded": 5
+    },
+    "runners": 5522,
+    "with_pos": 5101,
+    "pos_share": 0.924,
+    "heads_used": {
+     "front": 1513,
+     "mid": 1617,
+     "back": 1850,
+     "unknown": 324
+    },
+    "shown": true
+   },
+   "地方|姫路|ダート|1500": {
+    "races": 95,
+    "used": 84,
+    "excluded": 11,
+    "前半": {
+     "races": 70,
+     "used": 62,
+     "excluded": 8
+    },
+    "後半": {
+     "races": 25,
+     "used": 22,
+     "excluded": 3
+    },
+    "runners": 899,
+    "with_pos": 797,
+    "pos_share": 0.887,
+    "heads_used": {
+     "front": 225,
+     "mid": 252,
+     "back": 275,
+     "unknown": 49
+    },
+    "shown": false
+   },
+   "地方|姫路|ダート|1800": {
+    "races": 53,
+    "used": 50,
+    "excluded": 3,
+    "前半": {
+     "races": 32,
+     "used": 29,
+     "excluded": 3
+    },
+    "後半": {
+     "races": 21,
+     "used": 21,
+     "excluded": 0
+    },
+    "runners": 484,
+    "with_pos": 450,
+    "pos_share": 0.93,
+    "heads_used": {
+     "front": 129,
+     "mid": 145,
+     "back": 158,
+     "unknown": 23
+    },
+    "shown": false
+   },
+   "地方|姫路|ダート|2000": {
+    "races": 10,
+    "used": 10,
+    "excluded": 0,
+    "前半": {
+     "races": 7,
+     "used": 7,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 3,
+     "used": 3,
+     "excluded": 0
+    },
+    "runners": 97,
+    "with_pos": 89,
+    "pos_share": 0.918,
+    "heads_used": {
+     "front": 26,
+     "mid": 31,
+     "back": 32,
+     "unknown": 8
+    },
+    "shown": false
+   },
+   "地方|高知": {
+    "races": 3264,
+    "used": 3037,
+    "excluded": 227,
+    "前半": {
+     "races": 1733,
+     "used": 1555,
+     "excluded": 178
+    },
+    "後半": {
+     "races": 1531,
+     "used": 1482,
+     "excluded": 49
+    },
+    "runners": 32433,
+    "with_pos": 29559,
+    "pos_share": 0.911,
+    "heads_used": {
+     "front": 8663,
+     "mid": 9702,
+     "back": 10549,
+     "unknown": 1256
+    },
+    "shown": true
+   },
+   "地方|高知|ダート|800": {
+    "races": 21,
+    "used": 18,
+    "excluded": 3,
+    "前半": {
+     "races": 12,
+     "used": 9,
+     "excluded": 3
+    },
+    "後半": {
+     "races": 9,
+     "used": 9,
+     "excluded": 0
+    },
+    "runners": 189,
+    "with_pos": 166,
+    "pos_share": 0.878,
+    "heads_used": {
+     "front": 46,
+     "mid": 52,
+     "back": 57,
+     "unknown": 8
+    },
+    "shown": false
+   },
+   "地方|高知|ダート|1300": {
+    "races": 1125,
+    "used": 1027,
+    "excluded": 98,
+    "前半": {
+     "races": 615,
+     "used": 544,
+     "excluded": 71
+    },
+    "後半": {
+     "races": 510,
+     "used": 483,
+     "excluded": 27
+    },
+    "runners": 11255,
+    "with_pos": 10093,
+    "pos_share": 0.897,
+    "heads_used": {
+     "front": 2957,
+     "mid": 3299,
+     "back": 3577,
+     "unknown": 473
+    },
+    "shown": true
+   },
+   "地方|高知|ダート|1400": {
+    "races": 1514,
+    "used": 1413,
+    "excluded": 101,
+    "前半": {
+     "races": 834,
+     "used": 750,
+     "excluded": 84
+    },
+    "後半": {
+     "races": 680,
+     "used": 663,
+     "excluded": 17
+    },
+    "runners": 15357,
+    "with_pos": 13997,
+    "pos_share": 0.911,
+    "heads_used": {
+     "front": 4142,
+     "mid": 4604,
+     "back": 4985,
+     "unknown": 580
+    },
+    "shown": true
+   },
+   "地方|高知|ダート|1600": {
+    "races": 560,
+    "used": 537,
+    "excluded": 23,
+    "前半": {
+     "races": 251,
+     "used": 232,
+     "excluded": 19
+    },
+    "後半": {
+     "races": 309,
+     "used": 305,
+     "excluded": 4
+    },
+    "runners": 5120,
+    "with_pos": 4816,
+    "pos_share": 0.941,
+    "heads_used": {
+     "front": 1366,
+     "mid": 1586,
+     "back": 1765,
+     "unknown": 182
+    },
+    "shown": true
+   },
+   "地方|高知|ダート|1800": {
+    "races": 19,
+    "used": 19,
+    "excluded": 0,
+    "前半": {
+     "races": 9,
+     "used": 9,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 10,
+     "used": 10,
+     "excluded": 0
+    },
+    "runners": 218,
+    "with_pos": 210,
+    "pos_share": 0.963,
+    "heads_used": {
+     "front": 66,
+     "mid": 71,
+     "back": 73,
+     "unknown": 8
+    },
+    "shown": false
+   },
+   "地方|高知|ダート|1900": {
+    "races": 22,
+    "used": 20,
+    "excluded": 2,
+    "前半": {
+     "races": 10,
+     "used": 9,
+     "excluded": 1
+    },
+    "後半": {
+     "races": 12,
+     "used": 11,
+     "excluded": 1
+    },
+    "runners": 258,
+    "with_pos": 243,
+    "pos_share": 0.942,
+    "heads_used": {
+     "front": 75,
+     "mid": 79,
+     "back": 80,
+     "unknown": 3
+    },
+    "shown": false
+   },
+   "地方|高知|ダート|2400": {
+    "races": 3,
+    "used": 3,
+    "excluded": 0,
+    "前半": {
+     "races": 2,
+     "used": 2,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "runners": 36,
+    "with_pos": 34,
+    "pos_share": 0.944,
+    "heads_used": {
+     "front": 11,
+     "mid": 11,
+     "back": 12,
+     "unknown": 2
+    },
+    "shown": false
+   },
+   "地方|佐賀": {
+    "races": 3495,
+    "used": 3204,
+    "excluded": 291,
+    "前半": {
+     "races": 1831,
+     "used": 1618,
+     "excluded": 213
+    },
+    "後半": {
+     "races": 1664,
+     "used": 1586,
+     "excluded": 78
+    },
+    "runners": 36173,
+    "with_pos": 32988,
+    "pos_share": 0.912,
+    "heads_used": {
+     "front": 9648,
+     "mid": 10802,
+     "back": 11754,
+     "unknown": 1000
+    },
+    "shown": true
+   },
+   "地方|佐賀|ダート|900": {
+    "races": 122,
+    "used": 90,
+    "excluded": 32,
+    "前半": {
+     "races": 69,
+     "used": 49,
+     "excluded": 20
+    },
+    "後半": {
+     "races": 53,
+     "used": 41,
+     "excluded": 12
+    },
+    "runners": 1284,
+    "with_pos": 1027,
+    "pos_share": 0.8,
+    "heads_used": {
+     "front": 263,
+     "mid": 297,
+     "back": 323,
+     "unknown": 69
+    },
+    "shown": true
+   },
+   "地方|佐賀|ダート|1300": {
+    "races": 1038,
+    "used": 924,
+    "excluded": 114,
+    "前半": {
+     "races": 561,
+     "used": 489,
+     "excluded": 72
+    },
+    "後半": {
+     "races": 477,
+     "used": 435,
+     "excluded": 42
+    },
+    "runners": 10775,
+    "with_pos": 9652,
+    "pos_share": 0.896,
+    "heads_used": {
+     "front": 2815,
+     "mid": 3132,
+     "back": 3413,
+     "unknown": 316
+    },
+    "shown": true
+   },
+   "地方|佐賀|ダート|1400": {
+    "races": 2031,
+    "used": 1899,
+    "excluded": 132,
+    "前半": {
+     "races": 1039,
+     "used": 930,
+     "excluded": 109
+    },
+    "後半": {
+     "races": 992,
+     "used": 969,
+     "excluded": 23
+    },
+    "runners": 21085,
+    "with_pos": 19478,
+    "pos_share": 0.924,
+    "heads_used": {
+     "front": 5730,
+     "mid": 6424,
+     "back": 6993,
+     "unknown": 531
+    },
+    "shown": true
+   },
+   "地方|佐賀|ダート|1750": {
+    "races": 180,
+    "used": 176,
+    "excluded": 4,
+    "前半": {
+     "races": 96,
+     "used": 92,
+     "excluded": 4
+    },
+    "後半": {
+     "races": 84,
+     "used": 84,
+     "excluded": 0
+    },
+    "runners": 1811,
+    "with_pos": 1726,
+    "pos_share": 0.953,
+    "heads_used": {
+     "front": 515,
+     "mid": 586,
+     "back": 625,
+     "unknown": 44
+    },
+    "shown": true
+   },
+   "地方|佐賀|ダート|1800": {
+    "races": 72,
+    "used": 69,
+    "excluded": 3,
+    "前半": {
+     "races": 37,
+     "used": 34,
+     "excluded": 3
+    },
+    "後半": {
+     "races": 35,
+     "used": 35,
+     "excluded": 0
+    },
+    "runners": 716,
+    "with_pos": 665,
+    "pos_share": 0.929,
+    "heads_used": {
+     "front": 198,
+     "mid": 221,
+     "back": 242,
+     "unknown": 25
+    },
+    "shown": false
+   },
+   "地方|佐賀|ダート|1860": {
+    "races": 26,
+    "used": 22,
+    "excluded": 4,
+    "前半": {
+     "races": 16,
+     "used": 13,
+     "excluded": 3
+    },
+    "後半": {
+     "races": 10,
+     "used": 9,
+     "excluded": 1
+    },
+    "runners": 243,
+    "with_pos": 203,
+    "pos_share": 0.835,
+    "heads_used": {
+     "front": 59,
+     "mid": 63,
+     "back": 75,
+     "unknown": 7
+    },
+    "shown": false
+   },
+   "地方|佐賀|ダート|2000": {
+    "races": 23,
+    "used": 22,
+    "excluded": 1,
+    "前半": {
+     "races": 11,
+     "used": 10,
+     "excluded": 1
+    },
+    "後半": {
+     "races": 12,
+     "used": 12,
+     "excluded": 0
+    },
+    "runners": 229,
+    "with_pos": 211,
+    "pos_share": 0.921,
+    "heads_used": {
+     "front": 63,
+     "mid": 72,
+     "back": 76,
+     "unknown": 8
+    },
+    "shown": false
+   },
+   "地方|佐賀|ダート|2500": {
+    "races": 3,
+    "used": 2,
+    "excluded": 1,
+    "前半": {
+     "races": 2,
+     "used": 1,
+     "excluded": 1
+    },
+    "後半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "runners": 30,
+    "with_pos": 26,
+    "pos_share": 0.867,
+    "heads_used": {
+     "front": 5,
+     "mid": 7,
+     "back": 7,
+     "unknown": 0
+    },
+    "shown": false
+   }
+  },
+  "count_only": {
+   "地方|盛岡|芝": 44
+  }
+ },
+ "jra": {
+  "commit": "847b66c3b5da0cb3029980df740e6b8cfd43644b",
+  "made_at": "2026-11-16T21:57:31",
+  "source": {
+   "path": "keiba_jv.db",
+   "purpose": "research",
+   "source": "keiba_jv.db",
+   "jv_max_date": "2026-11-15",
+   "nk_max_result_date": null,
+   "reason": "ok"
+  },
+  "period": [
+   "2021-01-01",
+   "2024-12-31"
+  ],
+  "split": "2023-01-01",
+  "window": {
+   "start": "2021-01-01",
+   "end": "2024-12-31",
+   "rows": {
+    "races": 13822,
+    "entries": 189894,
+    "payouts": 165073
+   },
+   "min_date": "2021-01-05",
+   "max_date": "2024-12-28",
+   "race_id_sha256": "da1df68268aaccce47c93e2dc64ce349e825a6354639426628de7a99957dd873"
+  },
+  "base_races": 12022,
+  "base_skip": {
+   "障害・新馬・芝ダの無い(帯広)": 1708,
+   "直線のコース": 90,
+   "通過順のある馬が 8 割未満": 1,
+   "5 頭未満・馬の重複": 1
+  },
+  "past_runs": {
+   "races": 13316,
+   "horses": 25884,
+   "horse_runs": 183467,
+   "with_corner": 181806,
+   "corner_zero": 0,
+   "corner_over_n": 0
+  },
+  "scopes": {
+   "中央|全場": {
+    "races": 12022,
+    "used": 8720,
+    "excluded": 3302,
+    "前半": {
+     "races": 6016,
+     "used": 3905,
+     "excluded": 2111
+    },
+    "後半": {
+     "races": 6006,
+     "used": 4815,
+     "excluded": 1191
+    },
+    "runners": 166232,
+    "with_pos": 132906,
+    "pos_share": 0.8,
+    "heads_used": {
+     "front": 35054,
+     "mid": 37495,
+     "back": 40923,
+     "unknown": 7362
+    },
+    "shown": true
+   },
+   "中央|全場|芝": {
+    "races": 5686,
+    "used": 4074,
+    "excluded": 1612,
+    "前半": {
+     "races": 2812,
+     "used": 1810,
+     "excluded": 1002
+    },
+    "後半": {
+     "races": 2874,
+     "used": 2264,
+     "excluded": 610
+    },
+    "runners": 76611,
+    "with_pos": 60604,
+    "pos_share": 0.791,
+    "heads_used": {
+     "front": 16010,
+     "mid": 17253,
+     "back": 18780,
+     "unknown": 3182
+    },
+    "shown": true
+   },
+   "中央|全場|ダート": {
+    "races": 6336,
+    "used": 4646,
+    "excluded": 1690,
+    "前半": {
+     "races": 3204,
+     "used": 2095,
+     "excluded": 1109
+    },
+    "後半": {
+     "races": 3132,
+     "used": 2551,
+     "excluded": 581
+    },
+    "runners": 89621,
+    "with_pos": 72302,
+    "pos_share": 0.807,
+    "heads_used": {
+     "front": 19044,
+     "mid": 20242,
+     "back": 22143,
+     "unknown": 4180
+    },
+    "shown": true
+   },
+   "中央|札幌": {
+    "races": 619,
+    "used": 529,
+    "excluded": 90,
+    "前半": {
+     "races": 309,
+     "used": 259,
+     "excluded": 50
+    },
+    "後半": {
+     "races": 310,
+     "used": 270,
+     "excluded": 40
+    },
+    "runners": 8017,
+    "with_pos": 7236,
+    "pos_share": 0.903,
+    "heads_used": {
+     "front": 2069,
+     "mid": 2286,
+     "back": 2470,
+     "unknown": 242
+    },
+    "shown": true
+   },
+   "中央|札幌|芝": {
+    "races": 351,
+    "used": 276,
+    "excluded": 75,
+    "前半": {
+     "races": 175,
+     "used": 133,
+     "excluded": 42
+    },
+    "後半": {
+     "races": 176,
+     "used": 143,
+     "excluded": 33
+    },
+    "runners": 4589,
+    "with_pos": 4027,
+    "pos_share": 0.878,
+    "heads_used": {
+     "front": 1126,
+     "mid": 1228,
+     "back": 1344,
+     "unknown": 120
+    },
+    "shown": true
+   },
+   "中央|札幌|ダート": {
+    "races": 268,
+    "used": 253,
+    "excluded": 15,
+    "前半": {
+     "races": 134,
+     "used": 126,
+     "excluded": 8
+    },
+    "後半": {
+     "races": 134,
+     "used": 127,
+     "excluded": 7
+    },
+    "runners": 3428,
+    "with_pos": 3209,
+    "pos_share": 0.936,
+    "heads_used": {
+     "front": 943,
+     "mid": 1058,
+     "back": 1126,
+     "unknown": 122
+    },
+    "shown": true
+   },
+   "中央|札幌|芝|1200": {
+    "races": 99,
+    "used": 75,
+    "excluded": 24,
+    "前半": {
+     "races": 51,
+     "used": 36,
+     "excluded": 15
+    },
+    "後半": {
+     "races": 48,
+     "used": 39,
+     "excluded": 9
+    },
+    "runners": 1396,
+    "with_pos": 1229,
+    "pos_share": 0.88,
+    "heads_used": {
+     "front": 341,
+     "mid": 352,
+     "back": 398,
+     "unknown": 34
+    },
+    "shown": false
+   },
+   "中央|札幌|芝|1500": {
+    "races": 67,
+    "used": 47,
+    "excluded": 20,
+    "前半": {
+     "races": 33,
+     "used": 23,
+     "excluded": 10
+    },
+    "後半": {
+     "races": 34,
+     "used": 24,
+     "excluded": 10
+    },
+    "runners": 845,
+    "with_pos": 691,
+    "pos_share": 0.818,
+    "heads_used": {
+     "front": 177,
+     "mid": 206,
+     "back": 216,
+     "unknown": 28
+    },
+    "shown": false
+   },
+   "中央|札幌|芝|1800": {
+    "races": 66,
+    "used": 42,
+    "excluded": 24,
+    "前半": {
+     "races": 34,
+     "used": 22,
+     "excluded": 12
+    },
+    "後半": {
+     "races": 32,
+     "used": 20,
+     "excluded": 12
+    },
+    "runners": 747,
+    "with_pos": 579,
+    "pos_share": 0.775,
+    "heads_used": {
+     "front": 153,
+     "mid": 173,
+     "back": 189,
+     "unknown": 20
+    },
+    "shown": false
+   },
+   "中央|札幌|芝|2000": {
+    "races": 84,
+    "used": 77,
+    "excluded": 7,
+    "前半": {
+     "races": 40,
+     "used": 35,
+     "excluded": 5
+    },
+    "後半": {
+     "races": 44,
+     "used": 42,
+     "excluded": 2
+    },
+    "runners": 1150,
+    "with_pos": 1086,
+    "pos_share": 0.944,
+    "heads_used": {
+     "front": 325,
+     "mid": 345,
+     "back": 381,
+     "unknown": 29
+    },
+    "shown": false
+   },
+   "中央|札幌|芝|2600": {
+    "races": 35,
+    "used": 35,
+    "excluded": 0,
+    "前半": {
+     "races": 17,
+     "used": 17,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 18,
+     "used": 18,
+     "excluded": 0
+    },
+    "runners": 451,
+    "with_pos": 442,
+    "pos_share": 0.98,
+    "heads_used": {
+     "front": 130,
+     "mid": 152,
+     "back": 160,
+     "unknown": 9
+    },
+    "shown": false
+   },
+   "中央|札幌|ダート|1000": {
+    "races": 69,
+    "used": 66,
+    "excluded": 3,
+    "前半": {
+     "races": 35,
+     "used": 34,
+     "excluded": 1
+    },
+    "後半": {
+     "races": 34,
+     "used": 32,
+     "excluded": 2
+    },
+    "runners": 797,
+    "with_pos": 759,
+    "pos_share": 0.952,
+    "heads_used": {
+     "front": 232,
+     "mid": 254,
+     "back": 257,
+     "unknown": 27
+    },
+    "shown": false
+   },
+   "中央|札幌|ダート|1700": {
+    "races": 191,
+    "used": 179,
+    "excluded": 12,
+    "前半": {
+     "races": 95,
+     "used": 88,
+     "excluded": 7
+    },
+    "後半": {
+     "races": 96,
+     "used": 91,
+     "excluded": 5
+    },
+    "runners": 2536,
+    "with_pos": 2358,
+    "pos_share": 0.93,
+    "heads_used": {
+     "front": 682,
+     "mid": 773,
+     "back": 837,
+     "unknown": 92
+    },
+    "shown": true
+   },
+   "中央|札幌|ダート|2400": {
+    "races": 8,
+    "used": 8,
+    "excluded": 0,
+    "前半": {
+     "races": 4,
+     "used": 4,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 4,
+     "used": 4,
+     "excluded": 0
+    },
+    "runners": 95,
+    "with_pos": 92,
+    "pos_share": 0.968,
+    "heads_used": {
+     "front": 29,
+     "mid": 31,
+     "back": 32,
+     "unknown": 3
+    },
+    "shown": false
+   },
+   "中央|函館": {
+    "races": 525,
+    "used": 483,
+    "excluded": 42,
+    "前半": {
+     "races": 263,
+     "used": 237,
+     "excluded": 26
+    },
+    "後半": {
+     "races": 262,
+     "used": 246,
+     "excluded": 16
+    },
+    "runners": 6671,
+    "with_pos": 6092,
+    "pos_share": 0.913,
+    "heads_used": {
+     "front": 1828,
+     "mid": 1985,
+     "back": 2152,
+     "unknown": 264
+    },
+    "shown": true
+   },
+   "中央|函館|芝": {
+    "races": 297,
+    "used": 266,
+    "excluded": 31,
+    "前半": {
+     "races": 149,
+     "used": 132,
+     "excluded": 17
+    },
+    "後半": {
+     "races": 148,
+     "used": 134,
+     "excluded": 14
+    },
+    "runners": 3894,
+    "with_pos": 3504,
+    "pos_share": 0.9,
+    "heads_used": {
+     "front": 1058,
+     "mid": 1135,
+     "back": 1241,
+     "unknown": 147
+    },
+    "shown": true
+   },
+   "中央|函館|ダート": {
+    "races": 228,
+    "used": 217,
+    "excluded": 11,
+    "前半": {
+     "races": 114,
+     "used": 105,
+     "excluded": 9
+    },
+    "後半": {
+     "races": 114,
+     "used": 112,
+     "excluded": 2
+    },
+    "runners": 2777,
+    "with_pos": 2588,
+    "pos_share": 0.932,
+    "heads_used": {
+     "front": 770,
+     "mid": 850,
+     "back": 911,
+     "unknown": 117
+    },
+    "shown": true
+   },
+   "中央|函館|芝|1200": {
+    "races": 145,
+    "used": 120,
+    "excluded": 25,
+    "前半": {
+     "races": 71,
+     "used": 58,
+     "excluded": 13
+    },
+    "後半": {
+     "races": 74,
+     "used": 62,
+     "excluded": 12
+    },
+    "runners": 1932,
+    "with_pos": 1675,
+    "pos_share": 0.867,
+    "heads_used": {
+     "front": 502,
+     "mid": 531,
+     "back": 583,
+     "unknown": 64
+    },
+    "shown": true
+   },
+   "中央|函館|芝|1800": {
+    "races": 69,
+    "used": 63,
+    "excluded": 6,
+    "前半": {
+     "races": 35,
+     "used": 31,
+     "excluded": 4
+    },
+    "後半": {
+     "races": 34,
+     "used": 32,
+     "excluded": 2
+    },
+    "runners": 900,
+    "with_pos": 812,
+    "pos_share": 0.902,
+    "heads_used": {
+     "front": 244,
+     "mid": 268,
+     "back": 289,
+     "unknown": 38
+    },
+    "shown": false
+   },
+   "中央|函館|芝|2000": {
+    "races": 58,
+    "used": 58,
+    "excluded": 0,
+    "前半": {
+     "races": 30,
+     "used": 30,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 28,
+     "used": 28,
+     "excluded": 0
+    },
+    "runners": 757,
+    "with_pos": 724,
+    "pos_share": 0.956,
+    "heads_used": {
+     "front": 222,
+     "mid": 238,
+     "back": 264,
+     "unknown": 33
+    },
+    "shown": false
+   },
+   "中央|函館|芝|2600": {
+    "races": 25,
+    "used": 25,
+    "excluded": 0,
+    "前半": {
+     "races": 13,
+     "used": 13,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 12,
+     "used": 12,
+     "excluded": 0
+    },
+    "runners": 305,
+    "with_pos": 293,
+    "pos_share": 0.961,
+    "heads_used": {
+     "front": 90,
+     "mid": 98,
+     "back": 105,
+     "unknown": 12
+    },
+    "shown": false
+   },
+   "中央|函館|ダート|1000": {
+    "races": 71,
+    "used": 63,
+    "excluded": 8,
+    "前半": {
+     "races": 35,
+     "used": 29,
+     "excluded": 6
+    },
+    "後半": {
+     "races": 36,
+     "used": 34,
+     "excluded": 2
+    },
+    "runners": 825,
+    "with_pos": 743,
+    "pos_share": 0.901,
+    "heads_used": {
+     "front": 217,
+     "mid": 241,
+     "back": 250,
+     "unknown": 28
+    },
+    "shown": false
+   },
+   "中央|函館|ダート|1700": {
+    "races": 148,
+    "used": 145,
+    "excluded": 3,
+    "前半": {
+     "races": 75,
+     "used": 72,
+     "excluded": 3
+    },
+    "後半": {
+     "races": 73,
+     "used": 73,
+     "excluded": 0
+    },
+    "runners": 1858,
+    "with_pos": 1755,
+    "pos_share": 0.945,
+    "heads_used": {
+     "front": 526,
+     "mid": 580,
+     "back": 627,
+     "unknown": 85
+    },
+    "shown": true
+   },
+   "中央|函館|ダート|2400": {
+    "races": 9,
+    "used": 9,
+    "excluded": 0,
+    "前半": {
+     "races": 4,
+     "used": 4,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 5,
+     "used": 5,
+     "excluded": 0
+    },
+    "runners": 94,
+    "with_pos": 90,
+    "pos_share": 0.957,
+    "heads_used": {
+     "front": 27,
+     "mid": 29,
+     "back": 34,
+     "unknown": 4
+    },
+    "shown": false
+   },
+   "中央|福島": {
+    "races": 712,
+    "used": 588,
+    "excluded": 124,
+    "前半": {
+     "races": 315,
+     "used": 260,
+     "excluded": 55
+    },
+    "後半": {
+     "races": 397,
+     "used": 328,
+     "excluded": 69
+    },
+    "runners": 10425,
+    "with_pos": 9018,
+    "pos_share": 0.865,
+    "heads_used": {
+     "front": 2539,
+     "mid": 2667,
+     "back": 2910,
+     "unknown": 524
+    },
+    "shown": true
+   },
+   "中央|福島|芝": {
+    "races": 380,
+    "used": 309,
+    "excluded": 71,
+    "前半": {
+     "races": 168,
+     "used": 138,
+     "excluded": 30
+    },
+    "後半": {
+     "races": 212,
+     "used": 171,
+     "excluded": 41
+    },
+    "runners": 5557,
+    "with_pos": 4742,
+    "pos_share": 0.853,
+    "heads_used": {
+     "front": 1338,
+     "mid": 1400,
+     "back": 1548,
+     "unknown": 274
+    },
+    "shown": true
+   },
+   "中央|福島|ダート": {
+    "races": 332,
+    "used": 279,
+    "excluded": 53,
+    "前半": {
+     "races": 147,
+     "used": 122,
+     "excluded": 25
+    },
+    "後半": {
+     "races": 185,
+     "used": 157,
+     "excluded": 28
+    },
+    "runners": 4868,
+    "with_pos": 4276,
+    "pos_share": 0.878,
+    "heads_used": {
+     "front": 1201,
+     "mid": 1267,
+     "back": 1362,
+     "unknown": 250
+    },
+    "shown": true
+   },
+   "中央|福島|芝|1200": {
+    "races": 166,
+    "used": 131,
+    "excluded": 35,
+    "前半": {
+     "races": 74,
+     "used": 60,
+     "excluded": 14
+    },
+    "後半": {
+     "races": 92,
+     "used": 71,
+     "excluded": 21
+    },
+    "runners": 2477,
+    "with_pos": 2064,
+    "pos_share": 0.833,
+    "heads_used": {
+     "front": 572,
+     "mid": 596,
+     "back": 658,
+     "unknown": 145
+    },
+    "shown": true
+   },
+   "中央|福島|芝|1800": {
+    "races": 95,
+    "used": 67,
+    "excluded": 28,
+    "前半": {
+     "races": 43,
+     "used": 29,
+     "excluded": 14
+    },
+    "後半": {
+     "races": 52,
+     "used": 38,
+     "excluded": 14
+    },
+    "runners": 1371,
+    "with_pos": 1093,
+    "pos_share": 0.797,
+    "heads_used": {
+     "front": 297,
+     "mid": 312,
+     "back": 345,
+     "unknown": 53
+    },
+    "shown": false
+   },
+   "中央|福島|芝|2000": {
+    "races": 77,
+    "used": 69,
+    "excluded": 8,
+    "前半": {
+     "races": 33,
+     "used": 31,
+     "excluded": 2
+    },
+    "後半": {
+     "races": 44,
+     "used": 38,
+     "excluded": 6
+    },
+    "runners": 1128,
+    "with_pos": 1022,
+    "pos_share": 0.906,
+    "heads_used": {
+     "front": 294,
+     "mid": 307,
+     "back": 342,
+     "unknown": 58
+    },
+    "shown": false
+   },
+   "中央|福島|芝|2600": {
+    "races": 42,
+    "used": 42,
+    "excluded": 0,
+    "前半": {
+     "races": 18,
+     "used": 18,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 24,
+     "used": 24,
+     "excluded": 0
+    },
+    "runners": 581,
+    "with_pos": 563,
+    "pos_share": 0.969,
+    "heads_used": {
+     "front": 175,
+     "mid": 185,
+     "back": 203,
+     "unknown": 18
+    },
+    "shown": false
+   },
+   "中央|福島|ダート|1150": {
+    "races": 124,
+    "used": 99,
+    "excluded": 25,
+    "前半": {
+     "races": 54,
+     "used": 45,
+     "excluded": 9
+    },
+    "後半": {
+     "races": 70,
+     "used": 54,
+     "excluded": 16
+    },
+    "runners": 1888,
+    "with_pos": 1641,
+    "pos_share": 0.869,
+    "heads_used": {
+     "front": 451,
+     "mid": 466,
+     "back": 524,
+     "unknown": 72
+    },
+    "shown": true
+   },
+   "中央|福島|ダート|1700": {
+    "races": 200,
+    "used": 172,
+    "excluded": 28,
+    "前半": {
+     "races": 89,
+     "used": 73,
+     "excluded": 16
+    },
+    "後半": {
+     "races": 111,
+     "used": 99,
+     "excluded": 12
+    },
+    "runners": 2880,
+    "with_pos": 2538,
+    "pos_share": 0.881,
+    "heads_used": {
+     "front": 721,
+     "mid": 768,
+     "back": 803,
+     "unknown": 175
+    },
+    "shown": true
+   },
+   "中央|福島|ダート|2400": {
+    "races": 8,
+    "used": 8,
+    "excluded": 0,
+    "前半": {
+     "races": 4,
+     "used": 4,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 4,
+     "used": 4,
+     "excluded": 0
+    },
+    "runners": 100,
+    "with_pos": 97,
+    "pos_share": 0.97,
+    "heads_used": {
+     "front": 29,
+     "mid": 33,
+     "back": 35,
+     "unknown": 3
+    },
+    "shown": false
+   },
+   "中央|新潟": {
+    "races": 1086,
+    "used": 839,
+    "excluded": 247,
+    "前半": {
+     "races": 592,
+     "used": 418,
+     "excluded": 174
+    },
+    "後半": {
+     "races": 494,
+     "used": 421,
+     "excluded": 73
+    },
+    "runners": 15394,
+    "with_pos": 12681,
+    "pos_share": 0.824,
+    "heads_used": {
+     "front": 3455,
+     "mid": 3723,
+     "back": 3976,
+     "unknown": 908
+    },
+    "shown": true
+   },
+   "中央|新潟|芝": {
+    "races": 513,
+    "used": 378,
+    "excluded": 135,
+    "前半": {
+     "races": 273,
+     "used": 186,
+     "excluded": 87
+    },
+    "後半": {
+     "races": 240,
+     "used": 192,
+     "excluded": 48
+    },
+    "runners": 7404,
+    "with_pos": 5980,
+    "pos_share": 0.808,
+    "heads_used": {
+     "front": 1615,
+     "mid": 1742,
+     "back": 1873,
+     "unknown": 401
+    },
+    "shown": true
+   },
+   "中央|新潟|ダート": {
+    "races": 573,
+    "used": 461,
+    "excluded": 112,
+    "前半": {
+     "races": 319,
+     "used": 232,
+     "excluded": 87
+    },
+    "後半": {
+     "races": 254,
+     "used": 229,
+     "excluded": 25
+    },
+    "runners": 7990,
+    "with_pos": 6701,
+    "pos_share": 0.839,
+    "heads_used": {
+     "front": 1840,
+     "mid": 1981,
+     "back": 2103,
+     "unknown": 507
+    },
+    "shown": true
+   },
+   "中央|新潟|芝|1200": {
+    "races": 70,
+    "used": 48,
+    "excluded": 22,
+    "前半": {
+     "races": 43,
+     "used": 26,
+     "excluded": 17
+    },
+    "後半": {
+     "races": 27,
+     "used": 22,
+     "excluded": 5
+    },
+    "runners": 1109,
+    "with_pos": 874,
+    "pos_share": 0.788,
+    "heads_used": {
+     "front": 224,
+     "mid": 240,
+     "back": 261,
+     "unknown": 57
+    },
+    "shown": false
+   },
+   "中央|新潟|芝|1400": {
+    "races": 77,
+    "used": 50,
+    "excluded": 27,
+    "前半": {
+     "races": 38,
+     "used": 24,
+     "excluded": 14
+    },
+    "後半": {
+     "races": 39,
+     "used": 26,
+     "excluded": 13
+    },
+    "runners": 1225,
+    "with_pos": 963,
+    "pos_share": 0.786,
+    "heads_used": {
+     "front": 249,
+     "mid": 264,
+     "back": 281,
+     "unknown": 43
+    },
+    "shown": false
+   },
+   "中央|新潟|芝|1600": {
+    "races": 87,
+    "used": 55,
+    "excluded": 32,
+    "前半": {
+     "races": 45,
+     "used": 27,
+     "excluded": 18
+    },
+    "後半": {
+     "races": 42,
+     "used": 28,
+     "excluded": 14
+    },
+    "runners": 1262,
+    "with_pos": 949,
+    "pos_share": 0.752,
+    "heads_used": {
+     "front": 254,
+     "mid": 274,
+     "back": 290,
+     "unknown": 57
+    },
+    "shown": false
+   },
+   "中央|新潟|芝|1800": {
+    "races": 112,
+    "used": 88,
+    "excluded": 24,
+    "前半": {
+     "races": 58,
+     "used": 43,
+     "excluded": 15
+    },
+    "後半": {
+     "races": 54,
+     "used": 45,
+     "excluded": 9
+    },
+    "runners": 1545,
+    "with_pos": 1276,
+    "pos_share": 0.826,
+    "heads_used": {
+     "front": 356,
+     "mid": 382,
+     "back": 416,
+     "unknown": 98
+    },
+    "shown": true
+   },
+   "中央|新潟|芝|2000": {
+    "races": 105,
+    "used": 79,
+    "excluded": 26,
+    "前半": {
+     "races": 55,
+     "used": 36,
+     "excluded": 19
+    },
+    "後半": {
+     "races": 50,
+     "used": 43,
+     "excluded": 7
+    },
+    "runners": 1419,
+    "with_pos": 1149,
+    "pos_share": 0.81,
+    "heads_used": {
+     "front": 307,
+     "mid": 338,
+     "back": 359,
+     "unknown": 92
+    },
+    "shown": true
+   },
+   "中央|新潟|芝|2200": {
+    "races": 40,
+    "used": 38,
+    "excluded": 2,
+    "前半": {
+     "races": 20,
+     "used": 18,
+     "excluded": 2
+    },
+    "後半": {
+     "races": 20,
+     "used": 20,
+     "excluded": 0
+    },
+    "runners": 547,
+    "with_pos": 509,
+    "pos_share": 0.931,
+    "heads_used": {
+     "front": 151,
+     "mid": 162,
+     "back": 179,
+     "unknown": 29
+    },
+    "shown": false
+   },
+   "中央|新潟|芝|2400": {
+    "races": 22,
+    "used": 20,
+    "excluded": 2,
+    "前半": {
+     "races": 14,
+     "used": 12,
+     "excluded": 2
+    },
+    "後半": {
+     "races": 8,
+     "used": 8,
+     "excluded": 0
+    },
+    "runners": 297,
+    "with_pos": 260,
+    "pos_share": 0.875,
+    "heads_used": {
+     "front": 74,
+     "mid": 82,
+     "back": 87,
+     "unknown": 25
+    },
+    "shown": false
+   },
+   "中央|新潟|ダート|1200": {
+    "races": 252,
+    "used": 196,
+    "excluded": 56,
+    "前半": {
+     "races": 142,
+     "used": 99,
+     "excluded": 43
+    },
+    "後半": {
+     "races": 110,
+     "used": 97,
+     "excluded": 13
+    },
+    "runners": 3612,
+    "with_pos": 2982,
+    "pos_share": 0.826,
+    "heads_used": {
+     "front": 804,
+     "mid": 865,
+     "back": 913,
+     "unknown": 219
+    },
+    "shown": true
+   },
+   "中央|新潟|ダート|1800": {
+    "races": 314,
+    "used": 258,
+    "excluded": 56,
+    "前半": {
+     "races": 172,
+     "used": 128,
+     "excluded": 44
+    },
+    "後半": {
+     "races": 142,
+     "used": 130,
+     "excluded": 12
+    },
+    "runners": 4299,
+    "with_pos": 3646,
+    "pos_share": 0.848,
+    "heads_used": {
+     "front": 1013,
+     "mid": 1092,
+     "back": 1164,
+     "unknown": 282
+    },
+    "shown": true
+   },
+   "中央|新潟|ダート|2500": {
+    "races": 7,
+    "used": 7,
+    "excluded": 0,
+    "前半": {
+     "races": 5,
+     "used": 5,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 2,
+     "used": 2,
+     "excluded": 0
+    },
+    "runners": 79,
+    "with_pos": 73,
+    "pos_share": 0.924,
+    "heads_used": {
+     "front": 23,
+     "mid": 24,
+     "back": 26,
+     "unknown": 6
+    },
+    "shown": false
+   },
+   "中央|東京": {
+    "races": 1880,
+    "used": 1370,
+    "excluded": 510,
+    "前半": {
+     "races": 939,
+     "used": 622,
+     "excluded": 317
+    },
+    "後半": {
+     "races": 941,
+     "used": 748,
+     "excluded": 193
+    },
+    "runners": 26509,
+    "with_pos": 21274,
+    "pos_share": 0.803,
+    "heads_used": {
+     "front": 5572,
+     "mid": 5906,
+     "back": 6511,
+     "unknown": 1338
+    },
+    "shown": true
+   },
+   "中央|東京|芝": {
+    "races": 885,
+    "used": 623,
+    "excluded": 262,
+    "前半": {
+     "races": 444,
+     "used": 284,
+     "excluded": 160
+    },
+    "後半": {
+     "races": 441,
+     "used": 339,
+     "excluded": 102
+    },
+    "runners": 11524,
+    "with_pos": 9023,
+    "pos_share": 0.783,
+    "heads_used": {
+     "front": 2310,
+     "mid": 2499,
+     "back": 2720,
+     "unknown": 553
+    },
+    "shown": true
+   },
+   "中央|東京|ダート": {
+    "races": 995,
+    "used": 747,
+    "excluded": 248,
+    "前半": {
+     "races": 495,
+     "used": 338,
+     "excluded": 157
+    },
+    "後半": {
+     "races": 500,
+     "used": 409,
+     "excluded": 91
+    },
+    "runners": 14985,
+    "with_pos": 12251,
+    "pos_share": 0.818,
+    "heads_used": {
+     "front": 3262,
+     "mid": 3407,
+     "back": 3791,
+     "unknown": 785
+    },
+    "shown": true
+   },
+   "中央|東京|芝|1400": {
+    "races": 178,
+    "used": 126,
+    "excluded": 52,
+    "前半": {
+     "races": 90,
+     "used": 55,
+     "excluded": 35
+    },
+    "後半": {
+     "races": 88,
+     "used": 71,
+     "excluded": 17
+    },
+    "runners": 2591,
+    "with_pos": 2054,
+    "pos_share": 0.793,
+    "heads_used": {
+     "front": 535,
+     "mid": 565,
+     "back": 610,
+     "unknown": 116
+    },
+    "shown": true
+   },
+   "中央|東京|芝|1600": {
+    "races": 226,
+    "used": 145,
+    "excluded": 81,
+    "前半": {
+     "races": 114,
+     "used": 67,
+     "excluded": 47
+    },
+    "後半": {
+     "races": 112,
+     "used": 78,
+     "excluded": 34
+    },
+    "runners": 3068,
+    "with_pos": 2322,
+    "pos_share": 0.757,
+    "heads_used": {
+     "front": 572,
+     "mid": 618,
+     "back": 673,
+     "unknown": 142
+    },
+    "shown": true
+   },
+   "中央|東京|芝|1800": {
+    "races": 188,
+    "used": 119,
+    "excluded": 69,
+    "前半": {
+     "races": 91,
+     "used": 52,
+     "excluded": 39
+    },
+    "後半": {
+     "races": 97,
+     "used": 67,
+     "excluded": 30
+    },
+    "runners": 2372,
+    "with_pos": 1764,
+    "pos_share": 0.744,
+    "heads_used": {
+     "front": 419,
+     "mid": 453,
+     "back": 494,
+     "unknown": 112
+    },
+    "shown": true
+   },
+   "中央|東京|芝|2000": {
+    "races": 152,
+    "used": 107,
+    "excluded": 45,
+    "前半": {
+     "races": 78,
+     "used": 51,
+     "excluded": 27
+    },
+    "後半": {
+     "races": 74,
+     "used": 56,
+     "excluded": 18
+    },
+    "runners": 1766,
+    "with_pos": 1381,
+    "pos_share": 0.782,
+    "heads_used": {
+     "front": 350,
+     "mid": 385,
+     "back": 424,
+     "unknown": 92
+    },
+    "shown": true
+   },
+   "中央|東京|芝|2300": {
+    "races": 8,
+    "used": 7,
+    "excluded": 1,
+    "前半": {
+     "races": 4,
+     "used": 3,
+     "excluded": 1
+    },
+    "後半": {
+     "races": 4,
+     "used": 4,
+     "excluded": 0
+    },
+    "runners": 82,
+    "with_pos": 72,
+    "pos_share": 0.878,
+    "heads_used": {
+     "front": 20,
+     "mid": 24,
+     "back": 24,
+     "unknown": 8
+    },
+    "shown": false
+   },
+   "中央|東京|芝|2400": {
+    "races": 119,
+    "used": 106,
+    "excluded": 13,
+    "前半": {
+     "races": 61,
+     "used": 51,
+     "excluded": 10
+    },
+    "後半": {
+     "races": 58,
+     "used": 55,
+     "excluded": 3
+    },
+    "runners": 1443,
+    "with_pos": 1247,
+    "pos_share": 0.864,
+    "heads_used": {
+     "front": 357,
+     "mid": 394,
+     "back": 429,
+     "unknown": 80
+    },
+    "shown": true
+   },
+   "中央|東京|芝|2500": {
+    "races": 10,
+    "used": 10,
+    "excluded": 0,
+    "前半": {
+     "races": 4,
+     "used": 4,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 6,
+     "used": 6,
+     "excluded": 0
+    },
+    "runners": 146,
+    "with_pos": 143,
+    "pos_share": 0.979,
+    "heads_used": {
+     "front": 45,
+     "mid": 47,
+     "back": 51,
+     "unknown": 3
+    },
+    "shown": false
+   },
+   "中央|東京|芝|3400": {
+    "races": 4,
+    "used": 3,
+    "excluded": 1,
+    "前半": {
+     "races": 2,
+     "used": 1,
+     "excluded": 1
+    },
+    "後半": {
+     "races": 2,
+     "used": 2,
+     "excluded": 0
+    },
+    "runners": 56,
+    "with_pos": 40,
+    "pos_share": 0.714,
+    "heads_used": {
+     "front": 12,
+     "mid": 13,
+     "back": 15,
+     "unknown": 0
+    },
+    "shown": false
+   },
+   "中央|東京|ダート|1300": {
+    "races": 87,
+    "used": 65,
+    "excluded": 22,
+    "前半": {
+     "races": 44,
+     "used": 30,
+     "excluded": 14
+    },
+    "後半": {
+     "races": 43,
+     "used": 35,
+     "excluded": 8
+    },
+    "runners": 1348,
+    "with_pos": 1073,
+    "pos_share": 0.796,
+    "heads_used": {
+     "front": 282,
+     "mid": 300,
+     "back": 325,
+     "unknown": 94
+    },
+    "shown": false
+   },
+   "中央|東京|ダート|1400": {
+    "races": 341,
+    "used": 252,
+    "excluded": 89,
+    "前半": {
+     "races": 169,
+     "used": 113,
+     "excluded": 56
+    },
+    "後半": {
+     "races": 172,
+     "used": 139,
+     "excluded": 33
+    },
+    "runners": 5309,
+    "with_pos": 4322,
+    "pos_share": 0.814,
+    "heads_used": {
+     "front": 1143,
+     "mid": 1185,
+     "back": 1317,
+     "unknown": 284
+    },
+    "shown": true
+   },
+   "中央|東京|ダート|1600": {
+    "races": 415,
+    "used": 299,
+    "excluded": 116,
+    "前半": {
+     "races": 206,
+     "used": 134,
+     "excluded": 72
+    },
+    "後半": {
+     "races": 209,
+     "used": 165,
+     "excluded": 44
+    },
+    "runners": 6108,
+    "with_pos": 4903,
+    "pos_share": 0.803,
+    "heads_used": {
+     "front": 1270,
+     "mid": 1333,
+     "back": 1482,
+     "unknown": 325
+    },
+    "shown": true
+   },
+   "中央|東京|ダート|2100": {
+    "races": 152,
+    "used": 131,
+    "excluded": 21,
+    "前半": {
+     "races": 76,
+     "used": 61,
+     "excluded": 15
+    },
+    "後半": {
+     "races": 76,
+     "used": 70,
+     "excluded": 6
+    },
+    "runners": 2220,
+    "with_pos": 1953,
+    "pos_share": 0.88,
+    "heads_used": {
+     "front": 567,
+     "mid": 589,
+     "back": 667,
+     "unknown": 82
+    },
+    "shown": true
+   },
+   "中央|中山": {
+    "races": 1750,
+    "used": 1090,
+    "excluded": 660,
+    "前半": {
+     "races": 880,
+     "used": 463,
+     "excluded": 417
+    },
+    "後半": {
+     "races": 870,
+     "used": 627,
+     "excluded": 243
+    },
+    "runners": 25428,
+    "with_pos": 18760,
+    "pos_share": 0.738,
+    "heads_used": {
+     "front": 4541,
+     "mid": 4788,
+     "back": 5286,
+     "unknown": 931
+    },
+    "shown": true
+   },
+   "中央|中山|芝": {
+    "races": 748,
+    "used": 485,
+    "excluded": 263,
+    "前半": {
+     "races": 376,
+     "used": 204,
+     "excluded": 172
+    },
+    "後半": {
+     "races": 372,
+     "used": 281,
+     "excluded": 91
+    },
+    "runners": 10377,
+    "with_pos": 7676,
+    "pos_share": 0.74,
+    "heads_used": {
+     "front": 1913,
+     "mid": 2036,
+     "back": 2243,
+     "unknown": 365
+    },
+    "shown": true
+   },
+   "中央|中山|ダート": {
+    "races": 1002,
+    "used": 605,
+    "excluded": 397,
+    "前半": {
+     "races": 504,
+     "used": 259,
+     "excluded": 245
+    },
+    "後半": {
+     "races": 498,
+     "used": 346,
+     "excluded": 152
+    },
+    "runners": 15051,
+    "with_pos": 11084,
+    "pos_share": 0.736,
+    "heads_used": {
+     "front": 2628,
+     "mid": 2752,
+     "back": 3043,
+     "unknown": 566
+    },
+    "shown": true
+   },
+   "中央|中山|芝|1200": {
+    "races": 126,
+    "used": 96,
+    "excluded": 30,
+    "前半": {
+     "races": 63,
+     "used": 43,
+     "excluded": 20
+    },
+    "後半": {
+     "races": 63,
+     "used": 53,
+     "excluded": 10
+    },
+    "runners": 1791,
+    "with_pos": 1473,
+    "pos_share": 0.822,
+    "heads_used": {
+     "front": 403,
+     "mid": 423,
+     "back": 469,
+     "unknown": 58
+    },
+    "shown": true
+   },
+   "中央|中山|芝|1600": {
+    "races": 215,
+    "used": 122,
+    "excluded": 93,
+    "前半": {
+     "races": 108,
+     "used": 49,
+     "excluded": 59
+    },
+    "後半": {
+     "races": 107,
+     "used": 73,
+     "excluded": 34
+    },
+    "runners": 3003,
+    "with_pos": 2080,
+    "pos_share": 0.693,
+    "heads_used": {
+     "front": 490,
+     "mid": 507,
+     "back": 570,
+     "unknown": 92
+    },
+    "shown": true
+   },
+   "中央|中山|芝|1800": {
+    "races": 127,
+    "used": 80,
+    "excluded": 47,
+    "前半": {
+     "races": 65,
+     "used": 33,
+     "excluded": 32
+    },
+    "後半": {
+     "races": 62,
+     "used": 47,
+     "excluded": 15
+    },
+    "runners": 1704,
+    "with_pos": 1244,
+    "pos_share": 0.73,
+    "heads_used": {
+     "front": 310,
+     "mid": 328,
+     "back": 360,
+     "unknown": 42
+    },
+    "shown": true
+   },
+   "中央|中山|芝|2000": {
+    "races": 165,
+    "used": 95,
+    "excluded": 70,
+    "前半": {
+     "races": 82,
+     "used": 39,
+     "excluded": 43
+    },
+    "後半": {
+     "races": 83,
+     "used": 56,
+     "excluded": 27
+    },
+    "runners": 2331,
+    "with_pos": 1631,
+    "pos_share": 0.7,
+    "heads_used": {
+     "front": 364,
+     "mid": 395,
+     "back": 433,
+     "unknown": 111
+    },
+    "shown": true
+   },
+   "中央|中山|芝|2200": {
+    "races": 69,
+    "used": 49,
+    "excluded": 20,
+    "前半": {
+     "races": 34,
+     "used": 19,
+     "excluded": 15
+    },
+    "後半": {
+     "races": 35,
+     "used": 30,
+     "excluded": 5
+    },
+    "runners": 971,
+    "with_pos": 705,
+    "pos_share": 0.726,
+    "heads_used": {
+     "front": 185,
+     "mid": 205,
+     "back": 219,
+     "unknown": 55
+    },
+    "shown": false
+   },
+   "中央|中山|芝|2500": {
+    "races": 42,
+    "used": 39,
+    "excluded": 3,
+    "前半": {
+     "races": 22,
+     "used": 19,
+     "excluded": 3
+    },
+    "後半": {
+     "races": 20,
+     "used": 20,
+     "excluded": 0
+    },
+    "runners": 520,
+    "with_pos": 487,
+    "pos_share": 0.937,
+    "heads_used": {
+     "front": 144,
+     "mid": 159,
+     "back": 172,
+     "unknown": 6
+    },
+    "shown": false
+   },
+   "中央|中山|芝|3600": {
+    "races": 4,
+    "used": 4,
+    "excluded": 0,
+    "前半": {
+     "races": 2,
+     "used": 2,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 2,
+     "used": 2,
+     "excluded": 0
+    },
+    "runners": 57,
+    "with_pos": 56,
+    "pos_share": 0.982,
+    "heads_used": {
+     "front": 17,
+     "mid": 19,
+     "back": 20,
+     "unknown": 1
+    },
+    "shown": false
+   },
+   "中央|中山|ダート|1200": {
+    "races": 459,
+    "used": 279,
+    "excluded": 180,
+    "前半": {
+     "races": 233,
+     "used": 121,
+     "excluded": 112
+    },
+    "後半": {
+     "races": 226,
+     "used": 158,
+     "excluded": 68
+    },
+    "runners": 7139,
+    "with_pos": 5254,
+    "pos_share": 0.736,
+    "heads_used": {
+     "front": 1273,
+     "mid": 1317,
+     "back": 1461,
+     "unknown": 266
+    },
+    "shown": true
+   },
+   "中央|中山|ダート|1800": {
+    "races": 503,
+    "used": 291,
+    "excluded": 212,
+    "前半": {
+     "races": 251,
+     "used": 123,
+     "excluded": 128
+    },
+    "後半": {
+     "races": 252,
+     "used": 168,
+     "excluded": 84
+    },
+    "runners": 7351,
+    "with_pos": 5325,
+    "pos_share": 0.724,
+    "heads_used": {
+     "front": 1206,
+     "mid": 1278,
+     "back": 1406,
+     "unknown": 295
+    },
+    "shown": true
+   },
+   "中央|中山|ダート|2400": {
+    "races": 36,
+    "used": 31,
+    "excluded": 5,
+    "前半": {
+     "races": 18,
+     "used": 13,
+     "excluded": 5
+    },
+    "後半": {
+     "races": 18,
+     "used": 18,
+     "excluded": 0
+    },
+    "runners": 509,
+    "with_pos": 453,
+    "pos_share": 0.89,
+    "heads_used": {
+     "front": 134,
+     "mid": 139,
+     "back": 157,
+     "unknown": 5
+    },
+    "shown": false
+   },
+   "中央|中山|ダート|2500": {
+    "races": 4,
+    "used": 4,
+    "excluded": 0,
+    "前半": {
+     "races": 2,
+     "used": 2,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 2,
+     "used": 2,
+     "excluded": 0
+    },
+    "runners": 52,
+    "with_pos": 52,
+    "pos_share": 1.0,
+    "heads_used": {
+     "front": 15,
+     "mid": 18,
+     "back": 19,
+     "unknown": 0
+    },
+    "shown": false
+   },
+   "中央|中京": {
+    "races": 1644,
+    "used": 1125,
+    "excluded": 519,
+    "前半": {
+     "races": 988,
+     "used": 604,
+     "excluded": 384
+    },
+    "後半": {
+     "races": 656,
+     "used": 521,
+     "excluded": 135
+    },
+    "runners": 22262,
+    "with_pos": 17049,
+    "pos_share": 0.766,
+    "heads_used": {
+     "front": 4458,
+     "mid": 4742,
+     "back": 5207,
+     "unknown": 882
+    },
+    "shown": true
+   },
+   "中央|中京|芝": {
+    "races": 694,
+    "used": 466,
+    "excluded": 228,
+    "前半": {
+     "races": 401,
+     "used": 242,
+     "excluded": 159
+    },
+    "後半": {
+     "races": 293,
+     "used": 224,
+     "excluded": 69
+    },
+    "runners": 9156,
+    "with_pos": 6961,
+    "pos_share": 0.76,
+    "heads_used": {
+     "front": 1786,
+     "mid": 1923,
+     "back": 2089,
+     "unknown": 322
+    },
+    "shown": true
+   },
+   "中央|中京|ダート": {
+    "races": 950,
+    "used": 659,
+    "excluded": 291,
+    "前半": {
+     "races": 587,
+     "used": 362,
+     "excluded": 225
+    },
+    "後半": {
+     "races": 363,
+     "used": 297,
+     "excluded": 66
+    },
+    "runners": 13106,
+    "with_pos": 10088,
+    "pos_share": 0.77,
+    "heads_used": {
+     "front": 2672,
+     "mid": 2819,
+     "back": 3118,
+     "unknown": 560
+    },
+    "shown": true
+   },
+   "中央|中京|芝|1200": {
+    "races": 94,
+    "used": 73,
+    "excluded": 21,
+    "前半": {
+     "races": 54,
+     "used": 39,
+     "excluded": 15
+    },
+    "後半": {
+     "races": 40,
+     "used": 34,
+     "excluded": 6
+    },
+    "runners": 1430,
+    "with_pos": 1177,
+    "pos_share": 0.823,
+    "heads_used": {
+     "front": 336,
+     "mid": 360,
+     "back": 381,
+     "unknown": 58
+    },
+    "shown": false
+   },
+   "中央|中京|芝|1400": {
+    "races": 112,
+    "used": 73,
+    "excluded": 39,
+    "前半": {
+     "races": 60,
+     "used": 33,
+     "excluded": 27
+    },
+    "後半": {
+     "races": 52,
+     "used": 40,
+     "excluded": 12
+    },
+    "runners": 1672,
+    "with_pos": 1255,
+    "pos_share": 0.751,
+    "heads_used": {
+     "front": 321,
+     "mid": 346,
+     "back": 367,
+     "unknown": 60
+    },
+    "shown": true
+   },
+   "中央|中京|芝|1600": {
+    "races": 164,
+    "used": 101,
+    "excluded": 63,
+    "前半": {
+     "races": 91,
+     "used": 50,
+     "excluded": 41
+    },
+    "後半": {
+     "races": 73,
+     "used": 51,
+     "excluded": 22
+    },
+    "runners": 2139,
+    "with_pos": 1547,
+    "pos_share": 0.723,
+    "heads_used": {
+     "front": 378,
+     "mid": 395,
+     "back": 442,
+     "unknown": 71
+    },
+    "shown": true
+   },
+   "中央|中京|芝|2000": {
+    "races": 217,
+    "used": 139,
+    "excluded": 78,
+    "前半": {
+     "races": 129,
+     "used": 75,
+     "excluded": 54
+    },
+    "後半": {
+     "races": 88,
+     "used": 64,
+     "excluded": 24
+    },
+    "runners": 2643,
+    "with_pos": 1967,
+    "pos_share": 0.744,
+    "heads_used": {
+     "front": 480,
+     "mid": 524,
+     "back": 571,
+     "unknown": 94
+    },
+    "shown": true
+   },
+   "中央|中京|芝|2200": {
+    "races": 104,
+    "used": 78,
+    "excluded": 26,
+    "前半": {
+     "races": 65,
+     "used": 44,
+     "excluded": 21
+    },
+    "後半": {
+     "races": 39,
+     "used": 34,
+     "excluded": 5
+    },
+    "runners": 1229,
+    "with_pos": 987,
+    "pos_share": 0.803,
+    "heads_used": {
+     "front": 262,
+     "mid": 289,
+     "back": 318,
+     "unknown": 38
+    },
+    "shown": true
+   },
+   "中央|中京|芝|3000": {
+    "races": 3,
+    "used": 2,
+    "excluded": 1,
+    "前半": {
+     "races": 2,
+     "used": 1,
+     "excluded": 1
+    },
+    "後半": {
+     "races": 1,
+     "used": 1,
+     "excluded": 0
+    },
+    "runners": 43,
+    "with_pos": 28,
+    "pos_share": 0.651,
+    "heads_used": {
+     "front": 9,
+     "mid": 9,
+     "back": 10,
+     "unknown": 1
+    },
+    "shown": false
+   },
+   "中央|中京|ダート|1200": {
+    "races": 198,
+    "used": 135,
+    "excluded": 63,
+    "前半": {
+     "races": 123,
+     "used": 76,
+     "excluded": 47
+    },
+    "後半": {
+     "races": 75,
+     "used": 59,
+     "excluded": 16
+    },
+    "runners": 2943,
+    "with_pos": 2244,
+    "pos_share": 0.762,
+    "heads_used": {
+     "front": 598,
+     "mid": 619,
+     "back": 689,
+     "unknown": 125
+    },
+    "shown": true
+   },
+   "中央|中京|ダート|1400": {
+    "races": 255,
+    "used": 170,
+    "excluded": 85,
+    "前半": {
+     "races": 158,
+     "used": 92,
+     "excluded": 66
+    },
+    "後半": {
+     "races": 97,
+     "used": 78,
+     "excluded": 19
+    },
+    "runners": 3788,
+    "with_pos": 2853,
+    "pos_share": 0.753,
+    "heads_used": {
+     "front": 749,
+     "mid": 782,
+     "back": 865,
+     "unknown": 168
+    },
+    "shown": true
+   },
+   "中央|中京|ダート|1800": {
+    "races": 362,
+    "used": 250,
+    "excluded": 112,
+    "前半": {
+     "races": 217,
+     "used": 133,
+     "excluded": 84
+    },
+    "後半": {
+     "races": 145,
+     "used": 117,
+     "excluded": 28
+    },
+    "runners": 4620,
+    "with_pos": 3583,
+    "pos_share": 0.776,
+    "heads_used": {
+     "front": 931,
+     "mid": 998,
+     "back": 1096,
+     "unknown": 194
+    },
+    "shown": true
+   },
+   "中央|中京|ダート|1900": {
+    "races": 135,
+    "used": 104,
+    "excluded": 31,
+    "前半": {
+     "races": 89,
+     "used": 61,
+     "excluded": 28
+    },
+    "後半": {
+     "races": 46,
+     "used": 43,
+     "excluded": 3
+    },
+    "runners": 1755,
+    "with_pos": 1408,
+    "pos_share": 0.802,
+    "heads_used": {
+     "front": 394,
+     "mid": 420,
+     "back": 468,
+     "unknown": 73
+    },
+    "shown": true
+   },
+   "中央|京都": {
+    "races": 935,
+    "used": 716,
+    "excluded": 219,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 935,
+     "used": 716,
+     "excluded": 219
+    },
+    "runners": 12504,
+    "with_pos": 10725,
+    "pos_share": 0.858,
+    "heads_used": {
+     "front": 2840,
+     "mid": 3062,
+     "back": 3329,
+     "unknown": 451
+    },
+    "shown": true
+   },
+   "中央|京都|芝": {
+    "races": 423,
+    "used": 321,
+    "excluded": 102,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 423,
+     "used": 321,
+     "excluded": 102
+    },
+    "runners": 5474,
+    "with_pos": 4659,
+    "pos_share": 0.851,
+    "heads_used": {
+     "front": 1231,
+     "mid": 1346,
+     "back": 1446,
+     "unknown": 192
+    },
+    "shown": true
+   },
+   "中央|京都|ダート": {
+    "races": 512,
+    "used": 395,
+    "excluded": 117,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 512,
+     "used": 395,
+     "excluded": 117
+    },
+    "runners": 7030,
+    "with_pos": 6066,
+    "pos_share": 0.863,
+    "heads_used": {
+     "front": 1609,
+     "mid": 1716,
+     "back": 1883,
+     "unknown": 259
+    },
+    "shown": true
+   },
+   "中央|京都|芝|1200": {
+    "races": 43,
+    "used": 38,
+    "excluded": 5,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 43,
+     "used": 38,
+     "excluded": 5
+    },
+    "runners": 654,
+    "with_pos": 604,
+    "pos_share": 0.924,
+    "heads_used": {
+     "front": 176,
+     "mid": 190,
+     "back": 200,
+     "unknown": 18
+    },
+    "shown": false
+   },
+   "中央|京都|芝|1400": {
+    "races": 68,
+    "used": 56,
+    "excluded": 12,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 68,
+     "used": 56,
+     "excluded": 12
+    },
+    "runners": 986,
+    "with_pos": 874,
+    "pos_share": 0.886,
+    "heads_used": {
+     "front": 249,
+     "mid": 269,
+     "back": 285,
+     "unknown": 43
+    },
+    "shown": false
+   },
+   "中央|京都|芝|1600": {
+    "races": 93,
+    "used": 60,
+    "excluded": 33,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 93,
+     "used": 60,
+     "excluded": 33
+    },
+    "runners": 1254,
+    "with_pos": 984,
+    "pos_share": 0.785,
+    "heads_used": {
+     "front": 232,
+     "mid": 256,
+     "back": 274,
+     "unknown": 39
+    },
+    "shown": false
+   },
+   "中央|京都|芝|1800": {
+    "races": 74,
+    "used": 52,
+    "excluded": 22,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 74,
+     "used": 52,
+     "excluded": 22
+    },
+    "runners": 863,
+    "with_pos": 694,
+    "pos_share": 0.804,
+    "heads_used": {
+     "front": 171,
+     "mid": 187,
+     "back": 209,
+     "unknown": 36
+    },
+    "shown": false
+   },
+   "中央|京都|芝|2000": {
+    "races": 77,
+    "used": 52,
+    "excluded": 25,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 77,
+     "used": 52,
+     "excluded": 25
+    },
+    "runners": 892,
+    "with_pos": 719,
+    "pos_share": 0.806,
+    "heads_used": {
+     "front": 178,
+     "mid": 192,
+     "back": 214,
+     "unknown": 41
+    },
+    "shown": false
+   },
+   "中央|京都|芝|2200": {
+    "races": 34,
+    "used": 30,
+    "excluded": 4,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 34,
+     "used": 30,
+     "excluded": 4
+    },
+    "runners": 419,
+    "with_pos": 386,
+    "pos_share": 0.921,
+    "heads_used": {
+     "front": 108,
+     "mid": 118,
+     "back": 124,
+     "unknown": 11
+    },
+    "shown": false
+   },
+   "中央|京都|芝|2400": {
+    "races": 27,
+    "used": 26,
+    "excluded": 1,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 27,
+     "used": 26,
+     "excluded": 1
+    },
+    "runners": 299,
+    "with_pos": 291,
+    "pos_share": 0.973,
+    "heads_used": {
+     "front": 85,
+     "mid": 97,
+     "back": 102,
+     "unknown": 4
+    },
+    "shown": false
+   },
+   "中央|京都|芝|3000": {
+    "races": 5,
+    "used": 5,
+    "excluded": 0,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 5,
+     "used": 5,
+     "excluded": 0
+    },
+    "runners": 73,
+    "with_pos": 73,
+    "pos_share": 1.0,
+    "heads_used": {
+     "front": 22,
+     "mid": 25,
+     "back": 26,
+     "unknown": 0
+    },
+    "shown": false
+   },
+   "中央|京都|芝|3200": {
+    "races": 2,
+    "used": 2,
+    "excluded": 0,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 2,
+     "used": 2,
+     "excluded": 0
+    },
+    "runners": 34,
+    "with_pos": 34,
+    "pos_share": 1.0,
+    "heads_used": {
+     "front": 10,
+     "mid": 12,
+     "back": 12,
+     "unknown": 0
+    },
+    "shown": false
+   },
+   "中央|京都|ダート|1200": {
+    "races": 112,
+    "used": 89,
+    "excluded": 23,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 112,
+     "used": 89,
+     "excluded": 23
+    },
+    "runners": 1650,
+    "with_pos": 1452,
+    "pos_share": 0.88,
+    "heads_used": {
+     "front": 397,
+     "mid": 414,
+     "back": 461,
+     "unknown": 59
+    },
+    "shown": true
+   },
+   "中央|京都|ダート|1400": {
+    "races": 131,
+    "used": 98,
+    "excluded": 33,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 131,
+     "used": 98,
+     "excluded": 33
+    },
+    "runners": 1896,
+    "with_pos": 1617,
+    "pos_share": 0.853,
+    "heads_used": {
+     "front": 422,
+     "mid": 446,
+     "back": 489,
+     "unknown": 67
+    },
+    "shown": true
+   },
+   "中央|京都|ダート|1800": {
+    "races": 210,
+    "used": 155,
+    "excluded": 55,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 210,
+     "used": 155,
+     "excluded": 55
+    },
+    "runners": 2712,
+    "with_pos": 2283,
+    "pos_share": 0.842,
+    "heads_used": {
+     "front": 582,
+     "mid": 635,
+     "back": 687,
+     "unknown": 102
+    },
+    "shown": true
+   },
+   "中央|京都|ダート|1900": {
+    "races": 59,
+    "used": 53,
+    "excluded": 6,
+    "前半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "後半": {
+     "races": 59,
+     "used": 53,
+     "excluded": 6
+    },
+    "runners": 772,
+    "with_pos": 714,
+    "pos_share": 0.925,
+    "heads_used": {
+     "front": 208,
+     "mid": 221,
+     "back": 246,
+     "unknown": 31
+    },
+    "shown": false
+   },
+   "中央|阪神": {
+    "races": 1802,
+    "used": 1194,
+    "excluded": 608,
+    "前半": {
+     "races": 1126,
+     "used": 665,
+     "excluded": 461
+    },
+    "後半": {
+     "races": 676,
+     "used": 529,
+     "excluded": 147
+    },
+    "runners": 23766,
+    "with_pos": 18437,
+    "pos_share": 0.776,
+    "heads_used": {
+     "front": 4516,
+     "mid": 4861,
+     "back": 5328,
+     "unknown": 985
+    },
+    "shown": true
+   },
+   "中央|阪神|芝": {
+    "races": 755,
+    "used": 496,
+    "excluded": 259,
+    "前半": {
+     "races": 468,
+     "used": 275,
+     "excluded": 193
+    },
+    "後半": {
+     "races": 287,
+     "used": 221,
+     "excluded": 66
+    },
+    "runners": 9502,
+    "with_pos": 7245,
+    "pos_share": 0.762,
+    "heads_used": {
+     "front": 1765,
+     "mid": 1933,
+     "back": 2112,
+     "unknown": 328
+    },
+    "shown": true
+   },
+   "中央|阪神|ダート": {
+    "races": 1047,
+    "used": 698,
+    "excluded": 349,
+    "前半": {
+     "races": 658,
+     "used": 390,
+     "excluded": 268
+    },
+    "後半": {
+     "races": 389,
+     "used": 308,
+     "excluded": 81
+    },
+    "runners": 14264,
+    "with_pos": 11192,
+    "pos_share": 0.785,
+    "heads_used": {
+     "front": 2751,
+     "mid": 2928,
+     "back": 3216,
+     "unknown": 657
+    },
+    "shown": true
+   },
+   "中央|阪神|芝|1200": {
+    "races": 68,
+    "used": 55,
+    "excluded": 13,
+    "前半": {
+     "races": 41,
+     "used": 30,
+     "excluded": 11
+    },
+    "後半": {
+     "races": 27,
+     "used": 25,
+     "excluded": 2
+    },
+    "runners": 910,
+    "with_pos": 805,
+    "pos_share": 0.885,
+    "heads_used": {
+     "front": 224,
+     "mid": 232,
+     "back": 264,
+     "unknown": 26
+    },
+    "shown": false
+   },
+   "中央|阪神|芝|1400": {
+    "races": 118,
+    "used": 83,
+    "excluded": 35,
+    "前半": {
+     "races": 77,
+     "used": 49,
+     "excluded": 28
+    },
+    "後半": {
+     "races": 41,
+     "used": 34,
+     "excluded": 7
+    },
+    "runners": 1620,
+    "with_pos": 1300,
+    "pos_share": 0.802,
+    "heads_used": {
+     "front": 335,
+     "mid": 370,
+     "back": 386,
+     "unknown": 56
+    },
+    "shown": true
+   },
+   "中央|阪神|芝|1600": {
+    "races": 178,
+    "used": 108,
+    "excluded": 70,
+    "前半": {
+     "races": 109,
+     "used": 59,
+     "excluded": 50
+    },
+    "後半": {
+     "races": 69,
+     "used": 49,
+     "excluded": 20
+    },
+    "runners": 2405,
+    "with_pos": 1731,
+    "pos_share": 0.72,
+    "heads_used": {
+     "front": 406,
+     "mid": 447,
+     "back": 481,
+     "unknown": 82
+    },
+    "shown": true
+   },
+   "中央|阪神|芝|1800": {
+    "races": 130,
+    "used": 70,
+    "excluded": 60,
+    "前半": {
+     "races": 84,
+     "used": 40,
+     "excluded": 44
+    },
+    "後半": {
+     "races": 46,
+     "used": 30,
+     "excluded": 16
+    },
+    "runners": 1535,
+    "with_pos": 1073,
+    "pos_share": 0.699,
+    "heads_used": {
+     "front": 226,
+     "mid": 245,
+     "back": 271,
+     "unknown": 48
+    },
+    "shown": true
+   },
+   "中央|阪神|芝|2000": {
+    "races": 138,
+    "used": 80,
+    "excluded": 58,
+    "前半": {
+     "races": 82,
+     "used": 42,
+     "excluded": 40
+    },
+    "後半": {
+     "races": 56,
+     "used": 38,
+     "excluded": 18
+    },
+    "runners": 1607,
+    "with_pos": 1148,
+    "pos_share": 0.714,
+    "heads_used": {
+     "front": 256,
+     "mid": 283,
+     "back": 316,
+     "unknown": 48
+    },
+    "shown": true
+   },
+   "中央|阪神|芝|2200": {
+    "races": 36,
+    "used": 30,
+    "excluded": 6,
+    "前半": {
+     "races": 24,
+     "used": 20,
+     "excluded": 4
+    },
+    "後半": {
+     "races": 12,
+     "used": 10,
+     "excluded": 2
+    },
+    "runners": 449,
+    "with_pos": 367,
+    "pos_share": 0.817,
+    "heads_used": {
+     "front": 102,
+     "mid": 111,
+     "back": 123,
+     "unknown": 32
+    },
+    "shown": false
+   },
+   "中央|阪神|芝|2400": {
+    "races": 62,
+    "used": 50,
+    "excluded": 12,
+    "前半": {
+     "races": 35,
+     "used": 24,
+     "excluded": 11
+    },
+    "後半": {
+     "races": 27,
+     "used": 26,
+     "excluded": 1
+    },
+    "runners": 655,
+    "with_pos": 546,
+    "pos_share": 0.834,
+    "heads_used": {
+     "front": 141,
+     "mid": 162,
+     "back": 183,
+     "unknown": 33
+    },
+    "shown": false
+   },
+   "中央|阪神|芝|2600": {
+    "races": 11,
+    "used": 9,
+    "excluded": 2,
+    "前半": {
+     "races": 6,
+     "used": 4,
+     "excluded": 2
+    },
+    "後半": {
+     "races": 5,
+     "used": 5,
+     "excluded": 0
+    },
+    "runners": 121,
+    "with_pos": 105,
+    "pos_share": 0.868,
+    "heads_used": {
+     "front": 28,
+     "mid": 31,
+     "back": 33,
+     "unknown": 1
+    },
+    "shown": false
+   },
+   "中央|阪神|芝|3000": {
+    "races": 10,
+    "used": 9,
+    "excluded": 1,
+    "前半": {
+     "races": 6,
+     "used": 5,
+     "excluded": 1
+    },
+    "後半": {
+     "races": 4,
+     "used": 4,
+     "excluded": 0
+    },
+    "runners": 141,
+    "with_pos": 131,
+    "pos_share": 0.929,
+    "heads_used": {
+     "front": 38,
+     "mid": 43,
+     "back": 45,
+     "unknown": 2
+    },
+    "shown": false
+   },
+   "中央|阪神|芝|3200": {
+    "races": 4,
+    "used": 2,
+    "excluded": 2,
+    "前半": {
+     "races": 4,
+     "used": 2,
+     "excluded": 2
+    },
+    "後半": {
+     "races": 0,
+     "used": 0,
+     "excluded": 0
+    },
+    "runners": 59,
+    "with_pos": 39,
+    "pos_share": 0.661,
+    "heads_used": {
+     "front": 9,
+     "mid": 9,
+     "back": 10,
+     "unknown": 0
+    },
+    "shown": false
+   },
+   "中央|阪神|ダート|1200": {
+    "races": 241,
+    "used": 166,
+    "excluded": 75,
+    "前半": {
+     "races": 153,
+     "used": 93,
+     "excluded": 60
+    },
+    "後半": {
+     "races": 88,
+     "used": 73,
+     "excluded": 15
+    },
+    "runners": 3551,
+    "with_pos": 2799,
+    "pos_share": 0.788,
+    "heads_used": {
+     "front": 717,
+     "mid": 749,
+     "back": 825,
+     "unknown": 172
+    },
+    "shown": true
+   },
+   "中央|阪神|ダート|1400": {
+    "races": 279,
+    "used": 175,
+    "excluded": 104,
+    "前半": {
+     "races": 175,
+     "used": 100,
+     "excluded": 75
+    },
+    "後半": {
+     "races": 104,
+     "used": 75,
+     "excluded": 29
+    },
+    "runners": 4141,
+    "with_pos": 3156,
+    "pos_share": 0.762,
+    "heads_used": {
+     "front": 750,
+     "mid": 797,
+     "back": 875,
+     "unknown": 176
+    },
+    "shown": true
+   },
+   "中央|阪神|ダート|1800": {
+    "races": 440,
+    "used": 289,
+    "excluded": 151,
+    "前半": {
+     "races": 275,
+     "used": 159,
+     "excluded": 116
+    },
+    "後半": {
+     "races": 165,
+     "used": 130,
+     "excluded": 35
+    },
+    "runners": 5510,
+    "with_pos": 4334,
+    "pos_share": 0.787,
+    "heads_used": {
+     "front": 1036,
+     "mid": 1120,
+     "back": 1225,
+     "unknown": 266
+    },
+    "shown": true
+   },
+   "中央|阪神|ダート|2000": {
+    "races": 87,
+    "used": 68,
+    "excluded": 19,
+    "前半": {
+     "races": 55,
+     "used": 38,
+     "excluded": 17
+    },
+    "後半": {
+     "races": 32,
+     "used": 30,
+     "excluded": 2
+    },
+    "runners": 1062,
+    "with_pos": 903,
+    "pos_share": 0.85,
+    "heads_used": {
+     "front": 248,
+     "mid": 262,
+     "back": 291,
+     "unknown": 43
+    },
+    "shown": false
+   },
+   "中央|小倉": {
+    "races": 1069,
+    "used": 786,
+    "excluded": 283,
+    "前半": {
+     "races": 604,
+     "used": 377,
+     "excluded": 227
+    },
+    "後半": {
+     "races": 465,
+     "used": 409,
+     "excluded": 56
+    },
+    "runners": 15256,
+    "with_pos": 11634,
+    "pos_share": 0.763,
+    "heads_used": {
+     "front": 3236,
+     "mid": 3475,
+     "back": 3754,
+     "unknown": 837
+    },
+    "shown": true
+   },
+   "中央|小倉|芝": {
+    "races": 640,
+    "used": 454,
+    "excluded": 186,
+    "前半": {
+     "races": 358,
+     "used": 216,
+     "excluded": 142
+    },
+    "後半": {
+     "races": 282,
+     "used": 238,
+     "excluded": 44
+    },
+    "runners": 9134,
+    "with_pos": 6787,
+    "pos_share": 0.743,
+    "heads_used": {
+     "front": 1868,
+     "mid": 2011,
+     "back": 2164,
+     "unknown": 480
+    },
+    "shown": true
+   },
+   "中央|小倉|ダート": {
+    "races": 429,
+    "used": 332,
+    "excluded": 97,
+    "前半": {
+     "races": 246,
+     "used": 161,
+     "excluded": 85
+    },
+    "後半": {
+     "races": 183,
+     "used": 171,
+     "excluded": 12
+    },
+    "runners": 6122,
+    "with_pos": 4847,
+    "pos_share": 0.792,
+    "heads_used": {
+     "front": 1368,
+     "mid": 1464,
+     "back": 1590,
+     "unknown": 357
+    },
+    "shown": true
+   },
+   "中央|小倉|芝|1200": {
+    "races": 271,
+    "used": 193,
+    "excluded": 78,
+    "前半": {
+     "races": 153,
+     "used": 91,
+     "excluded": 62
+    },
+    "後半": {
+     "races": 118,
+     "used": 102,
+     "excluded": 16
+    },
+    "runners": 4297,
+    "with_pos": 3129,
+    "pos_share": 0.728,
+    "heads_used": {
+     "front": 887,
+     "mid": 952,
+     "back": 999,
+     "unknown": 260
+    },
+    "shown": true
+   },
+   "中央|小倉|芝|1800": {
+    "races": 170,
+    "used": 113,
+    "excluded": 57,
+    "前半": {
+     "races": 94,
+     "used": 52,
+     "excluded": 42
+    },
+    "後半": {
+     "races": 76,
+     "used": 61,
+     "excluded": 15
+    },
+    "runners": 2278,
+    "with_pos": 1659,
+    "pos_share": 0.728,
+    "heads_used": {
+     "front": 431,
+     "mid": 464,
+     "back": 518,
+     "unknown": 91
+    },
+    "shown": true
+   },
+   "中央|小倉|芝|2000": {
+    "races": 152,
+    "used": 110,
+    "excluded": 42,
+    "前半": {
+     "races": 84,
+     "used": 55,
+     "excluded": 29
+    },
+    "後半": {
+     "races": 68,
+     "used": 55,
+     "excluded": 13
+    },
+    "runners": 2001,
+    "with_pos": 1536,
+    "pos_share": 0.768,
+    "heads_used": {
+     "front": 413,
+     "mid": 447,
+     "back": 484,
+     "unknown": 113
+    },
+    "shown": true
+   },
+   "中央|小倉|芝|2600": {
+    "races": 47,
+    "used": 38,
+    "excluded": 9,
+    "前半": {
+     "races": 27,
+     "used": 18,
+     "excluded": 9
+    },
+    "後半": {
+     "races": 20,
+     "used": 20,
+     "excluded": 0
+    },
+    "runners": 558,
+    "with_pos": 463,
+    "pos_share": 0.83,
+    "heads_used": {
+     "front": 137,
+     "mid": 148,
+     "back": 163,
+     "unknown": 16
+    },
+    "shown": false
+   },
+   "中央|小倉|ダート|1000": {
+    "races": 131,
+    "used": 100,
+    "excluded": 31,
+    "前半": {
+     "races": 77,
+     "used": 50,
+     "excluded": 27
+    },
+    "後半": {
+     "races": 54,
+     "used": 50,
+     "excluded": 4
+    },
+    "runners": 1751,
+    "with_pos": 1333,
+    "pos_share": 0.761,
+    "heads_used": {
+     "front": 371,
+     "mid": 412,
+     "back": 441,
+     "unknown": 128
+    },
+    "shown": true
+   },
+   "中央|小倉|ダート|1700": {
+    "races": 290,
+    "used": 226,
+    "excluded": 64,
+    "前半": {
+     "races": 165,
+     "used": 109,
+     "excluded": 56
+    },
+    "後半": {
+     "races": 125,
+     "used": 117,
+     "excluded": 8
+    },
+    "runners": 4281,
+    "with_pos": 3440,
+    "pos_share": 0.804,
+    "heads_used": {
+     "front": 976,
+     "mid": 1028,
+     "back": 1124,
+     "unknown": 227
+    },
+    "shown": true
+   },
+   "中央|小倉|ダート|2400": {
+    "races": 8,
+    "used": 6,
+    "excluded": 2,
+    "前半": {
+     "races": 4,
+     "used": 2,
+     "excluded": 2
+    },
+    "後半": {
+     "races": 4,
+     "used": 4,
+     "excluded": 0
+    },
+    "runners": 90,
+    "with_pos": 74,
+    "pos_share": 0.822,
+    "heads_used": {
+     "front": 21,
+     "mid": 24,
+     "back": 25,
+     "unknown": 2
+    },
+    "shown": false
+   }
+  },
+  "count_only": {}
+ }
+}

@@ -56,13 +56,30 @@
 - 単位: json の平均・差は pt(× 100、小数 2 桁)、相関はそのまま(小数 3 桁)。
 - テスト(pytest)は書かない(設計書 1 章。1 回だけの記述。守りは件数の一致・窓・出力があれば止まる)。動きの確かめは selftest。
 
+[全場版(設計書 6 章、v1.2・2026-11-16 夜。ユーザー「この競馬場カルテを全部の競馬場分作ってほしい」)]
+- counts・run に --scope all を足した。既定(--scope 4)は今の 4 場のままで、動き・出力の場所・n は変えない。
+- 範囲 = 中央 10 場 × 芝・ダート(20)と地方 14 場 × ダート(14)の 34(場の並びは class_front の JRA_NAME・NAR_NAME の順)。
+  帯広と地方の芝(盛岡の芝)は base_races で除かれるので範囲に無い。ほかの場(同じ地域・同じ芝ダのこの場以外)・30 走の条件・
+  地方の父は数だけ(父の付いた割合で決まる)・条件を満たすキーが 10 未満の範囲は数だけ、は既定と同じ。
+- 出力 = all/groups_counts.json・all/groups.json・all/groups.md(フォルダが無ければ作る)。run は all/groups.json があれば止まり、
+  all/groups_counts.json と件数・窓(地域の欄と 34 範囲の数え)が合わなければ止まる。
+- 範囲の名前(json のキー)と json の形は既定と同じ(「場 芝ダ」、例 "東京 芝"・"盛岡 ダート")。md の表示の名前は
+  中央 =「場の芝」「場のダート」、地方 = 場の名前だけ(既定の 5 つと同じ規則。selftest で一字も違わないことを見る)。
+- seed は範囲に結び付ける: 既定の 5 範囲は既定と同じ番号(SEED + 10 × 番号 + キーの種類)、新しい範囲はその後ろの番号。
+  → 4 場の 5 範囲は、区間まで既定の run と同じ数字になる(設計書 6 章「4 場の数字は同じになる」)。
+- 前半か後半にこの場の走が 0 の範囲(京都は 2023-04 の再開で中央の前半が 0)は、30 走の条件でキーが 0 になり
+  「数だけ(キーが 10 未満)」になる(新しい mode の文字列は作らない)。md にはその範囲を 1 行で書く。
+- 全場の守り: 地域ごとに、範囲のこの場の走の和(前半・後半)= 地域の走の数(範囲に無い場が無い)。合わなければ止まる。
+- 試した本数 n は全場版の中で数える(既定の 24 本とは別の数)。
+
 使い方(本体が 1 つずつ動かす。RAM 16GB):
-  uv run python reports/phase299_logs/groups.py counts [--region nar|jra|both]
-      着順を読まない。何度でも。groups_counts.json の地域の節を書き換える(ほかの地域の節は残す)。
-  uv run python reports/phase299_logs/groups.py run
-      1 回だけ。groups.json があれば止まる。counts の両地域の節と件数・窓が合わなければ止まる。→ groups.json・groups.md
+  uv run python reports/phase299_logs/groups.py counts [--region nar|jra|both] [--scope 4|all]
+      着順を読まない。何度でも。groups_counts.json(all は all/groups_counts.json)の地域の節を書き換える(ほかの地域の節は残す)。
+  uv run python reports/phase299_logs/groups.py run [--scope 4|all]
+      1 回だけ。groups.json(all は all/groups.json)があれば止まる。counts の両地域の節と件数・窓が合わなければ止まる。
+      → groups.json・groups.md(all は all/ の下)
   uv run python reports/phase299_logs/groups.py selftest
-      DB を使わない作り物のデータで、植えた差が出るか・重み・区間・30 走の条件を確かめる。
+      DB を使わない作り物のデータで、植えた差が出るか・重み・区間・30 走の条件・全場の形を確かめる。
 """
 from __future__ import annotations
 
@@ -72,6 +89,7 @@ import json
 import os
 import sys
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -88,6 +106,7 @@ import track_bias_check as tb  # noqa: E402
 from db_window import describe  # noqa: E402
 
 OUT, REPORT, COUNTS = HERE / "groups.json", HERE / "groups.md", HERE / "groups_counts.json"
+ALL_DIR = HERE / "all"
 PERIOD = cf.PERIOD
 HALVES = {"jra": (("2021-01-01", "2022-12-31"), ("2023-01-01", "2024-12-31")),
           "nar": (("2023-10-01", "2025-02-28"), ("2025-03-01", "2026-06-30"))}
@@ -95,7 +114,12 @@ REGIONS = ("jra", "nar")  # 中央を先に(守りを見た直後に読む)
 SCOPES = (("jra", "東京", "芝"), ("jra", "東京", "ダート"), ("nar", "盛岡", "ダート"), ("nar", "水沢", "ダート"),
           ("nar", "園田", "ダート"))
 SCOPE_LABEL = {"東京 芝": "東京の芝", "東京 ダート": "東京のダート", "盛岡 ダート": "盛岡", "水沢 ダート": "水沢",
-               "園田 ダート": "園田"}
+               "園田 ダート": "園田"}  # 既定の表示の名前(report は scope_label の規則を使い、selftest でこれと突き合わせる)
+# 全場版(設計書 6 章): 中央 10 場 × 芝ダ、地方 14 場 × ダート。帯広・地方の芝は base_races で除かれる
+ALL_SCOPES = tuple([("jra", v, s) for v in cf.JRA_NAME.values() for s in ("芝", "ダート")]
+                   + [("nar", v, "ダート") for v in cf.NAR_NAME.values()])
+# seed の番号を範囲に結び付ける: 既定の 5 範囲は既定の並びの番号のまま(4 場の区間が全場版でも同じになる)、新しい範囲はその後ろ
+SEED_IDX = {x: i for i, x in enumerate(SCOPES + tuple(x for x in ALL_SCOPES if x not in SCOPES))}
 KINDS = ("sire", "trainer", "jockey")
 KIND_JA = {"sire": "父", "trainer": "調教師", "jockey": "騎手"}
 MIN_RUNS, MIN_SIRE_COV, MIN_KEYS, TOP = 30, 0.8, 10, 5
@@ -105,6 +129,22 @@ JV_AFTER = datetime(2026, 11, 16, 21, 0)
 SUMMED = "集計"
 SIRE_FEW = "数だけ(父の付いた出走が 8 割未満)"
 KEYS_FEW = f"数だけ(キーが {MIN_KEYS} 未満)"
+
+
+@dataclass(frozen=True)
+class Scope:
+    """範囲の組と出力の場所。既定 = 4 場、all = 全場版(設計書 6 章)。数え・集計・表の関数には必ず渡す(既定値を持たせない)。"""
+    name: str
+    scopes: tuple
+    out: Path
+    report: Path
+    counts: Path
+    whole: bool  # True = 地域の全場(範囲の走の和 = 地域の走の数を確かめる)
+
+
+DEFAULT = Scope("4", SCOPES, OUT, REPORT, COUNTS, False)
+ALL = Scope("all", ALL_SCOPES, ALL_DIR / "groups.json", ALL_DIR / "groups.md", ALL_DIR / "groups_counts.json", True)
+SCOPE_SETS = {"4": DEFAULT, "all": ALL}
 
 
 # ---- 部品 ------------------------------------------------------------------------------------
@@ -199,6 +239,17 @@ def jsonable(x):
     return json.loads(json.dumps(x, ensure_ascii=False))
 
 
+def scope_label(name: str, region: str) -> str:
+    """表示の名前: 中央 =「場の芝」「場のダート」、地方 = 場の名前だけ(既定の SCOPE_LABEL と同じ規則)。"""
+    venue, surf = name.split(" ")
+    return venue if region == "nar" else f"{venue}の{surf}"
+
+
+def rel(p: Path) -> str:
+    """出力の場所を phase299_logs からの相対で(既定は "groups.json"、全場版は "all/groups.json")。"""
+    return p.relative_to(HERE).as_posix()
+
+
 # ---- 走の行 ----------------------------------------------------------------------------------
 class Runs:
     """1 地域の走の行(1 頭 1 行)。キーは整数の番号にする(-1 = 無い)。量は run だけ(counts では None)。"""
@@ -286,10 +337,10 @@ def scope_counts(R: Runs, venue: str, surface: str) -> dict:
     return out
 
 
-def region_counts(R: Runs, base: dict, skip0, win: dict) -> dict:
+def region_counts(R: Runs, base: dict, skip0, win: dict, cfg: Scope) -> dict:
     cov = sire_cov(R)
     scopes = {}
-    for rg, venue, surf in SCOPES:
+    for rg, venue, surf in cfg.scopes:
         if rg != R.region:
             continue
         sc = scope_counts(R, venue, surf)
@@ -298,6 +349,11 @@ def region_counts(R: Runs, base: dict, skip0, win: dict) -> dict:
         for kind in KINDS:
             sc["kinds"][kind]["mode"] = kind_mode(cov["mode"], kind, sc["kinds"][kind]["keys_eligible"])
         scopes[f"{venue} {surf}"] = sc
+    if cfg.whole:  # 全場版: 範囲に無い場の走が無いこと(1 走は 1 つの範囲にだけ入る)
+        tot = [sum(sc["this_runs"][h] for sc in scopes.values()) for h in (0, 1)]
+        runs = [int((R.half == h).sum()) for h in (0, 1)]
+        if tot != runs:
+            raise SystemExit(f"{R.region}: 全場の範囲の走の和 {tot} が地域の走の数 {runs} と合わない(範囲に無い場がある)")
     return {"window": win, "base_races": len(base),
             "base_sha256": hashlib.sha256("\n".join(sorted(base)).encode()).hexdigest(),
             "skip_base": dict(sorted(dict(skip0).items())), "runs": [int((R.half == h).sum()) for h in (0, 1)],
@@ -361,29 +417,31 @@ def open_region(region: str):
     return conn, src, guard, base, skip0, describe(conn, *PERIOD[region]), entries_keys(conn, base)
 
 
-def count_region(region: str, sires: dict) -> dict:
+def count_region(region: str, sires: dict, cfg: Scope) -> dict:
     conn, src, guard, base, skip0, win, ent = open_region(region)
     conn.close()
     R = Runs(region, count_rows(region, base, ent, sires))
     return {"commit": cf.git_head(), "made_at": datetime.now().isoformat(timespec="seconds"), "source": src,
-            "jv_guard": guard, "period": PERIOD[region], "halves": HALVES[region], **region_counts(R, base, skip0, win)}
+            "jv_guard": guard, "period": PERIOD[region], "halves": HALVES[region],
+            **region_counts(R, base, skip0, win, cfg)}
 
 
-def run_counts(regions: tuple[str, ...]) -> dict:
+def run_counts(regions: tuple[str, ...], cfg: Scope) -> dict:
     if "jra" in regions:
         jv_guard()  # 先に見る(地方だけ書いて中央で止まることを避ける)
-    old = json.loads(COUNTS.read_text(encoding="utf-8")) if COUNTS.exists() else {}
+    old = json.loads(cfg.counts.read_text(encoding="utf-8")) if cfg.counts.exists() else {}
     sires = ha.load_sires()
+    cfg.counts.parent.mkdir(parents=True, exist_ok=True)  # 全場版の all/(ほかの道具も同じフォルダを作る)
     for region in regions:
-        old[region] = count_region(region, sires)
-        COUNTS.write_text(json.dumps(old, ensure_ascii=False, indent=1), encoding="utf-8")
+        old[region] = count_region(region, sires, cfg)
+        cfg.counts.write_text(json.dumps(old, ensure_ascii=False, indent=1), encoding="utf-8")
     return old
 
 
-def load_run(region: str, cnt_sec: dict, sires: dict) -> tuple[Runs, dict, dict]:
+def load_run(region: str, cnt_sec: dict, sires: dict, cfg: Scope) -> tuple[Runs, dict, dict]:
     conn, src, guard, base, skip0, win, ent = open_region(region)
     try:
-        rc0 = jsonable(region_counts(Runs(region, count_rows(region, base, ent, sires)), base, skip0, win))
+        rc0 = jsonable(region_counts(Runs(region, count_rows(region, base, ent, sires)), base, skip0, win, cfg))
         if rc0 != {k: cnt_sec.get(k) for k in rc0}:
             raise SystemExit(f"{region}: counts と件数・窓が合わない(counts を作り直してから)")
         races = ha.load_races(conn, end=PERIOD[region][1])
@@ -400,7 +458,7 @@ def load_run(region: str, cnt_sec: dict, sires: dict) -> tuple[Runs, dict, dict]
     if bad:
         raise SystemExit(f"{region}: load_races と counts の食い違い {bad}")
     R = Runs(region, rows)
-    rc = jsonable(region_counts(R, base, skip0, win))
+    rc = jsonable(region_counts(R, base, skip0, win, cfg))
     if rc != rc0:
         raise SystemExit(f"{region}: 量を付けた走の数が counts と合わない")
     meta = {"source": src, "jv_guard": guard, "market": mk, "window": win, "skip_base": rc["skip_base"],
@@ -435,11 +493,12 @@ def analyze(n: np.ndarray, s: np.ndarray, names: list[str], label, seed: int) ->
     return out
 
 
-def analyze_region(R: Runs, rc: dict) -> dict:
+def analyze_region(R: Runs, rc: dict, cfg: Scope) -> dict:
     out = {}
-    for si, (rg, venue, surf) in enumerate(SCOPES):
+    for rg, venue, surf in cfg.scopes:
         if rg != R.region:
             continue
+        si = SEED_IDX[(rg, venue, surf)]  # 範囲に結び付けた番号(既定の 5 範囲は既定の並びの番号のまま)
         name = f"{venue} {surf}"
         sc = rc["scopes"][name]
         kinds = {}
@@ -459,39 +518,40 @@ def n_tried(scopes: dict) -> int:
                for part in ("main", "sub") if rec[part]["lo"] is not None)
 
 
-def new_meta() -> dict:
+def new_meta(cfg: Scope) -> dict:
     return {"commit": cf.git_head(), "made_at": datetime.now().isoformat(timespec="seconds"), "periods": PERIOD,
-            "halves": HALVES, "scopes": [list(x) for x in SCOPES], "min_runs": MIN_RUNS, "min_keys": MIN_KEYS,
+            "halves": HALVES, "scopes": [list(x) for x in cfg.scopes], "min_runs": MIN_RUNS, "min_keys": MIN_KEYS,
             "min_sire_cov": MIN_SIRE_COV, "n_boot": N_BOOT, "seed": SEED, "regions": {}}
 
 
-def dump(res: dict) -> tuple[str, str]:
+def dump(res: dict, cfg: Scope) -> tuple[str, str]:
     """json と md の文字列を両方作る(書くのは両方そろってから)。"""
     res["meta"]["n_tried"] = n_tried(res["scopes"])
-    return json.dumps(res, ensure_ascii=False, indent=1), report(res)
+    return json.dumps(res, ensure_ascii=False, indent=1), report(res, cfg)
 
 
-def run() -> dict:
-    if OUT.exists():
-        raise SystemExit(f"{OUT.name} があるので止める(1 回だけ)")
-    if not COUNTS.exists():
-        raise SystemExit(f"{COUNTS.name} が無い(先に counts)")
-    cnt = json.loads(COUNTS.read_text(encoding="utf-8"))
+def run(cfg: Scope) -> dict:
+    if cfg.out.exists():
+        raise SystemExit(f"{rel(cfg.out)} があるので止める(1 回だけ)")
+    if not cfg.counts.exists():
+        raise SystemExit(f"{rel(cfg.counts)} が無い(先に counts)")
+    cnt = json.loads(cfg.counts.read_text(encoding="utf-8"))
     lack = [r for r in REGIONS if r not in cnt]
     if lack:
-        raise SystemExit(f"{COUNTS.name} に {lack} の節が無い(counts --region で数えてから)")
+        raise SystemExit(f"{rel(cfg.counts)} に {lack} の節が無い(counts --region で数えてから)")
     jv_guard()  # 最初にも見る(地方まで読んでから止まらないように)
     sires = ha.load_sires()
-    res: dict = {"meta": new_meta(), "scopes": {}}
+    res: dict = {"meta": new_meta(cfg), "scopes": {}}
     for region in REGIONS:
-        R, rc, meta = load_run(region, cnt[region], sires)
+        R, rc, meta = load_run(region, cnt[region], sires, cfg)
         res["meta"]["regions"][region] = meta
-        res["scopes"].update(analyze_region(R, rc))
+        res["scopes"].update(analyze_region(R, rc, cfg))
         del R
-    text, md = dump(res)
-    OUT.write_text(text, encoding="utf-8")
-    REPORT.write_text(md, encoding="utf-8")
-    print("groups.json sha256", hashlib.sha256(OUT.read_bytes()).hexdigest()[:12], "n_tried", res["meta"]["n_tried"])
+    text, md = dump(res, cfg)
+    cfg.out.parent.mkdir(parents=True, exist_ok=True)
+    cfg.out.write_text(text, encoding="utf-8")
+    cfg.report.write_text(md, encoding="utf-8")
+    print(rel(cfg.out), "sha256", hashlib.sha256(cfg.out.read_bytes()).hexdigest()[:12], "n_tried", res["meta"]["n_tried"])
     return res
 
 
@@ -503,27 +563,31 @@ def fmt(rec: dict, n: int) -> str:
     return s + (f"・{n} 本の中の 1 本" if rec["word"] == "続く向き" else "")
 
 
-def report(res: dict) -> str:
+def report(res: dict, cfg: Scope) -> str:
     m = res["meta"]
     n = m["n_tried"]
     cov = "・".join(f"{'中央' if rg == 'jra' else '地方'} {x['sire_cov']['rate_runs']:.1%}"
                    for rg, x in m["regions"].items() if x.get("sire_cov"))
-    L = ["# 父・調教師・騎手のこの場だけの得意(phase299 3.7)", "",
+    lab = {name: scope_label(name, sc["region"]) for name, sc in res["scopes"].items()}
+    empty = [lab[name] for name, sc in res["scopes"].items() if min(sc["this_runs"]) == 0]
+    L = [f"# 父・調教師・騎手のこの場だけの得意(phase299 3.7{'・全場版' if cfg.whole else ''})", "",
          f"中央 {PERIOD['jra'][0]}〜{PERIOD['jra'][1]}(前半 2021〜22・後半 2023〜24)、地方 {PERIOD['nar'][0]}〜{PERIOD['nar'][1]}"
          f"(前半 〜2025-02・後半 2025-03〜)。記述で、同じ窓で見た {n} 本の中の数字。", "",
          "- この場だけの得意 = キーの (3着内 − 市場の見込み) の、この場の平均 − ほかの場(同じ地域・同じ芝ダ)の平均。",
          "- 主 = 前半と後半のこの場だけの得意の相関。副 = この場の平均そのものの相関。重み = この場の走の数(前半・後半の調和平均)。",
          f"- 使ったキー = 前半・後半とも この場 {MIN_RUNS} 走以上・ほかの場 {MIN_RUNS} 走以上。[ ] はキーを引き直した 95% 区間。",
-         f"- 父の付いた出走: {cov}(8 割未満の地域は父を数だけ)。", "",
-         "| 範囲 | キー | キーの数 | 主 | 副 |", "|---|---|---|---|---|"]
+         f"- 父の付いた出走: {cov}(8 割未満の地域は父を数だけ)。"]
+    if empty:  # 全場版の京都(中央の前半に走が無い)など。既定の 4 場では出ない
+        L.append(f"- 前半か後半にこの場の走が無い範囲: {'・'.join(empty)}(30 走の条件でキーが 0。続くかは判定しない)。")
+    L += ["", "| 範囲 | キー | キーの数 | 主 | 副 |", "|---|---|---|---|---|"]
     for name, sc in res["scopes"].items():
         for kind in KINDS:
             rec = sc["kinds"][kind]
             k = rec["counts"]["keys_eligible"]
             if rec["mode"] != SUMMED:
-                L.append(f"| {SCOPE_LABEL[name]} | {KIND_JA[kind]} | {k} | {rec['mode']} | |")
+                L.append(f"| {lab[name]} | {KIND_JA[kind]} | {k} | {rec['mode']} | |")
             else:
-                L.append(f"| {SCOPE_LABEL[name]} | {KIND_JA[kind]} | {k} | {fmt(rec['main'], n)} | {fmt(rec['sub'], n)} |")
+                L.append(f"| {lab[name]} | {KIND_JA[kind]} | {k} | {fmt(rec['main'], n)} | {fmt(rec['sub'], n)} |")
     L.append("")
     for name, sc in res["scopes"].items():
         for kind in KINDS:
@@ -531,7 +595,7 @@ def report(res: dict) -> str:
             if rec["mode"] != SUMMED or rec["main"]["word"] != "続く向き":
                 continue
             pk = rec["per_key"]
-            L += [f"## {SCOPE_LABEL[name]} の{KIND_JA[kind]} 上位 {TOP}・下位 {TOP}", "",
+            L += [f"## {lab[name]} の{KIND_JA[kind]} 上位 {TOP}・下位 {TOP}", "",
                   "差 = この場の平均 − ほかの場の平均(pt)。前半と後半を合わせた差の順。走の数は 前半/後半。", "",
                   "| | キー | 差 | 前半 | 後半 | この場の走 | ほかの走 |", "|---|---|---|---|---|---|---|"]
             for tag, part in (("上位", pk[:TOP]), ("下位", pk[::-1][:TOP])):
@@ -575,13 +639,47 @@ def synth_rows(seed: int, plant: str | None, n_keys: int = 150, sire_missing: fl
     return rows
 
 
-def pipeline(rows: list[tuple]) -> tuple[dict, str, str]:
-    """run と同じ部品(region_counts → analyze_region → dump)を作り物の中央の走で通す。"""
-    R = Runs("jra", rows)
-    rc = jsonable(region_counts(R, {}, Counter(), {"synthetic": True}))
-    res = {"meta": new_meta(), "scopes": analyze_region(R, rc)}
-    res["meta"]["regions"]["jra"] = {"sire_cov": rc["sire_cov"]}
-    text, md = dump(res)
+def synth_all(seed: int) -> tuple[list[tuple], list[tuple]]:
+    """全場版の作り物(中央・地方の走の行)。中央: 90 キーが 10 場 × 芝ダ × 前半・後半で 40〜99 走。京都は前半に走が無い
+    (2023-04 の再開と同じ形)。キーの 1/3 に阪神の芝だけ +12pt(前半・後半とも)。地方: 40 キーが 14 場のダートで 35〜69 走、
+    父は半分の走で空(父の付いた割合が 8 割未満 → 地方の父は数だけ)。"""
+    rng = np.random.default_rng(seed)
+    jra, nar = [], []
+    for k in range(90):
+        key = f"a{k:03d}"
+        for v in cf.JRA_NAME.values():
+            for surf in ("芝", "ダート"):
+                for h in (0, 1):
+                    if v == "京都" and h == 0:
+                        continue
+                    cnt = int(rng.integers(40, 100))
+                    eff = 0.12 if k % 3 == 0 and v == "阪神" and surf == "芝" else 0.0
+                    e3 = rng.uniform(0.05, 0.6, cnt)
+                    top3 = rng.random(cnt) < np.clip(e3 + eff, 0.0, 1.0)
+                    jra.extend((v, surf, h, f"h{key}", key, key, "id:" + key, f"騎手{key}", float(t) - float(e))
+                               for t, e in zip(top3, e3))
+    for k in range(40):
+        key = f"n{k:03d}"
+        for v in cf.NAR_NAME.values():
+            for h in (0, 1):
+                cnt = int(rng.integers(35, 70))
+                e3 = rng.uniform(0.05, 0.6, cnt)
+                top3 = rng.random(cnt) < e3
+                miss = rng.random(cnt) < 0.5
+                nar.extend((v, "ダート", h, f"h{key}", None if ms else key, key, "id:" + key, f"騎手{key}",
+                            float(t) - float(e)) for t, e, ms in zip(top3, e3, miss))
+    return jra, nar
+
+
+def pipeline(regions: dict, cfg: Scope) -> tuple[dict, str, str]:
+    """run と同じ部品(region_counts → analyze_region → dump)を作り物の走で通す。regions = {地域: 走の行}。"""
+    res = {"meta": new_meta(cfg), "scopes": {}}
+    for region, rows in regions.items():
+        R = Runs(region, rows)
+        rc = jsonable(region_counts(R, {}, Counter(), {"synthetic": True}, cfg))
+        res["scopes"].update(analyze_region(R, rc, cfg))
+        res["meta"]["regions"][region] = {"sire_cov": rc["sire_cov"]}
+    text, md = dump(res, cfg)
     return res, text, md
 
 
@@ -593,12 +691,16 @@ def selftest() -> None:
         if not ok:
             fails.append(msg)
 
-    def stops(f, *a) -> bool:
+    def stop_msg(f, *a) -> str | None:
+        """止まったら SystemExit の文、止まらなければ None。"""
         try:
             f(*a)
-        except SystemExit:
-            return True
-        return False
+        except SystemExit as e:
+            return str(e)
+        return None
+
+    def stops(f, *a) -> bool:
+        return stop_msg(f, *a) is not None
 
     # 1. 窓の半分・中央の守り・キー・父の割合の境目
     check(half_of("jra", "2022-12-31") == 0 and half_of("jra", "2023-01-01") == 1, "中央の半分の境目 2022-12-31 / 2023-01-01")
@@ -683,7 +785,7 @@ def selftest() -> None:
     check(out["main"]["lo"] <= out["main"]["r"] <= out["main"]["hi"] and out["main"]["nan_draws"] == 0, "区間が点推定を含み、計算できない回が無い")
 
     # 5. 植えた差: この場だけ +8pt → 主が正で区間が 0 より上。東京のダートは植えていない → 0 をまたぐ。md に上位・下位の節
-    res, text, md = pipeline(synth_rows(1, "venue"))
+    res, text, md = pipeline({"jra": synth_rows(1, "venue")}, DEFAULT)
     tr = res["scopes"]["東京 芝"]["kinds"]["trainer"]
     print(f"    植えた(この場だけ): 主 {tr['main']}  副 {tr['sub']}  キー {tr['keys']}")
     check(tr["mode"] == SUMMED and tr["main"]["word"] == "続く向き" and tr["main"]["r"] > 0.1, "この場だけ +8pt: 主の区間が 0 より上")
@@ -703,26 +805,66 @@ def selftest() -> None:
           "json にキーごとの値(この場・ほかの平均と走の数、前半・後半)")
 
     # 6. 全部の場で +8pt(この場だけではない)→ 主は 0 付近、副は正
-    res, _, _ = pipeline(synth_rows(2, "all"))
+    res, _, _ = pipeline({"jra": synth_rows(2, "all")}, DEFAULT)
     tr = res["scopes"]["東京 芝"]["kinds"]["trainer"]
     print(f"    全部の場で +8pt: 主 {tr['main']}  副 {tr['sub']}")
     check(abs(tr["main"]["r"]) < 0.2 and tr["main"]["lo"] < 0 < tr["main"]["hi"], "全部の場で +8pt: 主は 0 付近(区間が 0 をまたぐ)")
     check(tr["sub"]["word"] == "続く向き", "全部の場で +8pt: 副は区間が 0 より上(この場の平均には力の差が入る)")
 
     # 7. 何も植えない → 主・副とも 0 をまたぐ
-    res, _, md = pipeline(synth_rows(3, None))
+    res, _, md = pipeline({"jra": synth_rows(3, None)}, DEFAULT)
     tr = res["scopes"]["東京 芝"]["kinds"]["trainer"]
     print(f"    植えない: 主 {tr['main']}  副 {tr['sub']}")
     check(tr["main"]["lo"] < 0 < tr["main"]["hi"] and tr["sub"]["lo"] < 0 < tr["sub"]["hi"], "植えない: 主・副とも区間が 0 をまたぐ")
     check("上位 5" not in md, "植えない: md に上位・下位の節が無い")
 
     # 8. 父の付いた走が 8 割未満 → 父は数だけ(区間もキーごとの値も出さない)、ほかのキーは集計
-    res, text, md = pipeline(synth_rows(4, "venue", sire_missing=0.3))
+    res, text, md = pipeline({"jra": synth_rows(4, "venue", sire_missing=0.3)}, DEFAULT)
     sr = res["scopes"]["東京 芝"]["kinds"]["sire"]
     check(sr["mode"] == SIRE_FEW and "per_key" not in sr and "main" not in sr
           and res["scopes"]["東京 芝"]["kinds"]["jockey"]["mode"] == SUMMED, "父の割合 7 割: 父は数だけ、騎手は集計")
     check(f"| 東京の芝 | 父 | {sr['counts']['keys_eligible']} | {SIRE_FEW} |" in md and res["meta"]["n_tried"] == 8,
           "md の父の行は数だけ、n は 2 範囲 × 2 キー × 2 = 8")
+
+    # 9. 全場版(設計書 6 章): 範囲が 34・京都は前半に走が無い・阪神の芝だけに植える・地方 14 場は父が欠ける
+    check([SEED_IDX[x] for x in SCOPES] == list(range(len(SCOPES))) and len(ALL_SCOPES) == 34
+          and set(SCOPES) <= set(ALL_SCOPES) and sorted(SEED_IDX.values()) == list(range(len(ALL_SCOPES))),
+          "seed の番号: 既定の 5 範囲は既定の並びの番号のまま、34 範囲で重ならない")
+    check(all(scope_label(f"{v} {s}", rg) == SCOPE_LABEL[f"{v} {s}"] for rg, v, s in SCOPES),
+          "表示の名前の規則が既定の 5 つ(東京の芝・東京のダート・盛岡・水沢・園田)と一字も違わない")
+    check((DEFAULT.out, DEFAULT.report, DEFAULT.counts) == (HERE / "groups.json", HERE / "groups.md", HERE / "groups_counts.json")
+          and (ALL.out, ALL.report, ALL.counts) == (HERE / "all" / "groups.json", HERE / "all" / "groups.md",
+                                                    HERE / "all" / "groups_counts.json") and not DEFAULT.whole and ALL.whole,
+          "出力の場所: 既定は今の 3 つ、全場版は all/ の 3 つ")
+    rows_j, rows_n = synth_all(5)
+    res4, _, _ = pipeline({"jra": rows_j}, DEFAULT)
+    resA, textA, mdA = pipeline({"jra": rows_j, "nar": rows_n}, ALL)
+    names = [f"{v} {s}" for _, v, s in ALL_SCOPES]
+    check(list(resA["scopes"]) == names and list(json.loads(textA)["scopes"]) == names
+          and resA["meta"]["scopes"] == [list(x) for x in ALL_SCOPES], "全場の範囲の名前は「場 芝ダ」の 34 で、json に全部出る")
+    kyo = [resA["scopes"][f"京都 {s}"] for s in ("芝", "ダート")]
+    check(all(sc["this_runs"][0] == 0 and sc["this_runs"][1] > 0 and all(
+        r["mode"] == KEYS_FEW and r["counts"]["keys_eligible"] == 0 and "main" not in r for r in sc["kinds"].values()) for sc in kyo),
+          "京都(前半に走が無い): 落ちずにキー 0 で数だけ")
+    check(all(resA["scopes"][x] == res4["scopes"][x] for x in ("東京 芝", "東京 ダート")),
+          "東京の 2 範囲は既定と全場版で同じ結果(区間まで。seed が範囲に結び付いている)")
+    han = resA["scopes"]["阪神 芝"]["kinds"]["trainer"]
+    print(f"    全場版 阪神の芝(植えた): 主 {han.get('main')}")
+    check(han["mode"] == SUMMED and han["main"]["word"] == "続く向き", "阪神の芝だけ +12pt: 新しい範囲でも主の区間が 0 より上")
+    nk = resA["scopes"]["盛岡 ダート"]["kinds"]
+    check(resA["meta"]["regions"]["nar"]["sire_cov"]["mode"] == "数だけ" and nk["sire"]["mode"] == SIRE_FEW
+          and nk["trainer"]["mode"] == SUMMED, "地方: 父は数だけ、調教師は集計")
+    check(resA["meta"]["n_tried"] == 2 * (18 * 3 + 14 * 2) and f"{2 * (18 * 3 + 14 * 2)} 本の中の" in mdA,
+          "全場版の n = 2 ×(中央 18 範囲 × 3 キー + 地方 14 範囲 × 2 キー)= 164(京都と地方の父は数えない)")
+    check(f"| 京都の芝 | 父 | 0 | {KEYS_FEW} | |" in mdA and "| 門別 | 調教師 |" in mdA and "| 佐賀 | 父 |" in mdA
+          and "## 阪神の芝 の調教師 上位 5" in mdA and "走が無い範囲: 京都の芝・京都のダート" in mdA and "全場版" in mdA,
+          "全場版の md: 34 範囲の表示の名前・京都の数だけ・前半か後半に走が無い範囲の 1 行・植えた範囲の上位と下位")
+    _, _, md4 = pipeline({"jra": synth_rows(3, None)}, DEFAULT)
+    check("走が無い範囲" not in md4 and "全場版" not in md4, "既定の md には全場版の行が出ない")
+    Rx = Runs("jra", rows_j + [("大井", "ダート", 0, "hx", "kx", "kx", "id:kx", "", 0.0)])
+    msg = stop_msg(region_counts, Rx, {}, Counter(), {}, ALL)
+    check(msg is not None and "範囲に無い場" in msg and not stops(region_counts, Rx, {}, Counter(), {}, DEFAULT),
+          "全場の守り: 範囲に無い場の走があれば全場版は止まる(既定は 4 場だけなので止まらない)")
 
     print("selftest:", "全部通った" if not fails else f"{len(fails)} 件落ちた")
     if fails:
@@ -736,18 +878,21 @@ def main() -> None:
         pass
     ap = argparse.ArgumentParser(description="phase299 3.7 父・調教師・騎手のこの場だけの得意")
     sub = ap.add_subparsers(dest="mode", required=True)
+    scope_help = "4 = 東京・盛岡・水沢・園田(既定)、all = 中央 10 場・地方 14 場(設計書 6 章、出力は all/)"
     c = sub.add_parser("counts", help="着順を読まずに数える(何度でも)")
     c.add_argument("--region", choices=("nar", "jra", "both"), default="both")
-    sub.add_parser("run", help="1 回だけ")
+    c.add_argument("--scope", choices=tuple(SCOPE_SETS), default="4", help=scope_help)
+    r = sub.add_parser("run", help="1 回だけ")
+    r.add_argument("--scope", choices=tuple(SCOPE_SETS), default="4", help=scope_help)
     sub.add_parser("selftest", help="DB を使わない作り物のデータで確かめる")
     a = ap.parse_args()
     if a.mode == "counts":
         regions = REGIONS if a.region == "both" else (a.region,)
-        out = run_counts(regions)
+        out = run_counts(regions, SCOPE_SETS[a.scope])
         for region in regions:
             print_counts(region, out[region])
     elif a.mode == "run":
-        run()
+        run(SCOPE_SETS[a.scope])
     else:
         selftest()
 

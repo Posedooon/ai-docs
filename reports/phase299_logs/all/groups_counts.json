@@ -1,0 +1,2889 @@
+{
+ "nar": {
+  "commit": "847b66c3b5da0cb3029980df740e6b8cfd43644b",
+  "made_at": "2026-11-16T21:57:22",
+  "source": {
+   "path": "keiba_nar.db",
+   "via": "db_window_nar.load_window_nar"
+  },
+  "jv_guard": null,
+  "period": [
+   "2023-10-01",
+   "2026-06-30"
+  ],
+  "halves": [
+   [
+    "2023-10-01",
+    "2025-02-28"
+   ],
+   [
+    "2025-03-01",
+    "2026-06-30"
+   ]
+  ],
+  "window": {
+   "start": "2023-10-01",
+   "end": "2026-06-30",
+   "rows": {
+    "races": 41934,
+    "entries": 429302,
+    "payouts": 493532
+   },
+   "min_date": "2023-10-01",
+   "max_date": "2026-06-30",
+   "race_id_sha256": "327eba9d1ac0cbdc8cafc0aeb3c4a19e4df2213bafa08afec7bd1586c2ef59c5"
+  },
+  "base_races": 36738,
+  "base_sha256": "b9bd1ccc766138796b9d183fbfda155b9ec5add83fb3ee01b47d2d8be1b80118",
+  "skip_base": {
+   "5 頭未満・馬の重複": 19,
+   "地方の芝": 41,
+   "通過順のある馬が 8 割未満": 10,
+   "障害・新馬・芝ダの無い(帯広)": 5126
+  },
+  "runs": [
+   192833,
+   184585
+  ],
+  "runs_no_key": {
+   "sire": 163976,
+   "trainer": 0,
+   "jockey": 0
+  },
+  "sire_cov": {
+   "runs": 377418,
+   "runs_with_sire": 213442,
+   "rate_runs": 0.5655,
+   "horses": 24505,
+   "horses_with_sire": 14187,
+   "rate_horses": 0.5789,
+   "mode": "数だけ"
+  },
+  "scopes": {
+   "門別 ダート": {
+    "this_runs": [
+     11852,
+     13258
+    ],
+    "other_runs": [
+     180981,
+     171327
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 36,
+      "keys_at_venue": 251,
+      "keys_excluded": 215,
+      "this_runs_with_key": [
+       4268,
+       4190
+      ],
+      "this_runs_no_key": [
+       7584,
+       9068
+      ],
+      "key_rate_this": 0.3368,
+      "this_runs_eligible": [
+       2038,
+       2225
+      ],
+      "other_runs_eligible": [
+       40881,
+       40402
+      ],
+      "mode": "数だけ(父の付いた出走が 8 割未満)"
+     },
+     "trainer": {
+      "keys_eligible": 0,
+      "keys_at_venue": 107,
+      "keys_excluded": 107,
+      "this_runs_with_key": [
+       11852,
+       13258
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       0,
+       0
+      ],
+      "other_runs_eligible": [
+       0,
+       0
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 8,
+      "keys_at_venue": 114,
+      "keys_excluded": 106,
+      "this_runs_with_key": [
+       11852,
+       13258
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       5657,
+       6030
+      ],
+      "other_runs_eligible": [
+       2141,
+       1247
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     }
+    }
+   },
+   "盛岡 ダート": {
+    "this_runs": [
+     9620,
+     9033
+    ],
+    "other_runs": [
+     183213,
+     175552
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 49,
+      "keys_at_venue": 266,
+      "keys_excluded": 217,
+      "this_runs_with_key": [
+       5729,
+       5421
+      ],
+      "this_runs_no_key": [
+       3891,
+       3612
+      ],
+      "key_rate_this": 0.5978,
+      "this_runs_eligible": [
+       3360,
+       3009
+      ],
+      "other_runs_eligible": [
+       52901,
+       48218
+      ],
+      "mode": "数だけ(父の付いた出走が 8 割未満)"
+     },
+     "trainer": {
+      "keys_eligible": 34,
+      "keys_at_venue": 145,
+      "keys_excluded": 111,
+      "this_runs_with_key": [
+       9620,
+       9033
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       9284,
+       8789
+      ],
+      "other_runs_eligible": [
+       9660,
+       11416
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 17,
+      "keys_at_venue": 126,
+      "keys_excluded": 109,
+      "this_runs_with_key": [
+       9620,
+       9033
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       8773,
+       8083
+      ],
+      "other_runs_eligible": [
+       9765,
+       11032
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "水沢 ダート": {
+    "this_runs": [
+     9863,
+     11697
+    ],
+    "other_runs": [
+     182970,
+     172888
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 58,
+      "keys_at_venue": 268,
+      "keys_excluded": 210,
+      "this_runs_with_key": [
+       5673,
+       7004
+      ],
+      "this_runs_no_key": [
+       4190,
+       4693
+      ],
+      "key_rate_this": 0.588,
+      "this_runs_eligible": [
+       3672,
+       4313
+      ],
+      "other_runs_eligible": [
+       59996,
+       52936
+      ],
+      "mode": "数だけ(父の付いた出走が 8 割未満)"
+     },
+     "trainer": {
+      "keys_eligible": 34,
+      "keys_at_venue": 56,
+      "keys_excluded": 22,
+      "this_runs_with_key": [
+       9863,
+       11697
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       9656,
+       11407
+      ],
+      "other_runs_eligible": [
+       9288,
+       8798
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 17,
+      "keys_at_venue": 51,
+      "keys_excluded": 34,
+      "this_runs_with_key": [
+       9863,
+       11697
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       9156,
+       10693
+      ],
+      "other_runs_eligible": [
+       9382,
+       8422
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "浦和 ダート": {
+    "this_runs": [
+     10031,
+     9601
+    ],
+    "other_runs": [
+     182802,
+     174984
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 34,
+      "keys_at_venue": 270,
+      "keys_excluded": 236,
+      "this_runs_with_key": [
+       4285,
+       4151
+      ],
+      "this_runs_no_key": [
+       5746,
+       5450
+      ],
+      "key_rate_this": 0.4297,
+      "this_runs_eligible": [
+       1973,
+       1938
+      ],
+      "other_runs_eligible": [
+       40264,
+       37223
+      ],
+      "mode": "数だけ(父の付いた出走が 8 割未満)"
+     },
+     "trainer": {
+      "keys_eligible": 47,
+      "keys_at_venue": 244,
+      "keys_excluded": 197,
+      "this_runs_with_key": [
+       10031,
+       9601
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       8347,
+       8036
+      ],
+      "other_runs_eligible": [
+       13133,
+       12223
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 41,
+      "keys_at_venue": 186,
+      "keys_excluded": 145,
+      "this_runs_with_key": [
+       10031,
+       9601
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       7498,
+       7346
+      ],
+      "other_runs_eligible": [
+       25675,
+       23416
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "船橋 ダート": {
+    "this_runs": [
+     10943,
+     10564
+    ],
+    "other_runs": [
+     181890,
+     174021
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 36,
+      "keys_at_venue": 292,
+      "keys_excluded": 256,
+      "this_runs_with_key": [
+       4244,
+       4505
+      ],
+      "this_runs_no_key": [
+       6699,
+       6059
+      ],
+      "key_rate_this": 0.4068,
+      "this_runs_eligible": [
+       2049,
+       2181
+      ],
+      "other_runs_eligible": [
+       41453,
+       38984
+      ],
+      "mode": "数だけ(父の付いた出走が 8 割未満)"
+     },
+     "trainer": {
+      "keys_eligible": 31,
+      "keys_at_venue": 260,
+      "keys_excluded": 229,
+      "this_runs_with_key": [
+       10943,
+       10564
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       7241,
+       6799
+      ],
+      "other_runs_eligible": [
+       7823,
+       7125
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 37,
+      "keys_at_venue": 209,
+      "keys_excluded": 172,
+      "this_runs_with_key": [
+       10943,
+       10564
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       8429,
+       8215
+      ],
+      "other_runs_eligible": [
+       23189,
+       22178
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "大井 ダート": {
+    "this_runs": [
+     19132,
+     17827
+    ],
+    "other_runs": [
+     173701,
+     166758
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 50,
+      "keys_at_venue": 265,
+      "keys_excluded": 215,
+      "this_runs_with_key": [
+       6630,
+       6325
+      ],
+      "this_runs_no_key": [
+       12502,
+       11502
+      ],
+      "key_rate_this": 0.3505,
+      "this_runs_eligible": [
+       4335,
+       4157
+      ],
+      "other_runs_eligible": [
+       55209,
+       51789
+      ],
+      "mode": "数だけ(父の付いた出走が 8 割未満)"
+     },
+     "trainer": {
+      "keys_eligible": 3,
+      "keys_at_venue": 246,
+      "keys_excluded": 243,
+      "this_runs_with_key": [
+       19132,
+       17827
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       946,
+       800
+      ],
+      "other_runs_eligible": [
+       1039,
+       1018
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 26,
+      "keys_at_venue": 197,
+      "keys_excluded": 171,
+      "this_runs_with_key": [
+       19132,
+       17827
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       10237,
+       9392
+      ],
+      "other_runs_eligible": [
+       15985,
+       15823
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "川崎 ダート": {
+    "this_runs": [
+     11354,
+     10493
+    ],
+    "other_runs": [
+     181479,
+     174092
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 35,
+      "keys_at_venue": 290,
+      "keys_excluded": 255,
+      "this_runs_with_key": [
+       4741,
+       4305
+      ],
+      "this_runs_no_key": [
+       6613,
+       6188
+      ],
+      "key_rate_this": 0.4141,
+      "this_runs_eligible": [
+       2360,
+       2146
+      ],
+      "other_runs_eligible": [
+       43237,
+       41233
+      ],
+      "mode": "数だけ(父の付いた出走が 8 割未満)"
+     },
+     "trainer": {
+      "keys_eligible": 45,
+      "keys_at_venue": 273,
+      "keys_excluded": 228,
+      "this_runs_with_key": [
+       11354,
+       10493
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       8843,
+       8034
+      ],
+      "other_runs_eligible": [
+       11369,
+       10895
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 40,
+      "keys_at_venue": 216,
+      "keys_excluded": 176,
+      "this_runs_with_key": [
+       11354,
+       10493
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       8851,
+       8117
+      ],
+      "other_runs_eligible": [
+       22761,
+       21567
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "金沢 ダート": {
+    "this_runs": [
+     12171,
+     11934
+    ],
+    "other_runs": [
+     180662,
+     172651
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 68,
+      "keys_at_venue": 257,
+      "keys_excluded": 189,
+      "this_runs_with_key": [
+       7928,
+       8298
+      ],
+      "this_runs_no_key": [
+       4243,
+       3636
+      ],
+      "key_rate_this": 0.6731,
+      "this_runs_eligible": [
+       5868,
+       5700
+      ],
+      "other_runs_eligible": [
+       63381,
+       59620
+      ],
+      "mode": "数だけ(父の付いた出走が 8 割未満)"
+     },
+     "trainer": {
+      "keys_eligible": 0,
+      "keys_at_venue": 158,
+      "keys_excluded": 158,
+      "this_runs_with_key": [
+       12171,
+       11934
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       0,
+       0
+      ],
+      "other_runs_eligible": [
+       0,
+       0
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 4,
+      "keys_at_venue": 148,
+      "keys_excluded": 144,
+      "this_runs_with_key": [
+       12171,
+       11934
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       2463,
+       2345
+      ],
+      "other_runs_eligible": [
+       1378,
+       1068
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     }
+    }
+   },
+   "笠松 ダート": {
+    "this_runs": [
+     12746,
+     11423
+    ],
+    "other_runs": [
+     180087,
+     173162
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 59,
+      "keys_at_venue": 275,
+      "keys_excluded": 216,
+      "this_runs_with_key": [
+       8284,
+       7302
+      ],
+      "this_runs_no_key": [
+       4462,
+       4121
+      ],
+      "key_rate_this": 0.6449,
+      "this_runs_eligible": [
+       5325,
+       4715
+      ],
+      "other_runs_eligible": [
+       55703,
+       54037
+      ],
+      "mode": "数だけ(父の付いた出走が 8 割未満)"
+     },
+     "trainer": {
+      "keys_eligible": 3,
+      "keys_at_venue": 175,
+      "keys_excluded": 172,
+      "this_runs_with_key": [
+       12746,
+       11423
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       222,
+       152
+      ],
+      "other_runs_eligible": [
+       2960,
+       2551
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 17,
+      "keys_at_venue": 151,
+      "keys_excluded": 134,
+      "this_runs_with_key": [
+       12746,
+       11423
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       6980,
+       6550
+      ],
+      "other_runs_eligible": [
+       12592,
+       11863
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "名古屋 ダート": {
+    "this_runs": [
+     21911,
+     20708
+    ],
+    "other_runs": [
+     170922,
+     163877
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 90,
+      "keys_at_venue": 320,
+      "keys_excluded": 230,
+      "this_runs_with_key": [
+       15363,
+       15000
+      ],
+      "this_runs_no_key": [
+       6548,
+       5708
+      ],
+      "key_rate_this": 0.7124,
+      "this_runs_eligible": [
+       12555,
+       11835
+      ],
+      "other_runs_eligible": [
+       68278,
+       67037
+      ],
+      "mode": "数だけ(父の付いた出走が 8 割未満)"
+     },
+     "trainer": {
+      "keys_eligible": 3,
+      "keys_at_venue": 210,
+      "keys_excluded": 207,
+      "this_runs_with_key": [
+       21911,
+       20708
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       2929,
+       2538
+      ],
+      "other_runs_eligible": [
+       253,
+       165
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 15,
+      "keys_at_venue": 171,
+      "keys_excluded": 156,
+      "this_runs_with_key": [
+       21911,
+       20708
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       11393,
+       10474
+      ],
+      "other_runs_eligible": [
+       6914,
+       6669
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "園田 ダート": {
+    "this_runs": [
+     21915,
+     22184
+    ],
+    "other_runs": [
+     170918,
+     162401
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 94,
+      "keys_at_venue": 322,
+      "keys_excluded": 228,
+      "this_runs_with_key": [
+       13247,
+       13791
+      ],
+      "this_runs_no_key": [
+       8668,
+       8393
+      ],
+      "key_rate_this": 0.6131,
+      "this_runs_eligible": [
+       10756,
+       11320
+      ],
+      "other_runs_eligible": [
+       73613,
+       68436
+      ],
+      "mode": "数だけ(父の付いた出走が 8 割未満)"
+     },
+     "trainer": {
+      "keys_eligible": 57,
+      "keys_at_venue": 227,
+      "keys_excluded": 170,
+      "this_runs_with_key": [
+       21915,
+       22184
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       21233,
+       21497
+      ],
+      "other_runs_eligible": [
+       5232,
+       3283
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 24,
+      "keys_at_venue": 190,
+      "keys_excluded": 166,
+      "this_runs_with_key": [
+       21915,
+       22184
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       15294,
+       16132
+      ],
+      "other_runs_eligible": [
+       4228,
+       3332
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "姫路 ダート": {
+    "this_runs": [
+     5302,
+     3250
+    ],
+    "other_runs": [
+     187531,
+     181335
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 10,
+      "keys_at_venue": 261,
+      "keys_excluded": 251,
+      "this_runs_with_key": [
+       3256,
+       2018
+      ],
+      "this_runs_no_key": [
+       2046,
+       1232
+      ],
+      "key_rate_this": 0.6167,
+      "this_runs_eligible": [
+       485,
+       342
+      ],
+      "other_runs_eligible": [
+       14118,
+       12691
+      ],
+      "mode": "数だけ(父の付いた出走が 8 割未満)"
+     },
+     "trainer": {
+      "keys_eligible": 57,
+      "keys_at_venue": 108,
+      "keys_excluded": 51,
+      "this_runs_with_key": [
+       5302,
+       3250
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       5159,
+       3177
+      ],
+      "other_runs_eligible": [
+       21306,
+       21603
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 24,
+      "keys_at_venue": 74,
+      "keys_excluded": 50,
+      "this_runs_with_key": [
+       5302,
+       3250
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       3869,
+       2859
+      ],
+      "other_runs_eligible": [
+       15653,
+       16605
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "高知 ダート": {
+    "this_runs": [
+     17144,
+     15289
+    ],
+    "other_runs": [
+     175689,
+     169296
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 77,
+      "keys_at_venue": 274,
+      "keys_excluded": 197,
+      "this_runs_with_key": [
+       11886,
+       10550
+      ],
+      "this_runs_no_key": [
+       5258,
+       4739
+      ],
+      "key_rate_this": 0.6918,
+      "this_runs_eligible": [
+       8680,
+       7900
+      ],
+      "other_runs_eligible": [
+       64426,
+       60783
+      ],
+      "mode": "数だけ(父の付いた出走が 8 割未満)"
+     },
+     "trainer": {
+      "keys_eligible": 1,
+      "keys_at_venue": 108,
+      "keys_excluded": 107,
+      "this_runs_with_key": [
+       17144,
+       15289
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       786,
+       691
+      ],
+      "other_runs_eligible": [
+       56,
+       30
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 4,
+      "keys_at_venue": 131,
+      "keys_excluded": 127,
+      "this_runs_with_key": [
+       17144,
+       15289
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       1319,
+       1135
+      ],
+      "other_runs_eligible": [
+       2625,
+       2452
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     }
+    }
+   },
+   "佐賀 ダート": {
+    "this_runs": [
+     18849,
+     17324
+    ],
+    "other_runs": [
+     173984,
+     167261
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 89,
+      "keys_at_venue": 307,
+      "keys_excluded": 218,
+      "this_runs_with_key": [
+       13010,
+       12038
+      ],
+      "this_runs_no_key": [
+       5839,
+       5286
+      ],
+      "key_rate_this": 0.6925,
+      "this_runs_eligible": [
+       9861,
+       9111
+      ],
+      "other_runs_eligible": [
+       71946,
+       67755
+      ],
+      "mode": "数だけ(父の付いた出走が 8 割未満)"
+     },
+     "trainer": {
+      "keys_eligible": 0,
+      "keys_at_venue": 146,
+      "keys_excluded": 146,
+      "this_runs_with_key": [
+       18849,
+       17324
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       0,
+       0
+      ],
+      "other_runs_eligible": [
+       0,
+       0
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 3,
+      "keys_at_venue": 172,
+      "keys_excluded": 169,
+      "this_runs_with_key": [
+       18849,
+       17324
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       1526,
+       1003
+      ],
+      "other_runs_eligible": [
+       2074,
+       2682
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     }
+    }
+   }
+  }
+ },
+ "jra": {
+  "commit": "847b66c3b5da0cb3029980df740e6b8cfd43644b",
+  "made_at": "2026-11-16T21:57:37",
+  "source": {
+   "path": "keiba_jv.db",
+   "purpose": "research",
+   "source": "keiba_jv.db",
+   "jv_max_date": "2026-11-15",
+   "nk_max_result_date": null,
+   "reason": "ok"
+  },
+  "jv_guard": {
+   "lock": false,
+   "jv_mtime": "2026-11-16T21:00:18"
+  },
+  "period": [
+   "2021-01-01",
+   "2024-12-31"
+  ],
+  "halves": [
+   [
+    "2021-01-01",
+    "2022-12-31"
+   ],
+   [
+    "2023-01-01",
+    "2024-12-31"
+   ]
+  ],
+  "window": {
+   "start": "2021-01-01",
+   "end": "2024-12-31",
+   "rows": {
+    "races": 13822,
+    "entries": 189894,
+    "payouts": 165073
+   },
+   "min_date": "2021-01-05",
+   "max_date": "2024-12-28",
+   "race_id_sha256": "da1df68268aaccce47c93e2dc64ce349e825a6354639426628de7a99957dd873"
+  },
+  "base_races": 12022,
+  "base_sha256": "3dfbb67dd3c81c1d76306d5b8945d0c34dc705f3c6bbbe953309edd68699b577",
+  "skip_base": {
+   "5 頭未満・馬の重複": 1,
+   "直線のコース": 90,
+   "通過順のある馬が 8 割未満": 1,
+   "障害・新馬・芝ダの無い(帯広)": 1708
+  },
+  "runs": [
+   83206,
+   83026
+  ],
+  "runs_no_key": {
+   "sire": 0,
+   "trainer": 0,
+   "jockey": 0
+  },
+  "sire_cov": {
+   "runs": 166232,
+   "runs_with_sire": 166232,
+   "rate_runs": 1.0,
+   "horses": 24460,
+   "horses_with_sire": 24460,
+   "rate_horses": 1.0,
+   "mode": "集計"
+  },
+  "scopes": {
+   "札幌 芝": {
+    "this_runs": [
+     2299,
+     2290
+    ],
+    "other_runs": [
+     35642,
+     36380
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 15,
+      "keys_at_venue": 271,
+      "keys_excluded": 256,
+      "this_runs_with_key": [
+       2299,
+       2290
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       1056,
+       969
+      ],
+      "other_runs_eligible": [
+       17902,
+       15371
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 2,
+      "keys_at_venue": 220,
+      "keys_excluded": 218,
+      "this_runs_with_key": [
+       2299,
+       2290
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       82,
+       83
+      ],
+      "other_runs_eligible": [
+       859,
+       816
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 15,
+      "keys_at_venue": 123,
+      "keys_excluded": 108,
+      "this_runs_with_key": [
+       2299,
+       2290
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       1190,
+       1096
+      ],
+      "other_runs_eligible": [
+       7527,
+       6855
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "札幌 ダート": {
+    "this_runs": [
+     1701,
+     1727
+    ],
+    "other_runs": [
+     43564,
+     42629
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 7,
+      "keys_at_venue": 263,
+      "keys_excluded": 256,
+      "this_runs_with_key": [
+       1701,
+       1727
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       323,
+       283
+      ],
+      "other_runs_eligible": [
+       7534,
+       7108
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "trainer": {
+      "keys_eligible": 0,
+      "keys_at_venue": 205,
+      "keys_excluded": 205,
+      "this_runs_with_key": [
+       1701,
+       1727
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       0,
+       0
+      ],
+      "other_runs_eligible": [
+       0,
+       0
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 11,
+      "keys_at_venue": 116,
+      "keys_excluded": 105,
+      "this_runs_with_key": [
+       1701,
+       1727
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       668,
+       606
+      ],
+      "other_runs_eligible": [
+       5149,
+       4726
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "函館 芝": {
+    "this_runs": [
+     1976,
+     1918
+    ],
+    "other_runs": [
+     35965,
+     36752
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 12,
+      "keys_at_venue": 265,
+      "keys_excluded": 253,
+      "this_runs_with_key": [
+       1976,
+       1918
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       770,
+       650
+      ],
+      "other_runs_eligible": [
+       15393,
+       14415
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 0,
+      "keys_at_venue": 209,
+      "keys_excluded": 209,
+      "this_runs_with_key": [
+       1976,
+       1918
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       0,
+       0
+      ],
+      "other_runs_eligible": [
+       0,
+       0
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 15,
+      "keys_at_venue": 89,
+      "keys_excluded": 74,
+      "this_runs_with_key": [
+       1976,
+       1918
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       1057,
+       987
+      ],
+      "other_runs_eligible": [
+       7396,
+       6680
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "函館 ダート": {
+    "this_runs": [
+     1414,
+     1363
+    ],
+    "other_runs": [
+     43851,
+     42993
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 4,
+      "keys_at_venue": 250,
+      "keys_excluded": 246,
+      "this_runs_with_key": [
+       1414,
+       1363
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       163,
+       145
+      ],
+      "other_runs_eligible": [
+       4586,
+       4551
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "trainer": {
+      "keys_eligible": 0,
+      "keys_at_venue": 201,
+      "keys_excluded": 201,
+      "this_runs_with_key": [
+       1414,
+       1363
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       0,
+       0
+      ],
+      "other_runs_eligible": [
+       0,
+       0
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 9,
+      "keys_at_venue": 84,
+      "keys_excluded": 75,
+      "this_runs_with_key": [
+       1414,
+       1363
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       432,
+       455
+      ],
+      "other_runs_eligible": [
+       4128,
+       3946
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     }
+    }
+   },
+   "福島 芝": {
+    "this_runs": [
+     2465,
+     3092
+    ],
+    "other_runs": [
+     35476,
+     35578
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 19,
+      "keys_at_venue": 295,
+      "keys_excluded": 276,
+      "this_runs_with_key": [
+       2465,
+       3092
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       1189,
+       1339
+      ],
+      "other_runs_eligible": [
+       19826,
+       17340
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 2,
+      "keys_at_venue": 212,
+      "keys_excluded": 210,
+      "this_runs_with_key": [
+       2465,
+       3092
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       61,
+       84
+      ],
+      "other_runs_eligible": [
+       435,
+       384
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 33,
+      "keys_at_venue": 139,
+      "keys_excluded": 106,
+      "this_runs_with_key": [
+       2465,
+       3092
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       1615,
+       1918
+      ],
+      "other_runs_eligible": [
+       12434,
+       12089
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "福島 ダート": {
+    "this_runs": [
+     2169,
+     2699
+    ],
+    "other_runs": [
+     43096,
+     41657
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 12,
+      "keys_at_venue": 340,
+      "keys_excluded": 328,
+      "this_runs_with_key": [
+       2169,
+       2699
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       560,
+       694
+      ],
+      "other_runs_eligible": [
+       10716,
+       10937
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 1,
+      "keys_at_venue": 207,
+      "keys_excluded": 206,
+      "this_runs_with_key": [
+       2169,
+       2699
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       33,
+       36
+      ],
+      "other_runs_eligible": [
+       241,
+       214
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 23,
+      "keys_at_venue": 134,
+      "keys_excluded": 111,
+      "this_runs_with_key": [
+       2169,
+       2699
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       1127,
+       1211
+      ],
+      "other_runs_eligible": [
+       11314,
+       10430
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "新潟 芝": {
+    "this_runs": [
+     3957,
+     3447
+    ],
+    "other_runs": [
+     33984,
+     35223
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 22,
+      "keys_at_venue": 328,
+      "keys_excluded": 306,
+      "this_runs_with_key": [
+       3957,
+       3447
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       2300,
+       1775
+      ],
+      "other_runs_eligible": [
+       19741,
+       18072
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 18,
+      "keys_at_venue": 213,
+      "keys_excluded": 195,
+      "this_runs_with_key": [
+       3957,
+       3447
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       692,
+       675
+      ],
+      "other_runs_eligible": [
+       4685,
+       4649
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 35,
+      "keys_at_venue": 145,
+      "keys_excluded": 110,
+      "this_runs_with_key": [
+       3957,
+       3447
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       2339,
+       2060
+      ],
+      "other_runs_eligible": [
+       12762,
+       12424
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "新潟 ダート": {
+    "this_runs": [
+     4490,
+     3500
+    ],
+    "other_runs": [
+     40775,
+     40856
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 28,
+      "keys_at_venue": 380,
+      "keys_excluded": 352,
+      "this_runs_with_key": [
+       4490,
+       3500
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       2000,
+       1494
+      ],
+      "other_runs_eligible": [
+       18549,
+       18499
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 18,
+      "keys_at_venue": 207,
+      "keys_excluded": 189,
+      "this_runs_with_key": [
+       4490,
+       3500
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       727,
+       656
+      ],
+      "other_runs_eligible": [
+       4493,
+       4675
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 36,
+      "keys_at_venue": 147,
+      "keys_excluded": 111,
+      "this_runs_with_key": [
+       4490,
+       3500
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       2814,
+       2046
+      ],
+      "other_runs_eligible": [
+       15380,
+       14234
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "東京 芝": {
+    "this_runs": [
+     5861,
+     5663
+    ],
+    "other_runs": [
+     32080,
+     33007
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 34,
+      "keys_at_venue": 347,
+      "keys_excluded": 313,
+      "this_runs_with_key": [
+       5861,
+       5663
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       4147,
+       3570
+      ],
+      "other_runs_eligible": [
+       22108,
+       20079
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 73,
+      "keys_at_venue": 232,
+      "keys_excluded": 159,
+      "this_runs_with_key": [
+       5861,
+       5663
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       4129,
+       3904
+      ],
+      "other_runs_eligible": [
+       13091,
+       13411
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 37,
+      "keys_at_venue": 154,
+      "keys_excluded": 117,
+      "this_runs_with_key": [
+       5861,
+       5663
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       4699,
+       4345
+      ],
+      "other_runs_eligible": [
+       12308,
+       12252
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "東京 ダート": {
+    "this_runs": [
+     7448,
+     7537
+    ],
+    "other_runs": [
+     37817,
+     36819
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 45,
+      "keys_at_venue": 415,
+      "keys_excluded": 370,
+      "this_runs_with_key": [
+       7448,
+       7537
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       4431,
+       4487
+      ],
+      "other_runs_eligible": [
+       22513,
+       21055
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 87,
+      "keys_at_venue": 218,
+      "keys_excluded": 131,
+      "this_runs_with_key": [
+       7448,
+       7537
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       5886,
+       6002
+      ],
+      "other_runs_eligible": [
+       14537,
+       14576
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 46,
+      "keys_at_venue": 158,
+      "keys_excluded": 112,
+      "this_runs_with_key": [
+       7448,
+       7537
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       6362,
+       6035
+      ],
+      "other_runs_eligible": [
+       14911,
+       13536
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "中山 芝": {
+    "this_runs": [
+     5240,
+     5137
+    ],
+    "other_runs": [
+     32701,
+     33533
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 34,
+      "keys_at_venue": 331,
+      "keys_excluded": 297,
+      "this_runs_with_key": [
+       5240,
+       5137
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       3552,
+       3275
+      ],
+      "other_runs_eligible": [
+       22451,
+       20746
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 60,
+      "keys_at_venue": 232,
+      "keys_excluded": 172,
+      "this_runs_with_key": [
+       5240,
+       5137
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       3385,
+       3278
+      ],
+      "other_runs_eligible": [
+       10541,
+       10647
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 36,
+      "keys_at_venue": 169,
+      "keys_excluded": 133,
+      "this_runs_with_key": [
+       5240,
+       5137
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       4188,
+       3879
+      ],
+      "other_runs_eligible": [
+       12040,
+       12069
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "中山 ダート": {
+    "this_runs": [
+     7579,
+     7472
+    ],
+    "other_runs": [
+     37686,
+     36884
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 57,
+      "keys_at_venue": 426,
+      "keys_excluded": 369,
+      "this_runs_with_key": [
+       7579,
+       7472
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       4986,
+       4555
+      ],
+      "other_runs_eligible": [
+       25779,
+       23464
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 84,
+      "keys_at_venue": 212,
+      "keys_excluded": 128,
+      "this_runs_with_key": [
+       7579,
+       7472
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       6242,
+       6267
+      ],
+      "other_runs_eligible": [
+       13738,
+       13576
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 49,
+      "keys_at_venue": 176,
+      "keys_excluded": 127,
+      "this_runs_with_key": [
+       7579,
+       7472
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       6780,
+       6059
+      ],
+      "other_runs_eligible": [
+       14562,
+       13494
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "中京 芝": {
+    "this_runs": [
+     5250,
+     3906
+    ],
+    "other_runs": [
+     32691,
+     34764
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 23,
+      "keys_at_venue": 343,
+      "keys_excluded": 320,
+      "this_runs_with_key": [
+       5250,
+       3906
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       3301,
+       2182
+      ],
+      "other_runs_eligible": [
+       18849,
+       18640
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 49,
+      "keys_at_venue": 222,
+      "keys_excluded": 173,
+      "this_runs_with_key": [
+       5250,
+       3906
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       2871,
+       2090
+      ],
+      "other_runs_eligible": [
+       10557,
+       11769
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 37,
+      "keys_at_venue": 172,
+      "keys_excluded": 135,
+      "this_runs_with_key": [
+       5250,
+       3906
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       3663,
+       2584
+      ],
+      "other_runs_eligible": [
+       13252,
+       13889
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "中京 ダート": {
+    "this_runs": [
+     8056,
+     5050
+    ],
+    "other_runs": [
+     37209,
+     39306
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 41,
+      "keys_at_venue": 413,
+      "keys_excluded": 372,
+      "this_runs_with_key": [
+       8056,
+       5050
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       4802,
+       3020
+      ],
+      "other_runs_eligible": [
+       20577,
+       21897
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 69,
+      "keys_at_venue": 220,
+      "keys_excluded": 151,
+      "this_runs_with_key": [
+       8056,
+       5050
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       5191,
+       3198
+      ],
+      "other_runs_eligible": [
+       13405,
+       15458
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 43,
+      "keys_at_venue": 176,
+      "keys_excluded": 133,
+      "this_runs_with_key": [
+       8056,
+       5050
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       5746,
+       3447
+      ],
+      "other_runs_eligible": [
+       14191,
+       14697
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "京都 芝": {
+    "this_runs": [
+     0,
+     5474
+    ],
+    "other_runs": [
+     37941,
+     33196
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 0,
+      "keys_at_venue": 249,
+      "keys_excluded": 249,
+      "this_runs_with_key": [
+       0,
+       5474
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       0,
+       0
+      ],
+      "other_runs_eligible": [
+       0,
+       0
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "trainer": {
+      "keys_eligible": 0,
+      "keys_at_venue": 195,
+      "keys_excluded": 195,
+      "this_runs_with_key": [
+       0,
+       5474
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       0,
+       0
+      ],
+      "other_runs_eligible": [
+       0,
+       0
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 0,
+      "keys_at_venue": 124,
+      "keys_excluded": 124,
+      "this_runs_with_key": [
+       0,
+       5474
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       0,
+       0
+      ],
+      "other_runs_eligible": [
+       0,
+       0
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     }
+    }
+   },
+   "京都 ダート": {
+    "this_runs": [
+     0,
+     7030
+    ],
+    "other_runs": [
+     45265,
+     37326
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 0,
+      "keys_at_venue": 315,
+      "keys_excluded": 315,
+      "this_runs_with_key": [
+       0,
+       7030
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       0,
+       0
+      ],
+      "other_runs_eligible": [
+       0,
+       0
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "trainer": {
+      "keys_eligible": 0,
+      "keys_at_venue": 184,
+      "keys_excluded": 184,
+      "this_runs_with_key": [
+       0,
+       7030
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       0,
+       0
+      ],
+      "other_runs_eligible": [
+       0,
+       0
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     },
+     "jockey": {
+      "keys_eligible": 0,
+      "keys_at_venue": 125,
+      "keys_excluded": 125,
+      "this_runs_with_key": [
+       0,
+       7030
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       0,
+       0
+      ],
+      "other_runs_eligible": [
+       0,
+       0
+      ],
+      "mode": "数だけ(キーが 10 未満)"
+     }
+    }
+   },
+   "阪神 芝": {
+    "this_runs": [
+     5855,
+     3647
+    ],
+    "other_runs": [
+     32086,
+     35023
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 23,
+      "keys_at_venue": 301,
+      "keys_excluded": 278,
+      "this_runs_with_key": [
+       5855,
+       3647
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       3784,
+       2213
+      ],
+      "other_runs_eligible": [
+       18285,
+       18678
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 54,
+      "keys_at_venue": 214,
+      "keys_excluded": 160,
+      "this_runs_with_key": [
+       5855,
+       3647
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       3876,
+       2454
+      ],
+      "other_runs_eligible": [
+       10511,
+       12342
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 36,
+      "keys_at_venue": 136,
+      "keys_excluded": 100,
+      "this_runs_with_key": [
+       5855,
+       3647
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       4435,
+       2798
+      ],
+      "other_runs_eligible": [
+       12572,
+       13563
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "阪神 ダート": {
+    "this_runs": [
+     8923,
+     5341
+    ],
+    "other_runs": [
+     36342,
+     39015
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 46,
+      "keys_at_venue": 376,
+      "keys_excluded": 330,
+      "this_runs_with_key": [
+       8923,
+       5341
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       5506,
+       3427
+      ],
+      "other_runs_eligible": [
+       20496,
+       23123
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 81,
+      "keys_at_venue": 211,
+      "keys_excluded": 130,
+      "this_runs_with_key": [
+       8923,
+       5341
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       7542,
+       4622
+      ],
+      "other_runs_eligible": [
+       13616,
+       16219
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 47,
+      "keys_at_venue": 150,
+      "keys_excluded": 103,
+      "this_runs_with_key": [
+       8923,
+       5341
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       7111,
+       4211
+      ],
+      "other_runs_eligible": [
+       13533,
+       14582
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "小倉 芝": {
+    "this_runs": [
+     5038,
+     4096
+    ],
+    "other_runs": [
+     32903,
+     34574
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 27,
+      "keys_at_venue": 332,
+      "keys_excluded": 305,
+      "this_runs_with_key": [
+       5038,
+       4096
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       3003,
+       2196
+      ],
+      "other_runs_eligible": [
+       20530,
+       19598
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 49,
+      "keys_at_venue": 227,
+      "keys_excluded": 178,
+      "this_runs_with_key": [
+       5038,
+       4096
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       2572,
+       2010
+      ],
+      "other_runs_eligible": [
+       10523,
+       11170
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 37,
+      "keys_at_venue": 138,
+      "keys_excluded": 101,
+      "this_runs_with_key": [
+       5038,
+       4096
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       3687,
+       2813
+      ],
+      "other_runs_eligible": [
+       13227,
+       13345
+      ],
+      "mode": "集計"
+     }
+    }
+   },
+   "小倉 ダート": {
+    "this_runs": [
+     3485,
+     2637
+    ],
+    "other_runs": [
+     41780,
+     41719
+    ],
+    "kinds": {
+     "sire": {
+      "keys_eligible": 20,
+      "keys_at_venue": 322,
+      "keys_excluded": 302,
+      "this_runs_with_key": [
+       3485,
+       2637
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       1376,
+       1055
+      ],
+      "other_runs_eligible": [
+       15355,
+       15254
+      ],
+      "mode": "集計"
+     },
+     "trainer": {
+      "keys_eligible": 14,
+      "keys_at_venue": 208,
+      "keys_excluded": 194,
+      "this_runs_with_key": [
+       3485,
+       2637
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       566,
+       513
+      ],
+      "other_runs_eligible": [
+       3582,
+       3548
+      ],
+      "mode": "集計"
+     },
+     "jockey": {
+      "keys_eligible": 26,
+      "keys_at_venue": 124,
+      "keys_excluded": 98,
+      "this_runs_with_key": [
+       3485,
+       2637
+      ],
+      "this_runs_no_key": [
+       0,
+       0
+      ],
+      "key_rate_this": 1.0,
+      "this_runs_eligible": [
+       1908,
+       1439
+      ],
+      "other_runs_eligible": [
+       11985,
+       10570
+      ],
+      "mode": "集計"
+     }
+    }
+   }
+  }
+ }
+}

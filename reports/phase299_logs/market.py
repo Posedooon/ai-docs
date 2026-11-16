@@ -39,12 +39,26 @@
   払戻の記録・n が合わなければ止まる。市場の見込みが付いていない(exp3・expw が 0、和がおかしい)なら書く前に止まる。
   基準の範囲に払戻の記録のあるレースが 1 つも無ければ止まる。json と md を両方作り終えてから書く。
 
+全場版(設計書 6 章、v1.2。2026-11-16 夜。`--scope all` のときだけ。既定 `--scope four` = 上の 4 場は何も変えない):
+- 場: 中央 10 場・地方 14 場(cf.JRA_NAME・cf.NAR_NAME の全部)。帯広は入れない(今と同じ)。地方の芝(盛岡)は数だけ(今と同じ)。
+- 範囲: 各場の全体・中央は各場の芝/ダ・基準(今と同じ 中央 全場・中央 全場 芝/ダート・地方 全場)。コース別には分けない
+  (3.4 と同じ)。範囲の名前・json のキーは 4 場の版と同じ作り(「中央 札幌 全体」「中央 札幌 芝」「地方 門別 全体」など)。
+  2 章・3.4 の決め(群・量・基準・区間・seed・半分)は変えないので、4 場の範囲の数字は 4 場の版と同じになる。
+- 前半か後半の点推定が出ない範囲(0 レース。京都は 2023-04 の再開で中央の前半が無い)は「残る」を判定しない:
+  json は half の空の側が null・remain が null・word は全体の区間から今までどおり。md は「残るは計算できない・…」と書く。
+  区間は全体で出し、n に数える。(4 場の版では remain が null なのは場・基準の回収率そのもの = word も null のときだけ。)
+- 出力: reports/phase299_logs/all/market_counts.json・all/market.json・all/market.md(フォルダが無ければ作る)。
+  run は all/market.json があれば止まり、all/market_counts.json と件数・窓・範囲・n が合わなければ止まる(既定と同じ守り)。
+- 試した本数 n は全場版の中で数える(4 場の範囲も入る)。全部の群に頭数と払戻の記録があれば 中央 48 + 96 × 10・地方 16 + 32 × 14。
+- counts --scope all は、同じ読み込みから既定(4 場)の件数も作り、コミット済みの market_counts.json と CHECK_KEYS で
+  突き合わせて結果を表示する(表示だけ。既定のファイルには書かない・止めない)。
+
 使い方:
-  uv run python reports/phase299_logs/market.py counts [--region nar|jra|both]
-      着順・払戻の額の集計を出さない。何度でも。market_counts.json の指定の地域だけを書き換える
+  uv run python reports/phase299_logs/market.py counts [--region nar|jra|both] [--scope four|all]
+      着順・払戻の額の集計を出さない。何度でも。market_counts.json(all は all/market_counts.json)の指定の地域だけを書き換える
       (範囲ごとのレース数・群ごとの頭数・払戻の記録のあるレース数と頭数・前半/後半のレース数・除いた数・窓・HEAD・n)。
-  uv run python reports/phase299_logs/market.py run        1 回だけ → market.json・market.md
-  uv run python reports/phase299_logs/market.py selftest   DB を使わない作り物で run と同じ道を通す(標準出力だけ)
+  uv run python reports/phase299_logs/market.py run [--scope four|all]   1 回だけ → market.json・market.md(all は all/ の下)
+  uv run python reports/phase299_logs/market.py selftest   DB を使わない作り物で run と同じ道を通す(標準出力だけ。4 場と全場の両方の形)
 """
 from __future__ import annotations
 
@@ -96,6 +110,29 @@ WORDS = {"top3": ("見込みより来る", "見込みより来ない"), "win": (
          "diff_top3": ("基準より来る", "基準より来ない"), "diff_win": ("基準より勝つ", "基準より勝たない"),
          "diff_win_roi": ("基準より高い", "基準より低い"), "diff_place_roi": ("基準より高い", "基準より低い")}
 CHECK_KEYS = ("window", "races", "skip", "skip_select", "count_only", "half_start", "by_venue", "scopes", "n_planned")
+SCOPE_CHOICES = ("four", "all")  # --scope。four = 4 場(既定・今までどおり)、all = 全場版(設計書 6 章)
+ALL_DIR = HERE / "all"
+DESIGN = {"four": "reports/phase299_venue_profile_design.md v1.1 2章・3.4",
+          "all": "reports/phase299_venue_profile_design.md v1.2 2章・3.4・6章(全場版)"}
+
+
+def paths(scope: str) -> tuple[Path, Path, Path]:
+    """出力の場所(json・md・counts)。既定(4 場)は今までどおり HERE の直下、全場版は HERE/all の下。"""
+    if scope == "all":
+        return ALL_DIR / "market.json", ALL_DIR / "market.md", ALL_DIR / "market_counts.json"
+    if scope != "four":
+        raise SystemExit(f"知らない scope: {scope}")
+    return OUT, REPORT, COUNTS
+
+
+def targets(region: str, scope: str) -> tuple[str, ...]:
+    """場の範囲を出す場。4 場の版は TARGET、全場版はその地域の全場。"""
+    return VENUES[region] if scope == "all" else TARGET[region]
+
+
+def surf_split(scope: str) -> tuple[str, ...]:
+    """芝/ダを分けて出す場。4 場の版は東京だけ、全場版は中央の全場(地方は芝を除いてあるので分けない)。"""
+    return VENUES["jra"] if scope == "all" else SURF_SPLIT
 
 
 # ---- 部品 ------------------------------------------------------------------------------------
@@ -188,16 +225,16 @@ class Scope:
         return venue in self.venues and (self.surface is None or surface == self.surface)
 
 
-def make_scopes(region: str) -> list[Scope]:
-    """出す範囲の一覧(基準を先に並べる)。コース別には分けない(設計書 3.4)。"""
+def make_scopes(region: str, scope: str = "four") -> list[Scope]:
+    """出す範囲の一覧(基準を先に並べる)。コース別には分けない(設計書 3.4)。scope = all は全場版(設計書 6 章)。"""
     tag, allv = TAG[region], VENUES[region]
     whole = f"{tag} 全場"
     out = [Scope(whole, "基準", allv)]
     if region == "jra":
         out += [Scope(f"中央 全場 {s}", "基準", allv, surface=s) for s in SURFACES]
-    for v in TARGET[region]:
+    for v in targets(region, scope):
         out.append(Scope(f"{tag} {v} 全体", "場", (v,), base=whole))
-        if v in SURF_SPLIT:
+        if v in surf_split(scope):
             out += [Scope(f"{tag} {v} {s}", "芝ダ", (v,), surface=s, base=f"中央 全場 {s}") for s in SURFACES]
     return out
 
@@ -304,7 +341,8 @@ def n_planned(scopes: list[Scope], sc: dict) -> dict:
     return {"n": main + sub, "主": main, "副": sub}
 
 
-def count_core(region: str, sel: list, skip_base, skip_sel, window: dict, extra: dict) -> tuple[dict, list[Scope]]:
+def count_core(region: str, sel: list, skip_base, skip_sel, window: dict, extra: dict,
+               scope: str = "four") -> tuple[dict, list[Scope]]:
     """counts と run で同じ件数の部分(場・日・芝ダ・単勝オッズの順位・払戻の記録の有無だけ。着順・払戻の額を使わない)。"""
     if skip_sel.get("出走馬が base と違う"):
         raise SystemExit(f"{region}: load_races と base の出走馬が違うレースがある {dict(skip_sel)}")
@@ -315,7 +353,7 @@ def count_core(region: str, sel: list, skip_base, skip_sel, window: dict, extra:
     odd = {i.surface for i in infos.values()} - set(SURFACES)
     if odd:
         raise SystemExit(f"{region}: 芝・ダート以外のレース {sorted(odd)}")
-    scopes = make_scopes(region)
+    scopes = make_scopes(region, scope)
     sc = scope_counts(region, scopes, infos)
     bv = Counter(i.venue for i in infos.values())
     part = {"window": window, "races": len(infos), "skip": dict(skip_base), "skip_select": dict(skip_sel),
@@ -330,6 +368,24 @@ def check_counts(region: str, part: dict, stored: dict) -> None:
     bad = [k for k in CHECK_KEYS if a.get(k) != stored.get(k)]
     if bad:
         raise SystemExit(f"{region}: counts と合わない {bad}(counts を作り直してから)")
+
+
+def half_empty(sc: dict) -> list[str]:
+    """前半か後半に 0 レースの範囲(「残る」を判定しない。設計書 6 章)。"""
+    return [name for name, s in sc.items() if s["races"] and min(s["half_races"]) == 0]
+
+
+def four_check(region: str, sel: list, skip_base, skip_sel, window: dict, extra: dict) -> list[str]:
+    """全場版の counts の中だけで使う。同じ読み込みから既定(4 場)の件数を作り、コミット済みの market_counts.json と
+    CHECK_KEYS で突き合わせる(読むだけ。既定のファイルには書かない)。違うキーの一覧を返す(空 = 同じ)。"""
+    if not COUNTS.exists():
+        return ["market_counts.json が無い"]
+    stored = json.loads(COUNTS.read_text(encoding="utf-8")).get(region)
+    if not stored:
+        return [f"market_counts.json に {region} が無い"]
+    part, _ = count_core(region, sel, skip_base, skip_sel, window, extra, "four")
+    a = _norm(part)
+    return [k for k in CHECK_KEYS if a.get(k) != stored.get(k)]
 
 
 # ---- 行と集計 ----------------------------------------------------------------------------------
@@ -440,7 +496,10 @@ def interval(est, halves, reps: np.ndarray, words: tuple[str, str] | None) -> di
         word, remain = "計算できない", False
     else:
         word = words[0] if lo > 0 else words[1] if hi < 0 else NO_DIFF
-        remain = bool((lo > 0 and all(v > 0 for v in h)) or (hi < 0 and all(v < 0 for v in h)))
+        if all(np.isfinite(v) for v in h):
+            remain = bool((lo > 0 and all(v > 0 for v in h)) or (hi < 0 and all(v < 0 for v in h)))
+        else:
+            remain = None  # 前半か後半の値が出ない(0 レースなど)。「残る」は判定しない = 計算できない(設計書 6 章)
     return {"est": pct(est), "lo": pct(lo), "hi": pct(hi), "half": [pct(v) for v in h], "word": word, "remain": remain,
             "nan_reps": int((~ok).sum())}
 
@@ -512,8 +571,11 @@ def run_core(region: str, sel: list, part: dict, scopes: list[Scope]) -> dict:
 
 
 # ---- counts と run -----------------------------------------------------------------------------
-def counts(region_arg: str) -> None:
-    data = json.loads(COUNTS.read_text(encoding="utf-8")) if COUNTS.exists() else {}
+def counts(region_arg: str, scope: str = "four") -> None:
+    _, _, cpath = paths(scope)
+    if scope == "all":
+        ALL_DIR.mkdir(parents=True, exist_ok=True)  # ほかの道具の全場版も同じフォルダに書く
+    data = json.loads(cpath.read_text(encoding="utf-8")) if cpath.exists() else {}
     for region in (("nar", "jra") if region_arg == "both" else (region_arg,)):
         if region == "jra":
             why = jra_guard()
@@ -523,12 +585,16 @@ def counts(region_arg: str) -> None:
         src, base, skip0, window, extra, races = load_region(region)
         sel, skip_sel = select(races, base)
         del races
-        part, _ = count_core(region, sel, skip0, skip_sel, window, extra)
+        part, _ = count_core(region, sel, skip0, skip_sel, window, extra, scope)
+        four = four_check(region, sel, skip0, skip_sel, window, extra) if scope == "all" else None
         del sel
         data[region] = {"commit": cf.git_head(), "made_at": datetime.now().isoformat(timespec="seconds"),
                         "period": PERIOD[region], "source": src, **part}
-        COUNTS.write_text(json.dumps(data, ensure_ascii=False, indent=1, default=_jd), encoding="utf-8")
+        cpath.write_text(json.dumps(data, ensure_ascii=False, indent=1, default=_jd), encoding="utf-8")
         print_counts(region, data[region])
+        if four is not None:
+            print(f"  既定(4 場)の件数 × コミット済みの market_counts.json({len(CHECK_KEYS)} つのキー): "
+                  + ("同じ" if not four else f"注意: 違う {four}(止めない。本体が見る)"))
 
 
 def print_counts(region: str, p: dict) -> None:
@@ -543,30 +609,36 @@ def print_counts(region: str, p: dict) -> None:
               f"(無い 単勝 {s['no_win_pay_races']}・複勝 {s['no_place_pay_races']})")
         if s["races"] and min(s["win_pay_races"], s["place_pay_races"]) < 0.9 * s["races"]:
             print("      注意: 払戻の記録のあるレースが 9 割未満(run の前に本体が見る)")
+    he = half_empty(p["scopes"])
+    if he:
+        print(f"  前半か後半が 0 レースの範囲(「残る」は判定しない): {he}")
     print(f"  count only {p['count_only']} n_planned {p['n_planned']}")
 
 
-def run() -> dict:
-    if OUT.exists():
-        raise SystemExit(f"{OUT.name} があるので止める(1 回だけ)")
-    if not COUNTS.exists():
-        raise SystemExit("market_counts.json が無い(先に counts)")
-    cnt = json.loads(COUNTS.read_text(encoding="utf-8"))
+def run(scope: str = "four") -> dict:
+    out_p, rep_p, cnt_p = paths(scope)
+    rel = lambda p: p.relative_to(HERE).as_posix()  # noqa: E731  (既定は「market.json」など今までと同じ名前)
+    if out_p.exists():
+        raise SystemExit(f"{rel(out_p)} があるので止める(1 回だけ)")
+    if not cnt_p.exists():
+        raise SystemExit(f"{rel(cnt_p)} が無い(先に counts)")
+    cnt = json.loads(cnt_p.read_text(encoding="utf-8"))
     for region in REGIONS:
         if "window" not in cnt.get(region, {}):
-            raise SystemExit(f"market_counts.json に {region} が無い(counts --region {region} を先に)")
+            opt = " --scope all" if scope == "all" else ""
+            raise SystemExit(f"{rel(cnt_p)} に {region} が無い(counts --region {region}{opt} を先に)")
     why = jra_guard()
     if why:
         raise SystemExit(f"中央を読まないので止める: {why}")
     res: dict = {"meta": {"commit": cf.git_head(), "made_at": datetime.now().isoformat(timespec="seconds"),
-                          "design": "reports/phase299_venue_profile_design.md v1.1 2章・3.4", "periods": PERIOD,
+                          "design": DESIGN[scope], "periods": PERIOD,
                           "half_start": HALF_START, "groups": GROUPS, "n_boot": N_BOOT, "seed": SEED,
                           "regions": list(REGIONS)},
                  "scopes": {}}
     for region in REGIONS:
         src, base, skip0, window, extra, races = load_region(region)
         sel, skip_sel = select(races, base)
-        part, scopes = count_core(region, sel, skip0, skip_sel, window, extra)
+        part, scopes = count_core(region, sel, skip0, skip_sel, window, extra, scope)
         check_counts(region, part, cnt[region])  # 市場を付ける前・結果を集める前に止まる
         mk = apply_market(region, races)
         del races  # sel は選んだレースだけを持つ
@@ -582,12 +654,12 @@ def run() -> dict:
     m["n_main"] = sum(m[r]["n_tried"]["主"] for r in REGIONS)
     m["n_sub"] = sum(m[r]["n_tried"]["副"] for r in REGIONS)
     text = json.dumps(res, ensure_ascii=False, indent=1, default=_jd, allow_nan=False)
-    md = report(res)  # 書く前に md まで作る(md で落ちても 1 回を使い切らない)
-    if OUT.exists():
-        raise SystemExit(f"{OUT.name} があるので止める(1 回だけ)")
-    OUT.write_text(text, encoding="utf-8")
-    REPORT.write_text(md, encoding="utf-8")
-    print("market.json sha256", hashlib.sha256(OUT.read_bytes()).hexdigest()[:12], "n", m["n_tried"])
+    md = report(res, scope)  # 書く前に md まで作る(md で落ちても 1 回を使い切らない)
+    if out_p.exists():
+        raise SystemExit(f"{rel(out_p)} があるので止める(1 回だけ)")
+    out_p.write_text(text, encoding="utf-8")
+    rep_p.write_text(md, encoding="utf-8")
+    print(rel(out_p), "sha256", hashlib.sha256(out_p.read_bytes()).hexdigest()[:12], "n", m["n_tried"])
     return res
 
 
@@ -622,6 +694,8 @@ def f_word(x: dict | None, n: int) -> str:
     w = x["word"]
     if w not in (NO_DIFF, "計算できない"):
         w = f"{w}・{n} 本の中の 1 本"
+        if x["remain"] is None:  # 前半か後半が 0 レース(設計書 6 章)。word がある区間で remain が null なのはこのときだけ
+            return "残るは計算できない・" + w
     return ("残る・" + w) if x["remain"] else w
 
 
@@ -629,25 +703,31 @@ def f_rate(v) -> str:
     return "—" if v is None else f"{v:.1f}"
 
 
-def report(res: dict) -> str:
+def report(res: dict, scope: str = "four") -> str:
     m, sc = res["meta"], res["scopes"]
     n = m["n_tried"]
     jp, nap = m["periods"]["jra"], m["periods"]["nar"]
-    L = ["# phase299 場のカルテ 人気の信頼度 — この場は固いか荒れるか", "",
-         f"中央 {jp[0]}〜{jp[1]}・地方 {nap[0]}〜{nap[1]}。記述で、同じ窓で見た {n} 本の中の数字"
+    allv = scope == "all"
+    he = half_empty(sc)
+    L = ["# phase299 場のカルテ 人気の信頼度" + ("(全場版)" if allv else "") + " — この場は固いか荒れるか", "",
+         (f"中央 {len(VENUES['jra'])} 場・地方 {len(VENUES['nar'])} 場。" if allv else "")
+         + f"中央 {jp[0]}〜{jp[1]}・地方 {nap[0]}〜{nap[1]}。記述で、同じ窓で見た {n} 本の中の数字"
          f"(主 {m['n_main']}・副 {m['n_sub']})。", "",
          "- 人気 = 確定の単勝オッズのレースの中の順位(同じオッズは馬番の順)。",
          "- 主 = 3着内率 − 市場の見込み(pt)。正 = 市場の見込みより来る。副 = 勝率 − 見込み(pt)と、単勝・複勝の回収率(%)。",
          "- [ ] は開催日(場 × 日)で振った 95% 区間(2,000 回)。場 − 基準 = 同じ振りの中で場の値から基準の値を引いた物。"
-         "基準は、場の全体 = 同じ地域の全場、東京の芝/ダ = 中央全場の同じ芝ダ。",
+         "基準は、場の全体 = 同じ地域の全場、" + ("中央の各場の芝/ダ" if allv else "東京の芝/ダ") + " = 中央全場の同じ芝ダ。",
          "- 前半 / 後半 = 中央 2021-22 / 2023-24、地方 2023-10〜2025-02 / 2025-03〜2026-06 の点推定。"
-         "残る = 区間が 0 をまたがず、前半・後半の点推定が同じ符号。",
-         "- 回収率 = 100 円ずつ買ったときの払戻の平均(確定の払戻)。払戻の記録の無いレースは回収率からだけ外した"
-         "(件数は最後の表)。場・基準の回収率そのものには言葉を付けない。",
-         f"- 区間が 0 をまたげば「{NO_DIFF}」。またがない物には「{n} 本の中の 1 本」を添えた。", "",
-         "## 主 3着内 − 見込み", "",
-         "| 範囲 | 人気 | 3着内率 | 見込み | 差 [95%] | 前半 / 後半 | 言葉 | 場 − 基準 [95%] | 前半 / 後半 | 言葉 |",
-         "|---|---|---|---|---|---|---|---|---|---|"]
+         "残る = 区間が 0 をまたがず、前半・後半の点推定が同じ符号。"]
+    if allv or he:
+        L.append("- 前半か後半に 0 レースの範囲は「残る」を判定しない(言葉は「残るは計算できない・…」、前半 / 後半の空の側は —。"
+                 "区間は全体で出した): " + ("、".join(he) or "なし") + "。")
+    L += ["- 回収率 = 100 円ずつ買ったときの払戻の平均(確定の払戻)。払戻の記録の無いレースは回収率からだけ外した"
+          "(件数は最後の表)。場・基準の回収率そのものには言葉を付けない。",
+          f"- 区間が 0 をまたげば「{NO_DIFF}」。またがない物には「{n} 本の中の 1 本」を添えた。", "",
+          "## 主 3着内 − 見込み", "",
+          "| 範囲 | 人気 | 3着内率 | 見込み | 差 [95%] | 前半 / 後半 | 言葉 | 場 − 基準 [95%] | 前半 / 後半 | 言葉 |",
+          "|---|---|---|---|---|---|---|---|---|---|"]
     shown = [(name, s) for name, s in sc.items() if s.get("groups")]
     for name, s in shown:
         for g, x in s["groups"].items():
@@ -703,12 +783,13 @@ def harville_top3(p) -> np.ndarray:
 
 
 def fake_world(region: str, venues: tuple[str, ...], plant: float, seed: int, days: int = 150,
-               per_day: int = 12, no_pay: float = 0.05) -> tuple[list, dict, float]:
+               per_day: int = 12, no_pay: float = 0.05, late_only: tuple[str, ...] = ()) -> tuple[list, dict, float]:
     """作り物の 1 地域。見込み = 本当の確率の Harville、着順は同じ確率の Plackett-Luce で引く(植えなければ主の期待は 0)。
 
     plant > 0 なら最初の場の 1番人気だけ、3着外のときに確率 plant / (1 − exp3) で 3 着に上げる(3着内の期待 = exp3 + plant)。
     5〜16 頭(7番人気以下が居ないレース・複勝が 2 着までのレースを含む)。各日の 1R は 1・2 番人気を同じオッズにする。
     単勝・複勝の払戻の記録をそれぞれレースの no_pay だけ抜く。前半と後半の境の 2 日を必ず入れる。
+    late_only の場は後半の日だけ(京都の 2023-04 の再開の形。全場版の selftest 用)。空なら乱数の流れは今までどおり。
     返り値の 3 つ目は、植えた場の 1番人気の 3着内の期待の上げ幅の平均(割合)。
     """
     rng = np.random.default_rng(seed)
@@ -718,7 +799,10 @@ def fake_world(region: str, venues: tuple[str, ...], plant: float, seed: int, da
     h0 = _date.fromisoformat(HALF_START[region]).toordinal() - d0
     races, base, lifts = [], {}, []
     for vi, v in enumerate(venues):
-        pick = set(int(i) for i in rng.choice(span, size=days, replace=False)) | {h0 - 1, h0}
+        if v in late_only:
+            pick = set(h0 + int(i) for i in rng.choice(span - h0, size=days, replace=False)) | {h0}
+        else:
+            pick = set(int(i) for i in rng.choice(span, size=days, replace=False)) | {h0 - 1, h0}
         for di in sorted(pick):
             d = _date.fromordinal(d0 + di).isoformat()
             for k in range(per_day):
@@ -953,6 +1037,54 @@ def selftest() -> None:
     print("")
     print("---- md の見本(植えた方の先頭 24 行)----")
     print("\n".join(md_planted.splitlines()[:24]))
+    # 5. 全場の形(設計書 6 章): 中央 10 場・京都は後半だけ(2023-04 の再開の形)。4 場の版の範囲は全場版でも同じ値・
+    #    京都の範囲は落ちずに「残る」を判定しない・n = 基準 48 + 場ごと 96 × 10
+    print("")
+    races, base, _ = fake_world("jra", VENUES["jra"], 0.0, seed=14, days=30, per_day=6, late_only=("京都",))
+    sel, skip_sel = select(races, base)
+    part4, scopes4 = count_core("jra", sel, Counter(), skip_sel, {"fake": True}, {})
+    partA, scopesA = count_core("jra", sel, Counter(), skip_sel, {"fake": True}, {}, "all")
+    out4, outA = run_core("jra", sel, part4, scopes4), run_core("jra", sel, partA, scopesA)
+    scA, nv = outA["scopes"], len(VENUES["jra"])
+    check(len(scopesA) == 3 + 3 * nv and outA["n"] == partA["n_planned"] == n_intervals(scA)
+          and outA["n"]["n"] == 48 + 96 * nv,
+          f"[全場] 範囲 {len(scopesA)} 個(基準 3 + {nv} 場 × 全体・芝・ダート)、区間の数 {outA['n']['n']} = counts の n"
+          f" = 48 + 96 × {nv}")
+    diff4 = [nm for nm in out4["scopes"] if _norm(out4["scopes"][nm]) != _norm(scA.get(nm))]
+    check(set(out4["scopes"]) < set(scA) and not diff4,
+          f"[全場] 4 場の版の {len(out4['scopes'])} 範囲は全場版でも同じ値(区間・前半/後半・言葉まで)"
+          + (f" 違い {diff4}" if diff4 else ""))
+    kyo = [nm for nm in scA if nm.startswith("中央 京都 ")]
+    he = half_empty(partA["scopes"])
+    check(len(kyo) == 3 and sorted(he) == sorted(kyo) and all(partA["scopes"][nm]["half_races"][0] == 0 for nm in kyo),
+          f"[全場] 前半が 0 レースの範囲は京都の 3 つだけ {he}")
+    kx = [x for nm in kyo for x in _items({nm: scA[nm]}) if x["word"] is not None]
+    check(len(kx) == 3 * len(GROUPS) * 6 and all(x["remain"] is None and x["half"][0] is None and x["half"][1] is not None
+                                                 and x["lo"] <= x["est"] <= x["hi"] for x in kx),
+          f"[全場] 京都の言葉のある区間 {len(kx)} 本は「残る」を判定しない(remain = null・前半 = null・後半と区間は出る)")
+    others = [x for nm in scA if nm not in kyo for x in _items({nm: scA[nm]}) if x["word"] is not None]
+    check(all(isinstance(x["remain"], bool) for x in others),
+          f"[全場] 京都以外の言葉のある区間 {len(others)} 本は今までどおり「残る」を判定する")
+    kyoto = lambda b: b["venue"] == "京都"  # noqa: E731
+    k1 = scA["中央 京都 全体"]["groups"]["1番人気"]["top3"]
+    dv, hv = _direct(sel, kyoto, 0, "top3", "jra"), _direct(sel, kyoto, 0, "top3", "jra", half=1)
+    check(abs(k1["est"] - 100 * dv) < 0.006 and abs(k1["half"][1] - 100 * hv) < 0.006,
+          "[全場] 京都 1番人気の主の全体と後半が 1 頭ずつの足し算と一致")
+    resA = _fake_res("jra", partA, outA)
+    textA = json.dumps(resA, ensure_ascii=False, indent=1, default=_jd, allow_nan=False)
+    mdA = report(resA, "all")
+    krow = [ln for ln in mdA.splitlines() if ln.startswith("| 中央 京都 全体 | 1番人気 |")]
+    check(json.loads(textA)["scopes"]["中央 京都 芝"]["half_races"][0] == 0 and "(全場版)" in mdA
+          and "前半か後半に 0 レースの範囲" in mdA and len(krow) == 3 and "| — / " in krow[0],
+          "[全場] json(nan なし)と md を作れる。md の京都の行の前半は —")
+    # 新しい枝(半分が出ず、区間が 0 をまたがない)を決まった入力で通す(作り物の京都は差が出ないことが多いため)
+    reps = 0.02 + np.linspace(0.0, 0.01, N_BOOT)
+    iv, iv2 = interval(0.025, [np.nan, 0.03], reps, WORDS["top3"]), interval(0.025, [0.01, 0.03], reps, WORDS["top3"])
+    check(iv["word"] == WORDS["top3"][0] and iv["remain"] is None and iv["half"] == [None, 3.0]
+          and f_word(iv, 99) == "残るは計算できない・見込みより来る・99 本の中の 1 本"
+          and iv2["remain"] is True and f_word(iv2, 99) == "残る・見込みより来る・99 本の中の 1 本",
+          "[全場] 半分が出ないときは「残るは計算できない」、前半・後半がそろえば今までどおり「残る」")
+    print(f"     [全場] 京都 1番人気 主 {f_pt(k1)} 前半/後半 {f_half(k1)} {f_word(k1, outA['n']['n'])}")
     if fails:
         raise SystemExit(f"selftest NG {len(fails)} 件")
     print("selftest OK")
@@ -966,13 +1098,15 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="phase299 人気の信頼度(この場は固いか荒れるか)")
     ap.add_argument("mode", choices=("counts", "run", "selftest"))
     ap.add_argument("--region", choices=("nar", "jra", "both"), default="both")
+    ap.add_argument("--scope", choices=SCOPE_CHOICES, default="four",
+                    help="four = 4 場(既定・今までどおり)、all = 全場版(設計書 6 章。出力は all/ の下)")
     a = ap.parse_args()
     if a.mode == "counts":
-        counts(a.region)
+        counts(a.region, a.scope)
     elif a.mode == "run":
         if a.region != "both":
             raise SystemExit("run は両方の地域を 1 回で")
-        run()
+        run(a.scope)
     else:
         selftest()
 

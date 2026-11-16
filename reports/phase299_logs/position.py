@@ -61,13 +61,29 @@
 12. 地方の phase86(H045・H047)の数は md に「定義の違う参考」として並べる(予想の隊列で 前 対 中・後、
     市場の見込みの十分位でそろえた対照、2024-01〜2026-06)。
 
+全場版(設計書 6 章、v1.2 2026-11-16 夜。--scope all)
+- 場だけを広げる: 対象の場(targets)を地域の全場(中央 10 場 = cf.JRA_NAME、地方 14 場 = cf.NAR_NAME。帯広は入らない)に
+  替えるだけで、窓・base・過去走・位置の付け方・7 割・群・市場の見込み・区間・seed・前半/後半の境・基準は 4 場の版と同じ。
+  中央は各場の芝/ダも分ける(by_surface)。コースは各場の窓で 100 レース以上(今と同じ線)。足りないコースと盛岡の芝は数だけ。
+- 範囲の名前と json のキーの作りは 4 場の版と同じ(「中央|札幌」「中央|札幌|芝」「中央|札幌|芝|1200」「地方|門別|ダート|1200」)。
+  ブートストラップの重みは範囲の組に依らない(地域の全部のセルで 1 組)ので、4 場と重なる範囲の数字は 4 場の版と同じになる。
+- 出力は reports/phase299_logs/all/(position_counts.json・position.json・position.md。フォルダが無ければ作る)。
+  run は all/position.json があれば止まり、all/position_counts.json と件数・窓が合わなければ止まる。
+- 前半か後半に使ったレースが無い範囲(京都は 2023-04 の再開で中央の前半が 0)は、半分の点推定が出ないので「残る」を判定せず
+  「計算できない」とする(区間は窓の全体で出し、n にも数える)。区間が 0 をまたぐときは今までどおり「差を確認できない」。
+  区間そのものが出ない「計算できない」とは、lo が None かで見分ける。4 場の版には半分の空いた範囲が無いので、4 場の言葉は変わらない。
+- 試した本数 n は全場版の中で数える(4 場の版の n とは別)。phase86 の参考の表は 4 場の分だけ。
+- 既定(--scope 4)の動き・出力の場所・n は変えない。
+
 使い方(どれも本体のフォルダで):
-  uv run python reports/phase299_logs/position.py counts [--region nar|jra|both]
-      件数・窓・除いた数だけ(何度でも)→ reports/phase299_logs/position_counts.json
-  uv run python reports/phase299_logs/position.py run
+  uv run python reports/phase299_logs/position.py counts [--region nar|jra|both] [--scope 4|all]
+      件数・窓・除いた数だけ(何度でも)→ reports/phase299_logs/position_counts.json(--scope all は all/position_counts.json)
+  uv run python reports/phase299_logs/position.py run [--scope 4|all]
       1 回だけ(position.json があれば止まる。counts と件数・窓が合わなければ止まる)→ position.json・position.md
+      (--scope all は all/position.json・all/position.md。all/position.json があれば止まる)
   uv run python reports/phase299_logs/position.py selftest
-      DB を使わず、作り物のレースで位置の付け方・7 割・主の向き・区間・前半/後半を確かめる(標準出力だけ)
+      DB を使わず、作り物のレースで位置の付け方・7 割・主の向き・区間・前半/後半と、全場の形(場が多い・前半の無い場)を
+      確かめる(標準出力だけ)
 """
 from __future__ import annotations
 
@@ -96,6 +112,12 @@ import track_bias_check as tb  # noqa: E402
 from db_window import describe  # noqa: E402
 
 OUT, REPORT, COUNTS = HERE / "position.json", HERE / "position.md", HERE / "position_counts.json"
+ALL_DIR = HERE / "all"
+# 範囲の組 → (run の json, md, counts.json)。"4" = 今の 4 場(既定)、"all" = 全場版(設計書 6 章)
+FILES = {"4": (OUT, REPORT, COUNTS),
+         "all": (ALL_DIR / "position.json", ALL_DIR / "position.md", ALL_DIR / "position_counts.json")}
+DESIGN = {"4": "reports/phase299_venue_profile_design.md v1.0",
+          "all": "reports/phase299_venue_profile_design.md v1.2 6 章(全場版)"}
 JV_DB = ROOT / "keiba_jv.db"
 JV_LOCK = ROOT / "data" / "raw" / "jravan" / "keiba_jv.lock"
 JV_AFTER = datetime(2026, 11, 16, 21, 0)
@@ -117,6 +139,19 @@ PH86_NOTE = ("phase86(reports/phase86_formation_market_design.md 5 章、phase86
              "予想の隊列で前 対 中・後、市場の見込みの十分位でそろえた対照、2024-01〜2026-06、ポイント。定義が違うので並べるだけ。")
 PH86 = {"地方|全場": (-1.46, -1.84, -1.09), "地方|盛岡": (-3.36, -5.18, -1.51), "地方|水沢": (-2.47, -3.97, -1.00),
         "地方|園田": (-0.61, -1.83, 0.54)}
+
+
+def regs(scope: str) -> dict:
+    """範囲の組ごとの地域の決め。"4" = REG そのまま(東京・盛岡・水沢・園田)、"all" = targets を地域の全場(order)に替えるだけ
+    (設計書 6 章「場だけを広げる」。窓・境・芝ダの分け方・場の番号は REG と同じ)。"""
+    if scope == "4":
+        return REG
+    return {region: {**rc, "targets": rc["order"]} for region, rc in REG.items()}
+
+
+def rel(p: Path) -> str:
+    """止めるときの名前(既定は今までどおり "position.json"、全場版は "all/position.json")。"""
+    return p.relative_to(HERE).as_posix()
 
 
 # ---- 守り ------------------------------------------------------------------------------------
@@ -291,9 +326,9 @@ def scope_counts(rc: dict, base: dict, pre: dict) -> dict:
     return out
 
 
-def count_record(conn, region: str, col: dict) -> dict:
-    """counts.json に書き、run で突き合わせる部分(HEAD・時刻・出どころは含めない)。"""
-    rc = REG[region]
+def count_record(conn, rc: dict, col: dict) -> dict:
+    """counts.json に書き、run で突き合わせる部分(HEAD・時刻・出どころは含めない)。rc = regs(scope) の地域の決め
+    (範囲の組で変わるのは scopes だけ。collect は範囲の組に依らない)。"""
     return jsonable({"period": rc["period"], "split": rc["split"], "window": describe(conn, *rc["period"]),
                      "base_races": len(col["base"]), "base_skip": dict(col["skip0"]), "past_runs": col["past"],
                      "scopes": scope_counts(rc, col["base"], col["pre"]), "count_only": col["only"]})
@@ -390,6 +425,10 @@ def word(est: float, lo: float, hi: float, halves: list[float]) -> str:
         return "計算できない"
     if lo <= 0 <= hi:
         return "差を確認できない"
+    if not all(np.isfinite(x) for x in halves):
+        # 全場版(設計書 6 章): 前半か後半に使ったレースが無い範囲(京都の前半など)は「残る」を判定しない。
+        # 区間は窓の全体で出ているので、区間の出ない「計算できない」とは lo が None かで見分ける。
+        return "計算できない"
     s = [np.sign(x) if np.isfinite(x) else 0.0 for x in halves]
     if s[0] == s[1] != 0:
         return "残る"
@@ -467,9 +506,10 @@ def count_only(rec: dict) -> dict:
 
 
 # ---- counts ------------------------------------------------------------------------------------
-def counts(which: str) -> int:
+def counts(which: str, scope: str = "4") -> int:
     regions = ("nar", "jra") if which == "both" else (which,)
-    data = json.loads(COUNTS.read_text(encoding="utf-8")) if COUNTS.exists() else {}
+    cpath, rcs = FILES[scope][2], regs(scope)
+    data = json.loads(cpath.read_text(encoding="utf-8")) if cpath.exists() else {}
     stopped = 0
     for region in regions:
         if region == "jra":
@@ -480,11 +520,12 @@ def counts(which: str) -> int:
                 continue
         conn, src = cf.load(region)
         col = collect(conn, region)
-        rec = count_record(conn, region, col)
+        rec = count_record(conn, rcs[region], col)
         conn.close()
         data[region] = {"commit": cf.git_head(), "made_at": datetime.now().isoformat(timespec="seconds"), "source": jsonable(src),
                         **rec}
-        COUNTS.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        cpath.parent.mkdir(parents=True, exist_ok=True)  # 全場版の all/ が無ければ作る(既定は HERE なので何もしない)
+        cpath.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
         show_counts(region, data[region])
     return 1 if stopped else 0
 
@@ -507,31 +548,34 @@ def show_counts(region: str, x: dict) -> None:
 
 
 # ---- run ---------------------------------------------------------------------------------------
-def run() -> dict:
-    if OUT.exists():
-        raise SystemExit(f"{OUT.name} があるので止める(1 回だけ)")
+def run(scope: str = "4") -> dict:
+    out, report_path, cpath = FILES[scope]
+    rcs = regs(scope)
+    opt = "" if scope == "4" else f" --scope {scope}"
+    if out.exists():
+        raise SystemExit(f"{rel(out)} があるので止める(1 回だけ)")
     why = jra_guard()
     if why:
         raise SystemExit(f"中央の守りで止める: {why}")
-    if not COUNTS.exists():
-        raise SystemExit(f"{COUNTS.name} が無い(counts を先に)")
-    cnt = json.loads(COUNTS.read_text(encoding="utf-8"))
-    for region in REG:
+    if not cpath.exists():
+        raise SystemExit(f"{rel(cpath)} が無い(counts{opt} を先に)")
+    cnt = json.loads(cpath.read_text(encoding="utf-8"))
+    for region in rcs:
         if region not in cnt:
-            raise SystemExit(f"{COUNTS.name} に {region} が無い(counts --region {region} を先に)")
+            raise SystemExit(f"{rel(cpath)} に {region} が無い(counts --region {region}{opt} を先に)")
     res: dict = {"meta": {"commit": cf.git_head(), "made_at": datetime.now().isoformat(timespec="seconds"),
-                          "design": "reports/phase299_venue_profile_design.md v1.0", "n_boot": N_BOOT, "seed": SEED,
+                          "design": DESIGN[scope], "n_boot": N_BOOT, "seed": SEED,
                           "min_course": MIN_COURSE, "n_past": N_PAST, "min_past": MIN_PAST, "share": f"{SHARE_NUM}/{SHARE_DEN}",
                           "phase86_ref": {"note": PH86_NOTE, "values": PH86}},
                  "regions": {}}
-    for region, rc in REG.items():
+    for region, rc in rcs.items():
         conn, src = cf.load(region)
         col = collect(conn, region)
-        rec = count_record(conn, region, col)
+        rec = count_record(conn, rc, col)
         diff = [k for k in rec if rec[k] != cnt[region].get(k)]
         if diff:
             conn.close()
-            raise SystemExit(f"{region}: counts と件数・窓が合わない {diff}(counts を作り直してから)")
+            raise SystemExit(f"{region}: counts と件数・窓が合わない {diff}(counts{opt} を作り直してから)")
         races = ha.load_races(conn, end=rc["period"][1])
         if region == "jra":
             mk = ha.market(races, fixed=tb._market(tb.P37_MARKET, "market"))
@@ -554,10 +598,11 @@ def run() -> dict:
         del rows, col
     res["meta"]["n_tried"] = n_intervals(res)
     text = json.dumps(res, ensure_ascii=False, indent=1)
-    md = report(res)
-    OUT.write_text(text, encoding="utf-8")
-    REPORT.write_text(md, encoding="utf-8")
-    print(f"{OUT.name} sha256 {hashlib.sha256(OUT.read_bytes()).hexdigest()[:12]} n = {res['meta']['n_tried']}")
+    md = report(res, scope)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    report_path.write_text(md, encoding="utf-8")
+    print(f"{rel(out)} sha256 {hashlib.sha256(out.read_bytes()).hexdigest()[:12]} n = {res['meta']['n_tried']}")
     return res
 
 
@@ -598,22 +643,29 @@ def f_post(s: dict) -> str:
     return f"{g(f)} / {g(b)}"
 
 
-def report(res: dict) -> str:
+def report(res: dict, scope: str = "4") -> str:
     n = res["meta"]["n_tried"]
-    regs = res["regions"]
-    L = ["# phase299 場のカルテ — 位置(前に行きそうな馬は市場の見込みより来るか)", "",
-         "・".join(f"{r['tag']} {r['period'][0]}〜{r['period'][1]}" for r in regs.values())
+    rgs = res["regions"]
+    title = "# phase299 場のカルテ — 位置" if scope == "4" else "# phase299 場のカルテ(全場版)— 位置"
+    surf_line = "東京の芝/ダ・コース" if scope == "4" else "中央の各場の芝/ダ・コース"
+    # 前半か後半に使ったレースが無く、区間だけ出た範囲(全場版の京都など)があるときだけ、言葉の意味を 1 行足す
+    gap = any(isinstance(v, dict) and v.get("lo") is not None and None in v.get("half", [])
+              for r in rgs.values() for s in r["scopes"].values() for v in s.values())
+    L = [title + "(前に行きそうな馬は市場の見込みより来るか)", "",
+         "・".join(f"{r['tag']} {r['period'][0]}〜{r['period'][1]}" for r in rgs.values())
          + f"。記述で、出した区間は {n} 本(どの数字もこの {n} 本の中の 1 本)。", "",
          "- 発走前の位置 = 今回より前の日の過去 5 走(同じ地域の窓の中)の最初のコーナーの順位 ÷ 頭数 の平均(2 走以上)。"
          "レースの中で前 1/3・後ろ 1/3。位置の付いた馬が出走馬の 7 割未満のレースは除いた(窓の始めは過去走が少ない)。",
          "- 主 = 前 − 後ろ の(3着内 − 市場の見込み)、ポイント。正 = 前に行きそうな馬が市場の見込みより来る。",
-         "- [ ] は開催日(場 × 日)で振った 95% 区間(2,000 回)。「残る」= 区間が 0 をまたがず、前半・後半も同じ向き。",
-         "- 場 − 基準の基準: 場の全体 → 同じ地域の全場、東京の芝/ダ・コース → 中央全場の同じ芝ダ、地方のコース → 地方の全場。",
-         "- 前半 / 後半の境: " + "・".join(f"{r['tag']} {r['split']} から後半" for r in regs.values()) + "。", "",
-         "## 主(発走前の位置)", "",
-         "| 範囲 | レース 使った/窓 | 前 見込み→実際 | 後ろ 見込み→実際 | 前 − 後ろ | 前半 / 後半 | 場 − 基準 | 場 − 基準 前半 / 後半 |",
-         "|---|---|---|---|---|---|---|---|"]
-    for r in regs.values():
+         "- [ ] は開催日(場 × 日)で振った 95% 区間(2,000 回)。「残る」= 区間が 0 をまたがず、前半・後半も同じ向き。"]
+    if gap:
+        L.append("- 区間の後ろの「計算できない」= 前半か後半に使ったレースが無く、「残る」を判定しない範囲(区間は窓の全体で出した)。")
+    L += [f"- 場 − 基準の基準: 場の全体 → 同じ地域の全場、{surf_line} → 中央全場の同じ芝ダ、地方のコース → 地方の全場。",
+          "- 前半 / 後半の境: " + "・".join(f"{r['tag']} {r['split']} から後半" for r in rgs.values()) + "。", "",
+          "## 主(発走前の位置)", "",
+          "| 範囲 | レース 使った/窓 | 前 見込み→実際 | 後ろ 見込み→実際 | 前 − 後ろ | 前半 / 後半 | 場 − 基準 | 場 − 基準 前半 / 後半 |",
+          "|---|---|---|---|---|---|---|---|"]
+    for r in rgs.values():
         for key, s in r["scopes"].items():
             vb = s.get("main_vs_base")
             L.append(f"| {label(key)} | {s['used']:,}/{s['races']:,} | {f_side(s['front'])} | {f_side(s['back'])} | "
@@ -623,24 +675,24 @@ def report(res: dict) -> str:
           "- レース後 = 今回の最初のコーナーで前 1/3・後ろ 1/3 にいた馬の素の 3着内率(コースの前残りの性格。市場を越える量ではない)。", "",
           "| 範囲 | 勝ち 前 − 後ろ | 勝ち 場 − 基準 | レース後 前 / 後ろ | レース後 前 − 後ろ | 前半 / 後半 | レース後 場 − 基準 |",
           "|---|---|---|---|---|---|---|"]
-    for r in regs.values():
+    for r in rgs.values():
         for key, s in r["scopes"].items():
             L.append(f"| {label(key)} | {f_iv(s['win'], n)} | {f_iv(s.get('win_vs_base'), n)} | {f_post(s)} | "
                      f"{f_iv(s['post'], n)} | {f_half(s['post'])} | {f_iv(s.get('post_vs_base'), n)} |")
     L += ["", "## 7 割で除いたレース", "",
           "| 範囲 | 窓のレース | 使った | 前半 除いた/窓 | 後半 除いた/窓 | 位置の付いた馬 |", "|---|---|---|---|---|---|"]
-    for r in regs.values():
+    for r in rgs.values():
         for key, s in r["scopes"].items():
             e = s["excluded"]
             share = "—" if s["pos_share"] is None else f"{s['pos_share']:.1%}"
             L.append(f"| {label(key)} | {s['races']:,} | {s['used']:,} | {e['前半']['excluded']:,}/{e['前半']['races']:,} | "
                      f"{e['後半']['excluded']:,}/{e['後半']['races']:,} | {share} |")
-    if any(r["tag"] == "地方" for r in regs.values()):
+    if any(r["tag"] == "地方" for r in rgs.values()):
         L += ["", "## 参考: phase86(地方・定義が違う)", "", PH86_NOTE, "", "| 範囲 | phase86 前 対 中・後 |", "|---|---|"]
         for key, (e, lo, hi) in PH86.items():
             L.append(f"| {label(key)} | {e:+.2f} [{lo:+.2f}, {hi:+.2f}] |")
     L += ["", "## 数だけ(100 レース未満のコース・盛岡の芝)", "", "| 範囲 | 窓のレース | 7 割の後 |", "|---|---|---|"]
-    for r in regs.values():
+    for r in rgs.values():
         for key, c in r["count_only"].items():
             L.append(f"| {label(key)} | {c['races']:,} | {'—' if c['used'] is None else format(c['used'], ',')} |")
     return "\n".join(L) + "\n"
@@ -649,10 +701,18 @@ def report(res: dict) -> str:
 # ---- selftest(DB を使わない) ---------------------------------------------------------------------
 TEST_REG = {"tag": "試し", "codes": ("甲", "乙"), "order": ("甲", "乙"), "targets": ("甲",), "split": "2030-04-11",
             "by_surface": False, "period": ("2030-01-01", "2030-07-19")}
+# 全場版の形: 4 場を全部 targets に・芝ダを分ける(中央の形)。丁は split の後だけ開催(京都の 2023-04 の再開の形)
+TEST_ALL = {"tag": "試し", "codes": ("甲", "乙", "丙", "丁"), "order": ("甲", "乙", "丙", "丁"), "targets": ("甲", "乙", "丙", "丁"),
+            "split": "2030-04-11", "by_surface": True, "period": ("2030-01-01", "2030-07-19")}
+TEST_LATE = {"丁": 120}  # 丁の最初の日 = 2030-05-01(split 2030-04-11 の後)
 
 
-def synth_world(seed: int) -> tuple[list, list, dict]:
-    """作り物の窓: 2 場 × 200 日 × 5 レース。馬ごとの脚質で最初のコーナーの順位が決まる。初日 400 頭、毎日 5 頭が加わる。"""
+def synth_world(seed: int, venues: tuple = ("甲", "乙"), late: dict | None = None,
+                turf: bool = False) -> tuple[list, list, dict]:
+    """作り物の窓: 場 × 200 日 × 5 レース。馬ごとの脚質で最初のコーナーの順位が決まる。初日 400 頭、毎日 5 頭が加わる。
+
+    late = 場 → 最初の日(その日より前は開催なし)、turf = 各日の 0・1 レース目を芝にする(全場版の試し)。
+    既定(2 場・late なし・ダートだけ)は今までと同じ乱数の引き方。"""
     rng = np.random.default_rng(seed)
     style, pool = {}, []
     race_rows, entry_rows, base = [], [], {}
@@ -664,19 +724,22 @@ def synth_world(seed: int) -> tuple[list, list, dict]:
             style[h] = float(rng.random())
             pool.append(h)
         avail = [pool[i] for i in rng.permutation(len(pool))]
-        for venue in ("甲", "乙"):
+        for venue in venues:
+            if late and day < late.get(venue, 0):
+                continue
             for k in range(5):
                 n = int(rng.integers(9, 15))
                 hs, avail = avail[:n], avail[n:]
                 rid = f"{d}-{venue}-{k}"
                 dist = 1800 if (k == 4 and day % 10 == 0) else (1200 if k % 2 == 0 else 1400)
-                race_rows.append((rid, d, venue, "ダート", "右"))
+                surf = "芝" if (turf and k < 2) else "ダート"
+                race_rows.append((rid, d, venue, surf, "右"))
                 order = np.argsort(np.array([style[h] for h in hs]) + rng.normal(0.0, 0.2, n))
                 pos = np.empty(n, dtype=int)
                 pos[order] = np.arange(1, n + 1)
                 for i, h in enumerate(hs):
                     entry_rows.append((rid, h, i + 1, 5.0, f"{pos[i]}-{pos[i]}"))
-                base[rid] = {"venue": venue, "date": d, "surface": "ダート", "distance": dist, "level": "-", "n": n,
+                base[rid] = {"venue": venue, "date": d, "surface": surf, "distance": dist, "level": "-", "n": n,
                              "numbers": list(range(1, n + 1))}
     return race_rows, entry_rows, base
 
@@ -696,23 +759,24 @@ def synth_races(base: dict, pre: dict, entry_rows: list, plant: float, seed: int
             x = ha.Runner(hid[(rid, num)], num, 1 if win else (2 if top3 else 9), None, None, None, 5.0)
             x.exp3, x.expw = 3.0 / n, 1.0 / n
             runners.append(x)
-        races.append(ha.RaceRec(rid, b["date"], b["venue"], "ダート", b["distance"], None, runners))
+        races.append(ha.RaceRec(rid, b["date"], b["venue"], b["surface"], b["distance"], None, runners))
     return races
 
 
-def synth_res(plant: float, seed: int) -> tuple[dict, dict]:
-    race_rows, entry_rows, base = synth_world(seed)
-    pre, past = positions(base, race_rows, entry_rows, set(TEST_REG["codes"]))
-    scnt = jsonable(scope_counts(TEST_REG, base, pre))
+def synth_res(plant: float, seed: int, rc: dict = TEST_REG, late: dict | None = None,
+              turf: bool = False) -> tuple[dict, dict]:
+    race_rows, entry_rows, base = synth_world(seed, rc["order"], late, turf)
+    pre, past = positions(base, race_rows, entry_rows, set(rc["codes"]))
+    scnt = jsonable(scope_counts(rc, base, pre))
     pas = {(rid, num): p for rid, _, num, _, p in entry_rows}
     rows, skip = build_rows(base, pre, synth_races(base, pre, entry_rows, plant, seed + 1), pas)
     rec = {"scopes": scnt, "count_only": {}}
-    reg = {"tag": TEST_REG["tag"], "period": TEST_REG["period"], "split": TEST_REG["split"], "skip_run": dict(skip),
-           "scopes": analyze(TEST_REG, rows, scnt, seed + 2), "count_only": count_only(rec)}
+    reg = {"tag": rc["tag"], "period": rc["period"], "split": rc["split"], "skip_run": dict(skip),
+           "scopes": analyze(rc, rows, scnt, seed + 2), "count_only": count_only(rec)}
     res = {"meta": {}, "regions": {"test": reg}}
     res["meta"]["n_tried"] = n_intervals(res)
     return res, {"scnt": scnt, "past": past, "skip": skip, "base": base, "pre": pre, "race_rows": race_rows,
-                 "entry_rows": entry_rows}
+                 "entry_rows": entry_rows, "rows": rows}
 
 
 def selftest() -> int:
@@ -781,6 +845,40 @@ def selftest() -> int:
     md = report(res1)
     check("表に「有意」が無く、「確認」は「差を確認できない」の中だけ", "有意" not in md and "確認" not in md.replace("差を確認できない", ""))
     check("表に「n 本の中の 1 本」がある", f"{res1['meta']['n_tried']} 本の中の 1 本" in md)
+
+    # 8. 全場版の形(設計書 6 章): 場が多い・芝ダを分ける・丁は split の後だけ開催(京都の前半なし)
+    ra = regs("all")
+    check("全場: 地域の決めは targets だけが違い、targets = 地域の全場(中央 10・地方 14)",
+          all({k: v for k, v in ra[r].items() if k != "targets"} == {k: v for k, v in REG[r].items() if k != "targets"}
+              and ra[r]["targets"] == REG[r]["order"] for r in REG)
+          and [len(ra[r]["targets"]) for r in ("jra", "nar")] == [10, 14])
+    resA, auxA = synth_res(0.15, 31, TEST_ALL, TEST_LATE, turf=True)
+    sA, cA = resA["regions"]["test"]["scopes"], auxA["scnt"]
+    dm = sA["試し|丁"]["main"]
+    print(f"    全場 丁(前半なし)主 {dm}")
+    check("全場: 前半に開催の無い場は counts の前半が 0 レースで、100 レース以上のコースは出す",
+          cA["試し|丁"]["前半"]["races"] == 0 and cA["試し|丁|ダート|1200"]["shown"] and "試し|丁|ダート|1200" in sA)
+    check("全場: 前半の無い場も区間は窓の全体で出て、前半の点推定だけが空",
+          dm["lo"] is not None and dm["half"][0] is None and dm["half"][1] is not None)
+    check("全場: 前半の無い場で区間が 0 をまたがなければ「計算できない」(「残る」を判定しない)",
+          dm["lo"] is not None and dm["lo"] > 0 and dm["word"] == "計算できない")
+    gaps = [v for s in sA.values() for v in s.values()
+            if isinstance(v, dict) and v.get("lo") is not None and None in v.get("half", [])]
+    check("全場: 半分の空いた区間は 0 をまたげば「差を確認できない」、またがなければ「計算できない」",
+          len(gaps) > 0 and all(v["word"] == ("差を確認できない" if v["lo"] <= 0 <= v["hi"] else "計算できない") for v in gaps),
+          f"{len(gaps)} 本")
+    check("全場: 前半・後半のそろう場は今までどおり「残る」", sA["試し|甲"]["main"]["word"] == "残る")
+    one = {**TEST_ALL, "targets": ("甲",)}
+    c1 = jsonable(scope_counts(one, auxA["base"], auxA["pre"]))
+    s1a = analyze(one, auxA["rows"], c1, 31 + 2)
+    check("全場: 1 場だけの組と重なる範囲は件数も数字も同じ(設計書 6 章「4 場の数字は同じになる」)",
+          len(s1a) < len(sA) and all(c1[k] == cA[k] for k in c1) and all(s1a[k] == sA[k] for k in s1a))
+    expA = sum((len(QTY) - 1) + (len(QTY) if base_of(TEST_ALL, k) else 0) for k in sA)
+    check("全場: n = 出した区間の数(前半の無い場の区間も数える)", resA["meta"]["n_tried"] == expA,
+          f"{resA['meta']['n_tried']} / {expA}")
+    mdA = report(resA, "all")
+    check("全場: 表に「計算できない」の意味の行があり、「有意」が無く、「確認」は「差を確認できない」の中だけ",
+          "区間の後ろの「計算できない」" in mdA and "有意" not in mdA and "確認" not in mdA.replace("差を確認できない", ""))
     print(f"selftest: {'すべて OK' if not fails else 'NG ' + str(len(fails)) + ' 件: ' + ', '.join(fails)}")
     return 1 if fails else 0
 
@@ -793,11 +891,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=("counts", "run", "selftest"))
     ap.add_argument("--region", choices=("nar", "jra", "both"), default="both")
+    ap.add_argument("--scope", choices=tuple(FILES), default="4",
+                    help="4 = 東京・盛岡・水沢・園田(既定)、all = 中央 10 場・地方 14 場(設計書 6 章。出力は all/)")
     a = ap.parse_args()
     if a.mode == "counts":
-        sys.exit(counts(a.region))
+        sys.exit(counts(a.region, a.scope))
     if a.mode == "run":
-        run()
+        run(a.scope)
         return
     sys.exit(selftest())
 
