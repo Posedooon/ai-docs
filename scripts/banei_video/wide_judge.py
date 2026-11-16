@@ -239,6 +239,11 @@ def read_official(db: Path) -> dict[str, dict[int, dict]]:
 
 def cmd_c(a) -> int:
     root = Path(a.root).resolve() if a.root else ROOT
+    if root != ROOT and a.db is None:
+        raise Stop("--root を付けるときは --db も付ける(試しで本物の DB を開かない)")
+    if root == ROOT and a.db is not None and Path(a.db).resolve() != PASS_DB.resolve():
+        raise Stop("本物の置き場では --db を変えない(1 回だけの印を試しで使わない)")
+    db = Path(a.db) if a.db else PASS_DB
     c_guards(root)
     out = root / LOGS_REL / "judge_c.json"
     judge_sha = sha_bytes(Path(__file__).read_bytes())
@@ -246,7 +251,7 @@ def cmd_c(a) -> int:
             "opened_at": datetime.now().isoformat(timespec="seconds")}
     out.write_text(json.dumps({**head, "status": "opening"}, ensure_ascii=False, indent=1), encoding="utf-8")
     try:
-        off = read_official(Path(a.db))
+        off = read_official(db)
         empty = [race for race, rows in off.items() if not rows]
         if empty:
             out.write_text(json.dumps({**head, "status": f"止めた: 行が無いレース {empty}"}, ensure_ascii=False, indent=1),
@@ -285,7 +290,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("copy")
     sub.add_parser("ab")
     p = sub.add_parser("c")
-    p.add_argument("--db", default=str(PASS_DB))
+    p.add_argument("--db", default=None)  # 試しだけ(--root と組で)。本番は付けない
     p.add_argument("--root", default=None)  # 試し(作った DB と作った git の置き場)だけ。本番は付けない
     a = ap.parse_args(argv)
     try:
