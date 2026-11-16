@@ -1,0 +1,662 @@
+{
+ "made_from": "all/*.json(全場版)・karte_page.judge の S1・中央だけ",
+ "n": 33,
+ "targets": [
+  {
+   "tool": "gate",
+   "measure": "gate",
+   "venue": "中京",
+   "level": 1,
+   "surf": "芝",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -5.04,
+    "lo": -7.04,
+    "hi": -3.01
+   },
+   "new_vs_base": {
+    "est": -4.4,
+    "lo": -6.26,
+    "hi": -2.46
+   },
+   "strength": 4.539
+  },
+  {
+   "tool": "position",
+   "measure": "pos",
+   "venue": "札幌",
+   "level": 1,
+   "surf": "ダート",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -7.54,
+    "lo": -10.42,
+    "hi": -4.92
+   },
+   "new_vs_base": {
+    "est": -6.25,
+    "lo": -9.15,
+    "hi": -3.66
+   },
+   "strength": 4.463
+  },
+  {
+   "tool": "gate",
+   "measure": "gate",
+   "venue": "東京",
+   "level": 0,
+   "surf": null,
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": 2.0,
+    "lo": 0.89,
+    "hi": 3.09
+   },
+   "new_vs_base": {
+    "est": 1.76,
+    "lo": 0.72,
+    "hi": 2.8
+   },
+   "strength": 3.317
+  },
+  {
+   "tool": "experience",
+   "measure": "exp",
+   "venue": "札幌",
+   "level": 0,
+   "surf": null,
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -2.7,
+    "lo": -4.41,
+    "hi": -1.08
+   },
+   "new_vs_base": {
+    "est": -3.01,
+    "lo": -4.66,
+    "hi": -1.38
+   },
+   "strength": 3.178
+  },
+  {
+   "tool": "market",
+   "measure": "market:4〜6番人気",
+   "venue": "中山",
+   "level": 1,
+   "surf": "芝",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": 4.01,
+    "lo": 2.44,
+    "hi": 5.62
+   },
+   "new_vs_base": {
+    "est": 2.32,
+    "lo": 0.81,
+    "hi": 3.79
+   },
+   "strength": 3.052
+  },
+  {
+   "tool": "experience",
+   "measure": "exp",
+   "venue": "東京",
+   "level": 0,
+   "surf": null,
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": 1.86,
+    "lo": 0.77,
+    "hi": 2.95
+   },
+   "new_vs_base": {
+    "est": 1.56,
+    "lo": 0.55,
+    "hi": 2.6
+   },
+   "strength": 2.983
+  },
+  {
+   "tool": "gate",
+   "measure": "gate",
+   "venue": "札幌",
+   "level": 0,
+   "surf": null,
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": 3.49,
+    "lo": 1.07,
+    "hi": 5.75
+   },
+   "new_vs_base": {
+    "est": 3.25,
+    "lo": 1.0,
+    "hi": 5.43
+   },
+   "strength": 2.876
+  },
+  {
+   "tool": "meet",
+   "measure": "meet",
+   "venue": "札幌",
+   "level": 1,
+   "surf": "ダート",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -12.29,
+    "lo": -20.51,
+    "hi": -4.33
+   },
+   "new_vs_base": {
+    "est": -11.62,
+    "lo": -19.72,
+    "hi": -3.79
+   },
+   "strength": 2.859
+  },
+  {
+   "tool": "position",
+   "measure": "pos",
+   "venue": "札幌",
+   "level": 2,
+   "surf": "ダート",
+   "dist": "1700",
+   "state": "S1",
+   "new_window": {
+    "est": -6.73,
+    "lo": -10.45,
+    "hi": -2.98
+   },
+   "new_vs_base": {
+    "est": -5.43,
+    "lo": -9.22,
+    "hi": -1.7
+   },
+   "strength": 2.831
+  },
+  {
+   "tool": "gate",
+   "measure": "gate",
+   "venue": "東京",
+   "level": 2,
+   "surf": "芝",
+   "dist": "1400",
+   "state": "S1",
+   "new_window": {
+    "est": 4.51,
+    "lo": 1.45,
+    "hi": 7.86
+   },
+   "new_vs_base": {
+    "est": 5.16,
+    "lo": 2.02,
+    "hi": 8.47
+   },
+   "strength": 2.758
+  },
+  {
+   "tool": "gate",
+   "measure": "gate",
+   "venue": "中京",
+   "level": 2,
+   "surf": "芝",
+   "dist": "1400",
+   "state": "S1",
+   "new_window": {
+    "est": -7.03,
+    "lo": -11.67,
+    "hi": -2.44
+   },
+   "new_vs_base": {
+    "est": -6.39,
+    "lo": -11.1,
+    "hi": -1.87
+   },
+   "strength": 2.714
+  },
+  {
+   "tool": "gate",
+   "measure": "gate",
+   "venue": "札幌",
+   "level": 1,
+   "surf": "ダート",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": 5.27,
+    "lo": 1.76,
+    "hi": 8.4
+   },
+   "new_vs_base": {
+    "est": 4.28,
+    "lo": 0.87,
+    "hi": 7.38
+   },
+   "strength": 2.577
+  },
+  {
+   "tool": "position",
+   "measure": "pos",
+   "venue": "中京",
+   "level": 1,
+   "surf": "ダート",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -3.99,
+    "lo": -6.29,
+    "hi": -1.74
+   },
+   "new_vs_base": {
+    "est": -2.69,
+    "lo": -4.76,
+    "hi": -0.65
+   },
+   "strength": 2.566
+  },
+  {
+   "tool": "position",
+   "measure": "pos",
+   "venue": "東京",
+   "level": 1,
+   "surf": "芝",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": 2.95,
+    "lo": 0.99,
+    "hi": 5.14
+   },
+   "new_vs_base": {
+    "est": 2.38,
+    "lo": 0.57,
+    "hi": 4.36
+   },
+   "strength": 2.462
+  },
+  {
+   "tool": "position",
+   "measure": "pos",
+   "venue": "札幌",
+   "level": 0,
+   "surf": null,
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -2.85,
+    "lo": -4.87,
+    "hi": -0.9
+   },
+   "new_vs_base": {
+    "est": -2.41,
+    "lo": -4.43,
+    "hi": -0.52
+   },
+   "strength": 2.416
+  },
+  {
+   "tool": "experience",
+   "measure": "exp",
+   "venue": "東京",
+   "level": 1,
+   "surf": "ダート",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": 2.49,
+    "lo": 1.0,
+    "hi": 4.0
+   },
+   "new_vs_base": {
+    "est": 1.65,
+    "lo": 0.31,
+    "hi": 3.08
+   },
+   "strength": 2.335
+  },
+  {
+   "tool": "gate",
+   "measure": "gate",
+   "venue": "東京",
+   "level": 1,
+   "surf": "芝",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": 1.98,
+    "lo": 0.3,
+    "hi": 3.69
+   },
+   "new_vs_base": {
+    "est": 2.63,
+    "lo": 1.07,
+    "hi": 4.17
+   },
+   "strength": 2.29
+  },
+  {
+   "tool": "gate",
+   "measure": "gate",
+   "venue": "中京",
+   "level": 0,
+   "surf": null,
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -1.53,
+    "lo": -2.9,
+    "hi": -0.24
+   },
+   "new_vs_base": {
+    "est": -1.77,
+    "lo": -3.07,
+    "hi": -0.51
+   },
+   "strength": 2.255
+  },
+  {
+   "tool": "tough",
+   "measure": "tough:c",
+   "venue": "中京",
+   "level": 0,
+   "surf": null,
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -4.41,
+    "lo": -6.94,
+    "hi": -1.93
+   },
+   "new_vs_base": {
+    "est": -2.66,
+    "lo": -5.05,
+    "hi": -0.39
+   },
+   "strength": 2.238
+  },
+  {
+   "tool": "gate",
+   "measure": "gate",
+   "venue": "阪神",
+   "level": 1,
+   "surf": "芝",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -2.78,
+    "lo": -4.92,
+    "hi": -0.7
+   },
+   "new_vs_base": {
+    "est": -2.14,
+    "lo": -4.1,
+    "hi": -0.19
+   },
+   "strength": 2.145
+  },
+  {
+   "tool": "experience",
+   "measure": "exp",
+   "venue": "札幌",
+   "level": 1,
+   "surf": "芝",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -3.22,
+    "lo": -5.81,
+    "hi": -0.52
+   },
+   "new_vs_base": {
+    "est": -2.87,
+    "lo": -5.46,
+    "hi": -0.19
+   },
+   "strength": 2.135
+  },
+  {
+   "tool": "position",
+   "measure": "pos",
+   "venue": "東京",
+   "level": 0,
+   "surf": null,
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": 1.49,
+    "lo": 0.13,
+    "hi": 2.87
+   },
+   "new_vs_base": {
+    "est": 1.93,
+    "lo": 0.64,
+    "hi": 3.21
+   },
+   "strength": 2.132
+  },
+  {
+   "tool": "gate",
+   "measure": "gate",
+   "venue": "中京",
+   "level": 2,
+   "surf": "芝",
+   "dist": "1600",
+   "state": "S1",
+   "new_window": {
+    "est": -4.87,
+    "lo": -8.7,
+    "hi": -0.69
+   },
+   "new_vs_base": {
+    "est": -4.23,
+    "lo": -8.08,
+    "hi": -0.17
+   },
+   "strength": 2.096
+  },
+  {
+   "tool": "market",
+   "measure": "market:2〜3番人気",
+   "venue": "中山",
+   "level": 1,
+   "surf": "芝",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -2.78,
+    "lo": -4.97,
+    "hi": -0.66
+   },
+   "new_vs_base": {
+    "est": -2.13,
+    "lo": -4.14,
+    "hi": -0.14
+   },
+   "strength": 2.087
+  },
+  {
+   "tool": "position",
+   "measure": "pos",
+   "venue": "中京",
+   "level": 2,
+   "surf": "ダート",
+   "dist": "1400",
+   "state": "S1",
+   "new_window": {
+    "est": -5.01,
+    "lo": -8.69,
+    "hi": -1.26
+   },
+   "new_vs_base": {
+    "est": -3.71,
+    "lo": -7.29,
+    "hi": -0.11
+   },
+   "strength": 2.026
+  },
+  {
+   "tool": "tough",
+   "measure": "tough:a",
+   "venue": "阪神",
+   "level": 1,
+   "surf": "芝",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -6.26,
+    "lo": -10.32,
+    "hi": -2.15
+   },
+   "new_vs_base": {
+    "est": -3.91,
+    "lo": -7.75,
+    "hi": -0.08
+   },
+   "strength": 1.998
+  },
+  {
+   "tool": "position",
+   "measure": "pos",
+   "venue": "中京",
+   "level": 0,
+   "surf": null,
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -2.08,
+    "lo": -3.9,
+    "hi": -0.34
+   },
+   "new_vs_base": {
+    "est": -1.64,
+    "lo": -3.27,
+    "hi": -0.04
+   },
+   "strength": 1.99
+  },
+  {
+   "tool": "gate",
+   "measure": "gate",
+   "venue": "阪神",
+   "level": 2,
+   "surf": "ダート",
+   "dist": "1400",
+   "state": "S1",
+   "new_window": {
+    "est": 3.56,
+    "lo": 1.05,
+    "hi": 6.21
+   },
+   "new_vs_base": {
+    "est": 2.58,
+    "lo": 0.07,
+    "hi": 5.21
+   },
+   "strength": 1.968
+  },
+  {
+   "tool": "position",
+   "measure": "pos",
+   "venue": "東京",
+   "level": 2,
+   "surf": "芝",
+   "dist": "1800",
+   "state": "S1",
+   "new_window": {
+    "est": 5.42,
+    "lo": 0.82,
+    "hi": 10.66
+   },
+   "new_vs_base": {
+    "est": 4.85,
+    "lo": 0.36,
+    "hi": 10.04
+   },
+   "strength": 1.964
+  },
+  {
+   "tool": "experience",
+   "measure": "ew",
+   "venue": "京都",
+   "level": 0,
+   "surf": null,
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": 2.0,
+    "lo": 0.05,
+    "hi": 4.08
+   },
+   "new_vs_base": null,
+   "strength": 1.945
+  },
+  {
+   "tool": "gate",
+   "measure": "gate",
+   "venue": "阪神",
+   "level": 1,
+   "surf": "ダート",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": 2.47,
+    "lo": 0.86,
+    "hi": 4.24
+   },
+   "new_vs_base": {
+    "est": 1.48,
+    "lo": 0.03,
+    "hi": 3.03
+   },
+   "strength": 1.934
+  },
+  {
+   "tool": "tough",
+   "measure": "tough:c",
+   "venue": "中京",
+   "level": 1,
+   "surf": "ダート",
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -4.67,
+    "lo": -8.05,
+    "hi": -1.36
+   },
+   "new_vs_base": {
+    "est": -3.07,
+    "lo": -6.35,
+    "hi": -0.1
+   },
+   "strength": 1.926
+  },
+  {
+   "tool": "market",
+   "measure": "market:1番人気",
+   "venue": "函館",
+   "level": 0,
+   "surf": null,
+   "dist": null,
+   "state": "S1",
+   "new_window": {
+    "est": -6.05,
+    "lo": -9.45,
+    "hi": -2.83
+   },
+   "new_vs_base": {
+    "est": -3.16,
+    "lo": -6.54,
+    "hi": -0.02
+   },
+   "strength": 1.9
+  }
+ ]
+}
