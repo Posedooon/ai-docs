@@ -1,0 +1,137 @@
+{
+ "made_at": "2026-11-16T12:46:34+09:00",
+ "tool_sha256": "748c0d4ad4628d2c215c1b341af0d4a36485697a182a4cd030b8d8fcde2cdf95",
+ "core_sha256": "491a056a9b4ddf98d9e0a55d61a5fc1b1b4749464c71196c6ee837437f3d97ec",
+ "fit_sha256": "a1cf5e4d6708b11f780895ddc161bda265351533dc7f881412b65f695f9b28bc",
+ "deps_sha256": {
+  "scripts/phase294_going_ai.py": "748c0d4ad4628d2c215c1b341af0d4a36485697a182a4cd030b8d8fcde2cdf95",
+  "scripts/phase275b_place_yardstick.py": "91ba9d065d45ae4a2df19348dc4569ba20478a88c91d37c0f77a6d5b341cf2a0",
+  "scripts/m003_group_compare.py": "79e134f39b6af663c1d7c3f23feb24746622afc87dac96a0b526d4c6870b2bfc",
+  "scripts/phase286_going.py": "078c0d87ca765a161807c83d13e86f3ee96dc766f8d93a374b82f3491bb7aa8d",
+  "scripts/phase283_web_ideas.py": "6e8524a5a0f7eee6aa8253df19c0c2eaab60efb983e4ff2be6b1caedfd7292b2",
+  "scripts/nar_market_base.py": "14220cee93f3f2b324c8215db7784534e33f7ce1d01cb5e31224db26fec25621",
+  "src/keiba_ai/probabilities.py": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da",
+  "scripts/phase275_three_views.py": "8f9956e6f3680e2a8621e3663e8162f42b34e81dc4c61cbce4ae38eb87c74420",
+  "scripts/yosou3_features.py": "8887467d6fe61b69e584f6795d3ee36bda7baedaa0ee2251ec3c65e2f34106a8",
+  "scripts/yosou3_model.py": "21cad3332fb6e06426d2bdd3abc45ecb9ff317cd36d8db194590fd53bf513c71",
+  "scripts/h014_training_explore.py": "1af5f1d5aa0044131fca9c558ebc450c8bd0f5a45bc3b6aa0c0ac2505935f83b",
+  "scripts/phase214_sale_price.py": "5892ba774dde0c4b9822f41dec03cdcfb77673adce48c6242454fd7780f554bb",
+  "scripts/site_race_level.py": "6deff532efe7848b1ec7ba31c3f0e165ce54b1d2c7add56db470958fb6328b74",
+  "config/race_level.json": "48f5ede523f0be5e4d4616c39b5d6aa0814032091d18d59f69c8bed17467ea4e",
+  "src/keiba_ai/market_d.py": "70281170786ec843c4cc5fe240cb5888474c178d605e8643912b8286ef9274ca",
+  "src/keiba_ai/model_v2.py": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834",
+  "src/keiba_ai/model.py": "5cd3d5df2f27c94f340c9bc323fcf7eabcc0f998899bdd56be310a6760b31b53",
+  "scripts/jvodds/db.py": "4054ff8902f32307c22d57b9818c37e8167a842b65829ec61d3d64dba61667b7",
+  "scripts/db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "scripts/hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "scripts/horse_aptitude.py": "88cbc17f022656f38ff5b3755531752d15b0f7720056704c34ce68c872542cff",
+  "config/model_v2.json": "606786322174f1e1cec5cace2e058048f53be39d9e1dd4f161ac9e4bc43b9c1b",
+  "config/yosou3_model.json": "26c355bac90d5d90399b0f0399c1a4c0d3618ade3c0f1c1406de86660e1bbba4"
+ },
+ "resources": {
+  "checked_at": "2026-11-16T12:16:36+09:00",
+  "commit_free_gb": 9.3
+ },
+ "eval_input_sha256": {
+  "pool_keys": "b560a5b2cc3ebfe0dbdd94ce7402037b3c978761a9e8ad8bc7419f8b23ca050c",
+  "eval_keys": "717c1c808ade71acd618fd986e51ad8429c2ebe1400e147ec4064bf567d64185",
+  "b_keys": "2478c0d2fccb7dea7a9bbe8070a8ca02c84df18c824e1ce05843903ef78436c7",
+  "c_features": "0982f60a15a775c0ce2b35031fb587dfe5e2820f552515926002e0d124aeeef3",
+  "mkt_logq": "ce538c4744f91b330ac02147842a5f7beb1c008d9bc1532e78e84ad32ab598ae",
+  "a_prob": "73c8de73450d61037c289f4af9eeba51acdf6b05506887563eeb00339c40b206",
+  "b_X": "b334bd54466cd284b28c08ac2f9d183b1312263dacdd0466cc95cd1a49f69c1f",
+  "b_logq": "cea58f04659594781cdb8fafd7fad25beee6bda9e31cbd767722f7b402f1b759",
+  "y_pool": "c8bf0bdc901aff6ba6800654094509744acc122d25fe178d1d7d0f5276f00fc1",
+  "y_b": "05ff4684d13b0cd5f328dba8401478f90a0911a274dd2ee2fa31232e2e93840a"
+ },
+ "g_sha256": "027668e577205990bb78c06d79175244cbd719d4cf0aaf7782d3e8b2f5a3c83e",
+ "eval_g_why": {
+  "ok": 103222
+ },
+ "attach": {
+  "eval_horses": 103036,
+  "eval_races": 7478,
+  "no_g_horses": 0,
+  "incomplete_races": 0,
+  "wet_races": 2400,
+  "wet_horses": 33439,
+  "good_races": 5078,
+  "good_horses": 69597,
+  "going_unknown_races": 0
+ },
+ "wet_by_fold": {
+  "2022": {
+   "races": 999,
+   "horses": 13837
+  },
+  "2023": {
+   "races": 1090,
+   "horses": 15225
+  },
+  "2024": {
+   "races": 311,
+   "horses": 4377
+  }
+ },
+ "tag_share_wet": 0.2182,
+ "tag_share_good": 0.2021,
+ "tag_counts_wet": {
+  "up": 3575,
+  "down": 3722
+ },
+ "amount_wet_quantiles_pt": [
+  -2.94,
+  -1.097,
+  -0.003,
+  1.049,
+  3.156
+ ],
+ "gc_sd_wet": 0.06495,
+ "detect": {
+  "delta": 0.05121588622350828,
+  "up": 3344,
+  "down": 3344,
+  "found_share": 0.01,
+  "null_point_q": [
+   -4.3e-05,
+   1.8e-05,
+   0.000178
+  ],
+  "null_found_share": 0.0,
+  "plant_point_q": [
+   -0.000155,
+   7e-06,
+   0.000107
+  ],
+  "note": "乱数の結果は 10 分前の単勝から引くので、乱数の世界では複勝の列は情報を足さない。市場は元の作り(phase275 の fit_mkt)で当て直す"
+ },
+ "reliability": {
+  "sire": {
+   "pearson": 0.0272,
+   "units": 207
+  },
+  "dam": {
+   "pearson": 0.0802,
+   "units": 239
+  },
+  "own": {
+   "pearson": -0.0362,
+   "units": 2352
+  },
+  "draw": {
+   "pearson": 0.0336,
+   "units": 451
+  },
+  "note": "記述だけ(FG-008・FG-009 の線 0.2 と並べて読む。部品の出し入れには使わない)"
+ },
+ "K": {
+  "sire": 1000.0,
+  "dam": 740.9321705608563,
+  "own": 39.981660397802536,
+  "z": 1000.0,
+  "c": 1000.0
+ },
+ "dev_go": false,
+ "dev_go_text": "dev は回さない(見つかる割合 1.0% < 20%)。前向きの記録だけにするか、止めるかをユーザーに聞く",
+ "runtime_sec": 1797.9
+}
