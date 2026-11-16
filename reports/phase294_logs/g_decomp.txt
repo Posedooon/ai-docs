@@ -1,0 +1,4 @@
+﻿wet rows 33482 sd(G_c) 0.0649 share {'ped_sire': 0.306, 'ped_dam': 0.237, 'own_diff': 0.099, 'own_logn': 0.175, 'draw': 0.183} sd {'ped_sire': 0.0362, 'ped_dam': 0.0321, 'own_diff': 0.0203, 'own_logn': 0.0273, 'draw': 0.0278}
+wet z sd on eval rows {'ped_sire': 0.91, 'ped_dam': 0.988, 'own_diff': 0.607, 'own_logn': 0.624, 'draw': 0.826}
+good rows 69740 sd(G_c) 0.0591 share {'ped_sire': 0.201, 'ped_dam': 0.02, 'own_diff': 0.043, 'own_logn': 0.328, 'draw': 0.407} sd {'ped_sire': 0.0264, 'ped_dam': 0.0085, 'own_diff': 0.0121, 'own_logn': 0.0339, 'draw': 0.0378}
+good z sd on eval rows {'ped_sire': 1.092, 'ped_dam': 1.034, 'own_diff': 1.135, 'own_logn': 0.971, 'draw': 0.926}
