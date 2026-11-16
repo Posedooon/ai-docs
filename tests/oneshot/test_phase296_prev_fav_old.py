@@ -1,4 +1,4 @@
-"""phase296 前走で 1 番人気だった人気馬を 2014〜2019 で読み直す(reports/phase296_prev_fav_old_design.md)。run の後に tests/oneshot/ へ移す(承認の後)。"""
+"""phase296 前走で 1 番人気だった人気馬を 2014〜2019 で読み直す(reports/phase296_prev_fav_old_design.md)。11/16 に run して閉じたので tests/oneshot/ に移した(全体テストでは集めない)。"""
 
 import pytest
 
