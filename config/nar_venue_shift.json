@@ -2,7 +2,7 @@
  "phase": 305,
  "note": "地方の場の特徴を表示の 3着内率に足し引きする(scripts/site_nar_venue.py、設計 reports/phase305_nar_venue_shift_design.md)。from より前の開催日には掛けない。戻すときは from を 2099-01-01 にして台帳 6 章に 1 行。b は logit のずらし(reports/phase305_logs/shift_fit.json、平均の動きが phase303 の量になる値)。model_sha256・display_from が今の予想・表示の補正と違う日は掛けない。",
  "versions": [
-  {"from": "2099-01-01", "model_sha256": "036961ee50e29c5c20dae7021732fcf742ed728c46d41bffa066dc5fd3d68802", "display_from": "2026-10-16",
+  {"from": "2026-11-18", "decided": "2026-11-17 ユーザー「1」= 入れる(返事の翌日のレースから)", "model_sha256": "036961ee50e29c5c20dae7021732fcf742ed728c46d41bffa066dc5fd3d68802", "display_from": "2026-10-16",
    "fit": "reports/phase305_logs/shift_fit.json", "fit_sha256": "5673bd88aa520689f735ace3b75c3cd776e689afda2da8baad6a2429c857dc42",
    "rules": [
     {"id": "N01", "kind": "gate", "code": "50", "dist": 820, "label": "園田 820m の枠", "b": {"外": 0.200495, "内": -0.212686}},

@@ -1,0 +1,97 @@
+{
+ "phase": 305,
+ "from": "2026-11-18",
+ "registered_at": "2026-11-17T08:10:53+09:00",
+ "version": {
+  "from": "2026-11-18",
+  "decided": "2026-11-17 ユーザー「1」= 入れる(返事の翌日のレースから)",
+  "model_sha256": "036961ee50e29c5c20dae7021732fcf742ed728c46d41bffa066dc5fd3d68802",
+  "display_from": "2026-10-16",
+  "fit": "reports/phase305_logs/shift_fit.json",
+  "fit_sha256": "5673bd88aa520689f735ace3b75c3cd776e689afda2da8baad6a2429c857dc42",
+  "rules": [
+   {
+    "id": "N01",
+    "kind": "gate",
+    "code": "50",
+    "dist": 820,
+    "label": "園田 820m の枠",
+    "b": {
+     "外": 0.200495,
+     "内": -0.212686
+    }
+   },
+   {
+    "id": "N02",
+    "kind": "gate",
+    "code": "48",
+    "dist": 920,
+    "label": "名古屋 920m の枠",
+    "b": {
+     "外": 0.14705,
+     "内": -0.152954
+    }
+   },
+   {
+    "id": "N03",
+    "kind": "gate",
+    "code": "30",
+    "dist": 1200,
+    "label": "門別 1200m の枠",
+    "b": {
+     "外": 0.075856,
+     "内": -0.082802
+    }
+   },
+   {
+    "id": "N04",
+    "kind": "gate",
+    "code": "45",
+    "dist": null,
+    "label": "川崎の枠",
+    "b": {
+     "外": -0.067183,
+     "内": 0.088472
+    }
+   },
+   {
+    "id": "N06",
+    "kind": "gate",
+    "code": "51",
+    "dist": null,
+    "label": "姫路の枠",
+    "b": {
+     "外": 0.06226,
+     "内": -0.102372
+    }
+   },
+   {
+    "id": "N08",
+    "kind": "first",
+    "code": "50",
+    "label": "園田が初めて",
+    "b": -0.161744
+   },
+   {
+    "id": "N09",
+    "kind": "first",
+    "code": "54",
+    "label": "高知が初めて",
+    "b": -0.206404
+   }
+  ]
+ },
+ "config_sha256": "f683abbb9cd2679597a2d341abb36e00a8887d68cb366e373fb9c7e9ee011412",
+ "module_sha256": "af150cda0c2608e4e1887f0cbe434fcd4c620dbdf77d9051e25a4a684ba4ecea",
+ "tool_sha256": "21bc29ffcf10551047b131027bb41984a34173e32357f899c6d34a732d7ce33e",
+ "modules": {
+  "scripts/site_nar_venue.py": "af150cda0c2608e4e1887f0cbe434fcd4c620dbdf77d9051e25a4a684ba4ecea",
+  "scripts/nar_venue_shift.py": "21bc29ffcf10551047b131027bb41984a34173e32357f899c6d34a732d7ce33e"
+ },
+ "fixed_files": {
+  "config/nar_venue_shift.json": "f683abbb9cd2679597a2d341abb36e00a8887d68cb366e373fb9c7e9ee011412"
+ },
+ "mid_heads": 3000,
+ "final_date": "2027-11-30",
+ "git_head": "f46c98302eb4a476d1214754d3599f8154121812"
+}

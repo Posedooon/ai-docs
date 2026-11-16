@@ -84,9 +84,18 @@ def register(reg_path: Path, config_path: Path, today: str) -> dict:
         raise Stop("from が 2099 年のままです(足し引きを始めていない)。始める日を from に入れてから登録します。")
     if frm <= today:
         raise Stop(f"from({frm})が今日({today})以前です。from は登録する日の翌日以降にします。")
+    def rel(p: Path) -> str:  # 固定の見張り(pin_guard)が読む名前。フォルダの外(試しの設定)はそのままの文字
+        try:
+            return Path(p).resolve().relative_to(ROOT).as_posix()
+        except ValueError:
+            return str(p)
     reg = {"phase": 305, "from": frm, "registered_at": datetime.now(JST).isoformat(timespec="seconds"),
            "version": v, "config_sha256": sha_file(config_path), "module_sha256": sha_file(MODULE),
-           "tool_sha256": sha_file(TOOL), "mid_heads": MID_HEADS, "final_date": FINAL_DATE, "git_head": git_head()}
+           "tool_sha256": sha_file(TOOL),
+           # 固定の見張り(scripts/pin_guard.py の phase305)が読む形: 部品と道具 = modules、設定 = fixed_files(生のバイトの sha256)
+           "modules": {rel(MODULE): sha_file(MODULE), rel(TOOL): sha_file(TOOL)},
+           "fixed_files": {rel(config_path): sha_file(config_path)},
+           "mid_heads": MID_HEADS, "final_date": FINAL_DATE, "git_head": git_head()}
     reg_path.parent.mkdir(parents=True, exist_ok=True)
     reg_path.write_text(json.dumps(reg, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     return reg
