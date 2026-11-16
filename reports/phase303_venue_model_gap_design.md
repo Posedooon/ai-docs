@@ -44,3 +44,4 @@
 
 - 11/17 v1.0(0 時台)。道具と selftest を手伝い(Opus)に。counts・run は夜の守りのため、07:30 の後かユーザーの指示のとき。
 - 11/17 v1.1(0:25): ユーザー「今」= 今夜動かす。夜の守りから STOP の求めを外した(5 章)。パドックの夜の処理は止めず、確約の残りを見て 1 本ずつ。
+- 11/17 0:30 道具 venue_gap.py をコミット(fc67cc0、selftest 通過)。**`counts --off-hours` を 1 回動かしたが 23 秒で落ちた**: `stored_counts` の `src[t["region"]]` で KeyError 'jra'(元の道具の all/*_counts.json のどれかに地域の階が無い形。何も書かれていない・成績は出ていない・パドックは動いたまま)。**次: stored_counts の読み方を直す → selftest → counts → コミット → run 1 回 → 台帳 6 章に 1 行**(この会話は利用の上限で中断)。
