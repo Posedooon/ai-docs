@@ -1,0 +1,21 @@
+{
+ "note": "phase303 の対象 15 範囲(phase301 v1.2 d7fd5d8 の 1 章の表)。予想との差を読む前に固定。contrast_299 = カルテ(phase299 全場版 all/*.json)の A − B(3着内 − 市場の見込み、pt)。",
+ "sides": {"gate": ["外", "内"], "position": ["前", "後ろ"], "exp": ["巧者", "初めて"], "ew": ["関西", "関東"]},
+ "targets": [
+  {"id": "N01", "region": "nar", "kind": "gate", "venue": "園田", "code": "50", "surface": "ダート", "dist": 820, "base": "地方全場", "contrast_299": 8.02},
+  {"id": "N02", "region": "nar", "kind": "gate", "venue": "名古屋", "code": "48", "surface": "ダート", "dist": 920, "base": "地方全場", "contrast_299": 7.21},
+  {"id": "N03", "region": "nar", "kind": "gate", "venue": "門別", "code": "30", "surface": "ダート", "dist": 1200, "base": "地方全場", "contrast_299": 4.33},
+  {"id": "N04", "region": "nar", "kind": "gate", "venue": "川崎", "code": "45", "surface": null, "dist": null, "base": "地方全場", "contrast_299": -3.21},
+  {"id": "N05", "region": "nar", "kind": "gate", "venue": "金沢", "code": "46", "surface": null, "dist": null, "base": "地方全場", "contrast_299": -3.02},
+  {"id": "N06", "region": "nar", "kind": "gate", "venue": "姫路", "code": "51", "surface": null, "dist": null, "base": "地方全場", "contrast_299": 4.13},
+  {"id": "N07", "region": "nar", "kind": "gate", "venue": "佐賀", "code": "55", "surface": "ダート", "dist": 1400, "base": "地方全場", "contrast_299": -2.61},
+  {"id": "N08", "region": "nar", "kind": "exp", "venue": "園田", "code": "50", "surface": null, "dist": null, "base": "地方全場", "contrast_299": 6.89},
+  {"id": "N09", "region": "nar", "kind": "exp", "venue": "高知", "code": "54", "surface": null, "dist": null, "base": "地方全場", "contrast_299": 7.76},
+  {"id": "J01", "region": "jra", "kind": "position", "venue": "東京", "code": "05", "surface": "芝", "dist": null, "base": "中央全場 芝", "contrast_299": 2.95},
+  {"id": "J02", "region": "jra", "kind": "position", "venue": "札幌", "code": "01", "surface": null, "dist": null, "base": "中央全場", "contrast_299": -2.85},
+  {"id": "J03", "region": "jra", "kind": "gate", "venue": "中京", "code": "07", "surface": null, "dist": null, "base": "中央全場", "contrast_299": -1.53},
+  {"id": "J04", "region": "jra", "kind": "gate", "venue": "阪神", "code": "09", "surface": "芝", "dist": null, "base": "中央全場 芝", "contrast_299": -2.78},
+  {"id": "J05", "region": "jra", "kind": "gate", "venue": "阪神", "code": "09", "surface": "ダート", "dist": null, "base": "中央全場 ダート", "contrast_299": 2.47},
+  {"id": "J06", "region": "jra", "kind": "ew", "venue": "京都", "code": "08", "surface": null, "dist": null, "base": "中央全場", "contrast_299": 2.0}
+ ]
+}
