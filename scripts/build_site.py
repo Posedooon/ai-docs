@@ -524,11 +524,21 @@ def bias_badge(side, strong: bool = False, n=None) -> str:
     return e(f"{side}有利" if side in ("内", "外") else "偏り —")
 
 
+def _bancho_mine() -> tuple:
+    """「自分用」の切り替えに足す番長の一覧(phase302。page_start の日から)。出せなければ空(切り替えは今のまま)。"""
+    try:
+        import site_nar_bancho
+        return tuple(site_nar_bancho.mine_item())
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return ()
+
+
 def page(title: str, body: str, freshness: str = "", nav: str | None = None, active: str = "home") -> str:
     """モックの枠(ヘッダーのロゴ・タブ)。freshness は使わない(ページ下の注記・取得時刻はユーザー指示で削除、phase34。
     モックにあるページ下の注記も同じ理由で置かない)。nav を渡すとヘッダーの下に1行のリンクを出す(地方のページ)。"""
     active = "jra" if active == "detail" else active  # 中央のレース詳細は「中央」の扱い
-    for keys, group, items, tab in ((("results", "bets", "hit", "ev"), "自分用", MINE_PAGES, "mine"),  # 成績・自分の馬券・的中率・期待値はタブ「自分用」の中
+    mine = MINE_PAGES + _bancho_mine()  # 番長の一覧(phase302)は「自分用」の中(ユーザー 2026-11-17)
+    for keys, group, items, tab in ((tuple(k for k, _t, _h in mine), "自分用", mine, "mine"),  # 成績・自分の馬券・的中率・期待値(・番長)はタブ「自分用」の中
                                     (("nar", "banei"), "地方", NAR_PAGES, "nar")):  # 地方とばんえいはタブ「地方」の中(phase229)
         if active in keys:  # 上に切り替えを出す
             nav = (f"<span class='mine-sw' role='group' aria-label='{group}'>"

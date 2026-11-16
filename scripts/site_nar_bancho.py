@@ -4,7 +4,8 @@
 - 札: レースの日より前の走だけで番長と決まった馬が、そのマス(場 × ランク)のレースに出ているときに付ける。
   state(data/bancho/state.json)の「レースの日より前の最後の並び」を引くので、前の日のページは後から変わらない。
 - start(config/nar_bancho.json)より前の日のレースには出さない。state が無い・条件の欄を読めない・馬の id が無いときは出さない。
-  一覧のページと地方の上のリンクは page_start の日から(札と別に始められる。置き場所をユーザーと決めるため)。
+  一覧のページは page_start の日から、「自分用」の切り替えの中に出す(成績・自分の馬券・的中率・期待値・番長。
+  置き場所はユーザーの決め 2026-11-17「3だな」。札と別に始められる)。
 - 「オッズより来る」札ではない(番長がそのランクに出たときの 3 着内 38.5%・見込み 38.2%、差は確認できない。phase300)。
   成績の事実を出す札。
 - 言葉はユーザーの決め(2026-11-16「細かい説明はいらない。表示:⭐︎番長、説明:当該場・クラスで非常に良い成績を残している
@@ -46,7 +47,7 @@ def active(day, cfg: dict) -> bool:
 
 
 def page_active(day, cfg: dict) -> bool:
-    """一覧のページと地方の上のリンクを出す日か(page_start。無ければ出さない)。"""
+    """一覧のページと「自分用」の切り替えの「番長」を出す日か(page_start。無ければ出さない)。"""
     start = cfg.get("page_start")
     return bool(start and day and str(day)[:10] >= start)
 
@@ -121,9 +122,11 @@ def soon_block(r: dict, picked: dict) -> dict | None:
     return {"label": LABEL, "note": NOTE, "rows": rows} if rows else None
 
 
-def nav_link(today: str | None = None, cfg: dict | None = None) -> str:
+def mine_item(today: str | None = None, cfg: dict | None = None) -> tuple:
+    """「自分用」の切り替えに足す 1 つ(鍵・名前・ページ)。page_start の前は空。
+    置き場所はユーザーの決め(2026-11-17「3だな」= 自分用の中。地方の切り替えに足す案は「リンクごとの関連が意味不明」で無し)。"""
     cfg = load_cfg() if cfg is None else cfg
-    return '<a href="nar_bancho.html">番長</a>' if page_active(today or _date.today().isoformat(), cfg) else ""
+    return (("bancho", "番長", "nar_bancho.html"),) if page_active(today or _date.today().isoformat(), cfg) else ()
 
 
 # ---- 一覧のページ --------------------------------------------------------------------------------

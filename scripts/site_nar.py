@@ -41,16 +41,7 @@ def _bs():
 
 def page(title: str, body: str, active: str = "nar") -> str:
     """見た目はサイト全体と同じモック準拠の枠(phase62 10章)。ナビは「地方」を active(phase106 1)。"""
-    return _bs().page(title, body, nav=NAV_NAR + _bancho_nav(), active=active)
-
-
-def _bancho_nav() -> str:
-    """番長の一覧へのリンク(phase302。start の前は出さない)。作れなければ出さない。"""
-    try:
-        import site_nar_bancho
-        return site_nar_bancho.nav_link()
-    except Exception:  # noqa: BLE001 - 参考の表示
-        return ""
+    return _bs().page(title, body, nav=NAV_NAR, active=active)
 
 
 def _bancho_refresh(nar_db: Path | None, today: str | None) -> bool:
@@ -1330,11 +1321,12 @@ def _build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict
         _bs().write_page(out, f"nar_day_{d.replace('-', '')}.html", day_page(d, rs, conn))
     _bs().write_page(out, "nar_index.html", index_page(by_date))
     _bs().write_page(out, "nar_guide.html", guide_page())
-    if bancho_on:  # 番長の一覧(phase302、表示だけ)。作れなくても地方のページは作る
+    if bancho_on:  # 番長の一覧(phase302、表示だけ。「自分用」の中のページ)。作れなくても地方のページは作る
         try:
             import site_nar_bancho
             day = today or datetime.now(JST).date().isoformat()
-            _bs().write_page(out, "nar_bancho.html", page("番長の一覧(地方)", site_nar_bancho.page_body(rows, day, _bs())))
+            _bs().write_page(out, "nar_bancho.html",
+                             _bs().page("番長の一覧", site_nar_bancho.page_body(rows, day, _bs()), active="bancho"))
         except Exception:  # noqa: BLE001 - 参考の表示(前のページのまま)
             pass
     try:  # 的中率・期待値(phase234、表示だけ)の材料。作れなくても地方のページは作る
