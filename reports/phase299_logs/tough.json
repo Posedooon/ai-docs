@@ -1,0 +1,3590 @@
+{
+ "meta": {
+  "commit": "c55ca40bc27b0c7f3b811f95d117578d58924565",
+  "made_at": "2026-11-16T21:28:41",
+  "periods": {
+   "jra": [
+    "2021-01-01",
+    "2024-12-31"
+   ],
+   "nar": [
+    "2023-10-01",
+    "2026-06-30"
+   ]
+  },
+  "half_end": {
+   "jra": "2022-12-31",
+   "nar": "2025-02-28"
+  },
+  "venues": {
+   "jra": [
+    "東京"
+   ],
+   "nar": [
+    "盛岡",
+    "水沢",
+    "園田"
+   ]
+  },
+  "n_boot": 2000,
+  "seed": 20261118,
+  "rules": {
+   "n_past": 5,
+   "min_past": 2,
+   "longer_m": 200,
+   "min_bw_share": 0.7,
+   "bw_range": [
+    300.0,
+    700.0
+   ],
+   "time_per_km_range": [
+    45.0,
+    90.0
+   ],
+   "f3_range": [
+    30.0,
+    55.0
+   ],
+   "min_course_slow": 10
+  },
+  "jra": {
+   "source": {
+    "path": "keiba_jv.db",
+    "purpose": "research",
+    "source": "keiba_jv.db",
+    "jv_max_date": "2026-11-15",
+    "nk_max_result_date": null,
+    "reason": "ok"
+   },
+   "window": {
+    "start": "2021-01-01",
+    "end": "2024-12-31",
+    "rows": {
+     "races": 13822,
+     "entries": 189894,
+     "payouts": 165073
+    },
+    "min_date": "2021-01-05",
+    "max_date": "2024-12-28",
+    "race_id_sha256": "da1df68268aaccce47c93e2dc64ce349e825a6354639426628de7a99957dd873"
+   },
+   "market": {
+    "lam2": 0.8383539627105687,
+    "lam3": 0.7090808716789938,
+    "calib_top3": [
+     0.00814174454213093,
+     1.007419996282006
+    ],
+    "calib_win": [
+     0.090630241648061,
+     1.0468553911063134
+    ]
+   },
+   "skip_base": {
+    "障害・新馬・芝ダの無い(帯広)": 1708,
+    "直線のコース": 90,
+    "通過順のある馬が 8 割未満": 1,
+    "5 頭未満・馬の重複": 1
+   },
+   "skip": {
+    "(b)(c) 過去走が 2 走未満の馬": 45557,
+    "base にあり load_races に無い": 0
+   },
+   "pool": {
+    "races": 12113,
+    "with_win_time": 12113,
+    "slow_decided": 12039,
+    "courses": 100,
+    "courses_under_min": 13,
+    "races_in_courses_under_min": 74
+   },
+   "analysis_races": 12022
+  },
+  "nar": {
+   "source": {
+    "path": "keiba_nar.db",
+    "via": "db_window_nar.load_window_nar"
+   },
+   "window": {
+    "start": "2023-10-01",
+    "end": "2026-06-30",
+    "rows": {
+     "races": 41934,
+     "entries": 429302,
+     "payouts": 493532
+    },
+    "min_date": "2023-10-01",
+    "max_date": "2026-06-30",
+    "race_id_sha256": "327eba9d1ac0cbdc8cafc0aeb3c4a19e4df2213bafa08afec7bd1586c2ef59c5"
+   },
+   "market": {
+    "lam2": 0.7968343070985126,
+    "lam3": 0.6412947789650982,
+    "calib_top3": [
+     0.000959862494783293,
+     0.9997060484787552
+    ],
+    "calib_win": [
+     0.08800623001662597,
+     1.0569859238738673
+    ]
+   },
+   "skip_base": {
+    "障害・新馬・芝ダの無い(帯広)": 5126,
+    "地方の芝": 41,
+    "通過順のある馬が 8 割未満": 10,
+    "5 頭未満・馬の重複": 19
+   },
+   "skip": {
+    "(a) 馬体重なしの馬": 700,
+    "(a) 馬体重のある馬が 7 割未満のレース": 56,
+    "(b)(c) 過去走が 2 走未満の馬": 47020,
+    "base にあり load_races に無い": 0,
+    "上がり差なし: 3着内に上がりの無い馬": 2
+   },
+   "pool": {
+    "races": 36789,
+    "with_win_time": 36789,
+    "slow_decided": 36714,
+    "courses": 105,
+    "courses_under_min": 19,
+    "races_in_courses_under_min": 75,
+    "盛岡の芝(数だけ)": 41
+   },
+   "analysis_races": 36738
+  },
+  "n_tried": 78
+ },
+ "tough_side": {
+  "jra": {
+   "札幌|芝": {
+    "良": {
+     "races": 267,
+     "tdiff": -0.149
+    },
+    "稍重以上": {
+     "races": 84,
+     "tdiff": 0.874
+    },
+    "side": "稍重以上"
+   },
+   "札幌|ダート": {
+    "良": {
+     "races": 196,
+     "tdiff": 0.039
+    },
+    "稍重以上": {
+     "races": 72,
+     "tdiff": -0.417
+    },
+    "side": "良"
+   },
+   "函館|芝": {
+    "良": {
+     "races": 229,
+     "tdiff": -0.152
+    },
+    "稍重以上": {
+     "races": 68,
+     "tdiff": 1.047
+    },
+    "side": "稍重以上"
+   },
+   "函館|ダート": {
+    "良": {
+     "races": 144,
+     "tdiff": 0.216
+    },
+    "稍重以上": {
+     "races": 84,
+     "tdiff": -0.409
+    },
+    "side": "良"
+   },
+   "福島|芝": {
+    "良": {
+     "races": 307,
+     "tdiff": -0.14
+    },
+    "稍重以上": {
+     "races": 73,
+     "tdiff": 0.582
+    },
+    "side": "稍重以上"
+   },
+   "福島|ダート": {
+    "良": {
+     "races": 219,
+     "tdiff": 0.117
+    },
+    "稍重以上": {
+     "races": 113,
+     "tdiff": -0.325
+    },
+    "side": "良"
+   },
+   "新潟|芝": {
+    "良": {
+     "races": 394,
+     "tdiff": -0.184
+    },
+    "稍重以上": {
+     "races": 119,
+     "tdiff": 0.838
+    },
+    "side": "稍重以上"
+   },
+   "新潟|ダート": {
+    "良": {
+     "races": 376,
+     "tdiff": 0.125
+    },
+    "稍重以上": {
+     "races": 197,
+     "tdiff": -0.211
+    },
+    "side": "良"
+   },
+   "東京|芝": {
+    "良": {
+     "races": 792,
+     "tdiff": 0.005
+    },
+    "稍重以上": {
+     "races": 93,
+     "tdiff": 0.467
+    },
+    "side": "稍重以上"
+   },
+   "東京|ダート": {
+    "良": {
+     "races": 639,
+     "tdiff": 0.256
+    },
+    "稍重以上": {
+     "races": 356,
+     "tdiff": -0.376
+    },
+    "side": "良"
+   },
+   "中山|芝": {
+    "良": {
+     "races": 552,
+     "tdiff": -0.201
+    },
+    "稍重以上": {
+     "races": 196,
+     "tdiff": 0.7
+    },
+    "side": "稍重以上"
+   },
+   "中山|ダート": {
+    "良": {
+     "races": 620,
+     "tdiff": 0.187
+    },
+    "稍重以上": {
+     "races": 382,
+     "tdiff": -0.221
+    },
+    "side": "良"
+   },
+   "中京|芝": {
+    "良": {
+     "races": 529,
+     "tdiff": -0.191
+    },
+    "稍重以上": {
+     "races": 165,
+     "tdiff": 0.862
+    },
+    "side": "稍重以上"
+   },
+   "中京|ダート": {
+    "良": {
+     "races": 606,
+     "tdiff": 0.209
+    },
+    "稍重以上": {
+     "races": 344,
+     "tdiff": -0.454
+    },
+    "side": "良"
+   },
+   "京都|芝": {
+    "良": {
+     "races": 348,
+     "tdiff": -0.124
+    },
+    "稍重以上": {
+     "races": 75,
+     "tdiff": 0.63
+    },
+    "side": "稍重以上"
+   },
+   "京都|ダート": {
+    "良": {
+     "races": 365,
+     "tdiff": 0.036
+    },
+    "稍重以上": {
+     "races": 147,
+     "tdiff": -0.192
+    },
+    "side": "良"
+   },
+   "阪神|芝": {
+    "良": {
+     "races": 585,
+     "tdiff": -0.095
+    },
+    "稍重以上": {
+     "races": 170,
+     "tdiff": 0.513
+    },
+    "side": "稍重以上"
+   },
+   "阪神|ダート": {
+    "良": {
+     "races": 657,
+     "tdiff": 0.244
+    },
+    "稍重以上": {
+     "races": 390,
+     "tdiff": -0.34
+    },
+    "side": "良"
+   },
+   "小倉|芝": {
+    "良": {
+     "races": 396,
+     "tdiff": -0.362
+    },
+    "稍重以上": {
+     "races": 244,
+     "tdiff": 0.662
+    },
+    "side": "稍重以上"
+   },
+   "小倉|ダート": {
+    "良": {
+     "races": 186,
+     "tdiff": 0.422
+    },
+    "稍重以上": {
+     "races": 243,
+     "tdiff": -0.26
+    },
+    "side": "良"
+   }
+  },
+  "nar": {
+   "門別|ダート": {
+    "良": {
+     "races": 1209,
+     "tdiff": 0.065
+    },
+    "稍重以上": {
+     "races": 1295,
+     "tdiff": -0.077
+    },
+    "side": "良"
+   },
+   "盛岡|ダート": {
+    "良": {
+     "races": 868,
+     "tdiff": 0.076
+    },
+    "稍重以上": {
+     "races": 987,
+     "tdiff": -0.127
+    },
+    "side": "良"
+   },
+   "水沢|ダート": {
+    "良": {
+     "races": 784,
+     "tdiff": 0.525
+    },
+    "稍重以上": {
+     "races": 1364,
+     "tdiff": -0.291
+    },
+    "side": "良"
+   },
+   "浦和|ダート": {
+    "良": {
+     "races": 1035,
+     "tdiff": 0.127
+    },
+    "稍重以上": {
+     "races": 799,
+     "tdiff": -0.227
+    },
+    "side": "良"
+   },
+   "船橋|ダート": {
+    "良": {
+     "races": 1209,
+     "tdiff": -0.133
+    },
+    "稍重以上": {
+     "races": 837,
+     "tdiff": 0.295
+    },
+    "side": "稍重以上"
+   },
+   "大井|ダート": {
+    "良": {
+     "races": 1604,
+     "tdiff": 0.115
+    },
+    "稍重以上": {
+     "races": 1422,
+     "tdiff": -0.042
+    },
+    "side": "良"
+   },
+   "川崎|ダート": {
+    "良": {
+     "races": 901,
+     "tdiff": -0.078
+    },
+    "稍重以上": {
+     "races": 1055,
+     "tdiff": 0.118
+    },
+    "side": "稍重以上"
+   },
+   "金沢|ダート": {
+    "良": {
+     "races": 1146,
+     "tdiff": 0.386
+    },
+    "稍重以上": {
+     "races": 1548,
+     "tdiff": 0.267
+    },
+    "side": "良"
+   },
+   "笠松|ダート": {
+    "良": {
+     "races": 2146,
+     "tdiff": -0.008
+    },
+    "稍重以上": {
+     "races": 697,
+     "tdiff": 0.214
+    },
+    "side": "稍重以上"
+   },
+   "名古屋|ダート": {
+    "良": {
+     "races": 2216,
+     "tdiff": 0.027
+    },
+    "稍重以上": {
+     "races": 1620,
+     "tdiff": -0.057
+    },
+    "side": "良"
+   },
+   "園田|ダート": {
+    "良": {
+     "races": 2460,
+     "tdiff": -0.184
+    },
+    "稍重以上": {
+     "races": 1916,
+     "tdiff": 0.181
+    },
+    "side": "稍重以上"
+   },
+   "姫路|ダート": {
+    "良": {
+     "races": 566,
+     "tdiff": 0.076
+    },
+    "稍重以上": {
+     "races": 295,
+     "tdiff": -0.032
+    },
+    "side": "良"
+   },
+   "高知|ダート": {
+    "良": {
+     "races": 898,
+     "tdiff": 0.836
+    },
+    "稍重以上": {
+     "races": 2366,
+     "tdiff": -0.265
+    },
+    "side": "良"
+   },
+   "佐賀|ダート": {
+    "良": {
+     "races": 1706,
+     "tdiff": 0.128
+    },
+    "稍重以上": {
+     "races": 1789,
+     "tdiff": -0.108
+    },
+    "side": "良"
+   }
+  }
+ },
+ "karte": {
+  "jra": {
+   "東京|芝": {
+    "all": {
+     "races": 885,
+     "n_time": 885,
+     "tdiff": 0.054,
+     "n_agari": 885,
+     "adiff": 0.047
+    },
+    "going": {
+     "良": {
+      "races": 792,
+      "n_time": 792,
+      "tdiff": 0.005,
+      "n_agari": 792,
+      "adiff": -0.003
+     },
+     "稍重": {
+      "races": 75,
+      "n_time": 75,
+      "tdiff": 0.446,
+      "n_agari": 75,
+      "adiff": 0.42
+     },
+     "重": {
+      "races": 15,
+      "n_time": 15,
+      "tdiff": 0.345,
+      "n_agari": 15,
+      "adiff": 0.667
+     },
+     "不良": {
+      "races": 3,
+      "n_time": 3,
+      "tdiff": 1.599,
+      "n_agari": 3,
+      "adiff": 0.789
+     },
+     "不明": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     }
+    },
+    "month": {
+     "01": {
+      "races": 32,
+      "n_time": 32,
+      "tdiff": -0.069,
+      "n_agari": 32,
+      "adiff": -0.011
+     },
+     "02": {
+      "races": 120,
+      "n_time": 120,
+      "tdiff": 0.172,
+      "n_agari": 120,
+      "adiff": 0.126
+     },
+     "03": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "04": {
+      "races": 71,
+      "n_time": 71,
+      "tdiff": -0.083,
+      "n_agari": 71,
+      "adiff": 0.016
+     },
+     "05": {
+      "races": 197,
+      "n_time": 197,
+      "tdiff": -0.076,
+      "n_agari": 197,
+      "adiff": 0.014
+     },
+     "06": {
+      "races": 138,
+      "n_time": 138,
+      "tdiff": -0.015,
+      "n_agari": 138,
+      "adiff": 0.118
+     },
+     "07": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "08": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "09": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "10": {
+      "races": 163,
+      "n_time": 163,
+      "tdiff": 0.138,
+      "n_agari": 163,
+      "adiff": 0.013
+     },
+     "11": {
+      "races": 164,
+      "n_time": 164,
+      "tdiff": 0.182,
+      "n_agari": 164,
+      "adiff": 0.026
+     },
+     "12": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     }
+    }
+   },
+   "東京|ダート": {
+    "all": {
+     "races": 995,
+     "n_time": 995,
+     "tdiff": 0.03,
+     "n_agari": 995,
+     "adiff": 0.049
+    },
+    "going": {
+     "良": {
+      "races": 639,
+      "n_time": 639,
+      "tdiff": 0.256,
+      "n_agari": 639,
+      "adiff": 0.218
+     },
+     "稍重": {
+      "races": 185,
+      "n_time": 185,
+      "tdiff": -0.096,
+      "n_agari": 185,
+      "adiff": -0.02
+     },
+     "重": {
+      "races": 136,
+      "n_time": 136,
+      "tdiff": -0.696,
+      "n_agari": 136,
+      "adiff": -0.54
+     },
+     "不良": {
+      "races": 35,
+      "n_time": 35,
+      "tdiff": -0.608,
+      "n_agari": 35,
+      "adiff": -0.39
+     },
+     "不明": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     }
+    },
+    "month": {
+     "01": {
+      "races": 52,
+      "n_time": 52,
+      "tdiff": 0.517,
+      "n_agari": 52,
+      "adiff": 0.268
+     },
+     "02": {
+      "races": 140,
+      "n_time": 140,
+      "tdiff": 0.288,
+      "n_agari": 140,
+      "adiff": 0.182
+     },
+     "03": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "04": {
+      "races": 84,
+      "n_time": 84,
+      "tdiff": 0.248,
+      "n_agari": 84,
+      "adiff": 0.106
+     },
+     "05": {
+      "races": 218,
+      "n_time": 218,
+      "tdiff": -0.011,
+      "n_agari": 218,
+      "adiff": 0.118
+     },
+     "06": {
+      "races": 188,
+      "n_time": 188,
+      "tdiff": -0.314,
+      "n_agari": 188,
+      "adiff": -0.144
+     },
+     "07": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "08": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "09": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "10": {
+      "races": 163,
+      "n_time": 163,
+      "tdiff": -0.058,
+      "n_agari": 163,
+      "adiff": -0.083
+     },
+     "11": {
+      "races": 150,
+      "n_time": 150,
+      "tdiff": 0.086,
+      "n_agari": 150,
+      "adiff": 0.099
+     },
+     "12": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     }
+    }
+   },
+   "全場|芝": {
+    "all": {
+     "races": 5686,
+     "n_time": 5686,
+     "tdiff": 0.047,
+     "n_agari": 5686,
+     "adiff": 0.063
+    },
+    "going": {
+     "良": {
+      "races": 4399,
+      "n_time": 4399,
+      "tdiff": -0.145,
+      "n_agari": 4399,
+      "adiff": -0.1
+     },
+     "稍重": {
+      "races": 837,
+      "n_time": 837,
+      "tdiff": 0.472,
+      "n_agari": 837,
+      "adiff": 0.399
+     },
+     "重": {
+      "races": 371,
+      "n_time": 371,
+      "tdiff": 0.943,
+      "n_agari": 371,
+      "adiff": 0.84
+     },
+     "不良": {
+      "races": 79,
+      "n_time": 79,
+      "tdiff": 2.041,
+      "n_agari": 79,
+      "adiff": 1.933
+     },
+     "不明": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     }
+    },
+    "month": {
+     "01": {
+      "races": 464,
+      "n_time": 464,
+      "tdiff": 0.187,
+      "n_agari": 464,
+      "adiff": 0.222
+     },
+     "02": {
+      "races": 494,
+      "n_time": 494,
+      "tdiff": 0.219,
+      "n_agari": 494,
+      "adiff": 0.041
+     },
+     "03": {
+      "races": 469,
+      "n_time": 469,
+      "tdiff": 0.438,
+      "n_agari": 469,
+      "adiff": 0.39
+     },
+     "04": {
+      "races": 477,
+      "n_time": 477,
+      "tdiff": -0.038,
+      "n_agari": 477,
+      "adiff": 0.032
+     },
+     "05": {
+      "races": 521,
+      "n_time": 521,
+      "tdiff": 0.046,
+      "n_agari": 521,
+      "adiff": 0.141
+     },
+     "06": {
+      "races": 469,
+      "n_time": 469,
+      "tdiff": -0.213,
+      "n_agari": 469,
+      "adiff": 0.012
+     },
+     "07": {
+      "races": 563,
+      "n_time": 563,
+      "tdiff": -0.101,
+      "n_agari": 563,
+      "adiff": -0.021
+     },
+     "08": {
+      "races": 512,
+      "n_time": 512,
+      "tdiff": -0.1,
+      "n_agari": 512,
+      "adiff": -0.058
+     },
+     "09": {
+      "races": 399,
+      "n_time": 399,
+      "tdiff": -0.116,
+      "n_agari": 399,
+      "adiff": -0.144
+     },
+     "10": {
+      "races": 466,
+      "n_time": 466,
+      "tdiff": 0.085,
+      "n_agari": 466,
+      "adiff": -0.007
+     },
+     "11": {
+      "races": 450,
+      "n_time": 450,
+      "tdiff": 0.167,
+      "n_agari": 450,
+      "adiff": 0.072
+     },
+     "12": {
+      "races": 402,
+      "n_time": 402,
+      "tdiff": -0.0,
+      "n_agari": 402,
+      "adiff": 0.069
+     }
+    }
+   },
+   "全場|ダート": {
+    "all": {
+     "races": 6336,
+     "n_time": 6336,
+     "tdiff": 0.004,
+     "n_agari": 6336,
+     "adiff": 0.027
+    },
+    "going": {
+     "良": {
+      "races": 4008,
+      "n_time": 4008,
+      "tdiff": 0.192,
+      "n_agari": 4008,
+      "adiff": 0.138
+     },
+     "稍重": {
+      "races": 1180,
+      "n_time": 1180,
+      "tdiff": -0.03,
+      "n_agari": 1180,
+      "adiff": 0.065
+     },
+     "重": {
+      "races": 733,
+      "n_time": 733,
+      "tdiff": -0.601,
+      "n_agari": 733,
+      "adiff": -0.408
+     },
+     "不良": {
+      "races": 415,
+      "n_time": 415,
+      "tdiff": -0.638,
+      "n_agari": 415,
+      "adiff": -0.393
+     },
+     "不明": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     }
+    },
+    "month": {
+     "01": {
+      "races": 591,
+      "n_time": 591,
+      "tdiff": 0.364,
+      "n_agari": 591,
+      "adiff": 0.157
+     },
+     "02": {
+      "races": 554,
+      "n_time": 554,
+      "tdiff": 0.319,
+      "n_agari": 554,
+      "adiff": 0.193
+     },
+     "03": {
+      "races": 645,
+      "n_time": 645,
+      "tdiff": 0.018,
+      "n_agari": 645,
+      "adiff": -0.018
+     },
+     "04": {
+      "races": 636,
+      "n_time": 636,
+      "tdiff": 0.04,
+      "n_agari": 636,
+      "adiff": -0.02
+     },
+     "05": {
+      "races": 593,
+      "n_time": 593,
+      "tdiff": 0.03,
+      "n_agari": 593,
+      "adiff": 0.201
+     },
+     "06": {
+      "races": 512,
+      "n_time": 512,
+      "tdiff": -0.269,
+      "n_agari": 512,
+      "adiff": -0.122
+     },
+     "07": {
+      "races": 456,
+      "n_time": 456,
+      "tdiff": -0.133,
+      "n_agari": 456,
+      "adiff": -0.005
+     },
+     "08": {
+      "races": 420,
+      "n_time": 420,
+      "tdiff": -0.105,
+      "n_agari": 420,
+      "adiff": -0.03
+     },
+     "09": {
+      "races": 416,
+      "n_time": 416,
+      "tdiff": -0.357,
+      "n_agari": 416,
+      "adiff": -0.169
+     },
+     "10": {
+      "races": 535,
+      "n_time": 535,
+      "tdiff": -0.166,
+      "n_agari": 535,
+      "adiff": -0.11
+     },
+     "11": {
+      "races": 448,
+      "n_time": 448,
+      "tdiff": -0.034,
+      "n_agari": 448,
+      "adiff": 0.05
+     },
+     "12": {
+      "races": 530,
+      "n_time": 530,
+      "tdiff": 0.145,
+      "n_agari": 530,
+      "adiff": 0.112
+     }
+    }
+   }
+  },
+  "nar": {
+   "盛岡|ダート": {
+    "all": {
+     "races": 1855,
+     "n_time": 1855,
+     "tdiff": -0.032,
+     "n_agari": 1854,
+     "adiff": 0.006
+    },
+    "going": {
+     "良": {
+      "races": 868,
+      "n_time": 868,
+      "tdiff": 0.076,
+      "n_agari": 868,
+      "adiff": 0.075
+     },
+     "稍重": {
+      "races": 522,
+      "n_time": 522,
+      "tdiff": 0.028,
+      "n_agari": 522,
+      "adiff": 0.087
+     },
+     "重": {
+      "races": 279,
+      "n_time": 279,
+      "tdiff": -0.121,
+      "n_agari": 278,
+      "adiff": -0.074
+     },
+     "不良": {
+      "races": 186,
+      "n_time": 186,
+      "tdiff": -0.568,
+      "n_agari": 186,
+      "adiff": -0.43
+     },
+     "不明": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     }
+    },
+    "month": {
+     "01": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "02": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "03": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "04": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "05": {
+      "races": 431,
+      "n_time": 431,
+      "tdiff": 0.074,
+      "n_agari": 431,
+      "adiff": 0.135
+     },
+     "06": {
+      "races": 75,
+      "n_time": 75,
+      "tdiff": -0.235,
+      "n_agari": 75,
+      "adiff": -0.118
+     },
+     "07": {
+      "races": 284,
+      "n_time": 284,
+      "tdiff": 0.088,
+      "n_agari": 284,
+      "adiff": 0.067
+     },
+     "08": {
+      "races": 271,
+      "n_time": 271,
+      "tdiff": -0.018,
+      "n_agari": 271,
+      "adiff": -0.01
+     },
+     "09": {
+      "races": 91,
+      "n_time": 91,
+      "tdiff": -0.253,
+      "n_agari": 91,
+      "adiff": -0.289
+     },
+     "10": {
+      "races": 415,
+      "n_time": 415,
+      "tdiff": -0.204,
+      "n_agari": 414,
+      "adiff": -0.145
+     },
+     "11": {
+      "races": 288,
+      "n_time": 288,
+      "tdiff": 0.05,
+      "n_agari": 288,
+      "adiff": 0.107
+     },
+     "12": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     }
+    }
+   },
+   "水沢|ダート": {
+    "all": {
+     "races": 2148,
+     "n_time": 2148,
+     "tdiff": 0.007,
+     "n_agari": 2148,
+     "adiff": 0.043
+    },
+    "going": {
+     "良": {
+      "races": 784,
+      "n_time": 784,
+      "tdiff": 0.525,
+      "n_agari": 784,
+      "adiff": 0.485
+     },
+     "稍重": {
+      "races": 549,
+      "n_time": 549,
+      "tdiff": 0.218,
+      "n_agari": 549,
+      "adiff": 0.18
+     },
+     "重": {
+      "races": 381,
+      "n_time": 381,
+      "tdiff": -0.57,
+      "n_agari": 381,
+      "adiff": -0.429
+     },
+     "不良": {
+      "races": 434,
+      "n_time": 434,
+      "tdiff": -0.689,
+      "n_agari": 434,
+      "adiff": -0.513
+     },
+     "不明": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     }
+    },
+    "month": {
+     "01": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "02": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "03": {
+      "races": 395,
+      "n_time": 395,
+      "tdiff": 0.535,
+      "n_agari": 395,
+      "adiff": 0.402
+     },
+     "04": {
+      "races": 418,
+      "n_time": 418,
+      "tdiff": 0.422,
+      "n_agari": 418,
+      "adiff": 0.342
+     },
+     "05": {
+      "races": 10,
+      "n_time": 10,
+      "tdiff": 0.296,
+      "n_agari": 10,
+      "adiff": 0.247
+     },
+     "06": {
+      "races": 393,
+      "n_time": 393,
+      "tdiff": -0.29,
+      "n_agari": 393,
+      "adiff": -0.07
+     },
+     "07": {
+      "races": 12,
+      "n_time": 12,
+      "tdiff": -0.327,
+      "n_agari": 12,
+      "adiff": 0.186
+     },
+     "08": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "09": {
+      "races": 232,
+      "n_time": 232,
+      "tdiff": -0.276,
+      "n_agari": 232,
+      "adiff": -0.094
+     },
+     "10": {
+      "races": 48,
+      "n_time": 48,
+      "tdiff": 0.124,
+      "n_agari": 48,
+      "adiff": 0.161
+     },
+     "11": {
+      "races": 155,
+      "n_time": 155,
+      "tdiff": 0.147,
+      "n_agari": 155,
+      "adiff": 0.018
+     },
+     "12": {
+      "races": 485,
+      "n_time": 485,
+      "tdiff": -0.46,
+      "n_agari": 485,
+      "adiff": -0.36
+     }
+    }
+   },
+   "園田|ダート": {
+    "all": {
+     "races": 4376,
+     "n_time": 4376,
+     "tdiff": -0.024,
+     "n_agari": 4376,
+     "adiff": 0.001
+    },
+    "going": {
+     "良": {
+      "races": 2460,
+      "n_time": 2460,
+      "tdiff": -0.184,
+      "n_agari": 2460,
+      "adiff": -0.197
+     },
+     "稍重": {
+      "races": 1230,
+      "n_time": 1230,
+      "tdiff": 0.199,
+      "n_agari": 1230,
+      "adiff": 0.197
+     },
+     "重": {
+      "races": 507,
+      "n_time": 507,
+      "tdiff": 0.286,
+      "n_agari": 507,
+      "adiff": 0.41
+     },
+     "不良": {
+      "races": 179,
+      "n_time": 179,
+      "tdiff": -0.24,
+      "n_agari": 179,
+      "adiff": 0.226
+     },
+     "不明": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     }
+    },
+    "month": {
+     "01": {
+      "races": 252,
+      "n_time": 252,
+      "tdiff": 0.091,
+      "n_agari": 252,
+      "adiff": -0.088
+     },
+     "02": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     },
+     "03": {
+      "races": 276,
+      "n_time": 276,
+      "tdiff": 0.249,
+      "n_agari": 276,
+      "adiff": 0.216
+     },
+     "04": {
+      "races": 503,
+      "n_time": 503,
+      "tdiff": 0.015,
+      "n_agari": 503,
+      "adiff": -0.001
+     },
+     "05": {
+      "races": 489,
+      "n_time": 489,
+      "tdiff": -0.123,
+      "n_agari": 489,
+      "adiff": -0.053
+     },
+     "06": {
+      "races": 426,
+      "n_time": 426,
+      "tdiff": -0.17,
+      "n_agari": 426,
+      "adiff": 0.066
+     },
+     "07": {
+      "races": 323,
+      "n_time": 323,
+      "tdiff": -0.134,
+      "n_agari": 323,
+      "adiff": 0.082
+     },
+     "08": {
+      "races": 323,
+      "n_time": 323,
+      "tdiff": -0.004,
+      "n_agari": 323,
+      "adiff": 0.09
+     },
+     "09": {
+      "races": 288,
+      "n_time": 288,
+      "tdiff": -0.167,
+      "n_agari": 288,
+      "adiff": -0.107
+     },
+     "10": {
+      "races": 515,
+      "n_time": 515,
+      "tdiff": 0.045,
+      "n_agari": 515,
+      "adiff": 0.047
+     },
+     "11": {
+      "races": 478,
+      "n_time": 478,
+      "tdiff": 0.048,
+      "n_agari": 478,
+      "adiff": -0.022
+     },
+     "12": {
+      "races": 503,
+      "n_time": 503,
+      "tdiff": -0.055,
+      "n_agari": 503,
+      "adiff": -0.144
+     }
+    }
+   },
+   "全場|ダート": {
+    "all": {
+     "races": 36738,
+     "n_time": 36738,
+     "tdiff": 0.032,
+     "n_agari": 36736,
+     "adiff": 0.029
+    },
+    "going": {
+     "良": {
+      "races": 18748,
+      "n_time": 18748,
+      "tdiff": 0.09,
+      "n_agari": 18747,
+      "adiff": 0.013
+     },
+     "稍重": {
+      "races": 8068,
+      "n_time": 8068,
+      "tdiff": 0.172,
+      "n_agari": 8068,
+      "adiff": 0.153
+     },
+     "重": {
+      "races": 5522,
+      "n_time": 5522,
+      "tdiff": 0.013,
+      "n_agari": 5521,
+      "adiff": 0.08
+     },
+     "不良": {
+      "races": 4400,
+      "n_time": 4400,
+      "tdiff": -0.446,
+      "n_agari": 4400,
+      "adiff": -0.193
+     },
+     "不明": {
+      "races": 0,
+      "n_time": 0,
+      "tdiff": null,
+      "n_agari": 0,
+      "adiff": null
+     }
+    },
+    "month": {
+     "01": {
+      "races": 2807,
+      "n_time": 2807,
+      "tdiff": 0.325,
+      "n_agari": 2807,
+      "adiff": 0.105
+     },
+     "02": {
+      "races": 2523,
+      "n_time": 2523,
+      "tdiff": 0.257,
+      "n_agari": 2523,
+      "adiff": 0.077
+     },
+     "03": {
+      "races": 3259,
+      "n_time": 3259,
+      "tdiff": 0.276,
+      "n_agari": 3259,
+      "adiff": 0.145
+     },
+     "04": {
+      "races": 3419,
+      "n_time": 3419,
+      "tdiff": 0.176,
+      "n_agari": 3419,
+      "adiff": 0.143
+     },
+     "05": {
+      "races": 3624,
+      "n_time": 3624,
+      "tdiff": -0.04,
+      "n_agari": 3624,
+      "adiff": -0.005
+     },
+     "06": {
+      "races": 3551,
+      "n_time": 3551,
+      "tdiff": -0.178,
+      "n_agari": 3551,
+      "adiff": 0.002
+     },
+     "07": {
+      "races": 2425,
+      "n_time": 2425,
+      "tdiff": -0.215,
+      "n_agari": 2424,
+      "adiff": -0.039
+     },
+     "08": {
+      "races": 2087,
+      "n_time": 2087,
+      "tdiff": -0.123,
+      "n_agari": 2087,
+      "adiff": -0.008
+     },
+     "09": {
+      "races": 2379,
+      "n_time": 2379,
+      "tdiff": -0.091,
+      "n_agari": 2379,
+      "adiff": -0.024
+     },
+     "10": {
+      "races": 3797,
+      "n_time": 3797,
+      "tdiff": -0.009,
+      "n_agari": 3796,
+      "adiff": 0.035
+     },
+     "11": {
+      "races": 3420,
+      "n_time": 3420,
+      "tdiff": -0.016,
+      "n_agari": 3420,
+      "adiff": -0.015
+     },
+     "12": {
+      "races": 3447,
+      "n_time": 3447,
+      "tdiff": -0.009,
+      "n_agari": 3447,
+      "adiff": -0.083
+     }
+    }
+   }
+  }
+ },
+ "scopes": {
+  "jra": {
+   "東京": {
+    "races": {
+     "かかる": 732,
+     "かからない": 1148,
+     "決まらない": 0
+    },
+    "a": {
+     "heads": {
+      "当たる": {
+       "かかる": 3951,
+       "かからない": 5654,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 3306,
+       "かからない": 4803,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 23.01,
+       "かからない": 26.32
+      },
+      "相手": {
+       "かかる": 16.42,
+       "かからない": 16.82
+      }
+     },
+     "tough": -0.1,
+     "non": 2.29,
+     "main": {
+      "shown": true,
+      "est": -2.39,
+      "lo": -4.39,
+      "hi": -0.33,
+      "half": [
+       -1.49,
+       -3.11
+      ],
+      "word": "かかる馬場の方が差が小さい",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 1.32,
+      "lo": 0.31,
+      "hi": 2.35,
+      "half": [
+       2.12,
+       0.51
+      ],
+      "word": "市場の見込みより来る",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.37,
+      "sub": 1.23
+     },
+     "vs_base": {
+      "shown": true,
+      "est": -0.74,
+      "lo": -2.65,
+      "hi": 1.15,
+      "half": [
+       0.07,
+       -1.41
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    },
+    "b": {
+     "heads": {
+      "当たる": {
+       "かかる": 1445,
+       "かからない": 2111,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 6506,
+       "かからない": 9080,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 30.66,
+       "かからない": 34.11
+      },
+      "相手": {
+       "かかる": 18.84,
+       "かからない": 19.74
+      }
+     },
+     "tough": 0.04,
+     "non": 1.76,
+     "main": {
+      "shown": true,
+      "est": -1.72,
+      "lo": -4.47,
+      "hi": 0.91,
+      "half": [
+       -1.09,
+       -2.23
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 1.06,
+      "lo": -0.3,
+      "hi": 2.3,
+      "half": [
+       1.1,
+       1.03
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.91,
+      "sub": 0.33
+     },
+     "vs_base": {
+      "shown": true,
+      "est": -0.92,
+      "lo": -3.39,
+      "hi": 1.59,
+      "half": [
+       0.63,
+       -2.1
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    },
+    "c": {
+     "heads": {
+      "当たる": {
+       "かかる": 2248,
+       "かからない": 3478,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 5703,
+       "かからない": 7713,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 29.27,
+       "かからない": 32.23
+      },
+      "相手": {
+       "かかる": 17.73,
+       "かからない": 18.03
+      }
+     },
+     "tough": -0.32,
+     "non": 1.02,
+     "main": {
+      "shown": true,
+      "est": -1.34,
+      "lo": -3.42,
+      "hi": 0.73,
+      "half": [
+       -2.84,
+       -0.18
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 0.5,
+      "lo": -0.64,
+      "hi": 1.65,
+      "half": [
+       -0.13,
+       1.04
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -1.25,
+      "sub": 0.02
+     },
+     "vs_base": {
+      "shown": true,
+      "est": 0.41,
+      "lo": -1.64,
+      "hi": 2.38,
+      "half": [
+       -0.37,
+       1.0
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    }
+   },
+   "東京|芝": {
+    "races": {
+     "かかる": 93,
+     "かからない": 792,
+     "決まらない": 0
+    },
+    "a": {
+     "heads": {
+      "当たる": {
+       "かかる": 445,
+       "かからない": 3709,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 375,
+       "かからない": 3164,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 26.52,
+       "かからない": 28.2
+      },
+      "相手": {
+       "かかる": 19.2,
+       "かからない": 17.7
+      }
+     },
+     "tough": -1.12,
+     "non": 2.87,
+     "main": {
+      "shown": true,
+      "est": -3.99,
+      "lo": -10.78,
+      "hi": 2.41,
+      "half": [
+       -0.02,
+       -7.79
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 2.44,
+      "lo": 0.77,
+      "hi": 4.23,
+      "half": [
+       2.84,
+       2.03
+      ],
+      "word": "市場の見込みより来る",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.57,
+      "sub": 1.59
+     },
+     "vs_base": {
+      "shown": true,
+      "est": -1.64,
+      "lo": -8.01,
+      "hi": 4.57,
+      "half": [
+       2.42,
+       -5.57
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    },
+    "b": {
+     "heads": {
+      "当たる": {
+       "かかる": 168,
+       "かからない": 1394,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 716,
+       "かからない": 5742,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 36.9,
+       "かからない": 35.44
+      },
+      "相手": {
+       "かかる": 19.69,
+       "かからない": 20.24
+      }
+     },
+     "tough": 4.31,
+     "non": 2.33,
+     "main": {
+      "shown": true,
+      "est": 1.98,
+      "lo": -5.43,
+      "hi": 10.14,
+      "half": [
+       0.89,
+       2.86
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 2.54,
+      "lo": 0.44,
+      "hi": 4.64,
+      "half": [
+       2.46,
+       2.61
+      ],
+      "word": "市場の見込みより来る",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": 2.73,
+      "sub": 0.46
+     },
+     "vs_base": {
+      "shown": true,
+      "est": 2.11,
+      "lo": -4.99,
+      "hi": 9.86,
+      "half": [
+       1.04,
+       3.02
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    },
+    "c": {
+     "heads": {
+      "当たる": {
+       "かかる": 263,
+       "かからない": 2332,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 621,
+       "かからない": 4804,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 33.84,
+       "かからない": 33.36
+      },
+      "相手": {
+       "かかる": 18.36,
+       "かからない": 18.28
+      }
+     },
+     "tough": 0.48,
+     "non": 2.01,
+     "main": {
+      "shown": true,
+      "est": -1.53,
+      "lo": -6.87,
+      "hi": 4.09,
+      "half": [
+       -6.84,
+       3.98
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 1.85,
+      "lo": 0.03,
+      "hi": 3.56,
+      "half": [
+       1.91,
+       1.81
+      ],
+      "word": "市場の見込みより来る",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": 0.86,
+      "sub": 1.34
+     },
+     "vs_base": {
+      "shown": true,
+      "est": -0.08,
+      "lo": -5.39,
+      "hi": 5.42,
+      "half": [
+       -5.33,
+       5.4
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    }
+   },
+   "東京|ダート": {
+    "races": {
+     "かかる": 639,
+     "かからない": 356,
+     "決まらない": 0
+    },
+    "a": {
+     "heads": {
+      "当たる": {
+       "かかる": 3506,
+       "かからない": 1945,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 2931,
+       "かからない": 1639,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 22.56,
+       "かからない": 22.72
+      },
+      "相手": {
+       "かかる": 16.07,
+       "かからない": 15.13
+      }
+     },
+     "tough": 0.04,
+     "non": 1.2,
+     "main": {
+      "shown": true,
+      "est": -1.16,
+      "lo": -3.78,
+      "hi": 1.28,
+      "half": [
+       -1.44,
+       -0.51
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 0.45,
+      "lo": -0.82,
+      "hi": 1.67,
+      "half": [
+       1.56,
+       -0.64
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": 0.12,
+      "sub": 0.97
+     },
+     "vs_base": {
+      "shown": true,
+      "est": 0.1,
+      "lo": -2.33,
+      "hi": 2.42,
+      "half": [
+       -0.67,
+       1.25
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    },
+    "b": {
+     "heads": {
+      "当たる": {
+       "かかる": 1277,
+       "かからない": 717,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 5790,
+       "かからない": 3338,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 29.84,
+       "かからない": 31.52
+      },
+      "相手": {
+       "かかる": 18.74,
+       "かからない": 18.87
+      }
+     },
+     "tough": -0.52,
+     "non": 0.69,
+     "main": {
+      "shown": true,
+      "est": -1.21,
+      "lo": -4.52,
+      "hi": 1.87,
+      "half": [
+       -0.13,
+       -2.15
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": -0.08,
+      "lo": -1.74,
+      "hi": 1.5,
+      "half": [
+       0.09,
+       -0.22
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -2.31,
+      "sub": 0.21
+     },
+     "vs_base": {
+      "shown": true,
+      "est": -0.28,
+      "lo": -3.34,
+      "hi": 2.61,
+      "half": [
+       2.8,
+       -2.88
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    },
+    "c": {
+     "heads": {
+      "当たる": {
+       "かかる": 1985,
+       "かからない": 1146,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 5082,
+       "かからない": 2909,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 28.66,
+       "かからない": 29.93
+      },
+      "相手": {
+       "かかる": 17.65,
+       "かからない": 17.63
+      }
+     },
+     "tough": -0.42,
+     "non": -0.85,
+     "main": {
+      "shown": true,
+      "est": 0.43,
+      "lo": -2.51,
+      "hi": 3.48,
+      "half": [
+       0.61,
+       -0.04
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": -0.58,
+      "lo": -1.91,
+      "hi": 0.81,
+      "half": [
+       -1.81,
+       0.45
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.22,
+      "sub": -1.03
+     },
+     "vs_base": {
+      "shown": true,
+      "est": 2.03,
+      "lo": -0.73,
+      "hi": 4.85,
+      "half": [
+       3.37,
+       0.56
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    }
+   },
+   "全場": {
+    "races": {
+     "かかる": 5295,
+     "かからない": 6727,
+     "決まらない": 0
+    },
+    "a": {
+     "heads": {
+      "当たる": {
+       "かかる": 26793,
+       "かからない": 33294,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 22705,
+       "かからない": 28178,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 23.71,
+       "かからない": 25.3
+      },
+      "相手": {
+       "かかる": 18.05,
+       "かからない": 17.95
+      }
+     },
+     "tough": -0.9,
+     "non": 0.74,
+     "main": {
+      "shown": true,
+      "est": -1.65,
+      "lo": -2.47,
+      "hi": -0.78,
+      "half": [
+       -1.56,
+       -1.69
+      ],
+      "word": "かかる馬場の方が差が小さい",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 0.01,
+      "lo": -0.45,
+      "hi": 0.43,
+      "half": [
+       0.34,
+       -0.33
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.56,
+      "sub": 0.49
+     }
+    },
+    "b": {
+     "heads": {
+      "当たる": {
+       "かかる": 7013,
+       "かからない": 10398,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 47327,
+       "かからない": 55937,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 32.63,
+       "かからない": 33.17
+      },
+      "相手": {
+       "かかる": 20.84,
+       "かからない": 20.57
+      }
+     },
+     "tough": 0.07,
+     "non": 0.86,
+     "main": {
+      "shown": true,
+      "est": -0.8,
+      "lo": -2.1,
+      "hi": 0.45,
+      "half": [
+       -1.73,
+       -0.12
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 0.54,
+      "lo": -0.08,
+      "hi": 1.14,
+      "half": [
+       0.26,
+       0.76
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.37,
+      "sub": 0.47
+     }
+    },
+    "c": {
+     "heads": {
+      "当たる": {
+       "かかる": 15731,
+       "かからない": 20296,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 38609,
+       "かからない": 46039,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 30.12,
+       "かからない": 31.52
+      },
+      "相手": {
+       "かかる": 19.2,
+       "かからない": 18.59
+      }
+     },
+     "tough": -1.63,
+     "non": 0.12,
+     "main": {
+      "shown": true,
+      "est": -1.75,
+      "lo": -2.65,
+      "hi": -0.79,
+      "half": [
+       -2.47,
+       -1.18
+      ],
+      "word": "かかる馬場の方が差が小さい",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": -0.65,
+      "lo": -1.12,
+      "hi": -0.19,
+      "half": [
+       -0.81,
+       -0.52
+      ],
+      "word": "市場の見込みほど来ない",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.94,
+      "sub": -0.37
+     }
+    }
+   },
+   "全場|芝": {
+    "races": {
+     "かかる": 1287,
+     "かからない": 4399,
+     "決まらない": 0
+    },
+    "a": {
+     "heads": {
+      "当たる": {
+       "かかる": 6304,
+       "かからない": 21371,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 5345,
+       "かからない": 18112,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 23.75,
+       "かからない": 25.81
+      },
+      "相手": {
+       "かかる": 19.64,
+       "かからない": 18.41
+      }
+     },
+     "tough": -1.49,
+     "non": 0.86,
+     "main": {
+      "shown": true,
+      "est": -2.35,
+      "lo": -3.97,
+      "hi": -0.82,
+      "half": [
+       -2.44,
+       -2.22
+      ],
+      "word": "かかる馬場の方が差が小さい",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 0.32,
+      "lo": -0.34,
+      "hi": 0.97,
+      "half": [
+       0.87,
+       -0.21
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.72,
+      "sub": 0.78
+     }
+    },
+    "b": {
+     "heads": {
+      "当たる": {
+       "かかる": 2044,
+       "かからない": 7622,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 10207,
+       "かからない": 35023,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 34.15,
+       "かからない": 33.3
+      },
+      "相手": {
+       "かかる": 20.24,
+       "かからない": 20.22
+      }
+     },
+     "tough": 0.82,
+     "non": 0.95,
+     "main": {
+      "shown": true,
+      "est": -0.13,
+      "lo": -2.18,
+      "hi": 1.9,
+      "half": [
+       -0.15,
+       -0.16
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 0.92,
+      "lo": 0.05,
+      "hi": 1.84,
+      "half": [
+       0.6,
+       1.16
+      ],
+      "word": "市場の見込みより来る",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": 0.16,
+      "sub": 0.39
+     }
+    },
+    "c": {
+     "heads": {
+      "当たる": {
+       "かかる": 3736,
+       "かからない": 13454,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 8515,
+       "かからない": 29191,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 30.97,
+       "かからない": 31.27
+      },
+      "相手": {
+       "かかる": 18.87,
+       "かからない": 18.54
+      }
+     },
+     "tough": -1.17,
+     "non": 0.28,
+     "main": {
+      "shown": true,
+      "est": -1.46,
+      "lo": -3.12,
+      "hi": 0.28,
+      "half": [
+       -1.51,
+       -1.42
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": -0.04,
+      "lo": -0.75,
+      "hi": 0.66,
+      "half": [
+       -0.07,
+       -0.01
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.35,
+      "sub": 0.35
+     }
+    }
+   },
+   "全場|ダート": {
+    "races": {
+     "かかる": 4008,
+     "かからない": 2328,
+     "決まらない": 0
+    },
+    "a": {
+     "heads": {
+      "当たる": {
+       "かかる": 20489,
+       "かからない": 11923,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 17360,
+       "かからない": 10066,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 23.7,
+       "かからない": 24.38
+      },
+      "相手": {
+       "かかる": 17.56,
+       "かからない": 17.11
+      }
+     },
+     "tough": -0.72,
+     "non": 0.53,
+     "main": {
+      "shown": true,
+      "est": -1.26,
+      "lo": -2.48,
+      "hi": -0.12,
+      "half": [
+       -0.76,
+       -1.76
+      ],
+      "word": "かかる馬場の方が差が小さい",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": -0.26,
+      "lo": -0.82,
+      "hi": 0.29,
+      "half": [
+       -0.1,
+       -0.43
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.2,
+      "sub": 0.24
+     }
+    },
+    "b": {
+     "heads": {
+      "当たる": {
+       "かかる": 4969,
+       "かからない": 2776,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 37120,
+       "かからない": 20914,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 32.0,
+       "かからない": 32.82
+      },
+      "相手": {
+       "かかる": 21.01,
+       "かからない": 21.17
+      }
+     },
+     "tough": -0.22,
+     "non": 0.7,
+     "main": {
+      "shown": true,
+      "est": -0.92,
+      "lo": -2.87,
+      "hi": 0.96,
+      "half": [
+       -2.93,
+       0.74
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 0.11,
+      "lo": -0.83,
+      "hi": 0.98,
+      "half": [
+       -0.11,
+       0.28
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -1.14,
+      "sub": 0.55
+     }
+    },
+    "c": {
+     "heads": {
+      "当たる": {
+       "かかる": 11995,
+       "かからない": 6842,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 30094,
+       "かからない": 16848,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 29.85,
+       "かからない": 32.01
+      },
+      "相手": {
+       "かかる": 19.3,
+       "かからない": 18.68
+      }
+     },
+     "tough": -1.77,
+     "non": -0.17,
+     "main": {
+      "shown": true,
+      "est": -1.6,
+      "lo": -2.87,
+      "hi": -0.35,
+      "half": [
+       -2.76,
+       -0.6
+      ],
+      "word": "かかる馬場の方が差が小さい",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": -1.19,
+      "lo": -1.78,
+      "hi": -0.63,
+      "half": [
+       -1.44,
+       -0.98
+      ],
+      "word": "市場の見込みほど来ない",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.51,
+      "sub": -1.0
+     }
+    }
+   }
+  },
+  "nar": {
+   "盛岡": {
+    "races": {
+     "かかる": 868,
+     "かからない": 987,
+     "決まらない": 0
+    },
+    "a": {
+     "heads": {
+      "当たる": {
+       "かかる": 3186,
+       "かからない": 3617,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 2611,
+       "かからない": 2961,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 32.71,
+       "かからない": 32.46
+      },
+      "相手": {
+       "かかる": 24.32,
+       "かからない": 24.92
+      }
+     },
+     "tough": -0.04,
+     "non": -0.26,
+     "main": {
+      "shown": true,
+      "est": 0.22,
+      "lo": -2.63,
+      "hi": 3.15,
+      "half": [
+       1.73,
+       -1.25
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": -0.15,
+      "lo": -1.66,
+      "hi": 1.37,
+      "half": [
+       -0.06,
+       -0.26
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": 0.39,
+      "sub": -0.09
+     },
+     "vs_base": {
+      "shown": true,
+      "est": -0.88,
+      "lo": -3.71,
+      "hi": 2.0,
+      "half": [
+       0.51,
+       -2.21
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    },
+    "b": {
+     "heads": {
+      "当たる": {
+       "かかる": 1148,
+       "かからない": 1138,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 6905,
+       "かからない": 6929,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 38.59,
+       "かからない": 38.66
+      },
+      "相手": {
+       "かかる": 26.94,
+       "かからない": 27.03
+      }
+     },
+     "tough": 0.73,
+     "non": 0.93,
+     "main": {
+      "shown": true,
+      "est": -0.2,
+      "lo": -3.8,
+      "hi": 3.24,
+      "half": [
+       1.6,
+       -1.67
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 0.83,
+      "lo": -0.98,
+      "hi": 2.57,
+      "half": [
+       1.55,
+       0.15
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": 0.26,
+      "sub": -0.29
+     },
+     "vs_base": {
+      "shown": true,
+      "est": -0.04,
+      "lo": -3.58,
+      "hi": 3.17,
+      "half": [
+       1.29,
+       -1.06
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    },
+    "c": {
+     "heads": {
+      "当たる": {
+       "かかる": 2956,
+       "かからない": 2810,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 5097,
+       "かからない": 5257,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 32.65,
+       "かからない": 32.56
+      },
+      "相手": {
+       "かかる": 26.25,
+       "かからない": 26.59
+      }
+     },
+     "tough": -1.12,
+     "non": -1.48,
+     "main": {
+      "shown": true,
+      "est": 0.37,
+      "lo": -1.86,
+      "hi": 2.63,
+      "half": [
+       0.92,
+       -0.05
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": -1.31,
+      "lo": -2.36,
+      "hi": -0.27,
+      "half": [
+       -1.06,
+       -1.52
+      ],
+      "word": "市場の見込みほど来ない",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": 1.12,
+      "sub": -0.63
+     },
+     "vs_base": {
+      "shown": true,
+      "est": 0.45,
+      "lo": -1.69,
+      "hi": 2.6,
+      "half": [
+       0.62,
+       0.4
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    }
+   },
+   "水沢": {
+    "races": {
+     "かかる": 784,
+     "かからない": 1364,
+     "決まらない": 0
+    },
+    "a": {
+     "heads": {
+      "当たる": {
+       "かかる": 2859,
+       "かからない": 5075,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 2306,
+       "かからない": 4137,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 36.48,
+       "かからない": 34.38
+      },
+      "相手": {
+       "かかる": 23.98,
+       "かからない": 24.34
+      }
+     },
+     "tough": 1.6,
+     "non": 0.72,
+     "main": {
+      "shown": true,
+      "est": 0.88,
+      "lo": -1.92,
+      "hi": 3.66,
+      "half": [
+       2.75,
+       -0.92
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 1.04,
+      "lo": -0.23,
+      "hi": 2.38,
+      "half": [
+       -0.19,
+       2.08
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.79,
+      "sub": 0.46
+     },
+     "vs_base": {
+      "shown": true,
+      "est": -0.22,
+      "lo": -2.9,
+      "hi": 2.46,
+      "half": [
+       1.53,
+       -1.88
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    },
+    "b": {
+     "heads": {
+      "当たる": {
+       "かかる": 688,
+       "かからない": 1409,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 6662,
+       "かからない": 11740,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 38.81,
+       "かからない": 39.82
+      },
+      "相手": {
+       "かかる": 28.49,
+       "かからない": 27.67
+      }
+     },
+     "tough": 0.81,
+     "non": 0.42,
+     "main": {
+      "shown": true,
+      "est": 0.39,
+      "lo": -3.33,
+      "hi": 4.11,
+      "half": [
+       1.64,
+       -0.61
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 0.55,
+      "lo": -1.13,
+      "hi": 2.23,
+      "half": [
+       0.75,
+       0.36
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": 0.59,
+      "sub": -0.48
+     },
+     "vs_base": {
+      "shown": true,
+      "est": 0.55,
+      "lo": -2.92,
+      "hi": 4.09,
+      "half": [
+       1.32,
+       -0.0
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    },
+    "c": {
+     "heads": {
+      "当たる": {
+       "かかる": 2734,
+       "かからない": 4461,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 4616,
+       "かからない": 8688,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 33.36,
+       "かからない": 33.0
+      },
+      "相手": {
+       "かかる": 27.14,
+       "かからない": 26.91
+      }
+     },
+     "tough": -1.65,
+     "non": -0.9,
+     "main": {
+      "shown": true,
+      "est": -0.76,
+      "lo": -2.92,
+      "hi": 1.38,
+      "half": [
+       -3.05,
+       0.69
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": -1.18,
+      "lo": -2.26,
+      "hi": -0.09,
+      "half": [
+       -1.73,
+       -0.71
+      ],
+      "word": "市場の見込みほど来ない",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.89,
+      "sub": -1.22
+     },
+     "vs_base": {
+      "shown": true,
+      "est": -0.67,
+      "lo": -2.82,
+      "hi": 1.38,
+      "half": [
+       -3.34,
+       1.14
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    }
+   },
+   "園田": {
+    "races": {
+     "かかる": 1916,
+     "かからない": 2460,
+     "決まらない": 0
+    },
+    "a": {
+     "heads": {
+      "当たる": {
+       "かかる": 7055,
+       "かからない": 9057,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 5905,
+       "かからない": 7543,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 33.39,
+       "かからない": 33.58
+      },
+      "相手": {
+       "かかる": 25.01,
+       "かからない": 24.43
+      }
+     },
+     "tough": -0.09,
+     "non": 0.4,
+     "main": {
+      "shown": true,
+      "est": -0.49,
+      "lo": -2.4,
+      "hi": 1.26,
+      "half": [
+       -0.44,
+       -0.53
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 0.18,
+      "lo": -0.76,
+      "hi": 1.12,
+      "half": [
+       0.55,
+       -0.18
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.23,
+      "sub": 0.67
+     },
+     "vs_base": {
+      "shown": true,
+      "est": -1.59,
+      "lo": -3.36,
+      "hi": 0.11,
+      "half": [
+       -1.66,
+       -1.49
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    },
+    "b": {
+     "heads": {
+      "当たる": {
+       "かかる": 926,
+       "かからない": 1248,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 16024,
+       "かからない": 20222,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 41.79,
+       "かからない": 43.51
+      },
+      "相手": {
+       "かかる": 27.95,
+       "かからない": 27.92
+      }
+     },
+     "tough": 2.4,
+     "non": 3.74,
+     "main": {
+      "shown": true,
+      "est": -1.34,
+      "lo": -4.9,
+      "hi": 2.23,
+      "half": [
+       -2.4,
+       -0.53
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 3.17,
+      "lo": 1.52,
+      "hi": 4.84,
+      "half": [
+       3.94,
+       2.64
+      ],
+      "word": "市場の見込みより来る",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -1.82,
+      "sub": 0.7
+     },
+     "vs_base": {
+      "shown": true,
+      "est": -1.18,
+      "lo": -4.56,
+      "hi": 2.24,
+      "half": [
+       -2.72,
+       0.08
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    },
+    "c": {
+     "heads": {
+      "当たる": {
+       "かかる": 6254,
+       "かからない": 7553,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 10696,
+       "かからない": 13917,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 32.27,
+       "かからない": 32.24
+      },
+      "相手": {
+       "かかる": 26.62,
+       "かからない": 26.97
+      }
+     },
+     "tough": -0.38,
+     "non": -0.27,
+     "main": {
+      "shown": true,
+      "est": -0.11,
+      "lo": -1.71,
+      "hi": 1.48,
+      "half": [
+       0.35,
+       -0.53
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": -0.32,
+      "lo": -1.06,
+      "hi": 0.43,
+      "half": [
+       -0.63,
+       -0.06
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.04,
+      "sub": -0.7
+     },
+     "vs_base": {
+      "shown": true,
+      "est": -0.03,
+      "lo": -1.54,
+      "hi": 1.42,
+      "half": [
+       0.06,
+       -0.08
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     }
+    }
+   },
+   "全場": {
+    "races": {
+     "かかる": 16537,
+     "かからない": 20201,
+     "決まらない": 0
+    },
+    "a": {
+     "heads": {
+      "当たる": {
+       "かかる": 62339,
+       "かからない": 74920,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 51726,
+       "かからない": 61745,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 34.12,
+       "かからない": 34.3
+      },
+      "相手": {
+       "かかる": 22.54,
+       "かからない": 23.87
+      }
+     },
+     "tough": 0.82,
+     "non": -0.28,
+     "main": {
+      "shown": true,
+      "est": 1.1,
+      "lo": 0.47,
+      "hi": 1.74,
+      "half": [
+       1.22,
+       0.96
+      ],
+      "word": "かかる馬場で余計に来る",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 0.22,
+      "lo": -0.11,
+      "hi": 0.52,
+      "half": [
+       0.34,
+       0.09
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": 0.05,
+      "sub": 0.7
+     }
+    },
+    "b": {
+     "heads": {
+      "当たる": {
+       "かかる": 15297,
+       "かからない": 19631,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 134796,
+       "かからない": 160674,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 37.87,
+       "かからない": 39.11
+      },
+      "相手": {
+       "かかる": 26.59,
+       "かからない": 26.95
+      }
+     },
+     "tough": 0.77,
+     "non": 0.93,
+     "main": {
+      "shown": true,
+      "est": -0.16,
+      "lo": -0.98,
+      "hi": 0.69,
+      "half": [
+       0.32,
+       -0.61
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": 0.86,
+      "lo": 0.46,
+      "hi": 1.26,
+      "half": [
+       1.15,
+       0.63
+      ],
+      "word": "市場の見込みより来る",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.01,
+      "sub": 0.33
+     }
+    },
+    "c": {
+     "heads": {
+      "当たる": {
+       "かかる": 50839,
+       "かからない": 61785,
+       "決まらない": 0
+      },
+      "相手": {
+       "かかる": 99254,
+       "かからない": 118520,
+       "決まらない": 0
+      }
+     },
+     "top3_rate": {
+      "当たる": {
+       "かかる": 32.92,
+       "かからない": 33.33
+      },
+      "相手": {
+       "かかる": 25.09,
+       "かからない": 25.64
+      }
+     },
+     "tough": -0.74,
+     "non": -0.66,
+     "main": {
+      "shown": true,
+      "est": -0.08,
+      "lo": -0.6,
+      "hi": 0.44,
+      "half": [
+       0.29,
+       -0.45
+      ],
+      "word": "差を確認できない",
+      "remains": false,
+      "boot_nan": 0
+     },
+     "sub": {
+      "shown": true,
+      "est": -0.7,
+      "lo": -0.95,
+      "hi": -0.44,
+      "half": [
+       -0.58,
+       -0.8
+      ],
+      "word": "市場の見込みほど来ない",
+      "remains": true,
+      "boot_nan": 0
+     },
+     "win": {
+      "main": -0.24,
+      "sub": -0.81
+     }
+    }
+   }
+  }
+ }
+}

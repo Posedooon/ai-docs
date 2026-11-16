@@ -1,0 +1,3441 @@
+{
+ "meta": {
+  "commit": "c55ca40bc27b0c7f3b811f95d117578d58924565",
+  "made_at": "2026-11-16T21:28:15",
+  "design": "reports/phase299_venue_profile_design.md v1.0",
+  "n_boot": 2000,
+  "seed": {
+   "jra": 20261116,
+   "nar": 20261117
+  },
+  "min_course": 100,
+  "n_past": 5,
+  "min_past": 2,
+  "share": "7/10",
+  "phase86_ref": {
+   "note": "phase86(reports/phase86_formation_market_design.md 5 章、phase86_logs/explore.json の matched.excess_top3): 予想の隊列で前 対 中・後、市場の見込みの十分位でそろえた対照、2024-01〜2026-06、ポイント。定義が違うので並べるだけ。",
+   "values": {
+    "地方|全場": [
+     -1.46,
+     -1.84,
+     -1.09
+    ],
+    "地方|盛岡": [
+     -3.36,
+     -5.18,
+     -1.51
+    ],
+    "地方|水沢": [
+     -2.47,
+     -3.97,
+     -1.0
+    ],
+    "地方|園田": [
+     -0.61,
+     -1.83,
+     0.54
+    ]
+   }
+  },
+  "n_tried": 143
+ },
+ "regions": {
+  "jra": {
+   "tag": "中央",
+   "period": [
+    "2021-01-01",
+    "2024-12-31"
+   ],
+   "split": "2023-01-01",
+   "source": {
+    "path": "keiba_jv.db",
+    "purpose": "research",
+    "source": "keiba_jv.db",
+    "jv_max_date": "2026-11-15",
+    "nk_max_result_date": null,
+    "reason": "ok"
+   },
+   "window": {
+    "start": "2021-01-01",
+    "end": "2024-12-31",
+    "rows": {
+     "races": 13822,
+     "entries": 189894,
+     "payouts": 165073
+    },
+    "min_date": "2021-01-05",
+    "max_date": "2024-12-28",
+    "race_id_sha256": "da1df68268aaccce47c93e2dc64ce349e825a6354639426628de7a99957dd873"
+   },
+   "counts_commit": "8fd21eee1f0aa33834078dd659599918f6f2e03f",
+   "market": {
+    "lam2": 0.8383539627105687,
+    "lam3": 0.7090808716789938,
+    "calib_top3": [
+     0.00814174454213093,
+     1.007419996282006
+    ],
+    "calib_win": [
+     0.090630241648061,
+     1.0468553911063134
+    ]
+   },
+   "skip_run": {
+    "7 割未満で除いた": 3302,
+    "使ったレース": 8720,
+    "counts にあり load_races に無い": 0
+   },
+   "horse_rows": 120834,
+   "scopes": {
+    "中央|全場": {
+     "races": 12022,
+     "used": 8720,
+     "base": null,
+     "blocks": 1084,
+     "excluded": {
+      "前半": {
+       "races": 6016,
+       "used": 3905,
+       "excluded": 2111
+      },
+      "後半": {
+       "races": 6006,
+       "used": 4815,
+       "excluded": 1191
+      }
+     },
+     "pos_share": 0.8,
+     "front": {
+      "horses": 35054,
+      "top3": 27.5,
+      "exp3": 27.7,
+      "win": 10.2,
+      "expw": 9.9
+     },
+     "back": {
+      "horses": 40923,
+      "top3": 17.0,
+      "exp3": 16.7,
+      "win": 5.0,
+      "expw": 5.1
+     },
+     "post_rate": {
+      "front": {
+       "horses": 42329,
+       "top3": 31.4
+      },
+      "back": {
+       "horses": 39276,
+       "top3": 12.0
+      }
+     },
+     "main": {
+      "est": -0.44,
+      "lo": -0.99,
+      "hi": 0.13,
+      "half": [
+       -0.16,
+       -0.66
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 0.38,
+      "lo": 0.04,
+      "hi": 0.74,
+      "half": [
+       0.46,
+       0.31
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 19.36,
+      "lo": null,
+      "hi": null,
+      "half": [
+       19.3,
+       19.41
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     }
+    },
+    "中央|全場|芝": {
+     "races": 5686,
+     "used": 4074,
+     "base": null,
+     "blocks": 1074,
+     "excluded": {
+      "前半": {
+       "races": 2812,
+       "used": 1810,
+       "excluded": 1002
+      },
+      "後半": {
+       "races": 2874,
+       "used": 2264,
+       "excluded": 610
+      }
+     },
+     "pos_share": 0.791,
+     "front": {
+      "horses": 16010,
+      "top3": 26.5,
+      "exp3": 26.2,
+      "win": 9.7,
+      "expw": 9.1
+     },
+     "back": {
+      "horses": 18780,
+      "top3": 18.2,
+      "exp3": 18.4,
+      "win": 5.5,
+      "expw": 5.8
+     },
+     "post_rate": {
+      "front": {
+       "horses": 19320,
+       "top3": 29.2
+      },
+      "back": {
+       "horses": 17778,
+       "top3": 13.4
+      }
+     },
+     "main": {
+      "est": 0.57,
+      "lo": -0.24,
+      "hi": 1.43,
+      "half": [
+       0.83,
+       0.37
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 0.96,
+      "lo": 0.44,
+      "hi": 1.48,
+      "half": [
+       1.14,
+       0.82
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 15.81,
+      "lo": null,
+      "hi": null,
+      "half": [
+       15.14,
+       16.34
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     }
+    },
+    "中央|全場|ダート": {
+     "races": 6336,
+     "used": 4646,
+     "base": null,
+     "blocks": 1076,
+     "excluded": {
+      "前半": {
+       "races": 3204,
+       "used": 2095,
+       "excluded": 1109
+      },
+      "後半": {
+       "races": 3132,
+       "used": 2551,
+       "excluded": 581
+      }
+     },
+     "pos_share": 0.807,
+     "front": {
+      "horses": 19044,
+      "top3": 28.4,
+      "exp3": 29.0,
+      "win": 10.6,
+      "expw": 10.6
+     },
+     "back": {
+      "horses": 22143,
+      "top3": 16.0,
+      "exp3": 15.3,
+      "win": 4.6,
+      "expw": 4.5
+     },
+     "post_rate": {
+      "front": {
+       "horses": 23009,
+       "top3": 33.2
+      },
+      "back": {
+       "horses": 21498,
+       "top3": 10.9
+      }
+     },
+     "main": {
+      "est": -1.3,
+      "lo": -2.05,
+      "hi": -0.56,
+      "half": [
+       -0.99,
+       -1.54
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": -0.11,
+      "lo": -0.57,
+      "hi": 0.36,
+      "half": [
+       -0.1,
+       -0.11
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 22.33,
+      "lo": null,
+      "hi": null,
+      "half": [
+       22.73,
+       22.0
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     }
+    },
+    "中央|東京": {
+     "races": 1880,
+     "used": 1370,
+     "base": "中央|全場",
+     "blocks": 170,
+     "excluded": {
+      "前半": {
+       "races": 939,
+       "used": 622,
+       "excluded": 317
+      },
+      "後半": {
+       "races": 941,
+       "used": 748,
+       "excluded": 193
+      }
+     },
+     "pos_share": 0.803,
+     "front": {
+      "horses": 5572,
+      "top3": 27.2,
+      "exp3": 26.3,
+      "win": 9.8,
+      "expw": 9.2
+     },
+     "back": {
+      "horses": 6511,
+      "top3": 16.3,
+      "exp3": 16.9,
+      "win": 4.9,
+      "expw": 5.2
+     },
+     "post_rate": {
+      "front": {
+       "horses": 6723,
+       "top3": 29.6
+      },
+      "back": {
+       "horses": 6333,
+       "top3": 11.9
+      }
+     },
+     "main": {
+      "est": 1.49,
+      "lo": 0.13,
+      "hi": 2.87,
+      "half": [
+       2.44,
+       0.73
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 0.92,
+      "lo": 0.07,
+      "hi": 1.75,
+      "half": [
+       1.53,
+       0.42
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 17.69,
+      "lo": null,
+      "hi": null,
+      "half": [
+       17.18,
+       18.12
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": 1.93,
+      "lo": 0.64,
+      "hi": 3.21,
+      "half": [
+       2.6,
+       1.39
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": 0.54,
+      "lo": -0.21,
+      "hi": 1.27,
+      "half": [
+       1.07,
+       0.11
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -1.67,
+      "lo": -3.14,
+      "hi": -0.28,
+      "half": [
+       -2.12,
+       -1.28
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    },
+    "中央|東京|芝": {
+     "races": 885,
+     "used": 623,
+     "base": "中央|全場|芝",
+     "blocks": 170,
+     "excluded": {
+      "前半": {
+       "races": 444,
+       "used": 284,
+       "excluded": 160
+      },
+      "後半": {
+       "races": 441,
+       "used": 339,
+       "excluded": 102
+      }
+     },
+     "pos_share": 0.783,
+     "front": {
+      "horses": 2310,
+      "top3": 27.7,
+      "exp3": 25.8,
+      "win": 9.7,
+      "expw": 8.8
+     },
+     "back": {
+      "horses": 2720,
+      "top3": 18.9,
+      "exp3": 20.0,
+      "win": 5.5,
+      "expw": 6.5
+     },
+     "post_rate": {
+      "front": {
+       "horses": 2801,
+       "top3": 29.3
+      },
+      "back": {
+       "horses": 2612,
+       "top3": 14.8
+      }
+     },
+     "main": {
+      "est": 2.95,
+      "lo": 0.99,
+      "hi": 5.14,
+      "half": [
+       2.56,
+       3.27
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 1.95,
+      "lo": 0.62,
+      "hi": 3.23,
+      "half": [
+       3.39,
+       0.78
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 14.49,
+      "lo": null,
+      "hi": null,
+      "half": [
+       13.2,
+       15.6
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": 2.38,
+      "lo": 0.57,
+      "hi": 4.36,
+      "half": [
+       1.73,
+       2.89
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": 1.0,
+      "lo": -0.22,
+      "hi": 2.21,
+      "half": [
+       2.25,
+       -0.03
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -1.31,
+      "lo": -3.71,
+      "hi": 0.99,
+      "half": [
+       -1.94,
+       -0.74
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     }
+    },
+    "中央|東京|ダート": {
+     "races": 995,
+     "used": 747,
+     "base": "中央|全場|ダート",
+     "blocks": 169,
+     "excluded": {
+      "前半": {
+       "races": 495,
+       "used": 338,
+       "excluded": 157
+      },
+      "後半": {
+       "races": 500,
+       "used": 409,
+       "excluded": 91
+      }
+     },
+     "pos_share": 0.818,
+     "front": {
+      "horses": 3262,
+      "top3": 26.8,
+      "exp3": 26.6,
+      "win": 9.9,
+      "expw": 9.6
+     },
+     "back": {
+      "horses": 3791,
+      "top3": 14.4,
+      "exp3": 14.6,
+      "win": 4.4,
+      "expw": 4.3
+     },
+     "post_rate": {
+      "front": {
+       "horses": 3922,
+       "top3": 29.8
+      },
+      "back": {
+       "horses": 3721,
+       "top3": 9.9
+      }
+     },
+     "main": {
+      "est": 0.45,
+      "lo": -1.26,
+      "hi": 2.1,
+      "half": [
+       2.35,
+       -1.05
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 0.17,
+      "lo": -0.86,
+      "hi": 1.23,
+      "half": [
+       0.18,
+       0.17
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 19.94,
+      "lo": null,
+      "hi": null,
+      "half": [
+       20.03,
+       19.87
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": 1.75,
+      "lo": 0.14,
+      "hi": 3.25,
+      "half": [
+       3.33,
+       0.5
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": 0.28,
+      "lo": -0.7,
+      "hi": 1.24,
+      "half": [
+       0.28,
+       0.28
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -2.38,
+      "lo": -4.12,
+      "hi": -0.65,
+      "half": [
+       -2.7,
+       -2.13
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    },
+    "中央|東京|芝|1400": {
+     "races": 178,
+     "used": 126,
+     "base": "中央|全場|芝",
+     "blocks": 101,
+     "excluded": {
+      "前半": {
+       "races": 90,
+       "used": 55,
+       "excluded": 35
+      },
+      "後半": {
+       "races": 88,
+       "used": 71,
+       "excluded": 17
+      }
+     },
+     "pos_share": 0.793,
+     "front": {
+      "horses": 535,
+      "top3": 26.4,
+      "exp3": 24.5,
+      "win": 9.0,
+      "expw": 8.6
+     },
+     "back": {
+      "horses": 610,
+      "top3": 17.2,
+      "exp3": 17.7,
+      "win": 5.6,
+      "expw": 5.6
+     },
+     "post_rate": {
+      "front": {
+       "horses": 634,
+       "top3": 28.7
+      },
+      "back": {
+       "horses": 578,
+       "top3": 10.7
+      }
+     },
+     "main": {
+      "est": 2.27,
+      "lo": -2.04,
+      "hi": 6.77,
+      "half": [
+       3.73,
+       1.14
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 0.34,
+      "lo": -2.35,
+      "hi": 3.16,
+      "half": [
+       4.58,
+       -2.94
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 17.98,
+      "lo": null,
+      "hi": null,
+      "half": [
+       18.73,
+       17.37
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": 1.7,
+      "lo": -2.52,
+      "hi": 6.06,
+      "half": [
+       2.9,
+       0.77
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": -0.62,
+      "lo": -3.17,
+      "hi": 2.18,
+      "half": [
+       3.44,
+       -3.76
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": 2.17,
+      "lo": -2.73,
+      "hi": 6.9,
+      "half": [
+       3.58,
+       1.04
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     }
+    },
+    "中央|東京|芝|1600": {
+     "races": 226,
+     "used": 145,
+     "base": "中央|全場|芝",
+     "blocks": 112,
+     "excluded": {
+      "前半": {
+       "races": 114,
+       "used": 67,
+       "excluded": 47
+      },
+      "後半": {
+       "races": 112,
+       "used": 78,
+       "excluded": 34
+      }
+     },
+     "pos_share": 0.757,
+     "front": {
+      "horses": 572,
+      "top3": 27.3,
+      "exp3": 24.4,
+      "win": 10.3,
+      "expw": 8.2
+     },
+     "back": {
+      "horses": 673,
+      "top3": 15.9,
+      "exp3": 17.4,
+      "win": 4.0,
+      "expw": 5.4
+     },
+     "post_rate": {
+      "front": {
+       "horses": 703,
+       "top3": 28.0
+      },
+      "back": {
+       "horses": 634,
+       "top3": 12.0
+      }
+     },
+     "main": {
+      "est": 4.46,
+      "lo": 0.26,
+      "hi": 9.08,
+      "half": [
+       6.38,
+       2.78
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 3.46,
+      "lo": 1.06,
+      "hi": 5.92,
+      "half": [
+       4.98,
+       2.12
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 16.04,
+      "lo": null,
+      "hi": null,
+      "half": [
+       15.56,
+       16.48
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": 3.89,
+      "lo": -0.38,
+      "hi": 8.41,
+      "half": [
+       5.55,
+       2.41
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": 2.5,
+      "lo": 0.09,
+      "hi": 4.97,
+      "half": [
+       3.84,
+       1.31
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": 0.23,
+      "lo": -4.41,
+      "hi": 4.7,
+      "half": [
+       0.41,
+       0.14
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     }
+    },
+    "中央|東京|芝|1800": {
+     "races": 188,
+     "used": 119,
+     "base": "中央|全場|芝",
+     "blocks": 89,
+     "excluded": {
+      "前半": {
+       "races": 91,
+       "used": 52,
+       "excluded": 39
+      },
+      "後半": {
+       "races": 97,
+       "used": 67,
+       "excluded": 30
+      }
+     },
+     "pos_share": 0.744,
+     "front": {
+      "horses": 419,
+      "top3": 27.9,
+      "exp3": 25.6,
+      "win": 9.8,
+      "expw": 8.6
+     },
+     "back": {
+      "horses": 494,
+      "top3": 18.8,
+      "exp3": 22.0,
+      "win": 5.1,
+      "expw": 7.3
+     },
+     "post_rate": {
+      "front": {
+       "horses": 523,
+       "top3": 31.0
+      },
+      "back": {
+       "horses": 473,
+       "top3": 12.9
+      }
+     },
+     "main": {
+      "est": 5.42,
+      "lo": 0.82,
+      "hi": 10.66,
+      "half": [
+       1.3,
+       8.36
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 3.39,
+      "lo": 0.3,
+      "hi": 6.48,
+      "half": [
+       4.22,
+       2.8
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 18.08,
+      "lo": null,
+      "hi": null,
+      "half": [
+       12.88,
+       22.23
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": 4.85,
+      "lo": 0.36,
+      "hi": 10.04,
+      "half": [
+       0.47,
+       7.98
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": 2.44,
+      "lo": -0.59,
+      "hi": 5.44,
+      "half": [
+       3.08,
+       1.99
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": 2.27,
+      "lo": -3.63,
+      "hi": 8.13,
+      "half": [
+       -2.26,
+       5.9
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     }
+    },
+    "中央|東京|芝|2000": {
+     "races": 152,
+     "used": 107,
+     "base": "中央|全場|芝",
+     "blocks": 89,
+     "excluded": {
+      "前半": {
+       "races": 78,
+       "used": 51,
+       "excluded": 27
+      },
+      "後半": {
+       "races": 74,
+       "used": 56,
+       "excluded": 18
+      }
+     },
+     "pos_share": 0.782,
+     "front": {
+      "horses": 350,
+      "top3": 31.7,
+      "exp3": 28.9,
+      "win": 12.6,
+      "expw": 9.8
+     },
+     "back": {
+      "horses": 424,
+      "top3": 19.8,
+      "exp3": 21.4,
+      "win": 5.0,
+      "expw": 6.8
+     },
+     "post_rate": {
+      "front": {
+       "horses": 423,
+       "top3": 32.6
+      },
+      "back": {
+       "horses": 425,
+       "top3": 18.4
+      }
+     },
+     "main": {
+      "est": 4.4,
+      "lo": -0.31,
+      "hi": 9.2,
+      "half": [
+       1.0,
+       7.38
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 4.62,
+      "lo": 0.9,
+      "hi": 8.09,
+      "half": [
+       3.46,
+       5.64
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 14.27,
+      "lo": null,
+      "hi": null,
+      "half": [
+       12.65,
+       15.76
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": 3.83,
+      "lo": -0.85,
+      "hi": 8.6,
+      "half": [
+       0.18,
+       7.0
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": 3.67,
+      "lo": 0.02,
+      "hi": 7.12,
+      "half": [
+       2.33,
+       4.82
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -1.53,
+      "lo": -8.47,
+      "hi": 5.14,
+      "half": [
+       -2.49,
+       -0.57
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     }
+    },
+    "中央|東京|芝|2400": {
+     "races": 119,
+     "used": 106,
+     "base": "中央|全場|芝",
+     "blocks": 95,
+     "excluded": {
+      "前半": {
+       "races": 61,
+       "used": 51,
+       "excluded": 10
+      },
+      "後半": {
+       "races": 58,
+       "used": 55,
+       "excluded": 3
+      }
+     },
+     "pos_share": 0.864,
+     "front": {
+      "horses": 357,
+      "top3": 26.1,
+      "exp3": 26.7,
+      "win": 7.6,
+      "expw": 8.9
+     },
+     "back": {
+      "horses": 429,
+      "top3": 25.6,
+      "exp3": 24.1,
+      "win": 8.2,
+      "expw": 8.3
+     },
+     "post_rate": {
+      "front": {
+       "horses": 425,
+       "top3": 28.2
+      },
+      "back": {
+       "horses": 413,
+       "top3": 22.8
+      }
+     },
+     "main": {
+      "est": -2.19,
+      "lo": -7.19,
+      "hi": 3.24,
+      "half": [
+       -4.95,
+       0.21
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": -1.19,
+      "lo": -4.9,
+      "hi": 2.56,
+      "half": [
+       -1.89,
+       -0.57
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 5.48,
+      "lo": null,
+      "hi": null,
+      "half": [
+       0.62,
+       9.9
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": -2.76,
+      "lo": -7.65,
+      "hi": 2.71,
+      "half": [
+       -5.78,
+       -0.16
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": -2.14,
+      "lo": -5.79,
+      "hi": 1.52,
+      "half": [
+       -3.03,
+       -1.39
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -10.33,
+      "lo": -17.01,
+      "hi": -3.22,
+      "half": [
+       -14.52,
+       -6.43
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    },
+    "中央|東京|ダート|1400": {
+     "races": 341,
+     "used": 252,
+     "base": "中央|全場|ダート",
+     "blocks": 155,
+     "excluded": {
+      "前半": {
+       "races": 169,
+       "used": 113,
+       "excluded": 56
+      },
+      "後半": {
+       "races": 172,
+       "used": 139,
+       "excluded": 33
+      }
+     },
+     "pos_share": 0.814,
+     "front": {
+      "horses": 1143,
+      "top3": 25.4,
+      "exp3": 26.0,
+      "win": 9.3,
+      "expw": 9.5
+     },
+     "back": {
+      "horses": 1317,
+      "top3": 14.3,
+      "exp3": 14.3,
+      "win": 4.2,
+      "expw": 4.1
+     },
+     "post_rate": {
+      "front": {
+       "horses": 1362,
+       "top3": 29.8
+      },
+      "back": {
+       "horses": 1309,
+       "top3": 8.7
+      }
+     },
+     "main": {
+      "est": -0.61,
+      "lo": -3.37,
+      "hi": 2.26,
+      "half": [
+       4.12,
+       -4.27
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": -0.23,
+      "lo": -1.84,
+      "hi": 1.45,
+      "half": [
+       1.03,
+       -1.2
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 21.1,
+      "lo": null,
+      "hi": null,
+      "half": [
+       21.12,
+       21.1
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": 0.69,
+      "lo": -2.05,
+      "hi": 3.48,
+      "half": [
+       5.11,
+       -2.73
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": -0.12,
+      "lo": -1.73,
+      "hi": 1.53,
+      "half": [
+       1.12,
+       -1.08
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -1.23,
+      "lo": -3.83,
+      "hi": 1.55,
+      "half": [
+       -1.61,
+       -0.9
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     }
+    },
+    "中央|東京|ダート|1600": {
+     "races": 415,
+     "used": 299,
+     "base": "中央|全場|ダート",
+     "blocks": 157,
+     "excluded": {
+      "前半": {
+       "races": 206,
+       "used": 134,
+       "excluded": 72
+      },
+      "後半": {
+       "races": 209,
+       "used": 165,
+       "excluded": 44
+      }
+     },
+     "pos_share": 0.803,
+     "front": {
+      "horses": 1270,
+      "top3": 28.0,
+      "exp3": 27.0,
+      "win": 11.0,
+      "expw": 9.7
+     },
+     "back": {
+      "horses": 1482,
+      "top3": 14.8,
+      "exp3": 14.7,
+      "win": 4.0,
+      "expw": 4.3
+     },
+     "post_rate": {
+      "front": {
+       "horses": 1559,
+       "top3": 30.6
+      },
+      "back": {
+       "horses": 1442,
+       "top3": 11.0
+      }
+     },
+     "main": {
+      "est": 0.87,
+      "lo": -1.83,
+      "hi": 3.54,
+      "half": [
+       1.33,
+       0.51
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 1.51,
+      "lo": -0.29,
+      "hi": 3.17,
+      "half": [
+       1.01,
+       1.9
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 19.64,
+      "lo": null,
+      "hi": null,
+      "half": [
+       20.3,
+       19.11
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": 2.16,
+      "lo": -0.49,
+      "hi": 4.71,
+      "half": [
+       2.31,
+       2.05
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": 1.61,
+      "lo": -0.22,
+      "hi": 3.21,
+      "half": [
+       1.11,
+       2.02
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -2.69,
+      "lo": -5.56,
+      "hi": -0.1,
+      "half": [
+       -2.43,
+       -2.89
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    },
+    "中央|東京|ダート|2100": {
+     "races": 152,
+     "used": 131,
+     "base": "中央|全場|ダート",
+     "blocks": 109,
+     "excluded": {
+      "前半": {
+       "races": 76,
+       "used": 61,
+       "excluded": 15
+      },
+      "後半": {
+       "races": 76,
+       "used": 70,
+       "excluded": 6
+      }
+     },
+     "pos_share": 0.88,
+     "front": {
+      "horses": 567,
+      "top3": 26.8,
+      "exp3": 26.3,
+      "win": 9.3,
+      "expw": 9.1
+     },
+     "back": {
+      "horses": 667,
+      "top3": 15.3,
+      "exp3": 16.0,
+      "win": 6.6,
+      "expw": 4.9
+     },
+     "post_rate": {
+      "front": {
+       "horses": 652,
+       "top3": 27.1
+      },
+      "back": {
+       "horses": 642,
+       "top3": 11.5
+      }
+     },
+     "main": {
+      "est": 1.26,
+      "lo": -2.55,
+      "hi": 5.23,
+      "half": [
+       1.87,
+       0.76
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": -1.52,
+      "lo": -4.11,
+      "hi": 1.28,
+      "half": [
+       -1.47,
+       -1.56
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 15.62,
+      "lo": null,
+      "hi": null,
+      "half": [
+       15.7,
+       15.58
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": 2.56,
+      "lo": -1.29,
+      "hi": 6.5,
+      "half": [
+       2.86,
+       2.3
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": -1.41,
+      "lo": -3.95,
+      "hi": 1.35,
+      "half": [
+       -1.37,
+       -1.45
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -6.71,
+      "lo": -11.78,
+      "hi": -1.86,
+      "half": [
+       -7.03,
+       -6.42
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    }
+   },
+   "count_only": {
+    "中央|東京|芝|2300": {
+     "races": 8,
+     "used": 7
+    },
+    "中央|東京|芝|2500": {
+     "races": 10,
+     "used": 10
+    },
+    "中央|東京|芝|3400": {
+     "races": 4,
+     "used": 3
+    },
+    "中央|東京|ダート|1300": {
+     "races": 87,
+     "used": 65
+    }
+   }
+  },
+  "nar": {
+   "tag": "地方",
+   "period": [
+    "2023-10-01",
+    "2026-06-30"
+   ],
+   "split": "2025-03-01",
+   "source": {
+    "path": "keiba_nar.db",
+    "via": "db_window_nar.load_window_nar"
+   },
+   "window": {
+    "start": "2023-10-01",
+    "end": "2026-06-30",
+    "rows": {
+     "races": 41934,
+     "entries": 429302,
+     "payouts": 493532
+    },
+    "min_date": "2023-10-01",
+    "max_date": "2026-06-30",
+    "race_id_sha256": "327eba9d1ac0cbdc8cafc0aeb3c4a19e4df2213bafa08afec7bd1586c2ef59c5"
+   },
+   "counts_commit": "8fd21eee1f0aa33834078dd659599918f6f2e03f",
+   "market": {
+    "lam2": 0.7968343070985126,
+    "lam3": 0.6412947789650982,
+    "calib_top3": [
+     0.000959862494783293,
+     0.9997060484787552
+    ],
+    "calib_win": [
+     0.08800623001662597,
+     1.0569859238738673
+    ]
+   },
+   "skip_run": {
+    "7 割未満で除いた": 4494,
+    "使ったレース": 32244,
+    "counts にあり load_races に無い": 0
+   },
+   "horse_rows": 332981,
+   "scopes": {
+    "地方|全場": {
+     "races": 36738,
+     "used": 32244,
+     "base": null,
+     "blocks": 3093,
+     "excluded": {
+      "前半": {
+       "races": 18834,
+       "used": 15606,
+       "excluded": 3228
+      },
+      "後半": {
+       "races": 17904,
+       "used": 16638,
+       "excluded": 1266
+      }
+     },
+     "pos_share": 0.88,
+     "front": {
+      "horses": 95674,
+      "top3": 38.2,
+      "exp3": 39.0,
+      "win": 14.7,
+      "expw": 14.6
+     },
+     "back": {
+      "horses": 116242,
+      "top3": 19.5,
+      "exp3": 19.1,
+      "win": 4.9,
+      "expw": 4.9
+     },
+     "post_rate": {
+      "front": {
+       "horses": 104215,
+       "top3": 47.0
+      },
+      "back": {
+       "horses": 116975,
+       "top3": 13.6
+      }
+     },
+     "main": {
+      "est": -1.18,
+      "lo": -1.51,
+      "hi": -0.82,
+      "half": [
+       -1.03,
+       -1.32
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 0.07,
+      "lo": -0.14,
+      "hi": 0.3,
+      "half": [
+       0.13,
+       0.03
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 33.45,
+      "lo": null,
+      "hi": null,
+      "half": [
+       33.55,
+       33.36
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     }
+    },
+    "地方|盛岡": {
+     "races": 1855,
+     "used": 1584,
+     "base": "地方|全場",
+     "blocks": 153,
+     "excluded": {
+      "前半": {
+       "races": 958,
+       "used": 735,
+       "excluded": 223
+      },
+      "後半": {
+       "races": 897,
+       "used": 849,
+       "excluded": 48
+      }
+     },
+     "pos_share": 0.87,
+     "front": {
+      "horses": 4647,
+      "top3": 36.8,
+      "exp3": 38.8,
+      "win": 14.2,
+      "expw": 14.5
+     },
+     "back": {
+      "horses": 5655,
+      "top3": 22.4,
+      "exp3": 21.5,
+      "win": 5.9,
+      "expw": 5.9
+     },
+     "post_rate": {
+      "front": {
+       "horses": 5046,
+       "top3": 48.2
+      },
+      "back": {
+       "horses": 5496,
+       "top3": 13.0
+      }
+     },
+     "main": {
+      "est": -2.8,
+      "lo": -4.57,
+      "hi": -1.02,
+      "half": [
+       -2.36,
+       -3.18
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": -0.34,
+      "lo": -1.45,
+      "hi": 0.77,
+      "half": [
+       -0.9,
+       0.14
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 35.21,
+      "lo": null,
+      "hi": null,
+      "half": [
+       34.75,
+       35.61
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": -1.62,
+      "lo": -3.37,
+      "hi": 0.08,
+      "half": [
+       -1.33,
+       -1.86
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": -0.41,
+      "lo": -1.47,
+      "hi": 0.69,
+      "half": [
+       -1.03,
+       0.12
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": 1.76,
+      "lo": -0.06,
+      "hi": 3.52,
+      "half": [
+       1.2,
+       2.25
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     }
+    },
+    "地方|盛岡|ダート|1000": {
+     "races": 283,
+     "used": 253,
+     "base": "地方|全場",
+     "blocks": 122,
+     "excluded": {
+      "前半": {
+       "races": 158,
+       "used": 130,
+       "excluded": 28
+      },
+      "後半": {
+       "races": 125,
+       "used": 123,
+       "excluded": 2
+      }
+     },
+     "pos_share": 0.905,
+     "front": {
+      "horses": 779,
+      "top3": 39.3,
+      "exp3": 40.8,
+      "win": 16.7,
+      "expw": 15.7
+     },
+     "back": {
+      "horses": 923,
+      "top3": 22.0,
+      "exp3": 20.8,
+      "win": 4.9,
+      "expw": 5.6
+     },
+     "post_rate": {
+      "front": {
+       "horses": 835,
+       "top3": 51.0
+      },
+      "back": {
+       "horses": 885,
+       "top3": 11.4
+      }
+     },
+     "main": {
+      "est": -2.73,
+      "lo": -6.94,
+      "hi": 1.57,
+      "half": [
+       -3.08,
+       -2.38
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 1.69,
+      "lo": -0.84,
+      "hi": 4.14,
+      "half": [
+       1.17,
+       2.21
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 39.61,
+      "lo": null,
+      "hi": null,
+      "half": [
+       38.97,
+       40.27
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": -1.55,
+      "lo": -5.76,
+      "hi": 2.69,
+      "half": [
+       -2.05,
+       -1.06
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": 1.61,
+      "lo": -0.8,
+      "hi": 4.08,
+      "half": [
+       1.04,
+       2.18
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": 6.16,
+      "lo": 1.82,
+      "hi": 9.97,
+      "half": [
+       5.41,
+       6.91
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    },
+    "地方|盛岡|ダート|1200": {
+     "races": 589,
+     "used": 467,
+     "base": "地方|全場",
+     "blocks": 134,
+     "excluded": {
+      "前半": {
+       "races": 321,
+       "used": 236,
+       "excluded": 85
+      },
+      "後半": {
+       "races": 268,
+       "used": 231,
+       "excluded": 37
+      }
+     },
+     "pos_share": 0.829,
+     "front": {
+      "horses": 1373,
+      "top3": 34.7,
+      "exp3": 37.4,
+      "win": 12.9,
+      "expw": 13.8
+     },
+     "back": {
+      "horses": 1673,
+      "top3": 21.4,
+      "exp3": 21.3,
+      "win": 6.7,
+      "expw": 5.9
+     },
+     "post_rate": {
+      "front": {
+       "horses": 1512,
+       "top3": 47.4
+      },
+      "back": {
+       "horses": 1654,
+       "top3": 12.9
+      }
+     },
+     "main": {
+      "est": -2.85,
+      "lo": -5.89,
+      "hi": 0.22,
+      "half": [
+       -1.4,
+       -4.33
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": -1.67,
+      "lo": -3.41,
+      "hi": 0.2,
+      "half": [
+       -1.45,
+       -1.91
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 34.48,
+      "lo": null,
+      "hi": null,
+      "half": [
+       33.83,
+       35.21
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": -1.67,
+      "lo": -4.72,
+      "hi": 1.38,
+      "half": [
+       -0.37,
+       -3.01
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": -1.74,
+      "lo": -3.51,
+      "hi": 0.1,
+      "half": [
+       -1.58,
+       -1.93
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": 1.03,
+      "lo": -2.9,
+      "hi": 4.8,
+      "half": [
+       0.28,
+       1.85
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     }
+    },
+    "地方|盛岡|ダート|1400": {
+     "races": 592,
+     "used": 541,
+     "base": "地方|全場",
+     "blocks": 142,
+     "excluded": {
+      "前半": {
+       "races": 244,
+       "used": 200,
+       "excluded": 44
+      },
+      "後半": {
+       "races": 348,
+       "used": 341,
+       "excluded": 7
+      }
+     },
+     "pos_share": 0.917,
+     "front": {
+      "horses": 1560,
+      "top3": 38.0,
+      "exp3": 39.7,
+      "win": 13.8,
+      "expw": 14.8
+     },
+     "back": {
+      "horses": 1914,
+      "top3": 22.3,
+      "exp3": 21.4,
+      "win": 5.3,
+      "expw": 5.7
+     },
+     "post_rate": {
+      "front": {
+       "horses": 1679,
+       "top3": 49.5
+      },
+      "back": {
+       "horses": 1850,
+       "top3": 13.0
+      }
+     },
+     "main": {
+      "est": -2.63,
+      "lo": -5.26,
+      "hi": 0.02,
+      "half": [
+       -1.15,
+       -3.47
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": -0.5,
+      "lo": -2.12,
+      "hi": 1.12,
+      "half": [
+       -1.15,
+       -0.14
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 36.52,
+      "lo": null,
+      "hi": null,
+      "half": [
+       39.07,
+       35.05
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": -1.46,
+      "lo": -4.02,
+      "hi": 1.1,
+      "half": [
+       -0.12,
+       -2.15
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": -0.58,
+      "lo": -2.19,
+      "hi": 1.02,
+      "half": [
+       -1.28,
+       -0.17
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": 3.07,
+      "lo": -0.08,
+      "hi": 6.17,
+      "half": [
+       5.52,
+       1.69
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     }
+    },
+    "地方|盛岡|ダート|1600": {
+     "races": 362,
+     "used": 298,
+     "base": "地方|全場",
+     "blocks": 131,
+     "excluded": {
+      "前半": {
+       "races": 222,
+       "used": 159,
+       "excluded": 63
+      },
+      "後半": {
+       "races": 140,
+       "used": 139,
+       "excluded": 1
+      }
+     },
+     "pos_share": 0.831,
+     "front": {
+      "horses": 859,
+      "top3": 36.8,
+      "exp3": 38.0,
+      "win": 14.4,
+      "expw": 14.0
+     },
+     "back": {
+      "horses": 1052,
+      "top3": 24.1,
+      "exp3": 22.9,
+      "win": 6.7,
+      "expw": 6.4
+     },
+     "post_rate": {
+      "front": {
+       "horses": 940,
+       "top3": 45.7
+      },
+      "back": {
+       "horses": 1014,
+       "top3": 13.9
+      }
+     },
+     "main": {
+      "est": -2.44,
+      "lo": -6.56,
+      "hi": 1.83,
+      "half": [
+       -4.06,
+       -0.6
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 0.18,
+      "lo": -2.76,
+      "hi": 3.17,
+      "half": [
+       -1.81,
+       2.44
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 31.84,
+      "lo": null,
+      "hi": null,
+      "half": [
+       28.77,
+       35.42
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": -1.26,
+      "lo": -5.34,
+      "hi": 2.91,
+      "half": [
+       -3.03,
+       0.72
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": 0.1,
+      "lo": -2.83,
+      "hi": 3.05,
+      "half": [
+       -1.94,
+       2.41
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -1.61,
+      "lo": -5.3,
+      "hi": 2.22,
+      "half": [
+       -4.78,
+       2.06
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     }
+    },
+    "地方|水沢": {
+     "races": 2148,
+     "used": 2072,
+     "base": "地方|全場",
+     "blocks": 186,
+     "excluded": {
+      "前半": {
+       "races": 977,
+       "used": 942,
+       "excluded": 35
+      },
+      "後半": {
+       "races": 1171,
+       "used": 1130,
+       "excluded": 41
+      }
+     },
+     "pos_share": 0.954,
+     "front": {
+      "horses": 6086,
+      "top3": 37.9,
+      "exp3": 39.6,
+      "win": 14.8,
+      "expw": 14.8
+     },
+     "back": {
+      "horses": 7479,
+      "top3": 21.6,
+      "exp3": 21.0,
+      "win": 5.5,
+      "expw": 5.7
+     },
+     "post_rate": {
+      "front": {
+       "horses": 6614,
+       "top3": 49.8
+      },
+      "back": {
+       "horses": 7298,
+       "top3": 13.6
+      }
+     },
+     "main": {
+      "est": -2.27,
+      "lo": -3.69,
+      "hi": -0.89,
+      "half": [
+       -1.19,
+       -3.16
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 0.18,
+      "lo": -0.7,
+      "hi": 1.01,
+      "half": [
+       0.33,
+       0.05
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 36.21,
+      "lo": null,
+      "hi": null,
+      "half": [
+       37.95,
+       34.74
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": -1.09,
+      "lo": -2.44,
+      "hi": 0.3,
+      "half": [
+       -0.16,
+       -1.84
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": 0.1,
+      "lo": -0.76,
+      "hi": 0.92,
+      "half": [
+       0.2,
+       0.03
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": 2.76,
+      "lo": 1.26,
+      "hi": 4.2,
+      "half": [
+       4.4,
+       1.38
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    },
+    "地方|水沢|ダート|850": {
+     "races": 462,
+     "used": 459,
+     "base": "地方|全場",
+     "blocks": 185,
+     "excluded": {
+      "前半": {
+       "races": 228,
+       "used": 225,
+       "excluded": 3
+      },
+      "後半": {
+       "races": 234,
+       "used": 234,
+       "excluded": 0
+      }
+     },
+     "pos_share": 0.98,
+     "front": {
+      "horses": 1274,
+      "top3": 44.0,
+      "exp3": 46.1,
+      "win": 17.7,
+      "expw": 17.9
+     },
+     "back": {
+      "horses": 1609,
+      "top3": 22.2,
+      "exp3": 21.0,
+      "win": 5.6,
+      "expw": 5.4
+     },
+     "post_rate": {
+      "front": {
+       "horses": 1363,
+       "top3": 63.6
+      },
+      "back": {
+       "horses": 1566,
+       "top3": 7.4
+      }
+     },
+     "main": {
+      "est": -3.34,
+      "lo": -6.22,
+      "hi": -0.55,
+      "half": [
+       -0.84,
+       -5.68
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": -0.47,
+      "lo": -2.58,
+      "hi": 1.58,
+      "half": [
+       -1.46,
+       0.45
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 56.2,
+      "lo": null,
+      "hi": null,
+      "half": [
+       58.58,
+       53.91
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": -2.16,
+      "lo": -5.0,
+      "hi": 0.67,
+      "half": [
+       0.18,
+       -4.37
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": -0.55,
+      "lo": -2.63,
+      "hi": 1.5,
+      "half": [
+       -1.59,
+       0.42
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": 22.75,
+      "lo": 20.23,
+      "hi": 25.27,
+      "half": [
+       25.03,
+       20.55
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    },
+    "地方|水沢|ダート|1300": {
+     "races": 403,
+     "used": 338,
+     "base": "地方|全場",
+     "blocks": 116,
+     "excluded": {
+      "前半": {
+       "races": 186,
+       "used": 160,
+       "excluded": 26
+      },
+      "後半": {
+       "races": 217,
+       "used": 178,
+       "excluded": 39
+      }
+     },
+     "pos_share": 0.863,
+     "front": {
+      "horses": 932,
+      "top3": 39.3,
+      "exp3": 39.3,
+      "win": 14.4,
+      "expw": 14.1
+     },
+     "back": {
+      "horses": 1182,
+      "top3": 19.5,
+      "exp3": 21.2,
+      "win": 5.2,
+      "expw": 5.5
+     },
+     "post_rate": {
+      "front": {
+       "horses": 1048,
+       "top3": 56.1
+      },
+      "back": {
+       "horses": 1179,
+       "top3": 13.7
+      }
+     },
+     "main": {
+      "est": 1.73,
+      "lo": -1.99,
+      "hi": 5.47,
+      "half": [
+       0.1,
+       3.2
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 0.62,
+      "lo": -1.65,
+      "hi": 2.8,
+      "half": [
+       -1.2,
+       2.28
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 42.45,
+      "lo": null,
+      "hi": null,
+      "half": [
+       40.97,
+       43.69
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": 2.91,
+      "lo": -0.67,
+      "hi": 6.66,
+      "half": [
+       1.13,
+       4.52
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": 0.55,
+      "lo": -1.76,
+      "hi": 2.74,
+      "half": [
+       -1.33,
+       2.26
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": 9.0,
+      "lo": 4.94,
+      "hi": 12.77,
+      "half": [
+       7.42,
+       10.33
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    },
+    "地方|水沢|ダート|1400": {
+     "races": 891,
+     "used": 886,
+     "base": "地方|全場",
+     "blocks": 177,
+     "excluded": {
+      "前半": {
+       "races": 375,
+       "used": 371,
+       "excluded": 4
+      },
+      "後半": {
+       "races": 516,
+       "used": 515,
+       "excluded": 1
+      }
+     },
+     "pos_share": 0.975,
+     "front": {
+      "horses": 2704,
+      "top3": 34.7,
+      "exp3": 37.5,
+      "win": 13.6,
+      "expw": 13.9
+     },
+     "back": {
+      "horses": 3256,
+      "top3": 22.2,
+      "exp3": 20.8,
+      "win": 5.5,
+      "expw": 5.7
+     },
+     "post_rate": {
+      "front": {
+       "horses": 2938,
+       "top3": 43.7
+      },
+      "back": {
+       "horses": 3144,
+       "top3": 15.9
+      }
+     },
+     "main": {
+      "est": -4.16,
+      "lo": -6.26,
+      "hi": -1.9,
+      "half": [
+       -3.7,
+       -4.48
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 0.01,
+      "lo": -1.33,
+      "hi": 1.38,
+      "half": [
+       0.02,
+       -0.0
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 27.8,
+      "lo": null,
+      "hi": null,
+      "half": [
+       29.28,
+       26.73
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": -2.98,
+      "lo": -5.06,
+      "hi": -0.79,
+      "half": [
+       -2.68,
+       -3.17
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": -0.07,
+      "lo": -1.41,
+      "hi": 1.3,
+      "half": [
+       -0.11,
+       -0.03
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -5.65,
+      "lo": -7.99,
+      "hi": -3.45,
+      "half": [
+       -4.27,
+       -6.63
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    },
+    "地方|水沢|ダート|1600": {
+     "races": 370,
+     "used": 367,
+     "base": "地方|全場",
+     "blocks": 162,
+     "excluded": {
+      "前半": {
+       "races": 179,
+       "used": 177,
+       "excluded": 2
+      },
+      "後半": {
+       "races": 191,
+       "used": 190,
+       "excluded": 1
+      }
+     },
+     "pos_share": 0.968,
+     "front": {
+      "horses": 1115,
+      "top3": 37.8,
+      "exp3": 37.6,
+      "win": 14.9,
+      "expw": 14.1
+     },
+     "back": {
+      "horses": 1357,
+      "top3": 21.4,
+      "exp3": 21.5,
+      "win": 6.0,
+      "expw": 6.3
+     },
+     "post_rate": {
+      "front": {
+       "horses": 1197,
+       "top3": 43.3
+      },
+      "back": {
+       "horses": 1331,
+       "top3": 15.1
+      }
+     },
+     "main": {
+      "est": 0.3,
+      "lo": -3.14,
+      "hi": 3.81,
+      "half": [
+       2.68,
+       -1.91
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 0.98,
+      "lo": -1.36,
+      "hi": 3.26,
+      "half": [
+       4.44,
+       -2.23
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 28.17,
+      "lo": null,
+      "hi": null,
+      "half": [
+       29.43,
+       26.99
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": 1.48,
+      "lo": -1.9,
+      "hi": 4.89,
+      "half": [
+       3.71,
+       -0.59
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": 0.9,
+      "lo": -1.42,
+      "hi": 3.22,
+      "half": [
+       4.31,
+       -2.25
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -5.27,
+      "lo": -9.14,
+      "hi": -1.6,
+      "half": [
+       -4.12,
+       -6.37
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    },
+    "地方|園田": {
+     "races": 4376,
+     "used": 3778,
+     "base": "地方|全場",
+     "blocks": 350,
+     "excluded": {
+      "前半": {
+       "races": 2182,
+       "used": 1721,
+       "excluded": 461
+      },
+      "後半": {
+       "races": 2194,
+       "used": 2057,
+       "excluded": 137
+      }
+     },
+     "pos_share": 0.871,
+     "front": {
+      "horses": 11090,
+      "top3": 38.7,
+      "exp3": 39.7,
+      "win": 14.7,
+      "expw": 14.9
+     },
+     "back": {
+      "horses": 13385,
+      "top3": 20.2,
+      "exp3": 19.2,
+      "win": 4.9,
+      "expw": 4.9
+     },
+     "post_rate": {
+      "front": {
+       "horses": 12349,
+       "top3": 46.9
+      },
+      "back": {
+       "horses": 13509,
+       "top3": 14.4
+      }
+     },
+     "main": {
+      "est": -2.1,
+      "lo": -3.12,
+      "hi": -1.02,
+      "half": [
+       -1.55,
+       -2.54
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": -0.3,
+      "lo": -0.98,
+      "hi": 0.39,
+      "half": [
+       -0.02,
+       -0.53
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 32.56,
+      "lo": null,
+      "hi": null,
+      "half": [
+       32.55,
+       32.58
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": -0.92,
+      "lo": -1.88,
+      "hi": 0.1,
+      "half": [
+       -0.52,
+       -1.23
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": -0.38,
+      "lo": -1.01,
+      "hi": 0.27,
+      "half": [
+       -0.15,
+       -0.56
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -0.89,
+      "lo": -1.91,
+      "hi": 0.1,
+      "half": [
+       -1.0,
+       -0.78
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     }
+    },
+    "地方|園田|ダート|820": {
+     "races": 590,
+     "used": 517,
+     "base": "地方|全場",
+     "blocks": 284,
+     "excluded": {
+      "前半": {
+       "races": 263,
+       "used": 214,
+       "excluded": 49
+      },
+      "後半": {
+       "races": 327,
+       "used": 303,
+       "excluded": 24
+      }
+     },
+     "pos_share": 0.894,
+     "front": {
+      "horses": 1711,
+      "top3": 42.9,
+      "exp3": 42.3,
+      "win": 15.7,
+      "expw": 16.4
+     },
+     "back": {
+      "horses": 1950,
+      "top3": 13.8,
+      "exp3": 13.8,
+      "win": 3.3,
+      "expw": 3.2
+     },
+     "post_rate": {
+      "front": {
+       "horses": 1896,
+       "top3": 57.8
+      },
+      "back": {
+       "horses": 1916,
+       "top3": 3.4
+      }
+     },
+     "main": {
+      "est": 0.64,
+      "lo": -2.05,
+      "hi": 3.21,
+      "half": [
+       1.27,
+       0.22
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": -0.73,
+      "lo": -2.31,
+      "hi": 0.79,
+      "half": [
+       0.07,
+       -1.26
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 54.36,
+      "lo": null,
+      "hi": null,
+      "half": [
+       55.49,
+       53.68
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": 1.82,
+      "lo": -0.88,
+      "hi": 4.36,
+      "half": [
+       2.3,
+       1.54
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": -0.8,
+      "lo": -2.4,
+      "hi": 0.67,
+      "half": [
+       -0.06,
+       -1.28
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": 20.91,
+      "lo": 18.98,
+      "hi": 22.96,
+      "half": [
+       21.94,
+       20.32
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    },
+    "地方|園田|ダート|1230": {
+     "races": 563,
+     "used": 507,
+     "base": "地方|全場",
+     "blocks": 298,
+     "excluded": {
+      "前半": {
+       "races": 268,
+       "used": 219,
+       "excluded": 49
+      },
+      "後半": {
+       "races": 295,
+       "used": 288,
+       "excluded": 7
+      }
+     },
+     "pos_share": 0.892,
+     "front": {
+      "horses": 1533,
+      "top3": 37.8,
+      "exp3": 39.2,
+      "win": 14.8,
+      "expw": 15.0
+     },
+     "back": {
+      "horses": 1825,
+      "top3": 19.9,
+      "exp3": 18.8,
+      "win": 5.0,
+      "expw": 4.9
+     },
+     "post_rate": {
+      "front": {
+       "horses": 1709,
+       "top3": 41.0
+      },
+      "back": {
+       "horses": 1823,
+       "top3": 15.9
+      }
+     },
+     "main": {
+      "est": -2.52,
+      "lo": -5.23,
+      "hi": 0.17,
+      "half": [
+       -3.23,
+       -2.01
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": -0.34,
+      "lo": -2.12,
+      "hi": 1.46,
+      "half": [
+       -0.5,
+       -0.22
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 25.11,
+      "lo": null,
+      "hi": null,
+      "half": [
+       26.06,
+       24.46
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": -1.34,
+      "lo": -4.05,
+      "hi": 1.28,
+      "half": [
+       -2.2,
+       -0.7
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": -0.41,
+      "lo": -2.15,
+      "hi": 1.38,
+      "half": [
+       -0.63,
+       -0.25
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -8.34,
+      "lo": -11.42,
+      "hi": -5.05,
+      "half": [
+       -7.49,
+       -8.9
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    },
+    "地方|園田|ダート|1400": {
+     "races": 2861,
+     "used": 2445,
+     "base": "地方|全場",
+     "blocks": 350,
+     "excluded": {
+      "前半": {
+       "races": 1461,
+       "used": 1137,
+       "excluded": 324
+      },
+      "後半": {
+       "races": 1400,
+       "used": 1308,
+       "excluded": 92
+      }
+     },
+     "pos_share": 0.866,
+     "front": {
+      "horses": 7066,
+      "top3": 37.9,
+      "exp3": 39.3,
+      "win": 14.5,
+      "expw": 14.6
+     },
+     "back": {
+      "horses": 8628,
+      "top3": 21.2,
+      "exp3": 20.0,
+      "win": 5.2,
+      "expw": 5.1
+     },
+     "post_rate": {
+      "front": {
+       "horses": 7851,
+       "top3": 46.0
+      },
+      "back": {
+       "horses": 8782,
+       "top3": 15.6
+      }
+     },
+     "main": {
+      "est": -2.58,
+      "lo": -3.91,
+      "hi": -1.24,
+      "half": [
+       -1.38,
+       -3.6
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": -0.2,
+      "lo": -1.05,
+      "hi": 0.65,
+      "half": [
+       0.01,
+       -0.38
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 30.37,
+      "lo": null,
+      "hi": null,
+      "half": [
+       30.92,
+       29.9
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": -1.4,
+      "lo": -2.66,
+      "hi": -0.17,
+      "half": [
+       -0.35,
+       -2.28
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": -0.27,
+      "lo": -1.08,
+      "hi": 0.53,
+      "half": [
+       -0.12,
+       -0.4
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -3.08,
+      "lo": -4.45,
+      "hi": -1.71,
+      "half": [
+       -2.63,
+       -3.46
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    },
+    "地方|園田|ダート|1700": {
+     "races": 206,
+     "used": 184,
+     "base": "地方|全場",
+     "blocks": 160,
+     "excluded": {
+      "前半": {
+       "races": 109,
+       "used": 91,
+       "excluded": 18
+      },
+      "後半": {
+       "races": 97,
+       "used": 93,
+       "excluded": 4
+      }
+     },
+     "pos_share": 0.865,
+     "front": {
+      "horses": 461,
+      "top3": 39.7,
+      "exp3": 40.2,
+      "win": 14.8,
+      "expw": 15.2
+     },
+     "back": {
+      "horses": 586,
+      "top3": 23.9,
+      "exp3": 23.5,
+      "win": 5.5,
+      "expw": 6.4
+     },
+     "post_rate": {
+      "front": {
+       "horses": 534,
+       "top3": 44.4
+      },
+      "back": {
+       "horses": 590,
+       "top3": 21.9
+      }
+     },
+     "main": {
+      "est": -0.94,
+      "lo": -5.98,
+      "hi": 4.16,
+      "half": [
+       -1.59,
+       -0.25
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": 0.49,
+      "lo": -2.89,
+      "hi": 3.84,
+      "half": [
+       1.48,
+       -0.46
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 22.52,
+      "lo": null,
+      "hi": null,
+      "half": [
+       20.55,
+       24.51
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": 0.24,
+      "lo": -4.84,
+      "hi": 5.33,
+      "half": [
+       -0.56,
+       1.06
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": 0.41,
+      "lo": -2.95,
+      "hi": 3.78,
+      "half": [
+       1.35,
+       -0.49
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -10.93,
+      "lo": -15.84,
+      "hi": -5.92,
+      "half": [
+       -13.0,
+       -8.85
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    },
+    "地方|園田|ダート|1870": {
+     "races": 154,
+     "used": 123,
+     "base": "地方|全場",
+     "blocks": 117,
+     "excluded": {
+      "前半": {
+       "races": 80,
+       "used": 59,
+       "excluded": 21
+      },
+      "後半": {
+       "races": 74,
+       "used": 64,
+       "excluded": 10
+      }
+     },
+     "pos_share": 0.807,
+     "front": {
+      "horses": 313,
+      "top3": 35.8,
+      "exp3": 39.0,
+      "win": 12.1,
+      "expw": 13.7
+     },
+     "back": {
+      "horses": 388,
+      "top3": 24.7,
+      "exp3": 22.1,
+      "win": 5.7,
+      "expw": 5.7
+     },
+     "post_rate": {
+      "front": {
+       "horses": 352,
+       "top3": 41.8
+      },
+      "back": {
+       "horses": 391,
+       "top3": 21.7
+      }
+     },
+     "main": {
+      "est": -5.83,
+      "lo": -13.14,
+      "hi": 1.11,
+      "half": [
+       -9.93,
+       -1.78
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win": {
+      "est": -1.52,
+      "lo": -5.81,
+      "hi": 2.71,
+      "half": [
+       -1.46,
+       -1.6
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post": {
+      "est": 20.02,
+      "lo": null,
+      "hi": null,
+      "half": [
+       15.74,
+       24.33
+      ],
+      "word": "点推定だけ",
+      "boot_nan": 0
+     },
+     "main_vs_base": {
+      "est": -4.65,
+      "lo": -11.91,
+      "hi": 2.21,
+      "half": [
+       -8.91,
+       -0.46
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "win_vs_base": {
+      "est": -1.59,
+      "lo": -5.9,
+      "hi": 2.64,
+      "half": [
+       -1.59,
+       -1.62
+      ],
+      "word": "差を確認できない",
+      "boot_nan": 0
+     },
+     "post_vs_base": {
+      "est": -13.43,
+      "lo": -20.88,
+      "hi": -6.42,
+      "half": [
+       -17.81,
+       -9.03
+      ],
+      "word": "残る",
+      "boot_nan": 0
+     }
+    }
+   },
+   "count_only": {
+    "地方|盛岡|ダート|1800": {
+     "races": 20,
+     "used": 20
+    },
+    "地方|盛岡|ダート|2000": {
+     "races": 8,
+     "used": 5
+    },
+    "地方|盛岡|ダート|2600": {
+     "races": 1,
+     "used": 0
+    },
+    "地方|水沢|ダート|1800": {
+     "races": 1,
+     "used": 1
+    },
+    "地方|水沢|ダート|1900": {
+     "races": 10,
+     "used": 10
+    },
+    "地方|水沢|ダート|2000": {
+     "races": 9,
+     "used": 9
+    },
+    "地方|水沢|ダート|2500": {
+     "races": 2,
+     "used": 2
+    },
+    "地方|園田|ダート|2400": {
+     "races": 2,
+     "used": 2
+    },
+    "地方|盛岡|芝": {
+     "races": 44,
+     "used": null
+    }
+   }
+  }
+ }
+}
