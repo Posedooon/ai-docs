@@ -1392,8 +1392,12 @@ def pace_bias_section(row, probs: dict, bias: dict | None) -> str:
                      + ("前・中・後の割合は位置の流れの見込み。材料は直近 5 走(365 日)の位置で、予想の隊列の順位"
                         "(騎手・枠の補正つき)とは少し違うことがある。" if fprob else "") + "</p></details>")
     stale = ""
-    if m["data_top3"] and probs:
-        _k, top = honmei(probs)
+    # 展開のアニメーションの数字は凍結の本予想(予想1)が書く。画面の替えの後(phase266)も予想1 の ◎ と照らす
+    # (画面の主の予想2 と照らすと、アニメーションのあるページすべてに出ていた。11/14 は 35/35・11/15 は 34/34。11/16 に直した)
+    a1 = row.get("a1") if row.get("main_v2") else None
+    cp = json.loads(a1[0]["probs_json"]) if a1 and a1[0]["probs_json"] else probs
+    if m["data_top3"] and cp:
+        _k, top = honmei(cp)
         d = m["data_top3"].get(top["name"])
         if d is None or abs(d - top["top3"]) > 0.005:
             stale = " <span class='tag warn'>別の時点の予想</span>"

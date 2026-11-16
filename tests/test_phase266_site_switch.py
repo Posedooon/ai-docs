@@ -1,5 +1,6 @@
 """phase266 中央の画面の替え(印は予想2・判定と買い目A は予想1 のタブの中だけ)。テスト専用の合成値。ネットワーク・本物の data は触らない。"""
 
+import json
 import re
 import sqlite3
 from datetime import datetime
@@ -98,3 +99,17 @@ def test_after_switch_not_recommended_and_state(db, tmp_path, monkeypatch):
     assert site_base.main_v2({"date": "2026-10-03"}) and not site_base.main_v2({"date": "2026-10-02"})
     assert not site_base.main_v2({"date": "日付不明"})
     assert site_base._main_switch(tmp_path / "none.json") == "9999-12-31"  # 読めなければ今までの形
+
+
+def test_stale_tag_compares_animation_with_a1_after_switch():
+    """照らす相手を画面の主(予想2)に戻すと、展開のアニメーション(凍結の本予想 = 予想1 が書く)のあるページすべてに
+    「別の時点の予想」の札が出る壊れ方(11/14 は 35/35・11/15 は 34/34)で落ちる。"""
+    data = json.dumps({"race": {"name": "x"}, "horses": [{"num": 1, "name": "馬h1"}, {"num": 3, "name": "馬h3"}]}, ensure_ascii=False)
+    meta = {"replay_html": f"<script>const DATA = {data};\n</script>", "replay": "../predict_x.html",
+            "data_top3": {"馬h1": 0.6, "馬h3": 0.3}}
+    p1 = {"h1|馬h1": {"name": "馬h1", "win": 0.3, "top2": 0.45, "top3": 0.6}, "h3|馬h3": {"name": "馬h3", "win": 0.1, "top2": 0.2, "top3": 0.3}}
+    p2 = {"h1|馬h1": {"name": "馬h1", "win": 0.2, "top2": 0.3, "top3": 0.4}, "h3|馬h3": {"name": "馬h3", "win": 0.4, "top2": 0.6, "top3": 0.7}}
+    row = {"meta": meta, "res": {}, "date": "2026-10-03", "main_v2": True, "a1": ({"probs_json": json.dumps(p1)}, "auto")}
+    assert "別の時点の予想" not in build_site.pace_bias_section(row, p2, None)  # 予想1 と同じ回のアニメーション
+    meta["data_top3"]["馬h1"] = 0.5  # 別の回の予想1 のアニメーション
+    assert "別の時点の予想" in build_site.pace_bias_section(row, p2, None)
