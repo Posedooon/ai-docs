@@ -1,0 +1,1480 @@
+{
+ "groups": {
+  "g:番長・内": {
+   "n": 1458,
+   "n_half": [
+    758,
+    700
+   ],
+   "horses": 618,
+   "top3_rate": 38.55,
+   "exp3_rate": 38.17,
+   "d3": 0.38,
+   "win_rate": 12.07,
+   "dw": -0.43,
+   "win_roi": 77.49,
+   "place_roi": 72.9,
+   "n_win_pay": 1458,
+   "n_place_pay": 1458
+  },
+  "g:番長・外": {
+   "n": 3780,
+   "n_half": [
+    1682,
+    2098
+   ],
+   "horses": 655,
+   "top3_rate": 21.69,
+   "exp3_rate": 21.77,
+   "d3": -0.08,
+   "win_rate": 5.98,
+   "dw": 0.09,
+   "win_roi": 68.29,
+   "place_roi": 67.22,
+   "n_win_pay": 3780,
+   "n_place_pay": 3780
+  },
+  "g:ほかでも来る": {
+   "n": 5301,
+   "n_half": [
+    2311,
+    2990
+   ],
+   "horses": 1914,
+   "top3_rate": 44.54,
+   "exp3_rate": 42.66,
+   "d3": 1.88,
+   "win_rate": 14.83,
+   "dw": -0.26,
+   "win_roi": 75.92,
+   "place_roi": 78.08,
+   "n_win_pay": 5301,
+   "n_place_pay": 5301
+  },
+  "g:外の走が少ない": {
+   "n": 2260,
+   "n_half": [
+    1260,
+    1000
+   ],
+   "horses": 845,
+   "top3_rate": 53.58,
+   "exp3_rate": 52.62,
+   "d3": 0.96,
+   "win_rate": 21.24,
+   "dw": -0.23,
+   "win_roi": 73.3,
+   "place_roi": 77.51,
+   "n_win_pay": 2260,
+   "n_place_pay": 2260
+  },
+  "g:その他": {
+   "n": 262925,
+   "n_half": [
+    132239,
+    130686
+   ],
+   "horses": 20730,
+   "top3_rate": 28.72,
+   "exp3_rate": 28.75,
+   "d3": -0.03,
+   "win_rate": 9.57,
+   "dw": 0.02,
+   "win_roi": 68.4,
+   "place_roi": 69.7,
+   "n_win_pay": 262925,
+   "n_place_pay": 262925
+  },
+  "sub:同じ場の上のランク": {
+   "n": 1662,
+   "n_half": [
+    797,
+    865
+   ],
+   "horses": 408,
+   "top3_rate": 24.49,
+   "exp3_rate": 23.59,
+   "d3": 0.9,
+   "win_rate": 6.8,
+   "dw": 0.33,
+   "win_roi": 92.16,
+   "place_roi": 72.34,
+   "n_win_pay": 1662,
+   "n_place_pay": 1662
+  },
+  "sub:同じ場の下のランク": {
+   "n": 133,
+   "n_half": [
+    62,
+    71
+   ],
+   "horses": 55,
+   "top3_rate": 33.83,
+   "exp3_rate": 34.08,
+   "d3": -0.25,
+   "win_rate": 12.03,
+   "dw": 1.17,
+   "win_roi": 55.71,
+   "place_roi": 60.23,
+   "n_win_pay": 133,
+   "n_place_pay": 133
+  },
+  "sub:同じ地区の別の場・同じランク": {
+   "n": 354,
+   "n_half": [
+    144,
+    210
+   ],
+   "horses": 130,
+   "top3_rate": 22.6,
+   "exp3_rate": 23.59,
+   "d3": -0.99,
+   "win_rate": 7.34,
+   "dw": 0.94,
+   "win_roi": 61.72,
+   "place_roi": 62.23,
+   "n_win_pay": 354,
+   "n_place_pay": 354
+  },
+  "sub:同じ地区の別の場・ほか": {
+   "n": 375,
+   "n_half": [
+    155,
+    220
+   ],
+   "horses": 113,
+   "top3_rate": 15.47,
+   "exp3_rate": 18.12,
+   "d3": -2.66,
+   "win_rate": 4.53,
+   "dw": 0.17,
+   "win_roi": 56.32,
+   "place_roi": 56.93,
+   "n_win_pay": 375,
+   "n_place_pay": 375
+  },
+  "sub:別の地区": {
+   "n": 1254,
+   "n_half": [
+    523,
+    731
+   ],
+   "horses": 182,
+   "top3_rate": 18.34,
+   "exp3_rate": 18.66,
+   "d3": -0.31,
+   "win_rate": 4.31,
+   "dw": -0.61,
+   "win_roi": 43.54,
+   "place_roi": 65.77,
+   "n_win_pay": 1254,
+   "n_place_pay": 1254
+  },
+  "sub:その他": {
+   "n": 2,
+   "n_half": [
+    1,
+    1
+   ],
+   "horses": 2,
+   "top3_rate": 0.0,
+   "exp3_rate": 4.05,
+   "d3": -4.05,
+   "win_rate": 0.0,
+   "dw": -0.17,
+   "win_roi": 0.0,
+   "place_roi": 0.0,
+   "n_win_pay": 2,
+   "n_place_pay": 2
+  },
+  "3地区:番長・内": {
+   "n": 560,
+   "n_half": [
+    286,
+    274
+   ],
+   "horses": 281,
+   "top3_rate": 37.86,
+   "exp3_rate": 37.21,
+   "d3": 0.65,
+   "win_rate": 11.96,
+   "dw": -0.75,
+   "win_roi": 91.29,
+   "place_roi": 76.89,
+   "n_win_pay": 560,
+   "n_place_pay": 560
+  },
+  "場:門別": {
+   "n": 75,
+   "n_half": [
+    40,
+    35
+   ],
+   "horses": 31,
+   "top3_rate": 40.0,
+   "exp3_rate": 37.48,
+   "d3": 2.52,
+   "win_rate": 10.67,
+   "dw": -0.94,
+   "win_roi": 111.87,
+   "place_roi": 82.4,
+   "n_win_pay": 75,
+   "n_place_pay": 75
+  },
+  "場:盛岡": {
+   "n": 95,
+   "n_half": [
+    55,
+    40
+   ],
+   "horses": 48,
+   "top3_rate": 36.84,
+   "exp3_rate": 32.56,
+   "d3": 4.28,
+   "win_rate": 10.53,
+   "dw": 0.95,
+   "win_roi": 192.74,
+   "place_roi": 81.68,
+   "n_win_pay": 95,
+   "n_place_pay": 95
+  },
+  "場:水沢": {
+   "n": 131,
+   "n_half": [
+    66,
+    65
+   ],
+   "horses": 73,
+   "top3_rate": 37.4,
+   "exp3_rate": 37.45,
+   "d3": -0.04,
+   "win_rate": 11.45,
+   "dw": -1.56,
+   "win_roi": 95.19,
+   "place_roi": 82.75,
+   "n_win_pay": 131,
+   "n_place_pay": 131
+  },
+  "場:浦和": {
+   "n": 69,
+   "n_half": [
+    30,
+    39
+   ],
+   "horses": 34,
+   "top3_rate": 46.38,
+   "exp3_rate": 42.26,
+   "d3": 4.12,
+   "win_rate": 21.74,
+   "dw": 5.47,
+   "win_roi": 71.3,
+   "place_roi": 79.86,
+   "n_win_pay": 69,
+   "n_place_pay": 69
+  },
+  "場:船橋": {
+   "n": 27,
+   "n_half": [
+    13,
+    14
+   ],
+   "horses": 15,
+   "top3_rate": 37.04,
+   "exp3_rate": 27.73,
+   "d3": 9.3,
+   "win_rate": 7.41,
+   "dw": 1.06,
+   "win_roi": 97.04,
+   "place_roi": 79.63,
+   "n_win_pay": 27,
+   "n_place_pay": 27
+  },
+  "場:大井": {
+   "n": 33,
+   "n_half": [
+    15,
+    18
+   ],
+   "horses": 17,
+   "top3_rate": 42.42,
+   "exp3_rate": 40.57,
+   "d3": 1.86,
+   "win_rate": 15.15,
+   "dw": -0.33,
+   "win_roi": 84.24,
+   "place_roi": 107.58,
+   "n_win_pay": 33,
+   "n_place_pay": 33
+  },
+  "場:川崎": {
+   "n": 57,
+   "n_half": [
+    21,
+    36
+   ],
+   "horses": 16,
+   "top3_rate": 40.35,
+   "exp3_rate": 48.41,
+   "d3": -8.05,
+   "win_rate": 14.04,
+   "dw": -6.41,
+   "win_roi": 40.18,
+   "place_roi": 74.39,
+   "n_win_pay": 57,
+   "n_place_pay": 57
+  },
+  "場:金沢": {
+   "n": 130,
+   "n_half": [
+    68,
+    62
+   ],
+   "horses": 57,
+   "top3_rate": 38.46,
+   "exp3_rate": 35.7,
+   "d3": 2.76,
+   "win_rate": 14.62,
+   "dw": 4.25,
+   "win_roi": 76.54,
+   "place_roi": 91.77,
+   "n_win_pay": 130,
+   "n_place_pay": 130
+  },
+  "場:笠松": {
+   "n": 240,
+   "n_half": [
+    129,
+    111
+   ],
+   "horses": 66,
+   "top3_rate": 43.75,
+   "exp3_rate": 40.18,
+   "d3": 3.57,
+   "win_rate": 12.5,
+   "dw": -0.6,
+   "win_roi": 55.75,
+   "place_roi": 71.83,
+   "n_win_pay": 240,
+   "n_place_pay": 240
+  },
+  "場:名古屋": {
+   "n": 120,
+   "n_half": [
+    65,
+    55
+   ],
+   "horses": 58,
+   "top3_rate": 29.17,
+   "exp3_rate": 39.61,
+   "d3": -10.44,
+   "win_rate": 12.5,
+   "dw": -1.64,
+   "win_roi": 47.67,
+   "place_roi": 49.17,
+   "n_win_pay": 120,
+   "n_place_pay": 120
+  },
+  "場:園田": {
+   "n": 144,
+   "n_half": [
+    85,
+    59
+   ],
+   "horses": 75,
+   "top3_rate": 33.33,
+   "exp3_rate": 34.28,
+   "d3": -0.94,
+   "win_rate": 8.33,
+   "dw": -2.09,
+   "win_roi": 53.68,
+   "place_roi": 61.81,
+   "n_win_pay": 144,
+   "n_place_pay": 144
+  },
+  "場:姫路": {
+   "n": 4,
+   "n_half": [
+    1,
+    3
+   ],
+   "horses": 3,
+   "top3_rate": 25.0,
+   "exp3_rate": 34.66,
+   "d3": -9.66,
+   "win_rate": 0.0,
+   "dw": -9.09,
+   "win_roi": 0.0,
+   "place_roi": 27.5,
+   "n_win_pay": 4,
+   "n_place_pay": 4
+  },
+  "場:高知": {
+   "n": 144,
+   "n_half": [
+    62,
+    82
+   ],
+   "horses": 48,
+   "top3_rate": 45.83,
+   "exp3_rate": 42.37,
+   "d3": 3.46,
+   "win_rate": 11.11,
+   "dw": -2.24,
+   "win_roi": 55.0,
+   "place_roi": 74.51,
+   "n_win_pay": 144,
+   "n_place_pay": 144
+  },
+  "場:佐賀": {
+   "n": 189,
+   "n_half": [
+    108,
+    81
+   ],
+   "horses": 79,
+   "top3_rate": 33.86,
+   "exp3_rate": 36.32,
+   "d3": -2.46,
+   "win_rate": 11.11,
+   "dw": -0.14,
+   "win_roi": 87.3,
+   "place_roi": 59.52,
+   "n_win_pay": 189,
+   "n_place_pay": 189
+  },
+  "c:前走:上のランクから戻った": {
+   "n": 159,
+   "n_half": [
+    97,
+    62
+   ],
+   "horses": 134,
+   "top3_rate": 30.82,
+   "exp3_rate": 30.86,
+   "d3": -0.04,
+   "win_rate": 8.18,
+   "dw": -0.95,
+   "win_roi": 49.18,
+   "place_roi": 77.99,
+   "n_win_pay": 159,
+   "n_place_pay": 159
+  },
+  "c:前走:前走も内": {
+   "n": 1168,
+   "n_half": [
+    587,
+    581
+   ],
+   "horses": 522,
+   "top3_rate": 40.07,
+   "exp3_rate": 40.07,
+   "d3": -0.0,
+   "win_rate": 13.1,
+   "dw": -0.27,
+   "win_roi": 86.03,
+   "place_roi": 70.93,
+   "n_win_pay": 1168,
+   "n_place_pay": 1168
+  },
+  "c:前走:その他": {
+   "n": 131,
+   "n_half": [
+    74,
+    57
+   ],
+   "horses": 113,
+   "top3_rate": 34.35,
+   "exp3_rate": 30.09,
+   "d3": 4.26,
+   "win_rate": 7.63,
+   "dw": -1.2,
+   "win_roi": 35.73,
+   "place_roi": 84.27,
+   "n_win_pay": 131,
+   "n_place_pay": 131
+  },
+  "c:距離:得意の距離と同じ": {
+   "n": 891,
+   "n_half": [
+    466,
+    425
+   ],
+   "horses": 466,
+   "top3_rate": 39.51,
+   "exp3_rate": 38.98,
+   "d3": 0.53,
+   "win_rate": 11.67,
+   "dw": -1.19,
+   "win_roi": 80.21,
+   "place_roi": 72.29,
+   "n_win_pay": 891,
+   "n_place_pay": 891
+  },
+  "c:距離:違う": {
+   "n": 567,
+   "n_half": [
+    292,
+    275
+   ],
+   "horses": 324,
+   "top3_rate": 37.04,
+   "exp3_rate": 36.9,
+   "d3": 0.14,
+   "win_rate": 12.7,
+   "dw": 0.76,
+   "win_roi": 73.21,
+   "place_roi": 73.86,
+   "n_win_pay": 567,
+   "n_place_pay": 567
+  },
+  "c:騎手:得意の騎手と同じ": {
+   "n": 702,
+   "n_half": [
+    349,
+    353
+   ],
+   "horses": 371,
+   "top3_rate": 39.89,
+   "exp3_rate": 41.27,
+   "d3": -1.39,
+   "win_rate": 12.39,
+   "dw": -1.51,
+   "win_roi": 58.06,
+   "place_roi": 69.4,
+   "n_win_pay": 702,
+   "n_place_pay": 702
+  },
+  "c:騎手:違う": {
+   "n": 756,
+   "n_half": [
+    409,
+    347
+   ],
+   "horses": 404,
+   "top3_rate": 37.3,
+   "exp3_rate": 35.28,
+   "d3": 2.02,
+   "win_rate": 11.77,
+   "dw": 0.57,
+   "win_roi": 95.53,
+   "place_roi": 76.15,
+   "n_win_pay": 756,
+   "n_place_pay": 756
+  },
+  "c:間隔:36日以上": {
+   "n": 159,
+   "n_half": [
+    76,
+    83
+   ],
+   "horses": 129,
+   "top3_rate": 29.56,
+   "exp3_rate": 37.86,
+   "d3": -8.3,
+   "win_rate": 8.81,
+   "dw": -4.26,
+   "win_roi": 31.89,
+   "place_roi": 47.99,
+   "n_win_pay": 159,
+   "n_place_pay": 159
+  },
+  "c:間隔:35日以内": {
+   "n": 1299,
+   "n_half": [
+    682,
+    617
+   ],
+   "horses": 584,
+   "top3_rate": 39.65,
+   "exp3_rate": 38.21,
+   "d3": 1.44,
+   "win_rate": 12.47,
+   "dw": 0.04,
+   "win_roi": 83.07,
+   "place_roi": 75.95,
+   "n_win_pay": 1299,
+   "n_place_pay": 1299
+  },
+  "c:内の3着内率:8割以上": {
+   "n": 358,
+   "n_half": [
+    182,
+    176
+   ],
+   "horses": 203,
+   "top3_rate": 46.09,
+   "exp3_rate": 45.38,
+   "d3": 0.71,
+   "win_rate": 13.69,
+   "dw": -2.47,
+   "win_roi": 59.66,
+   "place_roi": 80.81,
+   "n_win_pay": 358,
+   "n_place_pay": 358
+  },
+  "c:内の3着内率:6〜7割台": {
+   "n": 1100,
+   "n_half": [
+    576,
+    524
+   ],
+   "horses": 547,
+   "top3_rate": 36.09,
+   "exp3_rate": 35.82,
+   "d3": 0.27,
+   "win_rate": 11.55,
+   "dw": 0.23,
+   "win_roi": 83.29,
+   "place_roi": 70.33,
+   "n_win_pay": 1100,
+   "n_place_pay": 1100
+  },
+  "c:内の走った数:8走以上": {
+   "n": 530,
+   "n_half": [
+    259,
+    271
+   ],
+   "horses": 217,
+   "top3_rate": 36.04,
+   "exp3_rate": 36.73,
+   "d3": -0.69,
+   "win_rate": 11.13,
+   "dw": -0.61,
+   "win_roi": 69.32,
+   "place_roi": 64.77,
+   "n_win_pay": 530,
+   "n_place_pay": 530
+  },
+  "c:内の走った数:5〜7走": {
+   "n": 928,
+   "n_half": [
+    499,
+    429
+   ],
+   "horses": 554,
+   "top3_rate": 39.98,
+   "exp3_rate": 38.99,
+   "d3": 0.99,
+   "win_rate": 12.61,
+   "dw": -0.33,
+   "win_roi": 82.16,
+   "place_roi": 77.54,
+   "n_win_pay": 928,
+   "n_place_pay": 928
+  },
+  "c:内の前回:3着内": {
+   "n": 906,
+   "n_half": [
+    467,
+    439
+   ],
+   "horses": 479,
+   "top3_rate": 41.83,
+   "exp3_rate": 42.02,
+   "d3": -0.19,
+   "win_rate": 14.46,
+   "dw": -0.02,
+   "win_roi": 72.8,
+   "place_roi": 71.89,
+   "n_win_pay": 906,
+   "n_place_pay": 906
+  },
+  "c:内の前回:着外": {
+   "n": 552,
+   "n_half": [
+    291,
+    261
+   ],
+   "horses": 358,
+   "top3_rate": 33.15,
+   "exp3_rate": 31.85,
+   "d3": 1.31,
+   "win_rate": 8.15,
+   "dw": -1.1,
+   "win_roi": 85.18,
+   "place_roi": 74.57,
+   "n_win_pay": 552,
+   "n_place_pay": 552
+  },
+  "c:年齢:7歳以上": {
+   "n": 420,
+   "n_half": [
+    200,
+    220
+   ],
+   "horses": 168,
+   "top3_rate": 42.38,
+   "exp3_rate": 39.49,
+   "d3": 2.89,
+   "win_rate": 12.86,
+   "dw": -0.37,
+   "win_roi": 92.67,
+   "place_roi": 77.62,
+   "n_win_pay": 420,
+   "n_place_pay": 420
+  },
+  "c:年齢:6歳以下": {
+   "n": 1038,
+   "n_half": [
+    558,
+    480
+   ],
+   "horses": 469,
+   "top3_rate": 36.99,
+   "exp3_rate": 37.63,
+   "d3": -0.64,
+   "win_rate": 11.75,
+   "dw": -0.46,
+   "win_roi": 71.35,
+   "place_roi": 70.99,
+   "n_win_pay": 1038,
+   "n_place_pay": 1038
+  },
+  "c:馬場:重・不良": {
+   "n": 387,
+   "n_half": [
+    216,
+    171
+   ],
+   "horses": 276,
+   "top3_rate": 37.98,
+   "exp3_rate": 38.59,
+   "d3": -0.6,
+   "win_rate": 13.44,
+   "dw": 0.53,
+   "win_roi": 74.19,
+   "place_roi": 73.18,
+   "n_win_pay": 387,
+   "n_place_pay": 387
+  },
+  "c:馬場:良・稍重": {
+   "n": 1071,
+   "n_half": [
+    542,
+    529
+   ],
+   "horses": 522,
+   "top3_rate": 38.75,
+   "exp3_rate": 38.02,
+   "d3": 0.73,
+   "win_rate": 11.58,
+   "dw": -0.78,
+   "win_roi": 78.68,
+   "place_roi": 72.8,
+   "n_win_pay": 1071,
+   "n_place_pay": 1071
+  },
+  "c:頭数:9頭以下": {
+   "n": 471,
+   "n_half": [
+    245,
+    226
+   ],
+   "horses": 252,
+   "top3_rate": 42.46,
+   "exp3_rate": 42.99,
+   "d3": -0.53,
+   "win_rate": 12.31,
+   "dw": -1.31,
+   "win_roi": 57.05,
+   "place_roi": 73.18,
+   "n_win_pay": 471,
+   "n_place_pay": 471
+  },
+  "c:頭数:10頭以上": {
+   "n": 987,
+   "n_half": [
+    513,
+    474
+   ],
+   "horses": 507,
+   "top3_rate": 36.68,
+   "exp3_rate": 35.87,
+   "d3": 0.81,
+   "win_rate": 11.96,
+   "dw": -0.01,
+   "win_roi": 87.24,
+   "place_roi": 72.77,
+   "n_win_pay": 987,
+   "n_place_pay": 987
+  },
+  "c:枠:内": {
+   "n": 405,
+   "n_half": [
+    211,
+    194
+   ],
+   "horses": 277,
+   "top3_rate": 37.53,
+   "exp3_rate": 38.11,
+   "d3": -0.58,
+   "win_rate": 12.84,
+   "dw": 0.79,
+   "win_roi": 77.46,
+   "place_roi": 74.12,
+   "n_win_pay": 405,
+   "n_place_pay": 405
+  },
+  "c:枠:外": {
+   "n": 557,
+   "n_half": [
+    288,
+    269
+   ],
+   "horses": 355,
+   "top3_rate": 39.5,
+   "exp3_rate": 38.86,
+   "d3": 0.63,
+   "win_rate": 12.03,
+   "dw": -0.93,
+   "win_roi": 88.37,
+   "place_roi": 72.08,
+   "n_win_pay": 557,
+   "n_place_pay": 557
+  },
+  "c:枠:中": {
+   "n": 496,
+   "n_half": [
+    259,
+    237
+   ],
+   "horses": 330,
+   "top3_rate": 38.31,
+   "exp3_rate": 37.43,
+   "d3": 0.87,
+   "win_rate": 11.49,
+   "dw": -0.87,
+   "win_roi": 65.3,
+   "place_roi": 72.82,
+   "n_win_pay": 496,
+   "n_place_pay": 496
+  },
+  "c:人気:4番人気以下": {
+   "n": 817,
+   "n_half": [
+    434,
+    383
+   ],
+   "horses": 470,
+   "top3_rate": 24.72,
+   "exp3_rate": 21.72,
+   "d3": 3.01,
+   "win_rate": 5.39,
+   "dw": 1.06,
+   "win_roi": 83.78,
+   "place_roi": 70.31,
+   "n_win_pay": 817,
+   "n_place_pay": 817
+  },
+  "c:人気:1番人気": {
+   "n": 164,
+   "n_half": [
+    83,
+    81
+   ],
+   "horses": 125,
+   "top3_rate": 70.73,
+   "exp3_rate": 75.18,
+   "d3": -4.45,
+   "win_rate": 37.8,
+   "dw": -2.37,
+   "win_roi": 75.91,
+   "place_roi": 86.28,
+   "n_win_pay": 164,
+   "n_place_pay": 164
+  },
+  "c:人気:2〜3番人気": {
+   "n": 477,
+   "n_half": [
+    241,
+    236
+   ],
+   "horses": 292,
+   "top3_rate": 51.15,
+   "exp3_rate": 53.62,
+   "d3": -2.47,
+   "win_rate": 14.68,
+   "dw": -2.32,
+   "win_roi": 67.25,
+   "place_roi": 72.75,
+   "n_win_pay": 477,
+   "n_place_pay": 477
+  }
+ },
+ "intervals": [
+  {
+   "name": "番長・内: 3着内 − 見込み",
+   "est": 0.38,
+   "lo": -1.99,
+   "hi": 2.91,
+   "first": 0.6,
+   "second": 0.13,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "番長・外: 3着内 − 見込み",
+   "est": -0.08,
+   "lo": -1.18,
+   "hi": 1.14,
+   "first": 0.68,
+   "second": -0.68,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "ほかでも来る: 3着内 − 見込み",
+   "est": 1.88,
+   "lo": 0.67,
+   "hi": 3.09,
+   "first": 3.32,
+   "second": 0.77,
+   "word": "0 より上",
+   "remains": true
+  },
+  {
+   "name": "外の走が少ない: 3着内 − 見込み",
+   "est": 0.96,
+   "lo": -0.89,
+   "hi": 2.75,
+   "first": -0.14,
+   "second": 2.36,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "番長・内: 勝ち − 見込み",
+   "est": -0.43,
+   "lo": -2.03,
+   "hi": 1.23,
+   "first": -1.64,
+   "second": 0.87,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "番長・外: 勝ち − 見込み",
+   "est": 0.09,
+   "lo": -0.63,
+   "hi": 0.84,
+   "first": 0.7,
+   "second": -0.41,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "番長・内 − 番長・外: 素の 3着内率",
+   "est": 16.85,
+   "lo": 13.8,
+   "hi": 19.86,
+   "first": 14.5,
+   "second": 18.93,
+   "word": "0 より上",
+   "remains": true
+  },
+  {
+   "name": "番長・内 − ほかでも来る: 素の 3着内率",
+   "est": -5.99,
+   "lo": -9.04,
+   "hi": -2.9,
+   "first": -7.75,
+   "second": -4.43,
+   "word": "0 より下",
+   "remains": true
+  },
+  {
+   "name": "番長・内 − ほかでも来る: 3着内 − 見込み",
+   "est": -1.5,
+   "lo": -4.32,
+   "hi": 1.37,
+   "first": -2.71,
+   "second": -0.64,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "番長・外(同じ場の上のランク): 3着内 − 見込み",
+   "est": 0.9,
+   "lo": -0.82,
+   "hi": 2.76,
+   "first": 0.67,
+   "second": 1.11,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "番長・外(同じ場の下のランク): 3着内 − 見込み",
+   "est": -0.25,
+   "lo": -7.3,
+   "hi": 6.99,
+   "first": 6.07,
+   "second": -5.76,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "番長・外(同じ地区の別の場・同じランク): 3着内 − 見込み",
+   "est": -0.99,
+   "lo": -5.09,
+   "hi": 3.3,
+   "first": -5.14,
+   "second": 1.85,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "番長・外(同じ地区の別の場・ほか): 3着内 − 見込み",
+   "est": -2.66,
+   "lo": -5.95,
+   "hi": 0.75,
+   "first": 1.61,
+   "second": -5.66,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "番長・外(別の地区): 3着内 − 見込み",
+   "est": -0.31,
+   "lo": -2.2,
+   "hi": 1.59,
+   "first": 1.38,
+   "second": -1.53,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "番長・外(その他): 3着内 − 見込み",
+   "est": -4.05,
+   "lo": null,
+   "hi": null,
+   "first": -4.55,
+   "second": -3.56,
+   "word": "計算できない",
+   "remains": null
+  },
+  {
+   "name": "3地区: 内 − 別の場の同じランク: 素の 3着内率",
+   "est": 15.26,
+   "lo": 8.03,
+   "hi": 22.06,
+   "first": 15.17,
+   "second": 16.48,
+   "word": "0 より上",
+   "remains": true
+  },
+  {
+   "name": "3地区: 内 − 別の場の同じランク: 3着内 − 見込み",
+   "est": 1.64,
+   "lo": -4.67,
+   "hi": 7.65,
+   "first": 4.21,
+   "second": 0.44,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "番長・内: 単勝の回収率 − 100",
+   "est": -22.51,
+   "lo": -41.28,
+   "hi": 1.45,
+   "first": -16.83,
+   "second": -28.66,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "番長・内: 複勝の回収率 − 100",
+   "est": -27.1,
+   "lo": -33.35,
+   "hi": -20.8,
+   "first": -24.6,
+   "second": -29.8,
+   "word": "0 より下",
+   "remains": true
+  },
+  {
+   "name": "番長・外: 単勝の回収率 − 100",
+   "est": -31.71,
+   "lo": -48.44,
+   "hi": -10.31,
+   "first": -31.69,
+   "second": -31.72,
+   "word": "0 より下",
+   "remains": true
+  },
+  {
+   "name": "番長・外: 複勝の回収率 − 100",
+   "est": -32.78,
+   "lo": -39.1,
+   "hi": -25.6,
+   "first": -24.98,
+   "second": -39.04,
+   "word": "0 より下",
+   "remains": true
+  },
+  {
+   "name": "番長・外(同じ場の上のランク): 単勝の回収率 − 100",
+   "est": -7.84,
+   "lo": -40.06,
+   "hi": 36.34,
+   "first": -32.23,
+   "second": 14.64,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "番長・外(同じ場の上のランク): 複勝の回収率 − 100",
+   "est": -27.66,
+   "lo": -37.19,
+   "hi": -17.02,
+   "first": -31.27,
+   "second": -24.34,
+   "word": "0 より下",
+   "remains": true
+  },
+  {
+   "name": "場ごとの番長・内(水沢): 3着内 − 見込み",
+   "est": -0.04,
+   "lo": -7.13,
+   "hi": 7.23,
+   "first": -1.64,
+   "second": 1.58,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "場ごとの番長・内(金沢): 3着内 − 見込み",
+   "est": 2.76,
+   "lo": -5.12,
+   "hi": 10.22,
+   "first": 7.43,
+   "second": -2.36,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "場ごとの番長・内(笠松): 3着内 − 見込み",
+   "est": 3.57,
+   "lo": -3.29,
+   "hi": 9.6,
+   "first": 5.59,
+   "second": 1.23,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "場ごとの番長・内(名古屋): 3着内 − 見込み",
+   "est": -10.44,
+   "lo": -18.34,
+   "hi": -2.73,
+   "first": -12.88,
+   "second": -7.55,
+   "word": "0 より下",
+   "remains": true
+  },
+  {
+   "name": "場ごとの番長・内(園田): 3着内 − 見込み",
+   "est": -0.94,
+   "lo": -7.78,
+   "hi": 5.19,
+   "first": -5.56,
+   "second": 5.71,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "場ごとの番長・内(高知): 3着内 − 見込み",
+   "est": 3.46,
+   "lo": -4.95,
+   "hi": 11.14,
+   "first": 3.09,
+   "second": 3.74,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "場ごとの番長・内(佐賀): 3着内 − 見込み",
+   "est": -2.46,
+   "lo": -8.19,
+   "hi": 3.11,
+   "first": -2.29,
+   "second": -2.67,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 前走(上のランクから戻った − 前走も内): 素の 3着内率",
+   "est": -9.25,
+   "lo": -18.0,
+   "hi": -0.86,
+   "first": -10.66,
+   "second": -6.75,
+   "word": "0 より下",
+   "remains": true
+  },
+  {
+   "name": "条件 前走(上のランクから戻った − 前走も内): 3着内 − 見込み",
+   "est": -0.04,
+   "lo": -7.03,
+   "hi": 6.61,
+   "first": -2.9,
+   "second": 4.17,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 距離(得意の距離と同じ − 違う): 素の 3着内率",
+   "est": 2.47,
+   "lo": -2.92,
+   "hi": 7.67,
+   "first": 3.1,
+   "second": 1.82,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 距離(得意の距離と同じ − 違う): 3着内 − 見込み",
+   "est": 0.39,
+   "lo": -4.14,
+   "hi": 5.12,
+   "first": 0.78,
+   "second": -0.03,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 騎手(得意の騎手と同じ − 違う): 素の 3着内率",
+   "est": 2.58,
+   "lo": -2.14,
+   "hi": 7.32,
+   "first": 1.52,
+   "second": 3.61,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 騎手(得意の騎手と同じ − 違う): 3着内 − 見込み",
+   "est": -3.41,
+   "lo": -7.75,
+   "hi": 1.03,
+   "first": -3.58,
+   "second": -3.19,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 間隔(36日以上 − 35日以内): 素の 3着内率",
+   "est": -10.09,
+   "lo": -17.52,
+   "hi": -3.41,
+   "first": -5.52,
+   "second": -14.5,
+   "word": "0 より下",
+   "remains": true
+  },
+  {
+   "name": "条件 間隔(36日以上 − 35日以内): 3着内 − 見込み",
+   "est": -9.74,
+   "lo": -16.22,
+   "hi": -3.49,
+   "first": -3.96,
+   "second": -15.12,
+   "word": "0 より下",
+   "remains": true
+  },
+  {
+   "name": "条件 内の3着内率(8割以上 − 6〜7割台): 素の 3着内率",
+   "est": 10.0,
+   "lo": 3.7,
+   "hi": 15.7,
+   "first": 10.19,
+   "second": 9.76,
+   "word": "0 より上",
+   "remains": true
+  },
+  {
+   "name": "条件 内の3着内率(8割以上 − 6〜7割台): 3着内 − 見込み",
+   "est": 0.43,
+   "lo": -4.95,
+   "hi": 5.76,
+   "first": 1.41,
+   "second": -0.58,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 内の走った数(8走以上 − 5〜7走): 素の 3着内率",
+   "est": -3.94,
+   "lo": -9.48,
+   "hi": 1.13,
+   "first": -0.62,
+   "second": -7.5,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 内の走った数(8走以上 − 5〜7走): 3着内 − 見込み",
+   "est": -1.68,
+   "lo": -6.42,
+   "hi": 2.95,
+   "first": 0.73,
+   "second": -4.13,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 内の前回(3着内 − 着外): 素の 3着内率",
+   "est": 8.68,
+   "lo": 2.93,
+   "hi": 14.27,
+   "first": 8.47,
+   "second": 8.88,
+   "word": "0 より上",
+   "remains": true
+  },
+  {
+   "name": "条件 内の前回(3着内 − 着外): 3着内 − 見込み",
+   "est": -1.49,
+   "lo": -6.56,
+   "hi": 3.46,
+   "first": -2.33,
+   "second": -0.57,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 年齢(7歳以上 − 6歳以下): 素の 3着内率",
+   "est": 5.39,
+   "lo": -0.81,
+   "hi": 11.37,
+   "first": 4.94,
+   "second": 5.68,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 年齢(7歳以上 − 6歳以下): 3着内 − 見込み",
+   "est": 3.52,
+   "lo": -2.04,
+   "hi": 8.95,
+   "first": 3.29,
+   "second": 3.83,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 馬場(重・不良 − 良・稍重): 素の 3着内率",
+   "est": -0.76,
+   "lo": -6.23,
+   "hi": 4.83,
+   "first": -1.15,
+   "second": -0.14,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 馬場(重・不良 − 良・稍重): 3着内 − 見込み",
+   "est": -1.33,
+   "lo": -6.09,
+   "hi": 3.61,
+   "first": -1.46,
+   "second": -1.24,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 頭数(9頭以下 − 10頭以上): 素の 3着内率",
+   "est": 5.79,
+   "lo": 0.54,
+   "hi": 11.11,
+   "first": 9.19,
+   "second": 2.1,
+   "word": "0 より上",
+   "remains": true
+  },
+  {
+   "name": "条件 頭数(9頭以下 − 10頭以上): 3着内 − 見込み",
+   "est": -1.33,
+   "lo": -6.06,
+   "hi": 3.34,
+   "first": -1.53,
+   "second": -1.12,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 枠(内 − 外): 素の 3着内率",
+   "est": -1.97,
+   "lo": -8.15,
+   "hi": 4.3,
+   "first": -2.52,
+   "second": -1.35,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 枠(内 − 外): 3着内 − 見込み",
+   "est": -1.21,
+   "lo": -6.91,
+   "hi": 4.73,
+   "first": -0.66,
+   "second": -1.79,
+   "word": "差を確認できない",
+   "remains": false
+  },
+  {
+   "name": "条件 人気(4番人気以下 − 1番人気): 3着内 − 見込み",
+   "est": 7.45,
+   "lo": 0.07,
+   "hi": 14.94,
+   "first": 12.45,
+   "second": 2.17,
+   "word": "0 より上",
+   "remains": true
+  }
+ ],
+ "n_tried": 53,
+ "blocks": 3350,
+ "meta": {
+  "commit": "b7f3839d034031ad2e615a6bd3e580d6014ae891",
+  "counts_commit": "47a43e4a6890d47d3e6cdfab3e68df4adf9c982f",
+  "made_at": "2026-11-16T23:04:02",
+  "window": {
+   "start": "2023-10-01",
+   "end": "2026-06-30",
+   "rows": {
+    "races": 41934,
+    "entries": 429302,
+    "payouts": 493532
+   },
+   "min_date": "2023-10-01",
+   "max_date": "2026-06-30",
+   "race_id_sha256": "327eba9d1ac0cbdc8cafc0aeb3c4a19e4df2213bafa08afec7bd1586c2ef59c5"
+  },
+  "eval": [
+   "2024-07-01",
+   "2026-06-30"
+  ],
+  "half_end": "2025-06-30",
+  "threshold": "内5走・0.60以上/外3走・0.20以下",
+  "n_boot": 2000,
+  "seed": 20261416,
+  "market": {
+   "lam2": 0.7968343070985126,
+   "lam3": 0.6412947789650982,
+   "calib_top3": [
+    0.000959862494783293,
+    0.9997060484787552
+   ],
+   "calib_win": [
+    0.08800623001662597,
+    1.0569859238738673
+   ]
+  },
+  "eval_races": 26805,
+  "eval_runs": 275724,
+  "list_as_of": "2026-07-01",
+  "list_pairs": 417
+ }
+}
