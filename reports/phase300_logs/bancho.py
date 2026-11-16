@@ -30,6 +30,8 @@ counts → コミット → run を 1 回)。ここには道具の補足だけ�
   uv run python reports/phase300_logs/bancho.py run
       1 回だけ。bancho.json があれば止まる。counts と件数・窓が合わなければ止まる。
       → bancho.json(群・区間)・bancho.md(表)・bancho_list.json(2026-06-30 の時点の番長の一覧)
+  uv run python reports/phase300_logs/bancho.py after
+      run の結果を見た後に足した確かめ(設計書 5 章。休み明けは番長に限るか)。1 回だけ。→ bancho_after.json・bancho_after.md
 """
 from __future__ import annotations
 
@@ -739,6 +741,112 @@ def report(res: dict, th: Th) -> str:
     return "\n".join(out) + "\n"
 
 
+# ---- 結果の後に足した確かめ(設計書 5 章、v1.1。後付け) --------------------------------------------
+AFTER, AFTER_MD = HERE / "bancho_after.json", HERE / "bancho_after.md"
+AFTER_G = {0: "番長・内", 2: "ほかでも来る", 4: "その他の馬"}
+GAP_LV = ("36日以上", "35日以内")
+
+
+def gap_levels(data: dict) -> dict:
+    """評価の走ごとの間隔(0 = 前走から 36 日以上、1 = 35 日以内、-1 = 窓の中に前の走が無い)。同じ日の走は前走にしない。"""
+    out = {}
+    for runs in data["by_horse"].values():
+        prev_date = None
+        i = 0
+        while i < len(runs):
+            j = i
+            while j < len(runs) and runs[j].date == runs[i].date:
+                j += 1
+            for r in runs[i:j]:
+                if r.rid in data["ev"] and r.has_odds and r.num:
+                    out[(r.rid, r.hid)] = -1 if prev_date is None else (0 if _days(r.date) - _days(prev_date) >= 36 else 1)
+            prev_date = runs[i].date
+            i = j
+    return out
+
+
+def boot_totals(M: np.ndarray, n_boot: int, seed: int, chunk: int = 100) -> np.ndarray:
+    """馬ごとの和 M [馬, 群, 値] を馬で引き直した和 [n_boot, 群, 値](馬が多いので小分けにして掛ける)。"""
+    nb = M.shape[0]
+    X = M.reshape(nb, -1)
+    rng = np.random.default_rng(seed)
+    p = np.full(nb, 1.0 / nb)
+    out = np.empty((n_boot, X.shape[1]))
+    for a in range(0, n_boot, chunk):
+        W = rng.multinomial(nb, p, size=min(chunk, n_boot - a)).astype(float)
+        out[a:a + W.shape[0]] = W @ X
+    return out.reshape((n_boot,) + M.shape[1:])
+
+
+def run_after() -> dict:
+    import horse_aptitude as ha
+    import phase83_lore_explore as le
+
+    if AFTER.exists():
+        raise SystemExit("bancho_after.json があるので止める(1 回だけ)")
+    if not OUT.exists() or not COUNTS.exists():
+        raise SystemExit("run の結果が無い(run を先に)")
+    main = json.loads(OUT.read_text(encoding="utf-8"))
+    cnt = json.loads(COUNTS.read_text(encoding="utf-8"))
+    th = next(t for t in GRID if t.label() == cnt["threshold"])
+    data = load()
+    try:
+        feats, _ = label_all(data, th)
+        if feats_sha(feats) != cnt["feats_sha256"]:
+            raise SystemExit("counts と群が合わない")
+        races = ha.load_races(data["conn"], end=WINDOW[1])
+    finally:
+        data["conn"].close()
+    races = [r for r in races if r.surface == "ダート" and r.track != EXCL_TRACK]
+    ha.market(races, fit_period=le.NAR_FIT)
+    gaps = gap_levels(data)
+    names = [f"{g}:{lv}" for g in AFTER_G.values() for lv in GAP_LV]
+    idx = {n: i for i, n in enumerate(names)}
+    per: dict = defaultdict(lambda: np.zeros((2, len(names), len(VALS))))
+    for r in races:
+        if not (EVAL[0] <= r.date <= EVAL[1]):
+            continue
+        half = 0 if r.date <= HALF_END else 1
+        for x in r.runners:
+            g, lv = feats[(r.race_id, x.horse_id)][0], gaps[(r.race_id, x.horse_id)]
+            if g not in AFTER_G or lv < 0:
+                continue
+            per[x.horse_id][half, idx[f"{AFTER_G[g]}:{GAP_LV[lv]}"]] += (1.0, float(x.top3), float(x.exp3), float(x.win),
+                                                                        float(x.expw), 0.0, 0.0, 0.0, 0.0)
+    horses = sorted(per)
+    A = np.stack([per[h] for h in horses])  # [馬, 前半・後半, 群, 値]
+    P = A.sum(axis=0)
+    B = boot_totals(A.sum(axis=1), N_BOOT, SEED + 1)
+
+    def diff(t, g: str):
+        return f_d3(t, idx[f"{g}:{GAP_LV[0]}"]) - f_d3(t, idx[f"{g}:{GAP_LV[1]}"])
+
+    iv = [interval(f"{g}: 36日以上 − 35日以内(3着内 − 見込み)", lambda t, g=g: diff(t, g), P, B) for g in AFTER_G.values()]
+    iv += [interval(f"番長・内の差 − {g}の差", lambda t, g=g: diff(t, "番長・内") - diff(t, g), P, B)
+           for g in ("その他の馬", "ほかでも来る")]
+    want = next(r["est"] for r in main["intervals"] if r["name"].startswith("条件 間隔") and r["name"].endswith("3着内 − 見込み"))
+    if abs(iv[0]["est"] - want) > 0.011:
+        raise SystemExit(f"番長・内の差が run の数字と違う: {iv[0]['est']} / {want}")
+    T = P.sum(axis=0)
+    groups = {n: {"n": int(round(T[i, CNT])), "top3_rate": rnd(f_raw(T, i)), "exp3_rate": rnd(_div(T[i, EXP3], T[i, CNT]) * 100),
+                  "d3": rnd(f_d3(T, i))} for i, n in enumerate(names)}
+    res = {"meta": {"commit": git_head(), "made_at": datetime.now().isoformat(timespec="seconds"), "blocks": len(horses),
+                    "n_boot": N_BOOT, "seed": SEED + 1, "note": "run の結果を見た後に足した確かめ(後付け)。番長・内の 1 本は run と同じ量"},
+           "groups": groups, "intervals": iv, "n_added": 4}
+    AFTER.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    md = ["# phase300 番長 — 結果の後に足した確かめ(休み明けは番長に限るか。後付け)", "",
+          "| 群 | 走 | 3着内 | 市場の見込み | 差 |", "|---|---|---|---|---|"]
+    md += [f"| {n} | {g['n']} | {_f(g['top3_rate'], '%')} | {_f(g['exp3_rate'], '%')} | {_f(g['d3'], 'pt')} |" for n, g in groups.items()]
+    md += ["", "| 比べ | 値 | 95% の区間 | 前半 | 後半 | 言葉 | 残る |", "|---|---|---|---|---|---|---|"]
+    for r in iv:
+        ci = "—" if r["lo"] is None else f"{r['lo']:+.1f} 〜 {r['hi']:+.1f}"
+        rem = "—" if r["remains"] is None else ("残る" if r["remains"] else "")
+        md.append(f"| {r['name']} | {_f(r['est'], 'pt')} | {ci} | {_f(r['first'], 'pt')} | {_f(r['second'], 'pt')} | {r['word']} | {rem} |")
+    AFTER_MD.write_text("\n".join(md) + "\n", encoding="utf-8")
+    print("bancho_after.json sha256", hashlib.sha256(AFTER.read_bytes()).hexdigest()[:12])
+    return res
+
+
 # ---- selftest(DB を使わない) ---------------------------------------------------------------------
 def _run(d: str, rid: str, tc: str, cond: str, fin: int | None, hid: str = "h1", num: int = 1) -> Run:
     cls = parse_rank(cond)[1]
@@ -804,12 +912,14 @@ def selftest() -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("selftest", "counts", "run"))
+    ap.add_argument("cmd", choices=("selftest", "counts", "run", "after"))
     a = ap.parse_args()
     if a.cmd == "selftest":
         selftest()
     elif a.cmd == "counts":
         show_counts(run_counts())
+    elif a.cmd == "after":
+        run_after()
     else:
         run()
 
