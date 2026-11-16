@@ -2,7 +2,7 @@
 
 - 3着内率 p → p' = σ(logit(p) + b)。b は config/nar_venue_shift.json の版の規則(枠 = 内・外、この場が初めて)。
   1 頭に 2 つ当たれば b を足す。勝率・連対率は同じ割合(p'/p)で動かす(勝率 ≤ 連対率 ≤ 3着内率を保つ)。
-- 表示の数字だけ。行に r["venue"] = {馬番: {win, top2, top3, ids, b}} を付ける。r["horses"] とその中の dict は変えない
+- 表示の数字だけ。行に r["venue"] = {馬番: {win, top2, top3, ids, b, kinds}} を付ける。r["horses"] とその中の dict は変えない
   (◎・印・判定・買い目・前向きの記録は元の数字のまま)。記録のファイルは書かない。
 - 守り: 開催日 < from の版しか無い日は何もしない。config/nar_model.json の sha256 が版の model_sha256 と違えば掛けない
   (当て直した予想が同じ特徴をもう使っているかもしれない = 二重に数える)。
@@ -154,16 +154,16 @@ def race_shift(row: dict, version: dict, firsts: set[str]) -> dict[int, dict]:
             for h in act:
                 side = sides[int(h["horse_number"])]
                 if side in ("外", "内") and side in bs:
-                    hit.setdefault(int(h["horse_number"]), []).append((rule["id"], float(bs[side])))
+                    hit.setdefault(int(h["horse_number"]), []).append((rule["id"], float(bs[side]), kind))
         elif kind == "first":
             for h in act:
                 if h.get("horse_id") and h["horse_id"] in firsts:
-                    hit.setdefault(int(h["horse_number"]), []).append((rule["id"], float(rule.get("b") or 0.0)))
+                    hit.setdefault(int(h["horse_number"]), []).append((rule["id"], float(rule.get("b") or 0.0), kind))
     out: dict[int, dict] = {}
     by_num = {int(h["horse_number"]): h for h in act}
     for num, lst in hit.items():
         h = by_num[num]
-        b = sum(x for _, x in lst)
+        b = sum(x for _, x, _ in lst)
         if b == 0 or h.get("top3") is None:
             continue
         p = float(h["top3"])
@@ -177,7 +177,8 @@ def race_shift(row: dict, version: dict, firsts: set[str]) -> dict[int, dict]:
 
         top2 = scale(h.get("top2"), p2)
         win = scale(h.get("win"), top2 if top2 is not None else p2)
-        out[num] = {"top3": p2, "win": win, "top2": top2, "ids": [i for i, _ in lst], "b": b}
+        out[num] = {"top3": p2, "win": win, "top2": top2, "ids": [i for i, _, _ in lst], "b": b,
+                    "kinds": sorted({k for _, _, k in lst})}
     return out
 
 
@@ -251,6 +252,15 @@ def attach(rows: list[dict], conn, config_path: Path | None = None, model_path: 
             except Exception:  # noqa: BLE001
                 cnt["errors"] += 1
     return cnt
+
+
+KIND_WORDS = (("gate", "枠の有利不利"), ("first", "初コースの不利"))  # 画面の注記に使う言葉(当たった規則の種類の順)
+
+
+def words(venue: dict | None) -> str:
+    """そのレースで当たった規則の種類を画面の言葉で(例「枠の有利不利と初コースの不利」)。当たりが無ければ空。"""
+    kinds = {k for x in (venue or {}).values() for k in x.get("kinds", [])}
+    return "と".join(w for k, w in KIND_WORDS if k in kinds)
 
 
 def shown(r: dict, h: dict, key: str) -> float | None:

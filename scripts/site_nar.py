@@ -517,6 +517,40 @@ def attach_value(rows: list[dict]) -> None:
                 _record_error("地方の人気のわりに来そう", r, exc)
 
 
+def attach_venue(rows: list[dict], conn) -> None:
+    """場の特徴の足し引き(phase305、表示の数字だけ)を r["venue"] に付ける。r["horses"] は変えない。作れなくてもサイトは作る。"""
+    try:
+        import site_nar_venue
+        site_nar_venue.attach(rows, conn)
+    except Exception:  # noqa: BLE001 - 参考の表示(足し引きなしで出す)
+        for r in rows:
+            r.pop("venue", None)
+
+
+def shown(r: dict, h: dict, key: str = "top3"):
+    """画面に出す率(phase305)。場の特徴の足し引きの当たった馬は r["venue"] の値、ほかは元の値。読めなければ元の値。
+    ◎・印・判定・買い目A・成績・前向きの記録は r["horses"] の元の値で決める(ここを通さない)。"""
+    try:
+        x = (r.get("venue") or {}).get(h.get("horse_number"))
+        if x is not None and x.get(key) is not None:
+            return x[key]
+    except Exception:  # noqa: BLE001 - 表示だけ
+        pass
+    return h.get(key)
+
+
+def venue_note(r: dict, sep: str = "(") -> str | None:
+    """足し引きのあるレースの注記(phase305)。◎ と印は足し引きの前の順のままなので、そのことを 1 行で。無ければ None。"""
+    try:
+        import site_nar_venue
+        w = site_nar_venue.words(r.get("venue"))
+    except Exception:  # noqa: BLE001
+        return None
+    if not w:
+        return None
+    return f"◎ と印は、{w}を入れる前の順" + ("(推奨ではない)" if sep == "(" else "。推奨ではない")
+
+
 def value_tag(r: dict, num) -> list[str]:
     try:
         import site_nar_value
@@ -770,9 +804,9 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
     if r["status"] not in ("ok", "ok_stale"):
         return page(f"{r['track']}{r['race_number']}R(地方)", head + warn_fold()
                     + f"<div class='card warn'>{e(STATUS_LABEL.get(r['status'], r['status']))}: {e(r.get('reason') or '')}</div>" + _meta_card(r))
-    order = sorted(r["horses"], key=lambda h: (h["top3"] is None, -(h["top3"] or 0)))
+    order = sorted(r["horses"], key=lambda h: (h["top3"] is None, -(shown(r, h) or 0)))  # 並びは画面に出す数字の順(phase305)
     from keiba_ai import nar_display as nd
-    mark_of = {id(h): m for m, h, _tie in nd.marks(r["horses"])}  # ○▲△☆ も中央と同じく左に出す(2026-10-26)
+    mark_of = {id(h): m for m, h, _tie in nd.marks(r["horses"])}  # ○▲△☆ も中央と同じく左に出す(2026-10-26)。印は元の数字の順
     show_fin = res is not None and not res["cancelled"] and bool(res.get("full"))  # 着順は左端のバッジ(中央と同じ)
 
     def fin_of(h):
@@ -808,15 +842,15 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
         tags += jockey_tag(r, h, tags)  # 騎手の札(phase189)
         tags += bancho_tag(r, h, tags)  # 番長(phase302。一番下)
         rows.append(bs.hl_row(mark_of.get(id(h), ""), h.get("horse_number"), h.get("post_position"),
-                              f"<b>{e(h.get('horse_name') or '')}</b>", who, pct(h["top3"]), "推定3着内率",
-                              [f"勝率 {pct(h['win'])}", f"連対※ {pct(h['top2'])}"] + pop_text(h.get("horse_number"))
+                              f"<b>{e(h.get('horse_name') or '')}</b>", who, pct(shown(r, h)), "推定3着内率",
+                              [f"勝率 {pct(shown(r, h, 'win'))}", f"連対※ {pct(shown(r, h, 'top2'))}"] + pop_text(h.get("horse_number"))
                               + ([] if show_fin else [f"<b>{e(_finish_text(res, h.get('horse_number')))}</b>"]),
                               "top" if h.get("top3_max") else "", fin=fin_of(h),
                               tags=" ".join(tags)))  # 札は中央と同じく横幅いっぱいの行(2026-11-03)
     fin_note = e(res["note"]) if res else "結果の取り込みなし(中止のレースは取り込まれない)"
     table = bs.panel("全頭の予測一覧", "推定3着内率の順。" + ("左端は着順。" if show_fin else "") + "2段目は勝率・連対率・人気", bs.HL_SORT,
                      f"<div class='body' style='padding:4px 13px'>{''.join(rows)}"
-                     f"<p class='note ex'>※連対率は参考(校正を確かめていない)。◎ = 3着内率が最大の馬(推奨ではない)。着順: {fin_note}。</p></div>",
+                     f"<p class='note ex'>※連対率は参考(校正を確かめていない)。{e(venue_note(r) or '◎ = 3着内率が最大の馬(推奨ではない)')}。着順: {fin_note}。</p></div>",
                      " style='margin-top:14px'")
     b = load_bias(conn, r) if conn is not None else None
     act = [h for h in r["horses"] if not h.get("scratched") and h.get("horse_number")]
@@ -1049,14 +1083,22 @@ def marks_card(r: dict) -> str:
     if not ms:
         return f"<section class='info'>{eyebrow}<p>—</p>{analysis_marks_card()}</section>"
     _m, top, tie0 = ms[0]
+    ven = r.get("venue")  # 場の特徴の足し引き(phase305)。印の順は元の数字のまま、出す率だけ shown() を通す
+    act = [h for h in r["horses"] if not h.get("scratched") and h.get("top3") is not None]
+
+    def tie_of(h, tie):  # 足し引きのあるレースは、画面の数字が同じ馬がいるときだけ「同率」と書く
+        return any(x is not h and shown(r, x) == shown(r, h) for x in act) if ven else tie
+    is_max = not ven or all(shown(r, x) <= shown(r, top) for x in act)  # ◎ の数字が画面でも一番か
     rest = "".join(f"<div><b class='mark'>{m}</b>{bs.num_chip(h.get('horse_number'), h.get('post_position'))} {e(h.get('horse_name') or '')}"
-                   f" <span class='note'>3着内率 {pct(h['top3'])}{'(同率)' if tie else ''}</span></div>" for m, h, tie in ms[1:])
+                   f" <span class='note'>3着内率 {pct(shown(r, h))}{'(同率)' if tie_of(h, tie) else ''}</span></div>" for m, h, tie in ms[1:])
+    side_note = (venue_note(r, "。") if ven else None) or "中央と同じく3着内率の順。推奨ではない"
     return (f"<section class='info mpick'><div class='pk-main'>{eyebrow}<h2><b class='mark'>◎</b> "
             f"{bs.num_chip(top.get('horse_number'), top.get('post_position'))} {e(top.get('horse_name') or '')}</h2><p>{e(_who(top))}</p>"
             "<div class='stats'>"
-            + bs.stat("推定勝率", pct(top.get("win")), "モデルの推定")
-            + bs.stat("推定3着内率", pct(top.get("top3")), "3着内率が最大" + ("(同率あり)" if tie0 else ""))
-            + f"</div></div><div class='pk-side'><div class='picklist'>{rest}</div><p class='note ex'>中央と同じく3着内率の順。推奨ではない</p>"
+            + bs.stat("推定勝率", pct(shown(r, top, "win")), "モデルの推定")
+            + bs.stat("推定3着内率", pct(shown(r, top)),
+                      "3着内率が最大" + ("(同率あり)" if tie_of(top, tie0) else "") if is_max else "モデルの推定")
+            + f"</div></div><div class='pk-side'><div class='picklist'>{rest}</div><p class='note ex'>{e(side_note)}</p>"
             + analysis_marks_card() + "</div></section>")
 
 
@@ -1219,7 +1261,7 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
         return {"kind": "nar", "rid": r["race_id"], "href": f"nar_race_{r['race_id']}.html", "post_time": post, "track": r["track"],
                 "r": r["race_number"], "name": r["race"].get("race_name") or "", "signal": signal(jd),
                 "top": {"num": top.get("horse_number"), "frame": top.get("post_position"), "name": top.get("horse_name"),
-                        "top3": top.get("top3"), "pop": pop_of.get(top.get("horse_number"))},
+                        "top3": shown(r, top), "pop": pop_of.get(top.get("horse_number"))},  # 率は画面に出す数字(phase305)
                 "dangers": dangers, "ups": ups, "jplus": jplus, "kplus": kplus, "bancho": bancho_soon(r),  # 番長(phase302)
                 "front_n": int(n_front) if n_front is not None else None, "bias": bias, "pop_at": None,
                 "bias_side": b_side, "bias_strong": bool(b_side and b.get("strong")), "bias_n": b.get("n_prior") if b_side else None,
@@ -1277,7 +1319,7 @@ def card(r: dict, conn, today: str | None) -> dict:
             "top_num": top.get("horse_number") if top else None, "top_name": top.get("horse_name") if top else None,
             "top_frame": top.get("post_position") if top else None,
             "heads": len([h for h in r["horses"] if not h.get("scratched")]) or None,
-            "top3": top.get("top3") if top else None, "status_label": label,
+            "top3": shown(r, top) if top else None, "status_label": label,  # ◎ の率は画面に出す数字(phase305)
             "status_warn": r["status"] not in ("ok",) or bool(r.get("post_hoc")), "state": nar_state(r, res, today, jd),
             "signal": signal(jd), "rec": bool(jd and jd["verdict"] in ("買い", "少額")), "bets": len(jd["bets"]) if jd else 0,
             "result": result_html(res, top.get("horse_number"), r["horses"]) if top else "", "extra": lore_extra(r["horses"]) + fade_extra(r) + front_extra(r) + bias, "bias_extra": bias,
@@ -1303,6 +1345,7 @@ def _build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict
     attach_signals(rows, conn)  # 印の重なり(試験、phase105、表示と記録だけ)
     attach_fade(rows, conn)  # 消し候補(表示だけ、phase117)
     attach_value(rows)  # 人気のわりに来そう(表示と記録だけ、phase206。印の重なりの発走前のオッズを使う)
+    attach_venue(rows, conn)  # 場の特徴の足し引き(phase305、表示の数字だけ。r["horses"]・記録・判定は変えない)
     by_date: dict[str, list[dict]] = {}
     for r in rows:
         by_date.setdefault(r["race_date"], []).append(r)
