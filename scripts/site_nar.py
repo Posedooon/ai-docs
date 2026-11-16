@@ -518,13 +518,20 @@ def attach_value(rows: list[dict]) -> None:
 
 
 def attach_venue(rows: list[dict], conn) -> None:
-    """場の特徴の足し引き(phase305、表示の数字だけ)を r["venue"] に付ける。r["horses"] は変えない。作れなくてもサイトは作る。"""
+    """場の特徴の足し引き(phase305、表示の数字だけ)を r["venue"] に付ける。r["horses"] は変えない。作れなくてもサイトは作る。
+    作れなかったときは record_errors に 1 日 1 回数える(前向きの読みは「画面に出た」前提で数え直すので、黙って捨てない)。"""
+    err = None
     try:
         import site_nar_venue
-        site_nar_venue.attach(rows, conn)
-    except Exception:  # noqa: BLE001 - 参考の表示(足し引きなしで出す)
+        cnt = site_nar_venue.attach(rows, conn)
+        if cnt.get("errors"):
+            err = RuntimeError(f"作れなかったレース {cnt['errors']}")
+    except Exception as exc:  # noqa: BLE001 - 参考の表示(足し引きなしで出す)
         for r in rows:
             r.pop("venue", None)
+        err = exc
+    if err is not None:
+        _record_error("地方の場の特徴の足し引き(phase305)", {"race_id": "all", "race_date": datetime.now(JST).date().isoformat()}, err)
 
 
 def shown(r: dict, h: dict, key: str = "top3"):

@@ -58,3 +58,13 @@ def _no_real_bancho_state(monkeypatch, tmp_path_factory):
     real_ensure, real_load = sb.ensure, sb.load_state
     monkeypatch.setattr(sb, "ensure", lambda nar_db, path=tmp: real_ensure(nar_db, path))
     monkeypatch.setattr(sb, "load_state", lambda path=tmp: real_load(path))
+
+
+@pytest.fixture(autouse=True)
+def _no_real_venue_shift(monkeypatch, tmp_path_factory):
+    """テストが本物の config/nar_venue_shift.json(phase305 地方の場の特徴の足し引き)に左右されないようにする。
+    始める日(from)を替えると、今日の日付で作る試しのレースの数字と注記が変わってしまうため。設定の場所を無いファイルへ
+    向ける(load_version は呼ぶたびに CONFIG を読むので定数の差し替えで効く。path を明示したテストはそのまま)。"""
+    import site_nar_venue as sv
+
+    monkeypatch.setattr(sv, "CONFIG", tmp_path_factory.getbasetemp() / "no_nar_venue_shift.json")
