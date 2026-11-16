@@ -125,12 +125,13 @@ TEXT = {
     "one_half": "{span}だけで数えた",
     "one_half_any": "期間の片方だけで数えた",
     "top_h": "全部の場で強い特徴",
-    "top_note": "その場だけの特徴を、少なめに見積もっても差が大きい順に 10 個。",
+    "top_note": "その場だけの特徴を、偶然では出にくい順に 10 個。",
     "common_h": "{r}のどの場でも同じ傾向",
     "common_note": "場の違いではないので、場のカードには載せていません。",
     "common_none": "はっきりした物は無い。",
-    "post_up": "{c} は前残りが強い(前にいた馬の 3着内 {f}%・後ろ {b}%)。オッズにはもう入っている。",
-    "post_down": "{c} は差しが届く(前にいた馬の 3着内 {f}%・後ろ {b}%)。オッズにはもう入っている。",
+    "post_up": "{c} は前残りが強い(前にいた馬の 3着内 {f}%・後ろ {b}%)。レース後の位置なので、オッズとは比べていない。",
+    "post_down": "{c} は差しが届く(前にいた馬の 3着内 {f}%・後ろ {b}%)。レース後の位置なので、オッズとは比べていない。",
+    "meet_line": "{surf}の外枠(内枠と比べて)は、開幕の 2 日 {o}・最後の 2 日 {l}",
     "roi_foot": "回収率は人気の帯ごとにしか数えていない。",
 }
 
@@ -626,13 +627,20 @@ def fill(tpl, orient: int, disp: float, b: dict) -> str:
     return _SPACE.sub(r"\1 \2", s)  # 「芝の1 番人気」→「芝の 1 番人気」
 
 
+def zval(iv: IV | None) -> float | None:
+    """推定 ÷ (95% 区間の半幅 ÷ 1.96)。区間が無ければ None。"""
+    if iv is None or iv.lo is None or iv.hi is None or iv.hi <= iv.lo:
+        return None
+    return abs(iv.est) / ((iv.hi - iv.lo) / 2 / 1.96)
+
+
 def strength(r: Rec) -> float:
-    """並べる強さ = 区間の 0 に近い側の端の絶対値(少なめに見積もった差)。区間が無ければ点推定。
-    本体の決め 11/16(全場版の結果を見た後): 点推定の順だと数の少ない範囲(姫路の 68 頭など)が見出しに来るため。"""
-    lo, hi = r.v.lo, r.v.hi
-    if lo is None or hi is None:
-        return abs(r.v.est)
-    return min(abs(lo), abs(hi))
+    """並べる強さ = 偶然では出にくい度合い。場の z と 場 − 基準 の z の小さい方。
+    本体の決め 11/16(全場版の結果を見た後、表示の並べ方だけ。線は変えない): 場の範囲 700 のうち線を通った 72 には
+    偶然でも 20 ほど入る見込みなので、偶然では出にくい物を先に出し、行の数字もその範囲にする。"""
+    zs = [zval(r.v)] + ([zval(r.d)] if r.has_base else [])
+    zs = [z for z in zs if z is not None]
+    return min(zs) if zs else 0.0
 
 
 def group_lines(recs: list[Rec]) -> list[dict]:
@@ -642,11 +650,11 @@ def group_lines(recs: list[Rec]) -> list[dict]:
         groups.setdefault((r.measure, sgn(r.v.est)), []).append(r)
     lines = []
     for (m, o), rs in groups.items():
-        rs.sort(key=lambda r: (r.level, -abs(r.v.est)))
-        notes = sorted(rs[1:], key=lambda r: (r.level, -abs(r.v.est)))[:MAX_NOTES]
+        rs.sort(key=lambda r: (-strength(r), r.level))  # 行の数字は偶然では出にくい範囲、ほかは添える
+        notes = rs[1:1 + MAX_NOTES]
         k = mult(m, o)
         lines.append({"measure": m, "orient": o, "k": k, "head": rs[0], "notes": notes, "disp": rs[0].v.est * k,
-                      "s": strength(rs[0])})  # 出す数字(いちばん広い範囲)の強さで並べる
+                      "s": strength(rs[0])})
     lines.sort(key=lambda L: -L["s"])
     return lines[:MAX_LINES]
 
@@ -654,6 +662,14 @@ def group_lines(recs: list[Rec]) -> list[dict]:
 def build_line(L: dict, rd: "Reader") -> dict:
     """カードの 1 行(数字の札・言葉・添える範囲・場 − 基準・片方だけで数えた断り)。"""
     h, k, m = L["head"], L["k"], L["measure"]
+    if m == "meet":
+        # 本体の直し 11/16: 開催の進みの数は「最後 − 開幕」の変わり幅で、見込みとの差ではない。
+        # 開幕・最後それぞれの 外 − 内 を書き、灰色の札にする(見出し・上位 10 には出さない)。
+        q = (((h.raw or {}).get("q") or {}).get("gate3") or {})
+        o, la = to_iv(q.get("開幕")), to_iv(q.get("最後"))
+        if o is not None and la is not None:
+            text = TEXT["meet_line"].format(surf=h.surf or "", o=fmt(o.est), l=fmt(la.est))
+            return {"cls": "flat", "val": "開催", "text": text, "notes": [], "vs": None, "s": L["s"], "measure": m}
     text = fill(WORDS[m]["line"], L["orient"], L["disp"], bits(h))
     notes = [(bits(n)["note"], fmt(n.v.est * k)) for n in L["notes"]]
     small = []
@@ -662,7 +678,7 @@ def build_line(L: dict, rd: "Reader") -> dict:
     halves = sorted({rd.half_text(x) for x in [h] + L["notes"] if x.state == "S1h"})
     small += halves
     return {"cls": "up" if L["disp"] > 0 else "down", "val": fmt(L["disp"]), "text": text, "notes": notes,
-            "vs": "。".join(small) if small else None, "s": L["s"]}
+            "vs": "。".join(small) if small else None, "s": L["s"], "measure": m}
 
 
 def head_sentence(L: dict) -> str:
@@ -813,7 +829,9 @@ def build(rd: Reader, tags_cfg: dict, meta: dict, warn) -> dict:
             miss = [k for k in KIND_JP if k in g["counted"] and not any(p[1] == k for p in g["passed"])]
             if miss:
                 nodiff.append("この場だけ得意な" + "・".join(KIND_JP[k] for k in miss))
-        head = head_sentence(lines[0]) + "。" if lines else TEXT["none"].format(v=v)
+        odds_lines = [L for L in lines if L["measure"] != "meet"]  # 見出しは見込みとの差の行から(開催の進みは変わり幅)
+        head = head_sentence(odds_lines[0]) + "。" if odds_lines else TEXT["none"].format(v=v)
+        lines = odds_lines + [L for L in lines if L["measure"] == "meet"]  # 開催の進みの行はカードの後ろに
         surfs = sorted({r.surf for r in recs if r.surf} | {s for s in (rd.time.get(v) or {})},
                        key=lambda s: SURFS.index(s) if s in SURFS else 9)
         if region == "nar":
@@ -830,7 +848,7 @@ def build(rd: Reader, tags_cfg: dict, meta: dict, warn) -> dict:
             "tags": tag_line(cfg, code, "eb_pt" if region == "jra" else "shrunk") if cfg else None,
         })
         top += [{"code": code, "name": v, "cls": bl["cls"], "val": bl["val"], "text": bl["text"], "s": bl["s"]}
-                for bl in cards[-1]["lines"]]
+                for bl in cards[-1]["lines"] if bl.get("measure") != "meet"]
     top.sort(key=lambda x: -x["s"])
     commons = {}
     for region in ("jra", "nar"):
