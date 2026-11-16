@@ -3,8 +3,9 @@
 読む物(どれも bancho.py の出力): bancho_list.json(2026-06-30 の時点の番長)・bancho.json(群と区間)・
 bancho_after.json(結果の後に足した確かめ)・counts.json(場ごとのランクの一覧)。
 表示だけの決め(結果の後に決めた。設計書 6 章):
-- 馬の今の居場所 = 最後に走ったレースが番長のマスから見てどこか(このランク/上のランク/下のランク/別の場/別の条件)。
-- 並び = 場(北から)→ ランク(上から)→ 今このランクにいる馬 → 外にいる馬 → しばらく出ていない馬(初めは畳む)。
+- 馬の 6 月末の居場所 = 6 月末までの最後の走が番長のマスから見てどこか(このランク/上のランク/下のランク/別の場/別の条件)。
+  「いま」とは書かない(7 月以降の走を読んでいないので、今の居場所は分からない)。
+- 並び = 場(北から)→ ランク(上から)→ 6 月末はこのランクだった馬 → 外だった馬 → しばらく出ていない馬(初めは畳む)。
   同じ中では、このランクの 3 着内の率 → 走った数 の順。
 
 使い方: uv run python reports/phase300_logs/bancho_page.py --out <html のパス>
@@ -181,14 +182,14 @@ def where_now(h: dict) -> tuple[str, str]:
     _, venue, label, _ = h["trail"][-1]
     rel = b.relation((h["tc"], h["rank"]), CODE.get(venue, venue), cls_from_label(label))
     if rel == b.R_IN:
-        return "in", "いまこのランク"
+        return "in", "6月末はこのランク"
     if rel == b.R_UP:
-        return "out", "いま上のランク"
+        return "out", "6月末は上のランク"
     if rel == b.R_DOWN:
-        return "out", "いま下のランク"
+        return "out", "6月末は下のランク"
     if rel == b.R_OTHER:
-        return "out", "いま別の条件"
-    return "out", f"いま{venue}"
+        return "out", "6月末は別の条件"
+    return "out", f"6月末は{venue}"
 
 
 def pct(k: int, n: int) -> float:
@@ -274,8 +275,8 @@ def render(lst: dict, res: dict, after: dict, cnt: dict) -> str:
         f'別の条件に出たときは {go["top3_rate"]:.1f}% で、番長と分かった後の走でも差は続きます。'
         f'<div class="vs">番長と分かった後の {gi["n"]:,} 走と {go["n"]:,} 走</div></div></li>',
         f'    <li><span class="pt flat">{sgn(d_in["est"])}</span><div>オッズから見た見込み({gi["exp3_rate"]:.1f}%)との差。'
-        "はっきりした差は無く、番長であることはオッズにもう入っています。"
-        f'<div class="vs">回収率は単勝 {gi["win_roi"]:.0f}%・複勝 {gi["place_roi"]:.0f}%</div></div></li>',
+        "今回のデータでは差を確認できず、買って得になる材料とは言えません。"
+        f'<div class="vs">回収率は単勝 {gi["win_roi"]:.1f}%・複勝 {gi["place_roi"]:.1f}% で、100% に届きません</div></div></li>',
         f'    <li><span class="pt up">{gc["top3_rate"]:.1f}%</span><div>そのランクで同じだけ来ていて、ほかでも来る馬の 3 着内。'
         "「ここだけ」の番長より、どこでも来る馬のほうがよく来ます。</div></li>",
         '    <li><span class="pt down">6 割→4 割</span><div>番長に選ぶ条件は 3 着内 6 割以上ですが、その後の同じランクでは 4 割弱。'
@@ -299,9 +300,9 @@ def render(lst: dict, res: dict, after: dict, cnt: dict) -> str:
     gap36, ag = c["間隔:36日以上"], after["groups"]
     rest36, also36 = ag["その他の馬:36日以上"]["d3"], ag["ほかでも来る:36日以上"]["d3"]
     cond("間をあけずに使われている", "間隔", "35日以内", "36日以上", "前走から 35 日以内", "36 日以上あいた",
-         f"休み明けの番長はオッズの見込み({gap36['exp3_rate']:.1f}%)より {abs(gap36['d3']):.1f} ポイント来ません"
-         f"(回収率は単勝 {gap36['win_roi']:.0f}%・複勝 {gap36['place_roi']:.0f}%)。"
-         f"休み明けはどの馬も見込みより少し来ません({sgn(rest36)})が、そのランクで実績のある馬ほど大きく落ちます"
+         f"休み明けの番長({gap36['n']} 走)は、オッズの見込み({gap36['exp3_rate']:.1f}%)より {abs(gap36['d3']):.1f} ポイント低い結果でした"
+         f"(回収率は単勝 {gap36['win_roi']:.1f}%・複勝 {gap36['place_roi']:.1f}%)。"
+         f"番長だけの話ではなく、休み明けはどの馬も見込みより少し低く({sgn(rest36)})、そのランクで実績のある馬ほど大きく下がる向きです"
          f"(番長 {sgn(gap36['d3'])}、どこでも来る馬 {sgn(also36)})。")
     cond("そのランクの前回が 3 着内", "内の前回", "3着内", "着外", "前回 3 着内", "前回 着外")
     cond("そのランクで 8 割以上来ている", "内の3着内率", "8割以上", "6〜7割台", "8 割以上", "6〜7 割台")
@@ -310,16 +311,16 @@ def render(lst: dict, res: dict, after: dict, cnt: dict) -> str:
     p4, p1 = c["人気:4番人気以下"], c["人気:1番人気"]
     out += [
         "  </div>",
-        '  <p class="note">休み明けを除くと、どの差もオッズにもう入っています(見込みとの差は確認できません)。'
-        "得意の距離・得意の騎手・馬場・枠・年齢・そのランクで走った数では、はっきりした差を確認できませんでした。</p>",
+        '  <p class="note">休み明けを除く 4 つは、オッズの見込みと比べた差を確認できませんでした。'
+        "得意の距離・得意の騎手・馬場・枠・年齢・そのランクで走った数では、3 着内の率そのものにも、はっきりした差を確認できませんでした。</p>",
         f'  <p class="note">人気で分けると、1 番人気の番長は 3 着内 {p1["top3_rate"]:.1f}%(見込み {p1["exp3_rate"]:.1f}%)、'
         f'4 番人気以下は {p4["top3_rate"]:.1f}%(見込み {p4["exp3_rate"]:.1f}%)。人気の番長は見込みほど来ず、'
         "人気の無い番長は見込みより少し来る向きですが、回収率はどちらも 100% に届きません。</p>",
         "</section>",
         '<section id="list" class="list" style="display:grid;gap:14px">',
         "  <h2>番長の一覧</h2>",
-        f'  <p class="note">{len(horses)} 頭。最後に走ったレースがそのランクの馬 {n_in} 頭、いまは別の条件にいる馬 {n_out} 頭、'
-        f"2026 年に入って走っていない馬 {n_idle} 頭。</p>",
+        f'  <p class="note">2026 年 6 月 30 日の時点で {len(horses)} 頭。6 月末までの最後の走がそのランクだった馬 {n_in} 頭、'
+        f"別の条件だった馬 {n_out} 頭、2026 年に入って走っていない馬 {n_idle} 頭。7 月以降の走は入っていません。</p>",
         '  <div class="legend"><span>近走の見方</span><ol class="trail"><li class="in">このランク</li><li class="hit">3 着内</li>'
         '<li class="in hit">このランクで 3 着内</li><li>ほか</li></ol></div>',
         '  <div class="pick">',
@@ -342,7 +343,7 @@ def render(lst: dict, res: dict, after: dict, cnt: dict) -> str:
         hs = by_v[tc]
         act = sum(1 for h in hs if h["_kind"] != "idle")
         out.append(f'  <div class="venue" data-venue="{tc}" id="v{tc}">')
-        out.append(f'    <div class="venue-head"><h3>{name}</h3><span class="note">番長 {len(hs)} 頭(うち今年走っている馬 {act} 頭)</span></div>')
+        out.append(f'    <div class="venue-head"><h3>{name}</h3><span class="note">番長 {len(hs)} 頭(うち 2026 年に走った馬 {act} 頭)</span></div>')
         empty = []
         for rk in ranks:
             rs = sorted((h for h in hs if h["rank"] == rk),
