@@ -1,4 +1,4 @@
-"""phase291 雨の得意・不得意(reports/phase291_wet_aptitude_design.md 6 章の 6 本)。run の後に tests/oneshot/ へ移す(承認の後)。"""
+"""phase291 雨の得意・不得意(reports/phase291_wet_aptitude_design.md 6 章の 7 本)。11/16 に dev を 1 回動かして終えたので tests/oneshot/ に移した(全体テストでは集めない)。"""
 from types import SimpleNamespace
 
 import numpy as np
