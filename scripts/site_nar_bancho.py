@@ -4,8 +4,12 @@
 - 札: レースの日より前の走だけで番長と決まった馬が、そのマス(場 × ランク)のレースに出ているときに付ける。
   state(data/bancho/state.json)の「レースの日より前の最後の並び」を引くので、前の日のページは後から変わらない。
 - start(config/nar_bancho.json)より前の日のレースには出さない。state が無い・条件の欄を読めない・馬の id が無いときは出さない。
+  一覧のページと地方の上のリンクは page_start の日から(札と別に始められる。置き場所をユーザーと決めるため)。
 - 「オッズより来る」札ではない(番長がそのランクに出たときの 3 着内 38.5%・見込み 38.2%、差は確認できない。phase300)。
-  成績の事実を出す札。説明には「見込みどおり」と書かず、2 つの数を並べる。
+  成績の事実を出す札。
+- 言葉はユーザーの決め(2026-11-16「細かい説明はいらない。表示:⭐︎番長、説明:当該場・クラスで非常に良い成績を残している
+  くらいでいい。実情にそぐわない等あれば表現は適宜修正して」)。説明に数字は出さない。「ほかの条件では来ていない」だけ足した
+  (番長の決めの半分なので)。画面の言葉は「ランク」でなく「クラス」。
 - 予想の確率・判定・買い目・記録には使わない。
 """
 from __future__ import annotations
@@ -21,16 +25,11 @@ import nar_bancho as nb
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config" / "nar_bancho.json"
 STATE = nb.STATE
-LABEL = "番長"
-ROW_NOTE = "この場のこのランクでは3着内が6割以上、ほかでは2割以下の馬。番長全体の3着内は約4割で、オッズの見込みも約4割。"
+LABEL = "⭐︎番長"  # ユーザーが打った字のまま(星 U+2B50 + 文字の形の指定 U+FE0E)
+NOTE = "この場・このクラスで非常に良い成績を残している。ほかの条件では来ていない。"  # 札を押したとき・直前の画面の行の説明
 VENUES = ("30", "35", "36", "42", "43", "44", "45", "46", "47", "48", "50", "51", "54", "55")  # 北から
-NOW_WORD = {nb.R_IN: "このランク", nb.R_UP: "上のランク", nb.R_DOWN: "下のランク", nb.R_OTHER: "別の条件"}
+NOW_WORD = {nb.R_IN: "このクラス", nb.R_UP: "上のクラス", nb.R_DOWN: "下のクラス", nb.R_OTHER: "別の条件"}
 _STATE_MEMO: dict = {}
-
-
-def note(c: list) -> str:
-    """札を押したときの説明(その馬の成績 1 文 + 番長全体の 1 文)。c = [場, ランク, 内の走, 内の 3 着内, 外の走, 外の 3 着内]。"""
-    return f"この場のこのランクでは{c[2]}走{c[3]}回3着内、ほかでは{c[4]}走{c[5]}回。番長全体の3着内は約4割で、オッズの見込みも約4割。"
 
 
 @lru_cache(maxsize=4)
@@ -43,6 +42,12 @@ def load_cfg(path: Path = CONFIG) -> dict:
 
 def active(day, cfg: dict) -> bool:
     start = cfg.get("start")
+    return bool(start and day and str(day)[:10] >= start)
+
+
+def page_active(day, cfg: dict) -> bool:
+    """一覧のページと地方の上のリンクを出す日か(page_start。無ければ出さない)。"""
+    start = cfg.get("page_start")
     return bool(start and day and str(day)[:10] >= start)
 
 
@@ -105,7 +110,7 @@ def pick(r: dict, cfg: dict | None = None, state: dict | None = None) -> dict[in
 def tag_html(picked: dict, num, esc) -> str:
     if num is None or int(num) not in picked:
         return ""
-    return f"<span class='tag' title='{esc(note(picked[int(num)]))}'>{LABEL}</span>"
+    return f"<span class='tag' title='{esc(NOTE)}'>{LABEL}</span>"
 
 
 def soon_block(r: dict, picked: dict) -> dict | None:
@@ -113,12 +118,12 @@ def soon_block(r: dict, picked: dict) -> dict | None:
     rows = [(int(h["horse_number"]), h.get("post_position"), h.get("horse_name") or "")
             for h in sorted(r.get("horses") or [], key=lambda h: h.get("horse_number") or 99)
             if h.get("horse_number") and not h.get("scratched") and int(h["horse_number"]) in picked]
-    return {"label": LABEL, "note": ROW_NOTE, "rows": rows} if rows else None
+    return {"label": LABEL, "note": NOTE, "rows": rows} if rows else None
 
 
 def nav_link(today: str | None = None, cfg: dict | None = None) -> str:
     cfg = load_cfg() if cfg is None else cfg
-    return '<a href="nar_bancho.html">番長</a>' if active(today or _date.today().isoformat(), cfg) else ""
+    return '<a href="nar_bancho.html">番長</a>' if page_active(today or _date.today().isoformat(), cfg) else ""
 
 
 # ---- 一覧のページ --------------------------------------------------------------------------------
@@ -142,7 +147,7 @@ details.bn-idle{margin-top:10px}details.bn-idle>summary{color:var(--muted);font-
 
 def _row(h: dict, e) -> str:
     i, o = h["in"], h["out"]
-    names = (("up", "上のランク"), ("elsewhere", "別の場"), ("down", "下のランク"), ("other", "年齢限定など"))
+    names = (("up", "上のクラス"), ("elsewhere", "別の場"), ("down", "下のクラス"), ("other", "年齢限定など"))
     parts = "・".join(f"{nm} {h['out_parts'][k][0]}走{h['out_parts'][k][1]}回" for k, nm in names if h["out_parts"][k][0])
     chips = []
     for d, venue, label, fin in h["trail"]:
@@ -150,10 +155,10 @@ def _row(h: dict, e) -> str:
         text = f"{'' if venue == h['venue'] else venue + ' '}{label} {'中止' if fin is None else str(fin) + '着'}"
         chips.append(f"<span{' class=' + chr(39) + cl + chr(39) if cl else ''}>{e(text)}</span>")
     now = NOW_WORD.get(h.get("now"), h["trail"][-1][1])
-    when = f"最後に走った日 {h['last']}" + ("" if h["last_in"] == h["last"] else f"・このランクでは {h['last_in']}")
+    when = f"最後に走った日 {h['last']}" + ("" if h["last_in"] == h["last"] else f"・このクラスでは {h['last_in']}")
     return (f"<div class='bn-h'><div class='bn-top'><b>{e(h['name'])}</b><span class='sub'>{e(h['sex_age'])}</span>"
             f"<span class='tag'>最後の走は{e(now)}</span></div>"
-            f"<div class='bn-rec'>このランク <b>{i['n']}走{i['k']}回</b> ・ ほか <b>{o['n']}走{o['k']}回</b>"
+            f"<div class='bn-rec'>このクラス <b>{i['n']}走{i['k']}回</b> ・ ほか <b>{o['n']}走{o['k']}回</b>"
             f"<span class='note'> {e(parts)}</span></div>"
             f"<div class='bn-trail'>{''.join(chips)}</div><div class='note'>{e(when)}</div></div>")
 
@@ -180,10 +185,10 @@ def page_body(rows: list[dict], today: str, bs, cfg: dict | None = None, state: 
     cfg = load_cfg() if cfg is None else cfg
     st = load_state() if state is None else state
     head = bs.heading("BANCHO · 地方", "番長の一覧", f"成績は {e(st['through'])} まで" if st else "")
-    about = ("<div class='card'><b>番長 = その場のそのランクでだけ好走する馬</b>"
-             "<div class='bn-rule'><div><b>このランク</b> 5走以上して、3着内が6割以上</div>"
-             "<div><b>ほか</b> 上下のランクや別の場で3走以上して、3着内が2割以下</div></div>"
-             "<p class='note' style='margin:10px 0 0'>番長と分かった後の走では、そのランクの3着内は 38.5%、ほかでは 21.7%"
+    about = ("<div class='card'><b>番長 = その場のそのクラスでだけ好走する馬</b>"
+             "<div class='bn-rule'><div><b>このクラス</b> 5走以上して、3着内が6割以上</div>"
+             "<div><b>ほか</b> 上下のクラスや別の場で3走以上して、3着内が2割以下</div></div>"
+             "<p class='note' style='margin:10px 0 0'>番長と分かった後の走では、そのクラスの3着内は 38.5%、ほかでは 21.7%"
              "(2024年7月〜2026年6月)。オッズの見込みとの差は確認できず、回収率は単勝 77.5%・複勝 72.9%。"
              "成績は2023年10月からの走で数え、毎日の結果の取り込みの後に作り直します。</p></div>")
     if not st:
@@ -193,7 +198,7 @@ def page_body(rows: list[dict], today: str, bs, cfg: dict | None = None, state: 
         items = "".join(
             f"<li><a href='nar_race_{e(rid)}.html'><b>{e(d[5:].replace('-', '/'))} {e(track)} {rn}R</b>"
             f"<span class='sub'>{e(post)}</span><br>{bs.num_chip(num, frame)} {e(name)}"
-            f"<span class='sub'>このランク {c[2]}走{c[3]}回・ほか {c[4]}走{c[5]}回</span></a></li>"
+            f"<span class='sub'>このクラス {c[2]}走{c[3]}回・ほか {c[4]}走{c[5]}回</span></a></li>"
             for d, track, rn, post, rid, num, frame, name, c in up)
         up_html = f"<div class='card'><b>これから出走する番長</b><ul class='bn-up'>{items}</ul></div>"
     else:
@@ -218,5 +223,5 @@ def page_body(rows: list[dict], today: str, bs, cfg: dict | None = None, state: 
             body.append("<p class='note'>番長はいません。</p>")
         blocks.append(f"<details class='card bn-v'><summary>{e(nb.NAR_NAME[tc])}<span class='sub'>{len(live)}頭</span></summary>{''.join(body)}</details>")
     legend = ("<p class='note' style='margin:0 0 10px'>場の名前を押すと開きます。近走の見方: "
-              "<span class='bn-trail' style='display:inline-flex'><span class='in'>このランク</span><span class='hit'>3着内</span></span></p>")
+              "<span class='bn-trail' style='display:inline-flex'><span class='in'>このクラス</span><span class='hit'>3着内</span></span></p>")
     return PAGE_CSS + head + about + up_html + legend + "".join(blocks)

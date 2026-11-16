@@ -54,15 +54,17 @@ def _bancho_nav() -> str:
 
 
 def _bancho_refresh(nar_db: Path | None, today: str | None) -> bool:
-    """番長の今の状態を、結果の取り込みで量が変わったときだけ作り直す(phase302、約 4 秒)。start の前は何もしない。
-    True = 番長の一覧のページを作る。作り直せなければ前の状態のまま(無ければ札なし)。"""
+    """番長の今の状態を、結果の取り込みで量が変わったときだけ作り直す(phase302、約 4 秒)。札(start)も一覧のページ
+    (page_start)も始まる前なら何もしない。True = 番長の一覧のページを作る。作り直せなければ前の状態のまま(無ければ札なし)。"""
     try:
         import site_nar_bancho
         day = today or datetime.now(JST).date().isoformat()
-        if nar_db is None or not site_nar_bancho.active(day, site_nar_bancho.load_cfg()):
+        cfg = site_nar_bancho.load_cfg()
+        page_on = site_nar_bancho.page_active(day, cfg)
+        if nar_db is None or not (page_on or site_nar_bancho.active(day, cfg)):
             return False
         site_nar_bancho.ensure(nar_db)
-        return True
+        return page_on
     except Exception:  # noqa: BLE001 - 参考の表示
         return False
 
