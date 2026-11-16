@@ -1,3 +1,4 @@
+import itertools
 import sqlite3
 import sys
 from pathlib import Path
@@ -41,3 +42,19 @@ def _no_real_model_files(monkeypatch):
     monkeypatch.setattr(
         calibration, "load_calibration", lambda key, path=None: real_load_cal(key, path) if path else None
     )
+
+
+_BANCHO_SEQ = itertools.count()
+
+
+@pytest.fixture(autouse=True)
+def _no_real_bancho_state(monkeypatch, tmp_path_factory):
+    """テストから本物の data/bancho/state.json を書かない・読まない(phase302。2026-11-17 0:05 に、札の始める日を過ぎた
+    build_site.build(nar_db=試しの DB) が本物を試しの中身で上書きした)。書き先・読み先をテストごとの一時ファイルへ。
+    定数 STATE を替えても def の既定値には効かないので、関数ごと包む(path を明示したテストはそのまま)。"""
+    import site_nar_bancho as sb
+
+    tmp = tmp_path_factory.getbasetemp() / f"bancho_state_{next(_BANCHO_SEQ)}.json"
+    real_ensure, real_load = sb.ensure, sb.load_state
+    monkeypatch.setattr(sb, "ensure", lambda nar_db, path=tmp: real_ensure(nar_db, path))
+    monkeypatch.setattr(sb, "load_state", lambda path=tmp: real_load(path))
