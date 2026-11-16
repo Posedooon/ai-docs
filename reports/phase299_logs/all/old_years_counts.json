@@ -1,0 +1,1616 @@
+{
+ "commit": "8b8f289aeebfb41873a099961e99a81066e7bfad",
+ "made_at": "2026-11-16T23:42:35",
+ "source": {
+  "path": "keiba_jv_old.db",
+  "via": "old_years.load_old(class_front.load_jra と同じ形・読み取り専用)",
+  "mtime": "2026-11-16T07:58:37",
+  "tables": {
+   "races": {
+    "present": true,
+    "missing": []
+   },
+   "entries": {
+    "present": true,
+    "missing": []
+   },
+   "payouts": {
+    "present": true,
+    "missing": []
+   },
+   "races_jv": {
+    "present": true,
+    "missing": []
+   }
+  }
+ },
+ "design": "reports/phase299_venue_profile_design.md v1.4 2章・3章・8章",
+ "periods": {
+  "load_from": "2013-06-07",
+  "eval": [
+   "2014-06-07",
+   "2019-12-28"
+  ],
+  "split": "2017-01-01",
+  "first_end": "2016-12-31",
+  "never_from": "2020-01-01"
+ },
+ "window": {
+  "start": "2013-06-07",
+  "end": "2019-12-28",
+  "rows": {
+   "races": 22686,
+   "entries": 323922,
+   "payouts": 271802
+  },
+  "min_date": "2013-06-08",
+  "max_date": "2019-12-28",
+  "race_id_sha256": "6c9fd6059462a7a93a25636a89cf110c46a038102944f2d23c3faf5b45d934bb"
+ },
+ "files": {
+  "old_targets": {
+   "path": "all/old_targets.json",
+   "sha256": "ad948392facfc0a9dea4999d6087194a362633da3b5c55cd03f81bd98db19b47"
+  },
+  "tough_side": {
+   "path": "all/tough.json",
+   "sha256": "e293b7ccbc4ae05a2177dff221853a63df1a13132fad7f75eae700fcb802822f",
+   "jra": {
+    "札幌|芝": "稍重以上",
+    "札幌|ダート": "良",
+    "函館|芝": "稍重以上",
+    "函館|ダート": "良",
+    "福島|芝": "稍重以上",
+    "福島|ダート": "良",
+    "新潟|芝": "稍重以上",
+    "新潟|ダート": "良",
+    "東京|芝": "稍重以上",
+    "東京|ダート": "良",
+    "中山|芝": "稍重以上",
+    "中山|ダート": "良",
+    "中京|芝": "稍重以上",
+    "中京|ダート": "良",
+    "京都|芝": "稍重以上",
+    "京都|ダート": "良",
+    "阪神|芝": "稍重以上",
+    "阪神|ダート": "良",
+    "小倉|芝": "稍重以上",
+    "小倉|ダート": "良"
+   }
+  },
+  "new_check": {
+   "all_same": true,
+   "bad": [],
+   "files": [
+    "all/gate.json",
+    "all/position.json",
+    "all/experience.json",
+    "all/market.json",
+    "all/tough.json",
+    "all/meet.json"
+   ]
+  }
+ },
+ "base": {
+  "loaded": 19737,
+  "eval": 16738,
+  "before_eval": 2999,
+  "eval_half": [
+   7705,
+   9033
+  ],
+  "eval_dates": [
+   "2014-06-07",
+   "2019-12-28"
+  ],
+  "eval_by_venue": {
+   "中京": 1474,
+   "中山": 2247,
+   "京都": 2556,
+   "函館": 787,
+   "小倉": 1203,
+   "新潟": 1364,
+   "札幌": 813,
+   "東京": 2642,
+   "福島": 1197,
+   "阪神": 2455
+  },
+  "skip_base_loaded_window": {
+   "障害・新馬・芝ダの無い(帯広)": 2778,
+   "直線のコース": 170,
+   "通過順のある馬が 8 割未満": 1
+  },
+  "select": {
+   "出走馬が base と違う": 0,
+   "base にあり load_races に無い": 0
+  }
+ },
+ "position_past": {
+  "races": 21854,
+  "horses": 37270,
+  "horse_runs": 312490,
+  "with_corner": 309361,
+  "corner_zero": 0,
+  "corner_over_n": 0
+ },
+ "experience": {
+  "eval_races": 16738,
+  "eval_runners": 239145,
+  "past_runs": {
+   "窓の entries の行": 323922,
+   "走でない行(オッズも着順も無い)": 1135,
+   "過去走に使う行": 322787,
+   "馬": 37491
+  },
+  "excluded_eval": {
+   "札幌 ダート": 13,
+   "札幌 芝": 62,
+   "函館 ダート": 12,
+   "函館 芝": 65,
+   "福島 芝ダ無し(障害など)": 123,
+   "福島 ダート": 18,
+   "福島 芝": 78,
+   "新潟 芝ダ無し(障害など)": 140,
+   "新潟 ダート": 20,
+   "新潟 芝": 252,
+   "東京 芝ダ無し(障害など)": 62,
+   "東京 ダート": 99,
+   "東京 芝": 211,
+   "中山 芝ダ無し(障害など)": 69,
+   "中山 ダート": 128,
+   "中山 芝": 121,
+   "中京 芝ダ無し(障害など)": 130,
+   "中京 ダート": 16,
+   "中京 芝": 84,
+   "京都 芝ダ無し(障害など)": 61,
+   "京都 ダート": 110,
+   "京都 芝": 177,
+   "阪神 芝ダ無し(障害など)": 79,
+   "阪神 ダート": 87,
+   "阪神 芝": 163,
+   "小倉 芝ダ無し(障害など)": 45,
+   "小倉 ダート": 6,
+   "小倉 芝": 90
+  },
+  "east_west_readable": true
+ },
+ "tough": {
+  "pool": {
+   "races": 19908,
+   "with_win_time": 19908,
+   "slow_decided": 19856,
+   "courses": 100,
+   "courses_under_min": 8,
+   "races_in_courses_under_min": 52
+  },
+  "skip": {
+   "(b)(c) 過去走が 2 走未満の馬": 47765,
+   "base にあり load_races に無い": 0
+  },
+  "analysis_races": 16738
+ },
+ "meet": {
+  "race_id": {
+   "window_races": 22686,
+   "bad": 0,
+   "checked": "長さ 12・数字・年 = 日付の年・場 = track_code・回 >= 1・日目 1-12・R 1-12"
+  },
+  "summary": {
+   "札幌": {
+    "meets": 12,
+    "max_day": {
+     "6": 11,
+     "8": 1
+    },
+    "days_in_window": {
+     "6": 11,
+     "8": 1
+    },
+    "short_meets": [],
+    "meets_with_gap": 0,
+    "meets_not_from_day1": 0,
+    "days_with_2_dates": 0,
+    "meets_date_order_reversed": 0
+   },
+   "全場": {
+    "meets": 237,
+    "max_day": {
+     "4": 4,
+     "6": 62,
+     "7": 6,
+     "8": 97,
+     "9": 42,
+     "12": 26
+    },
+    "days_in_window": {
+     "4": 4,
+     "6": 64,
+     "7": 6,
+     "8": 95,
+     "9": 42,
+     "12": 26
+    },
+    "short_meets": [],
+    "meets_with_gap": 2,
+    "meets_not_from_day1": 2,
+    "days_with_2_dates": 0,
+    "meets_date_order_reversed": 4
+   }
+  }
+ },
+ "targets": {
+  "T01": {
+   "scope": "中央 中京 芝",
+   "base_scope": "中央 全場 芝",
+   "races": 664,
+   "half_races": [
+    306,
+    358
+   ],
+   "blocks": 142,
+   "horses": {
+    "内": 3224,
+    "中": 3340,
+    "外": 3537
+   },
+   "base_races": 8087,
+   "roi_presence": {
+    "races": 664,
+    "blocks": 142,
+    "win_pay_races": 664,
+    "place_pay_races": 664,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "外": 3537,
+     "内": 3224,
+     "ほか": 3340
+    },
+    "win_pay_heads": {
+     "外": 3537,
+     "内": 3224,
+     "ほか": 3340
+    },
+    "place_pay_heads": {
+     "外": 3537,
+     "内": 3224,
+     "ほか": 3340
+    }
+   }
+  },
+  "T02": {
+   "scope": "中央|札幌|ダート",
+   "base_scope": "中央|全場|ダート",
+   "races": 364,
+   "used": 347,
+   "excluded": 17,
+   "前半": {
+    "races": 191,
+    "used": 181,
+    "excluded": 10
+   },
+   "後半": {
+    "races": 173,
+    "used": 166,
+    "excluded": 7
+   },
+   "heads_used": {
+    "front": 1307,
+    "mid": 1411,
+    "back": 1522,
+    "unknown": 107
+   },
+   "pos_share": 0.949,
+   "base_races": 8651,
+   "base_used": 7436,
+   "roi_presence": {
+    "races": 347,
+    "blocks": 74,
+    "win_pay_races": 347,
+    "place_pay_races": 347,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "前": 1307,
+     "後ろ": 1522,
+     "ほか": 1518
+    },
+    "win_pay_heads": {
+     "前": 1307,
+     "後ろ": 1522,
+     "ほか": 1518
+    },
+    "place_pay_heads": {
+     "前": 1307,
+     "後ろ": 1522,
+     "ほか": 1518
+    }
+   }
+  },
+  "T03": {
+   "scope": "中央 東京 全体",
+   "base_scope": "中央 全場",
+   "races": 2642,
+   "half_races": [
+    1220,
+    1422
+   ],
+   "blocks": 252,
+   "horses": {
+    "内": 12056,
+    "中": 12514,
+    "外": 13962
+   },
+   "base_races": 16738,
+   "roi_presence": {
+    "races": 2642,
+    "blocks": 252,
+    "win_pay_races": 2642,
+    "place_pay_races": 2642,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "外": 13962,
+     "内": 12056,
+     "ほか": 12514
+    },
+    "win_pay_heads": {
+     "外": 13962,
+     "内": 12056,
+     "ほか": 12514
+    },
+    "place_pay_heads": {
+     "外": 13962,
+     "内": 12056,
+     "ほか": 12514
+    }
+   }
+  },
+  "T04": {
+   "scope": "札幌",
+   "base_scope": "中央全場",
+   "races": 813,
+   "races_half": [
+    417,
+    396
+   ],
+   "runners": 10510,
+   "groups": {
+    "初めて": 5219,
+    "巧者": 2182,
+    "経験だけ": 2116,
+    "過去走不足": 993
+   },
+   "material_races_here": 0,
+   "base_races": 16738,
+   "roi_presence": {
+    "races": 813,
+    "blocks": 74,
+    "win_pay_races": 813,
+    "place_pay_races": 813,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "巧者": 2182,
+     "初めて": 5219,
+     "ほか": 3109
+    },
+    "win_pay_heads": {
+     "巧者": 2182,
+     "初めて": 5219,
+     "ほか": 3109
+    },
+    "place_pay_heads": {
+     "巧者": 2182,
+     "初めて": 5219,
+     "ほか": 3109
+    }
+   }
+  },
+  "T05": {
+   "scope": "中央 中山 芝",
+   "base_scope": "中央 全場 芝",
+   "races": 968,
+   "half_races": [
+    407,
+    561
+   ],
+   "blocks": 214,
+   "horses": {
+    "1番人気": 968,
+    "2〜3番人気": 1936,
+    "4〜6番人気": 2904,
+    "7番人気以下": 7941
+   },
+   "win_pay_races": 968,
+   "place_pay_races": 968,
+   "no_win_pay_races": 0,
+   "no_place_pay_races": 0,
+   "base_races": 8087
+  },
+  "T06": {
+   "scope": "東京",
+   "base_scope": "中央全場",
+   "races": 2642,
+   "races_half": [
+    1220,
+    1422
+   ],
+   "runners": 38532,
+   "groups": {
+    "初めて": 8518,
+    "巧者": 15602,
+    "経験だけ": 9698,
+    "過去走不足": 4714
+   },
+   "material_races_here": 498,
+   "base_races": 16738,
+   "roi_presence": {
+    "races": 2642,
+    "blocks": 252,
+    "win_pay_races": 2642,
+    "place_pay_races": 2642,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "巧者": 15602,
+     "初めて": 8518,
+     "ほか": 14412
+    },
+    "win_pay_heads": {
+     "巧者": 15602,
+     "初めて": 8518,
+     "ほか": 14412
+    },
+    "place_pay_heads": {
+     "巧者": 15602,
+     "初めて": 8518,
+     "ほか": 14412
+    }
+   }
+  },
+  "T07": {
+   "scope": "中央 札幌 全体",
+   "base_scope": "中央 全場",
+   "races": 813,
+   "half_races": [
+    417,
+    396
+   ],
+   "blocks": 74,
+   "horses": {
+    "内": 3212,
+    "中": 3486,
+    "外": 3812
+   },
+   "base_races": 16738,
+   "roi_presence": {
+    "races": 813,
+    "blocks": 74,
+    "win_pay_races": 813,
+    "place_pay_races": 813,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "外": 3812,
+     "内": 3212,
+     "ほか": 3486
+    },
+    "win_pay_heads": {
+     "外": 3812,
+     "内": 3212,
+     "ほか": 3486
+    },
+    "place_pay_heads": {
+     "外": 3812,
+     "内": 3212,
+     "ほか": 3486
+    }
+   }
+  },
+  "T08": {
+   "scope": "札幌|ダート",
+   "base_scope": "基準|ダート",
+   "by_day_group": {
+    "開幕": {
+     "races": 117,
+     "内": 441,
+     "中": 469,
+     "外": 502
+    },
+    "最後": {
+     "races": 119,
+     "内": 473,
+     "中": 514,
+     "外": 565
+    },
+    "その他": {
+     "races": 128,
+     "内": 493,
+     "中": 530,
+     "外": 570
+    },
+    "短い回": {
+     "races": 0,
+     "内": 0,
+     "中": 0,
+     "外": 0
+    }
+   },
+   "halves": {
+    "前半": 191,
+    "後半": 173
+   },
+   "races": 364,
+   "base_by_day_group": {
+    "開幕": 2178,
+    "最後": 2152,
+    "その他": 4321,
+    "短い回": 0
+   }
+  },
+  "T09": {
+   "scope": "中央|札幌|ダート|1700",
+   "base_scope": "中央|全場|ダート",
+   "races": 236,
+   "used": 226,
+   "excluded": 10,
+   "前半": {
+    "races": 125,
+    "used": 120,
+    "excluded": 5
+   },
+   "後半": {
+    "races": 111,
+    "used": 106,
+    "excluded": 5
+   },
+   "heads_used": {
+    "front": 875,
+    "mid": 946,
+    "back": 1049,
+    "unknown": 65
+   },
+   "pos_share": 0.95,
+   "base_races": 8651,
+   "base_used": 7436,
+   "roi_presence": {
+    "races": 226,
+    "blocks": 74,
+    "win_pay_races": 226,
+    "place_pay_races": 226,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "前": 875,
+     "後ろ": 1049,
+     "ほか": 1011
+    },
+    "win_pay_heads": {
+     "前": 875,
+     "後ろ": 1049,
+     "ほか": 1011
+    },
+    "place_pay_heads": {
+     "前": 875,
+     "後ろ": 1049,
+     "ほか": 1011
+    }
+   }
+  },
+  "T10": {
+   "scope": "中央 東京 芝 1400m",
+   "base_scope": "中央 全場 芝",
+   "races": 273,
+   "half_races": [
+    126,
+    147
+   ],
+   "blocks": 211,
+   "horses": {
+    "内": 1326,
+    "中": 1382,
+    "外": 1464
+   },
+   "base_races": 8087,
+   "roi_presence": {
+    "races": 273,
+    "blocks": 211,
+    "win_pay_races": 273,
+    "place_pay_races": 273,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "外": 1464,
+     "内": 1326,
+     "ほか": 1382
+    },
+    "win_pay_heads": {
+     "外": 1464,
+     "内": 1326,
+     "ほか": 1382
+    },
+    "place_pay_heads": {
+     "外": 1464,
+     "内": 1326,
+     "ほか": 1382
+    }
+   }
+  },
+  "T11": {
+   "scope": "中央 中京 芝 1400m",
+   "base_scope": "中央 全場 芝",
+   "races": 143,
+   "half_races": [
+    66,
+    77
+   ],
+   "blocks": 117,
+   "horses": {
+    "内": 760,
+    "中": 789,
+    "外": 804
+   },
+   "base_races": 8087,
+   "roi_presence": {
+    "races": 143,
+    "blocks": 117,
+    "win_pay_races": 143,
+    "place_pay_races": 143,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "外": 804,
+     "内": 760,
+     "ほか": 789
+    },
+    "win_pay_heads": {
+     "外": 804,
+     "内": 760,
+     "ほか": 789
+    },
+    "place_pay_heads": {
+     "外": 804,
+     "内": 760,
+     "ほか": 789
+    }
+   }
+  },
+  "T12": {
+   "scope": "中央 札幌 ダート",
+   "base_scope": "中央 全場 ダート",
+   "races": 364,
+   "half_races": [
+    191,
+    173
+   ],
+   "blocks": 74,
+   "horses": {
+    "内": 1407,
+    "中": 1513,
+    "外": 1637
+   },
+   "base_races": 8651,
+   "roi_presence": {
+    "races": 364,
+    "blocks": 74,
+    "win_pay_races": 364,
+    "place_pay_races": 364,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "外": 1637,
+     "内": 1407,
+     "ほか": 1513
+    },
+    "win_pay_heads": {
+     "外": 1637,
+     "内": 1407,
+     "ほか": 1513
+    },
+    "place_pay_heads": {
+     "外": 1637,
+     "内": 1407,
+     "ほか": 1513
+    }
+   }
+  },
+  "T13": {
+   "scope": "中央|中京|ダート",
+   "base_scope": "中央|全場|ダート",
+   "races": 810,
+   "used": 734,
+   "excluded": 76,
+   "前半": {
+    "races": 357,
+    "used": 333,
+    "excluded": 24
+   },
+   "後半": {
+    "races": 453,
+    "used": 401,
+    "excluded": 52
+   },
+   "heads_used": {
+    "front": 3242,
+    "mid": 3368,
+    "back": 3743,
+    "unknown": 651
+   },
+   "pos_share": 0.908,
+   "base_races": 8651,
+   "base_used": 7436,
+   "roi_presence": {
+    "races": 734,
+    "blocks": 142,
+    "win_pay_races": 734,
+    "place_pay_races": 734,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "前": 3242,
+     "後ろ": 3743,
+     "ほか": 4019
+    },
+    "win_pay_heads": {
+     "前": 3242,
+     "後ろ": 3743,
+     "ほか": 4019
+    },
+    "place_pay_heads": {
+     "前": 3242,
+     "後ろ": 3743,
+     "ほか": 4019
+    }
+   }
+  },
+  "T14": {
+   "scope": "中央|東京|芝",
+   "base_scope": "中央|全場|芝",
+   "races": 1237,
+   "used": 996,
+   "excluded": 241,
+   "前半": {
+    "races": 571,
+    "used": 467,
+    "excluded": 104
+   },
+   "後半": {
+    "races": 666,
+    "used": 529,
+    "excluded": 137
+   },
+   "heads_used": {
+    "front": 4037,
+    "mid": 4341,
+    "back": 4655,
+    "unknown": 739
+   },
+   "pos_share": 0.86,
+   "base_races": 8087,
+   "base_used": 6506,
+   "roi_presence": {
+    "races": 996,
+    "blocks": 252,
+    "win_pay_races": 996,
+    "place_pay_races": 996,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "前": 4037,
+     "後ろ": 4655,
+     "ほか": 5080
+    },
+    "win_pay_heads": {
+     "前": 4037,
+     "後ろ": 4655,
+     "ほか": 5080
+    },
+    "place_pay_heads": {
+     "前": 4037,
+     "後ろ": 4655,
+     "ほか": 5080
+    }
+   }
+  },
+  "T15": {
+   "scope": "中央|札幌",
+   "base_scope": "中央|全場",
+   "races": 813,
+   "used": 700,
+   "excluded": 113,
+   "前半": {
+    "races": 417,
+    "used": 358,
+    "excluded": 59
+   },
+   "後半": {
+    "races": 396,
+    "used": 342,
+    "excluded": 54
+   },
+   "heads_used": {
+    "front": 2745,
+    "mid": 2983,
+    "back": 3245,
+    "unknown": 227
+   },
+   "pos_share": 0.905,
+   "base_races": 16738,
+   "base_used": 13942,
+   "roi_presence": {
+    "races": 700,
+    "blocks": 74,
+    "win_pay_races": 700,
+    "place_pay_races": 700,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "前": 2745,
+     "後ろ": 3245,
+     "ほか": 3210
+    },
+    "win_pay_heads": {
+     "前": 2745,
+     "後ろ": 3245,
+     "ほか": 3210
+    },
+    "place_pay_heads": {
+     "前": 2745,
+     "後ろ": 3245,
+     "ほか": 3210
+    }
+   }
+  },
+  "T16": {
+   "scope": "東京 ダート",
+   "base_scope": "中央全場 ダート",
+   "races": 1405,
+   "races_half": [
+    649,
+    756
+   ],
+   "runners": 21330,
+   "groups": {
+    "初めて": 5113,
+    "巧者": 8499,
+    "経験だけ": 5401,
+    "過去走不足": 2317
+   },
+   "material_races_here": 255,
+   "base_races": 8651,
+   "roi_presence": {
+    "races": 1405,
+    "blocks": 252,
+    "win_pay_races": 1405,
+    "place_pay_races": 1405,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "巧者": 8499,
+     "初めて": 5113,
+     "ほか": 7718
+    },
+    "win_pay_heads": {
+     "巧者": 8499,
+     "初めて": 5113,
+     "ほか": 7718
+    },
+    "place_pay_heads": {
+     "巧者": 8499,
+     "初めて": 5113,
+     "ほか": 7718
+    }
+   }
+  },
+  "T17": {
+   "scope": "中央 東京 芝",
+   "base_scope": "中央 全場 芝",
+   "races": 1237,
+   "half_races": [
+    571,
+    666
+   ],
+   "blocks": 252,
+   "horses": {
+    "内": 5389,
+    "中": 5713,
+    "外": 6100
+   },
+   "base_races": 8087,
+   "roi_presence": {
+    "races": 1237,
+    "blocks": 252,
+    "win_pay_races": 1237,
+    "place_pay_races": 1237,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "外": 6100,
+     "内": 5389,
+     "ほか": 5713
+    },
+    "win_pay_heads": {
+     "外": 6100,
+     "内": 5389,
+     "ほか": 5713
+    },
+    "place_pay_heads": {
+     "外": 6100,
+     "内": 5389,
+     "ほか": 5713
+    }
+   }
+  },
+  "T18": {
+   "scope": "中央 中京 全体",
+   "base_scope": "中央 全場",
+   "races": 1474,
+   "half_races": [
+    663,
+    811
+   ],
+   "blocks": 142,
+   "horses": {
+    "内": 7031,
+    "中": 7226,
+    "外": 7993
+   },
+   "base_races": 16738,
+   "roi_presence": {
+    "races": 1474,
+    "blocks": 142,
+    "win_pay_races": 1474,
+    "place_pay_races": 1474,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "外": 7993,
+     "内": 7031,
+     "ほか": 7226
+    },
+    "win_pay_heads": {
+     "外": 7993,
+     "内": 7031,
+     "ほか": 7226
+    },
+    "place_pay_heads": {
+     "外": 7993,
+     "内": 7031,
+     "ほか": 7226
+    }
+   }
+  },
+  "T19": {
+   "scope": "中京",
+   "base_scope": "全場",
+   "races": 1474,
+   "half": {
+    "前半": 663,
+    "後半": 811
+   },
+   "going": {
+    "不良": 58,
+    "稍重": 288,
+    "良": 985,
+    "重": 143
+   },
+   "with_win_time": 1474,
+   "heads_by_going": {
+    "当たる": {
+     "稍重以上": 1687,
+     "良": 3426
+    },
+    "相手": {
+     "稍重以上": 4345,
+     "良": 8982
+    },
+    "入れない": {
+     "稍重以上": 1309,
+     "良": 2501
+    }
+   },
+   "by_side": {
+    "races": {
+     "かかる": 711,
+     "かからない": 763,
+     "決まらない": 0
+    },
+    "heads": {
+     "当たる": {
+      "かかる": 2394,
+      "かからない": 2719,
+      "決まらない": 0
+     },
+     "相手": {
+      "かかる": 6425,
+      "かからない": 6902,
+      "決まらない": 0
+     }
+    }
+   },
+   "base_races": 16738
+  },
+  "T20": {
+   "scope": "中央 阪神 芝",
+   "base_scope": "中央 全場 芝",
+   "races": 1102,
+   "half_races": [
+    506,
+    596
+   ],
+   "blocks": 232,
+   "horses": {
+    "内": 4644,
+    "中": 4927,
+    "外": 5276
+   },
+   "base_races": 8087,
+   "roi_presence": {
+    "races": 1102,
+    "blocks": 232,
+    "win_pay_races": 1102,
+    "place_pay_races": 1102,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "外": 5276,
+     "内": 4644,
+     "ほか": 4927
+    },
+    "win_pay_heads": {
+     "外": 5276,
+     "内": 4644,
+     "ほか": 4927
+    },
+    "place_pay_heads": {
+     "外": 5276,
+     "内": 4644,
+     "ほか": 4927
+    }
+   }
+  },
+  "T21": {
+   "scope": "札幌 芝",
+   "base_scope": "中央全場 芝",
+   "races": 449,
+   "races_half": [
+    226,
+    223
+   ],
+   "runners": 5953,
+   "groups": {
+    "初めて": 2748,
+    "巧者": 1264,
+    "経験だけ": 1179,
+    "過去走不足": 762
+   },
+   "material_races_here": 0,
+   "base_races": 8087,
+   "roi_presence": {
+    "races": 449,
+    "blocks": 74,
+    "win_pay_races": 449,
+    "place_pay_races": 449,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "巧者": 1264,
+     "初めて": 2748,
+     "ほか": 1941
+    },
+    "win_pay_heads": {
+     "巧者": 1264,
+     "初めて": 2748,
+     "ほか": 1941
+    },
+    "place_pay_heads": {
+     "巧者": 1264,
+     "初めて": 2748,
+     "ほか": 1941
+    }
+   }
+  },
+  "T22": {
+   "scope": "中央|東京",
+   "base_scope": "中央|全場",
+   "races": 2642,
+   "used": 2198,
+   "excluded": 444,
+   "前半": {
+    "races": 1220,
+    "used": 1029,
+    "excluded": 191
+   },
+   "後半": {
+    "races": 1422,
+    "used": 1169,
+    "excluded": 253
+   },
+   "heads_used": {
+    "front": 9403,
+    "mid": 9915,
+    "back": 10885,
+    "unknown": 1792
+   },
+   "pos_share": 0.877,
+   "base_races": 16738,
+   "base_used": 13942,
+   "roi_presence": {
+    "races": 2198,
+    "blocks": 252,
+    "win_pay_races": 2198,
+    "place_pay_races": 2198,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "前": 9403,
+     "後ろ": 10885,
+     "ほか": 11707
+    },
+    "win_pay_heads": {
+     "前": 9403,
+     "後ろ": 10885,
+     "ほか": 11707
+    },
+    "place_pay_heads": {
+     "前": 9403,
+     "後ろ": 10885,
+     "ほか": 11707
+    }
+   }
+  },
+  "T23": {
+   "scope": "中央 中京 芝 1600m",
+   "base_scope": "中央 全場 芝",
+   "races": 147,
+   "half_races": [
+    67,
+    80
+   ],
+   "blocks": 102,
+   "horses": {
+    "内": 650,
+    "中": 667,
+    "外": 769
+   },
+   "base_races": 8087,
+   "roi_presence": {
+    "races": 147,
+    "blocks": 102,
+    "win_pay_races": 147,
+    "place_pay_races": 147,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "外": 769,
+     "内": 650,
+     "ほか": 667
+    },
+    "win_pay_heads": {
+     "外": 769,
+     "内": 650,
+     "ほか": 667
+    },
+    "place_pay_heads": {
+     "外": 769,
+     "内": 650,
+     "ほか": 667
+    }
+   }
+  },
+  "T24": {
+   "scope": "中央 中山 芝",
+   "base_scope": "中央 全場 芝",
+   "races": 968,
+   "half_races": [
+    407,
+    561
+   ],
+   "blocks": 214,
+   "horses": {
+    "1番人気": 968,
+    "2〜3番人気": 1936,
+    "4〜6番人気": 2904,
+    "7番人気以下": 7941
+   },
+   "win_pay_races": 968,
+   "place_pay_races": 968,
+   "no_win_pay_races": 0,
+   "no_place_pay_races": 0,
+   "base_races": 8087
+  },
+  "T25": {
+   "scope": "中央|中京|ダート|1400",
+   "base_scope": "中央|全場|ダート",
+   "races": 235,
+   "used": 213,
+   "excluded": 22,
+   "前半": {
+    "races": 105,
+    "used": 98,
+    "excluded": 7
+   },
+   "後半": {
+    "races": 130,
+    "used": 115,
+    "excluded": 15
+   },
+   "heads_used": {
+    "front": 980,
+    "mid": 1003,
+    "back": 1125,
+    "unknown": 193
+   },
+   "pos_share": 0.911,
+   "base_races": 8651,
+   "base_used": 7436,
+   "roi_presence": {
+    "races": 213,
+    "blocks": 127,
+    "win_pay_races": 213,
+    "place_pay_races": 213,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "前": 980,
+     "後ろ": 1125,
+     "ほか": 1196
+    },
+    "win_pay_heads": {
+     "前": 980,
+     "後ろ": 1125,
+     "ほか": 1196
+    },
+    "place_pay_heads": {
+     "前": 980,
+     "後ろ": 1125,
+     "ほか": 1196
+    }
+   }
+  },
+  "T26": {
+   "scope": "阪神|芝",
+   "base_scope": "全場|芝",
+   "races": 1102,
+   "half": {
+    "前半": 506,
+    "後半": 596
+   },
+   "going": {
+    "不良": 5,
+    "稍重": 171,
+    "良": 859,
+    "重": 67
+   },
+   "with_win_time": 1102,
+   "heads_by_going": {
+    "当たる": {
+     "稍重以上": 1197,
+     "良": 4131
+    },
+    "相手": {
+     "稍重以上": 1030,
+     "良": 3553
+    },
+    "入れない": {
+     "稍重以上": 1092,
+     "良": 3844
+    }
+   },
+   "by_side": {
+    "races": {
+     "かかる": 243,
+     "かからない": 859,
+     "決まらない": 0
+    },
+    "heads": {
+     "当たる": {
+      "かかる": 1197,
+      "かからない": 4131,
+      "決まらない": 0
+     },
+     "相手": {
+      "かかる": 1030,
+      "かからない": 3553,
+      "決まらない": 0
+     }
+    }
+   },
+   "base_races": 8087
+  },
+  "T27": {
+   "scope": "中央|中京",
+   "base_scope": "中央|全場",
+   "races": 1474,
+   "used": 1286,
+   "excluded": 188,
+   "前半": {
+    "races": 663,
+    "used": 587,
+    "excluded": 76
+   },
+   "後半": {
+    "races": 811,
+    "used": 699,
+    "excluded": 112
+   },
+   "heads_used": {
+    "front": 5783,
+    "mid": 6063,
+    "back": 6603,
+    "unknown": 1049
+   },
+   "pos_share": 0.895,
+   "base_races": 16738,
+   "base_used": 13942,
+   "roi_presence": {
+    "races": 1286,
+    "blocks": 142,
+    "win_pay_races": 1286,
+    "place_pay_races": 1286,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "前": 5783,
+     "後ろ": 6603,
+     "ほか": 7112
+    },
+    "win_pay_heads": {
+     "前": 5783,
+     "後ろ": 6603,
+     "ほか": 7112
+    },
+    "place_pay_heads": {
+     "前": 5783,
+     "後ろ": 6603,
+     "ほか": 7112
+    }
+   }
+  },
+  "T28": {
+   "scope": "中央 阪神 ダート 1400m",
+   "base_scope": "中央 全場 ダート",
+   "races": 396,
+   "half_races": [
+    177,
+    219
+   ],
+   "blocks": 222,
+   "horses": {
+    "内": 1871,
+    "中": 1909,
+    "外": 2198
+   },
+   "base_races": 8651,
+   "roi_presence": {
+    "races": 396,
+    "blocks": 222,
+    "win_pay_races": 396,
+    "place_pay_races": 396,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "外": 2198,
+     "内": 1871,
+     "ほか": 1909
+    },
+    "win_pay_heads": {
+     "外": 2198,
+     "内": 1871,
+     "ほか": 1909
+    },
+    "place_pay_heads": {
+     "外": 2198,
+     "内": 1871,
+     "ほか": 1909
+    }
+   }
+  },
+  "T29": {
+   "scope": "中央|東京|芝|1800",
+   "base_scope": "中央|全場|芝",
+   "races": 267,
+   "used": 210,
+   "excluded": 57,
+   "前半": {
+    "races": 125,
+    "used": 103,
+    "excluded": 22
+   },
+   "後半": {
+    "races": 142,
+    "used": 107,
+    "excluded": 35
+   },
+   "heads_used": {
+    "front": 798,
+    "mid": 869,
+    "back": 938,
+    "unknown": 162
+   },
+   "pos_share": 0.849,
+   "base_races": 8087,
+   "base_used": 6506,
+   "roi_presence": {
+    "races": 210,
+    "blocks": 171,
+    "win_pay_races": 210,
+    "place_pay_races": 210,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "前": 798,
+     "後ろ": 938,
+     "ほか": 1031
+    },
+    "win_pay_heads": {
+     "前": 798,
+     "後ろ": 938,
+     "ほか": 1031
+    },
+    "place_pay_heads": {
+     "前": 798,
+     "後ろ": 938,
+     "ほか": 1031
+    }
+   }
+  },
+  "T30": {
+   "scope": "京都",
+   "base_scope": null,
+   "races": 2556,
+   "races_half": [
+    1156,
+    1400
+   ],
+   "runners": 34767,
+   "groups": {
+    "その他": 75,
+    "関東": 2248,
+    "関西": 32444
+   },
+   "material_races_here": 535,
+   "east_west_readable": true,
+   "roi_presence": {
+    "races": 2556,
+    "blocks": 242,
+    "win_pay_races": 2556,
+    "place_pay_races": 2556,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "関西": 32444,
+     "関東": 2248,
+     "ほか": 75
+    },
+    "win_pay_heads": {
+     "関西": 32444,
+     "関東": 2248,
+     "ほか": 75
+    },
+    "place_pay_heads": {
+     "関西": 32444,
+     "関東": 2248,
+     "ほか": 75
+    }
+   }
+  },
+  "T31": {
+   "scope": "中央 阪神 ダート",
+   "base_scope": "中央 全場 ダート",
+   "races": 1353,
+   "half_races": [
+    612,
+    741
+   ],
+   "blocks": 232,
+   "horses": {
+    "内": 6122,
+    "中": 6301,
+    "外": 7182
+   },
+   "base_races": 8651,
+   "roi_presence": {
+    "races": 1353,
+    "blocks": 232,
+    "win_pay_races": 1353,
+    "place_pay_races": 1353,
+    "no_win_pay_races": 0,
+    "no_place_pay_races": 0,
+    "heads": {
+     "外": 7182,
+     "内": 6122,
+     "ほか": 6301
+    },
+    "win_pay_heads": {
+     "外": 7182,
+     "内": 6122,
+     "ほか": 6301
+    },
+    "place_pay_heads": {
+     "外": 7182,
+     "内": 6122,
+     "ほか": 6301
+    }
+   }
+  },
+  "T32": {
+   "scope": "中京|ダート",
+   "base_scope": "全場|ダート",
+   "races": 810,
+   "half": {
+    "前半": 357,
+    "後半": 453
+   },
+   "going": {
+    "不良": 43,
+    "稍重": 158,
+    "良": 516,
+    "重": 93
+   },
+   "with_win_time": 810,
+   "heads_by_going": {
+    "当たる": {
+     "稍重以上": 996,
+     "良": 1703
+    },
+    "相手": {
+     "稍重以上": 2710,
+     "良": 4790
+    },
+    "入れない": {
+     "稍重以上": 725,
+     "良": 1225
+    }
+   },
+   "by_side": {
+    "races": {
+     "かかる": 516,
+     "かからない": 294,
+     "決まらない": 0
+    },
+    "heads": {
+     "当たる": {
+      "かかる": 1703,
+      "かからない": 996,
+      "決まらない": 0
+     },
+     "相手": {
+      "かかる": 4790,
+      "かからない": 2710,
+      "決まらない": 0
+     }
+    }
+   },
+   "base_races": 8651
+  },
+  "T33": {
+   "scope": "中央 函館 全体",
+   "base_scope": "中央 全場",
+   "races": 787,
+   "half_races": [
+    394,
+    393
+   ],
+   "blocks": 72,
+   "horses": {
+    "1番人気": 787,
+    "2〜3番人気": 1574,
+    "4〜6番人気": 2361,
+    "7番人気以下": 5261
+   },
+   "win_pay_races": 787,
+   "place_pay_races": 787,
+   "no_win_pay_races": 0,
+   "no_place_pay_races": 0,
+   "base_races": 16738
+  }
+ },
+ "n_max": {
+  "n": 117,
+  "主": 33,
+  "場 − 基準": 32,
+  "回収率の差": 52
+ }
+}
