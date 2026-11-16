@@ -392,11 +392,12 @@ def target_part(t: dict, fr: Frame, preds: dict, src: dict | None = None, window
             "scope_299": tname, "base_299": bname, "contrast_299": t["contrast_299"], "period": [s, e],
             "half_split": half_text(t)}
     if src is not None:
+        src_kind = src[fr.kind]  # src は見方(gate・position・exp・ew)ごとの counts の中身(本体の直し 11/17: 地域で引いて落ちていた)
         orig = {}
         for role, n in (("target", tname), ("base", bname)):
-            mine, st = _norm(orig_counts(t, fr, n)), _norm(stored_counts(t, fr.kind, src, n))
+            mine, st = _norm(orig_counts(t, fr, n)), _norm(stored_counts(t, fr.kind, src_kind, n))
             orig[role] = {"name": n, "mine": mine, "stored": st, "same": mine == st}
-        orig["window_same"] = _norm(src[t["region"]]["window"]) == _norm(window)
+        orig["window_same"] = _norm(src_kind[t["region"]]["window"]) == _norm(window)
         part["orig_299"] = orig
     hf = np.array([half_first(t, d) for d in fr.date.tolist()], dtype=bool)
     part["races"] = {"target": int(rt.sum()), "base": int(rb.sum())}
