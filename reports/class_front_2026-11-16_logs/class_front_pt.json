@@ -1,0 +1,2822 @@
+{
+ "meta": {
+  "commit": "99997bd069686beb85b5446868eeea44c4e37d61",
+  "made_at": "2026-11-16T20:06:55",
+  "periods": {
+   "jra": [
+    "2021-01-01",
+    "2024-12-31"
+   ],
+   "nar": [
+    "2023-10-01",
+    "2026-06-30"
+   ]
+  },
+  "bands": [
+   [
+    5,
+    6
+   ],
+   [
+    7,
+    8
+   ],
+   [
+    9,
+    10
+   ],
+   [
+    11,
+    12
+   ],
+   [
+    13,
+    14
+   ],
+   [
+    15,
+    16
+   ],
+   [
+    17,
+    18
+   ]
+  ],
+  "min_ref_races": 5,
+  "min_races": 100,
+  "n_boot": 2000,
+  "jra": {
+   "source": {
+    "path": "keiba_jv.db",
+    "purpose": "research",
+    "source": "keiba_jv.db",
+    "jv_max_date": "2026-11-08",
+    "nk_max_result_date": null,
+    "reason": "ok"
+   },
+   "market": {
+    "lam2": 0.8383539627105687,
+    "lam3": 0.7090808716789938,
+    "calib_top3": [
+     0.00814174454213093,
+     1.007419996282006
+    ],
+    "calib_win": [
+     0.090630241648061,
+     1.0468553911063134
+    ]
+   },
+   "skip_run": {
+    "使ったレース": 12022,
+    "counts にあり load_races に無い": 0
+   },
+   "horse_rows": 166082
+  },
+  "nar": {
+   "source": {
+    "path": "keiba_nar.db",
+    "via": "db_window_nar.load_window_nar"
+   },
+   "market": {
+    "lam2": 0.7968343070985126,
+    "lam3": 0.6412947789650982,
+    "calib_top3": [
+     0.000959862494783293,
+     0.9997060484787552
+    ],
+    "calib_win": [
+     0.08800623001662597,
+     1.0569859238738673
+    ]
+   },
+   "skip_run": {
+    "使ったレース": 36738,
+    "counts にあり load_races に無い": 0
+   },
+   "horse_rows": 376629
+  },
+  "n_tried": 112,
+  "record_rule": {
+   "中央 全場": "逆向き",
+   "地方 全場": "逆向き"
+  }
+ },
+ "scopes": {
+  "中央 全場": {
+   "low_races": 4579,
+   "high_races": 3757,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 20443,
+     "coverage": 0.878,
+     "low_rate": 34.7,
+     "ref_rate": 27.9,
+     "delta_raw": {
+      "est": 6.79,
+      "lo": 5.94,
+      "hi": 7.63
+     },
+     "delta_mkt": {
+      "est": 2.42,
+      "lo": 1.63,
+      "hi": 3.22
+     }
+    },
+    "back": {
+     "low_horses": 18893,
+     "coverage": 0.879,
+     "low_rate": 7.8,
+     "ref_rate": 12.4,
+     "delta_raw": {
+      "est": -4.53,
+      "lo": -5.24,
+      "hi": -3.78
+     },
+     "delta_mkt": {
+      "est": -0.82,
+      "lo": -1.47,
+      "hi": -0.1
+     }
+    },
+    "gap_raw": {
+     "est": 11.33,
+     "lo": 9.98,
+     "hi": 12.63,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 3.24,
+     "lo": 2.01,
+     "hi": 4.51,
+     "word": "逆向き"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 20493,
+     "coverage": 0.877,
+     "low_rate": 40.6,
+     "ref_rate": 32.1,
+     "delta_raw": {
+      "est": 8.5,
+      "lo": 7.68,
+      "hi": 9.28
+     },
+     "delta_mkt": {
+      "est": 2.65,
+      "lo": 1.86,
+      "hi": 3.35
+     }
+    },
+    "back": {
+     "low_horses": 18657,
+     "coverage": 0.881,
+     "low_rate": 3.5,
+     "ref_rate": 8.0,
+     "delta_raw": {
+      "est": -4.44,
+      "lo": -5.03,
+      "hi": -3.86
+     },
+     "delta_mkt": {
+      "est": 0.13,
+      "lo": -0.45,
+      "hi": 0.69
+     }
+    },
+    "gap_raw": {
+     "est": 12.95,
+     "lo": 11.72,
+     "hi": 14.11,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 2.52,
+     "lo": 1.38,
+     "hi": 3.65,
+     "word": "逆向き"
+    }
+   }
+  },
+  "中央 全場 芝": {
+   "low_races": 1951,
+   "high_races": 2136,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 7992,
+     "coverage": 0.797,
+     "low_rate": 30.2,
+     "ref_rate": 25.9,
+     "delta_raw": {
+      "est": 4.3,
+      "lo": 2.8,
+      "hi": 5.69
+     },
+     "delta_mkt": {
+      "est": 0.46,
+      "lo": -0.83,
+      "hi": 1.69
+     }
+    },
+    "back": {
+     "low_horses": 7225,
+     "coverage": 0.795,
+     "low_rate": 9.5,
+     "ref_rate": 12.4,
+     "delta_raw": {
+      "est": -2.87,
+      "lo": -4.02,
+      "hi": -1.62
+     },
+     "delta_mkt": {
+      "est": 0.62,
+      "lo": -0.46,
+      "hi": 1.76
+     }
+    },
+    "gap_raw": {
+     "est": 7.17,
+     "lo": 4.83,
+     "hi": 9.4,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": -0.16,
+     "lo": -2.32,
+     "hi": 1.86,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 8143,
+     "coverage": 0.795,
+     "low_rate": 34.9,
+     "ref_rate": 28.8,
+     "delta_raw": {
+      "est": 6.08,
+      "lo": 4.7,
+      "hi": 7.46
+     },
+     "delta_mkt": {
+      "est": 1.11,
+      "lo": -0.09,
+      "hi": 2.28
+     }
+    },
+    "back": {
+     "low_horses": 7042,
+     "coverage": 0.797,
+     "low_rate": 5.2,
+     "ref_rate": 9.0,
+     "delta_raw": {
+      "est": -3.76,
+      "lo": -4.79,
+      "hi": -2.69
+     },
+     "delta_mkt": {
+      "est": 0.61,
+      "lo": -0.36,
+      "hi": 1.62
+     }
+    },
+    "gap_raw": {
+     "est": 9.85,
+     "lo": 7.73,
+     "hi": 11.87,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 0.5,
+     "lo": -1.53,
+     "hi": 2.28,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "中央 全場 ダート": {
+   "low_races": 2628,
+   "high_races": 1621,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 12451,
+     "coverage": 0.94,
+     "low_rate": 37.5,
+     "ref_rate": 29.1,
+     "delta_raw": {
+      "est": 8.4,
+      "lo": 7.33,
+      "hi": 9.49
+     },
+     "delta_mkt": {
+      "est": 3.68,
+      "lo": 2.65,
+      "hi": 4.69
+     }
+    },
+    "back": {
+     "low_horses": 11668,
+     "coverage": 0.94,
+     "low_rate": 6.8,
+     "ref_rate": 12.3,
+     "delta_raw": {
+      "est": -5.56,
+      "lo": -6.52,
+      "hi": -4.7
+     },
+     "delta_mkt": {
+      "est": -1.71,
+      "lo": -2.56,
+      "hi": -0.85
+     }
+    },
+    "gap_raw": {
+     "est": 13.96,
+     "lo": 12.26,
+     "hi": 15.74,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 5.38,
+     "lo": 3.76,
+     "hi": 7.05,
+     "word": "逆向き"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 12350,
+     "coverage": 0.94,
+     "low_rate": 44.3,
+     "ref_rate": 34.2,
+     "delta_raw": {
+      "est": 10.1,
+      "lo": 9.05,
+      "hi": 11.16
+     },
+     "delta_mkt": {
+      "est": 3.67,
+      "lo": 2.67,
+      "hi": 4.63
+     }
+    },
+    "back": {
+     "low_horses": 11615,
+     "coverage": 0.941,
+     "low_rate": 2.5,
+     "ref_rate": 7.4,
+     "delta_raw": {
+      "est": -4.86,
+      "lo": -5.56,
+      "hi": -4.17
+     },
+     "delta_mkt": {
+      "est": -0.17,
+      "lo": -0.85,
+      "hi": 0.52
+     }
+    },
+    "gap_raw": {
+     "est": 14.95,
+     "lo": 13.44,
+     "hi": 16.45,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 3.83,
+     "lo": 2.4,
+     "hi": 5.28,
+     "word": "逆向き"
+    }
+   }
+  },
+  "中央 札幌": {
+   "low_races": 267,
+   "high_races": 154,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 1005,
+     "coverage": 0.839,
+     "low_rate": 31.0,
+     "ref_rate": 25.2,
+     "delta_raw": {
+      "est": 5.8,
+      "lo": 0.89,
+      "hi": 10.24
+     },
+     "delta_mkt": {
+      "est": 4.71,
+      "lo": -0.06,
+      "hi": 9.24
+     }
+    },
+    "back": {
+     "low_horses": 941,
+     "coverage": 0.842,
+     "low_rate": 12.6,
+     "ref_rate": 15.1,
+     "delta_raw": {
+      "est": -2.44,
+      "lo": -7.62,
+      "hi": 2.64
+     },
+     "delta_mkt": {
+      "est": -0.12,
+      "lo": -4.79,
+      "hi": 4.53
+     }
+    },
+    "gap_raw": {
+     "est": 8.23,
+     "lo": -0.56,
+     "hi": 16.59,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": 4.83,
+     "lo": -3.44,
+     "hi": 12.78,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 988,
+     "coverage": 0.836,
+     "low_rate": 44.7,
+     "ref_rate": 36.9,
+     "delta_raw": {
+      "est": 7.79,
+      "lo": 2.52,
+      "hi": 12.95
+     },
+     "delta_mkt": {
+      "est": 4.69,
+      "lo": -0.07,
+      "hi": 9.37
+     }
+    },
+    "back": {
+     "low_horses": 915,
+     "coverage": 0.84,
+     "low_rate": 3.0,
+     "ref_rate": 5.9,
+     "delta_raw": {
+      "est": -2.99,
+      "lo": -6.06,
+      "hi": -0.24
+     },
+     "delta_mkt": {
+      "est": -0.33,
+      "lo": -3.34,
+      "hi": 2.32
+     }
+    },
+    "gap_raw": {
+     "est": 10.79,
+     "lo": 3.77,
+     "hi": 18.26,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 5.02,
+     "lo": -1.41,
+     "hi": 11.9,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "中央 函館": {
+   "low_races": 239,
+   "high_races": 113,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 827,
+     "coverage": 0.774,
+     "low_rate": 36.2,
+     "ref_rate": 33.1,
+     "delta_raw": {
+      "est": 3.04,
+      "lo": -1.94,
+      "hi": 8.32
+     },
+     "delta_mkt": {
+      "est": 1.29,
+      "lo": -3.13,
+      "hi": 5.74
+     }
+    },
+    "back": {
+     "low_horses": 773,
+     "coverage": 0.771,
+     "low_rate": 9.8,
+     "ref_rate": 10.9,
+     "delta_raw": {
+      "est": -1.02,
+      "lo": -5.9,
+      "hi": 3.25
+     },
+     "delta_mkt": {
+      "est": 1.18,
+      "lo": -2.98,
+      "hi": 5.15
+     }
+    },
+    "gap_raw": {
+     "est": 4.06,
+     "lo": -4.09,
+     "hi": 13.05,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": 0.11,
+     "lo": -7.08,
+     "hi": 7.63,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 838,
+     "coverage": 0.765,
+     "low_rate": 43.6,
+     "ref_rate": 40.7,
+     "delta_raw": {
+      "est": 2.81,
+      "lo": -1.86,
+      "hi": 7.38
+     },
+     "delta_mkt": {
+      "est": 0.52,
+      "lo": -3.47,
+      "hi": 4.98
+     }
+    },
+    "back": {
+     "low_horses": 754,
+     "coverage": 0.769,
+     "low_rate": 2.7,
+     "ref_rate": 4.4,
+     "delta_raw": {
+      "est": -1.73,
+      "lo": -4.56,
+      "hi": 0.83
+     },
+     "delta_mkt": {
+      "est": 1.5,
+      "lo": -1.71,
+      "hi": 4.79
+     }
+    },
+    "gap_raw": {
+     "est": 4.54,
+     "lo": -1.44,
+     "hi": 11.2,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": -0.98,
+     "lo": -6.99,
+     "hi": 5.83,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "中央 福島": {
+   "low_races": 268,
+   "high_races": 160,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 1307,
+     "coverage": 0.922,
+     "low_rate": 35.5,
+     "ref_rate": 26.5,
+     "delta_raw": {
+      "est": 8.99,
+      "lo": 6.04,
+      "hi": 12.04
+     },
+     "delta_mkt": {
+      "est": 2.86,
+      "lo": -0.15,
+      "hi": 5.91
+     }
+    },
+    "back": {
+     "low_horses": 1201,
+     "coverage": 0.914,
+     "low_rate": 5.2,
+     "ref_rate": 11.4,
+     "delta_raw": {
+      "est": -6.15,
+      "lo": -9.41,
+      "hi": -3.02
+     },
+     "delta_mkt": {
+      "est": -2.0,
+      "lo": -5.31,
+      "hi": 0.94
+     }
+    },
+    "gap_raw": {
+     "est": 15.13,
+     "lo": 9.81,
+     "hi": 20.61,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 4.86,
+     "lo": -0.26,
+     "hi": 10.42,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 1296,
+     "coverage": 0.918,
+     "low_rate": 43.1,
+     "ref_rate": 32.2,
+     "delta_raw": {
+      "est": 10.86,
+      "lo": 8.18,
+      "hi": 13.55
+     },
+     "delta_mkt": {
+      "est": 3.88,
+      "lo": 1.25,
+      "hi": 6.44
+     }
+    },
+    "back": {
+     "low_horses": 1200,
+     "coverage": 0.918,
+     "low_rate": 1.6,
+     "ref_rate": 4.3,
+     "delta_raw": {
+      "est": -2.69,
+      "lo": -4.44,
+      "hi": -0.92
+     },
+     "delta_mkt": {
+      "est": 1.98,
+      "lo": -0.03,
+      "hi": 3.87
+     }
+    },
+    "gap_raw": {
+     "est": 13.55,
+     "lo": 9.86,
+     "hi": 17.05,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 1.9,
+     "lo": -1.65,
+     "hi": 5.58,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "中央 新潟": {
+   "low_races": 461,
+   "high_races": 231,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 1780,
+     "coverage": 0.723,
+     "low_rate": 34.1,
+     "ref_rate": 27.9,
+     "delta_raw": {
+      "est": 6.16,
+      "lo": 3.03,
+      "hi": 9.44
+     },
+     "delta_mkt": {
+      "est": 2.09,
+      "lo": -0.7,
+      "hi": 4.99
+     }
+    },
+    "back": {
+     "low_horses": 1541,
+     "coverage": 0.72,
+     "low_rate": 7.7,
+     "ref_rate": 11.2,
+     "delta_raw": {
+      "est": -3.46,
+      "lo": -5.73,
+      "hi": -1.07
+     },
+     "delta_mkt": {
+      "est": 0.4,
+      "lo": -1.62,
+      "hi": 2.47
+     }
+    },
+    "gap_raw": {
+     "est": 9.63,
+     "lo": 4.87,
+     "hi": 14.64,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 1.7,
+     "lo": -2.64,
+     "hi": 6.05,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 1762,
+     "coverage": 0.72,
+     "low_rate": 39.1,
+     "ref_rate": 32.0,
+     "delta_raw": {
+      "est": 7.1,
+      "lo": 4.44,
+      "hi": 9.87
+     },
+     "delta_mkt": {
+      "est": 1.49,
+      "lo": -0.89,
+      "hi": 3.95
+     }
+    },
+    "back": {
+     "low_horses": 1535,
+     "coverage": 0.729,
+     "low_rate": 4.3,
+     "ref_rate": 7.9,
+     "delta_raw": {
+      "est": -3.61,
+      "lo": -5.72,
+      "hi": -1.51
+     },
+     "delta_mkt": {
+      "est": 1.22,
+      "lo": -0.87,
+      "hi": 3.19
+     }
+    },
+    "gap_raw": {
+     "est": 10.71,
+     "lo": 6.84,
+     "hi": 14.74,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 0.26,
+     "lo": -3.53,
+     "hi": 4.08,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "中央 東京": {
+   "low_races": 684,
+   "high_races": 712,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 3488,
+     "coverage": 0.975,
+     "low_rate": 32.5,
+     "ref_rate": 26.6,
+     "delta_raw": {
+      "est": 5.99,
+      "lo": 4.1,
+      "hi": 7.78
+     },
+     "delta_mkt": {
+      "est": 1.45,
+      "lo": -0.2,
+      "hi": 3.07
+     }
+    },
+    "back": {
+     "low_horses": 3238,
+     "coverage": 0.976,
+     "low_rate": 7.9,
+     "ref_rate": 11.5,
+     "delta_raw": {
+      "est": -3.56,
+      "lo": -5.13,
+      "hi": -2.01
+     },
+     "delta_mkt": {
+      "est": 0.29,
+      "lo": -1.0,
+      "hi": 1.69
+     }
+    },
+    "gap_raw": {
+     "est": 9.55,
+     "lo": 6.51,
+     "hi": 12.41,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 1.16,
+     "lo": -1.46,
+     "hi": 3.68,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 3512,
+     "coverage": 0.973,
+     "low_rate": 35.2,
+     "ref_rate": 27.3,
+     "delta_raw": {
+      "est": 7.82,
+      "lo": 5.91,
+      "hi": 9.63
+     },
+     "delta_mkt": {
+      "est": 2.28,
+      "lo": 0.54,
+      "hi": 3.91
+     }
+    },
+    "back": {
+     "low_horses": 3232,
+     "coverage": 0.976,
+     "low_rate": 6.0,
+     "ref_rate": 10.4,
+     "delta_raw": {
+      "est": -4.42,
+      "lo": -6.0,
+      "hi": -2.87
+     },
+     "delta_mkt": {
+      "est": 0.05,
+      "lo": -1.33,
+      "hi": 1.5
+     }
+    },
+    "gap_raw": {
+     "est": 12.24,
+     "lo": 9.07,
+     "hi": 15.16,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 2.23,
+     "lo": -0.49,
+     "hi": 4.84,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "中央 中山": {
+   "low_races": 657,
+   "high_races": 612,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 3484,
+     "coverage": 0.975,
+     "low_rate": 36.2,
+     "ref_rate": 27.5,
+     "delta_raw": {
+      "est": 8.65,
+      "lo": 6.69,
+      "hi": 10.72
+     },
+     "delta_mkt": {
+      "est": 2.96,
+      "lo": 1.23,
+      "hi": 4.81
+     }
+    },
+    "back": {
+     "low_horses": 3296,
+     "coverage": 0.974,
+     "low_rate": 6.2,
+     "ref_rate": 12.0,
+     "delta_raw": {
+      "est": -5.75,
+      "lo": -7.26,
+      "hi": -4.32
+     },
+     "delta_mkt": {
+      "est": -1.63,
+      "lo": -3.19,
+      "hi": -0.17
+     }
+    },
+    "gap_raw": {
+     "est": 14.41,
+     "lo": 11.6,
+     "hi": 17.51,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 4.59,
+     "lo": 1.88,
+     "hi": 7.56,
+     "word": "逆向き"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 3447,
+     "coverage": 0.973,
+     "low_rate": 43.0,
+     "ref_rate": 32.9,
+     "delta_raw": {
+      "est": 10.11,
+      "lo": 8.34,
+      "hi": 12.03
+     },
+     "delta_mkt": {
+      "est": 2.85,
+      "lo": 1.19,
+      "hi": 4.65
+     }
+    },
+    "back": {
+     "low_horses": 3256,
+     "coverage": 0.976,
+     "low_rate": 1.7,
+     "ref_rate": 6.9,
+     "delta_raw": {
+      "est": -5.18,
+      "lo": -6.49,
+      "hi": -4.01
+     },
+     "delta_mkt": {
+      "est": 0.05,
+      "lo": -1.26,
+      "hi": 1.24
+     }
+    },
+    "gap_raw": {
+     "est": 15.3,
+     "lo": 12.68,
+     "hi": 18.21,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 2.8,
+     "lo": 0.24,
+     "hi": 5.53,
+     "word": "逆向き"
+    }
+   }
+  },
+  "中央 中京": {
+   "low_races": 568,
+   "high_races": 500,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 2543,
+     "coverage": 0.9,
+     "low_rate": 35.4,
+     "ref_rate": 29.2,
+     "delta_raw": {
+      "est": 6.16,
+      "lo": 3.46,
+      "hi": 8.59
+     },
+     "delta_mkt": {
+      "est": 1.54,
+      "lo": -0.93,
+      "hi": 3.64
+     }
+    },
+    "back": {
+     "low_horses": 2338,
+     "coverage": 0.898,
+     "low_rate": 7.7,
+     "ref_rate": 13.1,
+     "delta_raw": {
+      "est": -5.49,
+      "lo": -7.66,
+      "hi": -3.26
+     },
+     "delta_mkt": {
+      "est": -1.18,
+      "lo": -3.16,
+      "hi": 0.78
+     }
+    },
+    "gap_raw": {
+     "est": 11.65,
+     "lo": 7.32,
+     "hi": 15.65,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 2.72,
+     "lo": -1.22,
+     "hi": 6.15,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 2570,
+     "coverage": 0.9,
+     "low_rate": 39.1,
+     "ref_rate": 31.2,
+     "delta_raw": {
+      "est": 7.9,
+      "lo": 5.19,
+      "hi": 10.53
+     },
+     "delta_mkt": {
+      "est": 2.33,
+      "lo": -0.03,
+      "hi": 4.56
+     }
+    },
+    "back": {
+     "low_horses": 2306,
+     "coverage": 0.899,
+     "low_rate": 3.9,
+     "ref_rate": 10.0,
+     "delta_raw": {
+      "est": -6.13,
+      "lo": -7.96,
+      "hi": -4.28
+     },
+     "delta_mkt": {
+      "est": -1.09,
+      "lo": -2.93,
+      "hi": 0.74
+     }
+    },
+    "gap_raw": {
+     "est": 14.03,
+     "lo": 10.01,
+     "hi": 17.7,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 3.42,
+     "lo": -0.24,
+     "hi": 6.85,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "中央 京都": {
+   "low_races": 337,
+   "high_races": 362,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 1284,
+     "coverage": 0.782,
+     "low_rate": 35.6,
+     "ref_rate": 27.2,
+     "delta_raw": {
+      "est": 8.43,
+      "lo": 5.7,
+      "hi": 11.09
+     },
+     "delta_mkt": {
+      "est": 3.32,
+      "lo": 0.66,
+      "hi": 5.85
+     }
+    },
+    "back": {
+     "low_horses": 1189,
+     "coverage": 0.776,
+     "low_rate": 8.0,
+     "ref_rate": 12.9,
+     "delta_raw": {
+      "est": -4.88,
+      "lo": -7.06,
+      "hi": -2.61
+     },
+     "delta_mkt": {
+      "est": -1.55,
+      "lo": -3.67,
+      "hi": 0.66
+     }
+    },
+    "gap_raw": {
+     "est": 13.31,
+     "lo": 9.04,
+     "hi": 17.55,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 4.87,
+     "lo": 0.63,
+     "hi": 9.1,
+     "word": "逆向き"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 1294,
+     "coverage": 0.781,
+     "low_rate": 41.3,
+     "ref_rate": 31.2,
+     "delta_raw": {
+      "est": 10.1,
+      "lo": 7.16,
+      "hi": 12.93
+     },
+     "delta_mkt": {
+      "est": 3.54,
+      "lo": 0.77,
+      "hi": 6.19
+     }
+    },
+    "back": {
+     "low_horses": 1151,
+     "coverage": 0.778,
+     "low_rate": 3.2,
+     "ref_rate": 8.7,
+     "delta_raw": {
+      "est": -5.46,
+      "lo": -7.57,
+      "hi": -3.22
+     },
+     "delta_mkt": {
+      "est": -1.54,
+      "lo": -3.62,
+      "hi": 0.66
+     }
+    },
+    "gap_raw": {
+     "est": 15.55,
+     "lo": 11.1,
+     "hi": 19.86,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 5.07,
+     "lo": 0.94,
+     "hi": 8.9,
+     "word": "逆向き"
+    }
+   }
+  },
+  "中央 阪神": {
+   "low_races": 657,
+   "high_races": 675,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 2897,
+     "coverage": 0.907,
+     "low_rate": 36.9,
+     "ref_rate": 28.6,
+     "delta_raw": {
+      "est": 8.37,
+      "lo": 6.33,
+      "hi": 10.38
+     },
+     "delta_mkt": {
+      "est": 4.19,
+      "lo": 2.34,
+      "hi": 5.98
+     }
+    },
+    "back": {
+     "low_horses": 2727,
+     "coverage": 0.907,
+     "low_rate": 8.1,
+     "ref_rate": 13.6,
+     "delta_raw": {
+      "est": -5.55,
+      "lo": -7.38,
+      "hi": -3.72
+     },
+     "delta_mkt": {
+      "est": -1.83,
+      "lo": -3.6,
+      "hi": 0.08
+     }
+    },
+    "gap_raw": {
+     "est": 13.92,
+     "lo": 10.69,
+     "hi": 17.13,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 6.02,
+     "lo": 2.76,
+     "hi": 9.09,
+     "word": "逆向き"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 2952,
+     "coverage": 0.906,
+     "low_rate": 42.7,
+     "ref_rate": 32.3,
+     "delta_raw": {
+      "est": 10.43,
+      "lo": 8.44,
+      "hi": 12.32
+     },
+     "delta_mkt": {
+      "est": 3.98,
+      "lo": 2.14,
+      "hi": 5.69
+     }
+    },
+    "back": {
+     "low_horses": 2681,
+     "coverage": 0.909,
+     "low_rate": 4.3,
+     "ref_rate": 8.5,
+     "delta_raw": {
+      "est": -4.16,
+      "lo": -5.61,
+      "hi": -2.8
+     },
+     "delta_mkt": {
+      "est": 0.2,
+      "lo": -1.17,
+      "hi": 1.64
+     }
+    },
+    "gap_raw": {
+     "est": 14.59,
+     "lo": 11.8,
+     "hi": 17.49,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 3.78,
+     "lo": 0.99,
+     "hi": 6.48,
+     "word": "逆向き"
+    }
+   }
+  },
+  "中央 小倉": {
+   "low_races": 441,
+   "high_races": 238,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 1828,
+     "coverage": 0.789,
+     "low_rate": 31.9,
+     "ref_rate": 28.6,
+     "delta_raw": {
+      "est": 3.31,
+      "lo": 0.12,
+      "hi": 6.36
+     },
+     "delta_mkt": {
+      "est": 0.26,
+      "lo": -2.65,
+      "hi": 3.11
+     }
+    },
+    "back": {
+     "low_horses": 1649,
+     "coverage": 0.792,
+     "low_rate": 8.7,
+     "ref_rate": 12.2,
+     "delta_raw": {
+      "est": -3.42,
+      "lo": -5.88,
+      "hi": -0.81
+     },
+     "delta_mkt": {
+      "est": -0.26,
+      "lo": -2.7,
+      "hi": 2.23
+     }
+    },
+    "gap_raw": {
+     "est": 6.73,
+     "lo": 1.63,
+     "hi": 11.69,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 0.52,
+     "lo": -4.26,
+     "hi": 5.15,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 1834,
+     "coverage": 0.792,
+     "low_rate": 40.5,
+     "ref_rate": 34.4,
+     "delta_raw": {
+      "est": 6.06,
+      "lo": 3.63,
+      "hi": 8.49
+     },
+     "delta_mkt": {
+      "est": 0.79,
+      "lo": -1.59,
+      "hi": 3.13
+     }
+    },
+    "back": {
+     "low_horses": 1627,
+     "coverage": 0.792,
+     "low_rate": 1.9,
+     "ref_rate": 6.4,
+     "delta_raw": {
+      "est": -4.53,
+      "lo": -6.55,
+      "hi": -2.58
+     },
+     "delta_mkt": {
+      "est": 0.41,
+      "lo": -1.73,
+      "hi": 2.6
+     }
+    },
+    "gap_raw": {
+     "est": 10.6,
+     "lo": 6.92,
+     "hi": 14.41,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 0.38,
+     "lo": -3.62,
+     "hi": 4.32,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "地方 全場": {
+   "low_races": 21002,
+   "high_races": 7750,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 66266,
+     "coverage": 0.959,
+     "low_rate": 47.0,
+     "ref_rate": 45.5,
+     "delta_raw": {
+      "est": 1.5,
+      "lo": 0.74,
+      "hi": 2.35
+     },
+     "delta_mkt": {
+      "est": 0.55,
+      "lo": -0.14,
+      "hi": 1.29
+     }
+    },
+    "back": {
+     "low_horses": 74075,
+     "coverage": 0.958,
+     "low_rate": 12.9,
+     "ref_rate": 13.9,
+     "delta_raw": {
+      "est": -0.99,
+      "lo": -1.58,
+      "hi": -0.4
+     },
+     "delta_mkt": {
+      "est": -0.81,
+      "lo": -1.37,
+      "hi": -0.26
+     }
+    },
+    "gap_raw": {
+     "est": 2.49,
+     "lo": 1.32,
+     "hi": 3.73,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 1.37,
+     "lo": 0.32,
+     "hi": 2.5,
+     "word": "逆向き"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 66295,
+     "coverage": 0.96,
+     "low_rate": 63.7,
+     "ref_rate": 61.9,
+     "delta_raw": {
+      "est": 1.82,
+      "lo": 1.07,
+      "hi": 2.55
+     },
+     "delta_mkt": {
+      "est": 1.1,
+      "lo": 0.37,
+      "hi": 1.85
+     }
+    },
+    "back": {
+     "low_horses": 73876,
+     "coverage": 0.958,
+     "low_rate": 3.9,
+     "ref_rate": 4.3,
+     "delta_raw": {
+      "est": -0.4,
+      "lo": -0.82,
+      "hi": -0.01
+     },
+     "delta_mkt": {
+      "est": -0.38,
+      "lo": -0.8,
+      "hi": 0.02
+     }
+    },
+    "gap_raw": {
+     "est": 2.22,
+     "lo": 1.25,
+     "hi": 3.21,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 1.48,
+     "lo": 0.51,
+     "hi": 2.47,
+     "word": "逆向き"
+    }
+   }
+  },
+  "地方 門別": {
+   "low_races": 1202,
+   "high_races": 440,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 4101,
+     "coverage": 0.987,
+     "low_rate": 47.5,
+     "ref_rate": 48.1,
+     "delta_raw": {
+      "est": -0.58,
+      "lo": -3.71,
+      "hi": 2.74
+     },
+     "delta_mkt": {
+      "est": 0.12,
+      "lo": -2.94,
+      "hi": 3.16
+     }
+    },
+    "back": {
+     "low_horses": 4097,
+     "coverage": 0.987,
+     "low_rate": 12.2,
+     "ref_rate": 10.5,
+     "delta_raw": {
+      "est": 1.67,
+      "lo": -0.89,
+      "hi": 3.91
+     },
+     "delta_mkt": {
+      "est": 0.51,
+      "lo": -1.53,
+      "hi": 2.48
+     }
+    },
+    "gap_raw": {
+     "est": -2.25,
+     "lo": -7.13,
+     "hi": 3.0,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": -0.39,
+     "lo": -4.82,
+     "hi": 4.09,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 4155,
+     "coverage": 0.986,
+     "low_rate": 56.2,
+     "ref_rate": 56.0,
+     "delta_raw": {
+      "est": 0.27,
+      "lo": -3.17,
+      "hi": 3.34
+     },
+     "delta_mkt": {
+      "est": 1.19,
+      "lo": -2.16,
+      "hi": 4.11
+     }
+    },
+    "back": {
+     "low_horses": 4089,
+     "coverage": 0.986,
+     "low_rate": 5.6,
+     "ref_rate": 4.4,
+     "delta_raw": {
+      "est": 1.15,
+      "lo": -0.8,
+      "hi": 2.89
+     },
+     "delta_mkt": {
+      "est": -0.33,
+      "lo": -1.89,
+      "hi": 1.17
+     }
+    },
+    "gap_raw": {
+     "est": -0.88,
+     "lo": -5.26,
+     "hi": 3.44,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": 1.52,
+     "lo": -2.73,
+     "hi": 5.39,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "地方 盛岡": {
+   "low_races": 1029,
+   "high_races": 531,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 3216,
+     "coverage": 0.994,
+     "low_rate": 50.7,
+     "ref_rate": 43.2,
+     "delta_raw": {
+      "est": 7.55,
+      "lo": 4.04,
+      "hi": 11.0
+     },
+     "delta_mkt": {
+      "est": 1.48,
+      "lo": -1.67,
+      "hi": 4.53
+     }
+    },
+    "back": {
+     "low_horses": 3529,
+     "coverage": 0.995,
+     "low_rate": 11.9,
+     "ref_rate": 17.8,
+     "delta_raw": {
+      "est": -5.88,
+      "lo": -8.77,
+      "hi": -3.3
+     },
+     "delta_mkt": {
+      "est": -1.94,
+      "lo": -4.27,
+      "hi": 0.32
+     }
+    },
+    "gap_raw": {
+     "est": 13.43,
+     "lo": 8.05,
+     "hi": 19.03,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 3.43,
+     "lo": -1.49,
+     "hi": 8.36,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 3207,
+     "coverage": 0.994,
+     "low_rate": 61.9,
+     "ref_rate": 54.5,
+     "delta_raw": {
+      "est": 7.39,
+      "lo": 4.17,
+      "hi": 10.83
+     },
+     "delta_mkt": {
+      "est": 0.89,
+      "lo": -1.89,
+      "hi": 4.02
+     }
+    },
+    "back": {
+     "low_horses": 3547,
+     "coverage": 0.995,
+     "low_rate": 6.6,
+     "ref_rate": 9.4,
+     "delta_raw": {
+      "est": -2.78,
+      "lo": -5.04,
+      "hi": -0.66
+     },
+     "delta_mkt": {
+      "est": 0.24,
+      "lo": -1.6,
+      "hi": 2.04
+     }
+    },
+    "gap_raw": {
+     "est": 10.17,
+     "lo": 5.4,
+     "hi": 15.28,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 0.64,
+     "lo": -3.34,
+     "hi": 4.83,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "地方 水沢": {
+   "low_races": 1218,
+   "high_races": 624,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 2905,
+     "coverage": 0.756,
+     "low_rate": 51.0,
+     "ref_rate": 46.5,
+     "delta_raw": {
+      "est": 4.49,
+      "lo": 1.91,
+      "hi": 7.08
+     },
+     "delta_mkt": {
+      "est": 1.04,
+      "lo": -1.23,
+      "hi": 3.43
+     }
+    },
+    "back": {
+     "low_horses": 3206,
+     "coverage": 0.753,
+     "low_rate": 12.4,
+     "ref_rate": 15.6,
+     "delta_raw": {
+      "est": -3.2,
+      "lo": -5.52,
+      "hi": -0.9
+     },
+     "delta_mkt": {
+      "est": -1.52,
+      "lo": -3.82,
+      "hi": 0.74
+     }
+    },
+    "gap_raw": {
+     "est": 7.69,
+     "lo": 3.62,
+     "hi": 11.92,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 2.56,
+     "lo": -1.25,
+     "hi": 6.72,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 2903,
+     "coverage": 0.763,
+     "low_rate": 69.5,
+     "ref_rate": 64.9,
+     "delta_raw": {
+      "est": 4.62,
+      "lo": 2.08,
+      "hi": 7.08
+     },
+     "delta_mkt": {
+      "est": 1.94,
+      "lo": -0.61,
+      "hi": 4.41
+     }
+    },
+    "back": {
+     "low_horses": 3221,
+     "coverage": 0.75,
+     "low_rate": 2.4,
+     "ref_rate": 3.7,
+     "delta_raw": {
+      "est": -1.35,
+      "lo": -2.53,
+      "hi": -0.18
+     },
+     "delta_mkt": {
+      "est": -0.09,
+      "lo": -1.43,
+      "hi": 1.25
+     }
+    },
+    "gap_raw": {
+     "est": 5.97,
+     "lo": 2.77,
+     "hi": 9.13,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 2.03,
+     "lo": -1.43,
+     "hi": 5.3,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "地方 浦和": {
+   "low_races": 1078,
+   "high_races": 269,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 3701,
+     "coverage": 0.981,
+     "low_rate": 47.6,
+     "ref_rate": 47.7,
+     "delta_raw": {
+      "est": -0.13,
+      "lo": -2.92,
+      "hi": 2.61
+     },
+     "delta_mkt": {
+      "est": -0.11,
+      "lo": -2.72,
+      "hi": 2.51
+     }
+    },
+    "back": {
+     "low_horses": 4036,
+     "coverage": 0.978,
+     "low_rate": 10.9,
+     "ref_rate": 11.3,
+     "delta_raw": {
+      "est": -0.41,
+      "lo": -2.24,
+      "hi": 1.46
+     },
+     "delta_mkt": {
+      "est": -1.23,
+      "lo": -3.03,
+      "hi": 0.65
+     }
+    },
+    "gap_raw": {
+     "est": 0.29,
+     "lo": -3.67,
+     "hi": 4.38,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": 1.13,
+     "lo": -2.63,
+     "hi": 5.13,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 3689,
+     "coverage": 0.982,
+     "low_rate": 70.2,
+     "ref_rate": 67.1,
+     "delta_raw": {
+      "est": 3.11,
+      "lo": 0.26,
+      "hi": 6.0
+     },
+     "delta_mkt": {
+      "est": 2.09,
+      "lo": -0.76,
+      "hi": 4.99
+     }
+    },
+    "back": {
+     "low_horses": 4041,
+     "coverage": 0.978,
+     "low_rate": 0.6,
+     "ref_rate": 1.0,
+     "delta_raw": {
+      "est": -0.45,
+      "lo": -1.12,
+      "hi": 0.2
+     },
+     "delta_mkt": {
+      "est": -0.93,
+      "lo": -1.98,
+      "hi": 0.08
+     }
+    },
+    "gap_raw": {
+     "est": 3.56,
+     "lo": 0.52,
+     "hi": 6.62,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 3.02,
+     "lo": -0.18,
+     "hi": 6.24,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "地方 船橋": {
+   "low_races": 980,
+   "high_races": 434,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 2450,
+     "coverage": 0.716,
+     "low_rate": 43.3,
+     "ref_rate": 41.1,
+     "delta_raw": {
+      "est": 2.25,
+      "lo": -0.59,
+      "hi": 5.38
+     },
+     "delta_mkt": {
+      "est": 0.85,
+      "lo": -1.74,
+      "hi": 3.72
+     }
+    },
+    "back": {
+     "low_horses": 2719,
+     "coverage": 0.715,
+     "low_rate": 14.0,
+     "ref_rate": 15.7,
+     "delta_raw": {
+      "est": -1.73,
+      "lo": -4.27,
+      "hi": 0.76
+     },
+     "delta_mkt": {
+      "est": -0.72,
+      "lo": -3.03,
+      "hi": 1.5
+     }
+    },
+    "gap_raw": {
+     "est": 3.98,
+     "lo": -0.63,
+     "hi": 9.02,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": 1.57,
+     "lo": -2.51,
+     "hi": 6.05,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 2456,
+     "coverage": 0.717,
+     "low_rate": 51.0,
+     "ref_rate": 50.1,
+     "delta_raw": {
+      "est": 0.92,
+      "lo": -2.64,
+      "hi": 4.5
+     },
+     "delta_mkt": {
+      "est": -0.84,
+      "lo": -3.96,
+      "hi": 2.24
+     }
+    },
+    "back": {
+     "low_horses": 2733,
+     "coverage": 0.718,
+     "low_rate": 8.0,
+     "ref_rate": 9.1,
+     "delta_raw": {
+      "est": -1.06,
+      "lo": -2.85,
+      "hi": 0.88
+     },
+     "delta_mkt": {
+      "est": 0.33,
+      "lo": -1.41,
+      "hi": 2.12
+     }
+    },
+    "gap_raw": {
+     "est": 1.98,
+     "lo": -2.78,
+     "hi": 6.71,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": -1.17,
+     "lo": -5.26,
+     "hi": 2.85,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "地方 大井": {
+   "low_races": 1558,
+   "high_races": 532,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 6151,
+     "coverage": 0.985,
+     "low_rate": 39.2,
+     "ref_rate": 42.0,
+     "delta_raw": {
+      "est": -2.82,
+      "lo": -5.34,
+      "hi": -0.23
+     },
+     "delta_mkt": {
+      "est": -2.3,
+      "lo": -4.43,
+      "hi": -0.12
+     }
+    },
+    "back": {
+     "low_horses": 6876,
+     "coverage": 0.986,
+     "low_rate": 10.2,
+     "ref_rate": 9.1,
+     "delta_raw": {
+      "est": 1.04,
+      "lo": -0.46,
+      "hi": 2.59
+     },
+     "delta_mkt": {
+      "est": 0.56,
+      "lo": -0.92,
+      "hi": 2.1
+     }
+    },
+    "gap_raw": {
+     "est": -3.86,
+     "lo": -7.44,
+     "hi": -0.44,
+     "word": "見立てどおり"
+    },
+    "gap_mkt": {
+     "est": -2.86,
+     "lo": -6.01,
+     "hi": 0.37,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 6136,
+     "coverage": 0.986,
+     "low_rate": 46.7,
+     "ref_rate": 49.1,
+     "delta_raw": {
+      "est": -2.36,
+      "lo": -5.01,
+      "hi": 0.28
+     },
+     "delta_mkt": {
+      "est": -2.11,
+      "lo": -4.52,
+      "hi": 0.35
+     }
+    },
+    "back": {
+     "low_horses": 6860,
+     "coverage": 0.986,
+     "low_rate": 5.8,
+     "ref_rate": 5.1,
+     "delta_raw": {
+      "est": 0.68,
+      "lo": -0.55,
+      "hi": 1.91
+     },
+     "delta_mkt": {
+      "est": 0.14,
+      "lo": -1.08,
+      "hi": 1.36
+     }
+    },
+    "gap_raw": {
+     "est": -3.05,
+     "lo": -6.46,
+     "hi": 0.25,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": -2.26,
+     "lo": -5.36,
+     "hi": 1.02,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "地方 川崎": {
+   "low_races": 1057,
+   "high_races": 302,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 3764,
+     "coverage": 0.951,
+     "low_rate": 44.1,
+     "ref_rate": 45.2,
+     "delta_raw": {
+      "est": -1.11,
+      "lo": -5.15,
+      "hi": 3.15
+     },
+     "delta_mkt": {
+      "est": -1.55,
+      "lo": -5.39,
+      "hi": 2.4
+     }
+    },
+    "back": {
+     "low_horses": 3890,
+     "coverage": 0.943,
+     "low_rate": 11.1,
+     "ref_rate": 11.3,
+     "delta_raw": {
+      "est": -0.24,
+      "lo": -4.0,
+      "hi": 2.83
+     },
+     "delta_mkt": {
+      "est": 0.04,
+      "lo": -4.14,
+      "hi": 3.41
+     }
+    },
+    "gap_raw": {
+     "est": -0.87,
+     "lo": -7.33,
+     "hi": 6.67,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": -1.59,
+     "lo": -8.1,
+     "hi": 5.65,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 3764,
+     "coverage": 0.951,
+     "low_rate": 56.5,
+     "ref_rate": 57.2,
+     "delta_raw": {
+      "est": -0.69,
+      "lo": -4.81,
+      "hi": 3.35
+     },
+     "delta_mkt": {
+      "est": -2.4,
+      "lo": -6.5,
+      "hi": 1.57
+     }
+    },
+    "back": {
+     "low_horses": 3819,
+     "coverage": 0.941,
+     "low_rate": 2.9,
+     "ref_rate": 4.7,
+     "delta_raw": {
+      "est": -1.72,
+      "lo": -5.6,
+      "hi": 0.9
+     },
+     "delta_mkt": {
+      "est": -0.7,
+      "lo": -4.52,
+      "hi": 2.01
+     }
+    },
+    "gap_raw": {
+     "est": 1.03,
+     "lo": -4.63,
+     "hi": 8.2,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": -1.7,
+     "lo": -7.71,
+     "hi": 5.33,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "地方 金沢": {
+   "low_races": 1392,
+   "high_races": 802,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 3659,
+     "coverage": 0.965,
+     "low_rate": 54.4,
+     "ref_rate": 48.0,
+     "delta_raw": {
+      "est": 6.36,
+      "lo": 4.16,
+      "hi": 8.53
+     },
+     "delta_mkt": {
+      "est": 3.42,
+      "lo": 1.49,
+      "hi": 5.3
+     }
+    },
+    "back": {
+     "low_horses": 4264,
+     "coverage": 0.968,
+     "low_rate": 15.7,
+     "ref_rate": 21.6,
+     "delta_raw": {
+      "est": -5.85,
+      "lo": -7.69,
+      "hi": -3.96
+     },
+     "delta_mkt": {
+      "est": -3.9,
+      "lo": -5.66,
+      "hi": -2.16
+     }
+    },
+    "gap_raw": {
+     "est": 12.21,
+     "lo": 8.66,
+     "hi": 15.77,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 7.32,
+     "lo": 4.26,
+     "hi": 10.43,
+     "word": "逆向き"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 3643,
+     "coverage": 0.967,
+     "low_rate": 76.2,
+     "ref_rate": 70.3,
+     "delta_raw": {
+      "est": 5.95,
+      "lo": 3.87,
+      "hi": 8.0
+     },
+     "delta_mkt": {
+      "est": 2.25,
+      "lo": 0.19,
+      "hi": 4.25
+     }
+    },
+    "back": {
+     "low_horses": 4261,
+     "coverage": 0.968,
+     "low_rate": 4.7,
+     "ref_rate": 6.3,
+     "delta_raw": {
+      "est": -1.61,
+      "lo": -2.81,
+      "hi": -0.43
+     },
+     "delta_mkt": {
+      "est": -0.07,
+      "lo": -1.34,
+      "hi": 1.23
+     }
+    },
+    "gap_raw": {
+     "est": 7.56,
+     "lo": 4.9,
+     "hi": 10.4,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 2.32,
+     "lo": -0.38,
+     "hi": 4.99,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "地方 笠松": {
+   "low_races": 1379,
+   "high_races": 827,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 3351,
+     "coverage": 0.964,
+     "low_rate": 52.7,
+     "ref_rate": 50.1,
+     "delta_raw": {
+      "est": 2.62,
+      "lo": -0.07,
+      "hi": 5.16
+     },
+     "delta_mkt": {
+      "est": -1.46,
+      "lo": -3.85,
+      "hi": 0.97
+     }
+    },
+    "back": {
+     "low_horses": 4213,
+     "coverage": 0.962,
+     "low_rate": 17.0,
+     "ref_rate": 19.9,
+     "delta_raw": {
+      "est": -2.84,
+      "lo": -4.68,
+      "hi": -0.87
+     },
+     "delta_mkt": {
+      "est": -0.03,
+      "lo": -1.76,
+      "hi": 1.82
+     }
+    },
+    "gap_raw": {
+     "est": 5.46,
+     "lo": 1.61,
+     "hi": 9.2,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": -1.44,
+     "lo": -5.11,
+     "hi": 2.2,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 3370,
+     "coverage": 0.964,
+     "low_rate": 74.9,
+     "ref_rate": 72.6,
+     "delta_raw": {
+      "est": 2.37,
+      "lo": 0.23,
+      "hi": 4.56
+     },
+     "delta_mkt": {
+      "est": -1.31,
+      "lo": -3.55,
+      "hi": 0.89
+     }
+    },
+    "back": {
+     "low_horses": 4195,
+     "coverage": 0.962,
+     "low_rate": 5.1,
+     "ref_rate": 6.2,
+     "delta_raw": {
+      "est": -1.11,
+      "lo": -2.36,
+      "hi": 0.09
+     },
+     "delta_mkt": {
+      "est": 1.2,
+      "lo": -0.11,
+      "hi": 2.51
+     }
+    },
+    "gap_raw": {
+     "est": 3.48,
+     "lo": 0.74,
+     "hi": 6.34,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": -2.52,
+     "lo": -5.39,
+     "hi": 0.35,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "地方 名古屋": {
+   "low_races": 1858,
+   "high_races": 1172,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 6615,
+     "coverage": 1.0,
+     "low_rate": 45.4,
+     "ref_rate": 42.9,
+     "delta_raw": {
+      "est": 2.5,
+      "lo": 0.64,
+      "hi": 4.39
+     },
+     "delta_mkt": {
+      "est": 0.68,
+      "lo": -0.96,
+      "hi": 2.33
+     }
+    },
+    "back": {
+     "low_horses": 7265,
+     "coverage": 1.0,
+     "low_rate": 10.5,
+     "ref_rate": 11.1,
+     "delta_raw": {
+      "est": -0.6,
+      "lo": -1.87,
+      "hi": 0.61
+     },
+     "delta_mkt": {
+      "est": 0.1,
+      "lo": -0.95,
+      "hi": 1.17
+     }
+    },
+    "gap_raw": {
+     "est": 3.1,
+     "lo": 0.52,
+     "hi": 5.79,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 0.58,
+     "lo": -1.69,
+     "hi": 2.86,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 6603,
+     "coverage": 1.0,
+     "low_rate": 62.5,
+     "ref_rate": 60.3,
+     "delta_raw": {
+      "est": 2.24,
+      "lo": 0.54,
+      "hi": 3.92
+     },
+     "delta_mkt": {
+      "est": 0.72,
+      "lo": -0.88,
+      "hi": 2.3
+     }
+    },
+    "back": {
+     "low_horses": 7254,
+     "coverage": 1.0,
+     "low_rate": 2.6,
+     "ref_rate": 2.3,
+     "delta_raw": {
+      "est": 0.36,
+      "lo": -0.28,
+      "hi": 1.01
+     },
+     "delta_mkt": {
+      "est": 0.87,
+      "lo": 0.07,
+      "hi": 1.64
+     }
+    },
+    "gap_raw": {
+     "est": 1.88,
+     "lo": -0.1,
+     "hi": 3.82,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": -0.15,
+     "lo": -2.19,
+     "hi": 1.86,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "地方 園田": {
+   "low_races": 3110,
+   "high_races": 627,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 10259,
+     "coverage": 0.999,
+     "low_rate": 47.1,
+     "ref_rate": 46.7,
+     "delta_raw": {
+      "est": 0.39,
+      "lo": -1.94,
+      "hi": 2.67
+     },
+     "delta_mkt": {
+      "est": 0.82,
+      "lo": -1.2,
+      "hi": 2.95
+     }
+    },
+    "back": {
+     "low_horses": 11306,
+     "coverage": 1.0,
+     "low_rate": 14.3,
+     "ref_rate": 12.4,
+     "delta_raw": {
+      "est": 1.84,
+      "lo": 0.1,
+      "hi": 3.5
+     },
+     "delta_mkt": {
+      "est": 0.34,
+      "lo": -1.19,
+      "hi": 1.84
+     }
+    },
+    "gap_raw": {
+     "est": -1.45,
+     "lo": -4.74,
+     "hi": 1.97,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": 0.48,
+     "lo": -2.52,
+     "hi": 3.72,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 10257,
+     "coverage": 0.999,
+     "low_rate": 63.9,
+     "ref_rate": 62.6,
+     "delta_raw": {
+      "est": 1.28,
+      "lo": -0.98,
+      "hi": 3.44
+     },
+     "delta_mkt": {
+      "est": 2.74,
+      "lo": 0.57,
+      "hi": 4.82
+     }
+    },
+    "back": {
+     "low_horses": 11266,
+     "coverage": 1.0,
+     "low_rate": 4.1,
+     "ref_rate": 3.3,
+     "delta_raw": {
+      "est": 0.77,
+      "lo": -0.43,
+      "hi": 1.87
+     },
+     "delta_mkt": {
+      "est": -1.09,
+      "lo": -2.37,
+      "hi": 0.14
+     }
+    },
+    "gap_raw": {
+     "est": 0.51,
+     "lo": -2.17,
+     "hi": 3.3,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": 3.83,
+     "lo": 0.92,
+     "hi": 6.65,
+     "word": "逆向き"
+    }
+   }
+  },
+  "地方 姫路": {
+   "low_races": 599,
+   "high_races": 123,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 1724,
+     "coverage": 0.902,
+     "low_rate": 44.6,
+     "ref_rate": 43.1,
+     "delta_raw": {
+      "est": 1.53,
+      "lo": -4.11,
+      "hi": 6.74
+     },
+     "delta_mkt": {
+      "est": 1.02,
+      "lo": -3.8,
+      "hi": 5.56
+     }
+    },
+    "back": {
+     "low_horses": 1988,
+     "coverage": 0.903,
+     "low_rate": 16.5,
+     "ref_rate": 14.7,
+     "delta_raw": {
+      "est": 1.78,
+      "lo": -2.48,
+      "hi": 5.78
+     },
+     "delta_mkt": {
+      "est": -0.76,
+      "lo": -4.02,
+      "hi": 2.51
+     }
+    },
+    "gap_raw": {
+     "est": -0.25,
+     "lo": -8.3,
+     "hi": 7.73,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": 1.78,
+     "lo": -5.43,
+     "hi": 8.66,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 1732,
+     "coverage": 0.903,
+     "low_rate": 62.8,
+     "ref_rate": 62.5,
+     "delta_raw": {
+      "est": 0.29,
+      "lo": -4.67,
+      "hi": 5.41
+     },
+     "delta_mkt": {
+      "est": 0.77,
+      "lo": -3.68,
+      "hi": 5.27
+     }
+    },
+    "back": {
+     "low_horses": 1969,
+     "coverage": 0.903,
+     "low_rate": 5.0,
+     "ref_rate": 4.1,
+     "delta_raw": {
+      "est": 0.9,
+      "lo": -2.07,
+      "hi": 3.36
+     },
+     "delta_mkt": {
+      "est": -0.76,
+      "lo": -3.98,
+      "hi": 1.82
+     }
+    },
+    "gap_raw": {
+     "est": -0.61,
+     "lo": -6.67,
+     "hi": 6.12,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": 1.53,
+     "lo": -4.71,
+     "hi": 7.99,
+     "word": "差を確認できない"
+    }
+   }
+  },
+  "地方 高知": {
+   "low_races": 2303,
+   "high_races": 432,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 7027,
+     "coverage": 0.995,
+     "low_rate": 49.7,
+     "ref_rate": 46.6,
+     "delta_raw": {
+      "est": 3.04,
+      "lo": 0.23,
+      "hi": 5.83
+     },
+     "delta_mkt": {
+      "est": 2.88,
+      "lo": -0.05,
+      "hi": 5.87
+     }
+    },
+    "back": {
+     "low_horses": 8265,
+     "coverage": 0.995,
+     "low_rate": 13.8,
+     "ref_rate": 16.0,
+     "delta_raw": {
+      "est": -2.13,
+      "lo": -4.56,
+      "hi": 0.25
+     },
+     "delta_mkt": {
+      "est": -2.13,
+      "lo": -4.32,
+      "hi": 0.01
+     }
+    },
+    "gap_raw": {
+     "est": 5.16,
+     "lo": 0.55,
+     "hi": 9.7,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 5.0,
+     "lo": 0.63,
+     "hi": 9.52,
+     "word": "逆向き"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 7030,
+     "coverage": 0.995,
+     "low_rate": 68.0,
+     "ref_rate": 65.2,
+     "delta_raw": {
+      "est": 2.73,
+      "lo": 0.23,
+      "hi": 5.33
+     },
+     "delta_mkt": {
+      "est": 2.89,
+      "lo": 0.15,
+      "hi": 5.9
+     }
+    },
+    "back": {
+     "low_horses": 8253,
+     "coverage": 0.995,
+     "low_rate": 3.6,
+     "ref_rate": 5.0,
+     "delta_raw": {
+      "est": -1.39,
+      "lo": -3.04,
+      "hi": 0.09
+     },
+     "delta_mkt": {
+      "est": -1.04,
+      "lo": -2.63,
+      "hi": 0.43
+     }
+    },
+    "gap_raw": {
+     "est": 4.12,
+     "lo": 0.58,
+     "hi": 7.83,
+     "word": "逆向き"
+    },
+    "gap_mkt": {
+     "est": 3.92,
+     "lo": 0.16,
+     "hi": 7.99,
+     "word": "逆向き"
+    }
+   }
+  },
+  "地方 佐賀": {
+   "low_races": 2239,
+   "high_races": 635,
+   "shown": true,
+   "first": {
+    "front": {
+     "low_horses": 7343,
+     "coverage": 0.999,
+     "low_rate": 45.3,
+     "ref_rate": 44.6,
+     "delta_raw": {
+      "est": 0.63,
+      "lo": -2.1,
+      "hi": 3.49
+     },
+     "delta_mkt": {
+      "est": 0.59,
+      "lo": -1.74,
+      "hi": 2.77
+     }
+    },
+    "back": {
+     "low_horses": 8421,
+     "coverage": 0.999,
+     "low_rate": 12.4,
+     "ref_rate": 14.1,
+     "delta_raw": {
+      "est": -1.7,
+      "lo": -3.46,
+      "hi": -0.02
+     },
+     "delta_mkt": {
+      "est": -1.95,
+      "lo": -3.45,
+      "hi": -0.51
+     }
+    },
+    "gap_raw": {
+     "est": 2.33,
+     "lo": -1.46,
+     "hi": 6.37,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": 2.54,
+     "lo": -0.77,
+     "hi": 5.81,
+     "word": "差を確認できない"
+    }
+   },
+   "last": {
+    "front": {
+     "low_horses": 7350,
+     "coverage": 0.999,
+     "low_rate": 70.6,
+     "ref_rate": 69.4,
+     "delta_raw": {
+      "est": 1.18,
+      "lo": -1.12,
+      "hi": 3.32
+     },
+     "delta_mkt": {
+      "est": 2.4,
+      "lo": 0.2,
+      "hi": 4.45
+     }
+    },
+    "back": {
+     "low_horses": 8368,
+     "coverage": 0.999,
+     "low_rate": 1.8,
+     "ref_rate": 2.3,
+     "delta_raw": {
+      "est": -0.44,
+      "lo": -1.32,
+      "hi": 0.41
+     },
+     "delta_mkt": {
+      "est": -1.4,
+      "lo": -2.44,
+      "hi": -0.42
+     }
+    },
+    "gap_raw": {
+     "est": 1.61,
+     "lo": -1.12,
+     "hi": 4.06,
+     "word": "差を確認できない"
+    },
+    "gap_mkt": {
+     "est": 3.8,
+     "lo": 1.12,
+     "hi": 6.38,
+     "word": "逆向き"
+    }
+   }
+  }
+ }
+}
