@@ -4,8 +4,9 @@
   1 頭に 2 つ当たれば b を足す。勝率・連対率は同じ割合(p'/p)で動かす(勝率 ≤ 連対率 ≤ 3着内率を保つ)。
 - 表示の数字だけ。行に r["venue"] = {馬番: {win, top2, top3, ids, b, kinds}} を付ける。r["horses"] とその中の dict は変えない
   (◎・印・判定・買い目・前向きの記録は元の数字のまま)。記録のファイルは書かない。
-- 守り: 開催日 < from の版しか無い日は何もしない。config/nar_model.json の sha256 が版の model_sha256 と違えば掛けない
-  (当て直した予想が同じ特徴をもう使っているかもしれない = 二重に数える)。
+- 守り: 開催日 < from の版しか無い日は何もしない。その行を作った予想の版(nar_predictions の model_sha256)が版の
+  model_sha256 と違えば掛けない(当て直した予想が同じ特徴をもう使っているかもしれない = 二重に数える)。
+  表示の補正(config/nar_top3_display.json)の版が display_from と違う日も掛けない。
 - 群の決め方は数えたとき(phase299 の gate.gate_groups・experience.classify・class_front.nar_level)と同じ
   (reports/phase305_logs/check_groups.py で予想の行のある日の全レースを確かめた)。
 """
@@ -186,17 +187,17 @@ def _first_codes(version: dict) -> set[str]:
     return {str(r.get("code")) for r in version.get("rules", []) if r.get("kind") == "first"}
 
 
-def attach(rows: list[dict], conn, config_path: Path | None = None, model_path: Path | None = None,
-           display_path: Path | None = None) -> dict:
+def attach(rows: list[dict], conn, config_path: Path | None = None, display_path: Path | None = None) -> dict:
     """各行に r["venue"] を付ける(当たった馬がいるレースだけ)。r["horses"] は変えない。返す物は件数。
-    版の model_sha256 が今の予想と違う日・版の display_from がその日の表示の補正の版と違う日は掛けない
-    (量は「その予想 + その表示の補正」の数字に合わせて決めた物なので、元の数字の作りが替わったら止める)。
+    版の model_sha256 がその行を作った予想の版(nar_predictions の model_sha256)と違う行・版の display_from が
+    その日の表示の補正の版と違う日は掛けない(量は「その予想 + その表示の補正」の数字に合わせて決めた物なので、
+    元の数字の作りが替わったら止める。行ごと・日ごとに比べるので、予想が替わった後も前の日のページは変わらない)。
     DB を引くのは、初めての規則の場のレースがある開催日ごとに 1 回。
     過去走を読めない(conn が None・その日の DB の読みに失敗)ときは、初めての規則の場のその日のレースは何も掛けない
     (枠だけ半分掛けることはしない。errors にレース数を足す)。初めての規則の無い場は DB を使わないので掛かる。"""
     cnt = {"races": 0, "horses": 0, "errors": 0, "skipped": {"no_version": 0, "model_changed": 0, "display_changed": 0}}
-    sha = model_sha(model_path)
     vers: dict[str, dict | None] = {}
+    disp: dict[str, str | None] = {}
     todo: dict[str, list[tuple[dict, dict]]] = {}
     for r in rows:
         r.pop("venue", None)
@@ -208,12 +209,15 @@ def attach(rows: list[dict], conn, config_path: Path | None = None, model_path: 
             if v is None:
                 cnt["skipped"]["no_version"] += 1
                 continue
-            if sha is None or v.get("model_sha256") != sha:
+            if not r.get("model_sha256") or v.get("model_sha256") != r["model_sha256"]:
                 cnt["skipped"]["model_changed"] += 1
                 continue
-            if v.get("display_from") is not None and display_from(d, display_path) != v["display_from"]:
-                cnt["skipped"]["display_changed"] += 1
-                continue
+            if v.get("display_from") is not None:
+                if d not in disp:
+                    disp[d] = display_from(d, display_path)
+                if disp[d] != v["display_from"]:
+                    cnt["skipped"]["display_changed"] += 1
+                    continue
             todo.setdefault(d, []).append((r, v))
         except Exception:  # noqa: BLE001 - 1 レースの失敗でほかを落とさない
             cnt["errors"] += 1
