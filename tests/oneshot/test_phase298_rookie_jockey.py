@@ -1,5 +1,5 @@
 """phase298 若手騎手の時期ごとの表と直近の勢い(reports/phase298_rookie_jockey_design.md 1 章「本数とテスト」の 4 本)。
-run の後に tests/oneshot/ へ移す(承認の後)。"""
+11/16 に run して置いたので tests/oneshot/ に移した(ユーザー「移す」。全体テストでは集めない)。"""
 
 import pytest
 
