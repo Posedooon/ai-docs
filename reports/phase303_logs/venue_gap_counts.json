@@ -1,0 +1,2413 @@
+{
+ "commit": "242e41e5ae6efc44cbb8b675a3cee241c58141fe",
+ "made_at": "2026-11-17T03:42:55",
+ "guard": {
+  "checked_at": "2026-11-17T03:42:55+09:00",
+  "commit_free_gb": 6.4,
+  "off_hours": true,
+  "night": true,
+  "weekend": false,
+  "paddock_stop": false
+ },
+ "design": "reports/phase303_venue_model_gap_design.md v1.0 1〜5章",
+ "periods": {
+  "jra": [
+   "2021-01-01",
+   "2024-03-29"
+  ],
+  "nar": [
+   "2024-01-01",
+   "2026-06-30"
+  ]
+ },
+ "regions": {
+  "jra": {
+   "source": {
+    "path": "keiba_jv.db",
+    "purpose": "research",
+    "source": "keiba_jv.db",
+    "jv_max_date": "2026-11-15",
+    "nk_max_result_date": null,
+    "reason": "ok"
+   },
+   "window": {
+    "start": "2021-01-01",
+    "end": "2024-12-31",
+    "rows": {
+     "races": 13822,
+     "entries": 189894,
+     "payouts": 165073
+    },
+    "min_date": "2021-01-05",
+    "max_date": "2024-12-28",
+    "race_id_sha256": "da1df68268aaccce47c93e2dc64ce349e825a6354639426628de7a99957dd873"
+   },
+   "base_races": 12022,
+   "skip_base": {
+    "障害・新馬・芝ダの無い(帯広)": 1708,
+    "直線のコース": 90,
+    "通過順のある馬が 8 割未満": 1,
+    "5 頭未満・馬の重複": 1
+   },
+   "select": {
+    "出走馬が base と違う": 0,
+    "base にあり load_races に無い": 0
+   },
+   "market": {
+    "lam2": 0.8383539627105687,
+    "lam3": 0.7090808716789938,
+    "calib_top3": [
+     0.00814174454213093,
+     1.007419996282006
+    ],
+    "calib_win": [
+     0.090630241648061,
+     1.0468553911063134
+    ]
+   },
+   "pred": {
+    "model": "凍結の予想2(config/model_v2.json)",
+    "train_period": [
+     "2024-03-30",
+     "2025-12-28"
+    ],
+    "fitted_at": "2026-10-02T17:49:13+09:00",
+    "calibration": {
+     "tau": 1.086819104833247,
+     "lam2": 0.8570332416901143,
+     "lam3": 0.7203765786478021
+    },
+    "load": {
+     "window": {
+      "start": "2020-01-01",
+      "end": "2024-12-31",
+      "rows": {
+       "races": 17278,
+       "entries": 238176,
+       "payouts": 206473
+      },
+      "min_date": "2020-01-05",
+      "max_date": "2024-12-28",
+      "race_id_sha256": "1819b226d580a7d35df434900979a3598574c8df0ee6800e681abe714df42d3a"
+     },
+     "excluded_no_full_odds": {
+      "2021": 0,
+      "2022": 0,
+      "2023": 0,
+      "2024": 0
+     },
+     "rows_all": 14905,
+     "first_row_date": "2020-07-04",
+     "last_row_date": "2024-12-28"
+    },
+    "rows_all": 13294,
+    "races_in_period": 10803,
+    "period": [
+     "2021-01-01",
+     "2024-03-29"
+    ]
+   }
+  },
+  "nar": {
+   "source": {
+    "path": "keiba_nar.db",
+    "via": "db_window_nar.load_window_nar"
+   },
+   "window": {
+    "start": "2023-10-01",
+    "end": "2026-06-30",
+    "rows": {
+     "races": 41934,
+     "entries": 429302,
+     "payouts": 493532
+    },
+    "min_date": "2023-10-01",
+    "max_date": "2026-06-30",
+    "race_id_sha256": "327eba9d1ac0cbdc8cafc0aeb3c4a19e4df2213bafa08afec7bd1586c2ef59c5"
+   },
+   "base_races": 36738,
+   "skip_base": {
+    "障害・新馬・芝ダの無い(帯広)": 5126,
+    "地方の芝": 41,
+    "通過順のある馬が 8 割未満": 10,
+    "5 頭未満・馬の重複": 19
+   },
+   "select": {
+    "出走馬が base と違う": 0,
+    "base にあり load_races に無い": 0
+   },
+   "market": {
+    "lam2": 0.7968343070985126,
+    "lam3": 0.6412947789650982,
+    "calib_top3": [
+     0.000959862494783293,
+     0.9997060484787552
+    ],
+    "calib_win": [
+     0.08800623001662597,
+     1.0569859238738673
+    ]
+   },
+   "pred": {
+    "model": "config/nar_model.json(nar_v1)",
+    "model_sha256": "036961ee50e29c5c20dae7021732fcf742ed728c46d41bffa066dc5fd3d68802",
+    "fitted_at": "2026-10-05T13:35:18+09:00",
+    "calibration": {
+     "tau": 1.1370131042819291,
+     "method": "harville_lambda_logistic",
+     "lam2": 0.7891933608033315,
+     "lam3": 0.6561423765177165,
+     "a": 0.5744444598995501,
+     "b": 1.2059520489001474
+    },
+    "iso_from": "2026-10-16",
+    "iso_model_sha256": "036961ee50e29c5c20dae7021732fcf742ed728c46d41bffa066dc5fd3d68802",
+    "iso_model_same": true,
+    "rows_all": 33546,
+    "races_in_period": 33546,
+    "period": [
+     "2024-01-01",
+     "2026-06-30"
+    ]
+   }
+  }
+ },
+ "targets": {
+  "N01": {
+   "id": "N01",
+   "region": "nar",
+   "kind": "gate",
+   "venue": "園田",
+   "scope_299": "地方 園田 ダート 820m",
+   "base_299": "地方 全場",
+   "contrast_299": 8.02,
+   "period": [
+    "2024-01-01",
+    "2026-06-30"
+   ],
+   "half_split": "2025-03-01 から後半",
+   "orig_299": {
+    "target": {
+     "name": "地方 園田 ダート 820m",
+     "mine": {
+      "races": 590,
+      "half_races": [
+       263,
+       327
+      ],
+      "blocks": 309,
+      "horses": {
+       "内": 1994,
+       "中": 2100,
+       "外": 2214
+      }
+     },
+     "stored": {
+      "races": 590,
+      "half_races": [
+       263,
+       327
+      ],
+      "blocks": 309,
+      "horses": {
+       "内": 1994,
+       "中": 2100,
+       "外": 2214
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "地方 全場",
+     "mine": {
+      "races": 36738,
+      "half_races": [
+       18834,
+       17904
+      ],
+      "blocks": 3211,
+      "horses": {
+       "内": 114528,
+       "中": 126286,
+       "外": 136604
+      }
+     },
+     "stored": {
+      "races": 36738,
+      "half_races": [
+       18834,
+       17904
+      ],
+      "blocks": 3211,
+      "horses": {
+       "内": 114528,
+       "中": 126286,
+       "外": 136604
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 540,
+    "base": 33213
+   },
+   "races_half": {
+    "target": [
+     213,
+     327
+    ],
+    "base": [
+     15309,
+     17904
+    ]
+   },
+   "blocks": {
+    "target": 276,
+    "base": 2904
+   },
+   "horses": {
+    "target": {
+     "全頭": 5813,
+     "A": 2037,
+     "B": 1841
+    },
+    "base": {
+     "全頭": 341183,
+     "A": 123512,
+     "B": 103522
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 5813,
+      "horses": 5813,
+      "share": 1.0
+     },
+     "A": {
+      "linked": 2037,
+      "horses": 2037,
+      "share": 1.0
+     },
+     "B": {
+      "linked": 1841,
+      "horses": 1841,
+      "share": 1.0
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 340907,
+      "horses": 341183,
+      "share": 0.9992
+     },
+     "A": {
+      "linked": 123410,
+      "horses": 123512,
+      "share": 0.9992
+     },
+     "B": {
+      "linked": 103440,
+      "horses": 103522,
+      "share": 0.9992
+     }
+    }
+   },
+   "linked_share_min": 0.9992,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 540,
+    "with_pred": 540
+   }
+  },
+  "N02": {
+   "id": "N02",
+   "region": "nar",
+   "kind": "gate",
+   "venue": "名古屋",
+   "scope_299": "地方 名古屋 ダート 920m",
+   "base_299": "地方 全場",
+   "contrast_299": 7.21,
+   "period": [
+    "2024-01-01",
+    "2026-06-30"
+   ],
+   "half_split": "2025-03-01 から後半",
+   "orig_299": {
+    "target": {
+     "name": "地方 名古屋 ダート 920m",
+     "mine": {
+      "races": 294,
+      "half_races": [
+       151,
+       143
+      ],
+      "blocks": 219,
+      "horses": {
+       "内": 992,
+       "中": 1071,
+       "外": 1139
+      }
+     },
+     "stored": {
+      "races": 294,
+      "half_races": [
+       151,
+       143
+      ],
+      "blocks": 219,
+      "horses": {
+       "内": 992,
+       "中": 1071,
+       "外": 1139
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "地方 全場",
+     "mine": {
+      "races": 36738,
+      "half_races": [
+       18834,
+       17904
+      ],
+      "blocks": 3211,
+      "horses": {
+       "内": 114528,
+       "中": 126286,
+       "外": 136604
+      }
+     },
+     "stored": {
+      "races": 36738,
+      "half_races": [
+       18834,
+       17904
+      ],
+      "blocks": 3211,
+      "horses": {
+       "内": 114528,
+       "中": 126286,
+       "外": 136604
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 269,
+    "base": 33213
+   },
+   "races_half": {
+    "target": [
+     126,
+     143
+    ],
+    "base": [
+     15309,
+     17904
+    ]
+   },
+   "blocks": {
+    "target": 201,
+    "base": 2904
+   },
+   "horses": {
+    "target": {
+     "全頭": 2920,
+     "A": 1042,
+     "B": 902
+    },
+    "base": {
+     "全頭": 341183,
+     "A": 123512,
+     "B": 103522
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 2920,
+      "horses": 2920,
+      "share": 1.0
+     },
+     "A": {
+      "linked": 1042,
+      "horses": 1042,
+      "share": 1.0
+     },
+     "B": {
+      "linked": 902,
+      "horses": 902,
+      "share": 1.0
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 340907,
+      "horses": 341183,
+      "share": 0.9992
+     },
+     "A": {
+      "linked": 123410,
+      "horses": 123512,
+      "share": 0.9992
+     },
+     "B": {
+      "linked": 103440,
+      "horses": 103522,
+      "share": 0.9992
+     }
+    }
+   },
+   "linked_share_min": 0.9992,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 269,
+    "with_pred": 269
+   }
+  },
+  "N03": {
+   "id": "N03",
+   "region": "nar",
+   "kind": "gate",
+   "venue": "門別",
+   "scope_299": "地方 門別 ダート 1200m",
+   "base_299": "地方 全場",
+   "contrast_299": 4.33,
+   "period": [
+    "2024-01-01",
+    "2026-06-30"
+   ],
+   "half_split": "2025-03-01 から後半",
+   "orig_299": {
+    "target": {
+     "name": "地方 門別 ダート 1200m",
+     "mine": {
+      "races": 884,
+      "half_races": [
+       434,
+       450
+      ],
+      "blocks": 212,
+      "horses": {
+       "内": 2709,
+       "中": 2992,
+       "外": 3213
+      }
+     },
+     "stored": {
+      "races": 884,
+      "half_races": [
+       434,
+       450
+      ],
+      "blocks": 212,
+      "horses": {
+       "内": 2709,
+       "中": 2992,
+       "外": 3213
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "地方 全場",
+     "mine": {
+      "races": 36738,
+      "half_races": [
+       18834,
+       17904
+      ],
+      "blocks": 3211,
+      "horses": {
+       "内": 114528,
+       "中": 126286,
+       "外": 136604
+      }
+     },
+     "stored": {
+      "races": 36738,
+      "half_races": [
+       18834,
+       17904
+      ],
+      "blocks": 3211,
+      "horses": {
+       "内": 114528,
+       "中": 126286,
+       "外": 136604
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 800,
+    "base": 33213
+   },
+   "races_half": {
+    "target": [
+     350,
+     450
+    ],
+    "base": [
+     15309,
+     17904
+    ]
+   },
+   "blocks": {
+    "target": 194,
+    "base": 2904
+   },
+   "horses": {
+    "target": {
+     "全頭": 8037,
+     "A": 2899,
+     "B": 2442
+    },
+    "base": {
+     "全頭": 341183,
+     "A": 123512,
+     "B": 103522
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 8037,
+      "horses": 8037,
+      "share": 1.0
+     },
+     "A": {
+      "linked": 2899,
+      "horses": 2899,
+      "share": 1.0
+     },
+     "B": {
+      "linked": 2442,
+      "horses": 2442,
+      "share": 1.0
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 340907,
+      "horses": 341183,
+      "share": 0.9992
+     },
+     "A": {
+      "linked": 123410,
+      "horses": 123512,
+      "share": 0.9992
+     },
+     "B": {
+      "linked": 103440,
+      "horses": 103522,
+      "share": 0.9992
+     }
+    }
+   },
+   "linked_share_min": 0.9992,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 800,
+    "with_pred": 800
+   }
+  },
+  "N04": {
+   "id": "N04",
+   "region": "nar",
+   "kind": "gate",
+   "venue": "川崎",
+   "scope_299": "地方 川崎 全体",
+   "base_299": "地方 全場",
+   "contrast_299": -3.21,
+   "period": [
+    "2024-01-01",
+    "2026-06-30"
+   ],
+   "half_split": "2025-03-01 から後半",
+   "orig_299": {
+    "target": {
+     "name": "地方 川崎 全体",
+     "mine": {
+      "races": 1956,
+      "half_races": [
+       1014,
+       942
+      ],
+      "blocks": 171,
+      "horses": {
+       "内": 6694,
+       "中": 7376,
+       "外": 7777
+      }
+     },
+     "stored": {
+      "races": 1956,
+      "half_races": [
+       1014,
+       942
+      ],
+      "blocks": 171,
+      "horses": {
+       "内": 6694,
+       "中": 7376,
+       "外": 7777
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "地方 全場",
+     "mine": {
+      "races": 36738,
+      "half_races": [
+       18834,
+       17904
+      ],
+      "blocks": 3211,
+      "horses": {
+       "内": 114528,
+       "中": 126286,
+       "外": 136604
+      }
+     },
+     "stored": {
+      "races": 36738,
+      "half_races": [
+       18834,
+       17904
+      ],
+      "blocks": 3211,
+      "horses": {
+       "内": 114528,
+       "中": 126286,
+       "外": 136604
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 1785,
+    "base": 33213
+   },
+   "races_half": {
+    "target": [
+     843,
+     942
+    ],
+    "base": [
+     15309,
+     17904
+    ]
+   },
+   "blocks": {
+    "target": 156,
+    "base": 2904
+   },
+   "horses": {
+    "target": {
+     "全頭": 19914,
+     "A": 7087,
+     "B": 6107
+    },
+    "base": {
+     "全頭": 341183,
+     "A": 123512,
+     "B": 103522
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 19902,
+      "horses": 19914,
+      "share": 0.9994
+     },
+     "A": {
+      "linked": 7083,
+      "horses": 7087,
+      "share": 0.9994
+     },
+     "B": {
+      "linked": 6103,
+      "horses": 6107,
+      "share": 0.9993
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 340907,
+      "horses": 341183,
+      "share": 0.9992
+     },
+     "A": {
+      "linked": 123410,
+      "horses": 123512,
+      "share": 0.9992
+     },
+     "B": {
+      "linked": 103440,
+      "horses": 103522,
+      "share": 0.9992
+     }
+    }
+   },
+   "linked_share_min": 0.9992,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 1785,
+    "with_pred": 1784
+   }
+  },
+  "N05": {
+   "id": "N05",
+   "region": "nar",
+   "kind": "gate",
+   "venue": "金沢",
+   "scope_299": "地方 金沢 全体",
+   "base_299": "地方 全場",
+   "contrast_299": -3.02,
+   "period": [
+    "2024-01-01",
+    "2026-06-30"
+   ],
+   "half_split": "2025-03-01 から後半",
+   "orig_299": {
+    "target": {
+     "name": "地方 金沢 全体",
+     "mine": {
+      "races": 2694,
+      "half_races": [
+       1359,
+       1335
+      ],
+      "blocks": 238,
+      "horses": {
+       "内": 7142,
+       "中": 8056,
+       "外": 8907
+      }
+     },
+     "stored": {
+      "races": 2694,
+      "half_races": [
+       1359,
+       1335
+      ],
+      "blocks": 238,
+      "horses": {
+       "内": 7142,
+       "中": 8056,
+       "外": 8907
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "地方 全場",
+     "mine": {
+      "races": 36738,
+      "half_races": [
+       18834,
+       17904
+      ],
+      "blocks": 3211,
+      "horses": {
+       "内": 114528,
+       "中": 126286,
+       "外": 136604
+      }
+     },
+     "stored": {
+      "races": 36738,
+      "half_races": [
+       18834,
+       17904
+      ],
+      "blocks": 3211,
+      "horses": {
+       "内": 114528,
+       "中": 126286,
+       "外": 136604
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 2378,
+    "base": 33213
+   },
+   "races_half": {
+    "target": [
+     1043,
+     1335
+    ],
+    "base": [
+     15309,
+     17904
+    ]
+   },
+   "blocks": {
+    "target": 209,
+    "base": 2904
+   },
+   "horses": {
+    "target": {
+     "全頭": 21283,
+     "A": 7864,
+     "B": 6304
+    },
+    "base": {
+     "全頭": 341183,
+     "A": 123512,
+     "B": 103522
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 21245,
+      "horses": 21283,
+      "share": 0.9982
+     },
+     "A": {
+      "linked": 7849,
+      "horses": 7864,
+      "share": 0.9981
+     },
+     "B": {
+      "linked": 6293,
+      "horses": 6304,
+      "share": 0.9983
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 340907,
+      "horses": 341183,
+      "share": 0.9992
+     },
+     "A": {
+      "linked": 123410,
+      "horses": 123512,
+      "share": 0.9992
+     },
+     "B": {
+      "linked": 103440,
+      "horses": 103522,
+      "share": 0.9992
+     }
+    }
+   },
+   "linked_share_min": 0.9981,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 2378,
+    "with_pred": 2374
+   }
+  },
+  "N06": {
+   "id": "N06",
+   "region": "nar",
+   "kind": "gate",
+   "venue": "姫路",
+   "scope_299": "地方 姫路 全体",
+   "base_299": "地方 全場",
+   "contrast_299": 4.13,
+   "period": [
+    "2024-01-01",
+    "2026-06-30"
+   ],
+   "half_split": "2025-03-01 から後半",
+   "orig_299": {
+    "target": {
+     "name": "地方 姫路 全体",
+     "mine": {
+      "races": 861,
+      "half_races": [
+       537,
+       324
+      ],
+      "blocks": 72,
+      "horses": {
+       "内": 2625,
+       "中": 2786,
+       "外": 3141
+      }
+     },
+     "stored": {
+      "races": 861,
+      "half_races": [
+       537,
+       324
+      ],
+      "blocks": 72,
+      "horses": {
+       "内": 2625,
+       "中": 2786,
+       "外": 3141
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "地方 全場",
+     "mine": {
+      "races": 36738,
+      "half_races": [
+       18834,
+       17904
+      ],
+      "blocks": 3211,
+      "horses": {
+       "内": 114528,
+       "中": 126286,
+       "外": 136604
+      }
+     },
+     "stored": {
+      "races": 36738,
+      "half_races": [
+       18834,
+       17904
+      ],
+      "blocks": 3211,
+      "horses": {
+       "内": 114528,
+       "中": 126286,
+       "外": 136604
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 861,
+    "base": 33213
+   },
+   "races_half": {
+    "target": [
+     537,
+     324
+    ],
+    "base": [
+     15309,
+     17904
+    ]
+   },
+   "blocks": {
+    "target": 72,
+    "base": 2904
+   },
+   "horses": {
+    "target": {
+     "全頭": 8552,
+     "A": 3141,
+     "B": 2625
+    },
+    "base": {
+     "全頭": 341183,
+     "A": 123512,
+     "B": 103522
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 8552,
+      "horses": 8552,
+      "share": 1.0
+     },
+     "A": {
+      "linked": 3141,
+      "horses": 3141,
+      "share": 1.0
+     },
+     "B": {
+      "linked": 2625,
+      "horses": 2625,
+      "share": 1.0
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 340907,
+      "horses": 341183,
+      "share": 0.9992
+     },
+     "A": {
+      "linked": 123410,
+      "horses": 123512,
+      "share": 0.9992
+     },
+     "B": {
+      "linked": 103440,
+      "horses": 103522,
+      "share": 0.9992
+     }
+    }
+   },
+   "linked_share_min": 0.9992,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 861,
+    "with_pred": 861
+   }
+  },
+  "N07": {
+   "id": "N07",
+   "region": "nar",
+   "kind": "gate",
+   "venue": "佐賀",
+   "scope_299": "地方 佐賀 ダート 1400m",
+   "base_299": "地方 全場",
+   "contrast_299": -2.61,
+   "period": [
+    "2024-01-01",
+    "2026-06-30"
+   ],
+   "half_split": "2025-03-01 から後半",
+   "orig_299": {
+    "target": {
+     "name": "地方 佐賀 ダート 1400m",
+     "mine": {
+      "races": 2031,
+      "half_races": [
+       1039,
+       992
+      ],
+      "blocks": 319,
+      "horses": {
+       "内": 6343,
+       "中": 7083,
+       "外": 7659
+      }
+     },
+     "stored": {
+      "races": 2031,
+      "half_races": [
+       1039,
+       992
+      ],
+      "blocks": 319,
+      "horses": {
+       "内": 6343,
+       "中": 7083,
+       "外": 7659
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "地方 全場",
+     "mine": {
+      "races": 36738,
+      "half_races": [
+       18834,
+       17904
+      ],
+      "blocks": 3211,
+      "horses": {
+       "内": 114528,
+       "中": 126286,
+       "外": 136604
+      }
+     },
+     "stored": {
+      "races": 36738,
+      "half_races": [
+       18834,
+       17904
+      ],
+      "blocks": 3211,
+      "horses": {
+       "内": 114528,
+       "中": 126286,
+       "外": 136604
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 1843,
+    "base": 33213
+   },
+   "races_half": {
+    "target": [
+     851,
+     992
+    ],
+    "base": [
+     15309,
+     17904
+    ]
+   },
+   "blocks": {
+    "target": 289,
+    "base": 2904
+   },
+   "horses": {
+    "target": {
+     "全頭": 19098,
+     "A": 6937,
+     "B": 5744
+    },
+    "base": {
+     "全頭": 341183,
+     "A": 123512,
+     "B": 103522
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 19087,
+      "horses": 19098,
+      "share": 0.9994
+     },
+     "A": {
+      "linked": 6933,
+      "horses": 6937,
+      "share": 0.9994
+     },
+     "B": {
+      "linked": 5741,
+      "horses": 5744,
+      "share": 0.9995
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 340907,
+      "horses": 341183,
+      "share": 0.9992
+     },
+     "A": {
+      "linked": 123410,
+      "horses": 123512,
+      "share": 0.9992
+     },
+     "B": {
+      "linked": 103440,
+      "horses": 103522,
+      "share": 0.9992
+     }
+    }
+   },
+   "linked_share_min": 0.9992,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 1843,
+    "with_pred": 1842
+   }
+  },
+  "N08": {
+   "id": "N08",
+   "region": "nar",
+   "kind": "exp",
+   "venue": "園田",
+   "scope_299": "園田",
+   "base_299": "地方全場",
+   "contrast_299": 6.89,
+   "period": [
+    "2024-07-01",
+    "2026-06-30"
+   ],
+   "half_split": "2025-06-30 までが前半",
+   "orig_299": {
+    "target": {
+     "name": "園田",
+     "mine": {
+      "races": 3257,
+      "races_half": [
+       1649,
+       1608
+      ],
+      "runners": 32837,
+      "経験": {
+       "巧者": 24790,
+       "経験だけ": 4820,
+       "初めて": 700,
+       "過去走不足": 2527
+      }
+     },
+     "stored": {
+      "races": 3257,
+      "races_half": [
+       1649,
+       1608
+      ],
+      "runners": 32837,
+      "経験": {
+       "初めて": 700,
+       "巧者": 24790,
+       "経験だけ": 4820,
+       "過去走不足": 2527
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "地方全場",
+     "mine": {
+      "races": 26799,
+      "races_half": [
+       13457,
+       13342
+      ],
+      "runners": 275658,
+      "経験": {
+       "巧者": 198629,
+       "経験だけ": 43170,
+       "初めて": 13849,
+       "過去走不足": 20010
+      }
+     },
+     "stored": {
+      "races": 26799,
+      "races_half": [
+       13457,
+       13342
+      ],
+      "runners": 275658,
+      "経験": {
+       "初めて": 13849,
+       "巧者": 198629,
+       "経験だけ": 43170,
+       "過去走不足": 20010
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 3257,
+    "base": 26799
+   },
+   "races_half": {
+    "target": [
+     1649,
+     1608
+    ],
+    "base": [
+     13457,
+     13342
+    ]
+   },
+   "blocks": {
+    "target": 273,
+    "base": 2340
+   },
+   "horses": {
+    "target": {
+     "全頭": 32837,
+     "A": 24790,
+     "B": 700
+    },
+    "base": {
+     "全頭": 275658,
+     "A": 198629,
+     "B": 13849
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 32837,
+      "horses": 32837,
+      "share": 1.0
+     },
+     "A": {
+      "linked": 24790,
+      "horses": 24790,
+      "share": 1.0
+     },
+     "B": {
+      "linked": 700,
+      "horses": 700,
+      "share": 1.0
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 275416,
+      "horses": 275658,
+      "share": 0.9991
+     },
+     "A": {
+      "linked": 198434,
+      "horses": 198629,
+      "share": 0.999
+     },
+     "B": {
+      "linked": 13841,
+      "horses": 13849,
+      "share": 0.9994
+     }
+    }
+   },
+   "linked_share_min": 0.999,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 3257,
+    "with_pred": 3257
+   }
+  },
+  "N09": {
+   "id": "N09",
+   "region": "nar",
+   "kind": "exp",
+   "venue": "高知",
+   "scope_299": "高知",
+   "base_299": "地方全場",
+   "contrast_299": 7.76,
+   "period": [
+    "2024-07-01",
+    "2026-06-30"
+   ],
+   "half_split": "2025-06-30 までが前半",
+   "orig_299": {
+    "target": {
+     "name": "高知",
+     "mine": {
+      "races": 2288,
+      "races_half": [
+       1152,
+       1136
+      ],
+      "runners": 22773,
+      "経験": {
+       "巧者": 18949,
+       "経験だけ": 2153,
+       "初めて": 489,
+       "過去走不足": 1182
+      }
+     },
+     "stored": {
+      "races": 2288,
+      "races_half": [
+       1152,
+       1136
+      ],
+      "runners": 22773,
+      "経験": {
+       "初めて": 489,
+       "巧者": 18949,
+       "経験だけ": 2153,
+       "過去走不足": 1182
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "地方全場",
+     "mine": {
+      "races": 26799,
+      "races_half": [
+       13457,
+       13342
+      ],
+      "runners": 275658,
+      "経験": {
+       "巧者": 198629,
+       "経験だけ": 43170,
+       "初めて": 13849,
+       "過去走不足": 20010
+      }
+     },
+     "stored": {
+      "races": 26799,
+      "races_half": [
+       13457,
+       13342
+      ],
+      "runners": 275658,
+      "経験": {
+       "初めて": 13849,
+       "巧者": 198629,
+       "経験だけ": 43170,
+       "過去走不足": 20010
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 2288,
+    "base": 26799
+   },
+   "races_half": {
+    "target": [
+     1152,
+     1136
+    ],
+    "base": [
+     13457,
+     13342
+    ]
+   },
+   "blocks": {
+    "target": 215,
+    "base": 2340
+   },
+   "horses": {
+    "target": {
+     "全頭": 22773,
+     "A": 18949,
+     "B": 489
+    },
+    "base": {
+     "全頭": 275658,
+     "A": 198629,
+     "B": 13849
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 22704,
+      "horses": 22773,
+      "share": 0.997
+     },
+     "A": {
+      "linked": 18891,
+      "horses": 18949,
+      "share": 0.9969
+     },
+     "B": {
+      "linked": 488,
+      "horses": 489,
+      "share": 0.998
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 275416,
+      "horses": 275658,
+      "share": 0.9991
+     },
+     "A": {
+      "linked": 198434,
+      "horses": 198629,
+      "share": 0.999
+     },
+     "B": {
+      "linked": 13841,
+      "horses": 13849,
+      "share": 0.9994
+     }
+    }
+   },
+   "linked_share_min": 0.9969,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 2288,
+    "with_pred": 2281
+   }
+  },
+  "J01": {
+   "id": "J01",
+   "region": "jra",
+   "kind": "position",
+   "venue": "東京",
+   "scope_299": "中央|東京|芝",
+   "base_299": "中央|全場|芝",
+   "contrast_299": 2.95,
+   "period": [
+    "2021-01-01",
+    "2024-03-29"
+   ],
+   "half_split": "2023-01-01 から後半",
+   "orig_299": {
+    "target": {
+     "name": "中央|東京|芝",
+     "mine": {
+      "races": 885,
+      "used": 623,
+      "前半 used": 284,
+      "後半 used": 339,
+      "heads_used": {
+       "front": 2310,
+       "mid": 2499,
+       "back": 2720,
+       "unknown": 553
+      }
+     },
+     "stored": {
+      "races": 885,
+      "used": 623,
+      "前半 used": 284,
+      "後半 used": 339,
+      "heads_used": {
+       "front": 2310,
+       "mid": 2499,
+       "back": 2720,
+       "unknown": 553
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "中央|全場|芝",
+     "mine": {
+      "races": 5686,
+      "used": 4074,
+      "前半 used": 1810,
+      "後半 used": 2264,
+      "heads_used": {
+       "front": 16010,
+       "mid": 17253,
+       "back": 18780,
+       "unknown": 3182
+      }
+     },
+     "stored": {
+      "races": 5686,
+      "used": 4074,
+      "前半 used": 1810,
+      "後半 used": 2264,
+      "heads_used": {
+       "front": 16010,
+       "mid": 17253,
+       "back": 18780,
+       "unknown": 3182
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 483,
+    "base": 3236
+   },
+   "races_half": {
+    "target": [
+     284,
+     199
+    ],
+    "base": [
+     1810,
+     1426
+    ]
+   },
+   "blocks": {
+    "target": 134,
+    "base": 858
+   },
+   "horses": {
+    "target": {
+     "全頭": 6275,
+     "A": 1788,
+     "B": 2102
+    },
+    "base": {
+     "全頭": 43642,
+     "A": 12591,
+     "B": 14783
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 6275,
+      "horses": 6275,
+      "share": 1.0
+     },
+     "A": {
+      "linked": 1788,
+      "horses": 1788,
+      "share": 1.0
+     },
+     "B": {
+      "linked": 2102,
+      "horses": 2102,
+      "share": 1.0
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 43566,
+      "horses": 43642,
+      "share": 0.9983
+     },
+     "A": {
+      "linked": 12569,
+      "horses": 12591,
+      "share": 0.9983
+     },
+     "B": {
+      "linked": 14758,
+      "horses": 14783,
+      "share": 0.9983
+     }
+    }
+   },
+   "linked_share_min": 0.9983,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 483,
+    "with_pred": 483
+   }
+  },
+  "J02": {
+   "id": "J02",
+   "region": "jra",
+   "kind": "position",
+   "venue": "札幌",
+   "scope_299": "中央|札幌",
+   "base_299": "中央|全場",
+   "contrast_299": -2.85,
+   "period": [
+    "2021-01-01",
+    "2024-03-29"
+   ],
+   "half_split": "2023-01-01 から後半",
+   "orig_299": {
+    "target": {
+     "name": "中央|札幌",
+     "mine": {
+      "races": 619,
+      "used": 529,
+      "前半 used": 259,
+      "後半 used": 270,
+      "heads_used": {
+       "front": 2069,
+       "mid": 2286,
+       "back": 2470,
+       "unknown": 242
+      }
+     },
+     "stored": {
+      "races": 619,
+      "used": 529,
+      "前半 used": 259,
+      "後半 used": 270,
+      "heads_used": {
+       "front": 2069,
+       "mid": 2286,
+       "back": 2470,
+       "unknown": 242
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "中央|全場",
+     "mine": {
+      "races": 12022,
+      "used": 8720,
+      "前半 used": 3905,
+      "後半 used": 4815,
+      "heads_used": {
+       "front": 35054,
+       "mid": 37495,
+       "back": 40923,
+       "unknown": 7362
+      }
+     },
+     "stored": {
+      "races": 12022,
+      "used": 8720,
+      "前半 used": 3905,
+      "後半 used": 4815,
+      "heads_used": {
+       "front": 35054,
+       "mid": 37495,
+       "back": 40923,
+       "unknown": 7362
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 394,
+    "base": 6927
+   },
+   "races_half": {
+    "target": [
+     259,
+     135
+    ],
+    "base": [
+     3905,
+     3022
+    ]
+   },
+   "blocks": {
+    "target": 42,
+    "base": 868
+   },
+   "horses": {
+    "target": {
+     "全頭": 5271,
+     "A": 1535,
+     "B": 1830
+    },
+    "base": {
+     "全頭": 95838,
+     "A": 27659,
+     "B": 32329
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 5255,
+      "horses": 5271,
+      "share": 0.997
+     },
+     "A": {
+      "linked": 1530,
+      "horses": 1535,
+      "share": 0.9967
+     },
+     "B": {
+      "linked": 1825,
+      "horses": 1830,
+      "share": 0.9973
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 95679,
+      "horses": 95838,
+      "share": 0.9983
+     },
+     "A": {
+      "linked": 27613,
+      "horses": 27659,
+      "share": 0.9983
+     },
+     "B": {
+      "linked": 32275,
+      "horses": 32329,
+      "share": 0.9983
+     }
+    }
+   },
+   "linked_share_min": 0.9967,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 394,
+    "with_pred": 393
+   }
+  },
+  "J03": {
+   "id": "J03",
+   "region": "jra",
+   "kind": "gate",
+   "venue": "中京",
+   "scope_299": "中央 中京 全体",
+   "base_299": "中央 全場",
+   "contrast_299": -1.53,
+   "period": [
+    "2021-01-01",
+    "2024-03-29"
+   ],
+   "half_split": "2023-01-01 から後半",
+   "orig_299": {
+    "target": {
+     "name": "中央 中京 全体",
+     "mine": {
+      "races": 1644,
+      "half_races": [
+       988,
+       656
+      ],
+      "blocks": 151,
+      "horses": {
+       "内": 6931,
+       "中": 7271,
+       "外": 8060
+      }
+     },
+     "stored": {
+      "races": 1644,
+      "half_races": [
+       988,
+       656
+      ],
+      "blocks": 151,
+      "horses": {
+       "内": 6931,
+       "中": 7271,
+       "外": 8060
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "中央 全場",
+     "mine": {
+      "races": 12022,
+      "half_races": [
+       6016,
+       6006
+      ],
+      "blocks": 1152,
+      "horses": {
+       "内": 51778,
+       "中": 54439,
+       "外": 60015
+      }
+     },
+     "stored": {
+      "races": 12022,
+      "half_races": [
+       6016,
+       6006
+      ],
+      "blocks": 1152,
+      "horses": {
+       "内": 51778,
+       "中": 54439,
+       "外": 60015
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 1408,
+    "base": 9808
+   },
+   "races_half": {
+    "target": [
+     988,
+     420
+    ],
+    "base": [
+     6016,
+     3792
+    ]
+   },
+   "blocks": {
+    "target": 128,
+    "base": 936
+   },
+   "horses": {
+    "target": {
+     "全頭": 19092,
+     "A": 6914,
+     "B": 5940
+    },
+    "base": {
+     "全頭": 135792,
+     "A": 49040,
+     "B": 42295
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 19066,
+      "horses": 19092,
+      "share": 0.9986
+     },
+     "A": {
+      "linked": 6904,
+      "horses": 6914,
+      "share": 0.9986
+     },
+     "B": {
+      "linked": 5932,
+      "horses": 5940,
+      "share": 0.9987
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 135556,
+      "horses": 135792,
+      "share": 0.9983
+     },
+     "A": {
+      "linked": 48955,
+      "horses": 49040,
+      "share": 0.9983
+     },
+     "B": {
+      "linked": 42224,
+      "horses": 42295,
+      "share": 0.9983
+     }
+    }
+   },
+   "linked_share_min": 0.9983,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 1408,
+    "with_pred": 1406
+   }
+  },
+  "J04": {
+   "id": "J04",
+   "region": "jra",
+   "kind": "gate",
+   "venue": "阪神",
+   "scope_299": "中央 阪神 芝",
+   "base_299": "中央 全場 芝",
+   "contrast_299": -2.78,
+   "period": [
+    "2021-01-01",
+    "2024-03-29"
+   ],
+   "half_split": "2023-01-01 から後半",
+   "orig_299": {
+    "target": {
+     "name": "中央 阪神 芝",
+     "mine": {
+      "races": 755,
+      "half_races": [
+       468,
+       287
+      ],
+      "blocks": 169,
+      "horses": {
+       "内": 2933,
+       "中": 3148,
+       "外": 3421
+      }
+     },
+     "stored": {
+      "races": 755,
+      "half_races": [
+       468,
+       287
+      ],
+      "blocks": 169,
+      "horses": {
+       "内": 2933,
+       "中": 3148,
+       "外": 3421
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "中央 全場 芝",
+     "mine": {
+      "races": 5686,
+      "half_races": [
+       2812,
+       2874
+      ],
+      "blocks": 1152,
+      "horses": {
+       "内": 23825,
+       "中": 25266,
+       "外": 27520
+      }
+     },
+     "stored": {
+      "races": 5686,
+      "half_races": [
+       2812,
+       2874
+      ],
+      "blocks": 1152,
+      "horses": {
+       "内": 23825,
+       "中": 25266,
+       "外": 27520
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 725,
+    "base": 4625
+   },
+   "races_half": {
+    "target": [
+     468,
+     257
+    ],
+    "base": [
+     2812,
+     1813
+    ]
+   },
+   "blocks": {
+    "target": 163,
+    "base": 936
+   },
+   "horses": {
+    "target": {
+     "全頭": 9101,
+     "A": 3277,
+     "B": 2809
+    },
+    "base": {
+     "全頭": 62297,
+     "A": 22377,
+     "B": 19378
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 9058,
+      "horses": 9101,
+      "share": 0.9953
+     },
+     "A": {
+      "linked": 3262,
+      "horses": 3277,
+      "share": 0.9954
+     },
+     "B": {
+      "linked": 2796,
+      "horses": 2809,
+      "share": 0.9954
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 62158,
+      "horses": 62297,
+      "share": 0.9978
+     },
+     "A": {
+      "linked": 22327,
+      "horses": 22377,
+      "share": 0.9978
+     },
+     "B": {
+      "linked": 19336,
+      "horses": 19378,
+      "share": 0.9978
+     }
+    }
+   },
+   "linked_share_min": 0.9953,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 725,
+    "with_pred": 721
+   }
+  },
+  "J05": {
+   "id": "J05",
+   "region": "jra",
+   "kind": "gate",
+   "venue": "阪神",
+   "scope_299": "中央 阪神 ダート",
+   "base_299": "中央 全場 ダート",
+   "contrast_299": 2.47,
+   "period": [
+    "2021-01-01",
+    "2024-03-29"
+   ],
+   "half_split": "2023-01-01 から後半",
+   "orig_299": {
+    "target": {
+     "name": "中央 阪神 ダート",
+     "mine": {
+      "races": 1047,
+      "half_races": [
+       658,
+       389
+      ],
+      "blocks": 169,
+      "horses": {
+       "内": 4429,
+       "中": 4629,
+       "外": 5206
+      }
+     },
+     "stored": {
+      "races": 1047,
+      "half_races": [
+       658,
+       389
+      ],
+      "blocks": 169,
+      "horses": {
+       "内": 4429,
+       "中": 4629,
+       "外": 5206
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "中央 全場 ダート",
+     "mine": {
+      "races": 6336,
+      "half_races": [
+       3204,
+       3132
+      ],
+      "blocks": 1152,
+      "horses": {
+       "内": 27953,
+       "中": 29173,
+       "外": 32495
+      }
+     },
+     "stored": {
+      "races": 6336,
+      "half_races": [
+       3204,
+       3132
+      ],
+      "blocks": 1152,
+      "horses": {
+       "内": 27953,
+       "中": 29173,
+       "外": 32495
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 1006,
+    "base": 5183
+   },
+   "races_half": {
+    "target": [
+     658,
+     348
+    ],
+    "base": [
+     3204,
+     1979
+    ]
+   },
+   "blocks": {
+    "target": 163,
+    "base": 936
+   },
+   "horses": {
+    "target": {
+     "全頭": 13689,
+     "A": 4997,
+     "B": 4248
+    },
+    "base": {
+     "全頭": 73495,
+     "A": 26663,
+     "B": 22917
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 13674,
+      "horses": 13689,
+      "share": 0.9989
+     },
+     "A": {
+      "linked": 4992,
+      "horses": 4997,
+      "share": 0.999
+     },
+     "B": {
+      "linked": 4243,
+      "horses": 4248,
+      "share": 0.9988
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 73398,
+      "horses": 73495,
+      "share": 0.9987
+     },
+     "A": {
+      "linked": 26628,
+      "horses": 26663,
+      "share": 0.9987
+     },
+     "B": {
+      "linked": 22888,
+      "horses": 22917,
+      "share": 0.9987
+     }
+    }
+   },
+   "linked_share_min": 0.9987,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 1006,
+    "with_pred": 1005
+   }
+  },
+  "J06": {
+   "id": "J06",
+   "region": "jra",
+   "kind": "ew",
+   "venue": "京都",
+   "scope_299": "京都",
+   "base_299": "中央全場",
+   "contrast_299": 2.0,
+   "period": [
+    "2022-01-01",
+    "2024-03-29"
+   ],
+   "half_split": "2023-06-30 までが前半",
+   "orig_299": {
+    "target": {
+     "name": "京都",
+     "mine": {
+      "races": 935,
+      "races_half": [
+       142,
+       793
+      ],
+      "runners": 12504,
+      "東西": {
+       "その他": 14,
+       "関西": 11500,
+       "関東": 990
+      }
+     },
+     "stored": {
+      "races": 935,
+      "races_half": [
+       142,
+       793
+      ],
+      "runners": 12504,
+      "東西": {
+       "その他": 14,
+       "関東": 990,
+       "関西": 11500
+      }
+     },
+     "same": true
+    },
+    "base": {
+     "name": "中央全場",
+     "mine": {
+      "races": 9015,
+      "races_half": [
+       4594,
+       4421
+      ],
+      "runners": 124400,
+      "東西": {
+       "その他": 187,
+       "関西": 65256,
+       "関東": 58957
+      }
+     },
+     "stored": {
+      "races": 9015,
+      "races_half": [
+       4594,
+       4421
+      ],
+      "runners": 124400,
+      "東西": {
+       "その他": 187,
+       "関東": 58957,
+       "関西": 65256
+      }
+     },
+     "same": true
+    },
+    "window_same": true
+   },
+   "races": {
+    "target": 467,
+    "base": 6801
+   },
+   "races_half": {
+    "target": [
+     142,
+     325
+    ],
+    "base": [
+     4594,
+     2207
+    ]
+   },
+   "blocks": {
+    "target": 44,
+    "base": 648
+   },
+   "horses": {
+    "target": {
+     "全頭": 6170,
+     "A": 5608,
+     "B": 553
+    },
+    "base": {
+     "全頭": 93960,
+     "A": 49368,
+     "B": 44455
+    }
+   },
+   "linked": {
+    "target": {
+     "全頭": {
+      "linked": 6170,
+      "horses": 6170,
+      "share": 1.0
+     },
+     "A": {
+      "linked": 5608,
+      "horses": 5608,
+      "share": 1.0
+     },
+     "B": {
+      "linked": 553,
+      "horses": 553,
+      "share": 1.0
+     }
+    },
+    "base": {
+     "全頭": {
+      "linked": 93837,
+      "horses": 93960,
+      "share": 0.9987
+     },
+     "A": {
+      "linked": 49295,
+      "horses": 49368,
+      "share": 0.9985
+     },
+     "B": {
+      "linked": 44405,
+      "horses": 44455,
+      "share": 0.9989
+     }
+    }
+   },
+   "linked_share_min": 0.9985,
+   "n_planned": 9,
+   "swap_races": {
+    "target_races": 467,
+    "with_pred": 467
+   }
+  }
+ },
+ "n_planned": 135
+}
