@@ -197,7 +197,8 @@ def test_ps1_splits_comma_keep():
 def test_now_tables_are_not_read_by_features_or_research():
     bad = re.compile(r"jockeys_now|trainers_now|name_short_now|licensed_on_now|apprentice_now|qual_now|stable_trainer(_code)?_now"
                      r"|invite_area_now")
-    allow = {"jvdata.py", "phase217_masters.py"}
+    # phase298 は例外(ユーザー 11/16「1」): 免許の日だけで若手を選んだ run 済みの調べ。2020〜24 年デビューの 36 人は初騎乗の減量の印と照合済み、2016〜19 年の 21 人は確認できない(設計書 6 章)
+    allow = {"jvdata.py", "phase217_masters.py", "phase298_rookie_jockey.py"}
     files = list((ROOT / "src" / "keiba_ai").glob("*.py")) + list((ROOT / "scripts").glob("*.py"))
     hits = [p.name for p in files if p.name not in allow and bad.search(p.read_text(encoding="utf-8", errors="replace"))]
     assert hits == []
