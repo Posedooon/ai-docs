@@ -1,0 +1,9 @@
+{
+ "started_at": "2026-11-18T08:29:10+09:00",
+ "commit": "7c8aabd",
+ "guard": {
+  "checked_at": "2026-11-18T08:25:26+09:00",
+  "commit_free_gb": 13.9,
+  "off_hours": false
+ }
+}
