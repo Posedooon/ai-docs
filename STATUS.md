@@ -30,7 +30,7 @@
   - `yosou3_records.py counts`(phase268、11/21〜): feat_guard の日 = 守りで出せなかった日、age_band が 90-120 に寄っていないか。成績の表は 2027-04 に 1 回(look 前の札の馬と未勝利戦は除く)。
   - `super_danger.py counts`(phase293 ‼超危険馬、11/21〜): 件数だけ。materials の欠け(ハンデ戦の no_weight・unknown)が多ければ伝える。成績の表は元の札の表(phase252・255 の 600 頭)の後に別の設計。
 - ばんえいの開催日の後(発売中の 14〜21 時は避ける): `banei_sold.py counts`(phase245、11/09〜。件数だけ)。売れた馬(結果つき)が 50・100 頭に届いたら `report` → 表をユーザーに見せる。
-- ばんえいの当日の結果(phase304、11/21〜): **最初の開催日の夜と翌朝に 1 回ずつ**(設計 5 章の 4。結果が入るのは 14:35 ごろ以降なので、朝の確かめに混ぜない)。夜: `logs/live_launcher/nar_bias_<日>.log` の要約の banei(error・skip・cap・why。帯広の失敗は終了コード 0 のままで警告が出ないので、控えが 0 行のときの理由はここにしか出ない)、控え(nar_live_results)の帯広の行の内訳と発走から保存までの分、`logs/nar_bias_live/banei_<日>.json` の回数、`budget_<日>.json` の合計、帯広のカードと詳細、偏りと地方の天候の記録に帯広が無い。翌朝: 速報と正式な取り込みの着順・払戻が同じか。partial ばかり・合わないなら `config/banei_result_live.json` の start を 2099-01-01 に戻す。
+- ばんえいの当日の結果(phase304、11/21〜): **最初の開催日の夜(22:05 以降)と翌朝(朝の予想 nar_predict の取り込みの後)に 1 回ずつ** `uv run python scripts/banei_result_check.py --date <開催日>`(読むだけ。設計 5 章の 4。結果が入るのは 14:35 ごろ以降なので、朝の確かめに混ぜない)。最後の「問題なしに数えない物」を伝え、帯広のカードと詳細は画面で見る。partial ばかり・突き合わせが合わないなら `config/banei_result_live.json` の start を 2099-01-01 に戻す。4 回以上のレース(◆)があれば 10 分を延ばすかを相談。
 
 ## 2. いま動いている物
 
