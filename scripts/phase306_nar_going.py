@@ -132,10 +132,19 @@ class GoingHistory:
     def __init__(self):
         self.all, self.waku, self.front, self.heavy = nm._Dated(), nm._Dated(), nm._Dated(), nm._Dated()
         self.own: dict[str, list] = defaultdict(list)  # 馬 → [(日付の序数, 群, 正規化着順)]
+        self._memo: dict = {}  # その日の間は積み上げが変わらないので、(入れ物, 鍵) ごとの (3着内, 件数) を 1 回だけ数える
+
+    def _stats(self, store, key) -> tuple[int, int]:
+        k = (id(store), key)
+        v = self._memo.get(k)
+        if v is None:
+            v = self._memo[k] = store.stats(key)
+        return v
 
     def update_day(self, day: list) -> None:
         if not day:
             return
+        self._memo.clear()
         today = day[0][0]["date"]
         o = _date.fromisoformat(today).toordinal()
         for race, runners, grp in day:
@@ -161,18 +170,18 @@ class GoingHistory:
                 runs.pop(0)
 
     def _base(self, tc: str, g: str) -> float:
-        s, n = self.all.stats((tc, g))
+        s, n = self._stats(self.all, (tc, g))
         return (s + 0.3 * 50) / (n + 50)
 
     def log_all(self, store, key, tc: str) -> float:
         """本番の _track_rate と同じ: log(縮小した率 ÷ 場の全馬の率)。"""
-        s, n = store.stats(key)
+        s, n = self._stats(store, key)
         base = self._base(tc, "ALL")
         return math.log(((s + nm.TRACK_SHRINK_K * base) / (n + nm.TRACK_SHRINK_K)) / base)
 
     def log_grp(self, store, key, tc: str, g: str, la: float) -> float:
         """群の中の率の比。少ないセルは全体の比 la に寄る(差は 0 に近づく)。"""
-        s, n = store.stats(key)
+        s, n = self._stats(store, key)
         base = self._base(tc, g)
         return math.log(((s + nm.TRACK_SHRINK_K * base * math.exp(la)) / (n + nm.TRACK_SHRINK_K)) / base)
 
