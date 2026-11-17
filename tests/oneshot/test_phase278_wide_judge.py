@@ -1,4 +1,4 @@
-"""phase278 線 A・B・C の判定(scripts/banei_video/wide_judge.py)の守り。設計 6 章、7 章のテスト 3 本。"""
+"""phase278 線 A・B・C の判定(scripts/banei_video/wide_judge.py)の守り。設計 6 章、7 章のテスト 3 本。11/17 に閉じたので tests/oneshot/ に移した(ユーザー 11/17「外す」。全体テストでは集めない)。"""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import importlib.util
 from pathlib import Path
 
 _spec = importlib.util.spec_from_file_location(
-    "phase278_wide_judge", Path(__file__).resolve().parents[1] / "scripts" / "banei_video" / "wide_judge.py")
+    "phase278_wide_judge", Path(__file__).resolve().parents[2] / "scripts" / "banei_video" / "wide_judge.py")
 wj = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(wj)
 
