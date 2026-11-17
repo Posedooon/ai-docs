@@ -84,6 +84,8 @@ POST_OUT, POST_IN = (6, 7, 8), (1, 2, 3)
 AGE_YOUNG, AGE_OLD = 4.0, 7.0
 WEIGHT_KG = 1.0
 Z_HINT = 2.0
+ALPHA = 0.05  # 族の中の偶然の度合い(入れ替えの世界で、族の最大の |z| が自分以上だった割合)の線。設計 4 章
+WEAK_RATIO = 2.0  # 行の |z| の上限の見込みが族の線のこの倍に満たない行は「見分ける力が弱い」(月 1 回開催の場など)
 F_FRONT, F_TZ, F_TZ_MISS, F_AGE, F_FEMALE, F_WDEV = (nm.FEATURES.index(n) for n in
                                                     ("front", "time_z_best3", "time_missing", "age", "is_female", "weight_dev"))
 
@@ -174,18 +176,45 @@ class Shuffle:
         SHUFFLE_MODE = "rotate": 層の中の開催の並びを、層ごとに 0〜(開催の数 − 1) だけ回す(雨の続き方・集まり方を開催をまたいで保つ)。
         "permute": 層の中で開催をばらばらに並べ替える(物差しの確かめで比べるためだけに残す)。"""
         K = len(self.meet_size)
-        order = np.lexsort((np.arange(K), self.stratum))  # 層ごと・時間の順
-        dm = np.empty(K, dtype=np.int64)
         if SHUFFLE_MODE == "permute":
+            order = np.lexsort((np.arange(K), self.stratum))  # 層ごと・時間の順
+            dm = np.empty(K, dtype=np.int64)
             dm[order] = np.lexsort((rng.random(K), self.stratum))
-        else:
-            sizes = np.bincount(self.stratum)
-            start = np.cumsum(sizes) - sizes
-            turn = (rng.random(len(sizes)) * sizes).astype(np.int64)
-            s = self.stratum[order]
-            dm[order] = order[start[s] + (np.arange(K) - start[s] + turn[s]) % sizes[s]]
+            return self._days_from(dm)
+        sizes = np.bincount(self.stratum)
+        return self.turned((rng.random(len(sizes)) * sizes).astype(np.int64))
+
+    def turned(self, turn: np.ndarray) -> np.ndarray:
+        """層ごとに turn[層] だけ開催の並びを回したときの、馬場を提供する開催日の番号 [D]。"""
+        K = len(self.meet_size)
+        order = np.lexsort((np.arange(K), self.stratum))  # 層ごと・時間の順
+        sizes = np.bincount(self.stratum)
+        start = np.cumsum(sizes) - sizes
+        s = self.stratum[order]
+        dm = np.empty(K, dtype=np.int64)
+        dm[order] = order[start[s] + (np.arange(K) - start[s] + turn[s]) % sizes[s]]
+        return self._days_from(dm)
+
+    def _days_from(self, dm: np.ndarray) -> np.ndarray:
         src = dm[self.meet]
         return self.meet_first[src] + (self.day_pos * self.meet_size[src]) // self.meet_size[self.meet]
+
+    def distinct_turns(self, keep: np.ndarray) -> np.ndarray:
+        """層ごとの「回して出来る違う並び」の数(keep[全レース] のレースの馬場だけを見る。開催が 1 つ・馬場が全部同じなら 1)。"""
+        sizes = np.bincount(self.stratum)
+        race_strat = self.stratum[self.meet[self.day]]
+        out = np.ones(len(sizes), dtype=np.int64)
+        for s in np.flatnonzero(sizes >= 2):
+            sel = keep[:len(self.raw)] & (race_strat == s)
+            if not sel.any():
+                continue
+            seen = set()
+            for r in range(sizes[s]):
+                turn = np.zeros(len(sizes), dtype=np.int64)
+                turn[s] = r
+                seen.add(self.labels(self.turned(turn))[:len(self.raw)][sel].tobytes())
+            out[s] = len(seen)
+        return out
 
     def labels(self, donor_day: np.ndarray) -> np.ndarray:
         """提供する日の馬場の並びを、順番の割合で当てた 4 区分の番号(全レース。レース数の違う日どうしでも当たる)。"""
@@ -285,6 +314,8 @@ class Frame:
     meet_rows_sign: np.ndarray | None = None  # [行, 開催]
     meet_rows_abs: np.ndarray | None = None
     fixed_kinds: dict | None = None  # 入れ替えで動かさないレースの(場|芝ダ)ごとの数
+    row_bound: np.ndarray | None = None  # [行] |z| の上限の見込み √Σ(層ごとの回して出来る違う並びの数 − 1)
+    turns: np.ndarray | None = None  # [入れ替えの層] 回して出来る違う並びの数
 
     def code(self, raw_all: np.ndarray) -> np.ndarray:
         return raw_all[self.race_all]
@@ -391,6 +422,14 @@ def build_frame(data: p.Data, conn: sqlite3.Connection) -> Frame:
     for rid, _d, tc, _dm, _cond, _c, _n in races:
         if surf.get(rid) != p.DIRT:
             kinds[f"{p.TRACKS.get(tc or rid[4:6], tc or rid[4:6])}|{surf.get(rid)}"] += 1
+    # 行ごとの |z| の上限の見込み = √Σ(層ごとの回して出来る違う並びの数 − 1)(評価の行の馬場だけを見る。設計 4 章)
+    keep = np.zeros(len(sh.raw) + len(sh.fixed_raw), dtype=bool)
+    keep[race_all] = True
+    turns = sh.distinct_turns(keep)
+    venue_of = np.array([k[0] for k in sh.stratum_keys])
+    slow_set = set(p.SLOW_WHEN_WET)
+    row_venues = [[t] for t in codes] + [codes, [t for t in codes if t not in slow_set], [t for t in codes if t in slow_set], codes]
+    row_bound = np.array([float(np.sqrt((turns[np.isin(venue_of, vs)] - 1).sum())) for vs in row_venues])
     ords = np.array([_date.fromisoformat(d).toordinal() for d in dates], dtype=np.int64)
     weeks, week_id = np.unique((ords + 1) // 7, return_inverse=True)  # 土曜から金曜を 1 つの週にする
     own = build_own(read_runs(conn, index), ent_horse, ords[ent_race], race_all[ent_race])
@@ -401,7 +440,7 @@ def build_frame(data: p.Data, conn: sqlite3.Connection) -> Frame:
                  dist=np.array([dist_of.get(data.rows[i].race_id) or 0 for i in ev], dtype=float), shuffle=sh, own=own,
                  jockey=jockey, n_jockey=len(jkeys), c4=c4, lead=lead, time=tm, odds=data.odds[ev][ent_race, ent_slot],
                  num=data.num[ev][ent_race, ent_slot], meet_strat=meet_strat, meet_S=len(meets), meet_rows_sign=meet_sign,
-                 meet_rows_abs=meet_abs, fixed_kinds=dict(kinds))
+                 meet_rows_abs=meet_abs, fixed_kinds=dict(kinds), row_bound=row_bound, turns=turns)
 
 
 def own_thresholds(fr: Frame) -> tuple[float, float]:
@@ -497,7 +536,7 @@ def contrast_stats(S: int, rows_sign: np.ndarray, rows_abs: np.ndarray, sums: np
     水準 = その行のレースの値の平均(全部の日・道悪の日)。"""
     M = sums.shape[1]
     s, c = sums.reshape(S, 4, M), cnts.reshape(S, 4, M)
-    T, N1, N0 = [], [], []
+    T, N1, N0, F = [], [], [], []
     for codes in CONTRASTS.values():
         s1, n1, s0, n0 = s[:, codes].sum(1), c[:, codes].sum(1), s[:, 0], c[:, 0]
         ok = (n1 > 0) & (n0 > 0)
@@ -507,12 +546,16 @@ def contrast_stats(S: int, rows_sign: np.ndarray, rows_abs: np.ndarray, sums: np
         T.append(np.where(den > 0, (rows_sign @ (w * diff)) / np.where(den > 0, den, 1.0), np.nan))
         N1.append(den)
         N0.append(rows_abs @ np.where(ok, n0, 0.0))
+        # 並びによる分散の倍率(レースの値のばらつきが同じと見たとき): Σ w²(1/道悪の数 + 1/良の数) ÷ (Σ w)²
+        v = np.where(ok, w * w * (1.0 / np.where(ok, n1, 1.0) + 1.0 / np.where(ok, n0, 1.0)), 0.0)
+        F.append(np.where(den > 0, (rows_abs @ v) / np.where(den > 0, den * den, 1.0), np.nan))
     for codes in LEVELS.values():
         den = rows_abs @ c[:, codes].sum(1)
         T.append(np.where(den > 0, (rows_abs @ s[:, codes].sum(1)) / np.where(den > 0, den, 1.0), np.nan))
         N1.append(den)
         N0.append(den)
-    return np.stack(T), np.stack(N1), np.stack(N0)
+        F.append(np.where(den > 0, 1.0 / np.where(den > 0, den, 1.0), np.nan))
+    return np.stack(T), np.stack(N1), np.stack(N0), np.stack(F)
 
 
 def stats_of(fr: Frame, V0: np.ndarray, W: np.ndarray, code: np.ndarray, weight: np.ndarray | None = None, by_meet: bool = False):
@@ -581,8 +624,9 @@ def analyze(fr: Frame, resid: np.ndarray, avals: np.ndarray, n_perm: int = N_PER
     code = fr.code(raw)
     V = race_values(fr, resid, avals, GRP_OF_RAW[raw])
     V0, W = np.nan_to_num(V), np.isfinite(V).astype(float)
-    T, N1, N0 = stats_of(fr, V0, W, code)
-    T_meet, M1, _M0 = stats_of(fr, V0, W, code, by_meet=True)  # 同じ開催の中の道悪の日と良の日だけを比べた量
+    T, N1, N0, F = stats_of(fr, V0, W, code)
+    Ts = T / np.sqrt(F)  # 並びの分散の倍率で割った量(z と族の線はこれで作る。設計 4 章)
+    T_meet, M1, _M0, _F = stats_of(fr, V0, W, code, by_meet=True)  # 同じ開催の中の道悪の日と良の日だけを比べた量
     halves = [stats_of(fr, V0, W, np.where(fr.half == k, code, -1))[0] for k in (0, 1)]
     boots = _boot(fr, V0, W, code, fr.week_id, fr.n_weeks, n_boot, seed)
     boots_day = _boot(fr, V0, W, code, fr.date_id, fr.n_dates, n_boot, seed)
@@ -591,6 +635,7 @@ def analyze(fr: Frame, resid: np.ndarray, avals: np.ndarray, n_perm: int = N_PER
     log(f"  実際の馬場の量と区間まで({n_boot} 回 × 2)")
     rng = np.random.default_rng(seed)
     perm = np.zeros((n_perm,) + T.shape, dtype=np.float32)
+    perm_s = np.zeros((n_perm,) + T.shape, dtype=np.float32)  # 並びの分散の倍率で割った量
     perm_h = np.zeros((n_perm, 2) + T.shape, dtype=np.float32)  # 前半・後半それぞれの入れ替えの量
     jperm = np.zeros((n_perm,) + J.shape)
     V0p, Wp = V0.copy(), W.copy()
@@ -602,28 +647,44 @@ def analyze(fr: Frame, resid: np.ndarray, avals: np.ndarray, n_perm: int = N_PER
         for t in range(len(RESID)):
             v = ab_diff(fr, resid[t], a4.astype(float), b4.astype(float))
             V0p[:, col_of(OWN, t)], Wp[:, col_of(OWN, t)] = np.nan_to_num(v), np.isfinite(v)
-        perm[b] = stats_of(fr, V0p, Wp, code_b)[0]
+        Tb, _n1, _n0, Fb = stats_of(fr, V0p, Wp, code_b)
+        perm[b], perm_s[b] = Tb, Tb / np.sqrt(Fb)
         for k in (0, 1):
             perm_h[b, k] = stats_of(fr, V0p, Wp, np.where(fr.half == k, code_b, -1))[0]
         jperm[b] = jockey_stats(fr, resid, code_b, jmain, jhalf)
         changed += float((GRP_OF_RAW[code_b] != GRP_OF_RAW[code]).mean())
         if (b + 1) % 500 == 0:
             log(f"  入れ替え {b + 1}/{n_perm}")
-    return {"T": T, "N1": N1, "N0": N0, "T_meet": T_meet, "M1": M1, "halves": halves, "boots": boots, "boots_day": boots_day,
-            "perm": perm, "perm_h": perm_h, "jockey": J, "jockey_perm": jperm, "jockey_n": [int(jmain.sum()), int(jhalf.sum())],
-            "changed_share": changed / max(n_perm, 1)}
+    return {"T": T, "Ts": Ts, "N1": N1, "N0": N0, "T_meet": T_meet, "M1": M1, "halves": halves, "boots": boots, "boots_day": boots_day,
+            "perm": perm, "perm_s": perm_s, "perm_h": perm_h, "jockey": J, "jockey_perm": jperm,
+            "jockey_n": [int(jmain.sum()), int(jhalf.sum())], "changed_share": changed / max(n_perm, 1)}
+
+
+def family_p(mx_sorted: np.ndarray, zabs) -> np.ndarray:
+    """族の中の偶然の度合い = (入れ替えの世界で族の最大の |z| が自分以上だった回数 + 1)÷(回数 + 1)。同じ値のかたまりは「以上」に数える。"""
+    n = len(mx_sorted)
+    return (1 + n - np.searchsorted(mx_sorted, zabs, side="left")) / (n + 1)
+
+
+def line_at(mx_sorted: np.ndarray, alpha: float) -> float | None:
+    """偶然の度合いが alpha 以下になる |z| の境(これより大きい |z| が通る)。回数が足りず誰も通れないなら None。"""
+    n = len(mx_sorted)
+    k = int(np.floor(alpha * (n + 1))) - 1  # 許される「自分以上」の回数
+    return float(mx_sorted[n - 1 - k]) if 0 <= k < n else None
 
 
 def summarize(fr: Frame, an: dict) -> dict:
     """z・族の線・読み(設計 4 章)。"""
     T, perm = an["T"], an["perm"].astype(float)
+    Ts, perm_s = an["Ts"], an["perm_s"].astype(float)
     with np.errstate(invalid="ignore"), warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        mu, sd = np.nanmean(perm, axis=0), np.nanstd(perm, axis=0)
+        mu = np.nanmean(perm, axis=0)  # 入れ替えの平均(元の量の単位。向きと表に使う)
+        mu_s, sd_s = np.nanmean(perm_s, axis=0), np.nanstd(perm_s, axis=0)  # z は並びの分散の倍率で割った量で作る
         mu_h = np.nanmean(an["perm_h"].astype(float), axis=0)  # [前半・後半, 対比と水準, 行, M]
-    okz = np.isfinite(sd) & (sd > 0) & np.isfinite(T)
-    z = np.where(okz, (T - mu) / np.where(okz, sd, 1.0), np.nan)
-    zp = np.where(okz[None], (perm - mu[None]) / np.where(okz, sd, 1.0)[None], np.nan)
+    okz = np.isfinite(sd_s) & (sd_s > 0) & np.isfinite(Ts)
+    z = np.where(okz, (Ts - mu_s) / np.where(okz, sd_s, 1.0), np.nan)
+    zp = np.where(okz[None], (perm_s - mu_s[None]) / np.where(okz, sd_s, 1.0)[None], np.nan)
     with np.errstate(invalid="ignore"):
         lo, hi = np.nanpercentile(an["boots"].astype(float), [2.5, 97.5], axis=0)
         dlo, dhi = np.nanpercentile(an["boots_day"].astype(float), [2.5, 97.5], axis=0)
@@ -633,20 +694,21 @@ def summarize(fr: Frame, an: dict) -> dict:
             for col in range(N_COL):
                 fam_of[ci, ri, col] = family_of(cname, row, col)
     enough = (an["N1"] >= MIN_CELL) & (an["N0"] >= MIN_CELL) & okz
-    lines, stats = {}, []
+    lines, stats, fam_max = {}, [], {}
     in_any = np.zeros(T.shape, dtype=bool)
     for fam in (*FAMILIES, ALL_FAMILIES):  # 最後は全部の族をまとめた線(族が 6 つあるので、どこかで越える偶然も数える)
         m, n_all = ((fam_of == fam) & enough, int((fam_of == fam).sum())) if fam != ALL_FAMILIES else (in_any, int((fam_of != None).sum()))  # noqa: E711
         in_any |= m
         zz = np.nan_to_num(np.abs(np.where(m[None], zp, 0.0))).reshape(len(zp), -1)
         ge2 = (zz >= Z_HINT).sum(1)
+        fam_max[fam] = np.sort(zz.max(1))  # 入れ替えごとの族の最大の |z|
         with np.errstate(invalid="ignore", divide="ignore"):
             ratio = (hi - lo)[m] / (dhi - dlo)[m]
-        lines[fam] = {"line": float(np.percentile(zz.max(1), 95)) if m.any() else None, "n_stats": int(m.sum()),
+        lines[fam] = {"line": line_at(fam_max[fam], ALPHA) if m.any() else None, "n_stats": int(m.sum()),
                       "n_all": n_all, "obs_ge2": int((np.abs(np.nan_to_num(z))[m] >= Z_HINT).sum()),
                       "perm_ge2_mean": float(ge2.mean()), "perm_ge2_p95": float(np.percentile(ge2, 95)),
-                      "ci_width_week_over_day_median": float(np.nanmedian(ratio)) if m.any() and np.isfinite(ratio).any() else None}
-    gline = lines[ALL_FAMILIES]["line"]
+                      "ci_width_week_over_day_median": float(np.nanmedian(ratio)) if m.any() and np.isfinite(ratio).any() else None,
+                      "min_p_same": None}
     for ci, cname in enumerate(C_NAMES):
         for ri, row in enumerate(fr.row_names):
             for col in range(N_COL):
@@ -657,19 +719,30 @@ def summarize(fr: Frame, an: dict) -> dict:
                 est, h1, h2 = T[ci, ri, col], an["halves"][0][ci, ri, col], an["halves"][1][ci, ri, col]
                 # 向きは「入れ替えの平均からのずれ」で読む(入れ替えても残る分 = 馬場と関係のない分を引く。前半・後半はそれぞれの平均と比べる)
                 d0, d1, d2 = est - mu[ci, ri, col], h1 - mu_h[0, ci, ri, col], h2 - mu_h[1, ci, ri, col]
-                zv, line = z[ci, ri, col], lines[fam]["line"]
+                zv = z[ci, ri, col]
                 same = bool(np.isfinite(d0) and np.isfinite(d1) and np.isfinite(d2) and d0 != 0 and np.sign(d1) == np.sign(d2) == np.sign(d0))
                 # 同じ開催の中の道悪の日と良の日だけを比べても同じ向きか(並べるだけで、読みの条件にはしない。水準には無い)
                 em = an["T_meet"][ci, ri, col]
                 in_meet = None if cname in LEVELS else bool(np.isfinite(em) and np.isfinite(d0) and np.sign(em) == np.sign(d0))
-                if not enough[ci, ri, col]:
+                ok = bool(enough[ci, ri, col])
+                pf = float(family_p(fam_max[fam], abs(zv))) if ok else None  # 族の中の偶然の度合い
+                pa = float(family_p(fam_max[ALL_FAMILIES], abs(zv))) if ok else None  # 全部の族をまとめた偶然の度合い
+                line = lines[fam]["line"]
+                can = bool(ok and line is not None and fr.row_bound[ri] >= line)  # 開催の数から見て、線に届きうる行か
+                weak = bool(ok and line is not None and fr.row_bound[ri] < WEAK_RATIO * line)  # 届いても見分ける力が弱い行
+                if not ok:
                     reading = "参考"
-                elif line is not None and abs(zv) >= line and same:
+                elif pf <= ALPHA and same:
                     reading = "偶然では出にくい"
                 elif abs(zv) >= Z_HINT:
                     reading = "手掛かり"
+                elif not can:
+                    reading = "並びが足りず読めない"  # 開催の数が少なく、どんな並びでも線に届かない行
                 else:
                     reading = "確認できない"
+                for key, pv in ((fam, pf), (ALL_FAMILIES, pa)):  # 向きのそろった量の中で一番小さい偶然の度合い(物差しの確かめに使う)
+                    if ok and same and (lines[key]["min_p_same"] is None or pv < lines[key]["min_p_same"]):
+                        lines[key]["min_p_same"] = pv
                 f = lambda v: None if not np.isfinite(v) else round(float(v) * sc, 4)  # noqa: E731
                 name, rname = col_name(col)
                 stats.append({"family": fam, "name": name, "resid": rname, "contrast": cname, "row": row, "est": f(est),
@@ -678,8 +751,9 @@ def summarize(fr: Frame, an: dict) -> dict:
                               "n1": int(an["N1"][ci, ri, col]), "n0": int(an["N0"][ci, ri, col]), "h1": f(h1), "h2": f(h2),
                               "same_sign": same, "within_meet": None if cname in LEVELS else f(em),
                               "within_meet_n1": None if cname in LEVELS else int(an["M1"][ci, ri, col]), "within_meet_same": in_meet,
-                              "reading": reading,
-                              "over_all_line": bool(reading == "偶然では出にくい" and gline is not None and abs(zv) >= gline)})
+                              "reading": reading, "p_family": pf, "p_all": pa, "can_reach_line": can,
+                              "row_bound": round(float(fr.row_bound[ri]), 3), "weak_power": weak,
+                              "over_all_line": bool(reading == "偶然では出にくい" and pa is not None and pa <= ALPHA)})
     jock = {}
     for t in range(3):
         for k, sname in enumerate(("ばらつき", "前後半の一致")):
@@ -851,7 +925,7 @@ def availability(fr: Frame, V: np.ndarray) -> dict:
     """値のあるレースの数(場 × 群)と、族に入る量の数(道悪・良とも MIN_CELL 以上)。値の中身は見ない。"""
     code = fr.code(fr.shuffle.raw_all)
     W = np.isfinite(V).astype(float)
-    _T, N1, N0 = stats_of(fr, np.zeros_like(W), W, code)
+    _T, N1, N0, _F = stats_of(fr, np.zeros_like(W), W, code)
     fam_n, fam_all, thin = dict.fromkeys(FAMILIES, 0), dict.fromkeys(FAMILIES, 0), []
     for ci, cname in enumerate(C_NAMES):
         for ri, row in enumerate(fr.row_names):
@@ -891,7 +965,9 @@ def shuffle_counts(fr: Frame, n_try: int = 20, seed: int = 999) -> dict:
             "meets": int(len(sh.meet_size)), "strata": int(len(per)), "strata_single_meet": int((per == 1).sum()),
             "strata_all_same_group": int(same_grp), "meets_per_stratum": [int(per.min()), float(np.median(per)), int(per.max())],
             "days_per_meet": [int(sh.meet_size.min()), float(np.median(sh.meet_size)), int(sh.meet_size.max())],
-            "group_changed_share_mean": float(np.mean(changed))}
+            "group_changed_share_mean": float(np.mean(changed)),
+            "row_bound": {r: round(float(b), 2) for r, b in zip(fr.row_names, fr.row_bound)},  # 行ごとの |z| の上限の見込み
+            "distinct_turns_total": int((fr.turns - 1).sum())}
 
 
 def planned(fr: Frame) -> dict:
@@ -1012,7 +1088,7 @@ def report(res: dict) -> str:
     L = ["# phase308 run(地方の馬場を要素ごとに)", "",
          f"- 入れ替え {res['n_perm']} 回(開催ごと)・区間 {res['n_boot']} 回(週のブロック)。入れ替えで群が変わるレースの割合 {res['changed_share']:.1%}。",
          f"- 判断に使う族: {'・'.join(res['decision_families'])}。水準(実績の水準)の量は、入れ替えの平均と並べて読む。", "",
-         "## 族ごとの線", "", "| 族 | 線(|z|) | 族に入る数 | |z| ≥ 2 の数 | 入れ替えの世界の |z| ≥ 2(平均・95% 点) | 区間の幅 週 ÷ 開催日 |",
+         "## 族ごとの線", "", "| 族 | 線(|z|。偶然の度合い 5%) | 族に入る数 | |z| ≥ 2 の数 | 入れ替えの世界の |z| ≥ 2(平均・95% 点) | 区間の幅 週 ÷ 開催日 |",
          "|---|---|---|---|---|---|"]
     for fam, v in res["lines"].items():
         line = "—" if v["line"] is None else f"{v['line']:.2f}"
@@ -1021,12 +1097,19 @@ def report(res: dict) -> str:
     for reading in ("偶然では出にくい", "手掛かり"):
         rows = sorted((s for s in res["stats"] if s["reading"] == reading), key=lambda s: -abs(s["z"] or 0))
         L += ["", f"## {reading}({len(rows)})", "",
-              "| 族 | 要素 | 対比・水準 | 行 | 量 | 95% 区間 | 入れ替えの平均 | z | 全部の線 | 道悪・良 | 前半・後半 | 同じ開催の中 |",
+              "| 族 | 要素 | 対比・水準 | 行 | 量 | 95% 区間 | 入れ替えの平均 | z | 偶然の度合い(族・全部) | 道悪・良 | 前半・後半 | 同じ開催の中 |",
               "|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for s in rows:
             L.append(f"| {s['family']} | {s['name']} {s['resid']} | {s['contrast']} | {s['row']} | {sg(s['est'])} | [{sg(s['ci95'][0])}, {sg(s['ci95'][1])}] | "
-                     f"{sg(s['shuffle_mean'])} | {sg(s['z'])} | {'越える' if s['over_all_line'] else '—'} | {s['n1']}・{s['n0']} | {sg(s['h1'])}・{sg(s['h2'])} | "
+                     f"{sg(s['shuffle_mean'])} | {sg(s['z'])} | {s['p_family']:.4f}・{s['p_all']:.4f} | {s['n1']}・{s['n0']} | {sg(s['h1'])}・{sg(s['h2'])} | "
                      f"{sg(s['within_meet'])} |")
+    unread = [s for s in res["stats"] if s["reading"] == "並びが足りず読めない"]
+    weak_rows = [r for r in res["rows"] if any(s["row"] == r and s["weak_power"] for s in res["stats"])]
+    L += ["", f"## 並びが足りず読めない({len(unread)})", "",
+          "- 開催の数が少なく、どんな並びでも線に届かない量。行ごとの数: "
+          + ("・".join(f"{r} {sum(1 for s in unread if s['row'] == r)}" for r in res["rows"] if any(s["row"] == r for s in unread)) or "なし"),
+          f"- 見分ける力が弱い行(|z| の上限の見込みが線の {WEAK_RATIO:g} 倍未満。ここの「確認できない」は大きな差でも見逃しうる): "
+          + ("・".join(weak_rows) or "なし")]
     L += ["", "## まとめの行(道悪 − 良)", "", "| 族 | 要素 | " + " | ".join(POOLED) + " |", "|---|---|" + "---|" * len(POOLED)]
     key = {(s["family"], s["name"], s["row"]): s for s in res["stats"] if s["contrast"] == "道悪"}
     for fam in ("a", *RESID_FAMILY):

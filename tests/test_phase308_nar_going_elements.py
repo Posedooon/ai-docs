@@ -104,7 +104,7 @@ def test_shuffle_keeps_blocks():
 
 
 def test_stat_formula():
-    """層の重みを良の数に替える・片側しか無い層を入れる・かかる側の場の符号を逆にしない・水準に良の日を混ぜる、のどれかで落ちる。"""
+    """層の重みを良の数に替える・片側しか無い層を入れる・かかる側の場の符号を逆にしない・水準に良の日を混ぜる・並びの分散の倍率を崩す、のどれかで落ちる。"""
     # 層 0・1 = 場 X(道悪で速くなる側)、層 2 = 場 Y(道悪でかかる側)、層 3 = 場 X で良が無い
     strat = np.array([0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3])
     code = np.array([1, 2, 0, 3, 0, 0, -1, 1, 0, 0, 2, 2])
@@ -113,11 +113,13 @@ def test_stat_formula():
     rows_sign = rows_abs.copy()
     rows_sign[3, 2] = -1.0
     fr = SimpleNamespace(strat=strat, S=4, rows_abs=rows_abs, rows_sign=rows_sign)
-    T, n1, n0 = q.stats_of(fr, val[:, None], np.ones((12, 1)), code)
+    T, n1, n0, F = q.stats_of(fr, val[:, None], np.ones((12, 1)), code)
     wet = q.C_NAMES.index("道悪")
     # 層 0: 1 − 0 = +1(道悪 2)、層 1: 1 − 0.5 = +0.5(道悪 1)、層 2: 0 − 1 = −1(道悪 1)、層 3 は良が無いので外れる
     assert T[wet, :, 0] == pytest.approx([(2 * 1 + 0.5) / 3, -1.0, (2 * 1 + 0.5 - 1) / 4, (2 * 1 + 0.5 + 1) / 4])
     assert (n1[wet, 2, 0], n0[wet, 2, 0]) == (4, 5)
+    # 並びの分散の倍率(場 Y の行 = 層 2 だけ: 道悪 1・良 2 → 1²(1/1 + 1/2) ÷ 1²)。道悪ばかりの層ほど大きい
+    assert F[wet, 1, 0] == pytest.approx(1.5)
     assert T[q.C_NAMES.index("不良"), 0, 0] == pytest.approx(0.5)  # 不良は層 1 だけ
     assert T[q.C_NAMES.index("道悪の日"), 0, 0] == pytest.approx((1 + 1 + 1 + 5 + 5) / 5)  # 水準は良の日を入れない・層 3 も入る
     # 開催ごとの層に替えると、開催 0(層 0 の 3 レース)だけが道悪と良の両方を持つ
