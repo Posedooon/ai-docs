@@ -1,0 +1,4 @@
+{
+ "_doc": "phase304 ばんえい(帯広)の当日の結果ページの取得(reports/phase304_banei_result_live_design.md)。start の日から、nar_bias_live の刻みの最後に帯広の結果ページを取る(発走 10 分後から・1 日 36 ページまで)。読めなければ取らない。戻すときは start を 2099-01-01 に",
+ "start": "2099-01-01"
+}

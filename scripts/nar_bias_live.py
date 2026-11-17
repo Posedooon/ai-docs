@@ -354,7 +354,10 @@ def record(conn, rows: list[dict], commit: str | None) -> int:
 
 
 def run(day: str, tracks: set[str] | None, db: Path = npd.NAR_DB, runner_factory=npd.LiveRunner, now: datetime | None = None,
-        stage: dict | None = None, budget: Budget | None = None, refetch_dir: Path = REFETCH_DIR) -> tuple[int, dict]:
+        stage: dict | None = None, budget: Budget | None = None, refetch_dir: Path = REFETCH_DIR,
+        banei: dict | None = None) -> tuple[int, dict]:
+    """banei: 帯広の当日の結果(phase304、banei_result_live.fetch の置き場の差し替え)。None なら帯広を取らない(既定)。
+    本物の設定・計画・停止ファイルで動かすのは main だけ({} = 差し替えなし)。"""
     now = now or datetime.now(JST)
     if day != now.date().isoformat():
         return 11, {"error": "当日だけ実行する(発走直前の参考表示のため)"}
@@ -388,6 +391,16 @@ def run(day: str, tracks: set[str] | None, db: Path = npd.NAR_DB, runner_factory
         code, out["error"] = npd.EXIT_STOP_BASE + stop.code, f"取り直しの中の取得の停止: {stop}"
     except Exception as exc:  # noqa: BLE001 - 取り直しの失敗で偏りの記録の実行を失敗にしない
         out["refetch"] = {"error": f"{type(exc).__name__}: {exc}"}
+    if banei is not None and code == 0:  # phase304: 帯広の当日の結果(記録の後)。取り直しが停止で終わった刻みは取らない
+        try:
+            import banei_result_live as brl
+            out["banei"] = brl.fetch(conn, day, runner, budget, now, page_status, cache_dir=budget.path.parent, **banei)
+        except npd.bf.Stop as stop:  # 本処理と同じコードで返すのは停止ファイル 0・Bot 対策と 403 の 2・HTTP 5・サイトの不調 7 だけ
+            if stop.code in (0, 2, 5, 7):  # 上限 4・404 の 6・通信の不調 8 は帯広だけ次の刻みへ(設計 決定 6)
+                code, out["error"] = npd.EXIT_STOP_BASE + stop.code, f"帯広の中の取得の停止: {stop}"
+            out["banei"] = {"stop": stop.code, "error": str(stop)}
+        except Exception as exc:  # noqa: BLE001 - 帯広の失敗で偏りの記録の実行を失敗にしない
+            out["banei"] = {"error": f"{type(exc).__name__}: {exc}"}
     conn.close()
     return code, out
 
@@ -402,7 +415,7 @@ def main(argv: list[str]) -> int:
         print(f"別の nar_bias_live が動いています({LOCK})")
         return 13
     try:
-        code, out = run(day, set(a.tracks.split(",")) if a.tracks else None)
+        code, out = run(day, set(a.tracks.split(",")) if a.tracks else None, banei={})  # phase304: 帯広は本物の設定・計画・停止ファイルで
     finally:
         LOCK.unlink(missing_ok=True)
     print(json.dumps(out, ensure_ascii=False, indent=1))

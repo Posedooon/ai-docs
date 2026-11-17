@@ -332,7 +332,8 @@ def card(r: dict, res: dict | None) -> dict:
         who = "" if fav and mb["num"] == fav["num"] else f"{mb['num']} {e(mb['name'] or '')} "
         pick += (f"<span class='bn-move'>売れている {who}({_odds(mb['o60'])} → {_odds(mb['o5'])})</span>")
     done = bool(res and res.get("finish") and not res.get("cancelled"))
-    top = sorted(((f, n, (res.get("frames") or {}).get(n)) for n, f in (res or {}).get("finish", {}).items() if f in (1, 2, 3)),
+    frames = (res or {}).get("frames") or {h["num"]: h["frame"] for h in r["horses"]}  # 速報には枠が無い → 出馬表の枠で補う(phase304)
+    top = sorted(((f, n, frames.get(n)) for n, f in (res or {}).get("finish", {}).items() if f in (1, 2, 3)),
                  key=lambda x: (x[0], x[1])) if done else []
     marks = []  # 「予想なし」は右上の札だけ(11/07 重複をやめた)
     if r["water"] is not None:
