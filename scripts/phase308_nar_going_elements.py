@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import warnings
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
@@ -71,6 +72,7 @@ N_A, N_COL = len(A_NAMES), len(A_NAMES) + len(ELEMENTS) * len(RESID)
 SCALE = np.array([1.0] + [100.0] * (N_COL - 1))  # 時計は 秒/1000m、ほかは pt
 
 MEET_GAP_DAYS = 3  # 同じ場でこの日数以内に続く開催日は 1 つの開催
+SHUFFLE_MODE = "rotate"  # 層の中で開催の並びを回す(設計 4 章)
 MIN_CELL = 100  # 道悪か良がこれ未満のセルは参考(族に入れない)
 N_PERM, N_BOOT, SEED = 2000, 2000, 0
 FIT_SEEDS = tuple(range(30))
@@ -168,10 +170,20 @@ class Shuffle:
         return np.arange(len(self.day_size))
 
     def donors(self, rng) -> np.ndarray:
-        """層の中で開催を入れ替えたときの、馬場を提供する開催日の番号 [D](日数の違う開催どうしは順番の割合で当てる)。"""
+        """層の中で開催の馬場を移したときの、馬場を提供する開催日の番号 [D](日数の違う開催どうしは順番の割合で当てる)。
+        SHUFFLE_MODE = "rotate": 層の中の開催の並びを、層ごとに 0〜(開催の数 − 1) だけ回す(雨の続き方・集まり方を開催をまたいで保つ)。
+        "permute": 層の中で開催をばらばらに並べ替える(物差しの確かめで比べるためだけに残す)。"""
         K = len(self.meet_size)
+        order = np.lexsort((np.arange(K), self.stratum))  # 層ごと・時間の順
         dm = np.empty(K, dtype=np.int64)
-        dm[np.lexsort((np.arange(K), self.stratum))] = np.lexsort((rng.random(K), self.stratum))
+        if SHUFFLE_MODE == "permute":
+            dm[order] = np.lexsort((rng.random(K), self.stratum))
+        else:
+            sizes = np.bincount(self.stratum)
+            start = np.cumsum(sizes) - sizes
+            turn = (rng.random(len(sizes)) * sizes).astype(np.int64)
+            s = self.stratum[order]
+            dm[order] = order[start[s] + (np.arange(K) - start[s] + turn[s]) % sizes[s]]
         src = dm[self.meet]
         return self.meet_first[src] + (self.day_pos * self.meet_size[src]) // self.meet_size[self.meet]
 
@@ -268,6 +280,11 @@ class Frame:
     num: np.ndarray  # [E]
     t_lo: float = float("nan")  # g_own の境(良い側 1/3)
     t_hi: float = float("nan")
+    meet_strat: np.ndarray | None = None  # [Re] 開催ごとの層の番号(同じ開催の中だけで比べる確かめ用)
+    meet_S: int = 0
+    meet_rows_sign: np.ndarray | None = None  # [行, 開催]
+    meet_rows_abs: np.ndarray | None = None
+    fixed_kinds: dict | None = None  # 入れ替えで動かさないレースの(場|芝ダ)ごとの数
 
     def code(self, raw_all: np.ndarray) -> np.ndarray:
         return raw_all[self.race_all]
@@ -352,14 +369,28 @@ def build_frame(data: p.Data, conn: sqlite3.Connection) -> Frame:
     present = {k[0] for k in skeys}
     codes = [t for t in p.TRACKS if t in present] + sorted(present - set(p.TRACKS))
     names = [p.TRACKS.get(t, t) for t in codes] + list(POOLED)
-    rows_abs, rows_sign = np.zeros((len(names), len(skeys))), np.zeros((len(names), len(skeys)))
-    for s, (t, _m) in enumerate(skeys):
-        slow = t in p.SLOW_WHEN_WET
-        for r, on, sign in ((codes.index(t), True, 1.0), (len(codes), True, 1.0), (len(codes) + 1, not slow, 1.0),
-                            (len(codes) + 2, slow, 1.0), (len(codes) + 3, True, -1.0 if slow else 1.0)):
-            if on:
-                rows_abs[r, s], rows_sign[r, s] = 1.0, sign
+
+    def row_weights(tracks_of_strata: list) -> tuple[np.ndarray, np.ndarray]:
+        """行 × 層の重み(その行に入る層は 1。「速い側 − かかる側」の行だけ、かかる 4 場の符号を逆)。"""
+        ab, sg = np.zeros((len(names), len(tracks_of_strata))), np.zeros((len(names), len(tracks_of_strata)))
+        for s, t in enumerate(tracks_of_strata):
+            slow = t in p.SLOW_WHEN_WET
+            for r, on, sign in ((codes.index(t), True, 1.0), (len(codes), True, 1.0), (len(codes) + 1, not slow, 1.0),
+                                (len(codes) + 2, slow, 1.0), (len(codes) + 3, True, -1.0 if slow else 1.0)):
+                if on:
+                    ab[r, s], sg[r, s] = 1.0, sign
+        return ab, sg
+
+    rows_abs, rows_sign = row_weights([t for t, _m in skeys])
     race_all = np.array([index[data.rows[i].race_id] for i in ev], dtype=np.int64)
+    if (race_all >= len(sh.raw)).any():
+        raise RuntimeError("評価の行に、入れ替えで動かさないレース(ダート以外)がある")
+    meets, meet_strat = np.unique(sh.meet[sh.day[race_all]], return_inverse=True)  # 評価の行のある開催
+    meet_abs, meet_sign = row_weights([sh.day_keys[sh.meet_first[m]][0] for m in meets])
+    kinds: dict = defaultdict(int)
+    for rid, _d, tc, _dm, _cond, _c, _n in races:
+        if surf.get(rid) != p.DIRT:
+            kinds[f"{p.TRACKS.get(tc or rid[4:6], tc or rid[4:6])}|{surf.get(rid)}"] += 1
     ords = np.array([_date.fromisoformat(d).toordinal() for d in dates], dtype=np.int64)
     weeks, week_id = np.unique((ords + 1) // 7, return_inverse=True)  # 土曜から金曜を 1 つの週にする
     own = build_own(read_runs(conn, index), ent_horse, ords[ent_race], race_all[ent_race])
@@ -369,7 +400,8 @@ def build_frame(data: p.Data, conn: sqlite3.Connection) -> Frame:
                  date_id=data.date_id[ev], n_dates=data.n_dates, week_id=week_id, n_weeks=len(weeks), race_all=race_all, track=track,
                  dist=np.array([dist_of.get(data.rows[i].race_id) or 0 for i in ev], dtype=float), shuffle=sh, own=own,
                  jockey=jockey, n_jockey=len(jkeys), c4=c4, lead=lead, time=tm, odds=data.odds[ev][ent_race, ent_slot],
-                 num=data.num[ev][ent_race, ent_slot])
+                 num=data.num[ev][ent_race, ent_slot], meet_strat=meet_strat, meet_S=len(meets), meet_rows_sign=meet_sign,
+                 meet_rows_abs=meet_abs, fixed_kinds=dict(kinds))
 
 
 def own_thresholds(fr: Frame) -> tuple[float, float]:
@@ -459,33 +491,35 @@ def cell_sums(V0: np.ndarray, W: np.ndarray, cell: np.ndarray, n_cell: int, weig
     return Z @ V0, Z @ W
 
 
-def contrast_stats(fr: Frame, sums: np.ndarray, cnts: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def contrast_stats(S: int, rows_sign: np.ndarray, rows_abs: np.ndarray, sums: np.ndarray, cnts: np.ndarray):
     """全部の量 T[対比と水準, 行, M](割合のまま)と、使ったレース数(道悪・良。水準は両方とも同じ数)。
     対比 = 層の中の(道悪の平均 − 良の平均)を層の道悪の数で重み付け。どちらかの側が無い層は外す(phase306 の strat_diff と同じ式)。
     水準 = その行のレースの値の平均(全部の日・道悪の日)。"""
     M = sums.shape[1]
-    s, c = sums.reshape(fr.S, 4, M), cnts.reshape(fr.S, 4, M)
+    s, c = sums.reshape(S, 4, M), cnts.reshape(S, 4, M)
     T, N1, N0 = [], [], []
     for codes in CONTRASTS.values():
         s1, n1, s0, n0 = s[:, codes].sum(1), c[:, codes].sum(1), s[:, 0], c[:, 0]
         ok = (n1 > 0) & (n0 > 0)
         diff = np.where(ok, s1 / np.where(ok, n1, 1.0) - s0 / np.where(ok, n0, 1.0), 0.0)
         w = np.where(ok, n1, 0.0)
-        den = fr.rows_abs @ w
-        T.append(np.where(den > 0, (fr.rows_sign @ (w * diff)) / np.where(den > 0, den, 1.0), np.nan))
+        den = rows_abs @ w
+        T.append(np.where(den > 0, (rows_sign @ (w * diff)) / np.where(den > 0, den, 1.0), np.nan))
         N1.append(den)
-        N0.append(fr.rows_abs @ np.where(ok, n0, 0.0))
+        N0.append(rows_abs @ np.where(ok, n0, 0.0))
     for codes in LEVELS.values():
-        den = fr.rows_abs @ c[:, codes].sum(1)
-        T.append(np.where(den > 0, (fr.rows_abs @ s[:, codes].sum(1)) / np.where(den > 0, den, 1.0), np.nan))
+        den = rows_abs @ c[:, codes].sum(1)
+        T.append(np.where(den > 0, (rows_abs @ s[:, codes].sum(1)) / np.where(den > 0, den, 1.0), np.nan))
         N1.append(den)
         N0.append(den)
     return np.stack(T), np.stack(N1), np.stack(N0)
 
 
-def stats_of(fr: Frame, V0: np.ndarray, W: np.ndarray, code: np.ndarray, weight: np.ndarray | None = None):
-    cell = np.where(code >= 0, fr.strat * 4 + code, -1)
-    return contrast_stats(fr, *cell_sums(V0, W, cell, fr.S * 4, weight))
+def stats_of(fr: Frame, V0: np.ndarray, W: np.ndarray, code: np.ndarray, weight: np.ndarray | None = None, by_meet: bool = False):
+    """量。層は 場 × 年月。by_meet = True なら層を開催にする(同じ開催の中の道悪の日と良の日だけを比べる確かめ)。"""
+    strat, S, sg, ab = (fr.meet_strat, fr.meet_S, fr.meet_rows_sign, fr.meet_rows_abs) if by_meet else (fr.strat, fr.S, fr.rows_sign, fr.rows_abs)
+    cell = np.where(code >= 0, strat * 4 + code, -1)
+    return contrast_stats(S, sg, ab, *cell_sums(V0, W, cell, S * 4, weight))
 
 
 def jockey_sets(fr: Frame, code: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -548,6 +582,7 @@ def analyze(fr: Frame, resid: np.ndarray, avals: np.ndarray, n_perm: int = N_PER
     V = race_values(fr, resid, avals, GRP_OF_RAW[raw])
     V0, W = np.nan_to_num(V), np.isfinite(V).astype(float)
     T, N1, N0 = stats_of(fr, V0, W, code)
+    T_meet, M1, _M0 = stats_of(fr, V0, W, code, by_meet=True)  # 同じ開催の中の道悪の日と良の日だけを比べた量
     halves = [stats_of(fr, V0, W, np.where(fr.half == k, code, -1))[0] for k in (0, 1)]
     boots = _boot(fr, V0, W, code, fr.week_id, fr.n_weeks, n_boot, seed)
     boots_day = _boot(fr, V0, W, code, fr.date_id, fr.n_dates, n_boot, seed)
@@ -556,6 +591,7 @@ def analyze(fr: Frame, resid: np.ndarray, avals: np.ndarray, n_perm: int = N_PER
     log(f"  実際の馬場の量と区間まで({n_boot} 回 × 2)")
     rng = np.random.default_rng(seed)
     perm = np.zeros((n_perm,) + T.shape, dtype=np.float32)
+    perm_h = np.zeros((n_perm, 2) + T.shape, dtype=np.float32)  # 前半・後半それぞれの入れ替えの量
     jperm = np.zeros((n_perm,) + J.shape)
     V0p, Wp = V0.copy(), W.copy()
     changed = 0.0
@@ -567,19 +603,24 @@ def analyze(fr: Frame, resid: np.ndarray, avals: np.ndarray, n_perm: int = N_PER
             v = ab_diff(fr, resid[t], a4.astype(float), b4.astype(float))
             V0p[:, col_of(OWN, t)], Wp[:, col_of(OWN, t)] = np.nan_to_num(v), np.isfinite(v)
         perm[b] = stats_of(fr, V0p, Wp, code_b)[0]
+        for k in (0, 1):
+            perm_h[b, k] = stats_of(fr, V0p, Wp, np.where(fr.half == k, code_b, -1))[0]
         jperm[b] = jockey_stats(fr, resid, code_b, jmain, jhalf)
         changed += float((GRP_OF_RAW[code_b] != GRP_OF_RAW[code]).mean())
         if (b + 1) % 500 == 0:
             log(f"  入れ替え {b + 1}/{n_perm}")
-    return {"T": T, "N1": N1, "N0": N0, "halves": halves, "boots": boots, "boots_day": boots_day, "perm": perm, "jockey": J,
-            "jockey_perm": jperm, "jockey_n": [int(jmain.sum()), int(jhalf.sum())], "changed_share": changed / max(n_perm, 1)}
+    return {"T": T, "N1": N1, "N0": N0, "T_meet": T_meet, "M1": M1, "halves": halves, "boots": boots, "boots_day": boots_day,
+            "perm": perm, "perm_h": perm_h, "jockey": J, "jockey_perm": jperm, "jockey_n": [int(jmain.sum()), int(jhalf.sum())],
+            "changed_share": changed / max(n_perm, 1)}
 
 
 def summarize(fr: Frame, an: dict) -> dict:
     """z・族の線・読み(設計 4 章)。"""
     T, perm = an["T"], an["perm"].astype(float)
-    with np.errstate(invalid="ignore"):
+    with np.errstate(invalid="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
         mu, sd = np.nanmean(perm, axis=0), np.nanstd(perm, axis=0)
+        mu_h = np.nanmean(an["perm_h"].astype(float), axis=0)  # [前半・後半, 対比と水準, 行, M]
     okz = np.isfinite(sd) & (sd > 0) & np.isfinite(T)
     z = np.where(okz, (T - mu) / np.where(okz, sd, 1.0), np.nan)
     zp = np.where(okz[None], (perm - mu[None]) / np.where(okz, sd, 1.0)[None], np.nan)
@@ -614,13 +655,13 @@ def summarize(fr: Frame, an: dict) -> dict:
                     continue
                 sc = SCALE[col]
                 est, h1, h2 = T[ci, ri, col], an["halves"][0][ci, ri, col], an["halves"][1][ci, ri, col]
-                # 水準は入れ替えの平均からのずれで読む(入れ替えても残る分 = 馬場と関係のない分を引く)
-                e0 = est - mu[ci, ri, col] if cname in LEVELS and np.isfinite(mu[ci, ri, col]) else est
+                # 向きは「入れ替えの平均からのずれ」で読む(入れ替えても残る分 = 馬場と関係のない分を引く。前半・後半はそれぞれの平均と比べる)
+                d0, d1, d2 = est - mu[ci, ri, col], h1 - mu_h[0, ci, ri, col], h2 - mu_h[1, ci, ri, col]
                 zv, line = z[ci, ri, col], lines[fam]["line"]
-                if cname in LEVELS:
-                    same = bool(np.isfinite(h1) and np.isfinite(h2) and np.sign(h1 - mu[ci, ri, col]) == np.sign(h2 - mu[ci, ri, col]) == np.sign(e0))
-                else:
-                    same = bool(np.isfinite(h1) and np.isfinite(h2) and np.isfinite(est) and np.sign(h1) == np.sign(h2) == np.sign(est))
+                same = bool(np.isfinite(d0) and np.isfinite(d1) and np.isfinite(d2) and d0 != 0 and np.sign(d1) == np.sign(d2) == np.sign(d0))
+                # 同じ開催の中の道悪の日と良の日だけを比べても同じ向きか(並べるだけで、読みの条件にはしない。水準には無い)
+                em = an["T_meet"][ci, ri, col]
+                in_meet = None if cname in LEVELS else bool(np.isfinite(em) and np.isfinite(d0) and np.sign(em) == np.sign(d0))
                 if not enough[ci, ri, col]:
                     reading = "参考"
                 elif line is not None and abs(zv) >= line and same:
@@ -635,7 +676,9 @@ def summarize(fr: Frame, an: dict) -> dict:
                               "ci95": [f(lo[ci, ri, col]), f(hi[ci, ri, col])], "shuffle_mean": f(mu[ci, ri, col]),
                               "z": None if not np.isfinite(zv) else round(float(zv), 3),
                               "n1": int(an["N1"][ci, ri, col]), "n0": int(an["N0"][ci, ri, col]), "h1": f(h1), "h2": f(h2),
-                              "same_sign": same, "reading": reading,
+                              "same_sign": same, "within_meet": None if cname in LEVELS else f(em),
+                              "within_meet_n1": None if cname in LEVELS else int(an["M1"][ci, ri, col]), "within_meet_same": in_meet,
+                              "reading": reading,
                               "over_all_line": bool(reading == "偶然では出にくい" and gline is not None and abs(zv) >= gline)})
     jock = {}
     for t in range(3):
@@ -734,9 +777,10 @@ def frame_hashes(fr: Frame) -> dict:
     """枠組みの指紋: 入れ替えの単位と馬場・要素の A・B・騎手・g_own の境。"""
     sh = fr.shuffle
     h = hashlib.sha256()
-    for arr in (sh.raw, sh.fixed_raw, sh.day, sh.meet, sh.stratum, fr.race_all, fr.strat, np.packbits(fr.A), np.packbits(fr.B), fr.jockey):
+    for arr in (sh.raw, sh.fixed_raw, sh.day, sh.meet, sh.stratum, fr.race_all, fr.strat, fr.meet_strat, np.packbits(fr.A), np.packbits(fr.B),
+                fr.jockey):
         h.update(np.ascontiguousarray(arr).tobytes())
-    h.update(json.dumps([round(fr.t_lo, 12), round(fr.t_hi, 12)]).encode())
+    h.update(json.dumps([round(fr.t_lo, 12), round(fr.t_hi, 12), SHUFFLE_MODE, MEET_GAP_DAYS]).encode())
     return {"frame_sha256": h.hexdigest()}
 
 
@@ -837,7 +881,13 @@ def shuffle_counts(fr: Frame, n_try: int = 20, seed: int = 999) -> dict:
     rng = np.random.default_rng(seed)
     code = fr.code(sh.raw_all)
     changed = [float((GRP_OF_RAW[fr.code(sh.labels(sh.donors(rng)))] != GRP_OF_RAW[code]).mean()) for _ in range(n_try)]
-    return {"races_moved": int(len(sh.raw)), "races_fixed": int(len(sh.fixed_raw)), "days": int(len(sh.day_size)),
+    wet_m = np.bincount(fr.meet_strat, weights=(code >= 1), minlength=fr.meet_S)
+    good_m = np.bincount(fr.meet_strat, weights=(code == 0), minlength=fr.meet_S)
+    both = (wet_m > 0) & (good_m > 0)
+    return {"mode": SHUFFLE_MODE, "fixed_kinds": fr.fixed_kinds,
+            "eval_meets": int(fr.meet_S), "eval_meets_with_both": int(both.sum()),
+            "eval_races_in_meets_with_both": [int(wet_m[both].sum()), int(good_m[both].sum())],
+            "races_moved": int(len(sh.raw)), "races_fixed": int(len(sh.fixed_raw)), "days": int(len(sh.day_size)),
             "meets": int(len(sh.meet_size)), "strata": int(len(per)), "strata_single_meet": int((per == 1).sum()),
             "strata_all_same_group": int(same_grp), "meets_per_stratum": [int(per.min()), float(np.median(per)), int(per.max())],
             "days_per_meet": [int(sh.meet_size.min()), float(np.median(sh.meet_size)), int(sh.meet_size.max())],
@@ -970,11 +1020,13 @@ def report(res: dict) -> str:
         L.append(f"| {fam} | {line} | {v['n_stats']}/{v['n_all']} | {v['obs_ge2']} | {v['perm_ge2_mean']:.1f}・{v['perm_ge2_p95']:.0f} | {wr} |")
     for reading in ("偶然では出にくい", "手掛かり"):
         rows = sorted((s for s in res["stats"] if s["reading"] == reading), key=lambda s: -abs(s["z"] or 0))
-        L += ["", f"## {reading}({len(rows)})", "", "| 族 | 要素 | 対比・水準 | 行 | 量 | 95% 区間 | 入れ替えの平均 | z | 全部の線 | 道悪・良 | 前半・後半 |",
-              "|---|---|---|---|---|---|---|---|---|---|---|"]
+        L += ["", f"## {reading}({len(rows)})", "",
+              "| 族 | 要素 | 対比・水準 | 行 | 量 | 95% 区間 | 入れ替えの平均 | z | 全部の線 | 道悪・良 | 前半・後半 | 同じ開催の中 |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for s in rows:
             L.append(f"| {s['family']} | {s['name']} {s['resid']} | {s['contrast']} | {s['row']} | {sg(s['est'])} | [{sg(s['ci95'][0])}, {sg(s['ci95'][1])}] | "
-                     f"{sg(s['shuffle_mean'])} | {sg(s['z'])} | {'越える' if s['over_all_line'] else '—'} | {s['n1']}・{s['n0']} | {sg(s['h1'])}・{sg(s['h2'])} |")
+                     f"{sg(s['shuffle_mean'])} | {sg(s['z'])} | {'越える' if s['over_all_line'] else '—'} | {s['n1']}・{s['n0']} | {sg(s['h1'])}・{sg(s['h2'])} | "
+                     f"{sg(s['within_meet'])} |")
     L += ["", "## まとめの行(道悪 − 良)", "", "| 族 | 要素 | " + " | ".join(POOLED) + " |", "|---|---|" + "---|" * len(POOLED)]
     key = {(s["family"], s["name"], s["row"]): s for s in res["stats"] if s["contrast"] == "道悪"}
     for fam in ("a", *RESID_FAMILY):

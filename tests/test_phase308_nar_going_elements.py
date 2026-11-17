@@ -71,7 +71,7 @@ def test_shuffle_window():
 
 
 def test_shuffle_keeps_blocks():
-    """層(場 × 年 × 四半期)をまたいで移す・開催の中の日を別々の開催から取る・日の並びを崩す・芝の馬場を動かす、のどれかで落ちる。"""
+    """層(場 × 年 × 四半期)をまたいで移す・層の中の開催の順を崩す・開催の中の日を別々の開催から取る・芝の馬場を動かす、のどれかで落ちる。"""
     spec = [("44", "2025-04-01", ["良", "良", "稍重"], True), ("44", "2025-04-02", ["重"] * 3, True), ("44", "2025-04-03", ["不良"] * 2, True),
             ("44", "2025-04-15", ["良"] * 4, True), ("44", "2025-04-16", ["稍重"] * 4, True),
             ("44", "2025-05-20", ["重", "不良"], True), ("44", "2025-07-01", ["不良"] * 3, True), ("44", "2025-07-02", ["良"] * 3, True),
@@ -85,6 +85,11 @@ def test_shuffle_keeps_blocks():
     for seed in range(30):
         donor = sh.donors(np.random.default_rng(seed))
         assert np.array_equal(day_strat[donor], day_strat)  # 層の中だけ
+        src_meet = sh.meet[donor[sh.meet_first]]
+        for s in set(sh.stratum.tolist()):
+            idx = np.flatnonzero(sh.stratum == s)  # 層の中の開催(時間の順)
+            at = {int(m): i for i, m in enumerate(idx)}
+            assert len({(at[int(src_meet[m])] - at[int(m)]) % len(idx) for m in idx}) == 1  # 層の中は並びを同じだけ回す(順を崩さない)
         for m in range(len(sh.meet_size)):
             src = donor[sh.meet == m]
             assert len(set(sh.meet[src])) == 1 and np.all(np.diff(src) >= 0)  # 1 つの開催から、日の順のまま
@@ -115,6 +120,10 @@ def test_stat_formula():
     assert (n1[wet, 2, 0], n0[wet, 2, 0]) == (4, 5)
     assert T[q.C_NAMES.index("不良"), 0, 0] == pytest.approx(0.5)  # 不良は層 1 だけ
     assert T[q.C_NAMES.index("道悪の日"), 0, 0] == pytest.approx((1 + 1 + 1 + 5 + 5) / 5)  # 水準は良の日を入れない・層 3 も入る
+    # 開催ごとの層に替えると、開催 0(層 0 の 3 レース)だけが道悪と良の両方を持つ
+    fr.meet_strat, fr.meet_S = np.array([0, 0, 0, 1, 2, 2, 2, 3, 4, 4, 5, 5]), 6
+    fr.meet_rows_abs = fr.meet_rows_sign = np.ones((1, 6))
+    assert q.stats_of(fr, val[:, None], np.ones((12, 1)), code, by_meet=True)[0][wet, 0, 0] == pytest.approx(1.0)
 
 
 def test_own_reads_only_earlier_days(tmp_path):
