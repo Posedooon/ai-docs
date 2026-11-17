@@ -1,0 +1,13 @@
+{
+ "started_at": "2026-11-17T22:00:56+09:00",
+ "commit": "058a314",
+ "guard": null,
+ "lines": {
+  "L_pt": 5.0,
+  "Ls_pt": 3.0,
+  "run_anyway": [],
+  "fixed_at": "2026-11-17T21:33:45+09:00",
+  "commit": "94cdf51",
+  "counts_sha256": "14fb0e0c63eef2774573a89a947d8dd96976791505b84c7dfe9e1231c642db25"
+ }
+}
