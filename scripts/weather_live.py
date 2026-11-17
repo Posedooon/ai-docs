@@ -2,7 +2,8 @@
 
   python scripts/weather_live.py probe [--dates D1,D2]   段 0: 平日の昼に 0B14 を日ごとに 1 回(既定は直近の中央の開催日 2 日)。
                                                           形・発表時刻・1 回の秒数を見て、keiba.db の結果ページ由来の天候・馬場と突き合わせる。
-  (開催日の常駐 run・catchup・status・counts は段 1 の続きで足す。設計 2・3 章)
+  python scripts/weather_live.py run [--date D]          開催日の常駐(タスク keiba-weather-live。中身は weather_live_run.py)
+  python scripts/weather_live.py catchup|status [--date D] / counts
 
 守り: 呼ぶ間は jvlink_lock.hold(時間割は短い呼び出しの blocked_short)。TARGET が動いている・確かめられないときは呼ばない。
 中央の開催日と data/weather_live/STOP があれば呼ばない。時間切れ 30 秒で子を止める。設定を変える JV-Link のメソッドは呼ばない
@@ -119,10 +120,13 @@ def history(we: list[dict], day: str) -> dict:
 
 
 def read_raw(raw: Path) -> tuple[Counter, list[dict]]:
-    """生(1 行 = ファイル名<TAB>レコード、cp932)→ (レコードの種類ごとの数, WE の行)。"""
+    """生(1 行 = ファイル名<TAB>レコード、cp932。日の終わりに gzip した .gz も)→ (レコードの種類ごとの数, WE の行)。"""
+    import gzip
+
+    data = gzip.decompress(raw.read_bytes()) if raw.suffix == ".gz" else raw.read_bytes()
     kinds: Counter = Counter()
     we = []
-    for i, ln in enumerate(raw.read_bytes().split(b"\n")):
+    for i, ln in enumerate(data.split(b"\n")):
         if b"\t" not in ln:
             continue
         rec = ln.split(b"\t", 1)[1].rstrip(b"\r")
@@ -313,8 +317,19 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("probe", "reanalyze"):
         sub.add_parser(name).add_argument("--dates", default=None, help="カンマ区切り。既定は直近の中央の開催日 2 日")
+    for name in ("run", "catchup", "status"):
+        sub.add_parser(name).add_argument("--date", default=None, help="既定は今日")
+    sub.add_parser("counts")
     a = ap.parse_args(argv)
     today = datetime.now(wc.JST).date()
+    if a.cmd in ("run", "catchup", "status", "counts"):  # 開催日の常駐とその読み(設計 3 章)
+        import weather_live_run as wr
+
+        day = getattr(a, "date", None) or today.isoformat()
+        out = {"run": lambda: wr.run(day), "catchup": lambda: wr.catchup(day), "status": lambda: wr.status(day),
+               "counts": wr.counts}[a.cmd]()
+        print(json.dumps(out, ensure_ascii=False, indent=1))
+        return 0
     days = a.dates.split(",") if a.dates else recent_race_days(today)
     out = probe(days, today=today) if a.cmd == "probe" else reanalyze(days)
     summary = {d: ({"call": {k: v.get("call", {}).get(k) for k in ("class", "why", "seconds", "open_rc", "records")},

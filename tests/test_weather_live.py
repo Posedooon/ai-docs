@@ -1,10 +1,11 @@
-"""phase288 当日の中央の天候・馬場(設計 reports/phase288_weather_live_design.md 5 章)。今は 1・2 本目(WE の読みとたたみ方)と
-試しの開催日の守り。3・4 本目(取れた時刻の写しの選び方・守る窓)は開催日の常駐(run)と一緒に足す。JV-Link は呼ばない。"""
+"""phase288 当日の中央の天候・馬場(設計 reports/phase288_weather_live_design.md 5 章)。1・2 本目(WE の読みとたたみ方)・
+試しの開催日の守り・3 本目(取れた時刻の写しの選び方)・4 本目(守る窓)。JV-Link は呼ばない。"""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import weather_live as wl
+import weather_live_run as wr
 
 D = "2026-11-15"
 
@@ -49,3 +50,50 @@ def test_zero_codes_stay_unknown_and_bad_rows_are_flagged():
     assert st["05"]["weather"]["value"] == "晴"
     assert st["05"]["turf"] is None and st["05"]["dirt"] is None
     assert "08" not in st and len(flags) == 2
+
+
+def _snap(slot, hm: str, state: dict, ok: bool = True) -> dict:
+    return {"kind": "result", "slot": slot, "called": True, "called_at": f"{D}T{hm}:00+09:00", "class": "ok" if ok else "temp",
+            "snapshot": ok, "state": state}
+
+
+def test_state_at_uses_only_last_snapshot_taken_before_t():
+    """時刻 t の値に、失敗した回か t の後に取れた回(後から取った写しを含む)の写しを使ったら、または前の回にあって今回に無い行を
+    残したら落ちる。"""
+    a = {"03": {"weather": {"value": "晴"}}, "05": {"weather": {"value": "晴"}}}
+    b = {"05": {"weather": {"value": "曇"}}}  # 03 の行が無い回
+    rows = [_snap(0, "10:00", a), _snap(1, "10:10", {"05": {"weather": {"value": "雨"}}}, ok=False),  # 失敗の回
+            _snap(2, "10:20", b), _snap("catchup", "18:00", {"05": {"weather": {"value": "雪"}}})]   # 後から取った写し
+    t = lambda hm: datetime.fromisoformat(f"{D}T{hm}:00+09:00")  # noqa: E731
+    assert wr.state_at(rows, t("10:15"))[0] == a
+    assert wr.state_at(rows, t("10:20"))[0] == a  # ちょうど取れた時刻の値はまだ前の写し
+    assert wr.state_at(rows, t("10:25"))[0] == b and wr.state_at(rows, t("19:00"))[0] == b
+    assert wr.state_at(rows, t("09:59"))[1] is None
+
+
+def test_lock_not_taken_when_35s_call_hits_guard_windows():
+    """phase240 の T10・T2、242 の TL、246 の 1 回目と取り直しの窓に、最長 35 秒の呼び出しがかかる時刻に lock を取りに行ったら落ちる
+    (窓の値は hour_move_ops.json のまま。かかるかはこの係の最長の秒で見る)。"""
+    cfg = wr.load_config()
+    ops = wr.load_hm_ops(cfg)
+    rid = "202605050411"
+    post = datetime.fromisoformat(f"{D}T15:25:00+09:00")
+    w, g = int(cfg["worst_call_sec"]), ops["guard"]
+
+    def busy(s, late=(), late_on=False, drop_on=False, r246=(), on246=False):
+        others = {"late": list(late), "late_active": late_on, "drop": [], "drop_active": drop_on}
+        t = post + timedelta(seconds=s)
+        b = wr.make_blocked(D, {rid: post}, cfg, ops, now=lambda: t, state=lambda d: (others, list(r246), on246), short=lambda x: None)
+        return b(None) is not None
+    for name in ("late_t10", "late_t2"):  # phase240 の 1 回目
+        a = g[name][0]
+        assert busy(a - w + 1, late_on=True) and not busy(a - w, late_on=True) and not busy(g[name][1], late_on=True)
+    retry = [{"kind": "result", "race_id": rid, "slot": "T10", "class": "temp"}]  # 1 回目が ok でない → 取り直しの窓
+    a = g["late_t10_retry"][0]
+    assert busy(a - w + 1, late=retry, late_on=True) and not busy(g["late_t10"][0] - w + 1, late=retry, late_on=True)
+    a = g["drop_tl"][0]  # phase242 の TL と送り
+    assert busy(a - w + 1, drop_on=True) and not busy(a - w, drop_on=True)
+    a = cfg["phase246_guard_sec"][0]  # phase246 の 1 回目・取り直し(ok か 2 回で外す)
+    one = [{"kind": "result", "race_id": rid, "class": "temp"}]
+    assert busy(a - w + 1, on246=True) and busy(a - w + 1, r246=one, on246=True) and not busy(a - w, on246=True)
+    assert not busy(a - w + 1, r246=one * 2, on246=True) and not busy(a - w + 1, r246=[{**one[0], "class": "ok"}], on246=True)
