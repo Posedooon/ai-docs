@@ -31,6 +31,7 @@
 | 10:20〜23:20 の毎時 :20 | 自分の馬券の精算(`bets_settle.py`) | 同左 |
 | 21:00〜23:50(一括処理の後) | — | T3 の事後の区分(`odds_capture.py evaluate`、1 回。8 章) |
 | 00:30(開催日に限らず毎日) | — | 天候の直し(`weather_fix.py apply --trigger daily`、タスク `keiba-weather-fix`、2026-11-16 から。keiba.db の 2026-10-24 からの中央の天候だけを keiba_jv.db の値に、食い違いだけ。一括処理・keiba_jv.db の取り込みの lock があれば書かない。取り逃した回は後から走らせない。記録は `data/weather_live/fix/`、状態は `weather_fix.py status`、phase290) |
+| 06:00(毎日) | 朝のまとめの「数えている記録」の数え(`notify_counts.py`、タスク `keiba-notify-counts`、2026-11-18 から。各記録の道具の書かない関数だけを呼び、`data/notify/counts_latest.json` だけを書く。ばんえいの発売中 14〜21 時は売れた馬の記録を数えない。取り逃しは後で動かす。phase307) | 同左 |
 | 常時 | 閲覧のサーバー(127.0.0.1:8765)・調教の取得(`trial_launcher.py`) | 同左 |
 | 火 22:00(別のタスク) | — | 0B41・0B42 の週次(`jvodds/weekly_task.py`、タスク `keiba_jv_odds_weekly`。初回は 11/03) |
 | 月 21:00(別のタスク) | — | 中央の RACE の週次 → keiba_jv.db(`phase200_task.py`、タスク `keiba_jv_race_weekly`。11/03 登録、初回は 11/09。時間割 `config/jvlink_schedule.json` の外でなければ始めない。ログ `logs/jvrace/`) |
