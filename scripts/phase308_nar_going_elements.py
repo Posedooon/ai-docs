@@ -751,14 +751,22 @@ def run_ready(out_dir: Path, name: str, ledger_text: str, counts: dict, now: dic
 
 
 def check_p306(data: p.Data, p306_counts: Path | None) -> dict:
-    """行が phase306 の counts と同じ(race_id の指紋・塊の件数)。"""
-    now = p.data_hashes(data)
+    """行・G・使うコードと設定が phase306 の counts の時点と同じ(違えば phase306 の数字を作り直せないので、動かす前に止める)。"""
+    now = {**p.data_hashes(data), "code_sha256": p.code_hashes()}
     if p306_counts is not None:
         old = json.loads(p306_counts.read_text(encoding="utf-8"))
-        for key in ("race_id_sha256", "block_counts"):
+        for key in ("race_id_sha256", "block_counts", "g_sha256", "code_sha256"):
             if old.get(key) != now[key]:
-                raise SystemExit(f"行が phase306 の counts と違う: {key}")
-    return {"skipped": p306_counts is None, **{k: now[k] for k in ("race_id_sha256", "block_counts")}}
+                raise SystemExit(f"phase306 の counts の時点と違う: {key}")
+    return {"skipped": p306_counts is None, **{k: now[k] for k in ("race_id_sha256", "block_counts", "g_sha256")}}
+
+
+def identity_G(db: Path, fr: Frame, data: p.Data) -> float:
+    """馬場を書き換えない G が phase306 の G と合うこと(d の書き換えの道の確かめ。着順と馬場は突き合わせない)。"""
+    diff = float(np.abs(shuffled_G(db, fr.shuffle, fr.shuffle.raw_all, data) - data.G).max())
+    if diff > 1e-12:
+        raise RuntimeError(f"馬場を書き換えない G が phase306 の G と合わない: {diff:.2e}")
+    return diff
 
 
 def self_checks(fr: Frame, data: p.Data, seed: int = 12345) -> dict:
@@ -872,6 +880,12 @@ def run_counts(out_dir: Path = OUT_DIR, nar_db: Path = nm.NAR_DB, jra_dbs=nm.JRA
     t1 = time.monotonic()  # 所要: 乱数の値で、区間 20 回 × 2・入れ替え 20 回を測る(結果は使わない)
     analyze(fr, np.random.default_rng(1).normal(size=(len(RESID), E)), avail, n_perm=20, n_boot=20, log=lambda s: None)
     per = (time.monotonic() - t1) / 60
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:  # d の書き換えの道の確かめと、G の作り直し 1 回の所要
+        db = Path(td) / "nar_window.db"
+        p.window_copy(db, nar_db)
+        t2 = time.monotonic()
+        d_ident = identity_G(db, fr, data)
+        g_sec = time.monotonic() - t2
     grp = GRP_OF_RAW[code]
     out = {"made_at": p.now_iso(), "commit": p.git_head(), "guard": guard, "p306": same, "self_check": checks,
            "races": int(len(fr.ev)), "entries": int(E), "group_races": {g: int((grp == k).sum()) for k, g in enumerate(p.GROUPS)},
@@ -880,8 +894,10 @@ def run_counts(out_dir: Path = OUT_DIR, nar_db: Path = nm.NAR_DB, jra_dbs=nm.JRA
            "own_thresholds": [fr.t_lo, fr.t_hi], "availability": av, "n_planned": planned(fr),
            "jockeys": {"main": int(jmain.sum()), "halves": int(jhalf.sum()), "with_key": int(fr.n_jockey)},
            "shuffle": shuffle_counts(fr),
+           "identity_g_max_diff": d_ident,
            "timing": {"load_sec": round(t1 - t0, 1), "per_iteration_sec": round(per, 4),
-                      "run_estimate_sec": round((t1 - t0) + per * (N_PERM + 2 * N_BOOT) + 120, 0)},
+                      "run_estimate_sec": round((t1 - t0) + per * (N_PERM + 2 * N_BOOT) + 120, 0), "g_rebuild_sec": round(g_sec, 1),
+                      "shuffle_fit_note": "d の所要 = 読み込み + 2b の当てはめ 2 本 +(G の作り直し + 当てはめ 1 本)× 30 ÷ 並べる数。当てはめは d の始めに測る"},
            "code_sha256": code_hashes(), **frame_hashes(fr), "race_id_sha256": same["race_id_sha256"],
            "block_counts": same["block_counts"]}
     p._write(out_dir, "counts.json", out)
@@ -910,9 +926,9 @@ def run_run(out_dir: Path = OUT_DIR, nar_db: Path = nm.NAR_DB, jra_dbs=nm.JRA_DB
     now = {"code_sha256": code_hashes(), **frame_hashes(fr), **{k: p.data_hashes(data)[k] for k in ("race_id_sha256", "block_counts")}}
     run_ready(out_dir, "run", ledger.read_text(encoding="utf-8"), counts, now)
     checks = self_checks(fr, data)
-    p._write(out_dir, "run_started.json", {"started_at": p.now_iso(), "commit": p.git_head(), "guard": guard})  # 結果の前
     real = p.real_outcome(data)
-    # 前の段との一致: phase306 の D・S(場 × 暦の月の層)を phase306 の関数で作り直し、入力と ◎ が同じことを確かめる
+    # 前の段との一致(始めた印の前。ここで出るのは phase306 で既に出ている数字だけ):
+    # phase306 の D・S(場 × 暦の月の層)を phase306 の関数で作り直し、入力と ◎ が同じことを確かめる
     d, e = p.main1_values(data, prod, real.act3)
     st = p.main1_stats(data, d, e, n_boot=1)
     prev = {"D": st["D"]["pt"], "S": st["S"]["pt"]}
@@ -923,6 +939,7 @@ def run_run(out_dir: Path = OUT_DIR, nar_db: Path = nm.NAR_DB, jra_dbs=nm.JRA_DB
     p3m = model_p3(data, art, p.latest_iso())
     if float(np.nanmax(np.abs(p3m[fr.ev, prod["hon"][fr.ev]] - prod["p3h"][fr.ev]))) > 1e-12:
         raise RuntimeError("今の予想の 3着内率が phase306 の ◎ の見込みと合わない")
+    p._write(out_dir, "run_started.json", {"started_at": p.now_iso(), "commit": p.git_head(), "guard": guard})  # 新しい結果の前
     p3k, mcal = market_p3(data, real)
     resid, fin = residuals(fr, data, real, p3m, p3k)
     avals = a_values(fr, fin)
@@ -931,6 +948,7 @@ def run_run(out_dir: Path = OUT_DIR, nar_db: Path = nm.NAR_DB, jra_dbs=nm.JRA_DB
     summ = summarize(fr, an)
     out = {"started_at": json.loads((out_dir / "run_started.json").read_text(encoding="utf-8"))["started_at"], "commit": p.git_head(),
            "self_check": checks, "reproduce_p306": prev, "market_calibration": mcal, "n_perm": n_perm, "n_boot": n_boot,
+           "family_in_counts": counts["availability"]["family_in"],  # counts の見込み(a は「誰かの時計がある」で数えた)。実数は lines の n_stats
            "rows": fr.row_names, **summ, "tables": plain_tables(fr, (fin <= 3).astype(float), avals),
            "elapsed_sec": round(time.monotonic() - t0, 1), "finished_at": p.now_iso()}
     p._write(out_dir, "run.json", out)
@@ -1044,7 +1062,7 @@ def run_shuffle_fit(out_dir: Path = OUT_DIR, nar_db: Path = nm.NAR_DB, jra_dbs=n
     fr.t_lo, fr.t_hi = counts["own_thresholds"]
     now = {"code_sha256": code_hashes(), **frame_hashes(fr), **{k: p.data_hashes(data)[k] for k in ("race_id_sha256", "block_counts")}}
     run_ready(out_dir, "shuffle_fit", ledger.read_text(encoding="utf-8"), counts, now)
-    p._write(out_dir, "shuffle_fit_started.json", {"started_at": p.now_iso(), "commit": p.git_head(), "guard": guard})
+    # 始めた印の前(ここで出るのは phase306 で既に出ている数字だけ): 実際の馬場の 2b を作り直して合うこと・書き換えの道が G を再現すること
     real, l2, g_cols = p.real_outcome(data), float(art.model["l2"]), list(range(len(p.G_NAMES)))
     base = p.fit_arm(data, *p.arm_matrix(data, "2b_base", g_cols), l2, real, real=True)
     full = p.fit_arm(data, *p.arm_matrix(data, "2b_full", g_cols), l2, real, real=True)
@@ -1058,9 +1076,8 @@ def run_shuffle_fit(out_dir: Path = OUT_DIR, nar_db: Path = nm.NAR_DB, jra_dbs=n
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
         db = Path(td) / "nar_window.db"
         p.window_copy(db, nar_db)
-        d_ident = float(np.abs(shuffled_G(db, sh, sh.raw_all, data) - data.G).max())  # 書き換えの道が phase306 の G を再現する
-        if d_ident > 1e-12:
-            raise RuntimeError(f"馬場を書き換えない G が phase306 の G と合わない: {d_ident:.2e}")
+        d_ident = identity_G(db, fr, data)
+        p._write(out_dir, "shuffle_fit_started.json", {"started_at": p.now_iso(), "commit": p.git_head(), "guard": guard})  # 新しい結果の前
         path = str(Path(td) / "fit.pkl")
         with open(path, "wb") as f:
             pickle.dump({"data": data, "shuffle": sh, "base": base, "real": real, "l2": l2, "g_cols": g_cols, "db": str(db)},
