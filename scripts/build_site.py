@@ -953,7 +953,9 @@ def day_page(date: str, rows: list, rules, fresh) -> str:
                 extra = [f"<span class='note'>{e(short_reason(a1p, m, rules.get('A1')))}</span>" if a1p else "",
                          f"<span class='note'>予想2(v2)の本命 {e(v2h or '—')}</span>"]
             cards.append(race_row(r, "", extra))  # 表をやめてカード(phase74 3章 2)
-        body.append(f"<h2>{e(TRACKS.get(tcode, tcode))}</h2>{lean_html}<div class='card' style='padding:0 12px'><div class='races' style='padding:0'>"
+        import site_weather  # phase288: 当日の天候・馬場(start より前の日は出さない)
+        wx = site_weather.head_html(site_weather.central_track(date, tcode))
+        body.append(f"<h2>{e(TRACKS.get(tcode, tcode))}{wx}</h2>{lean_html}<div class='card' style='padding:0 12px'><div class='races' style='padding:0'>"
                     f"{''.join(cards)}</div></div>")
     # 日別の的中数(一括の予想で数える = 成績と同じ規則)
     h = f = n = 0
@@ -1020,7 +1022,9 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
     if new and not odds and v2 and v2[0]["odds_json"]:
         odds = json.loads(v2[0]["odds_json"])
     post = f"{e(row['post_time'][11:16])} 発走" if row.get("post_time") else ""
-    sub = " · ".join(x for x in (e(m["course"] or ""), e(str(m["head_count"]) + "頭") if m["head_count"] else "", post) if x)  # 条件の全文は補足へ(phase106 4)
+    import site_weather  # phase288: 当日の天候・馬場(start より前の日は出さない)
+    sub = " · ".join(x for x in (e(m["course"] or ""), e(str(m["head_count"]) + "頭") if m["head_count"] else "", post,
+                                 site_weather.central_race(row)) if x)  # 条件の全文は補足へ(phase106 4)
     nav = race_nav(prev_r, next_r, f"day_{row['date'].replace('-', '')}.html", row["date"])
     # 判定は見出しの右ではなく状態の行の先頭に(スマホで判定だけの行ができないように、2026-10-26)
     sig_head = a1_signal(row) if new else "" if str(row['state'].get('label', '')).endswith('見送り') else signal_tag(a1[0] if a1 else None)

@@ -79,6 +79,16 @@ def _no_real_today_card(monkeypatch, tmp_path_factory):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_weather_display(monkeypatch, tmp_path_factory):
+    """サイトを作るテストが本物の data/weather_live/(当日の天候・馬場の記録、phase288・289)を読まないようにする。
+    置き場は呼ぶたびに定数を読むので、定数の差し替えで効く(置き場を明示したテストはそのまま)。"""
+    import site_weather as sw
+
+    monkeypatch.setattr(sw, "DATA_DIR", tmp_path_factory.getbasetemp() / "no_weather_live")
+    sw._CACHE.clear()
+
+
+@pytest.fixture(autouse=True)
 def _no_real_venue_shift(monkeypatch, tmp_path_factory):
     """テストが本物の config/nar_venue_shift.json(phase305 地方の場の特徴の足し引き)に左右されないようにする。
     始める日(from)を替えると、今日の日付で作る試しのレースの数字と注記が変わってしまうため。設定の場所を無いファイルへ

@@ -802,8 +802,10 @@ def race_page(r: dict, conn, prev_r: dict | None = None, next_r: dict | None = N
     nav = bs.race_nav(_nav_item(prev_r), _nav_item(next_r), f"nar_day_{r['race_date'].replace('-', '')}.html", r["race_date"], prefix="nar_race_")
     jd = judgement(r)
     state = nar_state(r, res, today, jd)
+    import site_weather  # phase289: 当日の天候・馬場(start より前の日は出さない)
     sub = " · ".join(x for x in (e(r["race_date"]), f"{e(race.get('post_time_text'))} 発走" if race.get("post_time_text") else "",
-                                 f"{e(str(race.get('distance_m')))}m" if race.get("distance_m") else "", e(race.get("conditions") or "")) if x)
+                                 f"{e(str(race.get('distance_m')))}m" if race.get("distance_m") else "",
+                                 site_weather.nar_race(r["race_id"], r["race_date"]), e(race.get("conditions") or "")) if x)
     head = (bs.heading("RACE DETAIL · 地方(暫定版)", f"{e(r['track'])} {r['race_number']}R　{e(race.get('race_name') or r['race_id'])}",
                              sub)
             + f"<div class='links'>{signal(jd)}{bs.state_tag(state)}{bs.netkeiba_link(r['race_id'], res is not None and not res['cancelled'], nar=True)}</div>")
@@ -900,7 +902,9 @@ def day_page(d: str, rows: list[dict], conn) -> str:
             c = card(r, conn, None)  # ◎の着順は状態のタグ(nar_state)に入っている
             extra = c.get("bias_extra", []) + ([f"<span class='note'>{e(r['reason'])}</span>"] if r.get("reason") else [])  # 内外の強の札(phase263)
             cards.append(bs.nar_row({**c, "extra": extra}, ""))  # 表をやめてカード(phase74 3章 2)
-        body.append(f"<h2>{e(track)}</h2>{lean_html}<div class='card' style='padding:0 12px'><div class='races' style='padding:0'>{''.join(cards)}</div></div>")
+        import site_weather  # phase289: 当日の天候・馬場(start より前の日は出さない)
+        wx = site_weather.head_html(site_weather.nar_track(d, code))
+        body.append(f"<h2>{e(track)}{wx}</h2>{lean_html}<div class='card' style='padding:0 12px'><div class='races' style='padding:0'>{''.join(cards)}</div></div>")
     return page(f"{d} の地方の予想", "".join(body))
 
 
