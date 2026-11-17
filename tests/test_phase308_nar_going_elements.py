@@ -1,4 +1,4 @@
-"""phase308(地方の馬場を要素ごとに)の守り。設計 reports/phase308_nar_going_elements_design.md 8 章の 5 本。
+"""phase308(地方の馬場を要素ごとに)の守り。設計 reports/phase308_nar_going_elements_design.md 8 章の 6 本(6 本目は v1.3 で替えた数えの守り)。
 run が済んだら tests/oneshot/ へ移す(承認の後)。"""
 import sqlite3
 import sys
@@ -118,14 +118,31 @@ def test_stat_formula():
     # 層 0: 1 − 0 = +1(道悪 2)、層 1: 1 − 0.5 = +0.5(道悪 1)、層 2: 0 − 1 = −1(道悪 1)、層 3 は良が無いので外れる
     assert T[wet, :, 0] == pytest.approx([(2 * 1 + 0.5) / 3, -1.0, (2 * 1 + 0.5 - 1) / 4, (2 * 1 + 0.5 + 1) / 4])
     assert (n1[wet, 2, 0], n0[wet, 2, 0]) == (4, 5)
-    # 並びの分散の倍率(場 Y の行 = 層 2 だけ: 道悪 1・良 2 → 1²(1/1 + 1/2) ÷ 1²)。道悪ばかりの層ほど大きい
-    assert F[wet, 1, 0] == pytest.approx(1.5)
+    # 並びの分散の倍率 Σ w²(1/道悪 + 1/良) ÷ (Σw)²: 層 0 は w 2 で 4 × 1.5 = 6、層 1・2 は 1.5、層 3 は良が無いので 0
+    assert F[wet, :, 0] == pytest.approx([7.5 / 9, 1.5, 9 / 16, 9 / 16])  # 符号を逆にする行も分散は同じ
+    assert F[q.C_NAMES.index("道悪の日"), 0, 0] == pytest.approx(1 / 5)  # 水準は 1 ÷ レース数
     assert T[q.C_NAMES.index("不良"), 0, 0] == pytest.approx(0.5)  # 不良は層 1 だけ
     assert T[q.C_NAMES.index("道悪の日"), 0, 0] == pytest.approx((1 + 1 + 1 + 5 + 5) / 5)  # 水準は良の日を入れない・層 3 も入る
     # 開催ごとの層に替えると、開催 0(層 0 の 3 レース)だけが道悪と良の両方を持つ
     fr.meet_strat, fr.meet_S = np.array([0, 0, 0, 1, 2, 2, 2, 3, 4, 4, 5, 5]), 6
     fr.meet_rows_abs = fr.meet_rows_sign = np.ones((1, 6))
     assert q.stats_of(fr, val[:, None], np.ones((12, 1)), code, by_meet=True)[0][wet, 0, 0] == pytest.approx(1.0)
+
+
+def test_chance_counting():
+    """(6 本目。v1.3 で替えた数えの守り)z を「割ってから平均を引く」順にする・同じ値を「以上」に数えない・線と偶然の度合いの境を
+    ずらす、のどれかで落ちる(1 回きりの読みが、何も無いのに出る・向きと逆になる)。"""
+    rng = np.random.default_rng(0)
+    perm = 5.0 + rng.normal(size=(400, 1))  # 入れ替えの平均が 0 でない量
+    perm_F = rng.uniform(0.5, 1.5, size=(400, 1))
+    # 本当の並びは入れ替えの平均ちょうどで、並びの倍率だけ 4 倍 → z は 0(割ってから引くと大きく負になる)
+    z, _zp, mu = q.zscores(np.array([float(perm.mean())]), np.array([4.0]), perm, perm_F)
+    assert mu[0] == pytest.approx(5.0, abs=0.2) and abs(z[0]) < 0.2
+    mx = np.sort(np.array([1.0, 2.0, 2.0, 2.0, 3.0, 4.0]))
+    assert q.family_p(mx, 2.0) == pytest.approx((1 + 5) / 7)  # 同じ値の 3 つも「以上」に数える
+    mx = np.sort(rng.normal(size=1999) ** 2)
+    line = q.line_at(mx, 0.05)
+    assert q.family_p(mx, line) > 0.05 >= q.family_p(mx, np.nextafter(line, np.inf))  # 線は越えて初めて 5% 以下
 
 
 def test_own_reads_only_earlier_days(tmp_path):

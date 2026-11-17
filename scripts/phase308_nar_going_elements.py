@@ -624,8 +624,7 @@ def analyze(fr: Frame, resid: np.ndarray, avals: np.ndarray, n_perm: int = N_PER
     code = fr.code(raw)
     V = race_values(fr, resid, avals, GRP_OF_RAW[raw])
     V0, W = np.nan_to_num(V), np.isfinite(V).astype(float)
-    T, N1, N0, F = stats_of(fr, V0, W, code)
-    Ts = T / np.sqrt(F)  # 並びの分散の倍率で割った量(z と族の線はこれで作る。設計 4 章)
+    T, N1, N0, F = stats_of(fr, V0, W, code)  # F = 並びの分散の倍率(z の作りに使う。設計 4 章)
     T_meet, M1, _M0, _F = stats_of(fr, V0, W, code, by_meet=True)  # 同じ開催の中の道悪の日と良の日だけを比べた量
     halves = [stats_of(fr, V0, W, np.where(fr.half == k, code, -1))[0] for k in (0, 1)]
     boots = _boot(fr, V0, W, code, fr.week_id, fr.n_weeks, n_boot, seed)
@@ -635,7 +634,7 @@ def analyze(fr: Frame, resid: np.ndarray, avals: np.ndarray, n_perm: int = N_PER
     log(f"  実際の馬場の量と区間まで({n_boot} 回 × 2)")
     rng = np.random.default_rng(seed)
     perm = np.zeros((n_perm,) + T.shape, dtype=np.float32)
-    perm_s = np.zeros((n_perm,) + T.shape, dtype=np.float32)  # 並びの分散の倍率で割った量
+    perm_F = np.zeros((n_perm,) + T.shape, dtype=np.float32)  # 入れ替えのたびの並びの分散の倍率
     perm_h = np.zeros((n_perm, 2) + T.shape, dtype=np.float32)  # 前半・後半それぞれの入れ替えの量
     jperm = np.zeros((n_perm,) + J.shape)
     V0p, Wp = V0.copy(), W.copy()
@@ -648,16 +647,31 @@ def analyze(fr: Frame, resid: np.ndarray, avals: np.ndarray, n_perm: int = N_PER
             v = ab_diff(fr, resid[t], a4.astype(float), b4.astype(float))
             V0p[:, col_of(OWN, t)], Wp[:, col_of(OWN, t)] = np.nan_to_num(v), np.isfinite(v)
         Tb, _n1, _n0, Fb = stats_of(fr, V0p, Wp, code_b)
-        perm[b], perm_s[b] = Tb, Tb / np.sqrt(Fb)
+        perm[b], perm_F[b] = Tb, Fb
         for k in (0, 1):
             perm_h[b, k] = stats_of(fr, V0p, Wp, np.where(fr.half == k, code_b, -1))[0]
         jperm[b] = jockey_stats(fr, resid, code_b, jmain, jhalf)
         changed += float((GRP_OF_RAW[code_b] != GRP_OF_RAW[code]).mean())
         if (b + 1) % 500 == 0:
             log(f"  入れ替え {b + 1}/{n_perm}")
-    return {"T": T, "Ts": Ts, "N1": N1, "N0": N0, "T_meet": T_meet, "M1": M1, "halves": halves, "boots": boots, "boots_day": boots_day,
-            "perm": perm, "perm_s": perm_s, "perm_h": perm_h, "jockey": J, "jockey_perm": jperm,
+    return {"T": T, "F": F, "N1": N1, "N0": N0, "T_meet": T_meet, "M1": M1, "halves": halves, "boots": boots, "boots_day": boots_day,
+            "perm": perm, "perm_F": perm_F, "perm_h": perm_h, "jockey": J, "jockey_perm": jperm,
             "jockey_n": [int(jmain.sum()), int(jhalf.sum())], "changed_share": changed / max(n_perm, 1)}
+
+
+def zscores(T: np.ndarray, F: np.ndarray, perm: np.ndarray, perm_F: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(z, 入れ替えのたびの z, 入れ替えの平均 mu)。設計 4 章。
+    先に元の単位で入れ替えの平均 mu を引き、並びごとの分散の倍率で割る: u = (T − mu) ÷ √F(本当の並びも入れ替えた並びも同じ式)。
+    その後、入れ替えの u の平均とばらつきで z にする。割ってから平均を引くと、mu が 0 でない量で z がずれ、向きと逆になりうる。"""
+    with np.errstate(invalid="ignore", divide="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        mu = np.nanmean(perm, axis=0)
+        u, ub = (T - mu) / np.sqrt(F), (perm - mu[None]) / np.sqrt(perm_F)
+        mu_u, sd_u = np.nanmean(ub, axis=0), np.nanstd(ub, axis=0)
+    ok = np.isfinite(sd_u) & (sd_u > 0) & np.isfinite(u)
+    z = np.where(ok, (u - mu_u) / np.where(ok, sd_u, 1.0), np.nan)
+    zp = np.where(ok[None], (ub - mu_u[None]) / np.where(ok, sd_u, 1.0)[None], np.nan)
+    return z, zp, mu
 
 
 def family_p(mx_sorted: np.ndarray, zabs) -> np.ndarray:
@@ -676,15 +690,11 @@ def line_at(mx_sorted: np.ndarray, alpha: float) -> float | None:
 def summarize(fr: Frame, an: dict) -> dict:
     """z・族の線・読み(設計 4 章)。"""
     T, perm = an["T"], an["perm"].astype(float)
-    Ts, perm_s = an["Ts"], an["perm_s"].astype(float)
+    z, zp, mu = zscores(T, an["F"], perm, an["perm_F"].astype(float))
     with np.errstate(invalid="ignore"), warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        mu = np.nanmean(perm, axis=0)  # 入れ替えの平均(元の量の単位。向きと表に使う)
-        mu_s, sd_s = np.nanmean(perm_s, axis=0), np.nanstd(perm_s, axis=0)  # z は並びの分散の倍率で割った量で作る
         mu_h = np.nanmean(an["perm_h"].astype(float), axis=0)  # [前半・後半, 対比と水準, 行, M]
-    okz = np.isfinite(sd_s) & (sd_s > 0) & np.isfinite(Ts)
-    z = np.where(okz, (Ts - mu_s) / np.where(okz, sd_s, 1.0), np.nan)
-    zp = np.where(okz[None], (perm_s - mu_s[None]) / np.where(okz, sd_s, 1.0)[None], np.nan)
+    okz = np.isfinite(z)
     with np.errstate(invalid="ignore"):
         lo, hi = np.nanpercentile(an["boots"].astype(float), [2.5, 97.5], axis=0)
         dlo, dhi = np.nanpercentile(an["boots_day"].astype(float), [2.5, 97.5], axis=0)
@@ -720,7 +730,8 @@ def summarize(fr: Frame, an: dict) -> dict:
                 # 向きは「入れ替えの平均からのずれ」で読む(入れ替えても残る分 = 馬場と関係のない分を引く。前半・後半はそれぞれの平均と比べる)
                 d0, d1, d2 = est - mu[ci, ri, col], h1 - mu_h[0, ci, ri, col], h2 - mu_h[1, ci, ri, col]
                 zv = z[ci, ri, col]
-                same = bool(np.isfinite(d0) and np.isfinite(d1) and np.isfinite(d2) and d0 != 0 and np.sign(d1) == np.sign(d2) == np.sign(d0))
+                same = bool(np.isfinite(d0) and np.isfinite(d1) and np.isfinite(d2) and np.isfinite(zv) and d0 != 0
+                            and np.sign(d1) == np.sign(d2) == np.sign(d0) == np.sign(zv))  # 前後半と z の向きも量の向きと同じ
                 # 同じ開催の中の道悪の日と良の日だけを比べても同じ向きか(並べるだけで、読みの条件にはしない。水準には無い)
                 em = an["T_meet"][ci, ri, col]
                 in_meet = None if cname in LEVELS else bool(np.isfinite(em) and np.isfinite(d0) and np.sign(em) == np.sign(d0))
@@ -728,7 +739,7 @@ def summarize(fr: Frame, an: dict) -> dict:
                 pf = float(family_p(fam_max[fam], abs(zv))) if ok else None  # 族の中の偶然の度合い
                 pa = float(family_p(fam_max[ALL_FAMILIES], abs(zv))) if ok else None  # 全部の族をまとめた偶然の度合い
                 line = lines[fam]["line"]
-                can = bool(ok and line is not None and fr.row_bound[ri] >= line)  # 開催の数から見て、線に届きうる行か
+                can = bool(ok and line is not None and fr.row_bound[ri] > line)  # 開催の数から見て、線を越えうる行か(線は越えて初めて通る)
                 weak = bool(ok and line is not None and fr.row_bound[ri] < WEAK_RATIO * line)  # 届いても見分ける力が弱い行
                 if not ok:
                     reading = "参考"
@@ -945,6 +956,47 @@ def availability(fr: Frame, V: np.ndarray) -> dict:
     return {"family_in": fam_n, "family_all": fam_all, "thin_cells_a_b": thin, "races_with_value": by}
 
 
+def config_ratios(fr: Frame, V_av: np.ndarray, avail: np.ndarray, n_try: int = 200, seed: int = 4321) -> dict:
+    """行ごとの「本当の並びの分散の倍率 ÷ 入れ替えの倍率の平均」(道悪 − 良・道悪の日の水準)と、道悪の日の水準のレース数の比、
+    重みの効率(重みを n1·n0/(n1+n0) にしたときの分散 ÷ 今の分散。道悪 − 良・枠の列)。値があるかだけを使い、着順は読まない。"""
+    sh = fr.shuffle
+    raw = sh.raw_all
+    code = fr.code(raw)
+    W = np.isfinite(V_av).astype(float)
+    _T, N1, _N0, F = stats_of(fr, np.zeros_like(W), W, code)
+    rng = np.random.default_rng(seed)
+    Fs, Ns = [], []
+    Wb = W.copy()
+    zeros = np.zeros((len(RESID), len(fr.ent_race)))
+    for _ in range(n_try):
+        raw_b = sh.labels(sh.donors(rng))
+        a4, b4 = fr.own_flags(GRP_OF_RAW[raw_b])
+        for t in range(len(RESID)):
+            Wb[:, col_of(OWN, t)] = np.isfinite(ab_diff(fr, zeros[t], a4.astype(float), b4.astype(float)))
+        _t, n1b, _n0, Fb = stats_of(fr, np.zeros_like(Wb), Wb, fr.code(raw_b))
+        Fs.append(Fb)
+        Ns.append(n1b)
+    with np.errstate(invalid="ignore", divide="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        ratio = F / np.nanmean(np.stack(Fs), axis=0)
+        nratio = N1 / np.nanmean(np.stack(Ns), axis=0)
+    wet, lev = C_NAMES.index("道悪"), C_NAMES.index("道悪の日")
+    b_cols = [col_of(e, 0) for e in range(len(ELEMENTS))]
+    # 重みの効率(枠の列)
+    cell = np.where(code >= 0, fr.strat * 4 + code, -1)
+    _s, c = cell_sums(np.zeros((len(code), 1)), W[:, [col_of(0, 0)]], cell, fr.S * 4)
+    c = np.asarray(c).reshape(fr.S, 4)
+    n1, n0 = c[:, 1:].sum(1), c[:, 0]
+    ok = (n1 > 0) & (n0 > 0)
+    h = np.where(ok, n1 * n0 / np.where(ok, n1 + n0, 1.0), 0.0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        eff = (1.0 / (fr.rows_abs @ h)) / F[wet, :, col_of(0, 0)]
+    r2 = lambda x: None if not np.isfinite(x) else round(float(x), 3)  # noqa: E731
+    return {row: {"F_ratio_wet": r2(np.nanmedian(ratio[wet, ri, b_cols])), "F_ratio_level": r2(ratio[lev, ri, col_of(OWN, 0)]),
+                  "level_n_ratio": r2(nratio[lev, ri, col_of(OWN, 0)]), "weight_efficiency": r2(eff[ri])}
+            for ri, row in enumerate(fr.row_names)}
+
+
 def shuffle_counts(fr: Frame, n_try: int = 20, seed: int = 999) -> dict:
     """入れ替えの単位と層の数。開催が 1 つだけの層・馬場が全部同じ群の層(入れ替えても何も変わらない)も数える。"""
     sh = fr.shuffle
@@ -1001,7 +1053,9 @@ def run_counts(out_dir: Path = OUT_DIR, nar_db: Path = nm.NAR_DB, jra_dbs=nm.JRA
     code = fr.code(raw)
     E = len(fr.ent_race)
     avail = a_available(fr)  # 着順は読まない
-    av = availability(fr, race_values(fr, np.zeros((len(RESID), E)), avail, GRP_OF_RAW[raw]))
+    V_av = race_values(fr, np.zeros((len(RESID), E)), avail, GRP_OF_RAW[raw])
+    av = availability(fr, V_av)
+    av["config"] = config_ratios(fr, V_av, avail)
     jmain, jhalf = jockey_sets(fr, code)
     t1 = time.monotonic()  # 所要: 乱数の値で、区間 20 回 × 2・入れ替え 20 回を測る(結果は使わない)
     analyze(fr, np.random.default_rng(1).normal(size=(len(RESID), E)), avail, n_perm=20, n_boot=20, log=lambda s: None)
