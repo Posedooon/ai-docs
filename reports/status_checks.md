@@ -1,0 +1,84 @@
+# 会話の始めと開催日の後の確かめ(STATUS 1 章・3 章から分けた)
+
+- 2026-11-17 に STATUS.md を縮めたとき、確かめの手順をここへ移した(前の全文は `reports/status_archive/2026-11-17.md`)。毎回の物は STATUS 1 章にも 1 行ある。
+- コマンドはどれも `uv run python scripts/…`。読むだけの物は確認なしで走らせてよい。見るのは件数と欠けだけ(記録の中身は開けない)。
+- 済んだ確かめは消す。新しい確かめは 1 行で足し、詳しい手順は設計書に書く。
+
+## 1. 毎回(会話の始め)
+
+- 止めの印: `data/ipat/STOP`・`data/paddock/FETCH_STOP`・`logs/nar_pre/ODDS_STOP`。あれば理由を伝える(消すのはユーザー)。
+- 調教の取得の試行: `data/raw/jravan/daily/status.json`(〜11/21。止まっていたら伝える)。ログの最後の行のハッシュを週 1 回 `reports/phase50_logs/log_head.txt` へ(次は 11/18 ごろ)。
+- パドック(phase201 段 3b、タスク keiba_paddock_3b、毎晩 0:30、12 月中ごろまで): 取得の有無は `data/paddock/runs.jsonl` で見る(`logs/paddock/nightly3b.log` には取得の行が出ない晩がある)。止めるときは `data/paddock/STOP`。
+- 地方の ◎ の複勝(phase183、R4): `nar_place_trial.py counts`。抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に開始の行 → コミット → `look`(1 回)。
+- 天候の直し(phase290、タスク keiba-weather-fix、毎日 00:30): `weather_fix.py status` の skips_in_row が 2 以上か last_ok_at が 2 日より前なら伝える(lock の古さも出る)。
+- 1 回だけの評価の前に `eval_order.py check <id>`(phase271。表は `config/eval_order.json`、一覧は `eval_order.py status`)。
+
+## 2. 月ごと
+
+- K1(H106): 終わった月が `reports/phase150_logs/records_manifest.json` に無ければ `k1_forward.py counts`(月末の 3 日後から)→ oos_ledger 5 章に 1 行 → コミット。look の前に `phase205_k1_look_side.py check` と audit_2026-11-03 10 章の相談。
+- H113: 同じく `reports/phase160_logs/records_manifest.json` を見て `h113_forward.py counts`(火 22:00〜24:00 と 0B41 のタスクの実行中は避ける)→ 台帳 → コミット。
+- 月の始め: `phase233_unwon_fade.py counts`(来にくい人気薄の札。記録の欠けが 5% を超える月があれば伝える。札の馬が 3,000 頭に届いたら台帳に開始の行 → コミット → `look` 1 回)・`central_gauge.py counts`(phase266 の目安。no_a1_pre が多ければ札の記録が途切れている)・`plan_up_wide.py report`(phase239)。
+- 月の始め: `nar_venue_shift.py counts`(phase305、11/18〜)。「前と違う」・部品のエラー・掛からなかった行(model_changed・display_changed)が出たら伝える。3,000 頭に届いたら、phase183 の look の後に `report mid` を 1 回 → 外すか続けるかをユーザーに。最後は 2027-11-30 の後に `report final`。**部品 `site_nar_venue.py` と道具を直すと登録と合わなくなり止まる**(直すなら台帳に 1 行と登録のし直しの相談)。
+- 月の始め: `nar_h028_29.py counts`(phase273)。記録の欠けが 15% を越えた・発走時刻なしが出た・偏りの記録の定義の版が 2 種類以上なら伝える。2027-01-16 以降に `freeze` を 1 回(結果は読まない)、look は 3 月の相談で水準を決めた後。
+
+## 3. 開催日の後
+
+### 中央(件数と欠けだけ)
+
+- `data/late_odds`・`data/late_drop`・`data/hour_move` の `status.json` が stopped なら理由を伝える。
+- `late_odds.py counts`(phase240): 大きく売れた馬が 10 頭・20 頭で `report` → 表をユーザーに見せる。
+- `late_drop.py counts` と `late_drop_table.py report`(phase242): 返還を除いた結果つきの点が券種ごとに 20・50 点で表 → ユーザーに見せる。
+- `hour_move.py counts`(phase246): 札の馬(結果つき)が 100・300 頭で `report` → 表をユーザーに見せる。
+- `train_kind.py counts`(phase252): unknown が 5% を超えたら理由を伝える。300 頭で `report`(中間。外すか続けるかの読みだけ、表は開かない)、600 頭で最後の `report` → 表をユーザーに。
+- `race_level_tag.py counts`(phase255、札 2 つ): unknown の割合と、`data/race_level/levels_<日>.json` が開催日にできているか。週次の更新(月 21:00)の後に `check`(不一致が 2% を超えたら理由を伝える)。札ごとに 300・600 頭で `report`(中間は読みだけ)→ 表をユーザーに。
+- `blinker_today.py status --date <日>`(phase287、11/21〜): copy と judged が ok か。no_copy・gap・stopped なら理由を伝える。
+- `yosou3_records.py counts`(phase268、11/21〜): feat_guard の日 = 守りで出せなかった日、age_band が 90-120 に寄っていないか。成績の表は 2027-04 に 1 回(look 前の札の馬と未勝利戦は除く)。
+- `super_danger.py counts`(phase293、11/21〜): 件数だけ。materials の欠け(ハンデ戦の no_weight・unknown)が多ければ伝える。
+- 自動購入の朝(ユーザーの手、OPERATIONS_LIVE 10 章): 即PAT の入金(節ごとに 1 回)と、8:20 以降・最初のレースの前に `ipat_auto.py arm --date <日> --day-cap 3600`(まとめるなら期間の印 `ipat_period.py arm`、phase244)。arm の前に `data/ipat/up_wide_<日>.json` の axis_model が v2・no_axis が半分より少ないか(phase267)。
+
+### 地方
+
+- 複勝オッズ(phase235): `logs/nar_pre/odds_<日>.jsonl` の ok の数と `odds_budget_<日>.json`(1 日 80 まで)。`logs/nar_pre/ODDS_STOP` があれば止まっている(robots の不許可。消すのはユーザー)。
+
+### ばんえい(発売中の 14〜21 時は避ける)
+
+- `banei_sold.py counts`(phase245、11/09〜): 売れた馬(結果つき)が 50・100 頭で `report` → 表をユーザーに見せる。
+- 当日の結果(phase304、11/21〜): **最初の開催日の夜(22:05 以降)と翌朝(朝の予想 nar_predict の取り込みの後)に 1 回ずつ** `banei_result_check.py --date <開催日>`(読むだけ。結果が入るのは 14:35 ごろ以降なので朝の確かめに混ぜない)。最後の「問題なしに数えない物」を伝え、帯広のカードと詳細は画面で見る。partial ばかり・突き合わせが合わないなら `config/banei_result_live.json` の start を 2099-01-01 に戻す。4 回以上のレース(◆)があれば 10 分を延ばすかを相談。
+
+## 4. 日付の決まった確かめ
+
+### 11/18(水)から、7 つのどれかが当たる最初の地方の開催日の朝(phase305、設計 8 章)
+
+- 当たるレース(園田 820m・名古屋 920m・門別 1200m・川崎・姫路の内外の枠、園田・高知が初めての馬)の詳細を `http://127.0.0.1:8765/` で開き、一覧の下の注記が「◎ と印は、枠の有利不利を入れる前の順(推奨ではない)」に替わっているか・◎・印・買い判定が前の日までと同じ作りか・`logs/record_errors_<日>.json` に「地方の場の特徴の足し引き」が無いか・作り直しのログに失敗が無いかを見る。当たるレースが無い日は次の開催日に見る。
+- その翌朝に `nar_venue_shift.py counts` の「足し引きが付いたレース」と「掛からなかった行」を読む(当たる場・距離のレースがあったのに 0 なら、理由を調べてユーザーに伝える)。
+
+### 11/21(土)の朝と夜(中央で 7 つが始まる日)
+
+- 予想3(phase268、設計 7 章): `feat_2026-11-21.json`・3 つ目のタブ(スマホの幅)・発走 30 分前ごろの数字・記録の行・record_errors。戻すときは `config/yosou3.json` の start を後ろに。
+- 目安の買い 複勝(phase279): 一覧・詳細・直前の画面に出たかと `central_gauge.py counts` の gauge_buy。戻しは `config/gauge_buy.json` の start を 2099-01-01 に + 台帳 1 行。
+- 初ブリンカー(phase287): 9:00 ごろに `blinker_today.py status`(copy・judged が ok か。gap なら 11/14・15 が週次で keiba_jv.db に入ったか)と、詳細の馬の行・直前の画面。戻しは `config/first_blinker.json` の start を 2099-01-01 に + 台帳 1 行。
+- ‼超危険馬(phase293): 詳細の馬の行に出たかと `super_danger.py counts` の materials(ハンデ戦で no_weight が多いなら出馬表の直しが効いていない)。戻しは `config/super_danger.json` の start を 2099-01-01 に + 台帳 1 行。
+- 当日の中央の出馬表(phase282、設計 5 章の 5): `data/today_card/card_2026-11-21.json` のそろい(complete・missing)、`data/race_level/levels_2026-11-21.json` の馬の数と card_sha、予想3 と 3 つの見方の feat の races と card_sha、ハンデの札の記録の w_now。
+- 「3 つの見方がそろう」札(phase277): 出馬表の直しでこの日から札が付き始めるはず(11/15 は 34 レースとも出馬表に無い・オッズ待ちで 0 頭)。戻しは start を 2099-01-01 に。
+- 天候・馬場(phase288・289): 夜に `weather_live.py status`・`counts`(1 回の秒数・朝の発表の前の戻り値・途中の −1 と WE の減り・待たせた数・発走 10 分前の古さ。止めや困る待たせ方があれば 11/22 は自動で 15 分おきのまま)。画面は中央と地方のレース詳細の見出しの下の行と一覧の場の見出しに出たか(分からない項目は出ないのが正しい)。地方は `weather_live_nar.py status` の reads。
+- ばんえいの当日の結果(phase304): 3 章のとおり夜と翌朝。
+
+### 11/22・23 の朝
+
+- 天候の直し(phase290): 週の取り直しの後の直し直し(`runs.jsonl` の committed・changed)。
+
+### 12 月中ごろ
+
+- パドック 3b が終わったら、前半・後半とも 9 割で counts → check-a → run を 1 回ずつ(毛艶は check-a を通った物だけ)。関節の調整前の JSON の gzip の 2 回目(平日の昼に pack → drop。drop はユーザーの OK の後)。期間の取得の一覧(`config/notify_running.json`)から外す。
+
+## 5. まだ見ていない確かめ
+
+- 朝の予想と 10 分前のオッズの結び(phase265 5 章 6): model_mismatch でないかを 11/15 の記録で見る(11/14 は 10 分前が 0 件。済みの記録なし)。
+- 地方の結果ページの取り直し(phase262 5 章): 取り直しのすぐ後に作り直しが走るか。
+- 番長の札(phase302): 直前の画面に出たか(レース詳細は 11/17 に確かめた)。
+
+## 6. 半年の棚卸し(2027-04〜05 ごろ)
+
+- `nar_kochi_kouryu.py counts`(phase292、高知馬の札。100 走で中間・200 走で最後の `report`)。
+- `nar_bancho.py counts`(phase302、番長の札。300 走で中間・600 走で最後の `report`)。
+- 中央の目安(phase266)の成績の表は 2027-04 の半年の見直しで 1 回(未勝利戦は除く)。
