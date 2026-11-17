@@ -7,7 +7,7 @@
 ## 1. 毎回(会話の始め)
 
 - 止めの印: `data/ipat/STOP`・`data/paddock/FETCH_STOP`・`logs/nar_pre/ODDS_STOP`。あれば理由を伝える(消すのはユーザー)。
-- 調教の取得の試行: `data/raw/jravan/daily/status.json`(〜11/21。止まっていたら伝える)。ログの最後の行のハッシュを週 1 回 `reports/phase50_logs/log_head.txt` へ(次は 11/18 ごろ)。
+- 調教の取得の試行: `data/raw/jravan/daily/status.json`(〜11/21。止まっていたら伝える)。ログの最後の行のハッシュを週 1 回 `reports/phase50_logs/log_head.txt` へ(11/17 に 742 行。次は試行の終わりの 11/21)。
 - パドック(phase201 段 3b、タスク keiba_paddock_3b、毎晩 0:30、12 月中ごろまで): 取得の有無は `data/paddock/runs.jsonl` で見る(`logs/paddock/nightly3b.log` には取得の行が出ない晩がある)。止めるときは `data/paddock/STOP`。
 - 地方の ◎ の複勝(phase183、R4): `nar_place_trial.py counts`。抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に開始の行 → コミット → `look`(1 回)。
 - 天候の直し(phase290、タスク keiba-weather-fix、毎日 00:30): `weather_fix.py status` の skips_in_row が 2 以上か last_ok_at が 2 日より前なら伝える(lock の古さも出る)。
