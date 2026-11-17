@@ -73,6 +73,15 @@ def test_tag_html_only_new_codes_get_tags():
     assert ss.tag_html([], esc) == ""
 
 
+def test_front_win_tag_only_up_to_5th_pop():
+    """前走逃げ勝ちの札(11/17 ユーザー「絞る」): 画面の絞りを外したら・境目を 5 番人気未満にしたら・人気の分からない馬に出したら落ちる。"""
+    esc = lambda s: s  # noqa: E731
+    sigs = [ss.Signal("H003", "前走逃げ勝ち −", "−", ss.FRONT)]
+    assert "前走逃げ勝ち" in ss.tag_html(sigs, esc, pop=5)
+    assert ss.tag_html(sigs, esc, pop=6) == ""
+    assert ss.tag_html(sigs, esc) == ""
+
+
 def _nar_db():
     c = sqlite3.connect(":memory:")
     c.executescript("""

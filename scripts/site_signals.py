@@ -352,11 +352,14 @@ NEW_NOTE = "過去のデータで、人気のわりに3着に来にくい向き�
 # 数字は phase97 の explore.json(H069・H070)・phase37 の dev.json の H8(H003)の、当てはまる馬の「実際 − 見込み」と
 # 複勝の回収率(ほかの札の説明と同じ物差し)
 CODE_NOTE = {
-    "H003": "前走で逃げて勝った馬。2021〜24年の中央では、人気から見込まれるより3着内が約4.6ポイント少なく、複勝の回収率は約70%だった。",
+    "H003": "1〜5番人気で、前走で逃げて勝った馬。2021〜24年の中央では、人気から見込まれるより3着内が約7.4ポイント少なかった。",
     "H069": "予想で前に行く1〜3番人気で、前走も4角で前にいた馬。2021〜24年の中央では、人気から見込まれるより3着内が約2.4ポイント少なく、複勝の回収率は約82%だった。",
     "H070": "予想で前に行く1〜3番人気で、前走も4角で前にいた馬。2024〜26年の地方では、人気から見込まれるより3着内が約2.5ポイント少なく、複勝の回収率は約82%だった。",
 }
 SOON_SKIP = ("P34", "H044")  # 直前の画面では別の言葉で出している印(芝ダ替わり・転入の補正)
+# 前走逃げ勝ちの札は画面では 1〜5 番人気だけ(2026-11-17 ユーザー「絞る」。phase37 の H8 で 6 番人気以下は −0.7 ポイントとほぼ差なし)。
+# 記録・count・突き合わせ(phase272)は今までどおり全部の馬。人気が分からなければ出さない
+FRONT_WIN_MAX_POP = 5
 
 
 S_NOTE = ("印の合成 S(試験・phase136、地方だけ): 予想で前・前走で前・前走1着・前走逃げ勝ち・1〜3番人気・逃げ候補3頭以上と"
@@ -372,11 +375,15 @@ def s_tag(s_pt: float | None, esc) -> str:
     return f"<span class='tag' title='{esc(S_NOTE)}'>S {s_pt:+.1f}pt</span>"  # 色の段は付けない(閾値を新しく決めない)
 
 
-def tag_html(sigs: list[Signal] | None, esc, s_pt: float | None = None) -> str:
-    """新しい印のタグ(地方は S も)。どちらも無ければ空。
+def tag_html(sigs: list[Signal] | None, esc, s_pt: float | None = None, pop: int | None = None) -> str:
+    """新しい印のタグ(地方は S も)。どちらも無ければ空。pop = その馬の人気(前走逃げ勝ちの絞りに使う)。
     「印 +○ −○」の数のまとめは 2026-11-17 に外した(ユーザー: 地方は − しか出ない、中央の中身はほぼ当日の内外で図に出ている)。"""
+    def show(s: Signal) -> bool:
+        if s.code == "H003":
+            return pop is not None and pop <= FRONT_WIN_MAX_POP
+        return s.code in NEW_CODES
     tags = [f"<span class='tag warn' title='{esc(CODE_NOTE.get(s.code, NEW_NOTE))}'>{esc(s.label)}</span>"
-            for s in shown_sigs(sigs) if s.code in NEW_CODES]  # 「(探索)」は外した(11/16 ユーザー)
+            for s in shown_sigs(sigs) if show(s)]  # 「(探索)」は外した(11/16 ユーザー)
     st = s_tag(s_pt, esc)
     tags += [st] if st else []
     return " " + " ".join(tags) if tags else ""

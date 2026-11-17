@@ -308,7 +308,7 @@ def signal_tags(sig, key: str) -> str:
         return ""
     try:
         import site_signals
-        return site_signals.tag_html(sig["by_key"].get(key), e)
+        return site_signals.tag_html(sig["by_key"].get(key), e, pop=((sig.get("info") or {}).get(key) or {}).get("pop"))
     except Exception:  # noqa: BLE001
         return ""
 
