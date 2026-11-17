@@ -332,12 +332,24 @@ def build_day(D: str, card: dict, runs: list, parents: dict, ped: dict | None, p
     return out
 
 
+def card_sources(D: str) -> dict:
+    """当日の出馬表(phase282): 保存した card を card_rows と同じ形にした物と、その sha・欠けたレース。保存が無ければ
+    site_yosou3.CardNotReady。keiba.db の当日の races・entries は読まない(結果の後にしか無く、結果の入ったレースだけになる)。"""
+    import site_today_card as stc
+
+    tc = stc.saved(D)
+    if tc is None:
+        raise sy.CardNotReady(D)
+    return {"card": stc.three_views_rows(tc), "card_sha": tc["_sha256"], "card_missing": list(tc.get("missing") or [])}
+
+
 def day_sources(D: str, cfg: dict | None = None, log_dir: Path = LOG_DIR, save_ped: bool = True) -> dict:
-    """当日の材料の元(読むだけ。血統の集計が無ければ作って保存する)。"""
+    """当日の材料の元(読むだけ。血統の集計が無ければ作って保存する)。出馬表は card_sources(保存が無ければ CardNotReady)。"""
+    src = card_sources(D)
     cfg = cfg or load_config()
     parents = load_parents()
     ped, why = ped_for(int(D[:4]), cfg, log_dir, save=save_ped, parents=parents)
-    return {"card": card_rows(D), "runs": runs_of(history_rows(own_from(D), D)), "parents": parents, "ped": ped, "ped_why": why}
+    return {**src, "runs": runs_of(history_rows(own_from(D), D)), "parents": parents, "ped": ped, "ped_why": why}
 
 
 def features_for(D: str, cfg: dict | None = None, now: datetime | None = None, log_dir: Path = LOG_DIR, sources=day_sources) -> dict | None:
@@ -366,7 +378,12 @@ def features_for(D: str, cfg: dict | None = None, now: datetime | None = None, l
         return _FEAT[D]
     Path(log_dir).mkdir(parents=True, exist_ok=True)
     try:
-        f = build_day(D, **sources(D, cfg, log_dir))
+        src = dict(sources(D, cfg, log_dir))
+        marks = {k: src.pop(k) for k in sy.CARD_KEYS if k in src}
+        f = {**build_day(D, **src), **marks}
+    except sy.CardNotReady:  # 当日の出馬表がまだ(保存も .try もしない)
+        _FEAT[D] = {"date": D, "guard": "まだ作っていない(当日の出馬表がそろっていない)", "pending": True, "races": {}}
+        return _FEAT[D]
     except Exception as exc:  # noqa: BLE001 - 読めなければ出さない
         f = {"date": D, "guard": f"材料を作れない: {type(exc).__name__}", "races": {}}
     f["computed_at"] = now.astimezone(JST).isoformat(timespec="seconds")
@@ -468,7 +485,7 @@ def compute(row: dict, cfg: dict | None = None, art: dict | None = None, feat: d
         return {**base, "why": feat["guard"]}
     race = (feat.get("races") or {}).get(row["rid"])
     if not race:
-        return {**base, "why": "材料に無いレース"}
+        return {**base, "why": "当日の出馬表に無いレース" if row["rid"] in (feat.get("card_missing") or ()) else "材料に無いレース"}
     going, going_src = race_going(row)
     mu, sd, coef = (np.asarray(art[k], dtype=float) for k in ("mu", "sd", "coef"))
     b0 = float(art["intercept"])

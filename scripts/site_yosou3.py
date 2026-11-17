@@ -241,14 +241,30 @@ def can_compute(D: str, now: datetime, cfg: dict, log_dir: Path = LOG_DIR, lock:
     return None
 
 
+class CardNotReady(Exception):
+    """当日の出馬表(phase282 の card)がまだ保存されていない。材料は作らず、.try も書かない(次の作り直しで読み直す)。"""
+
+
+def card_sources(D: str) -> dict:
+    """当日の出馬表(phase282): 保存した card を card_rows と同じ形にした物と、その sha・欠けたレース。
+    keiba.db の当日の races・entries は読まない(結果の後にしか無く、結果の入ったレースだけになる)。"""
+    import site_today_card as stc
+
+    tc = stc.saved(D)
+    if tc is None:
+        raise CardNotReady(D)
+    return {"card": stc.yosou3_rows(tc), "card_sha": tc["_sha256"], "card_missing": list(tc.get("missing") or [])}
+
+
 def day_sources(D: str) -> dict:
-    """当日の材料の元(読むだけ)。"""
+    """当日の材料の元(読むだけ)。出馬表は card_sources(保存が無ければ CardNotReady)。"""
     import site_race_level as srl
     import site_train_kind as stk
     import site_unwon as su
 
     d = _date.fromisoformat(D)
-    card = card_rows(D)
+    src = card_sources(D)
+    card = src["card"]
     hist = history_rows(D, (d - timedelta(days=yf.HIST_DAYS)).isoformat())
     train = load_training_day((d - timedelta(days=TRAIN_BACK)).isoformat(), (d - timedelta(days=1)).isoformat())
     sales, _meta = su.sales_by_horse()
@@ -260,7 +276,17 @@ def day_sources(D: str) -> dict:
     status, ends = stk.fetch_state()
     fetch_why = stk.fetch_reason(d, status, ends, stk.load_config())
     levels = srl.levels_for(D)
-    return {"card": card, "hist_rows": hist, "train": train, "sales": sales, "origins": origins, "levels": levels, "fetch_why": fetch_why}
+    return {**src, "hist_rows": hist, "train": train, "sales": sales, "origins": origins, "levels": levels, "fetch_why": fetch_why}
+
+
+CARD_KEYS = ("card_sha", "card_missing")  # 元(sources)が返す当日の出馬表の印。build_day には渡さず feat に写す
+
+
+def build_from(D: str, sources) -> dict:
+    """sources(D) の当日の出馬表の印を外して build_day に渡し、印を feat に写す。"""
+    src = dict(sources(D))
+    marks = {k: src.pop(k) for k in CARD_KEYS if k in src}
+    return {**build_day(D, **src), **marks}
 
 
 def features_for(D: str, cfg: dict | None = None, now: datetime | None = None, log_dir: Path = LOG_DIR, sources=day_sources) -> dict | None:
@@ -289,7 +315,10 @@ def features_for(D: str, cfg: dict | None = None, now: datetime | None = None, l
         return _FEAT[D]
     Path(log_dir).mkdir(parents=True, exist_ok=True)
     try:
-        f = build_day(D, **sources(D))
+        f = build_from(D, sources)
+    except CardNotReady:  # 当日の出馬表がまだ(保存も .try もしない。画面は「オッズ待ち」)
+        _FEAT[D] = {"date": D, "guard": "まだ作っていない(当日の出馬表がそろっていない)", "pending": True, "horses": {}, "races": {}}
+        return _FEAT[D]
     except Exception as exc:  # noqa: BLE001 - 読めなければ出さない
         f = {"date": D, "guard": f"材料を作れない: {type(exc).__name__}", "horses": {}, "races": {}}
     f["computed_at"] = now.astimezone(JST).isoformat(timespec="seconds")
@@ -347,7 +376,7 @@ def compute(row: dict, cfg: dict | None = None, art: dict | None = None, feat: d
         return {**base, "why": feat["guard"]}
     race = (feat.get("races") or {}).get(rid)
     if not race:
-        return {**base, "why": "出馬表に無いレース"}
+        return {**base, "why": "当日の出馬表に無いレース" if rid in (feat.get("card_missing") or ()) else "出馬表に無いレース"}
     item, src = None, None
     for key in ("a1", "v2"):
         it = row.get(key)

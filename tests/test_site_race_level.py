@@ -141,6 +141,11 @@ def test_levels_for_saves_once(tmp_path, monkeypatch):
         return _rows()
 
     monkeypatch.setattr(srl, "fetch_rows", fake_fetch)
+    import site_today_card as stc  # phase282: 当日の出馬表は保存した card(ここでは今日の出馬表の 2 頭)
+
+    card = {"saved": True, "_sha256": "c", "missing": [],
+            "races": {"202605050101": {"surface": "ダート", "horses": {"1": {"hid": "me"}, "2": {"hid": "o1"}}}}}
+    monkeypatch.setattr(stc, "saved", lambda D, now=None: card)
     now = datetime(2026, 11, 8, 9, 0, tzinfo=JST)
     lock = tmp_path / "none.lock"
     lv = srl.levels_for("2026-11-08", cfg, now=now, log_dir=tmp_path, lock=lock)

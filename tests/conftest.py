@@ -60,6 +60,24 @@ def _no_real_bancho_state(monkeypatch, tmp_path_factory):
     monkeypatch.setattr(sb, "load_state", lambda path=tmp: real_load(path))
 
 
+_TODAY_CARD_SEQ = itertools.count()
+
+
+@pytest.fixture(autouse=True)
+def _no_real_today_card(monkeypatch, tmp_path_factory):
+    """テストから本物の data/today_card/ を書かない・本物の logs/jra_live と keiba.db から当日の出馬表を作らない(phase282)。
+    site_today_card の既定の置き場は呼ぶたびに定数を読むので、定数の差し替えで効く(置き場を明示したテストはそのまま)。"""
+    import site_today_card as stc
+
+    base = tmp_path_factory.getbasetemp() / f"today_card_{next(_TODAY_CARD_SEQ)}"
+    monkeypatch.setattr(stc, "CARD_DIR", base / "card")
+    monkeypatch.setattr(stc, "LIVE_DIR", base / "live")
+    monkeypatch.setattr(stc, "NK_DB", base / "keiba.db")
+    stc._CARD.clear()
+    yield
+    stc._CARD.clear()
+
+
 @pytest.fixture(autouse=True)
 def _no_real_venue_shift(monkeypatch, tmp_path_factory):
     """テストが本物の config/nar_venue_shift.json(phase305 地方の場の特徴の足し引き)に左右されないようにする。

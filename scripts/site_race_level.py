@@ -236,8 +236,8 @@ def can_compute(D: str, now: datetime, cfg: dict, log_dir: Path = LOG_DIR, lock:
 
 def levels_for(D: str, cfg: dict | None = None, now: datetime | None = None, log_dir: Path = LOG_DIR,
                jv: Path = JV_DB, nk: Path = NK_DB, lock: Path = JV_LOCK) -> dict | None:
-    """保存した levels があれば読む。無ければ、D が今日(出馬表がそろっている当日)で計算してよいときだけ 1 回計算し、
-    前の開催日の結果がそろっていれば保存する。"""
+    """保存した levels があれば読む。無ければ、D が今日で計算してよく、当日の出馬表(site_today_card、phase282)が保存されて
+    いるときだけ、その平地の馬で 1 回計算し、前の開催日の結果がそろっていれば保存する(card_sha・card_missing 入り)。"""
     cfg = cfg or load_config()
     if D in _LEVELS:
         return _LEVELS[D]
@@ -261,12 +261,19 @@ def levels_for(D: str, cfg: dict | None = None, now: datetime | None = None, log
     if why:
         _LEVELS[D] = {"date": D, "day_guard": f"まだ計算していない({why})", "horses": {}}
         return _LEVELS[D]
+    import site_today_card as stc  # phase282: 当日の出馬表は朝に保存した card(keiba.db の当日の行は結果の後にしか無い)
+
+    tc = stc.saved(D, now=now)
+    if tc is None:  # 保存も .try もしない(次の作り直しで読み直す)
+        _LEVELS[D] = {"date": D, "day_guard": "まだ計算していない(当日の出馬表がそろっていない)", "horses": {}}
+        return _LEVELS[D]
     Path(log_dir).mkdir(parents=True, exist_ok=True)
     lo = (d - timedelta(days=int(cfg["max_days"]))).isoformat()
     try:
-        lv = compute(D, fetch_rows(D, lo, jv=jv, nk=nk), cfg)
+        lv = compute(D, fetch_rows(D, lo, jv=jv, nk=nk), cfg, cards=stc.flat_hids(tc))
     except Exception as exc:  # noqa: BLE001 - 読めなければ札なし(守り c)
         lv = {"date": D, "day_guard": f"DB を読めない: {type(exc).__name__}", "horses": {}}
+    lv["card_sha"], lv["card_missing"] = tc["_sha256"], list(tc.get("missing") or [])
     lv["computed_at"] = now.astimezone(JST).isoformat(timespec="seconds")
     if lv.get("day_guard"):
         (Path(log_dir) / f"levels_{D}.try").write_text(lv["computed_at"], encoding="utf-8")
@@ -320,7 +327,7 @@ def central(row: dict, cfg: dict | None = None, levels: dict | None = None, now:
         elif lv_all.get("day_guard"):
             guard, why = "unknown", lv_all["day_guard"]
         elif h is None:
-            guard, why = "unknown", "levels に無い馬"
+            guard, why = "unknown", ("当日の出馬表に無いレース" if row["rid"] in (lv_all.get("card_missing") or ()) else "levels に無い馬")
         else:
             guard, why = h.get("guard"), h.get("why")
         j = judge(pop, h if guard == "ok" else None, cfg)

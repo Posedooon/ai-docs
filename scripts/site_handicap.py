@@ -13,10 +13,11 @@ import hashlib
 import json
 import sqlite3
 import unicodedata
-from datetime import date as _date, datetime, timedelta
+from datetime import date as _date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+JST = timezone(timedelta(hours=9))
 CONFIG = ROOT / "config" / "handicap_up.json"
 LOG_DIR = ROOT / "data" / "handicap_up"
 JV_DB, NK_DB, HIST_DB = ROOT / "keiba_jv.db", ROOT / "keiba.db", ROOT / "keiba_hist.db"
@@ -83,9 +84,14 @@ def race_conditions(rid: str, conns: dict) -> str | None:
     return None
 
 
-def current_weights(rid: str, conns: dict) -> dict[str, float]:
-    """今回の斤量(horse_id → kg)。keiba.db(出馬表)、無い馬は keiba_jv.db。"""
+def current_weights(rid: str, conns: dict, date: str | None = None, now: datetime | None = None) -> dict[str, float]:
+    """今回の斤量(horse_id → kg)。行の日が今日なら当日の出馬表(phase282 の card。保存の前はその場で作った card)、
+    無い馬は keiba.db(出馬表)、さらに無い馬は keiba_jv.db。"""
     out: dict[str, float] = {}
+    if date and date == (now or datetime.now().astimezone()).astimezone(JST).date().isoformat():
+        import site_today_card as stc  # keiba.db の当日の出馬表は結果の後にしか無い
+
+        out.update(stc.weights(stc.card(date, now=now), rid))
     for c in conns.get("nk") or []:
         for h, w in c.execute("SELECT horse_id, weight_carried FROM entries WHERE race_id = ?", (rid,)):
             if h and w is not None and h not in out:
@@ -137,7 +143,7 @@ def _field(r, k: str):
         return None
 
 
-def central(row: dict, cfg: dict | None = None, conns: dict | None = None) -> dict | None:
+def central(row: dict, cfg: dict | None = None, conns: dict | None = None, now: datetime | None = None) -> dict | None:
     """{"by_key": {馬キー(horse_id): entry}, "src", "config_sha"}。ハンデ戦でない・enabled でない・人気が無ければ None。"""
     cfg = cfg or load_config()
     if not cfg.get("enabled"):
@@ -153,7 +159,7 @@ def central(row: dict, cfg: dict | None = None, conns: dict | None = None) -> di
         if not is_handicap(cond, row.get("surface")) and not is_handicap(race_conditions(row["rid"], conns), row.get("surface")):
             return None
         hids = [k for k in sig["info"] if k]
-        w_now = current_weights(row["rid"], conns)
+        w_now = current_weights(row["rid"], conns, row["date"], now)
         prev = last_runs(hids, row["date"], conns, int(cfg["max_days"]))
     finally:
         if own:
