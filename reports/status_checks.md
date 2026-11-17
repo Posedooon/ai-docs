@@ -12,6 +12,7 @@
 - 地方の ◎ の複勝(phase183、R4): `nar_place_trial.py counts`。抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に開始の行 → コミット → `look`(1 回)。
 - 天候の直し(phase290、タスク keiba-weather-fix、毎日 00:30): `weather_fix.py status` の skips_in_row が 2 以上か last_ok_at が 2 日より前なら伝える(lock の古さも出る)。
 - 1 回だけの評価の前に `eval_order.py check <id>`(phase271。表は `config/eval_order.json`、一覧は `eval_order.py status`)。
+- K1・H113 の終わった月の manifest(手順は 2 章の最初の 2 行)。
 
 ## 2. 月ごと
 
@@ -62,6 +63,7 @@
 - 「3 つの見方がそろう」札(phase277): 出馬表の直しでこの日から札が付き始めるはず(11/15 は 34 レースとも出馬表に無い・オッズ待ちで 0 頭)。戻しは start を 2099-01-01 に。
 - 天候・馬場(phase288・289): 夜に `weather_live.py status`・`counts`(1 回の秒数・朝の発表の前の戻り値・途中の −1 と WE の減り・待たせた数・発走 10 分前の古さ。止めや困る待たせ方があれば 11/22 は自動で 15 分おきのまま)。画面は中央と地方のレース詳細の見出しの下の行と一覧の場の見出しに出たか(分からない項目は出ないのが正しい)。地方は `weather_live_nar.py status` の reads。
 - ばんえいの当日の結果(phase304): 3 章のとおり夜と翌朝。
+- 調教の取得の試行の終わり(期日の表 11/21): 確かめてから試行のまとめを作る。
 
 ### 11/22・23 の朝
 
