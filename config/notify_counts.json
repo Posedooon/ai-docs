@@ -1,0 +1,17 @@
+{
+ "_doc": "phase307 朝のまとめの「数えている記録」(設計 reports/phase307_digest_counts_design.md)。数は scripts/notify_counts.py が毎朝 06:00 に data/notify/counts_latest.json へ書き、目安も道具から読む。ここは名前・場の見出し(group)・単位・並び・始まる日(from)・分けた数の名前(parts = [数えの中の名前, 表示の名前])だけ。key は notify_counts.py の COUNTERS の名前。hide_zero は 0 の分を出さない(全部 0 なら全部出す)。name・group・unit・parts の表示の名前には内部の記号・パス・英字を書かない。記録が終わったら行を消す。",
+ "items": [
+  {"key": "late_odds", "group": "中央", "name": "締切前の最後のオッズ", "unit": "頭", "parts": [["big", "大きく売れた馬"]]},
+  {"key": "late_drop", "group": "中央", "name": "直前の急落の試し", "unit": "点", "parts": [["UMATAN", "馬単"], ["UMAREN", "馬連"], ["TANSYO", "単勝"]], "hide_zero": true},
+  {"key": "hour_move", "group": "中央", "name": "1時間で急に売れた馬の札", "unit": "頭", "parts": [["show", ""]]},
+  {"key": "train_kind", "group": "中央", "name": "調教が坂路だけ・ウッドだけの札", "unit": "頭", "parts": [["n", ""]]},
+  {"key": "race_level", "group": "中央", "name": "前走の相手のその後の札", "unit": "頭", "parts": [["weak_win", "弱い相手に勝っただけ"], ["strong_opp", "相手がその後よく走っている"]]},
+  {"key": "unwon_fade", "group": "中央", "name": "来にくい人気薄の札", "unit": "頭", "parts": [["n", ""]]},
+  {"key": "h113", "group": "中央", "name": "「初出走が多い未勝利戦」", "unit": "頭", "parts": [["n", ""]]},
+  {"key": "place_trial", "group": "地方", "name": "地方の ◎ の複勝", "unit": "レース", "parts": [["n", ""]]},
+  {"key": "nar_venue", "group": "地方", "name": "場の特徴の数字の足し引き", "unit": "頭", "parts": [["n", ""]], "from": "2026-11-18"},
+  {"key": "k1", "group": "地方", "name": "勘①「重いダートの断然人気」", "unit": "頭", "parts": [["n", ""]]},
+  {"key": "banei_sold", "group": "ばんえい", "name": "発走前オッズの記録", "unit": "頭", "parts": [["sold", "売れた馬"], ["keep", "ずっと 1 倍台の馬"]]},
+  {"key": "banei_passing", "group": "ばんえい", "name": "通過順位の記録", "unit": "レース", "parts": [["races", ""]]}
+ ]
+}

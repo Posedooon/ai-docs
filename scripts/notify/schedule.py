@@ -1,8 +1,9 @@
 """phase212 期日の知らせ(設計 reports/phase212_notify_bet_design.md 4 章の S1〜S6)。
 
 check(root, now, cfg, mem) は読むだけ(lock を取らない・印を作らない・消さない・DB を開かない)。
-- S1 朝のまとめ(digest_times の最初、毎日必ず): 今日の期日・まだ数えていない月・期間で動いている取得
-  (config/notify_running.json、phase257。v1.2 で中央の記録 3 つに「何レース中何レースを記録」)・C・D の空き。
+- S1 朝のまとめ(digest_times の最初、毎日必ず): 今日の期日・まだ数えていない月・数えている記録
+  (config/notify_counts.json と、06:00 の scripts/notify_counts.py が書く data/notify/counts_latest.json、phase307)・
+  期間で動いている取得(config/notify_running.json、phase257)・C・D の空き。
   続いている至急と前のまとめからの分は state.apply が足す。
 - S2 夜のまとめ(最後): 今日の購入の件数と使った額だけ(払戻・回収率・残高は書かない)。
 - S3 期日の表 config/notify_schedule.json(STATUS.md の 3 章を普通の言葉で写す。日付と文だけ)。その日の朝のまとめに載せる。
@@ -40,9 +41,9 @@ PADDOCK_RUNS = Path("data") / "paddock" / "runs.jsonl"
 PADDOCK_NIGHT_CLIPS = 400
 RUNNING = Path("config") / "notify_running.json"
 PROGRESS_TARGETS = {"paddock_3b": "targets_3b.json"}  # progress の名前 → runs.jsonl の targets(取れた本数を足す)
-JRA_RACES = Path("logs") / "jra_live"  # races_<日>.json: その日の中央の race_id の一覧(jra_live が開催日の朝に作る。空の日は作らない)
-LATE_ODDS_CFG = Path("config") / "late_odds.json"  # 締切前の最後のオッズの記録の有効の条件(valid。記録を始める前に固定した物を読むだけ)
-_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+COUNTS_LIST = Path("config") / "notify_counts.json"  # 数えている記録の名前・単位・並び(phase307)
+COUNTS_LATEST = Path("data") / "notify" / "counts_latest.json"  # 06:00 の数えの結果(数と目安だけ)
+COUNTS_STALE_HOURS = 30  # これより古い数えは「N月N日 H時のまま」と断る
 # Discord の書き方(phase257 v1.1): 行頭の ### は見出し、-# は小さい灰色の字、** は太字。LINE には send.plain_text で外して送る
 HEADING, SUBTEXT = "### ", "-# "
 LEDGERS = (("中央", Path("data") / "ipat"), ("地方", Path("data") / "nar_bet"))
@@ -209,114 +210,94 @@ def _s(v) -> str:
     return v.strip() if isinstance(v, str) else ""
 
 
-# 中央の記録 3 つの進捗(phase257 v1.2): 数える日ごとに、その日のレースの一覧のうち使える記録があるレースを数える。
-# 記録の道具は import しない(DB と購入の部品が入る)。置き場は一覧の行の records(コードに書かない)。
-def _t10_t2(rows: list[dict], valid: dict) -> set:
-    """締切前の最後のオッズ: T10 と T2 の ok の結果の行(同じ回が 2 つなら後の行)の発表が、道具の有効の条件
-    (valid: T10 が発走の t10_announced_min 分前の範囲、T2 が t2_announced_min_from 分前以降で T10 より新しい)に合うレース。
-    道具の counts の valid_races と同じ数え(tests/test_notify_schedule.py が同じ記録で比べる)。"""
-    view: dict = {}
-    for r in rows:
-        if r.get("kind") == "result" and r.get("class") == "ok":
-            view.setdefault(r.get("race_id"), {"post": r.get("post")})[r.get("slot")] = r
-    lo, hi = valid["t10_announced_min"]
-    out = set()
-    for rid, x in view.items():
-        t10, t2 = x.get("T10"), x.get("T2")
-        if not t10 or not t2:
-            continue
-        try:
-            post = datetime.fromisoformat(x["post"])
-            m10 = (datetime.fromisoformat(t10["latest"]) - post).total_seconds() / 60
-            m2 = (datetime.fromisoformat(t2["latest"]) - post).total_seconds() / 60
-            ok = lo <= m10 <= hi and m2 >= valid["t2_announced_min_from"] and t2["latest"] > t10["latest"]
-        except (KeyError, TypeError, ValueError):
-            ok = False  # 発表の時刻が読めない行は使えない
-        if ok:
-            out.add(rid)
-    return out
-
-
-def _valid(rows: list[dict], _cfg=None) -> set:
-    """1時間で急に売れた馬の札: valid が true の結果の行があるレース(道具の counts の valid_races と同じ)。"""
-    return {r.get("race_id") for r in rows if r.get("kind") == "result" and r.get("valid") is True}
-
-
-def _decided(rows: list[dict], _cfg=None) -> set:
-    """直前の急落の試し: 決めの行の types に why が空の券種が 1 つ以上あるレース(10 分前と締切前がそろい、急落を見られた)。"""
-    return {r.get("race_id") for r in rows if r.get("kind") == "decision" and isinstance(r.get("types"), dict)
-            and any(isinstance(v, dict) and v.get("why") is None for v in r["types"].values())}
-
-
-RACE_PROGRESS = {"t10_t2": ("calls", _t10_t2), "valid": ("calls", _valid), "decided": ("decisions", _decided)}  # 名前 → (ファイルの頭, 集め方)
-
-
 class Unknown(Exception):
     """進捗を確かめられない(朝のまとめでは「進捗は確認できない」)。"""
 
 
-def _by_day(d: Path, head: str, ext: str, since: str, until: str) -> dict[str, Path]:
-    """d の <head>_<日><ext> のうち since ≤ 日 < until の物(日は ISO の文字列で比べる)。"""
-    out = {}
-    for p in d.glob(f"{head}_*{ext}"):
-        day = p.name[len(head) + 1:-len(ext)]
-        if _DAY.match(day) and since <= day < until:
-            out[day] = p
-    return out
-
-
-def race_progress(root: Path, kind: str, records: str, since: date, today: date) -> tuple[int, int, int] | None:
-    """(分母, 分子, 確かめられない日の数)。数える日 = since から昨日まで(今日は書きかけなので数えない)。
-    分母はその日のレースの一覧の件数の和、分子はそのうち使える記録があるレース。一覧があって記録が無い日は分母だけに入る
-    (止まった日が 0 で見える)。記録があって一覧が無い日・一覧が読めない日は、その日だけ数えずに日数を数える。
-    数える日に一覧も記録も無ければ None。置き場が不正・有効の条件が読めないときは Unknown。"""
-    head, got = RACE_PROGRESS[kind]
-    rel = Path(records)
-    if not records or rel.is_absolute() or rel.drive or ".." in rel.parts:
-        raise Unknown("置き場")
-    cfg = None
-    if kind == "t10_t2":
-        raw = _json(root / LATE_ODDS_CFG)
-        cfg = raw.get("valid") if isinstance(raw, dict) else None
-        if not isinstance(cfg, dict):
-            raise Unknown("有効の条件")
-    s, t = since.isoformat(), today.isoformat()
-    recs = _by_day(root / rel, head, ".jsonl", s, t)
-    lists = _by_day(root / JRA_RACES, "races", ".json", s, t)
-    den = num = bad = 0
-    for day in sorted(set(recs) | set(lists)):
-        rows = _lines(recs[day]) if day in recs else []
-        if day not in lists and not rows:
-            continue  # 一覧も記録も無い日(開催が無い。jra_live ごと止まった開催日も、ここでは見分けられない)
-        races = _json(lists[day]) if day in lists else None
-        if not isinstance(races, list) or not all(isinstance(x, str) for x in races):
-            bad += 1  # 記録があって一覧が無い・一覧が読めない日は、その日だけ数えない
-            continue
-        den += len(set(races))
-        num += len(got(rows, cfg) & set(races))
-    return (den, num, bad) if den or bad else None
-
-
 def _progress(root: Path, it: dict, start: date | None, today: date) -> str | None:
-    """一覧の行の進捗の文(出す物が無ければ None)。確かめられなければ Unknown。"""
+    """一覧の行の進捗の文(出す物が無ければ None)。確かめられなければ Unknown。
+    v1.2 の中央の記録 3 つの「N レース中 M レースを記録」は、phase307 で数えている記録の節に移した(ユーザー「レース数ではなく」)。"""
     kind = _s(it.get("progress"))
     if not kind:
         return None
     tg = PROGRESS_TARGETS.get(kind)
-    if tg:
-        got, total = fetched_clips(root, tg), _int(it.get("total"))
-        return f"{total:,} 本中 {got:,} 本を取得" if total else f"{got:,} 本を取得"
-    if kind not in RACE_PROGRESS or start is None:
-        raise Unknown("progress か from")
-    if start > today:
-        return None  # 始まる前は数えない(1 行目に「から」)
-    r = race_progress(root, kind, _s(it.get("records")), start, today)
-    if r is None:
-        return None
-    den, num, bad = r
-    if not den:
-        raise Unknown("数えられる日が無い")
-    return f"{den:,} レース中 {num:,} レースを記録" + (f"({bad} 日は確認できない)" if bad else "")
+    if not tg:
+        raise Unknown("progress")
+    got, total = fetched_clips(root, tg), _int(it.get("total"))
+    return f"{got:,}/{total:,} 本" if total else f"{got:,} 本を取得"
+
+
+# ---- 数えている記録(phase307)-----------------------------------------------------------------------
+def fraction(n: int, targets: list[int], unit: str) -> str:
+    """「数/目安 単位」。分母はまだ届いていない一番小さい目安(ちょうど届いたら次の目安)。全部に届いたら最後の目安に「届いた」。"""
+    ts = sorted(targets)
+    den = next((t for t in ts if n < t), None)
+    return f"{n:,}/{den:,} {unit}" if den is not None else f"{n:,}/{ts[-1]:,} {unit} 届いた"
+
+
+def _count_text(it: dict, res, today: date) -> str:
+    """1 行の右側。数えが落ちた・形が違うときは「確認できない」。"""
+    if not isinstance(res, dict) or res.get("error") or not isinstance(res.get("parts"), dict):
+        return "確認できない"
+    targets = res.get("targets")
+    if not isinstance(targets, list) or not targets or not all(type(t) is int and t > 0 for t in targets):
+        return "確認できない"
+    parts = []
+    for p in it.get("parts") or []:
+        if not (isinstance(p, list) and len(p) == 2):
+            return "確認できない"
+        n = res["parts"].get(p[0])
+        if type(n) is not int or n < 0:
+            return "確認できない"
+        parts.append((_s(p[1]), n))
+    if not parts:
+        return "確認できない"
+    if it.get("hide_zero") and any(n for _lab, n in parts):
+        parts = [(lab, n) for lab, n in parts if n]
+    unit = _s(it.get("unit"))
+    text = "・".join((f"{lab} " if lab else "") + fraction(n, targets, unit) for lab, n in parts)
+    m = _MONTH.match(str(res.get("through") or ""))
+    if m:
+        y, mo = int(m.group()[:4]), int(m.group()[5:7])
+        text += f"({mo}月まで)" if y == today.year else f"({y}年{mo}月まで)"
+    return text
+
+
+def _naive(d: datetime) -> datetime:
+    """日本の時刻の tz なし(見張りの now と数えの made_at を比べる。どちらもこの PC の日本の時刻)。"""
+    return d.replace(tzinfo=None) if d.tzinfo else d
+
+
+def counts_lines(root: Path, now: datetime) -> list[str]:
+    """config/notify_counts.json の行を、data/notify/counts_latest.json の数で(一覧が無ければ空)。
+    数えのファイルが読めなければ全部の行が「確認できない」、COUNTS_STALE_HOURS より古ければ見出しの下に断る。"""
+    raw = _json(root / COUNTS_LIST)
+    items = raw.get("items") if isinstance(raw, dict) else None
+    if not isinstance(items, list):
+        return []
+    today, out = now.date(), []
+    latest = _json(root / COUNTS_LATEST)
+    got = latest.get("items") if isinstance(latest, dict) else None
+    try:
+        made = _naive(datetime.fromisoformat(str(latest.get("made_at")))) if isinstance(got, dict) else None
+    except ValueError:
+        made = None
+    if made is None:
+        out.append(SUBTEXT + "数えのファイルが読めないので、数は確認できない")
+        got = {}
+    elif _naive(now) - made > timedelta(hours=COUNTS_STALE_HOURS):
+        out.append(SUBTEXT + f"数えは {made.month}月{made.day}日 {made.hour}時のまま")
+    group = None
+    for it in items:
+        if not isinstance(it, dict) or not _s(it.get("name")) or not _s(it.get("key")):
+            continue
+        if _s(it.get("group")) and _s(it.get("group")) != group:
+            group = _s(it.get("group"))
+            out.append(f"**{group}**")
+        frm = _date(it.get("from"))
+        right = f"{_md(frm, today)}から" if frm is not None and frm > today else _count_text(it, got.get(_s(it.get("key"))), today)
+        out.append(f"・{_s(it.get('name'))}　{right}")
+    return out
 
 
 def running_lines(root: Path, now: datetime) -> list[str]:
@@ -372,6 +353,13 @@ def morning_body(root: Path, now: datetime, cfg: dict, pending: list[str]) -> st
         lines.append(HEADING + "今日の期日")
         lines += ["・" + t for t in today]
         lines += ["・まだ: " + p for p in pending]
+    try:
+        counted = counts_lines(root, now)
+    except Exception:  # noqa: BLE001 数えの表示の不具合で朝のまとめを止めない
+        counted = ["・数えている記録の設定が読めません(設定ファイルを確かめてください)"]
+    if counted:
+        lines.append(HEADING + "数えている記録")
+        lines += counted
     try:
         running = running_lines(root, now)
     except Exception:  # noqa: BLE001 一覧の不具合で朝のまとめを止めない

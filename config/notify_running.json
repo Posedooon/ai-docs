@@ -1,12 +1,7 @@
 {
- "_doc": "phase257 期間で動いている取得の一覧(毎朝のまとめに載せる。設計 reports/phase257_digest_running_design.md)。常駐の物と、毎週の終わりの無い取得は載せない(11/10 ユーザー「常駐系はいらない、期間で取得する系統が欲しい」)。期間の取得を始める・終えるときに 1 行足す・消す。from・until は日付で、until を過ぎた行は載らず、from が先の行は「〜から」と出る。until が無ければ until_text(終わりの目安)を出す。goal は表を見る頭数など。1 行目は太字の name の後に from・until・until_text、2 行目は小さい字で when・取れた本数・goal(v1.1、11/10 ユーザーが見本の B を選んだ)。progress は進捗の数え方(paddock_3b は取れた本数で total が分母。t10_t2・valid・decided は中央の記録 3 つで、records の下の記録と logs/jra_live/races_<日>.json から、from の日から昨日までの「36 レース中 35 レースを記録」。v1.2、見張りは DB を開かず記録の道具も読み込まない)。name・when・until_text・goal には内部の記号・パス・英字・スラッシュを書かない(tests/test_notify_schedule.py が確かめる)。",
+ "_doc": "phase257 期間で動いている取得の一覧(毎朝のまとめに載せる。設計 reports/phase257_digest_running_design.md)。常駐の物と、毎週の終わりの無い取得は載せない(11/10 ユーザー「常駐系はいらない、期間で取得する系統が欲しい」)。期間の取得を始める・終えるときに 1 行足す・消す。from・until は日付で、until を過ぎた行は載らず、from が先の行は「〜から」と出る。until が無ければ until_text(終わりの目安)を出す。goal は表を見る頭数など。1 行目は太字の name の後に from・until・until_text、2 行目は小さい字で when・取れた本数・goal(v1.1、11/10 ユーザーが見本の B を選んだ)。progress は進捗の数え方(paddock_3b は取れた本数/total)。件数の目安がある記録(締切前の最後のオッズ・直前の急落・1時間で急に売れた馬・ばんえいの 2 つなど)はここに置かず、config/notify_counts.json の「数えている記録」へ(phase307。v1.2 の「何レース中何レースを記録」はやめた)。name・when・until_text・goal には内部の記号・パス・英字・スラッシュを書かない(tests/test_notify_schedule.py が確かめる)。",
  "items": [
   {"name": "調教の取得の試行", "when": "毎日", "from": "2026-10-10", "until": "2026-11-20", "goal": "11月21日に試行のまとめ。取得はその後も続ける"},
-  {"name": "締切前の最後のオッズの記録", "when": "中央の開催日", "from": "2026-11-14", "goal": "大きく売れた馬が 10 頭・20 頭で表", "progress": "t10_t2", "records": "data/late_odds"},
-  {"name": "直前の急落に乗る自動投票の試し", "when": "中央の開催日", "from": "2026-11-14", "goal": "買わない試し。結果つき 20 点・50 点で表", "progress": "decided", "records": "data/late_drop"},
-  {"name": "1時間で急に売れた馬の札", "when": "中央の開催日", "from": "2026-11-14", "goal": "札の馬が 100 頭・300 頭で表", "progress": "valid", "records": "data/hour_move"},
-  {"name": "パドック映像(2024 年の動画)", "when": "毎晩", "from": "2026-11-08", "until_text": "12月中ごろまで", "progress": "paddock_3b", "total": 45796},
-  {"name": "ばんえいの発走前オッズの記録", "when": "ばんえいの開催日", "until_text": "約 3 か月(1,000 レースほど)で本分析", "goal": "大きく売れた馬・ずっと 1 倍台の馬は 50 頭・100 頭で表"},
-  {"name": "ばんえいの通過順位の記録", "when": "毎日", "until_text": "930 レースで 1 回目の確かめ", "goal": "2027年3月20日ごろの見込み"}
+  {"name": "パドック映像(2024 年の動画)", "when": "毎晩", "from": "2026-11-08", "until_text": "12月中ごろまで", "progress": "paddock_3b", "total": 45796}
  ]
 }
