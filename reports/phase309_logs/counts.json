@@ -1,0 +1,138 @@
+{
+ "made_at": "2026-11-18T00:13:48+09:00",
+ "head": "3f40ce0",
+ "script_sha256": "a6566167d4b3aec5bcb78c76549ae4b0ab4af78a545742ab969c4d729d9ed90f",
+ "spec": {
+  "jra": {
+   "window": [
+    "2020-01-01",
+    "2024-12-31"
+   ],
+   "lead_from": "2021-01-01",
+   "lead_rank": 5,
+   "new_top": 20,
+   "half": "2023-01-01"
+  },
+  "nar": {
+   "window": [
+    "2023-10-01",
+    "2026-06-30"
+   ],
+   "lead_from": "2024-10-01",
+   "lead_rank": 2,
+   "new_top": 5,
+   "half": "2025-09-01"
+  }
+ },
+ "lookback_days": 365,
+ "min_group": 100,
+ "jra": {
+  "source": {
+   "db": {
+    "path": "keiba_jv.db",
+    "purpose": "research",
+    "source": "keiba_jv.db",
+    "jv_max_date": "2026-11-15",
+    "nk_max_result_date": null,
+    "reason": "ok"
+   },
+   "races": 16647,
+   "max_date": "2024-12-28"
+  },
+  "note": "オッズを読まない数(run とは少し違う)",
+  "units": 25248,
+  "same_trainer": 25078,
+  "main": {
+   "LS": 2290,
+   "LK": 1937,
+   "NS": 9121,
+   "NK": 11730
+  },
+  "split_a": {
+   "other_horse": 566,
+   "not": 1724
+  },
+  "split_b": {
+   "new_top": 1413,
+   "other": 877
+  },
+  "transfer": {
+   "LS": 20,
+   "LK": 22,
+   "NS": 88,
+   "NK": 40
+  },
+  "halves": {
+   "first": {
+    "LS": 1062,
+    "LK": 906,
+    "NS": 4238,
+    "NK": 5806
+   },
+   "second": {
+    "LS": 1228,
+    "LK": 1031,
+    "NS": 4883,
+    "NK": 5924
+   }
+  },
+  "narrow_rank1": {
+   "LS": 525,
+   "LK": 471
+  }
+ },
+ "nar": {
+  "source": {
+   "db": "keiba_nar.db(load_window_nar)",
+   "races": 37146,
+   "max_date": "2026-06-30"
+  },
+  "note": "オッズを読まない数(run とは少し違う)",
+  "units": 43767,
+  "same_trainer": 42602,
+  "main": {
+   "LS": 2806,
+   "LK": 6020,
+   "NS": 9504,
+   "NK": 24272
+  },
+  "split_a": {
+   "other_horse": 1920,
+   "not": 886
+  },
+  "split_b": {
+   "new_top": 1074,
+   "other": 1732
+  },
+  "transfer": {
+   "LS": 306,
+   "LK": 25,
+   "NS": 783,
+   "NK": 51
+  },
+  "halves": {
+   "first": {
+    "LS": 1372,
+    "LK": 2714,
+    "NS": 4753,
+    "NK": 12216
+   },
+   "second": {
+    "LS": 1434,
+    "LK": 3306,
+    "NS": 4751,
+    "NK": 12056
+   }
+  },
+  "narrow_rank1": {
+   "LS": 1552,
+   "LK": 3224
+  },
+  "same_track": {
+   "LS": 2527,
+   "LK": 5492,
+   "NS": 8419,
+   "NK": 21532
+  }
+ }
+}
