@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 import sys
 import zlib
@@ -65,11 +66,6 @@ def shown_sigs(sigs: list[Signal] | None) -> list[Signal]:
         return list(sigs)
     import site_jockey_trial as sjt
     return [s for s in sigs if not s.code.startswith("P78:") or sjt.shown(s.code[4:])]
-
-
-def shown_count(sigs: list[Signal] | None) -> tuple[int, int]:
-    """画面に出す印の (+ の数, − の数)。直前の画面の「印 −○」に使う(phase276)。"""
-    return count(shown_sigs(sigs))
 
 
 def front_prev_hit(grp: str | None, pop: int | None, prev_pos4: float | None) -> bool:
@@ -351,8 +347,14 @@ def nar(r: dict, conn, jra_runs: dict | None = None) -> dict:
 # ---- 表示 -----------------------------------------------------------------------------------
 NEW_CODES = ("H069", "H070", "H003")  # 今までのサイトに無かった印だけタグを足す(ほかは今のタグのまま)
 # 押したときの説明(phase228、2026-11-07 ユーザー「説明が冗長」)。NOTE は記録・他の画面のために残す
-SHORT_NOTE = "過去のデータで向きが見えた印の数。+ は来やすい、− は来にくい向き。"  # 「探索」は画面に出さない(11/16 ユーザー)
 NEW_NOTE = "過去のデータで、人気のわりに3着に来にくい向きが見えた印。"
+# 前に行く人気馬・前走も前の説明に数字を書く(2026-11-17 ユーザー「何ポイント減るのか理解できない」)。
+# 数字は phase97 の explore.json の当てはまる馬の「実際 − 見込み」と複勝の回収率(ほかの札の説明と同じ物差し)
+CODE_NOTE = {
+    "H069": "予想で前に行く1〜3番人気で、前走も4角で前にいた馬。2021〜24年の中央では、人気から見込まれるより3着内が約2.4ポイント少なく、複勝の回収率は約82%だった。",
+    "H070": "予想で前に行く1〜3番人気で、前走も4角で前にいた馬。2024〜26年の地方では、人気から見込まれるより3着内が約2.5ポイント少なく、複勝の回収率は約82%だった。",
+}
+SOON_SKIP = ("P34", "H044")  # 直前の画面では別の言葉で出している印(芝ダ替わり・転入の補正)
 
 
 S_NOTE = ("印の合成 S(試験・phase136、地方だけ): 予想で前・前走で前・前走1着・前走逃げ勝ち・1〜3番人気・逃げ候補3頭以上と"
@@ -369,16 +371,26 @@ def s_tag(s_pt: float | None, esc) -> str:
 
 
 def tag_html(sigs: list[Signal] | None, esc, s_pt: float | None = None) -> str:
-    """新しい印のタグと、+ / − の数のまとめ(地方は S も)。どちらも無ければ空。画面に出さない印は数えない(phase276)。"""
+    """新しい印のタグ(地方は S も)。どちらも無ければ空。
+    「印 +○ −○」の数のまとめは 2026-11-17 に外した(ユーザー: 地方は − しか出ない、中央の中身はほぼ当日の内外で図に出ている)。"""
+    tags = [f"<span class='tag warn' title='{esc(CODE_NOTE.get(s.code, NEW_NOTE))}'>{esc(s.label)}</span>"
+            for s in shown_sigs(sigs) if s.code in NEW_CODES]  # 「(探索)」は外した(11/16 ユーザー)
     st = s_tag(s_pt, esc)
-    sigs = shown_sigs(sigs)
-    if not sigs:
-        return " " + st if st else ""
-    tags = [f"<span class='tag warn' title='{esc(NEW_NOTE)}'>{esc(s.label)}</span>" for s in sigs if s.code in NEW_CODES]  # 「(探索)」は外した(11/16 ユーザー)
-    plus, minus = count(sigs)
-    title = SHORT_NOTE + "当たった印: " + "、".join(s.label for s in sigs)  # 押したときの説明(phase228 で短くした)
-    summary = f"<span class='tag' title='{esc(title)}'>印 +{plus} −{minus}</span>"
-    return " " + " ".join(tags + [summary] + ([st] if st else []))
+    tags += [st] if st else []
+    return " " + " ".join(tags) if tags else ""
+
+
+def minus_words(sigs: list[Signal] | None) -> list[str]:
+    """直前の画面の「危ない人気馬」の理由に出す − の印の名前(2026-11-17 に「印 −○」から替えた)。
+    画面に出す印だけ(phase276)。別の言葉で出している印(SOON_SKIP)は除く。名前の末尾の「−」は外す。"""
+    out = []
+    for s in shown_sigs(sigs):
+        if s.sign != "−" or s.code.split(":")[0] in SOON_SKIP:
+            continue
+        w = re.sub(r"\s*−", "", s.label).strip()
+        if w and w not in out:
+            out.append(w)
+    return out
 
 
 # ---- 記録 -----------------------------------------------------------------------------------

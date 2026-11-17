@@ -82,7 +82,7 @@ def soon_helpers() -> dict:
     if SOON_HELPERS is None:
         import site_signals
         SOON_HELPERS = {"signal_tag": signal_tag, "a1_signal": lambda row: a1_signal(row) + gauge_buy_tag(row), "num_frame": num_frame, "popularity": popularity, "ordered_probs": ordered_probs,
-                        "count": site_signals.shown_count,  # 画面に出す印の数(phase276。1 ポイント未満の騎手の傾向は数えない)
+                        "minus_words": site_signals.minus_words,  # 画面に出す − の印の名前(phase276 の絞り。11/17 に「印 −○」から替えた)
                         "odds_time": odds_time, "num_chip": num_chip, "pct": pct}
     return SOON_HELPERS
 

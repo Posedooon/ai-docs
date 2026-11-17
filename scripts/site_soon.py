@@ -56,7 +56,7 @@ def add_danger(acc: dict, key, num, frame, name, pop, why: str) -> None:
 
 
 def danger_rows(acc: dict, helpers: dict) -> list[str]:
-    """馬ごとに 1 つ「⑩ アヴレディール 2番人気・芝ダ替わり・印 −1」。人気の順(分からない馬は後)、同じなら馬番の順。"""
+    """馬ごとに 1 つ「⑩ アヴレディール 2番人気・芝ダ替わり・前走逃げ勝ち」。人気の順(分からない馬は後)、同じなら馬番の順。"""
     out = []
     for d in sorted(acc.values(), key=lambda d: (d["pop"] or 99, d["num"] or 99)):
         sub = ([f"{d['pop']}番人気"] if d["pop"] else []) + d["why"]
@@ -88,7 +88,7 @@ def minutes_to(post_time: str | None, now: datetime) -> int | None:
 
 
 def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict) -> dict | None:
-    """中央の 1 レースの材料。helpers = build_site の部品(signal_tag・num_frame・popularity・ordered_probs・site_signals.shown_count)。"""
+    """中央の 1 レースの材料。helpers = build_site の部品(signal_tag・num_frame・popularity・ordered_probs・site_signals.minus_words)。"""
     a1 = row.get("a1")
     if not a1 or row.get("post_hoc"):
         return None
@@ -127,9 +127,8 @@ def jra_item(row: dict, bias_rec: dict | None, replay: list[dict], helpers: dict
     sig = row.get("signals") or {}
     for k, sigs in (sig.get("by_key") or {}).items():
         if k in probs and pop.get(probs[k]["name"], 99) <= 3 and sigs:
-            plus, minus = helpers["count"](sigs)
-            if minus:
-                add(k, f"印 −{minus}")
+            for w in helpers["minus_words"](sigs):  # 「印 −○」は 11/17 に札の名前へ替えた
+                add(k, w)
     hm_missing = None
     if row.get("hour_move"):  # 1 時間で急に売れた馬(10 分前の人気 1〜3 番だけ)・取れなかったレースは「確認できない」(phase246。表示だけ)
         try:

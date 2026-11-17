@@ -70,7 +70,6 @@ def test_tag_html_only_new_codes_get_tags():
     esc = lambda s: s  # noqa: E731
     html = ss.tag_html([ss.Signal("H069", "前に行く人気馬・前走も前 −", "−", ss.FRONT), ss.Signal("H075", "障害帰り・芝 +", "+")], esc)
     assert "前に行く人気馬・前走も前 −</span>" in html and "障害帰り・芝 +</span>" not in html
-    assert "印 +1 −1" in html
     assert ss.tag_html([], esc) == ""
 
 

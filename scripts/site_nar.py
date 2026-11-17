@@ -1239,9 +1239,8 @@ def soon_item(r: dict, conn, jd: dict | None, top: dict | None) -> dict | None:
                 ups.append((num, h0.get("post_position"), h0.get("horse_name") or ""))
         for num, sigs in ((r.get("signals") or {}).get("by_num") or {}).items():
             if sigs and pop_of.get(int(num), 99) <= 3:
-                _plus, minus = site_signals.count(sigs)
-                if minus:
-                    add(num, f"印 −{minus}")
+                for w in site_signals.minus_words(sigs):  # 「印 −○」は 11/17 に札の名前へ替えた(転入は下の行で出す)
+                    add(num, w)
         for h in r["horses"]:
             if h.get("lore_adj") and pop_of.get(h.get("horse_number"), 99) <= 3:
                 add(h["horse_number"], "転入の補正")

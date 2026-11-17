@@ -86,8 +86,8 @@ def test_under_1pt_hidden_on_screen_but_kept_in_hits_and_signals(tmp_path):
     card = bs.reference_card(row, probs, None)
     assert "横山武・前走差し" in card and "丹内" not in card
     assert bs.trial_tags(row["trial"], "h1") == "" and bs.trial_tags(row["trial"], "h2").count("<span") == 1
-    assert site_signals.tag_html(sig["by_key"]["h1"], html.escape) == ""  # 「印 +0 −0」も出さない
-    assert "印 +0 −1" in site_signals.tag_html(sig["by_key"]["h2"], html.escape)
+    assert site_signals.minus_words(sig["by_key"]["h1"]) == []  # 直前の画面の − の印の名前(11/17 に「印 −○」から替えた)
+    assert site_signals.minus_words(sig["by_key"]["h2"]) == ["横山武・前走差し"]
 
 
 def test_shown_edges_exact_1pt_and_takasugi_kept():

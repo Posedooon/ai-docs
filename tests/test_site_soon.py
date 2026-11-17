@@ -35,12 +35,12 @@ def test_jra_item_and_page():
     assert it["top"]["num"] == 1 and it["top"]["pop"] == 1 and it["post_time"] == "2026-10-25 14:30"
     assert "values" not in it  # 「A1 が強気」は phase145 で外した
     assert len(it["dangers"]) == 2  # 馬ごとに 1 つにまとめる(phase180)、人気の順
-    assert ">1</span> アア<small>1番人気・人気ほど来ない・印 −1</small>" in it["dangers"][0]  # reason が無ければ既定の言葉(phase228)
+    assert ">1</span> アア<small>1番人気・人気ほど来ない・予想で前・前走も前</small>" in it["dangers"][0]  # reason が無ければ既定の言葉(phase228)
     assert ">5</span> イイ<small>2番人気・芝ダ替わり</small>" in it["dangers"][1]
     row = _row()  # phase163 H116 / phase228: reason(当たった印の言葉)があればそれを出す
     row["fade"] = {"h1": {"fade": True, "sum": 3, "checked": True, "reason": "前走逃げ切り・休み明け(2014〜19年で来にくい)"}}
     it2 = site_soon.jra_item(row, None, [], h)
-    assert "1番人気・前走逃げ切り・休み明け(2014〜19年で来にくい)・印 −1</small>" in it2["dangers"][0]
+    assert "1番人気・前走逃げ切り・休み明け(2014〜19年で来にくい)・予想で前・前走も前</small>" in it2["dangers"][0]
     assert "<span class='dgs'>" in site_soon.dangers_html(it) and site_soon.dangers_html({"dangers": []}) == "該当なし"
     assert it["front_n"] == 2 and it["bias"] == "内が来ている(強)・3R から"
     row3 = _row()  # phase246: 1 時間で急に売れた馬は、10 分前の人気が 1〜3 番のときだけ理由に出す
@@ -64,12 +64,12 @@ def test_jra_item_and_page():
     assert "<span class='lbl'>抜けた馬</span>" not in html
 
 
-def test_soon_minus_count_skips_hidden_jockey_tag():
-    """phase276: 直前の画面の「印 −○」を記録の count(1 ポイント未満の騎手の傾向も数える)に戻したら落ちる。"""
+def test_soon_minus_words_skip_hidden_jockey_tag():
+    """phase276: 直前の画面の − の印の名前を、画面に出さない騎手の傾向(1 ポイント未満)まで出すようにしたら落ちる。"""
     row = _row()
     row["signals"]["by_key"]["h1"].append(site_signals.Signal("P78:C19", "ルメール・芝の1〜2番人気の勝ち −", "−"))
     it = site_soon.jra_item(row, None, [], build_site.soon_helpers())
-    assert "1番人気・人気ほど来ない・印 −1</small>" in it["dangers"][0]  # 記録の count なら −2
+    assert "1番人気・人気ほど来ない・予想で前・前走も前</small>" in it["dangers"][0] and "ルメール" not in it["dangers"][0]
 
 
 def test_s1_section_and_card_row():
