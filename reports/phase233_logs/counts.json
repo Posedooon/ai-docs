@@ -1,26 +1,26 @@
 {
- "made_at": "2026-11-11T23:01:33+09:00",
- "head": "64dbfae57dc50f87b35a332d0db331d247702bc3",
+ "made_at": "2026-11-17T21:55:11+09:00",
+ "head": "058a314c02661303536116ca6aa4068a61866b13",
  "registered": true,
  "start": "2026-11-08",
- "through": "2026-11-10",
+ "through": "2026-11-16",
  "n_target": 3000,
- "tagged_total": 22,
+ "tagged_total": 97,
  "reached_date": null,
  "months": {
   "2026-11": {
-   "races": 8,
-   "with_record": 8,
+   "races": 27,
+   "with_record": 27,
    "missing": [],
-   "horses": 102,
-   "pop8": 47,
-   "main_pool": 47,
-   "tagged": 22,
-   "untagged": 25,
+   "horses": 372,
+   "pop8": 184,
+   "main_pool": 184,
+   "tagged": 97,
+   "untagged": 87,
    "by_n_bad": {
-    "0": 25,
-    "1": 18,
-    "2": 4,
+    "0": 87,
+    "1": 82,
+    "2": 15,
     "3": 0
    },
    "by_info": {
@@ -28,8 +28,8 @@
     "first": 0,
     "t1": 0
    },
-   "t1_none": 11,
-   "sale_none": 63,
+   "t1_none": 31,
+   "sale_none": 257,
    "missing_share": 0.0
   }
  },
