@@ -192,14 +192,14 @@ def describe(b: dict) -> str:
     """何かあった刻みの帯広の要約を 1 行に。知らない項目もそのまま出す。"""
     if "stop" in b or ("error" in b and "tried" not in b):
         parts = [f"停止 {b['stop']}"] if "stop" in b else []
-        parts.append(f"エラー {b.get('error')}")
+        parts.append(f"エラー {str(b.get('error'))[:80]}")
     else:
         parts = [f"取った {b.get('tried', 0)}・保存 {b.get('saved', 0)}"]
         if "pages_day" in b:
             parts.append(f"その日 {b['pages_day']} ページ")
         for k, label in (("cap", "上限"), ("why", "理由"), ("skip", "取らない理由"), ("error", "エラー")):
             if b.get(k):
-                parts.append(f"{label} {b[k]}")
+                parts.append(f"{label} {str(b[k])[:80]}")
         if b.get("wait"):
             parts.append(f"待ち {_r(b['wait'])}")
     parts += [f"知らない項目 {k}={json.dumps(v, ensure_ascii=False)}" for k, v in b.items() if k not in _KNOWN]
@@ -230,7 +230,7 @@ def night(day: str, rows: dict, flags: list[str]) -> list[str]:
             if o is None:
                 noread.append(f"{s['at']}({s['head'][:30]})")
             elif b is None:
-                nocall[str(o.get("note") or o.get("error") or "要約に帯広が無い")] += 1
+                nocall[str(o.get("note") or o.get("error") or "要約に帯広が無い")[:60]] += 1  # 長いエラー文はスマホで読めるように切る
             elif isinstance(b, dict) and set(b) == {"skip"}:
                 quiet[str(b["skip"])] += 1
             elif isinstance(b, dict) and set(b) <= _QUIET and not b.get("tried"):
@@ -245,10 +245,10 @@ def night(day: str, rows: dict, flags: list[str]) -> list[str]:
         if nocall:
             flags.append("帯広を呼ばなかった刻み " + _few([f"{k} ×{v}" for k, v in nocall.most_common()]))
     plan_path = brl.PLAN_DIR / f"plan_{day}.json"
-    plan = brl.plan_races(plan_path, day) if plan_path.exists() else []
-    if plan is None:
-        flags.append("計画が読めない")
-        plan = []
+    plan = brl.plan_races(plan_path, day) if plan_path.exists() else None
+    if plan is None:  # 計画の係(banei_odds.py plan)は開催の無い日も毎日 10 時ごろに 0 レースの計画を置く。無い = まだか止まった
+        flags.append(f"計画 plan_{day}.json が" + ("読めない" if plan_path.exists()
+                                                  else "無い(ばんえいの計画の係がまだか止まった。開催の有無は分からない)"))
     counts, bad_counts = _json(BIAS_DIR / f"banei_{day}.json")
     races = (counts or {}).get("races") or {}
     if bad_counts or (counts is not None and not isinstance(races, dict)):
@@ -257,7 +257,8 @@ def night(day: str, rows: dict, flags: list[str]) -> list[str]:
     elif counts is None and plan:
         flags.append(f"回数の記録 banei_{day}.json が無い(1 ページも取っていない)")
     live = {rid: (fa or "", st) for rid, fa, st, _b in rows["live"]}
-    L.append(f"レース: 計画 {len(plan)}" if plan_path.exists() else "レース: 計画が無い(帯広の開催なし)")
+    L.append("レース: 計画が分からない" if plan is None else f"レース: 計画 {len(plan)}" + ("" if plan else "(帯広の開催なし)"))
+    plan = plan or []
     missing, many = [], []
     for x in plan:
         rid, post = x["race_id"], x["post"]
