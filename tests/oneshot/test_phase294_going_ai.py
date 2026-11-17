@@ -1,4 +1,4 @@
-"""phase294 馬場の得意・不得意の AI のテスト(設計 5 章の 6 本。作り物のデータだけで、本物の DB は開かない)。"""
+"""phase294 馬場の得意・不得意の AI のテスト(設計 5 章の 6 本。作り物のデータだけで、本物の DB は開かない)。11/16 に閉じたので tests/oneshot/ に移した(ユーザー 11/17「移動してよい」。全体テストでは集めない)。"""
 from __future__ import annotations
 
 import sys
@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "src"))
 

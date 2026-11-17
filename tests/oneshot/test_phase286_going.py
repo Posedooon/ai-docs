@@ -1,4 +1,4 @@
-"""phase286 馬場で予想2 の成績を分ける(reports/phase286_going_design.md)。run の後に tests/oneshot/ へ移す(承認の後)。"""
+"""phase286 馬場で予想2 の成績を分ける(reports/phase286_going_design.md)。11/15 に run・11/16 に閉じたので tests/oneshot/ に移した(ユーザー 11/17「移動してよい」。全体テストでは集めない)。"""
 
 import pytest
 
