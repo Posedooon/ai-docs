@@ -1,4 +1,4 @@
-"""修正版の予想1(phase314)の、基準値と係数の作り直しのスクリプト(phase314_refit.py)のテスト。1 回だけの実行用(設計 5 章の 2 本)。
+"""修正版の予想1(phase314)の、基準値と係数の作り直しのスクリプト(phase314_refit.py)のテスト。1 回だけの実行用(設計 5 章の 2 本と、8.5 の F2 の安全装置の 1 本)。
 予想1(今の中央の本命の予想。コードと設定は凍結中)の見送りの基準値(自信スコアがこれ未満なら「見送り」)と
 係数 β(勝率の差の付き方を決める値)を、過去のデータから 2 通りに作り直す手順を確かめる。
 「本命の予想」は、中央競馬の検定と記録で使う予想のこと(predictions の is_primary が予想1)。「本命」は ◎ の馬の意味ではない。
@@ -9,6 +9,7 @@
            作り直した物。合否には使わない)。
 全体テストからは外れる(pytest tests/oneshot/... で動かす)。作り物の DB だけを使う。"""
 import sqlite3
+import subprocess
 
 import pytest
 
@@ -67,3 +68,33 @@ def test_fixed_updates_by_day_but_window_by_race():
 
     assert scores(ra, "fixed") == scores(ra_rev, "fixed")
     assert scores(ra, "window") != scores(ra_rev, "window")
+
+
+def test_run_needs_mark_committed_inside_ch6(tmp_path, monkeypatch):
+    """作り直しの実行(run)は、コミット済みの台帳(HEAD)の 6 章(次の「## 」の手前まで)に開始の印がちょうど 1 つあるときだけ
+    台帳の確かめを通る。作業フォルダの台帳を読む形に戻すか、7 章以降の印も 6 章に数える形に戻したら落ちる。"""
+    repo = tmp_path / "repo"
+    (repo / "reports").mkdir(parents=True)
+    led = repo / rf.LEDGER_REL
+
+    def commit(text):
+        led.write_bytes(text.encode("utf-8"))
+        for a in (["add", "."], ["commit", "-q", "-m", "x"]):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a], cwd=repo, check=True,
+                           capture_output=True)
+
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True, capture_output=True)
+    head = f"# 台帳\n## 5. 前\n{rf.LEDGER_CH6}・見た物の記録\n| 2026-11-01 | 記述 | 前の行 |\n"
+    row = f"| 2026-11-20 | 開始 | {rf.LEDGER_MARK} |\n"
+    monkeypatch.setattr(rf, "git_dirty", lambda: True)   # 台帳の確かめを通ったかを、次の止まり方(未コミットのコード)で見分ける
+    kw = dict(log_dir=tmp_path / "logs", out=tmp_path / "out.json", repo=repo)
+    commit(head)
+    led.write_bytes((head + row).encode("utf-8"))        # 書いただけで、コミットしていない
+    with pytest.raises(rf.Stop, match="台帳"):
+        rf.cmd_run(**kw)
+    commit(head + "## 7. 後\n" + row)                     # 7 章の中
+    with pytest.raises(rf.Stop, match="台帳"):
+        rf.cmd_run(**kw)
+    commit(head + row + "## 7. 後\n")                     # 6 章の中でコミット済み
+    with pytest.raises(rf.Stop, match="未コミット"):
+        rf.cmd_run(**kw)

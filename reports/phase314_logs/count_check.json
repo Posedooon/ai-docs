@@ -1,0 +1,55 @@
+{
+ "period": [
+  "2020-01-01",
+  "2023-12-31"
+ ],
+ "db": {
+  "keiba_hist.db": {
+   "dates": [
+    "2020-01-05",
+    "2023-09-30"
+   ],
+   "races": 12960,
+   "entries": 179146,
+   "jockey_null_rows": 0,
+   "jockey_changed_rows": 0,
+   "jockey_changed_names": 0,
+   "jockey_changed_examples": {},
+   "tracks": {
+    "01": 672,
+    "02": 576,
+    "03": 792,
+    "04": 1296,
+    "05": 1944,
+    "06": 1908,
+    "07": 1668,
+    "08": 588,
+    "09": 2292,
+    "10": 1224
+   },
+   "tracks_outside_central": {}
+  },
+  "keiba.db": {
+   "dates": [
+    "2023-10-01",
+    "2023-12-28"
+   ],
+   "races": 864,
+   "entries": 11849,
+   "jockey_null_rows": 0,
+   "jockey_changed_rows": 0,
+   "jockey_changed_names": 0,
+   "jockey_changed_examples": {},
+   "tracks": {
+    "03": 72,
+    "04": 72,
+    "05": 204,
+    "06": 120,
+    "07": 72,
+    "08": 204,
+    "09": 120
+   },
+   "tracks_outside_central": {}
+  }
+ }
+}

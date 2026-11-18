@@ -36,7 +36,8 @@
            修正方式と同じ期間から作り直す。
 cli.py と凍結中のファイルは変えない。1 つのプログラムで動かす方式は 1 つ。a1_fixed_shadow.py が自分自身を arm サブコマンドで
 方式ごとに別のプロセスとして起動する(これを「方式ごとに別々に起動するプログラム」と呼ぶ)。
-結果(着順・払戻)を読むのは settle_win だけ。最後の判定の時に 1 回だけ呼ぶ(件数の集計 counts からは呼ばない)。
+結果(着順・払戻)を読むのは settle_win と、2 つの方式をまとめる settle_race だけ。最後の判定の時に 1 回だけ呼ぶ
+(件数の集計 counts からは呼ばない)。
 """
 from __future__ import annotations
 
@@ -374,12 +375,23 @@ def probe_digest() -> str:
 
 
 # ---- 払戻の計算(最後の判定の時に 1 回。設計 2 章「払戻の計算・信頼区間」・3 章 Q6 = 確定の払戻) ---------------
+SETTLE_ARMS = ("current", "fixed")   # 最後の判定は同じレースの 修正方式 − 現行方式。比較方式は入れない
+
+
+def _num(x) -> int | None:
+    """馬番・組番を数にそろえる("5"・"05"・5 → 5)。数でなければ None。"""
+    s = str(x).strip() if x is not None else ""
+    return int(s) if s.isdigit() else None
+
+
 def settle_win(honmei_number: int | None, entries: list[tuple], win_payouts: list[tuple]) -> dict:
     """◎ の単勝 100 円の払戻の計算。entries = [(馬番, 着順, 単勝オッズ)](結果の表)、win_payouts = [(組番, 払戻円/100円)]
-    (単勝の行だけ)。計算から外すのは次の 3 つ。
-    ・結果なし(行が無い・全頭の着順が空 = レースの中止を含む)
-    ・払戻の行なし
-    ・返還(◎ が取消・除外か、結果の表に ◎ の馬番の行が無い)
+    (単勝の行だけ)。計算から外す(status = excluded)のは次の 5 つ(かっこは理由)。
+    ・結果なし(no_result): 行が無い・全頭の着順が空 = レースの中止を含む
+    ・払戻の行なし(no_payout)
+    ・◎ の馬番の行なし(no_honmei_row): ◎ が無いか、結果の表に ◎ の馬番の行が無い。出馬表と結果の表の食い違いで、返還とは別に数える
+    ・返還(refund): ◎ が取消・除外
+    ・払戻の行が合わない(payout_mismatch): ◎ が 1 着なのに組番の合う単勝の行が無いか、1 着でないのに合う行がある
     ◎ の競走中止(着順は空・オッズあり。失格も)は外れとして 0 円。同着は払戻を足す。"""
     from keiba_ai.results_rules import is_scratched
 
@@ -387,12 +399,30 @@ def settle_win(honmei_number: int | None, entries: list[tuple], win_payouts: lis
         return {"status": "excluded", "reason": "no_result"}
     if not win_payouts:
         return {"status": "excluded", "reason": "no_payout"}
-    row = next((r for r in entries if r[0] == honmei_number), None) if honmei_number is not None else None
-    if row is None or is_scratched(row[1], row[2]):
+    h = _num(honmei_number)
+    row = next((r for r in entries if _num(r[0]) == h), None) if h is not None else None
+    if row is None:
+        return {"status": "excluded", "reason": "no_honmei_row"}
+    if is_scratched(row[1], row[2]):
         return {"status": "excluded", "reason": "refund"}
-    if row[1] is None:
-        return {"status": "ok", "stake": 100, "ret": 0}
-    return {"status": "ok", "stake": 100, "ret": sum(int(y) for c, y in win_payouts if str(c) == str(honmei_number))}
+    paid = [int(y) for c, y in win_payouts if _num(c) == h]
+    if (row[1] == 1) != bool(paid):
+        return {"status": "excluded", "reason": "payout_mismatch"}
+    return {"status": "ok", "stake": 100, "ret": sum(paid)}
+
+
+def settle_race(honmei: dict[str, int | None], entries: list[tuple], win_payouts: list[tuple]) -> dict:
+    """1 レースの現行方式と修正方式の ◎ の払戻を、同じ結果の表と払戻の行でまとめて計算する(最後の判定で使う)。
+    honmei = {方式: ◎ の馬番}。最後の判定は同じレースでの差なので、どちらかの方式が外れたら、レースごと外す
+    (◎ が片方の方式だけ返還のときも。設計 2 章「払戻の計算・信頼区間」)。外したレースの払戻の値は返さない。
+    外した理由は、両方が同じ理由ならその理由(例 refund)、違えば「方式_理由」を + でつなぐ(例 fixed_refund)。"""
+    per = {arm: settle_win(honmei.get(arm), entries, win_payouts) for arm in SETTLE_ARMS}
+    bad = {arm: r["reason"] for arm, r in per.items() if r["status"] != "ok"}
+    if not bad:
+        return {"status": "ok", "arms": per}
+    if len(bad) == len(per) and len(set(bad.values())) == 1:
+        return {"status": "excluded", "reason": next(iter(bad.values()))}
+    return {"status": "excluded", "reason": "+".join(f"{arm}_{why}" for arm, why in bad.items())}
 
 
 # ---- 判定の対象に入れるか(最後の判定と件数の集計 counts で同じ物を使う) ------------------------------------

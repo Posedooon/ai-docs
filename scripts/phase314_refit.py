@@ -37,9 +37,10 @@
 出力: config/phase314_refit.json(凍結中の設定には書かない)と reports/phase314_logs/refit_run.json(作った時刻・件数)。
 使い方(この順で行う):
   ① ready: 件数・race_id の集合・コードの sha を残す。
-  ② 台帳(reports/oos_ledger.md。研究の開始と結果を記す帳面)の 6 章に、作り直しを始めることを記す 1 行を書く。
-     結果を見る前に、何をどの条件で始めたかを残すため。LEDGER_MARK の文字列はこの 1 行にだけ書き、説明文には書かない
-     (台帳の全体で 1 つだけ、しかも 6 章の中にないと run が止まる。0 でも、6 章の外でも、2 つ以上でも止まる)。
+  ② 台帳(reports/oos_ledger.md。研究の開始と結果を記す帳面)の 6 章に、作り直しを始めることを記す 1 行を書いて、コミットする。
+     結果を見る前に、何をどの条件で始めたかを git に残すため。LEDGER_MARK の文字列はこの 1 行にだけ書き、説明文には書かない
+     (run はコミット済みの台帳(HEAD)だけを読む。台帳の全体で 1 つだけ、しかも 6 章(次の「## 」の見出しの手前まで)の
+     中にないと run が止まる。0 でも、6 章の外でも、2 つ以上でも、コミットしていなくても止まる)。
   ③ run: 1 回だけ。
 """
 from __future__ import annotations
@@ -68,7 +69,7 @@ SKIP_Q, GRADE_Q = 0.30, (0.8, 0.6, 0.4, 0.2)  # recommend.SKIP_QUANTILE と back
 TABLES_REFIT = {"races": TABLES["races"], "entries": TABLES["entries"], "payouts": "race_id, bet_type"}  # 払戻の値は写さない
 OUT = parts.REFIT
 LOG_DIR = ROOT / "reports" / "phase314_logs"
-LEDGER = ROOT / "reports" / "oos_ledger.md"
+LEDGER_REL = "reports/oos_ledger.md"  # 台帳。run はコミット済みの物(HEAD)だけを読む
 # 台帳 6 章の見出しの先頭と同じ文字列(見出しは「## 6. 表示が登録・見た物の記録…」。見出しを替えたらここも替える)
 LEDGER_CH6 = "## 6. 表示が登録"
 # 台帳に書く、作り直しを始めることを記す 1 行に入れる文字列(この 1 行にだけ書き、説明文には書かない)
@@ -241,17 +242,36 @@ def git_dirty() -> bool:
         return True
 
 
+def committed_ledger(repo: Path = ROOT) -> str:
+    """コミット済みの台帳(git show HEAD:reports/oos_ledger.md)の中身。作業フォルダの台帳は読まない
+    (書いただけでコミットしていない開始の行では run を通さない。「結果より先に台帳に書いた」を git に残すため)。
+    bytes で受けて utf-8 で読む(text=True だと Windows の既定の文字コードで読み、印が見つからない)。読めなければ止まる。"""
+    try:
+        raw = subprocess.run(["git", "show", f"HEAD:{LEDGER_REL}"], cwd=repo, capture_output=True, check=True).stdout
+        return raw.decode("utf-8")
+    except (OSError, subprocess.CalledProcessError, UnicodeDecodeError) as e:
+        raise Stop(f"コミット済みの台帳を読めない: {e}") from e
+
+
 def ledger_guard(text: str) -> None:
-    """台帳の 6 章に、開始を記す 1 行がちょうど 1 つあることを確かめる(説明文に同じ言葉があれば 2 つになって止まる)。"""
+    """台帳の 6 章(見出しから次の「## 」の見出しの手前まで)に、開始を記す 1 行がちょうど 1 つあり、
+    台帳の全体でもちょうど 1 つであることを確かめる(説明文や 7 章以降に同じ言葉があれば止まる)。"""
     at6 = text.find(LEDGER_CH6)
-    n_all, n6 = text.count(LEDGER_MARK), (text[at6:].count(LEDGER_MARK) if at6 >= 0 else 0)
+    if at6 >= 0:
+        nxt = text.find("\n## ", at6 + len(LEDGER_CH6))
+        ch6 = text[at6:] if nxt < 0 else text[at6:nxt]
+    else:
+        ch6 = ""
+    n_all, n6 = text.count(LEDGER_MARK), ch6.count(LEDGER_MARK)
     if n_all != 1 or n6 != 1:
-        raise Stop(f"台帳の 6 章に、開始を記す 1 行がちょうど 1 つではない(6 章 {n6}・全体 {n_all})")
+        raise Stop(f"コミット済みの台帳の 6 章に、開始を記す 1 行がちょうど 1 つではない(6 章 {n6}・全体 {n_all})")
 
 
 def describe(conn) -> dict:
     d = db_window.describe(conn, LOAD_START, FIT_END, TABLES_REFIT)
     d["years"] = {y: n for y, n in conn.execute("SELECT substr(date,1,4), COUNT(*) FROM races GROUP BY 1 ORDER BY 1")}
+    # 場ごとのレース数(作り直しは場で絞っていない。中央の 10 場(01〜10)の外が混ざっていないかを準備の出力で見る)
+    d["tracks"] = {str(t): n for t, n in conn.execute("SELECT track_code, COUNT(*) FROM races GROUP BY 1 ORDER BY 1")}
     return d
 
 
@@ -265,10 +285,10 @@ def cmd_ready(conn=None, log_dir: Path = LOG_DIR) -> dict:
     return rec
 
 
-def cmd_run(log_dir: Path = LOG_DIR, out: Path = OUT, ledger: Path = LEDGER) -> dict:
+def cmd_run(log_dir: Path = LOG_DIR, out: Path = OUT, repo: Path = ROOT) -> dict:
     if (log_dir / "refit_started.json").exists() or (log_dir / "refit_run.json").exists() or out.exists():
         raise Stop("refit_started.json・refit_run.json・出力のどれかが既にある(1 回だけの実行)")
-    ledger_guard(ledger.read_text(encoding="utf-8"))
+    ledger_guard(committed_ledger(repo))
     if git_dirty():
         raise Stop("このスクリプトか、それが読むコードに未コミットの変更がある")
     ready = json.loads((log_dir / "refit_ready.json").read_text(encoding="utf-8"))

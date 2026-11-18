@@ -86,10 +86,13 @@ def test_jockey_patch_reads_db_short_name_only_inside():
 
 
 def test_settle_and_count_rules():
-    """払戻の計算では、次の 3 つを外し、◎ の競走中止は 0 円にする。
-    ・返還(◎ が取消・除外か、結果の表に ◎ の馬番の行が無い)
+    """払戻の計算では、次の 5 つを外し、◎ の競走中止は 0 円にする。
+    ・返還(◎ が取消・除外)
+    ・◎ の馬番の行なし(結果の表に ◎ の馬番の行が無い。返還と別に数える)
+    ・払戻の行が合わない(◎ が 1 着なのに組番の合う単勝の行が無い。黙って 0 円にしない)
     ・結果なし(全頭の着順が空 = レースの中止を含む)
     ・払戻の行なし
+    2 つの方式をまとめるときは、◎ が片方の方式だけ返還のレースもレースごと外す(片方の払戻だけを残さない)。
     判定の対象には、次の行を入れない。
     ・事前登録が無い
     ・発走時刻が無い
@@ -100,11 +103,14 @@ def test_settle_and_count_rules():
     entries = [(1, 1, 2.0), (2, None, None), (3, None, 5.0), (4, 2, 8.0)]
     pays = [("1", 300)]
     assert parts.settle_win(2, entries, pays) == {"status": "excluded", "reason": "refund"}
-    assert parts.settle_win(9, entries, pays)["reason"] == "refund"
+    assert parts.settle_win(9, entries, pays)["reason"] == "no_honmei_row"
+    assert parts.settle_win(1, entries, [("4", 800)])["reason"] == "payout_mismatch"
     assert parts.settle_win(3, entries, pays) == {"status": "ok", "stake": 100, "ret": 0}
     assert parts.settle_win(1, entries, pays) == {"status": "ok", "stake": 100, "ret": 300}
     assert parts.settle_win(1, [(1, None, 2.0), (2, None, None)], pays)["reason"] == "no_result"
     assert parts.settle_win(1, entries, [])["reason"] == "no_payout"
+    assert parts.settle_race({"current": 1, "fixed": 2}, entries, pays) == {"status": "excluded", "reason": "fixed_refund"}
+    assert parts.settle_race({"current": 1, "fixed": 4}, entries, pays)["arms"]["current"]["ret"] == 300
     lines = _lines()
     reg = {"own_sha256": {"x": "1"}, "probe": "p"}
     assert parts.countable(lines, reg) == (True, None)
