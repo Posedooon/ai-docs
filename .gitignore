@@ -89,3 +89,6 @@ data/ipat/
 data/notify/
 data/nar_bet/
 logs/notify/
+
+# phase314 予想1 を直した別の版の前向きの記録(手元だけ。消さない)
+data/phase314/

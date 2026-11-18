@@ -1,0 +1,11 @@
+{
+ "_notes": [
+  "phase314 予想1 を直した別の版の前向きの記録(設計 reports/phase314_a1_fixed_shadow_design.md)。画面には出さない。",
+  "record_from: 記録を始める日(数えない試しは当て直しの後、11/24 以降に案を出して決める)。2099-01-01 は止めている印。",
+  "count_from: 登録の後の最初の開催日(登録のときに入れる。null の間はすべて試し)。count_to は延ばさない(設計 3 章 Q7)。"
+ ],
+ "record_from": "2099-01-01",
+ "count_from": null,
+ "count_to": "2027-04-30",
+ "arms": ["current", "fixed", "window"]
+}
