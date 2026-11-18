@@ -1,0 +1,22 @@
+{
+ "days": 80,
+ "horses": 33714,
+ "skipped_no_group": 0,
+ "max_abs_diff": 4.440892098500626e-16,
+ "n_in_mismatch": 0,
+ "side_mismatch": 0,
+ "sides_308": {
+  "良い側": 9744,
+  "悪い側": 9795
+ },
+ "sec_per_day": {
+  "median": 0.063,
+  "max": 0.125
+ },
+ "guard": {
+  "checked_at": "2026-11-19T08:33:11+09:00",
+  "commit_free_gb": 11.2,
+  "off_hours": false
+ },
+ "ok": true
+}

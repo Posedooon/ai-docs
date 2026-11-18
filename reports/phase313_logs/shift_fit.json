@@ -1,0 +1,95 @@
+{
+ "head_line": "phase308 の量を形だけ写した物で、着順は読んでいない",
+ "design": "reports/phase313_nar_going_record_shift_design.md v0.3 1・2章",
+ "source": {
+  "phase308_counts_sha256": "0d4cccc86a0dd74875e67a53db43864fbfc9048cf20402ec40a83c9616df44da",
+  "config/nar_model.json": "036961ee50e29c5c20dae7021732fcf742ed728c46d41bffa066dc5fd3d68802",
+  "config/nar_top3_display.json": "941d8b25f2d8f1363efcf8c14181e4967f90c13a81292d7140c7b73facaec6f6",
+  "race_id_sha256": "67d461f714e04bed787117f2901a181e34b1a1a8bc427113d0b636c55af34cb2",
+  "frame_sha256": "26d3d6773525444ca5994e9dfec01ed70c364b5ca5a244ad68abc72c9a4deea4",
+  "thresholds": [
+   -0.02028965903600405,
+   0.020642935574392906
+  ],
+  "races": 23425,
+  "entries": 241754,
+  "commit": "6cb40cf",
+  "made_at": "2026-11-19T08:32:20",
+  "guard": {
+   "checked_at": "2026-11-19T08:29:32+09:00",
+   "commit_free_gb": 11.9,
+   "off_hours": false
+  }
+ },
+ "rule": {
+  "form": "p' = σ(logit(clip(p, 1e-6, 1-1e-6)) + b)、mean(p' − p) = a_pt/100 を二分法",
+  "sides": "今日の群で 1 走以上ある馬のうち g_own ≤ 境の下 = 良い側・≥ 境の上 = 悪い側(phase308 の own_flags)",
+  "win": "勝率は p'/p で動かす",
+  "order": "3着内率 → 勝率 → 馬番の小さい方",
+  "not_read": "着順(3着内)と市場の見込みは読まない"
+ },
+ "fits": [
+  {
+   "side": "良い側",
+   "n": 70846,
+   "races": 21702,
+   "a_pt": 0.3,
+   "b": 0.019308,
+   "b_full": 0.01930763244623032,
+   "odds_ratio": 1.0195,
+   "mean_move_ok": true,
+   "mean_move_diff": 2.1250362580715887e-17,
+   "p_mean": 0.271,
+   "p_median": 0.2169,
+   "move_at_p_pt": {
+    "2%": 0.04,
+    "5%": 0.09,
+    "10%": 0.18,
+    "20%": 0.31,
+    "30%": 0.41,
+    "50%": 0.48,
+    "70%": 0.4
+   },
+   "move_actual_pt": {
+    "min": 0.0,
+    "median": 0.33,
+    "max": 0.48,
+    "share_ge_1pt": 0.0
+   }
+  },
+  {
+   "side": "悪い側",
+   "n": 70846,
+   "races": 21821,
+   "a_pt": -0.3,
+   "b": -0.019907,
+   "b_full": -0.019906503860943198,
+   "odds_ratio": 0.9803,
+   "mean_move_ok": true,
+   "mean_move_diff": 4.5102810375396984e-17,
+   "p_mean": 0.2603,
+   "p_median": 0.2169,
+   "move_at_p_pt": {
+    "2%": -0.04,
+    "5%": -0.09,
+    "10%": -0.18,
+    "20%": -0.32,
+    "30%": -0.42,
+    "50%": -0.5,
+    "70%": -0.42
+   },
+   "move_actual_pt": {
+    "min": -0.5,
+    "median": -0.33,
+    "max": -0.0,
+    "share_ge_1pt": 0.0
+   }
+  }
+ ],
+ "disagree": {
+  "races_with_shift": 22709,
+  "top1_changed": 437,
+  "top5_order_changed": 3208,
+  "races": 23425
+ }
+}
