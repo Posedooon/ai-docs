@@ -76,7 +76,7 @@ def test_jockey_patch_reads_db_short_name_only_inside():
 
 def test_settle_and_count_rules():
     """返還(◎ の取消・出走表に無い)と結果なし(全頭の着順が空 = レースの中止を含む)・払戻の行なしは外し、◎ の競走中止は 0 円。
-    発走より後に計算した行と、版の印が登録と違う行は数えない。どれかの扱いを変えたら落ちる。"""
+    登録が無い・発走時刻が無い・発走より後に計算した・組の写しが違う回・版の印が登録と違う行は数えない。どれかの扱いを変えたら落ちる。"""
     entries = [(1, 1, 2.0), (2, None, None), (3, None, 5.0), (4, 2, 8.0)]
     pays = [("1", 300)]
     assert parts.settle_win(2, entries, pays) == {"status": "excluded", "reason": "refund"}
@@ -93,6 +93,7 @@ def test_settle_and_count_rules():
     late = dict(lines, fixed=dict(lines["fixed"], out=dict(lines["fixed"]["out"], computed_at="2026-12-05T10:06:00+09:00")))
     assert parts.countable(late, reg) == (False, "late")
     assert parts.countable(dict(lines, current=dict(lines["current"], post_time=None)), reg) == (False, "no_post_time")
+    assert parts.countable(dict(lines, fixed=dict(lines["fixed"], snapshot={"sha256": "later"})), reg) == (False, "snapshot_mixed")
 
 
 def test_counts_outputs_only_counts(tmp_path, monkeypatch):

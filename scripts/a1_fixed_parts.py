@@ -271,7 +271,7 @@ def probe_html() -> str:
     </tr>""" for i in range(1, 6))
     return f"""<html><head><title>テスト特別 出馬表 | 2026年10月4日 東京11R</title></head><body>
   <div class="RaceName">テスト特別</div>
-  <div class="RaceData01">15:45発走 / 芝1600m (左 A)</div>
+  <div class="RaceData01">15:45発走 / 芝1600m (左 A) / 天候:晴 / 馬場:良</div>
   <div class="RaceData02">4回 東京 2日目 サラ系３歳以上 オープン 5頭</div>
   <table class="Shutuba_Table">{rows}</table></body></html>"""
 
@@ -365,6 +365,8 @@ def countable(lines: dict[str, dict], reg: dict | None, own: dict | None = None)
         return False, "fixed_missing" if fix is None else f"fixed_{fix.get('out', {}).get('status')}"
     if is_jump(cur["out"].get("conditions")):
         return False, "jump"
+    if (cur.get("snapshot") or {}).get("sha256") != (fix.get("snapshot") or {}).get("sha256"):
+        return False, "snapshot_mixed"     # 足りない腕を後の走りで足したとき、組の履歴の写しが違う回の物
     for ln in (cur, fix):
         if ln["out"].get("rules_dropped"):
             return False, "rules_dropped"
