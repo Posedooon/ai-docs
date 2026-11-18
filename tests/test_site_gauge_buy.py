@@ -5,41 +5,62 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import site_gauge as g  # noqa: E402
 import site_gauge_buy as gb  # noqa: E402
+import site_hour_move as shm  # noqa: E402
 
 JST = timezone(timedelta(hours=9))
 NOW = datetime(2026, 11, 14, 9, 0, tzinfo=JST)
-CFG = {"start": "2026-11-14", "easy": ["maiden", "small"], "hard": ["class3"], "pop_max": 3, "label": "目安の買い", "bet": "複勝", "note": ""}
+CFG = {"version": 2, "start": "2026-11-14", "easy": ["maiden", "small"], "hard": ["class3"], "pop_max": 3,
+       "label": "目安の買い", "bet": "複勝", "note": ""}
 EASY = {"maiden": True, "small": False, "class3": False}
+RID = "202603030301"
 
 
-def _horses(counts):
-    """人気 1.. の順に根拠の数を並べる(馬番 = 人気 + 10)。"""
-    return {f"h{i}": {"num": i + 10, "pop": i, "count": c} for i, c in enumerate(counts, start=1)}
+@pytest.fixture(autouse=True)
+def _no_real_hour_move(monkeypatch):
+    """「1時間で急に売れた」の記録(data/hour_move)を読まない。既定は「まだ呼んでいない」。"""
+    monkeypatch.setattr(shm, "day_rows", lambda day, base=None: {})
 
 
-def _row(cond="2回 福島 5日目 サラ系2歳 未勝利 馬齢 12頭", n=12):
+def _horses(counts, unk=None):
+    """人気 1.. の順に根拠の数を並べる(馬番 = 人気 + 10)。unk = {人気: [札]}(既定は材料あり)。"""
+    return {f"h{i}": {"num": i + 10, "pop": i, "count": c, "unk": (unk or {}).get(i, []), "wait": []}
+            for i, c in enumerate(counts, start=1)}
+
+
+def _row(cond="2回 福島 5日目 サラ系2歳 未勝利 馬齢 12頭", n=12, distance=1200, **extra):
     keys = [f"h{i}" for i in range(1, n + 1)]
     odds = {f"nh{i}": float(i) for i in range(1, n + 1)}
     pred = {"probs_json": json.dumps({k: {"name": f"n{k}", "win": 0.1, "top2": 0.2, "top3": 0.3} for k in keys}),
             "odds_json": json.dumps(odds), "scratched_json": None, "predicted_at": "2026-11-14T07:10:00+09:00"}
-    row = {"rid": "202603030301", "date": "2026-11-14", "post_time": "2026-11-14T10:05:00+09:00", "surface": "芝",
+    row = {"rid": RID, "date": "2026-11-14", "post_time": "2026-11-14T10:05:00+09:00", "surface": "芝", "distance": distance,
            "meta": {"name": "テスト", "conditions": cond, "head_count": n, "horses": {f"nh{i}": {"num": i} for i in range(1, n + 1)}},
            "res": {"by_name": {}, "done": False}, "a1": (pred, "pre"), "v2": (pred, "pre"),
            "signals": {"info": {f"h{i}": {"num": i, "pop": i} for i in range(1, n + 1)}},
-           "fade": {"h2": {"fade": True}}}  # 2 番人気に来にくい根拠 1 個
+           "fade": {"h2": {"fade": True}},  # 2 番人気に来にくい根拠 1 個
+           "race_level": {"by_key": {k: {"guard": "ok"} for k in keys}}}  # 前走の相手の札は計算済み
+    row.update(extra)
     row["gauge"] = g.central(row)
     return row
 
 
 def test_unknown_is_not_buy():
-    """「確認できない」(札の材料なし・3勝クラスの当たりが読めない)を 0 個・当たらないと扱うように変えたら落ちる。"""
+    """「確認できない」(札の材料なし・3勝クラスの当たりが読めない・材料が取れなかった札・版 1 の形の行)を 0 個・当たらないと扱うように
+    変えたら落ちる。まだ来ていない札だけの馬を外すように変えても落ちる。"""
     assert gb.pick(EASY, False, _horses([0, 0, 0]), CFG) == []
     assert gb.pick({**EASY, "class3": None}, True, _horses([0, 0, 0]), CFG) == []
     assert gb.pick(EASY, True, _horses([None, None, None]), CFG) == []
+    assert gb.pick(EASY, True, _horses([0, 0, 0], unk={1: ["weak_win"]}), CFG) == [12, 13]
+    old = {k: {f: v[f] for f in ("num", "pop", "count")} for k, v in _horses([0, 0, 0]).items()}  # 版 1 の形(unk の欄なし)
+    assert gb.pick(EASY, True, old, CFG) == []
+    waiting = _horses([0, 0, 0])
+    waiting["h1"]["wait"] = ["hour_move"]
+    assert gb.pick(EASY, True, waiting, CFG) == [11, 12, 13]
 
 
 def test_only_pop1_3_with_zero_reasons_and_not_hard_race():
@@ -60,15 +81,15 @@ def test_gate_same_as_record(tmp_path):
 
 
 def test_screen_tag_equals_tag_rebuilt_from_record(tmp_path):
-    """記録の行の形か決まりの読み方を変えて、画面の札と記録から作り直した札が食い違ったら落ちる。
+    """記録の行の形か決まりの読み方を変えて、画面の札と記録から作り直した札が食い違ったら落ちる(材料なしの札の欄も記録に残る)。
     発走の後に材料が変わっても(人気が入れ替わっても)、札は発走前の最後の行のまま。"""
     g._LAST.clear()
     gb._ROWS.clear()
-    r = _row()
+    r = _row(race_level={"by_key": {"h1": {"guard": "ok"}, "h2": {"guard": "ok"}, "h3": {"guard": "unknown"}}})
     assert g.record(r, r["gauge"], now=NOW, log_dir=tmp_path, switch="2026-11-14") is True
     before = gb.shown(r, NOW, CFG, tmp_path)
     line = json.loads((tmp_path / "2026-11.jsonl").read_text(encoding="utf-8").splitlines()[-1])
-    assert before == gb.from_record(line, CFG) == [1, 3]
+    assert before == gb.from_record(line, CFG) == [1]
     later = {**r, "gauge": None}  # 発走の後の作り直しで目安が変わった・作れなかった
     assert gb.shown(later, NOW + timedelta(hours=2), CFG, tmp_path) == before
 
@@ -82,3 +103,39 @@ def test_display_only_no_results_no_buyers():
         p = ROOT / "scripts" / name
         if p.exists():
             assert "gauge_buy" not in p.read_text(encoding="utf-8"), name
+
+
+def test_material_unknown_per_tag(monkeypatch):
+    """5 つの札それぞれで、材料が取れなかった馬を見分け損ねたら、また材料なしにしない物(定義上当たらない・まだ・8 頭未満)を
+    材料なしにしたら落ちる(設計 11 章の表)。"""
+    def unk(r, i=1):
+        return r["gauge"]["horse"]["horses"][f"h{i}"]["unk"]
+
+    base = _row()
+    assert unk(base) == [] and base["gauge"]["horse"]["horses"]["h1"]["wait"] == ["hour_move"]  # 新馬のように前走の材料が無いのは定義上
+    assert base["gauge"]["horse"]["horses"]["h5"]["unk"] is None  # 4 番人気以下は見分けない
+    # 人気ほど来ない: 札の行が無い / 前走のある馬がいるのに隊列の予想が全頭で無い
+    assert unk(_row(fade=None)) == ["fade"]
+    assert unk(_row(fade={"h1": {"fade": False, "R": {"R4": False}}})) == ["fade"]
+    # 1時間で急に売れた: 結果が失敗 / 8 頭以上なのに 60 分前の値が少ない / 有効でもその馬の値が無い / 8 頭未満は対象外
+    monkeypatch.setattr(shm, "day_rows", lambda day, base=None: {RID: (None, {"class": "ok", "invalid_why": "10 分前の発表が無い"})})
+    assert unk(_row()) == ["hour_move"]
+    monkeypatch.setattr(shm, "day_rows", lambda day, base=None: {RID: (None, {"class": "ok", "invalid_why": "60 分前の値が 8 頭未満"})})
+    assert unk(_row()) == ["hour_move"]
+    assert unk(_row(n=7)) == [] and _row(n=7)["gauge"]["horse"]["horses"]["h1"]["wait"] == []
+    monkeypatch.setattr(shm, "day_rows", lambda day, base=None: {RID: ({"horses": {"1": {}, "3": {}}}, None)})
+    assert unk(_row(), 1) == [] and unk(_row(), 2) == ["hour_move"]
+    monkeypatch.setattr(shm, "day_rows", lambda day, base=None: {})
+    # 前走は弱い相手に勝っただけ: 対象のレースなのに札の行が無い / その馬が unknown
+    assert unk(_row(race_level=None)) == ["weak_win"]
+    assert unk(_row(race_level={"by_key": {"h1": {"guard": "unknown"}}}), 1) == ["weak_win"]
+    # 調教が片方だけ: 対象の距離なのに札の行が無い / その馬が unknown / 対象外の距離は見ない
+    assert unk(_row(distance=1600)) == ["train_kind"]
+    assert unk(_row(distance=1600, train_kind={"by_key": {"h1": {"guard": "unknown"}, "h2": {"guard": "ok"}}}), 2) == []
+    assert unk(_row(distance=1600, train_kind={"by_key": {"h1": {"guard": "unknown"}}}), 1) == ["train_kind"]
+    # ハンデ増: ハンデ戦なのに札の行が無い / 前走もハンデ戦なのに斤量が無い / 前走がハンデ戦でなければ斤量が無くても見ない
+    hcond = "2回 福島 5日目 サラ系3歳以上 1勝クラス ハンデ 12頭"
+    assert unk(_row(cond=hcond)) == ["handicap_up"]
+    hu = {"by_key": {"h1": {"prev_handicap": True, "w_now": None, "w_prev": 55.0},
+                     "h2": {"prev_handicap": False, "w_now": None, "w_prev": None}}}
+    assert unk(_row(cond=hcond, handicap_up=hu), 1) == ["handicap_up"] and unk(_row(cond=hcond, handicap_up=hu), 2) == []

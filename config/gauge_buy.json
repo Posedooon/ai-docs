@@ -1,5 +1,6 @@
 {
-  "version": 1,
+  "version": 2,
+  "version_note": "版 2(2026-11-18、設計 11 章): 材料が取れなかった札のある馬は出さない。まだ来ていない札は外さない",
   "design": "reports/phase279_central_gauge_buy_design.md",
   "start": "2026-11-21",
   "easy": ["maiden", "small"],

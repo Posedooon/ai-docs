@@ -119,6 +119,101 @@ def _tag_hits(row: dict, key: str, num) -> dict:
             "train_kind": bool(tk.get("show")), "handicap_up": bool(hc.get("show")), "unwon": bool(uw.get("show"))}
 
 
+# ---- 目安の買い 版 2(phase279 設計 11 章): 札の材料が取れなかったかの見分け ------------------------------
+# 目安 2 の数(count)と当たり(hits)は変えない。1〜3 番人気の馬ごとに、材料が取れなかった札(unk)と、まだ来ていない札(wait)を別に持つ。
+# 札のモジュールは直さず、今ある値と各札の設定(load_config)を読むだけ。
+_HM_MIN_ALIVE: int | None = None
+
+
+def _hm_min_alive() -> int:
+    """「1時間で急に売れた」の定義の 60 分前の頭数の線(config/hour_move.json の min_alive)。"""
+    global _HM_MIN_ALIVE
+    if _HM_MIN_ALIVE is None:
+        import hour_move
+        _HM_MIN_ALIVE = int(hour_move.load_config()["values"]["min_alive"])
+    return _HM_MIN_ALIVE
+
+
+def _hour_move_state(row: dict) -> tuple[str, dict | None]:
+    """("ok", 有効な結果の行) / ("unk", None) 取れなかった / ("wait", None) まだ呼んでいない / ("na", None) 対象外。"""
+    import hour_move
+    import site_hour_move as shm
+    d = shm.load_config()
+    rid, day = str(row.get("rid") or ""), str(row.get("date") or "")
+    if not d.get("enabled") or len(rid) != 12 or rid[4:6] not in shm.JRA_TRACKS or len(day) != 10 or row.get("surface") not in shm.SURFACES:
+        return "na", None
+    good, last = (shm.day_rows(day) or {}).get(rid, (None, None))
+    if good is not None:
+        return "ok", good
+    if last is None:
+        return "wait", None
+    if hour_move.reason_of(last) == "1時間前の値が少ない":
+        heads = field_size(row)
+        if heads is not None and heads < _hm_min_alive():
+            return "na", None  # 8 頭未満のレースは定義上の対象外
+    return "unk", None
+
+
+def _unknown_ctx(row: dict) -> dict:
+    """レースごとの材料の状態(馬ごとの見分けの前にまとめて 1 回)。True = 対象のレースなのにレース全体で札の材料が取れなかった。"""
+    import site_handicap as sh
+    import site_race_level as srl
+    import site_train_kind as stk
+    info = (row.get("signals") or {}).get("info") or {}
+    date = str(row.get("date") or "")
+    fade = row.get("fade")
+    fade_unk = fade is None
+    if not fade_unk and info and all((v or {}).get("grp") is None for v in info.values()):
+        # 隊列の予想が全頭で作れなかった(前走のある馬がいるのに「予想で前」が全頭判定できない)。新馬戦のように前走が誰にも無いときは定義上の None
+        fade_unk = any((((fade.get(k) or {}).get("R") or {}).get("R4")) is not None for k in info)
+    rlc = srl.load_config()
+    rl_unk = bool(rlc.get("enabled")) and date >= str(rlc["start"]) and row.get("race_level") is None
+    tkc = stk.load_config()
+    tk_scope = bool(tkc.get("enabled")) and row.get("surface") == "芝" and date >= str(tkc["start"])
+    if tk_scope:
+        try:
+            d0, d1 = (int(x) for x in tkc["dist"])
+            tk_scope = d0 <= int(row.get("distance")) <= d1
+        except (TypeError, ValueError):
+            tk_scope = True  # 芝で距離が読めない = 材料が取れなかった(対象かどうか決められない)
+    tk_unk = tk_scope and row.get("train_kind") is None
+    hcc = sh.load_config()
+    hc_unk = (bool(hcc.get("enabled")) and sh.is_handicap((row.get("meta") or {}).get("conditions"), row.get("surface"))
+              and row.get("handicap_up") is None)
+    hm_state, hm_good = _hour_move_state(row)
+    return {"fade": fade_unk, "hour_move": hm_state, "hm_good": hm_good, "weak_win": rl_unk, "train_kind": tk_unk, "handicap_up": hc_unk}
+
+
+def _horse_unknown(ctx: dict, row: dict, key: str, num) -> tuple[list[str], list[str]]:
+    """1〜3 番人気の馬の (材料が取れなかった札, まだ来ていない札)。札の名前は config/central_gauge.json の tags と同じ。"""
+    unk: list[str] = []
+    wait: list[str] = []
+    if ctx["fade"]:
+        unk.append("fade")
+    if ctx["hour_move"] == "unk":
+        unk.append("hour_move")
+    elif ctx["hour_move"] == "wait":
+        wait.append("hour_move")
+    elif ctx["hour_move"] == "ok":
+        try:
+            have = str(int(num)) in (ctx["hm_good"].get("horses") or {})
+        except (TypeError, ValueError):
+            have = False
+        if not have:
+            unk.append("hour_move")  # 有効なレースでも、この馬の 60 分前か 10 分前の値が無い
+    rl = (row.get("race_level") or {}).get("by_key")
+    if ctx["weak_win"] or (rl is not None and ((rl.get(key) or {}).get("guard") or "unknown") == "unknown"):
+        unk.append("weak_win")
+    tk = (row.get("train_kind") or {}).get("by_key")
+    if ctx["train_kind"] or (tk is not None and ((tk.get(key) or {}).get("guard") or "unknown") == "unknown"):
+        unk.append("train_kind")
+    hc = (row.get("handicap_up") or {}).get("by_key")
+    e = (hc or {}).get(key) or {}
+    if ctx["handicap_up"] or (e.get("prev_handicap") is True and (e.get("w_now") is None or e.get("w_prev") is None)):
+        unk.append("handicap_up")
+    return unk, wait
+
+
 def _odds_by_name(row: dict) -> dict:
     """札の人気と同じ出どころの単勝オッズ(予想1 の発走前の予想。無ければ予想2 の)。名前がキー。"""
     for key in ("a1", "v2"):
@@ -145,8 +240,10 @@ def _names(row: dict) -> dict:
 
 
 def horse_gauge(row: dict, cfg: dict | None = None, race: dict | None = None) -> dict:
-    """{"ok": 札の材料があるか, "why": 無いときの理由, "horses": {馬キー: {num, pop, odds, name, hits, count, counted}}}。
-    count = 数える馬(1〜3 番人気、未勝利戦の 8 番人気以下)だけ当たった札の数。ほかの馬は None。"""
+    """{"ok": 札の材料があるか, "why": 無いときの理由, "horses": {馬キー: {num, pop, odds, name, hits, count, counted, unk, wait}}}。
+    count = 数える馬(1〜3 番人気、未勝利戦の 8 番人気以下)だけ当たった札の数。ほかの馬は None。
+    unk・wait = 1〜3 番人気の馬だけ、材料が取れなかった札・まだ来ていない札の名前(目安の買い 版 2 が読む。count は変えない)。
+    見分けが作れなければ unk = ["error"](目安の買いを出さない側に倒す)。ほかの馬は None。"""
     cfg = cfg or load_config()
     hc = cfg["horse"]
     sig = row.get("signals") or {}
@@ -157,19 +254,31 @@ def horse_gauge(row: dict, cfg: dict | None = None, race: dict | None = None) ->
         return {"ok": False, "why": "人気を確認できない(発走前のオッズが無い)", "horses": {}}
     maiden = bool(((race or {}).get("hits") or {}).get("maiden"))
     names, odds = _names(row), _odds_by_name(row)
+    try:
+        ctx = _unknown_ctx(row)
+    except Exception:  # noqa: BLE001  見分けが作れなければ目安の買いを出さない側に倒す(目安 2 は変えない)
+        ctx = None
     out = {}
     for k, v in info.items():
         num, pop = v.get("num"), v.get("pop")
         hits = _tag_hits(row, k, num)
+        unk = wait = None
         if isinstance(pop, int) and pop <= int(hc["pop_max"]):
             count, counted = sum(1 for t in hc["tags"] if hits.get(t)), True
+            if ctx is None:
+                unk, wait = ["error"], []
+            else:
+                try:
+                    unk, wait = _horse_unknown(ctx, row, k, num)
+                except Exception:  # noqa: BLE001
+                    unk, wait = ["error"], []
         elif maiden and isinstance(pop, int) and pop >= int(hc["longshot_min_pop"]):
             count, counted = int(hits["unwon"]), True
         else:
             count, counted = None, False
         name = names.get(k)
         out[k] = {"num": num, "pop": pop, "odds": odds.get(name) if name else None, "name": name, "hits": hits,
-                  "count": count, "counted": counted}
+                  "count": count, "counted": counted, "unk": unk, "wait": wait}
     return {"ok": True, "why": None, "horses": out}
 
 
@@ -306,7 +415,7 @@ def record(row: dict, g: dict | None, now: datetime | None = None, log_dir: Path
             "v2_src": _src(v2), "v2_at": _field(v2[0], "predicted_at") if v2 else None,
             "top_v2": _top(v2), "top_a1": _top(a1), "config_sha": g.get("config_sha"),
             "race": g["race"], "horse_ok": hg["ok"], "horse_why": hg["why"],
-            "horses": {k: {f: v.get(f) for f in ("num", "pop", "odds", "hits", "count")} for k, v in sorted(hg["horses"].items())}}
+            "horses": {k: {f: v.get(f) for f in ("num", "pop", "odds", "hits", "count", "unk", "wait")} for k, v in sorted(hg["horses"].items())}}
     h = hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
     path = Path(log_dir or LOG_DIR) / f"{row['date'][:7]}.jsonl"
     last = _last_hashes(path)

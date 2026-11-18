@@ -1,8 +1,10 @@
 """phase279: 中央の「目安の買い」の札(設計 reports/phase279_central_gauge_buy_design.md)。
 
-- 表示だけ。目安 2 つ(phase266、site_gauge)の値をそのまま読み、決まり(版 1)で馬番を選ぶ。数え直さない・境を足さない。
+- 表示だけ。目安 2 つ(phase266、site_gauge)の値をそのまま読み、決まり(版 2)で馬番を選ぶ。数え直さない・境を足さない。
 - 決まり: 人気馬が来やすい条件(未勝利戦・10 頭以下)のどれかが True、来にくい条件(3勝クラス)が False(None = 読めない は札なし)、
   馬の札の材料がある、1〜3 番人気で来にくい根拠の数が 0 の馬(人気の順)。券種は複勝。
+- 版 2(設計 11 章、2026-11-18): さらに、材料が取れなかった札(unk)が 0 個の馬だけ。unk の欄が無い行(版 1 の形)は「確認できない」で入れない。
+  まだ来ていない札(wait)は外さない。版は config の version で決まる(1 なら版 1 の決まり)。
 - 発走の前は今の目安から(門は site_gauge.record と同じ = 記録に残る物だけ)、発走の後は記録の発走前の最後の行から作る。
 - 結果・払戻・着順は読まない。自動購入・通知はこの部品を読まない(テストで固定)。build_site を import しない。
 """
@@ -34,7 +36,7 @@ def load_config(path: Path | None = None) -> dict:
 
 
 def pick(hits: dict, horse_ok, horses: dict, cfg: dict | None = None) -> list[int]:
-    """決まり(版 1)で選んだ馬番(人気の順)。札を出さないレースは []。今の目安にも記録の行にも同じ関数を使う。"""
+    """決まり(config の版)で選んだ馬番(人気の順)。札を出さないレースは []。今の目安にも記録の行にも同じ関数を使う。"""
     cfg = cfg or load_config()
     hits = hits or {}
     if not horse_ok:
@@ -43,10 +45,13 @@ def pick(hits: dict, horse_ok, horses: dict, cfg: dict | None = None) -> list[in
         return []
     if any(hits.get(k) is not False for k in cfg["hard"]):  # None(読めない)は札なし
         return []
+    v2 = int(cfg.get("version") or 1) >= 2
     out = []
     for h in (horses or {}).values():
         pop, num, count = h.get("pop"), h.get("num"), h.get("count")
         if isinstance(pop, int) and 1 <= pop <= int(cfg["pop_max"]) and type(count) is int and count == 0 and num is not None:
+            if v2 and not (isinstance(h.get("unk"), list) and not h["unk"]):  # 材料が取れなかった札がある・欄が無い = 確認できない
+                continue
             out.append((pop, num))
     return [n for _p, n in sorted(out)]
 

@@ -72,14 +72,16 @@ def counts(log_dir: Path = LOG_DIR, lo: str = "0000-00-00", hi: str = "9999-99-9
 
 def gauge_buy_counts(rows: dict[str, dict]) -> dict:
     """「目安の買い」の札(phase279)の件数だけ: 始める日以降の記録の最後の行に決まりを当てたレース数と馬の数。
-    決まりの版と sha256 が台帳(oos_ledger)の行に書いた値と同じかも出す(決まりが黙って変わったのに気づくため)。"""
+    決まりの版と sha256 が台帳(oos_ledger)の行に書いた値と同じかも出す(決まりが黙って変わったのに気づくため)。
+    版 2: 材料が取れなかった札で外した馬の数(札ごと・欄の無い行)と、札の馬のうち待ちの札があった馬の数(日ごと全部欠ける日に気づくため)。"""
     import site_gauge_buy as gb
     cfg = gb.load_config()
     out = {"version": cfg.get("version"), "start": cfg.get("start"), "sha256": cfg["_sha256"], "sha_in_ledger": None,
-           "races": 0, "tag_races": 0, "tag_horses": 0}
+           "races": 0, "tag_races": 0, "tag_horses": 0, "unk_horses": 0, "unk_by_tag": Counter(), "wait_horses": 0}
     ledger = ROOT / "reports" / "oos_ledger.md"
     if ledger.exists():
         out["sha_in_ledger"] = cfg["_sha256"] in ledger.read_text(encoding="utf-8", errors="replace")
+    cfg1 = {**cfg, "version": 1}  # 材料の見分けの前の候補
     for r in rows.values():
         if (r.get("date") or "") < cfg["start"]:
             continue
@@ -87,6 +89,16 @@ def gauge_buy_counts(rows: dict[str, dict]) -> dict:
         out["races"] += 1
         out["tag_races"] += bool(nums)
         out["tag_horses"] += len(nums)
+        by_num = {h.get("num"): h for h in (r.get("horses") or {}).values()}
+        for n in gb.from_record(r, cfg1):
+            h = by_num.get(n) or {}
+            if n in nums:
+                out["wait_horses"] += bool(h.get("wait"))
+            else:
+                out["unk_horses"] += 1
+                for t in (h.get("unk") if isinstance(h.get("unk"), list) else ["欄なし"]):
+                    out["unk_by_tag"][t] += 1
+    out["unk_by_tag"] = dict(sorted(out["unk_by_tag"].items()))
     return out
 
 
