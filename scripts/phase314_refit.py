@@ -45,6 +45,7 @@ LEDGER_MARK = "phase314 線と温度の当て直しの開始の行"
 CODE_FILES = [ROOT / p for p in ("scripts/phase314_refit.py", "scripts/a1_fixed_parts.py", "scripts/db_window.py", "scripts/hist_recheck.py",
                                  "src/keiba_ai/features.py", "src/keiba_ai/model.py", "src/keiba_ai/betting.py",
                                  "src/keiba_ai/probabilities.py", "src/keiba_ai/recommend.py", "src/keiba_ai/calibration.py",
+                                 "src/keiba_ai/backtest_bets.py",
                                  "src/keiba_ai/results_rules.py", "src/keiba_ai/jockey_names.py", "src/keiba_ai/storage.py")]
 
 

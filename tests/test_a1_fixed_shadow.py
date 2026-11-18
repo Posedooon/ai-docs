@@ -88,30 +88,62 @@ def test_settle_and_count_rules():
     lines = _lines()
     reg = {"own_sha256": {"x": "1"}, "probe": "p"}
     assert parts.countable(lines, reg) == (True, None)
+    assert parts.countable(lines, None) == (False, "no_registration")
     assert parts.countable(lines, dict(reg, probe="other")) == (False, "version")
     late = dict(lines, fixed=dict(lines["fixed"], out=dict(lines["fixed"]["out"], computed_at="2026-12-05T10:06:00+09:00")))
     assert parts.countable(late, reg) == (False, "late")
+    assert parts.countable(dict(lines, current=dict(lines["current"], post_time=None)), reg) == (False, "no_post_time")
 
 
-FORBIDDEN = ("payout", "stake", "return", "yen", "roi", "hit", "finish", "diff", "interval", "払戻", "回収", "的中", "着順", "区間", "差")
+def test_counts_outputs_only_counts(tmp_path, monkeypatch):
+    """数えの道具は DB を開かず精算も呼ばず、出力は決まった件数と状態だけ(研究方針 14.4)。結果の値を足す・DB を読む形に変えたら落ちる。"""
+    def boom(*_a, **_k):
+        raise AssertionError("数えの道具が DB か精算に触った")
 
-
-def _strings(obj):
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            yield str(k)
-            yield from _strings(v)
-    elif isinstance(obj, list):
-        for v in obj:
-            yield from _strings(v)
-    elif isinstance(obj, str):
-        yield obj
-
-
-def test_counts_outputs_no_outcome_values(tmp_path):
-    """数えの道具の出力は件数と状態だけで、払戻・回収率・的中・差・区間・着順の値が無い(研究方針 14.4)。結果の値を出す形に変えたら落ちる。"""
     shadow.append_lines(tmp_path, "2026-12-05", list(_lines().values()))
-    out = shadow.counts(tmp_path)
-    words = [w.lower() for w in _strings(out)]
-    assert [w for w in words for tok in FORBIDDEN if tok in w] == []
-    assert out["countable"] == 1 and out["honmei_changed"] == {"fixed": {"same": 0, "changed": 1}}
+    monkeypatch.setattr(sqlite3, "connect", boom)
+    monkeypatch.setattr(parts, "settle_win", boom)
+    out = shadow.counts(tmp_path, reg={"own_sha256": {"x": "1"}, "probe": "p"}, own={"x": "1"})
+    out.pop("made_at")
+    assert out == {
+        "registered": True, "lines": 2, "broken": 0, "duplicate": 0, "days": {"count": 1}, "races": {"count": 1}, "no_t3": 0,
+        "by_arm": {"current": {"ok": 1}, "fixed": {"ok": 1}}, "construction": {"match": 1, "mismatch": {}},
+        "snapshot_equal_t3": {"yes": 0, "no": 1}, "honmei_changed": {"fixed": {"same": 0, "changed": 1}},
+        "verdict_changed": {"fixed": {"same": 1, "changed": 0}}, "flat_jump": {"flat": 1, "jump": 0}, "current_rules_changed": 0,
+        "countable": 1, "not_countable": {}, "prep_last": {"day": "2026-12-05", "scratched_rows": 1}, "run_states": {}}
+
+
+def test_failed_arm_is_filled_on_next_run(tmp_path, monkeypatch):
+    """子の腕が 1 つ落ちても他の腕の行は残り、次の走りでは足りない腕だけを足す。T3 の行は lock の中で読み直した物を使う。
+    落ちた腕でその日を捨てる・済みを日の単位で見る・lock の外で読んだ古い行を使う形に戻したら落ちる。"""
+    def row(rid):
+        return {"race_id": rid, "status": "ok", "recompute_ok": "true", "post_time": "2026-12-05T15:00:00+09:00",
+                "probs_json": json.dumps({"win": {"a": 0.6, "b": 0.4}}), "verdict": "SkipDecision(verdict='買い')"}
+
+    early = {"R1": row("R1"), "R3": {"race_id": "R3", "status": "no_ok_row", "reason": "x"}}
+    final = dict(early, R2=row("R2"))                      # lock の中で読むと最後のレースが増えている
+    calls = {"n": 0}
+
+    def fake_child(arm, day, snap, work, out, refit_path):
+        races = json.loads(work.read_text(encoding="utf-8"))["races"]
+        if arm == "fixed" and calls["n"] == 0:
+            return {"arm": arm, "error": "timeout"}
+        return {"arm": arm, "probe": "p", "rules": {"beta": 1.0},
+                "out": {rid: {"status": "ok", "win": {"a": 0.6, "b": 0.4}, "honmei": "a", "verdict": "買い",
+                              "computed_at": "2026-12-05T07:30:00+09:00"} for rid, _h in races}}
+
+    (tmp_path / "refit.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(shadow, "LOCK", tmp_path / "weekend_batch.lock")
+    monkeypatch.setattr(shadow, "read_t3", lambda day, db: (early, {"R1": "<html>"}))
+    monkeypatch.setattr(shadow, "read_and_snapshot", lambda day, dest, src, db, sleep: (final, {"R1": "<html>", "R2": "<html>"}, {"sha256": "s"}))
+    monkeypatch.setattr(shadow, "run_child", fake_child)
+    cfg = {"record_from": "2026-01-01", "count_from": None, "count_to": "2027-04-30", "arms": ["current", "fixed", "window"]}
+    kw = dict(wait=False, cfg=cfg, refit_path=tmp_path / "refit.json")
+    assert shadow.cmd_run("2026-12-05", tmp_path, **kw)["state"] == "partial"
+    calls["n"] = 1
+    assert shadow.cmd_run("2026-12-05", tmp_path, **kw)["state"] == "ok"
+    assert shadow.cmd_run("2026-12-05", tmp_path, **kw)["state"] == "already"
+    lines, _ = shadow.load_lines(tmp_path)
+    keys = sorted((ln["race_id"], ln["arm"] or "-") for ln in lines)
+    assert keys == [("R1", "current"), ("R1", "fixed"), ("R1", "window"), ("R2", "current"), ("R2", "fixed"), ("R2", "window"),
+                    ("R3", "-")]

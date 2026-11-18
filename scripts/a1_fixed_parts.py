@@ -368,11 +368,14 @@ def countable(lines: dict[str, dict], reg: dict | None, own: dict | None = None)
     for ln in (cur, fix):
         if ln["out"].get("rules_dropped"):
             return False, "rules_dropped"
-        if ln.get("post_time") and ln["out"].get("computed_at", "") >= ln["post_time"]:
+        if not ln.get("post_time") or not ln["out"].get("computed_at"):
+            return False, "no_post_time"   # 発走前に計算したかを確かめられない
+        if ln["out"]["computed_at"] >= ln["post_time"]:
             return False, "late"
-    if reg is not None:
-        for ln in (cur, fix):
-            v = ln.get("version", {})
-            if v.get("own") != reg.get("own_sha256") or v.get("probe") != reg.get("probe"):
-                return False, "version"
+    if reg is None:
+        return False, "no_registration"   # 数えの期間なのに登録が無い・読めない
+    for ln in (cur, fix):
+        v = ln.get("version", {})
+        if v.get("own") != reg.get("own_sha256") or v.get("probe") != reg.get("probe"):
+            return False, "version"
     return True, None
