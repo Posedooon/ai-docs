@@ -1,0 +1,27 @@
+{
+ "started_at": "2026-11-19T08:44:26+09:00",
+ "race_id_sha256": "e58171ac45935778d88754f1bfbcb1a09d166a77a5e307601af5e22be210fc91",
+ "ended_at": "2026-11-19T08:44:33+09:00",
+ "output": "config/phase314_refit.json",
+ "output_sha256": "ec70c39831b9599c1dd3f4cd410c02c420d80e079f3e641c4b55df312b367ce1",
+ "counts": {
+  "fixed": {
+   "n_cases": 10368,
+   "n_beta": 10352,
+   "n_quantile": 10368,
+   "period": [
+    "2021-01-05",
+    "2023-12-28"
+   ]
+  },
+  "window": {
+   "n_cases": 9370,
+   "n_beta": 9357,
+   "n_quantile": 9370,
+   "period": [
+    "2021-01-05",
+    "2023-12-28"
+   ]
+  }
+ }
+}

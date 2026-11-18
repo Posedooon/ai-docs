@@ -1,0 +1,74 @@
+{
+ "version": 1,
+ "load": [
+  "2020-01-01",
+  "2023-12-31"
+ ],
+ "fit": [
+  "2021-01-01",
+  "2023-12-31"
+ ],
+ "warmup_origin": "2020-01-01",
+ "input": {
+  "race_id_sha256": "e58171ac45935778d88754f1bfbcb1a09d166a77a5e307601af5e22be210fc91",
+  "rows": {
+   "races": 13824,
+   "entries": 190995,
+   "payouts": 165245
+  }
+ },
+ "code_sha256": {
+  "scripts/phase314_refit.py": "8f09c8a9a914809e41080636aedbbcc0af0bac29e089179e6f673b52a86eafea",
+  "scripts/a1_fixed_parts.py": "d51bbfcff3891721867c192cbbf55a86d43c3d92af7019fc05291c3e0fbbbcc5",
+  "scripts/db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "scripts/hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "src/keiba_ai/features.py": "3bc05a0a06e3d833a571f52a3d3defbbf05811d496f9b64a8dae6e1790a3316f",
+  "src/keiba_ai/model.py": "5cd3d5df2f27c94f340c9bc323fcf7eabcc0f998899bdd56be310a6760b31b53",
+  "src/keiba_ai/betting.py": "5c0e337d0ed372ab4f105fdb3c53f84a6c33d2bf7a9a7d0b3eb1df9510adfe0a",
+  "src/keiba_ai/probabilities.py": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da",
+  "src/keiba_ai/recommend.py": "7db8387e4355002edf1537773260054f947c27cbc5d7e4714b3ffa46b2a7de80",
+  "src/keiba_ai/calibration.py": "681e5f78bb0adaf217e41d7604e7725b58d535859202871b3f7e2212e6e09ea1",
+  "src/keiba_ai/backtest_bets.py": "40f52c12d95bfc38090d1347a153fd971ead22b7c0974c61fa76a12fc8a806d4",
+  "src/keiba_ai/results_rules.py": "9306ea11f481225a7a1e23d4119d8b4a3c73110b6019f49dd0990c76eb24dd1a",
+  "src/keiba_ai/jockey_names.py": "12d21f9373d9d95d1ad2e3205286d387eba9f7ba99d9b86f6c60bcf5cdbd9f8e",
+  "src/keiba_ai/storage.py": "f96d10517c0b94fc242e3c888b21f763d781902dbbbb6dcb9bc4884988a83d54"
+ },
+ "arms": {
+  "fixed": {
+   "beta": 7.89207266623558,
+   "skip_cutoff": 0.4761632791697463,
+   "grade_cutoffs": [
+    0.6863696761023227,
+    0.5904466962019683,
+    0.5161142265733324,
+    0.4341615084179486
+   ],
+   "period": [
+    "2021-01-05",
+    "2023-12-28"
+   ],
+   "n_cases": 10368,
+   "n_beta": 10352,
+   "n_quantile": 10368,
+   "warmup_end": "2020-03-31"
+  },
+  "window": {
+   "beta": 7.528849718351347,
+   "skip_cutoff": 0.46649233763053644,
+   "grade_cutoffs": [
+    0.6761905009278283,
+    0.5797152946229817,
+    0.5025345262428734,
+    0.42697900594639915
+   ],
+   "period": [
+    "2021-01-05",
+    "2023-12-28"
+   ],
+   "n_cases": 9370,
+   "n_beta": 9357,
+   "n_quantile": 9370,
+   "warmup_end": "2020-03-31"
+  }
+ }
+}
