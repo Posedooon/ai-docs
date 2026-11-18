@@ -1,0 +1,263 @@
+{
+ "today": "2026-11-19",
+ "rows": 1658,
+ "days": 40,
+ "venue_races": 5,
+ "attach_sec_before_going": 20.0,
+ "A_off": {
+  "pages": 1699,
+  "cards": 1658,
+  "going_races": 0,
+  "diff_pages": [],
+  "n_diff_pages": 0,
+  "n_diff_cards": 0,
+  "errors_old": [],
+  "errors_new": []
+ },
+ "A_ok": true,
+ "B_weather": {
+  "real_days": [
+   "2026-11-15",
+   "2026-11-16",
+   "2026-11-17",
+   "2026-11-18"
+  ],
+  "standin_days": 36,
+  "standin_races": 1463
+ },
+ "B_attach": {
+  "races": 1341,
+  "horses": 8689,
+  "errors": 0,
+  "skipped": {
+   "no_version": 0,
+   "model_changed": 0,
+   "display_changed": 233,
+   "status": 0,
+   "no_going": 43,
+   "turf": 3
+  }
+ },
+ "B_attach_sec_all_days": 1.8,
+ "B_attach_sec_per_day": 0.045,
+ "B_bad": {
+  "horses_changed": 0,
+  "venue_changed": 0,
+  "judgement_diff": 0,
+  "marks_diff": 0,
+  "marks_html_diff": 0,
+  "shown_mismatch": 0
+ },
+ "B_stats": {
+  "going_races": 1341,
+  "going_horses": 8689,
+  "both_races": 4,
+  "top_not_max": 29,
+  "top5_order_diff": 261,
+  "note_changed": 1341,
+  "by_side": {
+   "良い側": 4448,
+   "悪い側": 4241
+  },
+  "max_move_pt": 0.49765834352850646,
+  "ge_1pt": 0
+ },
+ "B_errors": [],
+ "B_record_calls": [],
+ "B_ok": true,
+ "sample": [
+  {
+   "race_id": "202647111806",
+   "date": "2026-11-18",
+   "track": "笠松",
+   "R": 6,
+   "going_horses": 12,
+   "venue_horses": 0,
+   "rows": [
+    {
+     "num": 1,
+     "name": "スウェーバック",
+     "before": 76.5,
+     "after": 76.2,
+     "side": "悪い側"
+    },
+    {
+     "num": 5,
+     "name": "スーパーカルメン",
+     "before": 48.4,
+     "after": 48.9,
+     "side": "良い側"
+    },
+    {
+     "num": 9,
+     "name": "ヴィラロボス",
+     "before": 45.4,
+     "after": 44.9,
+     "side": "悪い側"
+    },
+    {
+     "num": 4,
+     "name": "レッツゴーファイト",
+     "before": 37.6,
+     "after": 37.2,
+     "side": "悪い側"
+    },
+    {
+     "num": 2,
+     "name": "エイシンイーネン",
+     "before": 21.7,
+     "after": 22.0,
+     "side": "良い側"
+    },
+    {
+     "num": 3,
+     "name": "チアフルドア",
+     "before": 20.8,
+     "after": 20.5,
+     "side": "悪い側"
+    },
+    {
+     "num": 10,
+     "name": "アーラ",
+     "before": 14.2,
+     "after": 14.5,
+     "side": "良い側"
+    },
+    {
+     "num": 7,
+     "name": "イッツユー",
+     "before": 13.8,
+     "after": 13.5,
+     "side": "悪い側"
+    },
+    {
+     "num": 6,
+     "name": "ルッソクイーン",
+     "before": 7.7,
+     "after": 7.6,
+     "side": "悪い側"
+    },
+    {
+     "num": 11,
+     "name": "カツノアッパレ",
+     "before": 7.7,
+     "after": 7.6,
+     "side": "悪い側"
+    },
+    {
+     "num": 8,
+     "name": "アバンサユキ",
+     "before": 3.1,
+     "after": 3.2,
+     "side": "良い側"
+    },
+    {
+     "num": 12,
+     "name": "ナンヨーメルシー",
+     "before": 1.6,
+     "after": 1.6,
+     "side": "良い側"
+    }
+   ]
+  },
+  {
+   "race_id": "202650111805",
+   "date": "2026-11-18",
+   "track": "園田",
+   "R": 5,
+   "going_horses": 7,
+   "venue_horses": 1,
+   "rows": [
+    {
+     "num": 5,
+     "name": "クロカミジョウ",
+     "before": 70.4,
+     "after": 70.4,
+     "side": null
+    },
+    {
+     "num": 1,
+     "name": "ケイアイブラック",
+     "before": 65.9,
+     "after": 65.9,
+     "side": null
+    },
+    {
+     "num": 4,
+     "name": "アイムアクイーン",
+     "before": 45.4,
+     "after": 45.9,
+     "side": "良い側"
+    },
+    {
+     "num": 3,
+     "name": "ミスマラッカ",
+     "before": 24.4,
+     "after": 24.4,
+     "side": null
+    },
+    {
+     "num": 2,
+     "name": "シャークリュウセイ",
+     "before": 21.7,
+     "after": 21.7,
+     "side": null
+    },
+    {
+     "num": 12,
+     "name": "グレールール",
+     "before": 18.1,
+     "after": 17.8,
+     "side": "悪い側"
+    },
+    {
+     "num": 9,
+     "name": "キラキラリ",
+     "before": 13.2,
+     "after": 13.0,
+     "side": "悪い側"
+    },
+    {
+     "num": 7,
+     "name": "スティールソニック",
+     "before": 12.8,
+     "after": 13.0,
+     "side": "良い側"
+    },
+    {
+     "num": 8,
+     "name": "アクアホワイト",
+     "before": 12.8,
+     "after": 12.8,
+     "side": null
+    },
+    {
+     "num": 6,
+     "name": "アサメシマエ",
+     "before": 7.7,
+     "after": 7.6,
+     "side": "悪い側"
+    },
+    {
+     "num": 11,
+     "name": "ハーティパーティ",
+     "before": 7.6,
+     "after": 7.5,
+     "side": "悪い側"
+    },
+    {
+     "num": 10,
+     "name": "ダイヤキララ",
+     "before": 0.3,
+     "after": 0.3,
+     "side": "良い側"
+    }
+   ]
+  }
+ ],
+ "record_calls_total": [
+  "site_nar_value.record",
+  "site_signals.record"
+ ],
+ "files_changed_during_check": []
+}

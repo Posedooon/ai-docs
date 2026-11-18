@@ -534,25 +534,52 @@ def attach_venue(rows: list[dict], conn) -> None:
         _record_error("地方の場の特徴の足し引き(phase305)", {"race_id": "all", "race_date": datetime.now(JST).date().isoformat()}, err)
 
 
+def attach_going(rows: list[dict], conn) -> None:
+    """今日の馬場での実績の足し引き(phase313、表示の数字だけ)を r["going"] に付ける。attach_venue の後に呼ぶ(r["venue"] を読み、
+    重なる馬は b を足した値にする)。r["horses"]・r["venue"] は変えない。作れなくてもサイトは作る。
+    作れなかったときは record_errors に 1 日 1 回数える(黙って捨てない)。"""
+    err = None
+    try:
+        import site_nar_going
+        cnt = site_nar_going.attach(rows, conn)
+        if cnt.get("errors"):
+            err = RuntimeError(f"作れなかったレース {cnt['errors']}")
+    except Exception as exc:  # noqa: BLE001 - 参考の表示(足し引きなしで出す)
+        for r in rows:
+            r.pop("going", None)
+        err = exc
+    if err is not None:
+        _record_error("地方の今日の馬場での実績の足し引き(phase313)", {"race_id": "all", "race_date": datetime.now(JST).date().isoformat()}, err)
+
+
 def shown(r: dict, h: dict, key: str = "top3"):
-    """画面に出す率(phase305)。場の特徴の足し引きの当たった馬は r["venue"] の値、ほかは元の値。読めなければ元の値。
+    """画面に出す率(phase305・313)。今日の馬場での実績の足し引き(phase313)の当たった馬は r["going"] の値(phase305 と重なる馬は
+    b を足した値)、無ければ場の特徴の足し引き(phase305)の r["venue"] の値、ほかは元の値。読めなければ元の値。
     ◎・印・判定・買い目A・成績・前向きの記録は r["horses"] の元の値で決める(ここを通さない)。"""
     try:
-        x = (r.get("venue") or {}).get(h.get("horse_number"))
-        if x is not None and x.get(key) is not None:
-            return x[key]
+        for k in ("going", "venue"):
+            x = (r.get(k) or {}).get(h.get("horse_number"))
+            if x is not None and x.get(key) is not None:
+                return x[key]
     except Exception:  # noqa: BLE001 - 表示だけ
         pass
     return h.get(key)
 
 
 def venue_note(r: dict, sep: str = "(") -> str | None:
-    """足し引きのあるレースの注記(phase305)。◎ と印は足し引きの前の順のままなので、そのことを 1 行で。無ければ None。"""
+    """足し引き(場の特徴 phase305・今日の馬場での実績 phase313)のあるレースの注記。◎ と印は足し引きの前の順のままなので、
+    そのことを 1 行で。無ければ None。phase313 の言葉は site_nar_going の側に持つ(site_nar_venue は固定で変えない)。"""
+    w305 = ""
     try:
         import site_nar_venue
-        w = site_nar_venue.words(r.get("venue"))
+        w305 = site_nar_venue.words(r.get("venue"))
     except Exception:  # noqa: BLE001
-        return None
+        pass
+    try:
+        import site_nar_going
+        w = site_nar_going.note_words(w305, r.get("going"))
+    except Exception:  # noqa: BLE001
+        w = w305
     if not w:
         return None
     return f"◎ と印は、{w}を入れる前の順" + ("(推奨ではない)" if sep == "(" else "。推奨ではない")
@@ -1094,7 +1121,7 @@ def marks_card(r: dict) -> str:
     if not ms:
         return f"<section class='info'>{eyebrow}<p>—</p>{analysis_marks_card()}</section>"
     _m, top, tie0 = ms[0]
-    ven = r.get("venue")  # 場の特徴の足し引き(phase305)。印の順は元の数字のまま、出す率だけ shown() を通す
+    ven = r.get("venue") or r.get("going")  # 足し引き(phase305・313)のどちらかがあるか。印の順は元の数字のまま、出す率だけ shown() を通す
     act = [h for h in r["horses"] if not h.get("scratched") and h.get("top3") is not None]
 
     def tie_of(h, tie):  # 足し引きのあるレースは、画面の数字が同じ馬がいるときだけ「同率」と書く
@@ -1356,6 +1383,7 @@ def _build_nar(nar_db: Path | None, out: Path, today: str | None = None) -> dict
     attach_fade(rows, conn)  # 消し候補(表示だけ、phase117)
     attach_value(rows)  # 人気のわりに来そう(表示と記録だけ、phase206。印の重なりの発走前のオッズを使う)
     attach_venue(rows, conn)  # 場の特徴の足し引き(phase305、表示の数字だけ。r["horses"]・記録・判定は変えない)
+    attach_going(rows, conn)  # 今日の馬場での実績の足し引き(phase313、表示の数字だけ。attach_venue の後。r["horses"]・r["venue"] は変えない)
     by_date: dict[str, list[dict]] = {}
     for r in rows:
         by_date.setdefault(r["race_date"], []).append(r)
