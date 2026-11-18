@@ -240,13 +240,15 @@ def test_not_reachable_from_web_or_launcher():
     # phase242 の送り手 late_drop.py(タスク keiba-late-drop から起きる)は両方を呼ぶ。late_drop を呼べるファイルは無い
     # (phase242 の表の道具 late_drop_table.py は記録の場所の名前を書くだけで、送り手を import しない。下で確かめる)
     # phase244 の期間の印 ipat_period.py は両方を読む。ipat_period を呼べるのは送り手 ipat_auto.py だけ(封)
+    # phase307 の朝のまとめの数え notify_counts.py は表の道具 late_drop_table を読むだけで、送り手を import しない(下で確かめる)
     files = list((ROOT / "scripts").rglob("*.py")) + list((ROOT / "src").rglob("*.py"))
     for word, allowed in (("ipat_buy", {"ipat_buy.py", "ipat_auto.py", "late_drop.py", "ipat_period.py"}),
                           ("ipat_auto", {"ipat_auto.py", "plan_up_wide.py", "late_drop.py", "ipat_period.py"}),
-                          ("late_drop", {"late_drop.py", "late_drop_table.py"}),
+                          ("late_drop", {"late_drop.py", "late_drop_table.py", "notify_counts.py"}),
                           ("ipat_period", {"ipat_period.py", "ipat_auto.py"})):
         hits = [p for p in files if p.name not in allowed and word in p.read_text(encoding="utf-8", errors="ignore")]
         assert hits == [], word
-    tbl = (ROOT / "scripts" / "late_drop_table.py").read_text(encoding="utf-8")
-    assert not [x for x in tbl.splitlines() if x.split()[:2] in (["import", "late_drop"], ["from", "late_drop"])]
-    assert "import_module" not in tbl and "__import__" not in tbl
+    for name in ("late_drop_table.py", "notify_counts.py"):
+        src = (ROOT / "scripts" / name).read_text(encoding="utf-8")
+        assert not [x for x in src.splitlines() if x.split()[:2] in (["import", "late_drop"], ["from", "late_drop"])], name
+        assert "import_module" not in src and "__import__" not in src, name
