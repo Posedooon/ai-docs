@@ -15,10 +15,15 @@ import site_hour_move as shm  # noqa: E402
 
 JST = timezone(timedelta(hours=9))
 NOW = datetime(2026, 11, 14, 9, 0, tzinfo=JST)
-CFG = {"version": 2, "start": "2026-11-14", "easy": ["maiden", "small"], "hard": ["class3"], "pop_max": 3,
+CFG = {"version": 3, "start": "2026-11-14", "easy": ["maiden", "small"], "hard": ["class3"], "pop_max": 3, "unk_ver_min": 3,
        "label": "目安の買い", "bet": "複勝", "note": ""}
 EASY = {"maiden": True, "small": False, "class3": False}
 RID = "202603030301"
+
+
+def _pick(hits, ok, horses, ver=g.UNK_VER):
+    """今の見分けの版の目安・行に決まりを当てる。"""
+    return gb.pick(hits, ok, horses, CFG, ver)
 
 
 @pytest.fixture(autouse=True)
@@ -50,24 +55,25 @@ def _row(cond="2回 福島 5日目 サラ系2歳 未勝利 馬齢 12頭", n=12, 
 
 
 def test_unknown_is_not_buy():
-    """「確認できない」(札の材料なし・3勝クラスの当たりが読めない・材料が取れなかった札・版 1 の形の行)を 0 個・当たらないと扱うように
-    変えたら落ちる。まだ来ていない札だけの馬を外すように変えても落ちる。"""
-    assert gb.pick(EASY, False, _horses([0, 0, 0]), CFG) == []
-    assert gb.pick({**EASY, "class3": None}, True, _horses([0, 0, 0]), CFG) == []
-    assert gb.pick(EASY, True, _horses([None, None, None]), CFG) == []
-    assert gb.pick(EASY, True, _horses([0, 0, 0], unk={1: ["weak_win"]}), CFG) == [12, 13]
+    """「確認できない」(札の材料なし・3勝クラスの当たりが読めない・材料が取れなかった札・版 1 の形の行・見分けの版が古い行)を
+    0 個・当たらないと扱うように変えたら落ちる。まだ来ていない札だけの馬を外すように変えても落ちる。"""
+    assert _pick(EASY, False, _horses([0, 0, 0])) == []
+    assert _pick({**EASY, "class3": None}, True, _horses([0, 0, 0])) == []
+    assert _pick(EASY, True, _horses([None, None, None])) == []
+    assert _pick(EASY, True, _horses([0, 0, 0], unk={1: ["weak_win"]})) == [12, 13]
     old = {k: {f: v[f] for f in ("num", "pop", "count")} for k, v in _horses([0, 0, 0]).items()}  # 版 1 の形(unk の欄なし)
-    assert gb.pick(EASY, True, old, CFG) == []
+    assert _pick(EASY, True, old) == []
+    assert _pick(EASY, True, _horses([0, 0, 0]), ver=2) == [] and _pick(EASY, True, _horses([0, 0, 0]), ver=None) == []  # 版 2 の見分けの行・欄なし
     waiting = _horses([0, 0, 0])
     waiting["h1"]["wait"] = ["hour_move"]
-    assert gb.pick(EASY, True, waiting, CFG) == [11, 12, 13]
+    assert _pick(EASY, True, waiting) == [11, 12, 13]
 
 
 def test_only_pop1_3_with_zero_reasons_and_not_hard_race():
     """根拠のある馬・4 番人気以下を札に入れたら、また 3勝クラスや来やすい条件なしのレースに札を出したら落ちる。"""
-    assert gb.pick(EASY, True, _horses([0, 1, 0, 0]), CFG) == [11, 13]
-    assert gb.pick({"maiden": False, "small": True, "class3": True}, True, _horses([0, 0, 0]), CFG) == []
-    assert gb.pick({"maiden": False, "small": False, "class3": False}, True, _horses([0, 0, 0]), CFG) == []
+    assert _pick(EASY, True, _horses([0, 1, 0, 0])) == [11, 13]
+    assert _pick({"maiden": False, "small": True, "class3": True}, True, _horses([0, 0, 0])) == []
+    assert _pick({"maiden": False, "small": False, "class3": False}, True, _horses([0, 0, 0])) == []
 
 
 def test_gate_same_as_record(tmp_path):
@@ -81,7 +87,7 @@ def test_gate_same_as_record(tmp_path):
 
 
 def test_screen_tag_equals_tag_rebuilt_from_record(tmp_path):
-    """記録の行の形か決まりの読み方を変えて、画面の札と記録から作り直した札が食い違ったら落ちる(材料なしの札の欄も記録に残る)。
+    """記録の行の形か決まりの読み方を変えて、画面の札と記録から作り直した札が食い違ったら落ちる(材料なしの札の欄・見分けの版も記録に残る)。
     発走の後に材料が変わっても(人気が入れ替わっても)、札は発走前の最後の行のまま。"""
     g._LAST.clear()
     gb._ROWS.clear()
@@ -107,13 +113,25 @@ def test_display_only_no_results_no_buyers():
 
 def test_material_unknown_per_tag(monkeypatch):
     """5 つの札それぞれで、材料が取れなかった馬を見分け損ねたら、また材料なしにしない物(定義上当たらない・まだ・8 頭未満)を
-    材料なしにしたら落ちる(設計 11 章の表)。"""
+    材料なしにしたら落ちる(設計 11 章の表)。1時間で急に売れたは、行が無いまま札の部品の線を過ぎた(呼ぶ係が止まった日)・
+    札の対象なのに当たりが無い、を材料なしにし損ねたら、線の前の待ちを材料なしにしたら落ちる(12 章、指摘 10・11)。"""
     def unk(r, i=1):
         return r["gauge"]["horse"]["horses"][f"h{i}"]["unk"]
 
+    def wait(r, i=1):
+        return r["gauge"]["horse"]["horses"][f"h{i}"]["wait"]
+
     base = _row()
-    assert unk(base) == [] and base["gauge"]["horse"]["horses"]["h1"]["wait"] == ["hour_move"]  # 新馬のように前走の材料が無いのは定義上
+    assert unk(base) == [] and wait(base) == ["hour_move"]  # 新馬のように前走の材料が無いのは定義上
     assert base["gauge"]["horse"]["horses"]["h5"]["unk"] is None  # 4 番人気以下は見分けない
+    # 1時間で急に売れた: 行が無いまま、札の部品が「確認できない」を出す線(config の missing_after_sec)の前と後
+    post = datetime.fromisoformat(base["post_time"])
+    off = int(shm.load_config()["missing_after_sec"])
+    after = shm.central(base, now=post + timedelta(seconds=off + 1))
+    before = shm.central(base, now=post + timedelta(seconds=off - 60))
+    assert unk(_row(hour_move=after)) == ["hour_move"] and wait(_row(hour_move=after)) == []
+    assert unk(_row(hour_move=before)) == [] and wait(_row(hour_move=before)) == ["hour_move"]
+    assert unk(_row(n=7, hour_move=after)) == []  # 8 頭未満は線を過ぎても対象外
     # 人気ほど来ない: 札の行が無い / 前走のある馬がいるのに隊列の予想が全頭で無い
     assert unk(_row(fade=None)) == ["fade"]
     assert unk(_row(fade={"h1": {"fade": False, "R": {"R4": False}}})) == ["fade"]
@@ -125,6 +143,8 @@ def test_material_unknown_per_tag(monkeypatch):
     assert unk(_row(n=7)) == [] and _row(n=7)["gauge"]["horse"]["horses"]["h1"]["wait"] == []
     monkeypatch.setattr(shm, "day_rows", lambda day, base=None: {RID: ({"horses": {"1": {}, "3": {}}}, None)})
     assert unk(_row(), 1) == [] and unk(_row(), 2) == ["hour_move"]
+    monkeypatch.setattr(shm, "day_rows", lambda day, base=None: {RID: ({"horses": {"1": {"show": True}}}, None)})
+    assert unk(_row(hour_move=None), 1) == ["hour_move"]  # 札の対象なのに当たりが無い(部品の例外・行の読み飛ばし)
     monkeypatch.setattr(shm, "day_rows", lambda day, base=None: {})
     # 前走は弱い相手に勝っただけ: 対象のレースなのに札の行が無い / その馬が unknown
     assert unk(_row(race_level=None)) == ["weak_win"]

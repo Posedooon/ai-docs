@@ -122,6 +122,10 @@ def _tag_hits(row: dict, key: str, num) -> dict:
 # ---- 目安の買い 版 2(phase279 設計 11 章): 札の材料が取れなかったかの見分け ------------------------------
 # 目安 2 の数(count)と当たり(hits)は変えない。1〜3 番人気の馬ごとに、材料が取れなかった札(unk)と、まだ来ていない札(wait)を別に持つ。
 # 札のモジュールは直さず、今ある値と各札の設定(load_config)を読むだけ。
+# UNK_VER = 見分けの版(記録の行の unk_ver)。_hour_move_state・_unknown_ctx・_horse_unknown の見分けを変えたら上げる
+# (目安の買いは config/gauge_buy.json の unk_ver_min より古い行から札を作らない)。
+# 3 = 版 3(設計 12 章、2026-11-19): 1時間で急に売れたの行が無いまま札の部品の線を過ぎたら材料なし・有効な結果で札の対象なのに当たりが無い馬は材料なし。
+UNK_VER = 3
 _HM_MIN_ALIVE: int | None = None
 
 
@@ -146,7 +150,13 @@ def _hour_move_state(row: dict) -> tuple[str, dict | None]:
     if good is not None:
         return "ok", good
     if last is None:
-        return "wait", None
+        # 行が無い: 札の部品(site_hour_move.central。build_site で先に row["hour_move"] に入る)が「確認できない」を出す線
+        # (config/hour_move_display.json の missing_after_sec)を過ぎたら材料なし = 呼ぶ係が止まった日・1 日の上限・記録のファイルが無い日
+        # (版 3、指摘 10)。線の前はまだ呼んでいない(待ち)。8 頭未満のレースは線を過ぎても定義上の対象外
+        if (row.get("hour_move") or {}).get("state") != "missing":
+            return "wait", None
+        heads = field_size(row)
+        return ("na", None) if heads is not None and heads < _hm_min_alive() else ("unk", None)
     if hour_move.reason_of(last) == "1時間前の値が少ない":
         heads = field_size(row)
         if heads is not None and heads < _hm_min_alive():
@@ -196,11 +206,14 @@ def _horse_unknown(ctx: dict, row: dict, key: str, num) -> tuple[list[str], list
         wait.append("hour_move")
     elif ctx["hour_move"] == "ok":
         try:
-            have = str(int(num)) in (ctx["hm_good"].get("horses") or {})
+            h = (ctx["hm_good"].get("horses") or {}).get(str(int(num)))
         except (TypeError, ValueError):
-            have = False
-        if not have:
+            h = None
+        if h is None:
             unk.append("hour_move")  # 有効なレースでも、この馬の 60 分前か 10 分前の値が無い
+        elif h.get("show") and not _tag_hits(row, key, num)["hour_move"]:
+            # 有効な結果で札の対象なのに当たりが無い(部品の例外・馬の行の読み飛ばし・読みの間に行が足された。版 3、指摘 11)
+            unk.append("hour_move")
     rl = (row.get("race_level") or {}).get("by_key")
     if ctx["weak_win"] or (rl is not None and ((rl.get(key) or {}).get("guard") or "unknown") == "unknown"):
         unk.append("weak_win")
@@ -296,7 +309,7 @@ def central(row: dict, cfg: dict | None = None) -> dict | None:
     race = race_gauge(row, cfg)
     if race is None:
         return None
-    return {"race": race, "horse": horse_gauge(row, cfg, race), "config_sha": cfg["_sha256"]}
+    return {"race": race, "horse": horse_gauge(row, cfg, race), "config_sha": cfg["_sha256"], "unk_ver": UNK_VER}
 
 
 # ---- 表示 ----------------------------------------------------------------------------------------
@@ -413,7 +426,7 @@ def record(row: dict, g: dict | None, now: datetime | None = None, log_dir: Path
     body = {"race_id": row["rid"], "date": row["date"], "post_time": row["post_time"],
             "a1_src": _src(a1), "a1_at": _field(a1[0], "predicted_at") if a1 else None,
             "v2_src": _src(v2), "v2_at": _field(v2[0], "predicted_at") if v2 else None,
-            "top_v2": _top(v2), "top_a1": _top(a1), "config_sha": g.get("config_sha"),
+            "top_v2": _top(v2), "top_a1": _top(a1), "config_sha": g.get("config_sha"), "unk_ver": g.get("unk_ver"),
             "race": g["race"], "horse_ok": hg["ok"], "horse_why": hg["why"],
             "horses": {k: {f: v.get(f) for f in ("num", "pop", "odds", "hits", "count", "unk", "wait")} for k, v in sorted(hg["horses"].items())}}
     h = hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()

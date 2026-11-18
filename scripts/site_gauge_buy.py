@@ -5,6 +5,8 @@
   馬の札の材料がある、1〜3 番人気で来にくい根拠の数が 0 の馬(人気の順)。券種は複勝。
 - 版 2(設計 11 章、2026-11-18): さらに、材料が取れなかった札(unk)が 0 個の馬だけ。unk の欄が無い行(版 1 の形)は「確認できない」で入れない。
   まだ来ていない札(wait)は外さない。版は config の version で決まる(1 なら版 1 の決まり)。
+- 版 3(設計 12 章、2026-11-19): 見分け(site_gauge)を直した(待ちのまま線を過ぎた・札の対象なのに当たりが無い = 材料なし)。
+  見分けの版(記録の行・目安の unk_ver = site_gauge.UNK_VER)が config の unk_ver_min より古い・欄が無い行は「確認できない」で札なし。
 - 発走の前は今の目安から(門は site_gauge.record と同じ = 記録に残る物だけ)、発走の後は記録の発走前の最後の行から作る。
 - 結果・払戻・着順は読まない。自動購入・通知はこの部品を読まない(テストで固定)。build_site を import しない。
 """
@@ -35,8 +37,14 @@ def load_config(path: Path | None = None) -> dict:
     return cfg
 
 
-def pick(hits: dict, horse_ok, horses: dict, cfg: dict | None = None) -> list[int]:
-    """決まり(config の版)で選んだ馬番(人気の順)。札を出さないレースは []。今の目安にも記録の行にも同じ関数を使う。"""
+def unk_ver_ok(unk_ver, cfg: dict) -> bool:
+    """見分けの版(記録の行・目安の unk_ver)が決まりの受け付ける版(config の unk_ver_min)以上か。"""
+    return type(unk_ver) is int and unk_ver >= int(cfg["unk_ver_min"])
+
+
+def pick(hits: dict, horse_ok, horses: dict, cfg: dict | None = None, unk_ver=None) -> list[int]:
+    """決まり(config の版)で選んだ馬番(人気の順)。札を出さないレースは []。今の目安にも記録の行にも同じ関数を使う。
+    unk_ver = その目安・行の見分けの版(版 3 から読む)。"""
     cfg = cfg or load_config()
     hits = hits or {}
     if not horse_ok:
@@ -45,7 +53,10 @@ def pick(hits: dict, horse_ok, horses: dict, cfg: dict | None = None) -> list[in
         return []
     if any(hits.get(k) is not False for k in cfg["hard"]):  # None(読めない)は札なし
         return []
-    v2 = int(cfg.get("version") or 1) >= 2
+    ver = int(cfg.get("version") or 1)
+    if ver >= 3 and not unk_ver_ok(unk_ver, cfg):  # 古い見分けの行・欄の無い行 = 確認できない
+        return []
+    v2 = ver >= 2
     out = []
     for h in (horses or {}).values():
         pop, num, count = h.get("pop"), h.get("num"), h.get("count")
@@ -59,13 +70,13 @@ def pick(hits: dict, horse_ok, horses: dict, cfg: dict | None = None) -> list[in
 def from_gauge(g: dict | None, cfg: dict | None = None) -> list[int]:
     if not g:
         return []
-    return pick(g["race"]["hits"], g["horse"]["ok"], g["horse"]["horses"], cfg)
+    return pick(g["race"]["hits"], g["horse"]["ok"], g["horse"]["horses"], cfg, g.get("unk_ver"))
 
 
 def from_record(x: dict | None, cfg: dict | None = None) -> list[int]:
     if not x:
         return []
-    return pick((x.get("race") or {}).get("hits"), x.get("horse_ok"), x.get("horses"), cfg)
+    return pick((x.get("race") or {}).get("hits"), x.get("horse_ok"), x.get("horses"), cfg, x.get("unk_ver"))
 
 
 def last_record(rid: str, date: str, log_dir: Path | None = None) -> dict | None:
