@@ -1,17 +1,46 @@
-"""phase314 見送りの線と温度の当て直し(1 回だけ。設計 reports/phase314_a1_fixed_shadow_design.md 2 章「当て直し」・1 章 Q2)。
+"""修正版の予想1(phase314)で使う、見送りの基準値と係数 β を過去のデータから 1 回だけ作り直すスクリプト。
+見送りの基準値は、自信スコアがこれ未満なら「見送り」にする値。係数 β は、勝率の差の付き方を決める値(大きいほど上位の馬に確率が集まる)。
+自信スコアは、複勝に入る確率がいちばん高い馬の、その確率(7 頭以下は 2 着内に入る確率。recommend.confidence_score)。
+予想1(今の中央の本命の予想。コードと設定は凍結中)のこの 2 つを 2 通りに作り直し、次の 2 つの方式に渡す。
+「本命の予想」は、中央競馬の検定と記録で使う予想のこと(predictions の is_primary が予想1)。「本命」は ◎ の馬の意味ではない。
+中央の画面の印は、11/14 から予想2 が出している。
+「凍結中」は reports/model_freeze.json の対象で、承認なしにはコードも設定も変えないこと。
+  fixed  = 修正方式(3 つの直しを入れた予想1)。
+  window = 比較方式(今と同じ手順のまま、基準値と係数 β だけを同じ過去の期間(修正方式と同じ 2021-01〜2023-12)で
+           作り直した物。合否には使わない)。
+現行方式(current。今の予想1 をそのまま計算)は今使っている(凍結中の)基準値と係数 β を使うので、ここでは作らない。
+比較方式を並べる理由と、合否 = 最後の判定の中身は a1_fixed_parts.py の先頭。
 
-読む: keiba_hist.db + keiba.db を db_window で 2020-01-01〜2023-12-31 だけ(本番の keiba.db は 2023-10 から。窓は過去の DB にある)。
-     払戻は「行があるか」だけを写し、値は読まない。2024 年より後は読まない(2024-01〜03 は人気補正の門・2024 年は phase310 の
-     選ぶ年・2025 年は使い切り・2026-01〜09 は取り置き)。
-作る物(同じ 1 回で 2 本):
-  fixed  = 直した手順: 日ごとにまとめて更新(本番と同じく当日の結果は同じ日のレースの材料に入らない)・取消は外し中止は最下位で
-           時計は空・着順が全頭空のレースは飛ばす。母集団は払戻の行と全頭の馬番があり、取消を除いて 3 頭以上。
-  window = 窓の対照: 凍結を作った手順そのもの(backtest_bets.load_race_cases と同じ: 1 レースごとに更新・着順の空いた馬が
-           いればレースを丸ごと落とす・その母集団)。
-温度は 1 着だけを読む(fit_beta、1 着がちょうど 1 頭のレース)。線は結果を読まない(自信スコアの 30% 分位と信頼度の 5 分位)。
-慣らしの起点は読み込みの初め(2020-01-01)。窓の中の成績(払戻・的中・回収率)は作らない・出さない。
-出力: config/phase314_refit.json(凍結の設定には書かない)と reports/phase314_logs/refit_run.json(作った時刻・件数)。
-入口: ready(件数・race_id の集合・コードの sha)→ 台帳 6 章に開始の行(LEDGER_MARK がちょうど 1 つ)→ run(1 回だけ)。
+設計は reports/phase314_a1_fixed_shadow_design.md 2 章「基準値と係数の作り直し」・1 章 Q2。
+
+読む物: keiba_hist.db + keiba.db を、読み込みの期間を区切るモジュール(db_window)で、2020-01-01〜2023-12-31 だけ読む
+     (本番の keiba.db は 2023-10-01 から。それより前の 2020-01〜2023-09 は、過去の DB の keiba_hist.db から読む)。db_window の window は読み込みの期間のことで、
+     比較方式(window)とは別の物。
+     払戻は「行があるか」だけを写し、値は読まない。
+     2024-01-01 以降は 1 行も読まない。理由は期間ごとに次のとおり。
+       ・2024-01〜03: 人気補正(予想2 の画面の数字を人気で直す案。phase312)の確かめに予約済みの期間
+       ・2024 年: 欠陥を直した中央の予想(phase310)の案 a で、モデルを選ぶのに使う年として予約済み
+       ・2025 年: これまでの調べで使い切った期間(結果を既に読んだので、新しい確かめには使えない)
+       ・2026-01〜09: 最後の検証用に取ってあり、今は使わない期間
+作る物(同じ 1 回の実行で 2 つ):
+  fixed  = 修正方式の手順: 日ごとにまとめて過去の成績を更新する(本番と同じく、当日の結果は同じ日のレースの予想の入力(特徴量)に
+           入らない)。取消は外し、中止は最下位で時計は空にする。着順が全頭空のレースは除く。
+           計算に使うレースの集まりは、払戻の行と全頭の馬番があり、取消を除いて 3 頭以上のレース。
+  window = 比較方式の手順: 凍結中の値を作った手順そのもの(backtest_bets.load_race_cases と同じ)。1 レースごとに更新する。
+           着順の空いた馬が 1 頭でもいるレースは、過去の成績から丸ごと除く(今の扱い)。計算に使うレースの集まりもその手順のまま。
+係数 β は 1 着だけを読む(fit_beta。1 着がちょうど 1 頭のレース)。
+見送りの基準値と信頼度の区切りの値は、着順も払戻も読まずに、自信スコアの分位で決める。
+  ・見送りの基準値 = 自信スコアの下から 30% の値
+  ・信頼度(S〜D の 5 段)の区切りの値 = 自信スコアの下から 80・60・40・20% の値(この 4 つの値で 5 段に分ける)
+立ち上がり期間(過去走が貯まるまでの最初の 90 日。基準値の計算から外す)の起点は、読み込みの初め(2020-01-01)。
+期間の中の成績(払戻・的中・回収率)は作らない・出さない。
+出力: config/phase314_refit.json(凍結中の設定には書かない)と reports/phase314_logs/refit_run.json(作った時刻・件数)。
+使い方(この順で行う):
+  ① ready: 件数・race_id の集合・コードの sha を残す。
+  ② 台帳(reports/oos_ledger.md。研究の開始と結果を記す帳面)の 6 章に、作り直しを始めることを記す 1 行を書く。
+     結果を見る前に、何をどの条件で始めたかを残すため。LEDGER_MARK の文字列はこの 1 行にだけ書き、説明文には書かない
+     (台帳の全体で 1 つだけ、しかも 6 章の中にないと run が止まる。0 でも、6 章の外でも、2 つ以上でも止まる)。
+  ③ run: 1 回だけ。
 """
 from __future__ import annotations
 
@@ -40,8 +69,10 @@ TABLES_REFIT = {"races": TABLES["races"], "entries": TABLES["entries"], "payouts
 OUT = parts.REFIT
 LOG_DIR = ROOT / "reports" / "phase314_logs"
 LEDGER = ROOT / "reports" / "oos_ledger.md"
+# 台帳 6 章の見出しの先頭と同じ文字列(見出しは「## 6. 表示が登録・見た物の記録…」。見出しを替えたらここも替える)
 LEDGER_CH6 = "## 6. 表示が登録"
-LEDGER_MARK = "phase314 線と温度の当て直しの開始の行"
+# 台帳に書く、作り直しを始めることを記す 1 行に入れる文字列(この 1 行にだけ書き、説明文には書かない)
+LEDGER_MARK = "phase314 見送りの基準値と係数βの作り直しを始める"
 CODE_FILES = [ROOT / p for p in ("scripts/phase314_refit.py", "scripts/a1_fixed_parts.py", "scripts/db_window.py", "scripts/hist_recheck.py",
                                  "src/keiba_ai/features.py", "src/keiba_ai/model.py", "src/keiba_ai/betting.py",
                                  "src/keiba_ai/probabilities.py", "src/keiba_ai/recommend.py", "src/keiba_ai/calibration.py",
@@ -63,9 +94,9 @@ class Case:
 
 
 def check_bounds(load: tuple[str, str] = (LOAD_START, FIT_END), fit: tuple[str, str] = (FIT_START, FIT_END)) -> None:
-    """読み込みの範囲が窓を含み、2024 年に届かない。"""
+    """読み込みの範囲が、作り直しに使う期間を含み、2024 年に届かないことを確かめる。"""
     if not (load[0] <= fit[0] <= fit[1] <= load[1] < HARD_END):
-        raise RuntimeError(f"範囲が正しくない(読み込み {load}・窓 {fit}・{HARD_END} より前まで)")
+        raise RuntimeError(f"範囲が正しくない(読み込み {load}・作り直しに使う期間 {fit}・{HARD_END} より前まで)")
 
 
 def load(hist_db: Path = HIST_DB, main_db: Path = MAIN_DB):
@@ -98,7 +129,8 @@ def _update(history, keys, entries, race, finish, head_count, times):
 
 
 def cases_fixed(conn, score_fn, fit: tuple[str, str] = (FIT_START, FIT_END)) -> list[Case]:
-    """直した手順。その日のレースを全部採点してから、同じ順で全部を履歴に入れる(本番の build_feature_history(before_date=日) と同じ状態)。"""
+    """修正方式の手順。その日のレースを全部採点してから、同じ順で全部を過去の成績に入れる
+    (本番の build_feature_history(before_date=日) と同じ状態)。"""
     from keiba_ai import storage
     from keiba_ai.features import FeatureHistory
     from keiba_ai.jockey_names import db_jockey_name
@@ -111,7 +143,7 @@ def cases_fixed(conn, score_fn, fit: tuple[str, str] = (FIT_START, FIT_END)) -> 
         for rid in rids:
             entries = storage.get_entries_for_race(conn, rid)
             if not entries or all(e.get("finish_position") is None for e in entries):
-                continue  # 取り込み前(全頭空)は飛ばす
+                continue  # 結果の取り込み前(全頭の着順が空)のレースは除く
             field = [e for e in entries if not is_scratched(e.get("finish_position"), e.get("win_odds"))]
             keys = [e.get("horse_id") or str(e.get("horse_number")) for e in field]
             if len(field) < 2 or len(set(keys)) != len(keys):
@@ -133,7 +165,8 @@ def cases_fixed(conn, score_fn, fit: tuple[str, str] = (FIT_START, FIT_END)) -> 
 
 
 def cases_window(conn, score_fn, fit: tuple[str, str] = (FIT_START, FIT_END)) -> list[Case]:
-    """凍結を作った手順(backtest_bets.load_race_cases の 104〜145 行と同じ順と条件)。窓の中のレースだけを case にする。"""
+    """比較方式の手順。凍結中の値を作った手順(backtest_bets.load_race_cases の 104〜145 行と同じ順と条件)。
+    作り直しに使う期間の中のレースだけを case にする。"""
     from keiba_ai import storage
     from keiba_ai.features import FeatureHistory
 
@@ -159,7 +192,8 @@ def cases_window(conn, score_fn, fit: tuple[str, str] = (FIT_START, FIT_END)) ->
 
 
 def fit(cases: list[Case], warmup_origin: str = LOAD_START) -> dict:
-    """温度(1 着がちょうど 1 頭のレース)→ 線(慣らしの後の自信スコアの分位。backtest_bets.run_bet_backtest:262-284 と同じ式)。"""
+    """係数 β(1 着がちょうど 1 頭のレースで決める)→ 見送りの基準値と信頼度の区切りの値(立ち上がり期間の後の自信スコアの分位。
+    backtest_bets.run_bet_backtest:262-284 と同じ式)の順に決める。"""
     from keiba_ai.backtest_bets import _quantile
     from keiba_ai.betting import scores_to_win_probabilities
     from keiba_ai.calibration import RaceSample, fit_beta
@@ -193,7 +227,7 @@ def score_fn():
     return HorseRaceAdvisor().score
 
 
-# ---- 守り -------------------------------------------------------------------------------------------
+# ---- 安全装置 ---------------------------------------------------------------------------------------
 def code_hashes() -> dict:
     return {str(p.relative_to(ROOT)).replace("\\", "/"): parts.sha_file(p) for p in CODE_FILES}
 
@@ -208,11 +242,11 @@ def git_dirty() -> bool:
 
 
 def ledger_guard(text: str) -> None:
-    """台帳 6 章に開始の行がちょうど 1 つ(説明文に同じ言葉があれば 2 つになって止まる)。"""
+    """台帳の 6 章に、開始を記す 1 行がちょうど 1 つあることを確かめる(説明文に同じ言葉があれば 2 つになって止まる)。"""
     at6 = text.find(LEDGER_CH6)
     n_all, n6 = text.count(LEDGER_MARK), (text[at6:].count(LEDGER_MARK) if at6 >= 0 else 0)
     if n_all != 1 or n6 != 1:
-        raise Stop(f"台帳 6 章に開始の行がちょうど 1 つでない(6 章 {n6}・全体 {n_all})")
+        raise Stop(f"台帳の 6 章に、開始を記す 1 行がちょうど 1 つではない(6 章 {n6}・全体 {n_all})")
 
 
 def describe(conn) -> dict:
@@ -223,7 +257,7 @@ def describe(conn) -> dict:
 
 def cmd_ready(conn=None, log_dir: Path = LOG_DIR) -> dict:
     if (log_dir / "refit_started.json").exists() or OUT.exists():
-        raise Stop("当て直しは始まっている(1 回だけ)")
+        raise Stop("基準値と係数の作り直しは既に始まっている(1 回だけの実行)")
     conn = conn or load()
     rec = {"made_at": parts.now_iso(), **describe(conn), "code_sha256": code_hashes(), "git_dirty": git_dirty()}
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -233,10 +267,10 @@ def cmd_ready(conn=None, log_dir: Path = LOG_DIR) -> dict:
 
 def cmd_run(log_dir: Path = LOG_DIR, out: Path = OUT, ledger: Path = LEDGER) -> dict:
     if (log_dir / "refit_started.json").exists() or (log_dir / "refit_run.json").exists() or out.exists():
-        raise Stop("refit_started.json・refit_run.json・出力のどれかが既にある(1 回だけ)")
+        raise Stop("refit_started.json・refit_run.json・出力のどれかが既にある(1 回だけの実行)")
     ledger_guard(ledger.read_text(encoding="utf-8"))
     if git_dirty():
-        raise Stop("道具と読むコードに未コミットの変更がある")
+        raise Stop("このスクリプトか、それが読むコードに未コミットの変更がある")
     ready = json.loads((log_dir / "refit_ready.json").read_text(encoding="utf-8"))
     conn = load()
     now = {**describe(conn), "code_sha256": code_hashes()}

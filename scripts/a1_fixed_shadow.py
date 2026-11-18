@@ -1,15 +1,52 @@
-"""phase314 予想1 を直した別の版の前向きの記録(設計 reports/phase314_a1_fixed_shadow_design.md 2 章・9 章)。画面には出さない。
+"""修正版の予想1(phase314)を、これから行われるレースで開催日ごとに記録するスクリプト。画面には出さない。
+予想1(今の中央の本命の予想。コードと設定は凍結中)を同じレースで 3 つの方式で計算し、1 レース 1 方式 1 行で記録する。
+「本命の予想」は、中央競馬の検定と記録で使う予想のこと(predictions の is_primary が予想1)。「本命」は ◎ の馬の意味ではない。
+中央の画面の印は、11/14 から予想2 が出している。
+「凍結中」は reports/model_freeze.json の対象で、承認なしにはコードも設定も変えないこと。
+  current = 現行方式(今の予想1 をそのまま計算)。
+  fixed   = 修正方式(3 つの直しを入れた予想1)。
+  window  = 比較方式(今と同じ手順のまま、基準値と係数 β だけを同じ過去の期間(修正方式と同じ 2021-01〜2023-12)で
+            作り直した物。合否には使わない)。
+設計は reports/phase314_a1_fixed_shadow_design.md 2 章・8 章。計算のモジュールは a1_fixed_parts.py
+(言葉の説明と、合否 = 最後の判定の中身は、そのファイルの先頭)。
 
-run --date D : 朝の予想(T3)が終わった後に 1 回(Windows のタスク。登録と起こし直しはユーザー)。
-    1. weekend_batch.lock が無くなり T3 の行がそろうのを待つ。
-    2. weekend_batch.lock を取り、その中で T3 の行と保存済みの出馬表の本文(sha を照らす)を読み直し(T3 は走る間ずっと lock を
-       持つので、lock の中で読んだ行がその回の最後の形)、T3 と同じ make_snapshot で keiba.db の写しを作ってファイルに置く。lock を返す。
-    3. 腕ごとに子のプロセス(arm)を 1 つずつ起こし、cli.predict_race を T3 と同じ引数で呼ぶ(騎手名の差し替えが他の腕に漏れない)。
-    4. data/phase314/YYYY-MM.jsonl に 1 レース 1 腕 1 行で足す(1 回の書き込み)。日の状態は runs.jsonl に 1 行。
-    「済み」は (レース・腕) ごと。子が落ちた腕と、後から T3 の行が足されたレースは、次の走りで足りない分だけ足す。
-counts : 件数・作りの対照の一致・◎ と判定が替わった数・数えに入る/入らない理由・日の状態だけ。払戻・回収率・的中・差・区間は
-    出さない(研究方針 14.4。DB は開かない)。登録の後に自分の部品が変わった・登録が読めないときは数えを止める。
-外の取得はしない(出馬表は T3 が保存した本文、オッズは取らない)。
+言葉: 基準値 = 見送りの基準値(自信スコアがこれ未満なら「見送り」)。係数 β = 勝率の差の付き方を決める値(大きいほど上位の馬に確率が集まる)。
+
+run --date D : 毎朝の本番の予想の記録(T3。7 時ごろに keiba_odds.db に出馬表のページと予想を保存)が終わった後に 1 回実行する
+    (Windows のタスク。タスクの登録と起動し直しはユーザーが行う)。
+    weekend_batch.lock は一括処理の lock。T3 は実行中ずっとこれを持つ。ほかの取得や書き込みのスクリプトも、これがある間は待つか止まる。
+    1. T3 が終わるのを待つ(weekend_batch.lock が無く、T3 の記録の行がある状態)。
+    2. weekend_batch.lock を取り、その中で次の 2 つだけをする。
+       ・T3 の記録の行と、保存済みの出馬表のページの中身(HTML。sha を確かめる)を読み直す
+         (T3 は実行中ずっと lock を持つので、lock の中で読んだ行がその実行の最後の形)。
+       ・T3 と同じ make_snapshot で、keiba.db のコピー(その開催日より前の行だけ)をメモリの上に作る。
+    3. lock を返してから、コピーをファイルに書き出す。
+    4. 方式ごとに、このスクリプトを arm サブコマンドで別のプロセスとして 1 つずつ起動する(1 プロセス 1 方式。
+       これを「方式ごとに別々に起動するプログラム」と呼ぶ)。そのプログラムが cli.predict_race を T3 と同じ引数で呼ぶ
+       (修正方式の騎手名の差し替えが、他の方式に影響しない)。
+    5. data/phase314/YYYY-MM.jsonl に 1 レース 1 方式 1 行で書き足す(1 回の書き込み)。日の状態は runs.jsonl に 1 行。
+    「記録済み」は (レース・方式) ごとに見る。プログラムが落ちた方式と、後から T3 の記録の行が足されたレースは、
+    前の実行で記録できなかった分だけを次の実行で記録する。
+counts : 件数の集計。出すのは次の件数と状態だけ。
+    ・事前登録があるか
+    ・行数、壊れた行の数、重なった行の数
+    ・レース数と日数(記録の時期ごと)
+    ・T3 の記録の行が無いレースの数
+    ・方式ごとの計算の状態の数
+    ・平地と障害の数
+    ・keiba.db のコピーが T3 と同じかの数
+    ・最後のコピーの書き換えの行数
+    ・本番との一致確認(現行方式の計算結果が T3 の記録と同じか)の結果
+    ・修正方式と比較方式で、現行方式から ◎ と買い・少額・見送りの区分が替わった数
+    ・現行方式の見送りの基準値と係数 β が事前登録と違う行の数(判定の対象から外さず、数だけ出す。設計 8.2)
+    ・判定の対象(最後に成績を判定するときに使うレース)に入る数と、入らない理由ごとの数
+    ・日ごとの実行の状態
+    払戻・回収率・的中・差・信頼区間は出さず、DB も開かない(研究方針 14.4「途中閲覧の共通の除外の規則」: 記録の期間中の自動の集計は、件数と状態だけを出す決まり)。
+    次のときは集計を止める(事前登録 = コードと設定をこの形に固定して、判定の対象の記録を始める手続き)。
+    ・事前登録のファイルが読めない
+    ・count_from が入っているのに、事前登録が無い
+    ・事前登録の後に、修正版の予想1 のファイルが変わった
+外のサイトからは取得しない(出馬表は T3 が保存したページを使い、オッズは取らない)。
 """
 from __future__ import annotations
 
@@ -45,7 +82,10 @@ def load_config(path: Path = parts.CONFIG) -> dict:
 
 
 def phase_of(day: str, cfg: dict) -> str:
-    """trial = 登録の前(数えない試し)、count = 登録の後の最初の開催日〜count_to、after = 窓の後(延長しない。設計 3 章 Q7)。"""
+    """記録の時期を返す。行の鍵 "phase" に入れる。ここの phase は作業番号(phase314 など)ではなく、記録の時期のこと。
+    ・trial = 事前登録の前(試運転。判定には使わない)
+    ・count = 判定の対象の期間(count_from〜count_to。count_from は事前登録の後の最初の開催日)。件数の集計 counts とは別の物
+    ・after = その期間の後(延長しない。設計 3 章 Q7)"""
     if not cfg.get("count_from") or day < cfg["count_from"]:
         return "trial"
     return "count" if day <= cfg["count_to"] else "after"
@@ -58,7 +98,8 @@ def _ro(path: Path) -> sqlite3.Connection:
 
 
 def read_t3(day: str, odds_db: Path = T3_DB) -> tuple[dict, dict]:
-    """T3 の行と本文を一度に読んで閉じる(取得の書き込みを待たせない)。sha が合わない本文のレースは no_ok_row にする。"""
+    """T3 の記録の行と出馬表の HTML を一度に読んで、すぐ閉じる(データ取得の書き込みを待たせない)。
+    sha が合わない HTML のレースは no_ok_row にする。"""
     conn = _ro(odds_db)
     try:
         rows = parts.t3_rows(conn, day)
@@ -87,13 +128,15 @@ def _own_dirty() -> bool:
 
 
 def module_digest() -> str | None:
-    """T3 の基準の一覧(config/predict_modules.json)のファイルの今の sha のまとめ。T3 の行の module_digest と同じ作り。"""
+    """T3 と同じモジュールの sha(版の確認用の値の 1 つ)。T3 が予想の計算に使うファイルとして記録した一覧
+    (config/predict_modules.json)の、各ファイルの今の sha をまとめた値。T3 の記録の行の module_digest と同じ作り方なので、
+    比べれば T3 のときとコードが同じかが分かる。行に残すだけで、判定の対象に入れるかには使わない。"""
     try:
         from oddscap import modules
 
         base = modules.load_baseline()
         return modules.module_digest(base)[0] if base else None
-    except Exception:  # noqa: BLE001 - 印が作れないだけ(行は書く)
+    except Exception:  # noqa: BLE001 - T3 と同じモジュールの sha が作れないだけ(行は書く)
         return None
 
 
@@ -111,7 +154,7 @@ def acquire_lock(sleep=time.sleep) -> bool:
 
 
 def read_and_snapshot(day: str, dest: Path, src: Path, odds_db: Path, sleep=time.sleep) -> tuple[dict, dict, dict]:
-    """lock を持つ間だけ: T3 の行を読み直し、T3 と同じ写しを作る。写しのファイルへの書き出しは lock を返した後。"""
+    """lock を持つ間だけ、T3 の記録の行を読み直し、T3 と同じ keiba.db のコピーを作る。コピーをファイルに書き出すのは lock を返した後。"""
     from oddscap import snapshot
 
     if not acquire_lock(sleep):
@@ -148,12 +191,12 @@ def load_lines(out_dir: Path) -> tuple[list[dict], int]:
 
 
 def recorded(out_dir: Path, day: str) -> set[tuple[str, str | None]]:
-    """その日の済みの (race_id, 腕)。T3 の行が無かったレースは (race_id, None)。"""
+    """その日の記録済みの (race_id, 方式)。T3 の記録の行が無かったレースは (race_id, None)。"""
     return {(ln.get("race_id"), ln.get("arm")) for ln in load_lines(out_dir)[0] if ln.get("day") == day}
 
 
 def append_lines(out_dir: Path, day: str, lines: list[dict]) -> Path:
-    """1 回の書き込み。前の書き込みが途中で切れて末尾に改行が無ければ、先に改行を足す(次の行とつながらない)。"""
+    """1 回の書き込みで足す。前の書き込みが途中で切れて末尾に改行が無ければ、先に改行を足す(次の行とつながらないように)。"""
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{day[:7]}.jsonl"
     text = "".join(json.dumps(ln, ensure_ascii=False, default=str) + "\n" for ln in lines)
@@ -176,7 +219,8 @@ def _status(out_dir: Path, day: str, state: str, **kw) -> dict:
 
 
 def _take_run_lock(out_dir: Path) -> bool:
-    """同じ記録係が 2 つ重ならないように(タスクと手の試し)。6 時間より古い印は落ちた回の残りとして取り直す。"""
+    """この記録のスクリプトが 2 つ同時に動かないようにする(タスクと、手で動かした実行)。
+    6 時間より古い run.lock は、落ちた実行の残りとみなして取り直す。"""
     p = out_dir / "run.lock"
     out_dir.mkdir(parents=True, exist_ok=True)
     try:
@@ -213,7 +257,8 @@ def run_child(arm: str, day: str, snap: Path, work: Path, out: Path, refit_path:
 
 def build_lines(day: str, phase: str, t3: dict, snap_info: dict, results: dict[str, dict], version: dict,
                 todo: dict[str, set[str]], no_t3_new: set[str]) -> list[dict]:
-    """1 レース 1 腕 1 行。子が落ちた腕(error)は書かない(次の走りで足す)。ok の T3 の行が無いレースは arm なしの 1 行。"""
+    """1 レース 1 方式 1 行の記録を作る。プログラムが落ちた方式(error)は書かない(次の実行で記録する)。
+    ok の T3 の記録の行が無いレースは、方式の欄(arm)が空の 1 行。"""
     lines = []
     views = {rid: parts.t3_view(r) for rid, r in t3.items() if r.get("status") == "ok"}
     for rid in sorted(t3):
@@ -253,7 +298,8 @@ def _todo(rows: dict, done: set, arms: list[str]) -> tuple[dict[str, set[str]], 
 
 def cmd_run(day: str, out_dir: Path = DATA, wait: bool = True, sleep=time.sleep, *, cfg: dict | None = None,
             src_db: Path | None = None, odds_db: Path | None = None, refit_path: Path | None = None) -> dict:
-    """本番は引数なし(keiba.db・keiba_odds.db・config/phase314_refit.json)。差し替えは試しの道具とテストのためだけ。"""
+    """本番は引数なしで呼ぶ(keiba.db・keiba_odds.db・config/phase314_refit.json を使う)。
+    引数での差し替えは、試運転のスクリプトとテストのためだけ。"""
     cfg = cfg or load_config()
     if day < cfg["record_from"]:
         return _status(out_dir, day, "before_start", record_from=cfg["record_from"])
@@ -261,7 +307,7 @@ def cmd_run(day: str, out_dir: Path = DATA, wait: bool = True, sleep=time.sleep,
         return _status(out_dir, day, "busy")
     try:
         return _run_day(day, out_dir, wait, sleep, cfg, src_db or KEIBA_DB, odds_db or T3_DB, refit_path or parts.REFIT)
-    except Exception as exc:  # noqa: BLE001 - その日の状態に残して終わる(行は書かない = 次の走りで足せる)
+    except Exception as exc:  # noqa: BLE001 - その日の状態に残して終わる(行は書かないので、次の実行で記録できる)
         return _status(out_dir, day, "error", error=f"{type(exc).__name__}: {exc}"[:300])
     finally:
         try:
@@ -272,7 +318,7 @@ def cmd_run(day: str, out_dir: Path = DATA, wait: bool = True, sleep=time.sleep,
 
 def _run_day(day, out_dir, wait, sleep, cfg, src_db, odds_db, refit_path) -> dict:
     tmp = out_dir / "tmp"
-    _clean_tmp(tmp)  # 前の回(強制終了)の残り。run.lock を持っているので、走っている別の回の物ではない
+    _clean_tmp(tmp)  # 前の実行(強制終了)の残り。run.lock を持っているので、動いている別の実行の物ではない
     tmp.mkdir(parents=True, exist_ok=True)
     refit = parts.load_refit(refit_path)
     arms = [a for a in cfg["arms"] if a == "current" or refit is not None]
@@ -312,26 +358,28 @@ def _run_day(day, out_dir, wait, sleep, cfg, src_db, odds_db, refit_path) -> dic
 
 
 def cmd_arm(arm: str, day: str, snap: Path, work: Path, out: Path, refit_path: Path = parts.REFIT) -> None:
-    """子のプロセス: 1 つの腕だけ。写しのファイルをメモリに読み込んで使う(ファイルは書き換えない)。"""
+    """方式ごとに起動するプログラムの中身。1 つの方式だけを計算する。
+    keiba.db のコピーのファイルをメモリに読み込んで使う(ファイルは書き換えない)。"""
     from keiba_ai.model_v2 import load_artifact
 
-    probe = parts.probe_digest()  # どの腕の子でも、何も差し替えていない最初に(行ごとの版の印)
+    # 見本テストの値(版の確認用の値の 1 つ)。修正方式の騎手名の差し替えやコピーの書き換えより前に計算する(どの方式でも同じ値になるように)
+    probe = parts.probe_digest()
     conn = sqlite3.connect(":memory:")
     src = sqlite3.connect(f"file:{snap.as_posix()}?mode=ro", uri=True)
     src.backup(conn)
     src.close()
     races = [tuple(r) for r in json.loads(work.read_text(encoding="utf-8"))["races"]]
     rules, calibration = parts.arm_rules(arm, parts.load_refit(refit_path))
-    artifact = replace(load_artifact(), adopted=False)  # T3 と同じ(morning.py:149)
+    artifact = replace(load_artifact(), adopted=False)  # T3 と同じ(morning.py:149)。確率モデル v2 は使われず、予想1 だけで計算する
     started = parts.now_iso()
     res, prep = parts.run_arm(arm, conn, day, races, rules=rules, calibration=calibration, artifact=artifact)
     out.write_text(json.dumps({"arm": arm, "out": res, "prep": prep, "probe": probe, "rules": parts.rules_view(rules, calibration),
                                "started_at": started, "ended_at": parts.now_iso()}, ensure_ascii=False, default=str), encoding="utf-8")
 
 
-# ---- 数え(結果を読まない) ---------------------------------------------------------------------------
+# ---- 件数の集計(結果を読まない) ---------------------------------------------------------------------
 def load_reg(path: Path = parts.REG) -> dict | None:
-    """登録が無ければ None。あるのに読めなければ {"_broken": 理由}(数えを止める)。"""
+    """事前登録が無ければ None。あるのに読めなければ {"_broken": 理由}(件数の集計を止める)。"""
     if not path.exists():
         return None
     try:
@@ -356,7 +404,7 @@ def _run_states(out_dir: Path) -> dict:
 
 
 def counts(out_dir: Path = DATA, reg: dict | None = None, own: dict | None = None, cfg: dict | None = None) -> dict:
-    """件数だけ。払戻・着順・回収率・的中・差・区間は読まない・出さない。"""
+    """件数の集計(counts)。件数だけを出す。払戻・着順・回収率・的中・差・信頼区間は読まない・出さない。"""
     if reg is not None and reg.get("_broken"):
         return {"stopped": "registration_unreadable"}
     if reg is None and cfg is not None and cfg.get("count_from"):
@@ -372,6 +420,8 @@ def counts(out_dir: Path = DATA, reg: dict | None = None, own: dict | None = Non
             dup += 1
             continue
         by_race.setdefault(key, {})[arm] = ln
+    # "construction" = 本番との一致確認(行の match_t3)の件数。match = 合った数、mismatch = 合わなかった理由ごとの数。
+    # "races"・"days" の鍵は記録の時期(trial・count・after。phase_of)。
     out = {"registered": reg is not None, "lines": len(lines), "broken": broken, "duplicate": dup,
            "days": {}, "races": {}, "no_t3": 0, "by_arm": {}, "construction": {"match": 0, "mismatch": {}},
            "snapshot_equal_t3": {"yes": 0, "no": 0}, "honmei_changed": {}, "verdict_changed": {}, "flat_jump": {"flat": 0, "jump": 0},

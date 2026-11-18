@@ -1,12 +1,42 @@
-"""phase314 予想1 を直した別の版の部品(設計 reports/phase314_a1_fixed_shadow_design.md 2 章)。画面には出さない。
+"""修正版の予想1(phase314)を計算するためのモジュール。画面には出さない。設計は reports/phase314_a1_fixed_shadow_design.md 2 章。
+ファイル名の a1 は予想1、fixed は修正版、shadow は画面に出さずに裏で並べて記録すること。
+予想1(今の中央の本命の予想。コードと設定は凍結中)を、同じレースで 3 つの方式で計算するための関数を集めた。
+「本命の予想」は、中央競馬の検定と記録で使う予想のこと(predictions の is_primary が予想1)。「本命」は ◎ の馬の意味ではない。
+中央の画面の印は、11/14 から予想2 が出している。
+「凍結中」は reports/model_freeze.json の対象で、承認なしにはコードも設定も変えないこと。
+  current = 現行方式(今の予想1 をそのまま計算)。
+  fixed   = 修正方式(3 つの直しを入れた予想1)。
+  window  = 比較方式(今と同じ手順のまま、基準値と係数 β だけを同じ過去の期間(修正方式と同じ 2021-01〜2023-12)で
+            作り直した物。合否には使わない)。
+並べる理由: 今使っている(凍結中の)基準値と係数 β は、4 場だけの keiba.db で作った。期間・場・履歴の深さが違うので、
+  凍結中の値と比べても直しの効き目は分からない。そのため、直しを入れずに同じ期間で作り直した比較方式を並べて見る(設計 6 章)。
+開催日ごとの記録のスクリプト(a1_fixed_shadow.py)と、基準値と係数の作り直しのスクリプト(phase314_refit.py)が使う。
 
-腕は 3 つ。どれも本番の cli.predict_race を朝の予想(T3)と同じ引数で呼ぶ(scripts/oddscap/morning.py:155-156)。
-  current: 今の決まり(凍結の線と温度・前処理なし)。作りの対照として T3 の行と毎レース照らす。
-  fixed:   直した版。直しの 1 = 渡す履歴の写しで取消を外し中止を最下位(時計は空)、直しの 2 = 当て直した線と温度を rules で渡す、
-           直しの 3 = このプロセスの中だけ FeatureHistory.get_features の騎手名を DB の書き方にそろえる。
-  window:  窓の対照(候補に数えない)。前処理と騎手名は今のまま、線と温度だけ凍結を作った手順で同じ窓に当て直した物。
-cli.py と凍結のファイルは変えない。1 つのプロセスで動かす腕は 1 つ(a1_fixed_shadow.py が腕ごとに子のプロセスを起こす)。
-結果(着順・払戻)を読むのは settle_win だけで、判断の時に 1 回呼ぶ(数えの道具は呼ばない)。
+言葉:
+  見送りの基準値 = 自信スコアがこれ未満なら「見送り」にする値。
+  自信スコア = 複勝に入る確率がいちばん高い馬の、その確率(7 頭以下は 2 着内に入る確率。recommend.confidence_score)。
+  係数 β = 勝率の差の付き方を決める値(大きいほど上位の馬に確率が集まる)。
+  買い・少額・見送りの区分 = 予想1 がレースごとに出す「買い」「少額」「見送り」の言葉(SkipDecision の verdict。設計書では「買い判定」)。
+  最後の判定(合否) = 判定の対象のレースで、修正方式と現行方式の ◎ の単勝(全平地。確定の払戻)を比べ、
+    修正版に入れ替える案を出すかを決めること(設計 1 章 Q3・Q4、3 章 Q6)。このモジュールの「判定」はこの意味だけ。
+  判定の対象 = 最後の判定に使うレース(countable が決める)。
+どの方式も、本番の cli.predict_race を、毎朝の本番の予想の記録(T3。7 時ごろに keiba_odds.db に出馬表のページと予想を保存)と
+同じ引数で呼ぶ(scripts/oddscap/morning.py:155-156)。過去の成績は keiba.db のコピー(その開催日より前の行だけ。T3 と同じ作り方)で渡す。
+  現行方式: 今使っている(凍結中の)見送りの基準値と係数 β を使う。コピーの書き換えはしない。
+           本番との一致確認(現行方式の計算結果が T3 の記録と同じかを毎レース確かめる)に使う。
+  修正方式: 直し 1 = 今は、着順の空いた馬が 1 頭でもいるレースを、過去の成績から丸ごと除いている。これをやめる。
+                    渡すコピーで取消の馬だけを外し、中止の馬は最下位(時計は空)にして残す。
+           直し 2 = 今使っている見送りの基準値と係数 β は、4 場だけの keiba.db で作った値(設計 6 章)。
+                    直し 1 で過去の成績の扱いが変わるので、基準値と係数 β も同じ扱いで作り直す。そうしないと、
+                    予想の計算と基準値を作ったときとで扱いが食い違う(設計 1 章 Q4)。作り直した値は rules で渡す。
+           直し 3 = 今は出馬表の騎手名(例「ルメール」)のまま騎手の成績を引く。DB の書き方(減量の印 ▲ など + 3 文字まで。
+                    例「ルメー」)と合わないので、名前の長い騎手の成績が引けていない。修正方式のプログラムの中だけ、
+                    FeatureHistory.get_features に渡す騎手名を DB の書き方にそろえる。
+  比較方式: コピーの書き換えはせず、騎手名も今のまま。基準値と係数 β だけを、凍結中の値を作ったときの手順で、
+           修正方式と同じ期間から作り直す。
+cli.py と凍結中のファイルは変えない。1 つのプログラムで動かす方式は 1 つ。a1_fixed_shadow.py が自分自身を arm サブコマンドで
+方式ごとに別のプロセスとして起動する(これを「方式ごとに別々に起動するプログラム」と呼ぶ)。
+結果(着順・払戻)を読むのは settle_win だけ。最後の判定の時に 1 回だけ呼ぶ(件数の集計 counts からは呼ばない)。
 """
 from __future__ import annotations
 
@@ -26,10 +56,14 @@ REG = ROOT / "reports" / "phase314_logs" / "registration.json"
 ARMS = ("current", "fixed", "window")
 REFIT_ARMS = ("fixed", "window")
 PROB_TOL = 1e-9
-RULES_DROPPED = "用のため"  # cli.py:251 の notice(rules の weights が合わず捨てられた)
+# cli.py:251 の知らせ「見送り・信頼度の基準は「{weights}」用のため、「{profile}」では使えません(確認できない)。」の一部。
+# 渡した rules が別の種類の予想用(rules.weights が今の計算の種類と違う)だと、cli.py はその rules を捨てて計算する。
+# そうなった行を見分けるのに使う。
+RULES_DROPPED = "用のため"
 JST = timezone(timedelta(hours=9))
 _VERDICT = re.compile(r"verdict='([^']*)'")
-# 版の印に入れる自分の部品(設計 2 章「記録」)。cli.py 全体は入れない(予想1 と関係の無い直しで全部外れるため)
+# 修正版のファイルの sha(own_shas。版の確認用の値の 1 つ)に入れるファイル(設計 2 章「記録」)。
+# cli.py 全体は入れない(予想1 と関係の無い修正でも値が変わり、全部の行が判定の対象から外れるため)
 OWN_FILES = ("scripts/a1_fixed_parts.py", "scripts/a1_fixed_shadow.py", "scripts/phase314_refit.py", "config/a1_fixed_shadow.json",
              "config/phase314_refit.json", "src/keiba_ai/results_rules.py", "src/keiba_ai/jockey_names.py")
 
@@ -47,7 +81,7 @@ def own_shas(root: Path = ROOT) -> dict:
 
 
 class _Replay:
-    """保存済みの出馬表の本文を返す取り手(外へ取りに行かない)。"""
+    """cli.predict_race に渡す、ページを返す部品。保存済みの出馬表のページの中身(HTML)を返し、外のサイトへは取りに行かない。"""
 
     def __init__(self, text: str):
         self.text = text
@@ -56,13 +90,16 @@ class _Replay:
         return type("R", (), {"text": self.text})()
 
 
-# ---- 直しの 1: 取消・中止を馬ごとに(写しの前処理) ----------------------------------------------
+# ---- 直し 1: 取消・中止を馬ごとに扱う(コピーの書き換え) ----------------------------------------------
 def preprocess_history(conn: sqlite3.Connection) -> dict:
-    """履歴の写しを書き換える(元の keiba.db には触らない。渡すのはメモリの写し)。順は崩さない:
-    1. 着順が全頭空のレース(取り込み前)はそのまま(build_feature_history が丸ごと飛ばす。欠けを最下位にしない)。
-    2. 残りのレースで取消・除外(results_rules.is_scratched = 着順もオッズも空)の行を消す → 頭数から外れる。
-    3. 着順が空の残りの行(競走中止。失格もここに入る見込み)は着順 = 残りの頭数(最下位、phase311 と同じ)・時計を空にする。
-       通過順はそのまま(phase311 と同じ。予想1 の重みに脚質は無いので ◎ と判定には効かない)。"""
+    """過去の成績のコピーを書き換える(元の keiba.db には触らない。渡すのはメモリ上のコピー)。次の順で行い、順を入れ替えない。
+    1. 着順が全頭空のレース(結果の取り込み前)はそのまま残す。build_feature_history がレースごと除くので、空の着順を最下位にしない。
+    2. 残りのレースで、取消・除外の行(results_rules.is_scratched = 着順もオッズも空)を消す。これで頭数から外れる。
+    3. 着順が空の残りの行(競走中止。失格もここに入る見込み)は、次のとおりにする。
+       ・着順 = 残りの頭数(最下位。予想1 の取消・中止の扱いの比べ(phase311)と同じ)
+       ・時計 = 空
+       ・通過順 = そのまま(phase311 と同じ)。予想1 の点数の重み(model.py の汎用の重み)に脚質の項目は無いので、
+         通過順を直さなくても ◎ と買い・少額・見送りの区分は変わらない。"""
     from keiba_ai.results_rules import is_scratched
 
     with_result = {r[0] for r in conn.execute("SELECT DISTINCT race_id FROM entries WHERE finish_position IS NOT NULL")}
@@ -90,11 +127,14 @@ def preprocess_history(conn: sqlite3.Connection) -> dict:
     return stats
 
 
-# ---- 直しの 3: 騎手名の鍵(このプロセスの中だけ) --------------------------------------------------
+# ---- 直し 3: 騎手の成績を引くときの名前の書き方(修正方式のプログラムの中だけ) --------------------------
 @contextmanager
 def jockey_key_patch():
-    """予想1 の材料を引くときだけ、出馬表の騎手名を DB の書き方(phase265 の db_jockey_name)にそろえる。
-    model_v2 なし・scenarios なし・simulate なしの呼び方では、get_features を呼ぶのは cli.py:381 だけ。抜けるときに必ず戻す。"""
+    """予想1 の予想の入力(特徴量)を引くときだけ、出馬表の騎手名(例「ルメール」)を DB の書き方
+    (減量の印 ▲ など + 3 文字まで。例「ルメー」)にそろえる。そろえないと、名前の長い騎手の成績が引けない。
+    騎手名の食い違いの直し(phase265)の db_jockey_name を使う。
+    確率モデル v2 も追加の計算(scenarios・simulate)も使わない呼び方では、get_features を呼ぶのは cli.py:381 だけ。
+    抜けるときに必ず元に戻す。"""
     from keiba_ai.features import FeatureHistory
     from keiba_ai.jockey_names import db_jockey_name
 
@@ -110,7 +150,7 @@ def jockey_key_patch():
         FeatureHistory.get_features = orig
 
 
-# ---- 直しの 2: 線と温度 -----------------------------------------------------------------------------
+# ---- 直し 2: 見送りの基準値と係数 β ---------------------------------------------------------------------
 def load_refit(path: Path = REFIT) -> dict | None:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -119,34 +159,34 @@ def load_refit(path: Path = REFIT) -> dict | None:
 
 
 def refit_rules(arm: str, refit: dict):
-    """当て直しの出力から BettingRules。β は rules.beta に入れる(cli.py:256-259 で calibration より先に使われる)。"""
+    """基準値と係数の作り直しの出力から BettingRules を作る。係数 β は rules.beta に入れる(cli.py:256-259 で calibration より先に使われる)。"""
     from keiba_ai.recommend import BettingRules
 
     a = refit["arms"][arm]
     return BettingRules(skip_cutoff=a["skip_cutoff"], grade_cutoffs=list(a["grade_cutoffs"]), beta=a["beta"], weights="general",
-                        train_period=tuple(a["period"]), notes=[f"phase314 当て直し({arm})"])
+                        train_period=tuple(a["period"]), notes=[f"phase314 基準値と係数の作り直し({arm})"])
 
 
 def arm_rules(arm: str, refit: dict | None):
-    """腕ごとの (rules, calibration)。current は T3 と同じく凍結の設定を読む(T3 は既定値で同じ物を読む)。"""
+    """方式ごとの (rules, calibration) を返す。現行方式(current)は T3 と同じく凍結中の設定を読む(T3 は既定値で同じ物を読む)。"""
     if arm == "current":
         from keiba_ai.calibration import load_calibration, model_key_for
         from keiba_ai.recommend import load_rules, rules_path
 
         return load_rules(rules_path("general")), load_calibration(model_key_for("a1", "general"))
     if refit is None:
-        raise ValueError(f"{arm}: 当て直しの出力 {REFIT.name} が無い")
+        raise ValueError(f"{arm}: 基準値と係数の作り直しの出力 {REFIT.name} が無い")
     return refit_rules(arm, refit), None
 
 
 def rules_view(rules, calibration) -> dict:
-    """実際に渡した線と温度(行に残す。返り値からは β が読めないため)。"""
+    """実際に渡した見送りの基準値と係数 β を返す。記録の行に残す(予想の返り値からは β が読めないため)。"""
     beta = rules.beta if rules is not None and rules.beta is not None else (calibration.beta if calibration is not None else 1.0)
     return {"beta": beta, "skip_cutoff": getattr(rules, "skip_cutoff", None), "grade_cutoffs": getattr(rules, "grade_cutoffs", None),
             "weights": getattr(rules, "weights", None), "train_period": list(rules.train_period) if rules is not None and rules.train_period else None}
 
 
-# ---- 腕 ----------------------------------------------------------------------------------------------
+# ---- 方式ごとの計算 --------------------------------------------------------------------------------------
 def _key(e: dict) -> str | None:
     return e.get("horse_id") or (str(e["horse_number"]) if e.get("horse_number") is not None else None)
 
@@ -170,7 +210,10 @@ def summarize(result: dict, pred) -> dict:
 
 
 def predict_one(race_id: str, html: str, conn: sqlite3.Connection, day: str, *, rules, calibration, artifact) -> dict:
-    """T3 と同じ呼び方(auto_fetch_odds=False・as_of・batch_race_date・model_v2 は採用しない印の物)+ rules と calibration を明示。"""
+    """1 レースを予想する。呼び方は T3 と同じ(auto_fetch_odds=False・as_of・batch_race_date)。
+    model_v2 には、確率モデル v2(model_v2.py)を adopted=False にして渡す(T3 と同じ)。
+    adopted=False だと cli.py:241 で v2 は使われず、予想1 だけで計算する。
+    そのうえで rules と calibration を明示して渡す。"""
     from keiba_ai import cli
     from keiba_ai.cache import TwoStageCache
 
@@ -181,7 +224,7 @@ def predict_one(race_id: str, html: str, conn: sqlite3.Connection, day: str, *, 
 
 
 def run_arm(arm: str, conn: sqlite3.Connection, day: str, races: list[tuple[str, str]], *, rules, calibration, artifact) -> tuple[dict, dict | None]:
-    """1 つの腕でその日のレースを予想する。conn はこの腕だけの写し(fixed はこの中で書き換える)。"""
+    """1 つの方式で、その日のレースを予想する。conn はこの方式だけが使う keiba.db のコピー(修正方式はこの中で書き換える)。"""
     if arm not in ARMS:
         raise ValueError(arm)
     prep = preprocess_history(conn) if arm == "fixed" else None
@@ -190,19 +233,20 @@ def run_arm(arm: str, conn: sqlite3.Connection, day: str, races: list[tuple[str,
         for rid, html in races:
             try:
                 out[rid] = predict_one(rid, html, conn, day, rules=rules, calibration=calibration, artifact=artifact)
-            except Exception as exc:  # noqa: BLE001 - そのレースは欠け(理由を残して続ける)
+            except Exception as exc:  # noqa: BLE001 - そのレースは計算できなかった扱い(理由を残して続ける)
                 out[rid] = {"status": "error", "error": f"{type(exc).__name__}: {exc}"[:300]}
             out[rid]["computed_at"] = now_iso()
     return out, prep
 
 
-# ---- 朝の予想(T3)の行 -------------------------------------------------------------------------------
+# ---- 毎朝の本番の予想の記録(T3)の行 ----------------------------------------------------------------------
 T3_COLS = ("morning_prediction_id", "race_id", "predicted_at", "shutuba_fetched_at", "shutuba_sha256", "post_time",
            "history_snapshot_sha256", "module_digest", "probs_json", "verdict", "status", "recompute_ok", "reason")
 
 
 def t3_rows(odds: sqlite3.Connection, day: str) -> dict[str, dict]:
-    """その日の T3 の行。レースごとに最初の ok の行(status=ok かつ recompute_ok=true、predicted_at の早い順。設計 2 章)。
+    """その日の T3 の記録の行を、レースごとに 1 行返す。使うのは最初の ok の行
+    (status=ok かつ recompute_ok=true。predicted_at の早い順。設計 2 章)。
     ok の行が無いレースは {"status": "no_ok_row", "reason": 最後の理由}。"""
     out: dict[str, dict] = {}
     q = f"SELECT {', '.join(T3_COLS)} FROM morning_predictions WHERE as_of=? ORDER BY predicted_at, morning_prediction_id"
@@ -218,7 +262,7 @@ def t3_rows(odds: sqlite3.Connection, day: str) -> dict[str, dict]:
 
 
 def t3_body(odds: sqlite3.Connection, row: dict) -> str | None:
-    """T3 が保存した出馬表の本文。sha が行と合わなければ None。"""
+    """T3 が保存した出馬表の HTML を返す。sha が T3 の記録の行と合わなければ None。"""
     got = odds.execute("SELECT body, sha256 FROM morning_shutuba WHERE race_id=? AND fetched_at=?",
                        (row["race_id"], row["shutuba_fetched_at"])).fetchone()
     if not got:
@@ -229,7 +273,8 @@ def t3_body(odds: sqlite3.Connection, row: dict) -> str | None:
 
 
 def t3_view(row: dict) -> dict:
-    """T3 の行から勝率・◎(勝率 1 位。同じ値は並びの順 = pipeline.build_race_prediction と同じ)・判定の言葉。"""
+    """T3 の記録の行から、勝率・◎・買い・少額・見送りの区分の言葉を取り出す。
+    ◎ は勝率 1 位(同じ値なら並びの順。pipeline.build_race_prediction と同じ)。"""
     win = json.loads(row["probs_json"])["win"]
     m = _VERDICT.search(row.get("verdict") or "")
     return {"win": win, "honmei": sorted(win, key=lambda k: win[k], reverse=True)[0] if win else None,
@@ -237,7 +282,7 @@ def t3_view(row: dict) -> dict:
 
 
 def compare_t3(cur: dict, t3: dict | None) -> str | None:
-    """作りの対照(設計 2 章「比べる相手」)。合えば None、合わなければ理由。"""
+    """本番との一致確認(設計 2 章「比べる相手」)。現行方式の結果が T3 の記録と合えば None、合わなければ理由を返す。"""
     if t3 is None:
         return "no_t3"
     if cur.get("status") != "ok":
@@ -253,7 +298,8 @@ def compare_t3(cur: dict, t3: dict | None) -> str | None:
     return None
 
 
-# ---- 版の印: 小さな固定の出馬表で出した今の決まりの腕の出力のハッシュ -----------------------------------
+# ---- 見本テストの値(probe): 小さな作り物の出馬表で現行方式を動かした結果のハッシュ ---------------------------
+# tests/ の pytest のテストではない。記録のたびに計算し、予想1 の計算のコードが変わっていないかの目印にする(版の確認用の値の 1 つ)。
 PROBE_DAY = "2026-10-04"
 PROBE_RACE = "202605040211"
 J_LONG = ("ルメール", "▲今村聖奈", "Ｃデムーロ", "武豊", "川田将雅")
@@ -277,8 +323,9 @@ def probe_html() -> str:
 
 
 def probe_db() -> sqlite3.Connection:
-    """合成の履歴(実データではない)。2 レース目に取消 1 頭(着順・オッズ空)と中止 1 頭(着順空・オッズあり・時計あり)、
-    最後に着順が全頭空のレース(取り込み前)。騎手名は DB の書き方(印 + 3 文字まで)。"""
+    """見本テストの値を作るための作り物の過去の成績(実データではない)。2 レース目に取消 1 頭(着順・オッズが空)と
+    中止 1 頭(着順は空・オッズと時計はある)。最後に着順が全頭空のレース(結果の取り込み前)。
+    騎手名は DB の書き方(減量の印 ▲ など + 3 文字まで)。"""
     from keiba_ai import storage
     from keiba_ai.jockey_names import db_jockey_name
 
@@ -316,8 +363,9 @@ def probe_rules():
 
 
 def probe_digest() -> str:
-    """今の決まりの腕を合成の入力で 1 回動かした出力のハッシュ。予想1 の経路(parser・features・model・betting・recommend・cli)
-    のどこかが替われば変わる。設定のファイルは読まない(rules・calibration・model_v2 を明示)。"""
+    """見本テストの値を返す。作り物の入力で現行方式を 1 回動かした結果のハッシュ。
+    予想1 の計算のコード(parser・features・model・betting・recommend・cli)のどこかが変われば、この値も変わる。
+    設定のファイルは読まない(rules・calibration・model_v2 を明示して渡す)。"""
     out, _ = run_arm("current", probe_db(), PROBE_DAY, [(PROBE_RACE, probe_html())], rules=probe_rules(), calibration=None, artifact=None)
     o = out[PROBE_RACE]
     body = [o.get("status"), sorted((k, round(v, 12)) for k, v in o.get("win", {}).items()), o.get("honmei"), o.get("verdict"),
@@ -325,11 +373,14 @@ def probe_digest() -> str:
     return hashlib.sha256(json.dumps(body, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
-# ---- 精算(判断の時に 1 回。設計 2 章「精算・区間」・3 章 Q6 = 確定の払戻) --------------------------------
+# ---- 払戻の計算(最後の判定の時に 1 回。設計 2 章「払戻の計算・信頼区間」・3 章 Q6 = 確定の払戻) ---------------
 def settle_win(honmei_number: int | None, entries: list[tuple], win_payouts: list[tuple]) -> dict:
-    """◎ の単勝 100 円の精算。entries = [(馬番, 着順, 単勝オッズ)]、win_payouts = [(組, 払戻円/100円)](単勝の行だけ)。
-    外す: 結果なし(行が無い・全頭の着順が空 = レースの中止を含む)・払戻の行なし・返還(◎ の取消・除外か出走表に無い)。
-    ◎ の競走中止(着順空・オッズあり。失格も)は外れで 0 円。同着は足す。"""
+    """◎ の単勝 100 円の払戻の計算。entries = [(馬番, 着順, 単勝オッズ)](結果の表)、win_payouts = [(組番, 払戻円/100円)]
+    (単勝の行だけ)。計算から外すのは次の 3 つ。
+    ・結果なし(行が無い・全頭の着順が空 = レースの中止を含む)
+    ・払戻の行なし
+    ・返還(◎ が取消・除外か、結果の表に ◎ の馬番の行が無い)
+    ◎ の競走中止(着順は空・オッズあり。失格も)は外れとして 0 円。同着は払戻を足す。"""
     from keiba_ai.results_rules import is_scratched
 
     if not entries or all(f is None for _, f, _ in entries):
@@ -344,7 +395,7 @@ def settle_win(honmei_number: int | None, entries: list[tuple], win_payouts: lis
     return {"status": "ok", "stake": 100, "ret": sum(int(y) for c, y in win_payouts if str(c) == str(honmei_number))}
 
 
-# ---- 数えに入れるか(判断の時と counts で同じ物を使う) ---------------------------------------------------
+# ---- 判定の対象に入れるか(最後の判定と件数の集計 counts で同じ物を使う) ------------------------------------
 def is_jump(conditions: str | None) -> bool:
     from keiba_ai.model_v2 import is_jump_race
 
@@ -352,8 +403,20 @@ def is_jump(conditions: str | None) -> bool:
 
 
 def countable(lines: dict[str, dict], reg: dict | None, own: dict | None = None) -> tuple[bool, str | None]:
-    """1 レースの腕ごとの行 → 数えるか。数えるのは「count の期間・平地・今の決まりの腕が T3 と合う・直した腕が ok・
-    両方とも発走前に計算・rules が捨てられていない・版の印が登録と合う」レースだけ。理由は数えの道具が件数で出す。"""
+    """1 レースの方式ごとの行から、判定の対象(最後に成績を判定するときに使うレース)に入れるかを決める。
+    次を全部満たすレースだけを入れる(下のコードの順。かっこは満たさないときの理由)。
+    ・現行方式の行があり、T3 の記録の行もある(no_t3)
+    ・判定の対象の期間(count_from〜count_to。行の phase が "count")に記録した(phase_…)
+    ・現行方式の結果が T3 の記録と合う(本番との一致確認。current_…)
+    ・修正方式の行があり、計算が ok(fixed_…)
+    ・平地(障害は外す。jump)
+    ・現行方式と修正方式が、同じ keiba.db のコピーで計算した(snapshot_mixed)
+    ・2 つとも rules が捨てられていない(rules_dropped)
+    ・2 つとも発走時刻と計算した時刻が分かり(no_post_time)、発走より前に計算した(late)
+    ・事前登録がある(no_registration)
+    ・2 つとも、修正版のファイルの sha(own)と見本テストの値(probe)が事前登録と合う(version)
+    事前登録は、コードと設定をこの形に固定して、判定の対象の記録を始める手続き。
+    入れない理由は、件数の集計(counts)が理由ごとの件数で出す。"""
     cur, fix = lines.get("current"), lines.get("fixed")
     if cur is None or cur.get("status") == "no_t3":
         return False, "no_t3"
@@ -366,7 +429,7 @@ def countable(lines: dict[str, dict], reg: dict | None, own: dict | None = None)
     if is_jump(cur["out"].get("conditions")):
         return False, "jump"
     if (cur.get("snapshot") or {}).get("sha256") != (fix.get("snapshot") or {}).get("sha256"):
-        return False, "snapshot_mixed"     # 足りない腕を後の走りで足したとき、組の履歴の写しが違う回の物
+        return False, "snapshot_mixed"     # 記録できなかった方式を後の実行で記録したとき、同じレースの現行方式と修正方式の 2 行で keiba.db のコピーが違う
     for ln in (cur, fix):
         if ln["out"].get("rules_dropped"):
             return False, "rules_dropped"
@@ -375,7 +438,7 @@ def countable(lines: dict[str, dict], reg: dict | None, own: dict | None = None)
         if ln["out"]["computed_at"] >= ln["post_time"]:
             return False, "late"
     if reg is None:
-        return False, "no_registration"   # 数えの期間なのに登録が無い・読めない
+        return False, "no_registration"   # 判定の対象の期間なのに、事前登録が無いか読めない
     for ln in (cur, fix):
         v = ln.get("version", {})
         if v.get("own") != reg.get("own_sha256") or v.get("probe") != reg.get("probe"):

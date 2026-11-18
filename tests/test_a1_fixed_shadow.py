@@ -1,5 +1,13 @@
-"""phase314 予想1 を直した別の版の守り(設計 reports/phase314_a1_fixed_shadow_design.md 5 章の常設 5 本)。
-合成の出馬表と履歴だけを使う(本物の DB・config・T3 の記録は読まない)。"""
+"""修正版の予想1(phase314)のテスト(設計 reports/phase314_a1_fixed_shadow_design.md 5 章の常設 6 本)。
+予想1(今の中央の本命の予想。コードと設定は凍結中)を 3 つの方式で計算するモジュールと、開催日ごとの記録のスクリプトを確かめる。
+「本命の予想」は、中央競馬の検定と記録で使う予想のこと(predictions の is_primary が予想1)。「本命」は ◎ の馬の意味ではない。
+中央の画面の印は、11/14 から予想2 が出している。
+「凍結中」は reports/model_freeze.json の対象で、承認なしにはコードも設定も変えないこと。
+  current = 現行方式(今の予想1 をそのまま計算)。
+  fixed   = 修正方式(3 つの直しを入れた予想1)。
+  window  = 比較方式(今と同じ手順のまま、基準値と係数 β だけを同じ過去の期間(修正方式と同じ 2021-01〜2023-12)で
+            作り直した物。合否には使わない)。
+作り物の出馬表と過去の成績だけを使う(本物の DB・config・毎朝の本番の予想の記録(T3)は読まない)。"""
 import json
 import sqlite3
 
@@ -18,7 +26,7 @@ def _copy(src: sqlite3.Connection) -> sqlite3.Connection:
 
 
 def _t3_row(pred) -> dict:
-    """T3 が書く形(scripts/oddscap/morning.py:184-186): 確率は json、判定は SkipDecision の repr。"""
+    """T3 が書く記録の行の形(scripts/oddscap/morning.py:184-186): 確率は json、買い・少額・見送りの区分は SkipDecision の repr。"""
     fp = pred.finish
     return {"probs_json": json.dumps({"win": fp.win, "top2": fp.top2, "top3": fp.top3}), "verdict": str(pred.skip_decision)}
 
@@ -33,13 +41,14 @@ def _lines(phase: str = "count") -> dict:
 
 
 def test_current_arm_matches_production_even_after_fixed_arm():
-    """今の決まりの腕は、直した腕を先に動かした同じプロセスでも本番の predict_race(T3 の呼び方)と同じ勝率・◎・判定になり、
-    T3 の行の形で「合う」と判定される。前処理か騎手名の差し替えが漏れる(戻し忘れ・写しの共有)か、呼び方が T3 とずれたら落ちる。"""
+    """現行方式は、同じプロセスの中で先に修正方式を動かした後でも、本番の predict_race(T3 の呼び方)と同じ勝率・◎・
+    買い・少額・見送りの区分になり、T3 の記録の行の形にして比べても「合う」になる。keiba.db のコピーの書き換えか騎手名の差し替えが
+    現行方式に残る(元に戻し忘れ・コピーの共有)か、呼び方が T3 とずれたら落ちる。"""
     src, html, rid, day = parts.probe_db(), parts.probe_html(), parts.PROBE_RACE, parts.PROBE_DAY
     kw = dict(rules=parts.probe_rules(), calibration=None, artifact=None)
     _r, prod = cli.predict_race(rid, parts._Replay(html), TwoStageCache(sqlite3.connect(":memory:")), _copy(src),
                                 auto_fetch_odds=False, as_of=day, model_v2=None, batch_race_date=day,
-                                rules=kw["rules"], calibration=None)   # 本番の答えは何も差し替えていない最初に作る
+                                rules=kw["rules"], calibration=None)   # 本番の答えは、騎手名の差し替えもコピーの書き換えもしていない最初に作る
     t3 = parts.t3_view(_t3_row(prod))
     fixed, _ = parts.run_arm("fixed", _copy(src), day, [(rid, html)], **kw)
     cur, _ = parts.run_arm("current", _copy(src), day, [(rid, html)], **kw)
@@ -49,8 +58,9 @@ def test_current_arm_matches_production_even_after_fixed_arm():
 
 
 def test_preprocess_keeps_race_with_scratch_and_stop():
-    """取消・中止の馬がいるレースを丸ごと落とさず、取消は頭数から外し、中止は最下位・時計を空にし、着順が全頭空のレースは触らない。
-    丸ごと落としに戻すか、取消と中止の見分け(オッズの有無)を入れ替えたら落ちる。"""
+    """取消・中止の馬がいるレースを過去の成績から丸ごと除かず、取消は頭数から外し、中止は最下位・時計を空にし、
+    着順が全頭空のレースは触らない。着順の空いた馬が 1 頭でもいるレースを丸ごと除く今の扱いに戻すか、
+    取消と中止の見分け(オッズの有無)を入れ替えたら落ちる。"""
     conn = parts.probe_db()
     stats = parts.preprocess_history(conn)
     r2 = conn.execute("SELECT horse_id, finish_position, time FROM entries WHERE race_id='202605010201' ORDER BY horse_number").fetchall()
@@ -62,7 +72,8 @@ def test_preprocess_keeps_race_with_scratch_and_stop():
 
 
 def test_jockey_patch_reads_db_short_name_only_inside():
-    """出馬表の長い騎手名で、DB の短い名前の成績が差し替えの中でだけ引ける。そろえる処理を外すか、抜けた後に戻し忘れたら落ちる。"""
+    """出馬表の長い騎手名で、DB の短い名前の成績が差し替え(jockey_key_patch)の中でだけ引ける。
+    そろえる処理を外すか、抜けた後に元に戻し忘れたら落ちる。"""
     h = build_feature_history(parts.probe_db(), before_date=parts.PROBE_DAY)
     kw = dict(post_position=1, surface="芝", date=parts.PROBE_DAY, head_count=5, distance_m=1600, direction="左",
               track_condition="良", weight_carried=55.0)
@@ -75,8 +86,17 @@ def test_jockey_patch_reads_db_short_name_only_inside():
 
 
 def test_settle_and_count_rules():
-    """返還(◎ の取消・出走表に無い)と結果なし(全頭の着順が空 = レースの中止を含む)・払戻の行なしは外し、◎ の競走中止は 0 円。
-    登録が無い・発走時刻が無い・発走より後に計算した・組の写しが違う回・版の印が登録と違う行は数えない。どれかの扱いを変えたら落ちる。"""
+    """払戻の計算では、次の 3 つを外し、◎ の競走中止は 0 円にする。
+    ・返還(◎ が取消・除外か、結果の表に ◎ の馬番の行が無い)
+    ・結果なし(全頭の着順が空 = レースの中止を含む)
+    ・払戻の行なし
+    判定の対象には、次の行を入れない。
+    ・事前登録が無い
+    ・発走時刻が無い
+    ・発走より後に計算した
+    ・同じレースの現行方式と修正方式の 2 行で、keiba.db のコピーが違う
+    ・修正版のファイルの sha か見本テストの値が、事前登録と違う
+    どれかの扱いを変えたら落ちる。"""
     entries = [(1, 1, 2.0), (2, None, None), (3, None, 5.0), (4, 2, 8.0)]
     pays = [("1", 300)]
     assert parts.settle_win(2, entries, pays) == {"status": "excluded", "reason": "refund"}
@@ -97,9 +117,12 @@ def test_settle_and_count_rules():
 
 
 def test_counts_outputs_only_counts(tmp_path, monkeypatch):
-    """数えの道具は DB を開かず精算も呼ばず、出力は決まった件数と状態だけ(研究方針 14.4)。結果の値を足す・DB を読む形に変えたら落ちる。"""
+    """件数の集計(counts)は DB を開かず、払戻の計算(settle_win)も呼ばず、出力は決まった件数と状態だけ
+    (研究方針 14.4「途中閲覧の共通の除外の規則」: 記録の期間中の自動の集計は、件数と状態だけを出す決まり)。
+    出力の "construction" は本番との一致確認の件数、"days"・"races" の鍵 "count" は判定の対象の期間(記録の時期)。
+    結果の値を足す・DB を読む形に変えたら落ちる。"""
     def boom(*_a, **_k):
-        raise AssertionError("数えの道具が DB か精算に触った")
+        raise AssertionError("件数の集計が DB か払戻の計算に触った")
 
     shadow.append_lines(tmp_path, "2026-12-05", list(_lines().values()))
     monkeypatch.setattr(sqlite3, "connect", boom)
@@ -115,8 +138,9 @@ def test_counts_outputs_only_counts(tmp_path, monkeypatch):
 
 
 def test_failed_arm_is_filled_on_next_run(tmp_path, monkeypatch):
-    """子の腕が 1 つ落ちても他の腕の行は残り、次の走りでは足りない腕だけを足す。T3 の行は lock の中で読み直した物を使う。
-    落ちた腕でその日を捨てる・済みを日の単位で見る・lock の外で読んだ古い行を使う形に戻したら落ちる。"""
+    """方式ごとのプログラムが 1 つ落ちても他の方式の行は残り、次の実行では記録できなかった方式だけを記録する。
+    T3 の記録の行は lock の中で読み直した物を使う。落ちた方式があるとその日を捨てる・記録済みを日の単位で見る・
+    lock の外で読んだ古い行を使う形に戻したら落ちる。"""
     def row(rid):
         return {"race_id": rid, "status": "ok", "recompute_ok": "true", "post_time": "2026-12-05T15:00:00+09:00",
                 "probs_json": json.dumps({"win": {"a": 0.6, "b": 0.4}}), "verdict": "SkipDecision(verdict='買い')"}
