@@ -1,5 +1,5 @@
 """phase308(地方の馬場を要素ごとに)の守り。設計 reports/phase308_nar_going_elements_design.md 8 章の 6 本(6 本目は v1.3 で替えた数えの守り)。
-run が済んだら tests/oneshot/ へ移す(承認の後)。"""
+11/18 に run と当て直しをしたので、11/19 に tests/oneshot/ へ移した(ユーザー「移す」。全体テストでは集めない)。"""
 import sqlite3
 import sys
 from datetime import date
@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 import phase306_nar_going as p  # noqa: E402
 import phase308_nar_going_elements as q  # noqa: E402

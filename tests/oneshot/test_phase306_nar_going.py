@@ -1,5 +1,5 @@
 """phase306(地方の天候・馬場は予想に効くか)の守り。設計 reports/phase306_nar_going_check_design.md 9 章の 5 本。
-run が済んだら tests/oneshot/ へ移す(承認の後)。"""
+11/17 に run したので、11/19 に tests/oneshot/ へ移した(ユーザー「移す」。全体テストでは集めない)。"""
 import sqlite3
 import sys
 from pathlib import Path
@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 import phase306_nar_going as p  # noqa: E402
 
