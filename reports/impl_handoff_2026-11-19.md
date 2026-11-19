@@ -57,4 +57,4 @@
 ## D. 版の印(phase315)は 11/24 から
 
 - 設計 v0.3(`reports/phase315_version_stamp_design.md`)。入れるのは 11/24〜26。
-- 始める前にユーザーに聞く 2 つ: ① 10/28 の「tracking.py は変えない」は、判定の集計の案だけの制約と読んでよいか ② 既知の違い 4 つ(late_odds.py・site_super_danger.py・super_danger.json・予想3 の学んだ時の site_race_level.py)を、説明を見せた上で黙らせてよいか。
+- 始める前にユーザーに聞く 2 つ: ① 10/28 の「tracking.py は変えない」は、判定の集計の案だけの制約と読んでよいか ② 既知の違い 4 つ(late_odds.py・site_super_danger.py・super_danger.json・予想3 の学んだ時の site_race_level.py)を、説明を見せた上で黙らせてよいか。**① は 11/19 ユーザー「おすすめ」= よい。② は実装の始めに説明を見せて聞く。**
