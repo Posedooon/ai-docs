@@ -2,8 +2,9 @@
 
 import json
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -42,3 +43,34 @@ def test_one_counter_failing_does_not_stop_others_and_banei_waits(tmp_path):
     assert [x.relative_to(tmp_path).as_posix() for x in tmp_path.rglob("*") if x.is_file()] == ["data/notify/counts_latest.json"]
     res = nc.run(datetime(2026, 11, 18, 6, 0, tzinfo=nc.JST), out=out, counters=counters)
     assert res["items"]["banei_sold"]["parts"] == {"n": 1}  # 朝の 6 時は数える
+
+
+SPEC = {"start": "2026-10-30", "max_end": "2028-04-29"}
+OCT = {"2026-10": {"period": ["2026-10-30", "2026-10-31"], "heavy_cands": 2}}
+
+
+def test_k1_open_period_starts_after_last_closed_month_and_ends_yesterday():
+    """勘①の途中の期間が締めた月の末日と重なる(二重に数える)・1 日空く(抜ける)、今日まで数える、
+    記録の最長の終わりを越えるように変えたら落ちる。"""
+    assert nc.k1_open_period({"months": OCT, "end": None}, SPEC, date(2026, 11, 19)) == ("2026-11-01", "2026-11-18")
+    assert nc.k1_open_period({"months": {}, "end": None}, SPEC, date(2026, 11, 1)) == ("2026-10-30", "2026-10-31")
+    assert nc.k1_open_period({"months": OCT, "end": None}, SPEC, date(2026, 11, 1)) is None  # 昨日 = 締めた月の末日
+    assert nc.k1_open_period({"months": OCT, "end": None}, SPEC, date(2028, 5, 10))[1] == "2028-04-29"
+
+
+def test_k1_adds_closed_months_and_open_days_and_stops_after_end(monkeypatch):
+    """勘①の朝の数が締めた月の分を足し忘れる、記録が終わった(manifest の end がある)後も途中を数え続けるように変えたら落ちる。"""
+    calls = []
+
+    def fake(man):
+        return SimpleNamespace(
+            _load=lambda: {"spec": SPEC}, _manifest=lambda: man, SPEC={"n_target": 600},
+            fw=SimpleNamespace(_conn=lambda: SimpleNamespace(close=lambda: None)),
+            hana=SimpleNamespace(load_config=lambda: {}), _models=lambda: (None, None, None),
+            collect=lambda conn, period, cfg, models: (calls.append(period) or ([], {})),
+            tally=lambda recs, reasons: {"heavy_cands": 5})
+
+    monkeypatch.setitem(sys.modules, "k1_forward", fake({"months": OCT, "end": None}))
+    assert nc.k1(date(2026, 11, 19))["parts"] == {"n": 7} and calls == [("2026-11-01", "2026-11-18")]
+    monkeypatch.setitem(sys.modules, "k1_forward", fake({"months": OCT, "end": "2026-10-31"}))
+    assert nc.k1(date(2026, 11, 19))["parts"] == {"n": 2} and len(calls) == 1

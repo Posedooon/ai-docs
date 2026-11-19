@@ -4,7 +4,8 @@
 
 - 各記録の道具の、何も書かない関数だけを呼ぶ。書くのは counts_latest.json(git の対象外)の 1 つだけ。DB は mode=ro。
   作業ツリーのファイルを書くと朝の予想が止まるので、counts が記録を書く道具(地方の ◎ の複勝・来にくい人気薄・
-  場の特徴の足し引き・勘①・初出走が多い未勝利戦)の counts は呼ばない。
+  場の特徴の足し引き・勘①・初出走が多い未勝利戦)の counts は呼ばない。勘①は締めた月の合計に、まだ締めていない日〜昨日を
+  道具の collect(書かない)で数えて足す(v1.1)。
 - 分子は各道具が目安と比べる数と同じ(結果つきの物は払戻の行の有無だけを見る。着順・払戻の額は出さない)。目安も道具から読む。
 - 1 つずつ数え、落ちた物は error を書いて次へ。名前・単位・並びは config/notify_counts.json(朝のまとめが読む)。
 """
@@ -23,7 +24,6 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 OUT = ROOT / "data" / "notify" / "counts_latest.json"
 KEIBA_DB = ROOT / "keiba.db"
-K1_MANIFEST = ROOT / "reports" / "phase150_logs" / "records_manifest.json"
 H113_MANIFEST = ROOT / "reports" / "phase160_logs" / "records_manifest.json"
 BANEI_SALE_HOURS = (14, 21)  # ばんえいの発売中は、売れた馬の記録の DB を開かない(status_checks 3 章)
 JST = timezone(timedelta(hours=9))
@@ -134,10 +134,32 @@ def nar_going(today: date) -> dict:
     return {"parts": {"n": len(items)}, "targets": [m.MID_HEADS]}
 
 
+def k1_open_period(man: dict, spec: dict, today: date) -> tuple[str, str] | None:
+    """勘①のまだ締めていない期間 = 締めた最後の月の末日の翌日(無ければ記録の始まり)〜昨日(記録の最長の終わりまで)。記録が終わっていれば None。"""
+    if man.get("end"):
+        return None
+    months = man.get("months") or {}
+    lo = (date.fromisoformat(max(v["period"][1] for v in months.values())) + timedelta(days=1)).isoformat() if months else spec["start"]
+    hi = min((today - timedelta(days=1)).isoformat(), spec["max_end"])
+    return (lo, hi) if lo <= hi else None
+
+
 def k1(today: date) -> dict:
+    """勘①。締めた月の合計 + まだ締めていない日〜昨日を道具の collect で数えた分(ユーザー 11/19「毎日数えて欲しい」)。
+    件数だけ・ファイルは書かない。終わりの判定は道具の月の counts のまま。固定の対象が変わっていれば _load が止める(その行は「確認できない」)。"""
     import k1_forward as m
-    n, through = manifest_total(K1_MANIFEST, "heavy_cands")
-    return {"parts": {"n": n}, "targets": [m.SPEC["n_target"]], "through": through}
+    reg = m._load()
+    man = m._manifest()
+    n = sum(int(v.get("heavy_cands") or 0) for v in (man.get("months") or {}).values())
+    period = k1_open_period(man, reg["spec"], today)
+    if period:
+        conn = m.fw._conn()
+        try:
+            recs, reasons = m.collect(conn, period, m.hana.load_config(), m._models())
+        finally:
+            conn.close()
+        n += m.tally(recs, reasons)["heavy_cands"]
+    return {"parts": {"n": n}, "targets": [m.SPEC["n_target"]]}
 
 
 def banei_sold(today: date) -> dict:
