@@ -49,10 +49,6 @@
 
 ## 4. 日付の決まった確かめ
 
-### 11/18(水)の朝(phase307)
-
-- 7:30 の朝のまとめに「数えている記録」(12 行、数/目安)が出たか。出ない・「確認できない」があれば `data/notify/counts_latest.json` の error とタスク `keiba-notify-counts`(06:00)の LastTaskResult を見る。
-
 ### 11/20(木)の朝(phase307 v1.1)
 
 - 7:30 の朝のまとめの勘①「重いダートの断然人気」が「N/600 頭」(月の断りなし。11/18 までで 50)で出たか。「確認できない」なら `data/notify/counts_latest.json` の k1 の error を見る。
