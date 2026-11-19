@@ -575,13 +575,17 @@ def venue_note(r: dict, sep: str = "(") -> str | None:
         w305 = site_nar_venue.words(r.get("venue"))
     except Exception:  # noqa: BLE001
         pass
+    g = ""
     try:
         import site_nar_going
+        g = site_nar_going.words(r.get("going"))
         w = site_nar_going.note_words(w305, r.get("going"))
     except Exception:  # noqa: BLE001
         w = w305
     if not w:
         return None
+    if g:  # 今日の馬場での実績が入る注記には「推奨ではない」を付けない(11/19 ユーザー「(推奨ではない)がいらない」)
+        return f"◎ と印は、{w}を入れる前の順"
     return f"◎ と印は、{w}を入れる前の順" + ("(推奨ではない)" if sep == "(" else "。推奨ではない")
 
 
