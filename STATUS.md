@@ -32,6 +32,7 @@
 - `reports/model_freeze.json` の main・display 区分のコードと config(main のハッシュが変わると夜の一括と朝の予想は始まらない。発走前の予想と手の predict は止まらない = phase315)、`src/keiba_ai/cli.py`。
 - 取り置き 中央 2026-01〜09・地方 2026-07〜09(過去走として読むだけ。地方は v5 の最終の検証に取っておく)。事前登録・台帳・oos_ledger の既存の行(追記のみ)。
 - `data/cache/*.pkl` は .gz(phase213)。train_v3 は pkl が無いと黙って作り直すので、走らせる前に展開する。
+- `reports/phase107_shadow_special_design.md` は作業ツリーでも直さない(固定に入っていて、1 文字でも変えると平場の合わせ方の記録がその時から書かれなくなり、後から埋めない)。phase107 の今の状態を書くときは `reports/phase107_history.md`(まだ無い)を作ってそこへ。
 - 固定の対象の一覧は `uv run python scripts/pin_guard.py check`。フックを `KEIBA_PIN_OK=パス` で通すのは、ユーザーの明示の承認のときだけ(登録の固定の対象も同じ)。
 
 ## 5. 進行中・相談待ち(中身は各設計書の末尾「今の状態」)
