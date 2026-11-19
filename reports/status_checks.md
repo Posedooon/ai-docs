@@ -60,7 +60,7 @@
 ### 11/21(土)の朝と夜(中央で 7 つが始まる日)
 
 - 予想3(phase268、設計 7 章): `feat_2026-11-21.json`・3 つ目のタブ(スマホの幅)・発走 30 分前ごろの数字・記録の行・record_errors。戻すときは `config/yosou3.json` の start を後ろに。
-- 目安の買い 複勝(phase279): 一覧・詳細・直前の画面に出たかと `central_gauge.py counts` の gauge_buy。戻しは `config/gauge_buy.json` の start を 2099-01-01 に + 台帳 1 行。
+- 目安の買い 複勝(phase279): 一覧・詳細・直前の画面に出たかと `central_gauge.py counts` の gauge_buy。戻しは `config/gauge_buy.json` の start を 2099-01-01 に + 台帳 1 行。版 3 から: gauge_buy の old_ver_races が 0・hm_line が台帳の版 3 の行の値と同じ・unk_by_tag に error が無いか。発走の後のページに札と「確認できない」が並んでいないか(1時間で急に売れた馬の係が止まると起きうる)。
 - 初ブリンカー(phase287): 9:00 ごろに `blinker_today.py status`(copy・judged が ok か。gap なら 11/14・15 が週次で keiba_jv.db に入ったか)と、詳細の馬の行・直前の画面。戻しは `config/first_blinker.json` の start を 2099-01-01 に + 台帳 1 行。
 - ‼超危険馬(phase293): 詳細の馬の行に出たかと `super_danger.py counts` の materials(ハンデ戦で no_weight が多いなら出馬表の直しが効いていない)。戻しは `config/super_danger.json` の start を 2099-01-01 に + 台帳 1 行。
 - 当日の中央の出馬表(phase282、設計 5 章の 5): `data/today_card/card_2026-11-21.json` のそろい(complete・missing)、`data/race_level/levels_2026-11-21.json` の馬の数と card_sha、予想3 と 3 つの見方の feat の races と card_sha、ハンデの札の記録の w_now。
