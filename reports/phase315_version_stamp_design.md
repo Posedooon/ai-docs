@@ -97,6 +97,7 @@
 6. 朝の確かめ: 外の道具の朝の回が昨日の分を確かめて `check_latest.json` を書き、朝のまとめはその 1 行を読むだけ(問題なしは小さい灰色の字)。印を入れた時刻(`pred_from`。今は 2099)より前の予想の行は抜けに数えない。
    - 11/19 夜に作業場所で 1 回ずつ通した(テストで差し替えた所も本物の形で): `run morning`・`run night`(各 0.2 秒・失敗の行なし)、本物の git の汚れ(0.03 秒)、朝のまとめの 1 行の読み取り、first_seen(本体の本物の calls と launcher のログ)、wide_axis(一時の DB と計画 4 行。生きている行だけ拾い、◎ = その日の最初の予想2 の行・一覧 = 計画の時刻以前の最新の予想1 の行)。直す所は無かった。
 7. 入れる日(11/24〜26)の手順: 動いている会話と git status を見る → 登録・数えの道具が site_nar.py・build_site.py・tracking.py・notify/schedule.py を鍵に持っていないかを grep で見直す(11/19 夜は無し。pin_guard check も全部一致)→ 枝を code に合わせる(本体でテスト)→ `pred_from` を入れた時刻に → `registered.json` を作り直し、違いが既知の 5 つだけか → STATUS の「消さない」に `data/version_stamp/` → 外の道具のタスク(朝 06:10・夜 21:40 の案。登録はユーザー)→ 通知の見張りの起こし直し(ユーザーの承認)→ 台帳 6 章に 1 行(5 章の 5 の書き方)。
+   - 注記(2026-11-20、全体の見直し): 手順の前に 2 つ。(1) 中央の発走前の予想は `jra_live.py` → `backfill_nar.py:37` → `src/keiba_ai/nar.py` を読み込むが、nar.py は `config/version_stamp.json` の `pred_extra` に無い(daily の files にだけある)。足さないと中央の予想の翌朝ごとに「一覧の外の部品」と出る見込み。枝で pred_extra に足し、テスト 5 本を通してから合わせる(問題台帳 P155)。(2) ばんえいの守り(phase316)を先か同じ日に入れる。`registered.json` に banei_sold.py の指紋があり、版の印の後に phase316 で banei_sold.py を直すと、毎朝「台帳と違う」と出る(問題台帳 P160)。
 
 ## 9. レビュー(Fable、2026-11-19)
 

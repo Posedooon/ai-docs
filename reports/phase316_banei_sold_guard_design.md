@@ -36,6 +36,7 @@
 ## 4. 手順(実装は 11/24 以降。11/21〜23 は毎日の経路を変えない)
 
 - counts は朝のまとめ(タスク keiba-notify-counts、毎日 06:00)から毎日呼ばれるので、直すのは 11/24 以降。ばんえいの発売中(14〜21 時)と 06:00 をまたがない。
+- 注記(2026-11-20、全体の見直し): 版の印(phase315)を本体に入れるより先か同じ日に入れる(版の印の `registered.json` に banei_sold.py の指紋がある。問題台帳 P160)。50 頭の表(phase245 の report)はこの守りが入るまで開けない(status_checks 3 章)。README の行は 11/20 に足した(実装の後は状態を書き換える)。
 1. この設計をコミット → reviewer(Fable)1 回 → 反映 → ユーザーの承認。
 2. 直す前の counts を `reports/phase316_logs/counts_before.json` に残す。
 3. 実装。既存の report のテスト 2 本(`test_report_gate_and_once`・`test_second_look_has_after_part`)が期待値を変えずに通る。`git diff b905268 -- scripts/banei_sold.py` が守りの追加と呼び出しだけ。
