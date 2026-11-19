@@ -10,6 +10,7 @@
   {"key": "h113", "group": "中央", "name": "「初出走が多い未勝利戦」", "unit": "頭", "parts": [["n", ""]]},
   {"key": "place_trial", "group": "地方", "name": "地方の ◎ の複勝", "unit": "レース", "parts": [["n", ""]]},
   {"key": "nar_venue", "group": "地方", "name": "場の特徴の数字の足し引き", "unit": "頭", "parts": [["n", ""]], "from": "2026-11-18"},
+  {"key": "nar_going", "group": "地方", "name": "今日の馬場での実績の足し引き", "unit": "頭", "parts": [["n", ""]], "from": "2026-11-24"},
   {"key": "k1", "group": "地方", "name": "勘①「重いダートの断然人気」", "unit": "頭", "parts": [["n", ""]]},
   {"key": "banei_sold", "group": "ばんえい", "name": "発走前オッズの記録", "unit": "頭", "parts": [["sold", "売れた馬"], ["keep", "ずっと 1 倍台の馬"]]},
   {"key": "banei_passing", "group": "ばんえい", "name": "通過順位の記録", "unit": "レース", "parts": [["races", ""]]}

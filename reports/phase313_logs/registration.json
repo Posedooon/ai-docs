@@ -1,0 +1,125 @@
+{
+ "phase": 313,
+ "from": "2026-11-24",
+ "registered_at": "2026-11-19T11:18:32+09:00",
+ "version": {
+  "from": "2026-11-24",
+  "decided": "2026-11-19 ユーザー「24から」(見本の後)",
+  "model_sha256": "036961ee50e29c5c20dae7021732fcf742ed728c46d41bffa066dc5fd3d68802",
+  "display_from": "2026-10-16",
+  "fit": "reports/phase313_logs/shift_fit.json",
+  "fit_sha256": "e44d52af5d46f69bb78911f92448dd9ef2c537834990549ff059bdd91356d494",
+  "thresholds": {
+   "lo": -0.02028965903600405,
+   "hi": 0.020642935574392906,
+   "from": "reports/phase308_logs/counts.json の own_thresholds"
+  },
+  "b": {
+   "良い側": 0.01930763244623032,
+   "悪い側": -0.019906503860943198
+  }
+ },
+ "config_sha256": "87e6e6ee217d6f3e9d399213c060bcd8aa1bc0bd5ad7f180ecb7290829144333",
+ "module_sha256": "25ff0823c0b05c73320c0967e8fc09767ad9c002d453cb3e04db1e0e88e81cf2",
+ "tool_sha256": "90327172ce70a08ae614220036655414417320848d011a8e8435070ca596bfd3",
+ "p305": {
+  "registration": "reports/phase305_logs/registration.json",
+  "registration_sha256": "1d8cc4302cd41b6970418fc4c0b033c27fae3bfe68c7f4258557cf49d964a6c2",
+  "from": "2026-11-18",
+  "version": {
+   "from": "2026-11-18",
+   "decided": "2026-11-17 ユーザー「1」= 入れる(返事の翌日のレースから)",
+   "model_sha256": "036961ee50e29c5c20dae7021732fcf742ed728c46d41bffa066dc5fd3d68802",
+   "display_from": "2026-10-16",
+   "fit": "reports/phase305_logs/shift_fit.json",
+   "fit_sha256": "5673bd88aa520689f735ace3b75c3cd776e689afda2da8baad6a2429c857dc42",
+   "rules": [
+    {
+     "id": "N01",
+     "kind": "gate",
+     "code": "50",
+     "dist": 820,
+     "label": "園田 820m の枠",
+     "b": {
+      "外": 0.200495,
+      "内": -0.212686
+     }
+    },
+    {
+     "id": "N02",
+     "kind": "gate",
+     "code": "48",
+     "dist": 920,
+     "label": "名古屋 920m の枠",
+     "b": {
+      "外": 0.14705,
+      "内": -0.152954
+     }
+    },
+    {
+     "id": "N03",
+     "kind": "gate",
+     "code": "30",
+     "dist": 1200,
+     "label": "門別 1200m の枠",
+     "b": {
+      "外": 0.075856,
+      "内": -0.082802
+     }
+    },
+    {
+     "id": "N04",
+     "kind": "gate",
+     "code": "45",
+     "dist": null,
+     "label": "川崎の枠",
+     "b": {
+      "外": -0.067183,
+      "内": 0.088472
+     }
+    },
+    {
+     "id": "N06",
+     "kind": "gate",
+     "code": "51",
+     "dist": null,
+     "label": "姫路の枠",
+     "b": {
+      "外": 0.06226,
+      "内": -0.102372
+     }
+    },
+    {
+     "id": "N08",
+     "kind": "first",
+     "code": "50",
+     "label": "園田が初めて",
+     "b": -0.161744
+    },
+    {
+     "id": "N09",
+     "kind": "first",
+     "code": "54",
+     "label": "高知が初めて",
+     "b": -0.206404
+    }
+   ]
+  },
+  "module": "scripts/site_nar_venue.py",
+  "module_sha256": "af150cda0c2608e4e1887f0cbe434fcd4c620dbdf77d9051e25a4a684ba4ecea"
+ },
+ "modules": {
+  "scripts/site_nar_going.py": "25ff0823c0b05c73320c0967e8fc09767ad9c002d453cb3e04db1e0e88e81cf2",
+  "scripts/nar_going_shift.py": "90327172ce70a08ae614220036655414417320848d011a8e8435070ca596bfd3",
+  "scripts/site_nar_venue.py": "af150cda0c2608e4e1887f0cbe434fcd4c620dbdf77d9051e25a4a684ba4ecea"
+ },
+ "fixed_files": {
+  "config/nar_going_shift.json": "87e6e6ee217d6f3e9d399213c060bcd8aa1bc0bd5ad7f180ecb7290829144333"
+ },
+ "block": "場 × 開催日",
+ "seed": 20261119,
+ "n_boot": 2000,
+ "mid_heads": 30000,
+ "final_date": "2027-11-30",
+ "git_head": "f19f188c9dc660b4a748efbfcba0a7e233e40481"
+}

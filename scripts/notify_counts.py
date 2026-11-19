@@ -121,6 +121,19 @@ def nar_venue(today: date) -> dict:
     return {"parts": {"n": m.tally(recs)["heads"]}, "targets": [m.MID_HEADS]}
 
 
+def nar_going(today: date) -> dict:
+    """phase313。読むだけ(cmd_counts は閉じた月の一覧を書くので呼ばない)。"""
+    import nar_going_shift as m
+    reg = m.load_reg(m.LOG_DIR / "registration.json")
+    m.check_until(reg, m.CONFIG, None)
+    end = m.yesterday(today.isoformat())
+    if end < reg["from"]:
+        return {"parts": {"n": 0}, "targets": [m.MID_HEADS]}
+    g = m.gather(reg, end)
+    items, _info = m.current_items(g["rows"], g["result_of"], g["groups_of"], reg["from"], end)
+    return {"parts": {"n": len(items)}, "targets": [m.MID_HEADS]}
+
+
 def k1(today: date) -> dict:
     import k1_forward as m
     n, through = manifest_total(K1_MANIFEST, "heavy_cands")
@@ -141,7 +154,7 @@ def banei_passing(today: date) -> dict:
 
 COUNTERS = {"late_odds": late_odds, "late_drop": late_drop, "hour_move": hour_move, "train_kind": train_kind,
             "race_level": race_level, "unwon_fade": unwon_fade, "h113": h113, "place_trial": place_trial,
-            "nar_venue": nar_venue, "k1": k1, "banei_sold": banei_sold, "banei_passing": banei_passing}
+            "nar_venue": nar_venue, "nar_going": nar_going, "k1": k1, "banei_sold": banei_sold, "banei_passing": banei_passing}
 BANEI_ODDS = {"banei_sold"}
 
 

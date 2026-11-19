@@ -3,8 +3,8 @@
  "note": "地方の「今日の馬場での実績」を表示の 3着内率に足し引きする(scripts/site_nar_going.py、設計 reports/phase313_nar_going_record_shift_design.md)。from より前の開催日には掛けない。戻すときは from を 2099-01-01 にして台帳 6 章に 1 行。b は logit のずらし(reports/phase313_logs/shift_fit.json、側ごとに平均の動きが ±0.30pt になる値)。境は phase308 の counts の g_own の 1/3・2/3 の点。model_sha256・display_from が今の予想・表示の補正と違う日は掛けない。",
  "versions": [
   {
-   "from": "2099-01-01",
-   "decided": "まだ(見本の後にユーザーが始める日を決める)",
+   "from": "2026-11-24",
+   "decided": "2026-11-19 ユーザー「24から」(見本の後)",
    "model_sha256": "036961ee50e29c5c20dae7021732fcf742ed728c46d41bffa066dc5fd3d68802",
    "display_from": "2026-10-16",
    "fit": "reports/phase313_logs/shift_fit.json",
