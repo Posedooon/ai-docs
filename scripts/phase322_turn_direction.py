@@ -45,7 +45,8 @@
 11. 守り: 平日の 07:30〜21:30 だけ(phase283 guard_resources。祝日の開催日は人が避ける)・keiba_jv.db の書き手の lock の間は止まる・
     run は道具と部品に未コミットの変更があれば止まる・counts とコードのハッシュ・件数・race_id の集合が合わなければ止まる。
 12. 予想2 が拾えているか(A だけ): phase291 の prepare_path(今の道 keiba_hist.db + keiba.db・凍結の予想2)の行を (race_id, 馬番) で
-    A の行に結び、残差 = 実際 − 予想2 の 3着内の見込み で同じ Q。結べた割合を並べる。
+    A の行に結び、残差 = 実際 − 予想2 の 3着内の見込み で同じ Q。結べた割合を並べる。予想2 の行は counts でも作り、結べた割合だけを
+    counts.json に残す(集計はしない)。run は成績を集計する前に予想2 の行と A の行を作り、結べた割合が counts と違うか 0.9 未満なら止まる。
 """
 from __future__ import annotations
 
@@ -94,6 +95,7 @@ NAR_OUT_OF_FIT = "2025-07-01"
 NAR_1120 = {"target": 1700, "control": 10100}  # 11/20 に数えた件数(成績は見ていない)。3 割を超えて違えば run の前に相談
 OWN_YEARS, K = 5, 3.0
 N_BOOT, N_BOOT_HORSE, N_BOOT_WIDTH, SEED = 10_000, 2_000, 2_000, 0
+PRED2_MIN_JOIN = 0.9  # A の行が予想2 の行に結べた割合がこれ未満なら run は止まる(細部 12)
 SIM_SEEDS = (0, 1, 2)
 TURNS = ("右", "左")
 CENTRAL = {f"{i:02d}" for i in range(1, 11)}
@@ -602,7 +604,8 @@ def run_counts() -> dict:
            "bounds": iw["bounds"], "W": {"info": iw, **cw, "ew_check": ew_check(Fw), "width": width_central(Fw, cw["deciles"])}}
     del Fw
     Fa, ia = central_frame("A", results=False, bounds=iw["bounds"])
-    out["A"] = {"info": ia, **frame_counts(Fa, ia, "A")}
+    p3, meta = pred2_rows()
+    out["A"] = {"info": ia, **frame_counts(Fa, ia, "A"), "pred2_join": {"joined_share": joined_share(Fa, p3), "prepare_meta": meta}}
     out["elapsed_s"] = round(time.monotonic() - t0, 1)
     return out
 
@@ -662,10 +665,13 @@ def central_report(F: dict, deciles, m1: float, which: str) -> dict:
     return rep
 
 
-def pred2_a(F: dict, deciles, m1: float) -> dict:
-    """予想2 が拾えているか(細部 12、A だけ)。phase291 は run の中でだけ import する(テストがモデルを読まないように)。"""
+def pred2_rows() -> tuple[dict, dict]:
+    """凍結の予想2 の A の行 (race_id, 馬番) → (実際, 3着内の見込み)(細部 12)。phase291 は関数の中でだけ import する(テストがモデルを
+    読まないように)。counts でも通し、結べた割合だけを残す(集計はしない)。"""
     import m003_group_compare as mg
     import phase291_wet_aptitude as w291
+    if (tuple(w291.A_EVAL), tuple(w291.A_LOAD)) != (A_EVAL, A_LOAD):
+        raise SystemExit(f"phase291 の A の窓 {w291.A_EVAL}・{w291.A_LOAD} がこの道具と違う")
     bad = mg.freeze_mismatches()
     if bad:
         raise SystemExit(f"凍結のハッシュが違う: {bad}")
@@ -674,10 +680,17 @@ def pred2_a(F: dict, deciles, m1: float) -> dict:
         races, meta = w291.prepare_path(conn, w291.A_EVAL, w291.A_LOAD[1], w291.frozen_v2())
     finally:
         conn.close()
-    p3 = {}
-    for rr in races:
-        for k, (num, y, p) in enumerate(zip(rr["nums"], rr["y"], rr["p3"])):
-            p3[(rr["row"].race_id, int(num))] = (float(y), float(p))
+    p3 = {(rr["row"].race_id, int(num)): (float(y), float(p)) for rr in races for num, y, p in zip(rr["nums"], rr["y"], rr["p3"])}
+    del races
+    return p3, meta
+
+
+def joined_share(F: dict, p3: dict) -> float:
+    return round(float(np.mean([(rid, int(n)) in p3 for rid, n in zip(F["rid"], F["num"])])), 4)
+
+
+def pred2_a(F: dict, p3: dict, meta: dict, deciles, m1: float) -> dict:
+    """予想2 が拾えているか(細部 12、A だけ)。残差 = 実際 − 予想2 の 3着内の見込み。"""
     got = [p3.get((rid, int(n))) for rid, n in zip(F["rid"], F["num"])]
     ok = np.array([g is not None for g in got])
     yv = np.array([g[0] if g else np.nan for g in got])
@@ -695,11 +708,21 @@ def pred2_a(F: dict, deciles, m1: float) -> dict:
 
 
 def run_central() -> dict:
+    """順: 予想2 の行 → A の行(counts と照らし、予想2 に結べた割合も照らす)→ W の行(counts と照らす)→ 集計。
+    止まり得る所を全部、成績の集計より前に置く。"""
     c, ln = run_guard(OUT, COUNTS, M1_FILE, (USE_MARK, START_MARK))
     m1 = float(ln["m1_pt"])
     guard = guards()
     jv_lock()
     t0 = time.monotonic()
+    p3, meta = pred2_rows()
+    Fa, ia = central_frame("A", results=True, bounds=c["bounds"])
+    now_a = frame_counts(Fa, ia, "A")
+    if any(c["A"][k] != now_a[k] for k in COUNT_KEYS):
+        raise SystemExit("A: counts と件数・帯・race_id の集合が合わない")
+    share = joined_share(Fa, p3)
+    if share != c["A"]["pred2_join"]["joined_share"] or share < PRED2_MIN_JOIN:
+        raise SystemExit(f"A: 予想2 に結べた割合 {share} が counts {c['A']['pred2_join']['joined_share']} と違うか {PRED2_MIN_JOIN} 未満")
     Fw, iw = central_frame("W", results=True, bounds=c["bounds"])
     now_w = frame_counts(Fw, iw, "W")
     if any(c["W"][k] != now_w[k] for k in COUNT_KEYS):
@@ -707,12 +730,8 @@ def run_central() -> dict:
     out = {"made_at": datetime.now(JST).isoformat(timespec="seconds"), "head": git_head(), "guard": guard, "code": code_hashes(),
            "counts_sha256": file_sha(COUNTS), "m1_pt": m1, "W": central_report(Fw, now_w["deciles"], m1, "W")}
     del Fw
-    Fa, ia = central_frame("A", results=True, bounds=c["bounds"])
-    now_a = frame_counts(Fa, ia, "A")
-    if any(c["A"][k] != now_a[k] for k in COUNT_KEYS):
-        raise SystemExit("A: counts と件数・帯・race_id の集合が合わない")
     out["A"] = {**central_report(Fa, now_a["deciles"], m1, "A"), "note": "何度も読んだ窓で新しい証拠ではない。早い年ほど過去走が短い"}
-    out["A"]["pred2"] = pred2_a(Fa, now_a["deciles"], m1)
+    out["A"]["pred2"] = pred2_a(Fa, p3, meta, now_a["deciles"], m1)
     out["elapsed_s"] = round(time.monotonic() - t0, 1)
     return out
 
@@ -897,7 +916,8 @@ def main(argv: list[str] | None = None) -> int:
         res = run_counts()
         _write(COUNTS, res)
         print(json.dumps({"W": {k: res["W"][k] for k in ("races", "rows", "bands_main", "bands_sub", "width")},
-                          "A": {k: res["A"][k] for k in ("races", "rows", "bands_main")}, "elapsed_s": res["elapsed_s"]},
+                          "A": {**{k: res["A"][k] for k in ("races", "rows", "bands_main")},
+                                "pred2_joined_share": res["A"]["pred2_join"]["joined_share"]}, "elapsed_s": res["elapsed_s"]},
                          ensure_ascii=False, indent=1))
     elif a.set_m1 is not None:
         print(set_line(M1_FILE, COUNTS, START_MARK, a.set_m1, "m1_pt"))
