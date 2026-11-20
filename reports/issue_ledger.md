@@ -171,3 +171,8 @@
 | P171 | phase310 の夜の処理とパドック 3b の夜の処理(GPU 約 10GB)が RAM 16GB を分け合う(推測) | A | 小 | — | 未着手 | 推測。phase310 の必要量は設計書に無い。12 月の初めに量ってから時刻を決める |
 | P172 | 2027-04 に結果を開ける・判定する・設計する物が約 13 本、5 月に約 9 本集まる | 記録 | 中 | G11 | 着手 | 登録の見込みの日から数えた。roadmap 2 章に並べた(54f9527a)。順は phase271 の表と 3 月に。11/20 並びの案 reports/drafts/april_tables_tools.md 5 章(20b78acc。eval_order の行で数えると 4 月 13・5 月 11) |
 | P173 | 2027-04 の危険度の設計の材料が 10 本以上の文書に散らばる。phase293 の成績の表は 2027-11 以降で間に合わない | 記録 | 小 | — | 着手 | roadmap 2 章。期日の表 2027-02-01 に一覧の案(249d668a)。11/20 材料の一覧 reports/drafts/danger_materials.md(20b78acc) |
+| P174 | 中央の通過順位が 1 頭(1 つは 3 頭)しか入っていないレースが 11(10/03〜10/17)あり、全頭空の判定に当たらないので取り直されない(うち 3 つは取り直しで空に上書きされた形) | A | 小 | — | 未着手 | `reports/drafts/passing_empty.md`(20b78acc)。判定を広げると netkeiba の取得が増えるので、外部アクセスの方針の確認が要る |
+| P175 | 騎手名を鍵にする所で、同じ名前で ID が 2 つ以上の騎手がいる(3 つの名前・5 組・618 騎乗。「キング」の 2 人が 1 つの鍵に混ざる) | A+B | 小 | — | 未着手 | `reports/drafts/jockey_name_keys.md`(20b78acc、keiba.db の 2023-10〜2025-12)。直すなら騎手 ID に替える前か一緒に(P120) |
+| P176 | 固定の見張りで、コミットの中で forward_guard の SPECS を間違った値にしても、知らせだけで通る形がある(コードを読んだだけ、走らせていない) | A | 小〜中 | G3 | 未着手 | `reports/drafts/pin_guard_specs.md`(20b78acc)。N-B8-1 と同じ直しで扱える見込み |
+| P177 | 印の重なりの記録の突き合わせ(phase272)の道具 signal_join.py が読む results_rules.py が、phase272 の登録の固定に入っていない | A | 小 | G3 | 未着手 | `scripts/signal_join.py:46` と `reports/phase272_logs/registration.json`(11/20 に確かめた)。`reports/drafts/scratch_rule_copies.md`(20b78acc) |
+| P178 | 版の印の一覧(phase315 の枝)が、初ブリンカーの定義のある site_blinker.py を見ていない(見るのは blinker_today.py と設定だけ) | A | 小 | — | 未着手 | 枝 wip/1120-c2-blinker-scratch の `reports/drafts/c2_blinker_scratch.md` 6 章。版の印を入れる日(11/24〜26)に一覧へ足すかを決める |
