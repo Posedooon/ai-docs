@@ -1,0 +1,116 @@
+{
+ "made_at": "2026-11-20T22:19:38+09:00",
+ "head": "4cd8b460",
+ "guard": {
+  "checked_at": "2026-11-20T22:19:32+09:00",
+  "commit_free_gb": 6.1,
+  "night_ok": true
+ },
+ "code": {
+  "scripts/phase322_turn_direction.py": "05040ba95d8b5774",
+  "scripts/horse_aptitude.py": "88cbc17f022656f3",
+  "scripts/track_bias_check.py": "01d9b181ec807c15",
+  "scripts/site_three_views.py": "0401a9c9cecfa3c3",
+  "scripts/phase275_three_views.py": "8f9956e6f3680e2a",
+  "scripts/db_window.py": "bf1e0cc0b9e817b8",
+  "scripts/db_window_nar.py": "bd19e06b71815836",
+  "scripts/hist_recheck.py": "73701bba4ca5f466",
+  "scripts/phase83_lore_explore.py": "6b9e49820647f52a",
+  "scripts/phase283_web_ideas.py": "6e8524a5a0f7eee6",
+  "scripts/phase291_wet_aptitude.py": "44586c261efe7882",
+  "scripts/undervalued_factors.py": "c7eaa0903a8dcbb6",
+  "src/keiba_ai/probabilities.py": "87fc49dcae0a28fd",
+  "reports/phase37_logs/dev.json": "afed5fe8e37c3208"
+ },
+ "info": {
+  "window": {
+   "start": "2023-10-01",
+   "end": "2026-06-30",
+   "rows": {
+    "races": 41934,
+    "entries": 429302,
+    "payouts": 493532
+   },
+   "min_date": "2023-10-01",
+   "max_date": "2026-06-30",
+   "race_id_sha256": "327eba9d1ac0cbdc8cafc0aeb3c4a19e4df2213bafa08afec7bd1586c2ef59c5"
+  },
+  "races_loaded": 36748,
+  "races_with_expedition": 5032,
+  "skip": {},
+  "elapsed_s": 5.8
+ },
+ "rows_all": 55576,
+ "groups": {
+  "-": 42117,
+  "control": 10099,
+  "target": 1559,
+  "南関東の外": 1801
+ },
+ "target": 1559,
+ "control": 10099,
+ "oi_left_rows": 0,
+ "dir_sub": {
+  "大井の馬が左へ": 704,
+  "左の馬が大井へ": 855
+ },
+ "outside_rev": 298,
+ "outside_same": 1503,
+ "by_year": {
+  "2023": {
+   "target": 162,
+   "control": 878
+  },
+  "2024": {
+   "target": 560,
+   "control": 3584
+  },
+  "2025": {
+   "target": 573,
+   "control": 3549
+  },
+  "2026": {
+   "target": 264,
+   "control": 2088
+  }
+ },
+ "exp_bands_from_2024_10": {
+  "0": {
+   "target": 300,
+   "control": 55
+  },
+  "1〜2": {
+   "target": 289,
+   "control": 473
+  },
+  "3 以上": {
+   "target": 437,
+   "control": 5973
+  }
+ },
+ "target_horses": 705,
+ "control_horses": 3442,
+ "vs_1120": {
+  "target": 0.917,
+  "control": 1.0
+ },
+ "vs_1120_off": false,
+ "width": {
+  "ci95": [
+   [
+    -2.818,
+    0.524
+   ],
+   [
+    -2.012,
+    1.495
+   ],
+   [
+    -1.296,
+    2.046
+   ]
+  ],
+  "mean_half_width_pt": 1.698,
+  "note": "素の市場(1/オッズ)で引き直した見込み。同じ日のレースの相関を入れていないので幅は小さめ(目安の下限)"
+ }
+}
