@@ -526,6 +526,7 @@
 - 凍結(model_freeze.json の main 区分)の照合は通る。テスト: test_oddscap 69 件、全体 634 件(修正の前の時点)が通過。
 - 2026-11-01 `config/predict_modules.json` を作り直した(ユーザーの許可)。10/31 13:58 の 2d3dfdb(netkeiba の新表記の天候・馬場、出馬表の予報の馬場も使う)で parser.py が変わり、11/01 の朝から model_mismatch になるところだった。モジュールの一覧 21 は同じで、変わったのは keiba_ai.parser のハッシュだけ。10/31 までの朝の予想の記録は前の parser(10/31 の 24 件は直しの前で一致)。
 - 2026-11-11 `config/predict_modules.json` を作り直した(ユーザーの許可、phase265、0a920ac)。cli.py が、予想2 で計算する回だけ騎手名を DB の書き方にそろえるようになった。モジュールの一覧は 21 → 22(`keiba_ai.jockey_names` が増えた)、ハッシュが変わったのは keiba_ai.cli だけ。朝の予想(A1)の出力は変わらない(regression_snapshot の a1 の側が基準と完全に一致)。11/08 までの朝の予想の記録は前の cli.py。
+- 2026-11-20 注記(問題台帳 P159。文の元は `reports/drafts/doc_fixes.md` 2.1、守りの穴の設計 phase317 の 3 章にも同じ文): 予想1 を直した別の版(phase314)の事前登録の後に、T3 の基準(predict_modules.json)か凍結を作り直すときは、先に 2 つを見る。① 予想1 の計算のコードの直しで `a1_fixed_parts.probe_digest()` が前後で替わるか(見本の入力で予想1 を 1 回動かした出力のハッシュ)。② `a1_fixed_parts.OWN_FILES` に触るか(results_rules.py・jockey_names.py を含み、jockey_names.py は T3 の基準にもある)。どちらかが替わると、その日から修正版の記録の行は「version」で判定の外になるので、作り直しの前に残りの件数への影響をユーザーに伝える。予想の経路のコードを替えてから T3 の基準を作り直すまでの日は、T3 の行が ok でなくなり(model_mismatch)no_t3 で判定の外になるので、替えたら開催日の朝より前に作り直す。中身の同じファイルを凍結の一覧に足すだけ(phase317 1.4 の 1)なら ① も ② も替わらない(コードを読んだ上の話で、走らせて確かめてはいない)。行は 11/20 の `a1_fixed_parts.py` の 366〜374(probe)・68〜69(OWN_FILES)・451〜475(判定の外にする理由)。
 
 ### 19.2 設計との差(関門・安全性は損なわないことをレビューで確認)
 1. netkeiba の PoliteFetcher の代わりに、JRA には GatedFetcher(GatedSession の上の post/get)を使う。関門は 2.1 と同じ。
