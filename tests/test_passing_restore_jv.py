@@ -1,4 +1,4 @@
-"""phase318 通過順位を JRA-VAN の値で 1 回だけ戻す道具のテスト(3 本)。fixture は test_passing_fill と同じ結果ページ(テスト専用)。"""
+"""phase318 通過順位を 1 回だけ戻す道具のテスト(4 本)。fixture は test_passing_fill と同じ結果ページ(テスト専用)。"""
 
 import sqlite3
 from pathlib import Path
@@ -70,6 +70,16 @@ def test_writes_only_null_rows_and_named_horse_and_stays_out_of_verify(tmp_path)
     rec = pf.journal(p["journal"])[-1]
     assert rec["replaced"] == {"2": ["9-9", vals[2]]} and "1" not in rec["values"]
     assert RID not in pf.to_verify(rec["at"][:10], p["journal"])
+
+
+def test_keep_leaves_the_differing_horse_as_is(tmp_path):
+    """「残す」と決めた馬の値を書き換えたら落ちる(補完でなく値の変更になり、逃げの判定が替わりうる)。"""
+    conn, jv, vals = _dbs()
+    conn.execute("update entries set passing_order='9-9' where race_id=? and horse_number=2", (RID,))
+    conn.commit()
+    pr.run(conn, jv, [RID], {}, True, keep={RID: {2}}, **_paths(tmp_path))
+    after = _rows(conn)
+    assert after[2] == "9-9" and after[3] == vals[3]
 
 
 def test_does_not_write_while_batch_lock_exists(tmp_path):
