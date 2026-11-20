@@ -31,13 +31,13 @@ def _world(tmp_path, v2=(), y3=(), jumps=()):
 
 
 def test_first_row_exactly_n_minutes_before_counts(tmp_path):
-    """出た時刻を最初の行でなく最後の行の built_at で取るか、発走 30 分前ちょうどを数えない(≦ を < に)と落ちる。"""
-    d = "2026-11-21"
+    """出た時刻を最初の行でなく最後の行の built_at で取るか、線の分(発走 N 分前)ちょうどを数えない(≦ を < に)と落ちる。"""
+    d, line = "2026-11-21", timedelta(minutes=m.LINE_MIN)
     p1, p2 = datetime(2026, 11, 21, 10, 5, tzinfo=JST), datetime(2026, 11, 21, 10, 35, tzinfo=JST)
     w = _world(tmp_path, v2=[("R1", d, "auto"), ("R2", d, "auto")],
-               y3=[("R1", d, p1, p1 - timedelta(minutes=30)), ("R1", d, p1, p1 - timedelta(minutes=12)),
-                   ("R2", d, p2, p2 - timedelta(minutes=29, seconds=59))])
-    day = m.count(d, d, 30, **w)["days"][0]
+               y3=[("R1", d, p1, p1 - line), ("R1", d, p1, p1 - line / 2),
+                   ("R2", d, p2, p2 - line + timedelta(seconds=1))])
+    day = m.count(d, d, m.LINE_MIN, **w)["days"][0]
     assert (day["races"], day["by_line"], day["pre"]) == (2, 1, 2)
 
 
@@ -48,7 +48,7 @@ def test_denominator_is_flat_races_with_pre_race_v2(tmp_path):
     early = post - timedelta(minutes=40)
     w = _world(tmp_path, v2=[("FLAT", d, "auto"), ("JUMP", d, "auto"), ("BATCH", d, "batch")],
                y3=[("FLAT", d, post, early), ("NOV2", d, post, early)], jumps=["JUMP"])
-    day = m.count(d, d, 30, **w)["days"][0]
+    day = m.count(d, d, m.LINE_MIN, **w)["days"][0]
     assert (day["races"], day["by_line"], day["jump"]) == (1, 1, 1)
 
 
@@ -61,6 +61,6 @@ def test_whole_day_without_yosou3_fails_line_even_if_rate_ok(tmp_path):
         for i in range(30):
             v2.append((f"{d}-{i}", d, "auto"))
             y3.append((f"{d}-{i}", d, post, post - timedelta(minutes=45)))
-    r = m.count("2026-11-21", "2026-12-31", 30, **_world(tmp_path, v2=v2, y3=y3))
+    r = m.count("2026-11-21", "2026-12-31", m.LINE_MIN, **_world(tmp_path, v2=v2, y3=y3))
     assert r["judged"] == days
-    assert r["total"]["whole_days"] == 1 and r["total"]["rate"] >= 0.95 and r["ok"] is False
+    assert r["total"]["whole_days"] == 1 and r["total"]["rate"] >= m.LINE_RATE and r["ok"] is False
