@@ -1,13 +1,13 @@
 {
- "made_at": "2026-11-20T22:19:38+09:00",
- "head": "4cd8b460",
+ "made_at": "2026-11-20T22:25:33+09:00",
+ "head": "fd1f4190",
  "guard": {
-  "checked_at": "2026-11-20T22:19:32+09:00",
+  "checked_at": "2026-11-20T22:25:28+09:00",
   "commit_free_gb": 6.1,
   "night_ok": true
  },
  "code": {
-  "scripts/phase322_turn_direction.py": "05040ba95d8b5774",
+  "scripts/phase322_turn_direction.py": "d9c4c2ac9ac2e0f6",
   "scripts/horse_aptitude.py": "88cbc17f022656f3",
   "scripts/track_bias_check.py": "01d9b181ec807c15",
   "scripts/site_three_views.py": "0401a9c9cecfa3c3",
@@ -38,7 +38,7 @@
   "races_loaded": 36748,
   "races_with_expedition": 5032,
   "skip": {},
-  "elapsed_s": 5.8
+  "elapsed_s": 4.5
  },
  "rows_all": 55576,
  "groups": {

@@ -1,13 +1,13 @@
 {
- "made_at": "2026-11-20T22:18:42+09:00",
- "head": "4cd8b460",
+ "made_at": "2026-11-20T22:25:06+09:00",
+ "head": "fd1f4190",
  "guard": {
-  "checked_at": "2026-11-20T22:18:31+09:00",
+  "checked_at": "2026-11-20T22:24:56+09:00",
   "commit_free_gb": 6.1,
   "night_ok": true
  },
  "code": {
-  "scripts/phase322_turn_direction.py": "05040ba95d8b5774",
+  "scripts/phase322_turn_direction.py": "d9c4c2ac9ac2e0f6",
   "scripts/horse_aptitude.py": "88cbc17f022656f3",
   "scripts/track_bias_check.py": "01d9b181ec807c15",
   "scripts/site_three_views.py": "0401a9c9cecfa3c3",
@@ -76,7 +76,7 @@
      0.09139367775082063
     ]
    },
-   "elapsed_s": 10.3
+   "elapsed_s": 9.4
   },
   "races": 16739,
   "rows": 239161,
@@ -337,7 +337,7 @@
      0.09139367775082063
     ]
    },
-   "elapsed_s": 6.6
+   "elapsed_s": 5.1
   },
   "races": 9809,
   "rows": 135801,
@@ -459,10 +459,10 @@
     "going_default_horses": 0,
     "first_eval_date": "2021-01-05",
     "last_eval_date": "2024-03-24",
-    "rows_sec": 9.9,
-    "going_sec": 3.9
+    "rows_sec": 10.2,
+    "going_sec": 4.0
    }
   }
  },
- "elapsed_s": 35.2
+ "elapsed_s": 31.9
 }
