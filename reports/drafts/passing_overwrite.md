@@ -155,3 +155,9 @@ SELECT count(*), sum(k.passing_order = j.passing_order), sum(k.passing_order <> 
 ```
 
 行数 0 の確かめ: keiba.db の中央は 456 レース(10-03〜11-15)、着順のある馬は 6,162 頭。keiba_jv.db の 2026-10 の entries は 3,853 行、races の最新の日は 2026-11-15。
+
+## 11/20 夕の Fable の全体レビューの直し(`reports/drafts/fable_review_1120.md` の D2)
+
+- 案 D は「取得 0・DB の構造は変えない」でも、事前登録した前向きの記録 H009b(`scripts/h009_escape_pressure.py:281-283`、`scripts/h009b_forward.py:72・187`)と H003(`scripts/market_lore_check.py:98・140-148`)の入力を替え、評価に入るレースの数も動きうる。どちらの守り(`scripts/forward_guard.py`)も DB の中身は見ないので跡が残らない。→ CLAUDE.md の「事前登録に触る設計」として reviewer に通す。入れる前に `reports/confirm/data_notes.md` に 1 行・oos_ledger に「データの補修」の行(80 行と同じ形)。
+- 上の「事前登録に『表から作った値』と書く決め」は phase60 77 行の予定の写しで、登録の文(prereg 13・22 行)は「判定は確定日以降の最初の実行の時点の DB」「通過順位の無い走は入れない」。JRA-VAN を元にしても登録の定義は破らないが、phase60 の予定と台帳 80 行の注記の約束とはぶつかる。
+- 食い違いの 2 頭を 4 区切りにそろえると、最初の値(逃げの判定)が替わる。値の置き換えとして別に注記する。

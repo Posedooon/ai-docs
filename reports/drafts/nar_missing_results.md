@@ -159,3 +159,8 @@ SELECT COUNT(*) FROM races;   -- 48,275(0 でないことの確かめ)
 - 登録のファイルは開始日の値だけを読みました: reports/nar_v4_registration.json、reports/phase183_logs/registration.json、reports/phase313_logs/registration.json、reports/h106_registration.json、reports/h003_logs/forward_period.json、reports/h009b_logs/forward_period.json
 - grep したコード: scripts/h003_forward.py(nar_missing_days)、scripts/h009b_forward.py(地方の扱いは 0 件)、scripts/k1_forward.py(races から数える)、scripts/nar_going_shift.py
 - 外部のサイトにはアクセスしていません。
+
+## 11/20 夕の Fable の全体レビューの直し(`reports/drafts/fable_review_1120.md` の D3)
+
+- 穴 2 の「翌朝の nar_predict は落ち続け」は強すぎた。`scripts/nar_predict.py:324-331・169-178` は取り込みの後の最終日を読み直すので、止まるのは全場が取り止めの日の次の開催日の 1 日だけ(EXIT_STALE、`--allow-stale` なら出る)。その後は取り止めの日を欠けとして見なくなる(途中の日の欠けは history_gaps が見ない。案 B の見張りの根拠が 1 つ増える)。
+- 「is_cancelled_page が表の行が 1 つ以上あることを求める」は場所が違う。`src/keiba_ai/nar.py:143-145` は「全頭の着順が空 かつ『中止』の字」だけで、0 行をはじくのは呼ぶ側(`nar.py:275`・`scripts/nar_bias_live.py:115` の `if entries and …`)。結論(取り止めは中止の枝に入らない)は同じ。案 F の直す場所は呼ぶ側も含めて書き直す。
