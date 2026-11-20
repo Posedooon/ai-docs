@@ -57,7 +57,7 @@
 ### 11/21(土)の朝と夜(中央で 7 つが始まる日)
 
 - 予想3(phase268、設計 7 章): `feat_2026-11-21.json`・3 つ目のタブ(スマホの幅)・数字(30 分前の予想の後の作り直しで出るので、実際は発走 25〜15 分前ごろ)・記録の行・record_errors。戻すときは `config/yosou3.json` の start を後ろに。
-- 予想3 を中心にするかの数え(総覧 21、`scripts/yosou3_center_count.py`、16afeea7): 線の決め直しが済むまで本物では回さない。決まったら、その開催日の最終レースの後に回す(前に回すとその日が丸 1 日出ない・0% に見える)。記録は残るので後から数えられる。障害は数えない(予想3 が作られない)。
+- 予想3 を中心にするかの数え(総覧 21、`scripts/yosou3_center_count.py`、053408b7。線は 11/21 に決め直した = 発走 15 分前まで・90% 以上・丸 1 日出ない日 0・障害は数えない): 11/21・22・23・28 の各開催日の最終レースの後に回す(前に回すとその日が丸 1 日出ない・0% に見える)。記録は残るので後から数えられる。
 - 目安の買い 複勝(phase279): 一覧・詳細・直前の画面に出たかと `central_gauge.py counts` の gauge_buy。戻しは `config/gauge_buy.json` の start を 2099-01-01 に + 台帳 1 行。版 3 から: gauge_buy の old_ver_races が 0・hm_line が台帳の版 3 の行の値と同じ・unk_by_tag に error が無いか。発走の後のページに札と「確認できない」が並んでいないか(1時間で急に売れた馬の係が止まると起きうる)。
 - 初ブリンカー(phase287): 9:00 ごろに `blinker_today.py status`(copy・judged が ok か。gap なら 11/14・15 が週次で keiba_jv.db に入ったか)と、詳細の馬の行・直前の画面。戻しは `config/first_blinker.json` の start を 2099-01-01 に + 台帳 1 行。
 - ‼超危険馬(phase293): 詳細の馬の行に出たかと `super_danger.py counts` の materials(ハンデ戦で no_weight が多いなら出馬表の直しが効いていない)。戻しは `config/super_danger.json` の start を 2099-01-01 に + 台帳 1 行。
