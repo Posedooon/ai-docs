@@ -165,6 +165,10 @@ def k1(today: date) -> dict:
 def banei_sold(today: date) -> dict:
     import banei_sold as m
     c = m.counts()
+    if not c["guard"]["ok"]:  # phase316: 登録の版と合わない日は跡を残し、この行を「確認できない」にする
+        m.note_guard_miss(c["guard"])
+        raise RuntimeError("ばんえいの記録の版が登録と合わない: "
+                           + (", ".join(d["path"] for d in c["guard"]["diff"]) or str(c["guard"]["why"])))
     return {"parts": {"sold": c["sold_with_results"], "keep": c["keep_with_results"]}, "targets": sorted(c["looks"])}
 
 
