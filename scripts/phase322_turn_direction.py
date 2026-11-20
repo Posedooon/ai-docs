@@ -44,6 +44,8 @@
     (古い年の用途・中央の開始・地方の開始)。--counts は用途の行が無ければ止まる。
 11. 守り: 平日の 07:30〜21:30 だけ(phase283 guard_resources。祝日の開催日は人が避ける)・keiba_jv.db の書き手の lock の間は止まる・
     run は道具と部品に未コミットの変更があれば止まる・counts とコードのハッシュ・件数・race_id の集合が合わなければ止まる。
+    --night-ok は数え(--counts・--counts-nar)だけに付けられ、時刻の守りだけを外す(曜日と確約の空き 6GB は残す)。
+    ユーザー 11/20 夜「かぞえはいま始めていい。メモリが足りなければブラウザ等のプロセスを止めていい」。run には付けられない。
 12. 予想2 が拾えているか(A だけ): phase291 の prepare_path(今の道 keiba_hist.db + keiba.db・凍結の予想2)の行を (race_id, 馬番) で
     A の行に結び、残差 = 実際 − 予想2 の 3着内の見込み で同じ Q。結べた割合を並べる。予想2 の行は counts でも作り、結べた割合だけを
     counts.json に残す(集計はしない)。run は成績を集計する前に予想2 の行と A の行を作り、結べた割合が counts と違うか 0.9 未満なら止まる。
@@ -388,9 +390,18 @@ def file_sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def guards() -> dict:
+def guards(night_ok: bool = False) -> dict:
+    """平日の 07:30〜21:30・確約の空き 6GB 以上(phase283)。night_ok は数えだけで、時刻の守りだけを外す(細部 11)。"""
     import phase283_web_ideas as g283
-    return g283.guard_resources()
+    if not night_ok:
+        return g283.guard_resources()
+    now = datetime.now(JST)
+    if now.weekday() >= 5:
+        raise SystemExit("土日(開催日)は動かさない")
+    free = g283.commit_free_gb()
+    if free is not None and free < g283.MIN_COMMIT_GB:
+        raise SystemExit(f"確約の残りが {free}GB(< {g283.MIN_COMMIT_GB}GB)。普段使いのアプリを閉じてから")
+    return {"checked_at": now.isoformat(timespec="seconds"), "commit_free_gb": free, "night_ok": True}
 
 
 def jv_lock() -> None:
@@ -592,10 +603,10 @@ def width_central(F: dict, deciles) -> dict:
 
 
 # ---- 中央の counts・M1・run ---------------------------------------------------------------------------------
-def run_counts() -> dict:
+def run_counts(night_ok: bool = False) -> dict:
     if not ledger_has(USE_MARK):
         raise SystemExit(f"台帳 6 章に「{USE_MARK}」の行が無い(古い年を読む前に書いてコミットする)")
-    guard = guards()
+    guard = guards(night_ok)
     jv_lock()
     t0 = time.monotonic()
     Fw, iw = central_frame("W", results=False, bounds=None)
@@ -845,8 +856,8 @@ def width_nar(F: dict) -> dict:
             "note": "素の市場(1/オッズ)で引き直した見込み。同じ日のレースの相関を入れていないので幅は小さめ(目安の下限)"}
 
 
-def run_counts_nar() -> dict:
-    guard = guards()
+def run_counts_nar(night_ok: bool = False) -> dict:
+    guard = guards(night_ok)
     F, info = nar_frame(results=False)
     body = nar_counts_body(F)
     return {"made_at": datetime.now(JST).isoformat(timespec="seconds"), "head": git_head(), "guard": guard, "code": code_hashes(),
@@ -911,9 +922,12 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--counts-nar", action="store_true")
     g.add_argument("--set-m1b", type=float)
     g.add_argument("--run-nar", action="store_true")
+    ap.add_argument("--night-ok", action="store_true", help="数えだけ。時刻の守りを外す(細部 11)")
     a = ap.parse_args(argv)
+    if a.night_ok and not (a.counts or a.counts_nar):
+        raise SystemExit("--night-ok は --counts・--counts-nar にだけ付けられる")
     if a.counts:
-        res = run_counts()
+        res = run_counts(a.night_ok)
         _write(COUNTS, res)
         print(json.dumps({"W": {k: res["W"][k] for k in ("races", "rows", "bands_main", "bands_sub", "width")},
                           "A": {**{k: res["A"][k] for k in ("races", "rows", "bands_main")},
@@ -926,7 +940,7 @@ def main(argv: list[str] | None = None) -> int:
         _write(OUT, res)
         print(json.dumps({k: res["W"][k] for k in ("main", "sub", "next_step")}, ensure_ascii=False, indent=1))
     elif a.counts_nar:
-        res = run_counts_nar()
+        res = run_counts_nar(a.night_ok)
         _write(NAR_COUNTS, res)
         print(json.dumps({k: res[k] for k in ("target", "control", "oi_left_rows", "dir_sub", "outside_rev", "vs_1120", "vs_1120_off",
                                               "exp_bands_from_2024_10", "width")}, ensure_ascii=False, indent=1))
