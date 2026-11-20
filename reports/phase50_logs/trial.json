@@ -1,0 +1,476 @@
+{
+ "trial_start": "2026-10-10",
+ "final_cut": "2026-11-21T00:00:00+09:00",
+ "judge_days": [
+  "2026-10-11",
+  "2026-10-12",
+  "2026-10-13",
+  "2026-10-14",
+  "2026-10-15",
+  "2026-10-16",
+  "2026-10-17",
+  "2026-10-18",
+  "2026-10-19",
+  "2026-10-20",
+  "2026-10-21",
+  "2026-10-22",
+  "2026-10-23",
+  "2026-10-24",
+  "2026-10-25",
+  "2026-10-26",
+  "2026-10-28",
+  "2026-10-29",
+  "2026-10-30",
+  "2026-10-31",
+  "2026-11-01",
+  "2026-11-02",
+  "2026-11-04",
+  "2026-11-05",
+  "2026-11-06",
+  "2026-11-07",
+  "2026-11-08",
+  "2026-11-09",
+  "2026-11-11",
+  "2026-11-12",
+  "2026-11-13"
+ ],
+ "judge_days_n": 31,
+ "quality": {
+  "slots_x_specs": 350,
+  "by_result": {
+   "unrecorded": 23,
+   "ok": 102,
+   "no_data": 213,
+   "temp": 8,
+   "perm": 1,
+   "temp_streak_skip_rest_of_day": 1,
+   "skipped_temp_streak": 2
+  },
+  "good_rate": 0.9,
+  "stuck_hours": 2.466132222222222,
+  "stuck_days": [
+   "2026-11-03",
+   "2026-11-10"
+  ],
+  "clock_skew_sec": {
+   "n": 116,
+   "max": -39.844,
+   "flagged": 0
+  }
+ },
+ "iii_premise": {
+  "versions": 105923,
+  "violations": 69101,
+  "no_file_ts": 0,
+  "holds": false
+ },
+ "ii_violation": {
+  "versions": 105923,
+  "violations": 36258,
+  "rate": 0.3423052594809437
+ },
+ "coverage": {
+  "i_D-1": {
+   "by_kind": {
+    "美浦の坂路": {
+     "covered": 22147,
+     "final": 24302,
+     "rate": 0.9113241708501358,
+     "rate_strict_f4": 0.9113241708501358
+    },
+    "栗東の坂路": {
+     "covered": 23291,
+     "final": 25365,
+     "rate": 0.9182337867139759,
+     "rate_strict_f4": 0.9182337867139759
+    },
+    "美浦のウッド": {
+     "covered": 7649,
+     "final": 8022,
+     "rate": 0.9535028671154325,
+     "rate_strict_f4": 0.9535028671154325
+    },
+    "栗東のウッド": {
+     "covered": 7142,
+     "final": 7719,
+     "rate": 0.9252493846353155,
+     "rate_strict_f4": 0.9252493846353155
+    }
+   },
+   "min_rate": 0.9113241708501358
+  },
+  "i_D-2": {
+   "by_kind": {
+    "美浦の坂路": {
+     "covered": 21631,
+     "final": 21631,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "栗東の坂路": {
+     "covered": 22472,
+     "final": 22473,
+     "rate": 0.9999555021581453,
+     "rate_strict_f4": 0.9999555021581453
+    },
+    "美浦のウッド": {
+     "covered": 6873,
+     "final": 6873,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "栗東のウッド": {
+     "covered": 6929,
+     "final": 6929,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    }
+   },
+   "min_rate": 0.9999555021581453
+  },
+  "iii_D-1": {
+   "by_kind": {
+    "美浦の坂路": {
+     "covered": 24302,
+     "final": 24302,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "栗東の坂路": {
+     "covered": 25365,
+     "final": 25365,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "美浦のウッド": {
+     "covered": 8022,
+     "final": 8022,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "栗東のウッド": {
+     "covered": 7719,
+     "final": 7719,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    }
+   },
+   "min_rate": 1.0
+  },
+  "iii_D-2": {
+   "by_kind": {
+    "美浦の坂路": {
+     "covered": 21631,
+     "final": 21631,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "栗東の坂路": {
+     "covered": 22473,
+     "final": 22473,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "美浦のウッド": {
+     "covered": 6873,
+     "final": 6873,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "栗東のウッド": {
+     "covered": 6929,
+     "final": 6929,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    }
+   },
+   "min_rate": 1.0
+  },
+  "ii_D-1": {
+   "by_kind": {
+    "美浦の坂路": {
+     "covered": 24302,
+     "final": 24302,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "栗東の坂路": {
+     "covered": 25365,
+     "final": 25365,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "美浦のウッド": {
+     "covered": 8022,
+     "final": 8022,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "栗東のウッド": {
+     "covered": 7719,
+     "final": 7719,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    }
+   },
+   "min_rate": 1.0
+  },
+  "ii_D-2": {
+   "by_kind": {
+    "美浦の坂路": {
+     "covered": 21631,
+     "final": 21631,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "栗東の坂路": {
+     "covered": 22473,
+     "final": 22473,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "美浦のウッド": {
+     "covered": 6873,
+     "final": 6873,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "栗東のウッド": {
+     "covered": 6929,
+     "final": 6929,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    }
+   },
+   "min_rate": 1.0
+  }
+ },
+ "t6_drift": {
+  "i_D-1": {
+   "all": {
+    "n": 134770,
+    "zero_rate": 0.9643911849818209,
+    "mean": -0.03842843362766194,
+    "abs_p95": 0.0
+   },
+   "window_end_horses": {
+    "n": 60800,
+    "zero_rate": 0.9210855263157894,
+    "mean": -0.08516447368421053,
+    "abs_p95": 1.0
+   }
+  },
+  "i_D-2": {
+   "all": {
+    "n": 134655,
+    "zero_rate": 0.9999925736140507,
+    "mean": -7.426385949277784e-06,
+    "abs_p95": 0.0
+   },
+   "window_end_horses": {
+    "n": 53854,
+    "zero_rate": 0.9999814312771568,
+    "mean": -1.856872284324284e-05,
+    "abs_p95": 0.0
+   }
+  },
+  "iii_D-1": {
+   "all": {
+    "n": 134770,
+    "zero_rate": 1.0,
+    "mean": 0.0,
+    "abs_p95": 0.0
+   },
+   "window_end_horses": {
+    "n": 60799,
+    "zero_rate": 1.0,
+    "mean": 0.0,
+    "abs_p95": 0.0
+   }
+  },
+  "iii_D-2": {
+   "all": {
+    "n": 134655,
+    "zero_rate": 1.0,
+    "mean": 0.0,
+    "abs_p95": 0.0
+   },
+   "window_end_horses": {
+    "n": 53854,
+    "zero_rate": 1.0,
+    "mean": 0.0,
+    "abs_p95": 0.0
+   }
+  },
+  "ii_D-1": {
+   "all": {
+    "n": 134770,
+    "zero_rate": 1.0,
+    "mean": 0.0,
+    "abs_p95": 0.0
+   },
+   "window_end_horses": {
+    "n": 60799,
+    "zero_rate": 1.0,
+    "mean": 0.0,
+    "abs_p95": 0.0
+   }
+  },
+  "ii_D-2": {
+   "all": {
+    "n": 134655,
+    "zero_rate": 1.0,
+    "mean": 0.0,
+    "abs_p95": 0.0
+   },
+   "window_end_horses": {
+    "n": 53854,
+    "zero_rate": 1.0,
+    "mean": 0.0,
+    "abs_p95": 0.0
+   }
+  }
+ },
+ "changed_after_cut": {
+  "i": {
+   "records": 780053,
+   "changed": 0,
+   "rate": 0.0
+  },
+  "iii": {
+   "records": 780054,
+   "changed": 0,
+   "rate": 0.0
+  },
+  "ii": {
+   "records": 780054,
+   "changed": 0,
+   "rate": 0.0
+  }
+ },
+ "delays": {
+  "fetch_hours": {
+   "n": 67311,
+   "p50": 5.921623333333334,
+   "p90": 10.740626944444443,
+   "p95": 23.45183,
+   "p99": 25.47180861111111,
+   "max": 48.65183
+  },
+  "file_ts_hours": {
+   "n": 67311,
+   "p50": 13.186111111111112,
+   "p90": 15.08611111111111,
+   "p95": 15.386111111111111,
+   "p99": 15.919722222222223,
+   "max": 17.319444444444443
+  },
+  "made_days": {
+   "n": 67311,
+   "p50": 0.0,
+   "p90": 0.0,
+   "p95": 0.0,
+   "p99": 0.0,
+   "max": 0.0
+  },
+  "excluded_before_start": 29698
+ },
+ "version_changes": {
+  "records": 97009,
+  "changes": 12,
+  "same_content_reprovided": 8902,
+  "f4_null_flips": 0,
+  "div0_versions": 12,
+  "never_changed_rate": 0.9998763001371007,
+  "censored_last7_records": 0
+ },
+ "decision": {
+  "valid": {
+   "a_good_rate": true,
+   "b_stuck_hours": true,
+   "c_judge_days": true
+  },
+  "all_valid": true,
+  "candidates_allowed": {
+   "i": true,
+   "iii": false,
+   "ii": false
+  },
+  "tried": [
+   {
+    "cand": "i",
+    "lag": 1,
+    "coverage_min": 0.9113241708501358,
+    "drift_zero_rate": 0.9643911849818209,
+    "ok": false
+   },
+   {
+    "cand": "iii",
+    "lag": 1,
+    "skipped": "候補の条件を満たさない"
+   },
+   {
+    "cand": "ii",
+    "lag": 1,
+    "skipped": "候補の条件を満たさない"
+   },
+   {
+    "cand": "i",
+    "lag": 2,
+    "coverage_min": 0.9999555021581453,
+    "drift_zero_rate": 0.9999925736140507,
+    "ok": true
+   },
+   {
+    "cand": "iii",
+    "lag": 2,
+    "skipped": "候補の条件を満たさない"
+   },
+   {
+    "cand": "ii",
+    "lag": 2,
+    "skipped": "候補の条件を満たさない"
+   }
+  ],
+  "chosen": {
+   "cand": "i",
+   "window": "D−15〜D−2"
+  },
+  "ask_user": false
+ },
+ "race_days_breakdown": {
+  "judge_days_on_race_days": 10,
+  "coverage_i_D-1_race_days": {
+   "by_kind": {
+    "美浦の坂路": {
+     "covered": 8791,
+     "final": 8791,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "栗東の坂路": {
+     "covered": 8861,
+     "final": 8861,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "美浦のウッド": {
+     "covered": 1461,
+     "final": 1461,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    },
+    "栗東のウッド": {
+     "covered": 2151,
+     "final": 2151,
+     "rate": 1.0,
+     "rate_strict_f4": 1.0
+    }
+   },
+   "min_rate": 1.0
+  }
+ },
+ "commit": "3c995ec823043d82978e404fb4508069f46db36c",
+ "made_at": "2026-11-21T00:02:30.867+09:00",
+ "log_last_sha256": "23497a657855d7133f4c4643cee4f777a18cea623c610ef3352294eec06568bd"
+}
