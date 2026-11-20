@@ -85,6 +85,11 @@ def guard_misses(misses: Path | None = None) -> int:
         return 1
 
 
+def guard_status(ledger: Path | None = None, misses: Path | None = None) -> dict:
+    """版の守りの結果と跡の行数。設定と DB を読む前に呼ぶ(読みが落ちた日も、呼び元が跡を残せるように)。"""
+    return {**check_guard(ledger), "misses": guard_misses(misses)}
+
+
 def note_guard_miss(guard: dict, misses: Path | None = None, now=lambda: datetime.now(JST)) -> None:
     """合わなかった観測を 1 行残す(時刻・違うファイルと sha)。直して戻しても report が気づけるようにする。"""
     p = Path(misses or GUARD_MISSES)
@@ -233,8 +238,10 @@ def _open_nar(path: Path) -> sqlite3.Connection | None:
 
 
 def counts(cfg: dict | None = None, odds_db: Path = ODDS_DB, nar_db: Path = NAR_DB,
-           ledger: Path | None = None, misses: Path | None = None) -> dict:
-    """件数だけ(着順・払戻は読まない)。guard は版の守りの結果で、合わなくても数は出す(例外は出さない)。"""
+           ledger: Path | None = None, misses: Path | None = None, guard: dict | None = None) -> dict:
+    """件数だけ(着順・払戻は読まない)。guard は版の守りの結果で、合わなくても数は出す(例外は出さない)。
+    guard は設定と DB より先に照らす。呼び元は guard_status() を先に呼んで跡を残し、その結果を渡す。"""
+    guard = guard if guard is not None else guard_status(ledger, misses)
     cfg = cfg or load_config()
     conn = open_snapshot(odds_db)
     try:
@@ -258,7 +265,7 @@ def counts(cfg: dict | None = None, odds_db: Path = ODDS_DB, nar_db: Path = NAR_
             "sold_with_results": sum(1 for h in hs if h["sold"] and h["race_id"] in have),
             "keep_with_results": sum(1 for h in hs if h["keep"] and h["race_id"] in have),
             "races_with_results": len({h["race_id"] for h in hs if h["race_id"] in have}), "looks": cfg["looks"],
-            "guard": {**check_guard(ledger), "misses": guard_misses(misses)}}
+            "guard": guard}
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> list[float] | None:
@@ -299,7 +306,7 @@ def _exp_b(group: list[dict], compare: list[dict]) -> float | None:
 def report(cfg: dict | None = None, odds_db: Path = ODDS_DB, nar_db: Path = NAR_DB, base: Path = BASE, logs: Path = LOGS,
            now=lambda: datetime.now(JST), ledger: Path | None = None, misses: Path | None = None) -> dict:
     """結果つきの大きく売れた馬が looks に届いたときだけ表を作り、実行を記録する。届かなければ頭数だけ。"""
-    guard = {**check_guard(ledger), "misses": guard_misses(misses)}
+    guard = guard_status(ledger, misses)
     if not guard["ok"] or guard["misses"]:  # 結果を開く前に止める(look を使わない)
         return {"ran": False, "stopped": guard["why"] or "合わなかった日の跡がある(guard_misses)", "guard": guard}
     cfg = cfg or load_config()
@@ -408,10 +415,14 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     except (AttributeError, ValueError):
         pass
-    res = counts() if a.cmd == "counts" else report()
+    if a.cmd == "counts":
+        g = guard_status()
+        if not g["ok"]:  # 設定と DB を読む前に跡を残す(読みが落ちた日も、直して戻した後の report が気づける)
+            note_guard_miss(g)
+        res = counts(guard=g)
+    else:
+        res = report()
     print(json.dumps(res, ensure_ascii=False, indent=1))
-    if a.cmd == "counts" and not res["guard"]["ok"]:
-        note_guard_miss(res["guard"])
     return 1 if "stopped" in res else 0
 
 

@@ -7,6 +7,8 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
+import pytest
+
 import banei_odds as bo
 import banei_sold as bs
 import notify_counts as nc
@@ -250,9 +252,29 @@ def test_missing_ledger_counts_still_counts_and_digest_marks_unknown(tmp_path, m
     c = real(CFG, odds, nar, ledger=tmp_path / "none.md", misses=misses)
     assert (c["valid_races"], c["sold"], c["sold_with_results"]) == (1, 1, 1) and not c["guard"]["ok"]
     assert not misses.exists()  # counts は跡を書かない(書くのは朝のまとめと手の counts)
-    monkeypatch.setattr(bs, "counts", lambda: c)
+    monkeypatch.setattr(bs, "counts", lambda **k: c)
+    monkeypatch.setattr(bs, "LEDGER", tmp_path / "none.md")
     monkeypatch.setattr(bs, "GUARD_MISSES", misses)
     res = nc.run(datetime(2026, 11, 25, 6, 0, tzinfo=bs.JST), tmp_path / "out.json", {"banei_sold": nc.banei_sold})
     item = res["items"]["banei_sold"]
     assert "parts" not in item and "error" in item
     assert len(misses.read_text(encoding="utf-8").splitlines()) == 1
+
+
+def test_guard_trace_is_written_before_config_and_db_reads(tmp_path, monkeypatch):
+    """守りの確かめが設定・DB の読みより後に戻り、読みが落ちた日に跡が残らなくなったら落ちる(直して戻すと 50 頭の表が通る)。
+    5 章の 1〜6 に足す 7 本目: 11/20 の全体レビュー C2 の壊れ方は、1〜6 のどれでも落ちないため。"""
+    misses = tmp_path / "logs" / "m.jsonl"
+    monkeypatch.setattr(bs, "LEDGER", _ledger(tmp_path, [("2026-11-24", {"src/keiba_ai/results_rules.py": "0" * 64})]))
+    monkeypatch.setattr(bs, "GUARD_MISSES", misses)
+
+    def locked(*a, **k):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(bs, "load_config", locked)
+    monkeypatch.setattr(bs, "open_snapshot", locked)
+    res = nc.run(datetime(2026, 11, 25, 6, 0, tzinfo=bs.JST), tmp_path / "out.json", {"banei_sold": nc.banei_sold})
+    assert "error" in res["items"]["banei_sold"]
+    with pytest.raises(sqlite3.OperationalError):
+        bs.main(["counts"])
+    assert len(misses.read_text(encoding="utf-8").splitlines()) == 2  # 朝のまとめと手の counts で 1 行ずつ
