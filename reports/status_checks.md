@@ -7,7 +7,7 @@
 ## 1. 毎回(会話の始め)
 
 - 止めの印: `data/ipat/STOP`・`data/paddock/FETCH_STOP`・`logs/nar_pre/ODDS_STOP`。あれば理由を伝える(消すのはユーザー)。全体の停止 `logs/live_launcher.blocked` も見る(取得の子の 403・Bot 対策などで中央の発走前の予想ごと止まる。11/21 からは帯広の結果の取得 phase304 も入る。中身の理由を伝え、消すのはユーザー。2026-11-20 に足した)。
-- 調教の取得の試行: `data/raw/jravan/daily/status.json`(〜11/21。止まっていたら伝える)。ログの最後の行のハッシュを週 1 回 `reports/phase50_logs/log_head.txt` へ(11/17 に 742 行。次は試行の終わりの 11/21)。
+- 調教の取得(試行は 11/21 に集計済み、以後は運用で続ける。予想3 と調教の札が読む): `data/raw/jravan/daily/status.json`(止まっていたら伝える)。ログの最後の行のハッシュを週 1 回 `reports/phase50_logs/log_head.txt` へ(11/21 に 807 行)。
 - パドック(phase201 段 3b、タスク keiba_paddock_3b、毎晩 0:30、12 月中ごろまで): 取得の有無は `data/paddock/runs.jsonl` で見る(`logs/paddock/nightly3b.log` には取得の行が出ない晩がある)。止めるときは `data/paddock/STOP`。
 - 地方の ◎ の複勝(phase183、R4): `nar_place_trial.py counts`。抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に開始の行 → コミット → `look`(1 回)。
 - 天候の直し(phase290、タスク keiba-weather-fix、毎日 00:30): `weather_fix.py status` の skips_in_row が 2 以上か last_ok_at が 2 日より前なら伝える(lock の古さも出る)。
@@ -64,7 +64,7 @@
 - 「3 つの見方がそろう」札(phase277): 出馬表の直しでこの日から札が付き始めるはず(11/15 は 34 レースとも出馬表に無い・オッズ待ちで 0 頭)。戻しは start を 2099-01-01 に。
 - 天候・馬場(phase288・289): 夜に `weather_live.py status`・`counts`(1 回の秒数・朝の発表の前の戻り値・途中の −1 と WE の減り・待たせた数・発走 10 分前の古さ。止めや困る待たせ方があれば 11/22 は自動で 15 分おきのまま)。画面は中央と地方のレース詳細の見出しの下の行と一覧の場の見出しに出たか(分からない項目は出ないのが正しい)。地方は `weather_live_nar.py status` の reads。
 - ばんえいの当日の結果(phase304): 3 章のとおり夜と翌朝。
-- 調教の取得の試行の終わり(期日の表 11/21): 確かめてから試行のまとめを作る。
+- 調教の取得の試行の終わり(期日の表 11/21): 済み(11/21 00:02 に集計、7c505764。結果を使うのはユーザーの決め 485f902b)。
 - 予想3 と調教の札(phase252)が全部のレースで「確認できない」なら、まず前の晩 23:30 の調教の取得の終わり方を見る。前の日の最後の取得が一時の失敗で終わると、18:00 が成功していてもその日は全部出ない(`site_train_kind.py:70-97` は 0 時より前の最後の 1 回だけを見る。その日のうちには戻らない。直しは roadmap 4 章)。
 - 当日の中央の出馬表(phase282)には戻す切り替えが無い。止めるなら予想3(`config/yosou3.json`)・3 つの見方(`config/three_views.json`)の start。前走の相手の札(`config/race_level.json`)の start は 11/10 からの記録まで止めるので使わない。
 - 全体の停止 `logs/live_launcher.blocked`(1 章): 帯広の結果の取得で 403 などが出ると、設計どおり中央も止まる。理由を見てから消すのはユーザー。
