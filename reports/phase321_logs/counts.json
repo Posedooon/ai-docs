@@ -1,0 +1,43 @@
+{
+ "generated_at": "2026-11-20T21:13:41+09:00",
+ "head": "64ccb0a2",
+ "guard": {
+  "checked_at": "2026-11-20T21:10:55+09:00",
+  "commit_free_gb": 10.2,
+  "off_hours": false
+ },
+ "periods": {
+  "主": [
+   "2026-01-01",
+   "2026-06-30"
+  ],
+  "参考": [
+   "2025-07-01",
+   "2025-12-31"
+  ]
+ },
+ "gamma": 0.16912780856547538,
+ "market_sha256": "a884172bd5cdfe1bcd241cdc10c56cff644cc6a119147d1f71e6548521b4cf00",
+ "inputs_sha256": "0a540500ecd58c8361a2417103456fe8ffcc474d219fe7891afa3910f8032fd9",
+ "code_sha256": {
+  "scripts/phase321_gate.py": "c8ed0e6777730f4472366a15fe76c670ce1afb6a3bb3cea8873a68abb4267ce7",
+  "scripts/track_bias_live.py": "f960317f18f526f3d8f220d58dacad2e056ca4373c8e5f581e3faa3d19f114c2",
+  "scripts/track_bias_check.py": "01d9b181ec807c15008e3b83eac569e8af39fa0a5c7f27be36ac797d37c507f5",
+  "scripts/nar_bias_check.py": "8e07a4b2801943ed1f48a122c0cddfb881684adbad2d52581b7508711c1150b1",
+  "scripts/horse_aptitude.py": "88cbc17f022656f38ff5b3755531752d15b0f7720056704c34ce68c872542cff",
+  "scripts/phase306_nar_going.py": "378d2c2f1cbf30218157403a536de4aebb9f67c37ba69fb69fe556391316fcfb",
+  "scripts/phase308_nar_going_elements.py": "95cbf124bda1ba9781d3d44f5c431efc87c05c79565bb00dedfd67d45c47fdfe"
+ },
+ "counts": {
+  "主": {
+   "races": 5855,
+   "horses": 60872,
+   "horses_r2": 55231
+  },
+  "参考": {
+   "races": 6306,
+   "horses": 64827,
+   "horses_r2": 58837
+  }
+ }
+}
