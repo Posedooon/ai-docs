@@ -44,8 +44,8 @@
     (古い年の用途・中央の開始・地方の開始)。--counts は用途の行が無ければ止まる。
 11. 守り: 平日の 07:30〜21:30 だけ(phase283 guard_resources。祝日の開催日は人が避ける)・keiba_jv.db の書き手の lock の間は止まる・
     run は道具と部品に未コミットの変更があれば止まる・counts とコードのハッシュ・件数・race_id の集合が合わなければ止まる。
-    --night-ok は数え(--counts・--counts-nar)だけに付けられ、時刻の守りだけを外す(曜日と確約の空き 6GB は残す)。
-    ユーザー 11/20 夜「かぞえはいま始めていい。メモリが足りなければブラウザ等のプロセスを止めていい」。run には付けられない。
+    --night-ok は数えと本番(--counts・--counts-nar・--run・--run-nar)に付けられ、時刻の守りだけを外す(曜日と確約の空き 6GB は残す)。
+    ユーザー 11/20 夜「かぞえはいま始めていい。メモリが足りなければブラウザ等のプロセスを止めていい」、本番は同じ夜「今夜走らせる」。
 12. 予想2 が拾えているか(A だけ): phase291 の prepare_path(今の道 keiba_hist.db + keiba.db・凍結の予想2)の行を (race_id, 馬番) で
     A の行に結び、残差 = 実際 − 予想2 の 3着内の見込み で同じ Q。結べた割合を並べる。予想2 の行は counts でも作り、結べた割合だけを
     counts.json に残す(集計はしない)。run は成績を集計する前に予想2 の行と A の行を作り、結べた割合が counts と違うか 0.9 未満なら止まる。
@@ -718,12 +718,12 @@ def pred2_a(F: dict, p3: dict, meta: dict, deciles, m1: float) -> dict:
             "note": "予想2 が拾えていない(A)なら直しは研究方針 15.8(表示は門、本命と判定は R4)" if reading in (IN, OVER) else None}
 
 
-def run_central() -> dict:
+def run_central(night_ok: bool = False) -> dict:
     """順: 予想2 の行 → A の行(counts と照らし、予想2 に結べた割合も照らす)→ W の行(counts と照らす)→ 集計。
     止まり得る所を全部、成績の集計より前に置く。"""
     c, ln = run_guard(OUT, COUNTS, M1_FILE, (USE_MARK, START_MARK))
     m1 = float(ln["m1_pt"])
-    guard = guards()
+    guard = guards(night_ok)
     jv_lock()
     t0 = time.monotonic()
     p3, meta = pred2_rows()
@@ -864,10 +864,10 @@ def run_counts_nar(night_ok: bool = False) -> dict:
             "info": info, **body, "width": width_nar(F)}
 
 
-def run_nar() -> dict:
+def run_nar(night_ok: bool = False) -> dict:
     c, ln = run_guard(NAR_OUT, NAR_COUNTS, M1B_FILE, (NAR_START_MARK,))
     m1b = float(ln["m1b_pt"])
-    guard = guards()
+    guard = guards(night_ok)
     t0 = time.monotonic()
     F, info = nar_frame(results=True)
     body = nar_counts_body(F)
@@ -922,10 +922,10 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--counts-nar", action="store_true")
     g.add_argument("--set-m1b", type=float)
     g.add_argument("--run-nar", action="store_true")
-    ap.add_argument("--night-ok", action="store_true", help="数えだけ。時刻の守りを外す(細部 11)")
+    ap.add_argument("--night-ok", action="store_true", help="時刻の守りを外す(細部 11)")
     a = ap.parse_args(argv)
-    if a.night_ok and not (a.counts or a.counts_nar):
-        raise SystemExit("--night-ok は --counts・--counts-nar にだけ付けられる")
+    if a.night_ok and not (a.counts or a.counts_nar or a.run or a.run_nar):
+        raise SystemExit("--night-ok は --counts・--counts-nar・--run・--run-nar にだけ付けられる")
     if a.counts:
         res = run_counts(a.night_ok)
         _write(COUNTS, res)
@@ -936,7 +936,7 @@ def main(argv: list[str] | None = None) -> int:
     elif a.set_m1 is not None:
         print(set_line(M1_FILE, COUNTS, START_MARK, a.set_m1, "m1_pt"))
     elif a.run:
-        res = run_central()
+        res = run_central(a.night_ok)
         _write(OUT, res)
         print(json.dumps({k: res["W"][k] for k in ("main", "sub", "next_step")}, ensure_ascii=False, indent=1))
     elif a.counts_nar:
@@ -947,7 +947,7 @@ def main(argv: list[str] | None = None) -> int:
     elif a.set_m1b is not None:
         print(set_line(M1B_FILE, NAR_COUNTS, NAR_START_MARK, a.set_m1b, "m1b_pt"))
     else:
-        res = run_nar()
+        res = run_nar(a.night_ok)
         _write(NAR_OUT, res)
         print(json.dumps({k: res["report"][k] for k in ("main", "dir_sub", "next_step")}, ensure_ascii=False, indent=1))
     return 0
