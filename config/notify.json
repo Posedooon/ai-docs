@@ -12,5 +12,5 @@
  "intervals_sec": {"watch": 30, "ops": 300, "disk": 1800, "bets": 30, "schedule": 60},
  "disk_gb": {"C": {"info": 20, "warning": 15}, "D": {"info": 25}, "recover": 2},
  "state": {"digest_items": 10, "digest_keep": 100, "once_keep_days": 45, "stale_days": 7, "bundle_items": 8},
- "extra_race_days": []
+ "extra_race_days": ["2026-11-23"]
 }
