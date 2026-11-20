@@ -4,7 +4,7 @@
 使い方(12/27 の手順は設計 7.2):
   uv run python reports/phase49_logs/tag_peek_2026-12-27.py --check
       結果の前の確かめ。窓のレースの着順・払戻・確定オッズと見込みの直しの参照を読まず、ファイルを書かない。
-      道具の sha256・指紋・未取り込みの日ごとの数・記録だけにある数・群ごとの全体と外した数を出す。
+      道具の sha256・指紋・未取り込みの日ごとの数・記録の当たり(records_hit)と記録だけにある数・群ごとの全体と外した数を出す。
   uv run python reports/phase49_logs/tag_peek_2026-12-27.py
       1 回だけ。出力か始めた印(.started)があれば止まる。台帳の開始の行(道具の sha256 と指紋)が先。
 
@@ -376,7 +376,9 @@ def nar_pre(rec: dict) -> tuple[list[dict], dict]:
     loaded = {rid for (rid,) in xc.execute("SELECT race_id FROM races WHERE date BETWEEN ? AND ?", (NAR_FROM, NAR_UNTIL))}
     xc.close()
     ids = {r["race_id"] for r in rows}
+    k1_meta["records_hit"] = len(rec["k1"] & ids)  # 記録のうち窓の行と当たったレース(鍵の形が違えば 0 になる)
     k1_meta["records_only"] = len((rec["k1"] & ids) - k1_set)  # 記録にあって決まりで作った集合に無いレース(窓の行の中)
+    hon_meta["records_hit"] = sum(1 for rid in rec["p183"] if rid in ids)
     hon_meta["records_only"] = sum(1 for rid, ns in rec["p183"].items() if rid in ids for n in ns if n not in hon.get(rid, set()))
     k1_all = k1_set | rec["k1"]
     site_nar.attach_formation(rows, conn)
@@ -403,9 +405,10 @@ def nar_pre(rec: dict) -> tuple[list[dict], dict]:
         info = (r.get("signals") or {}).get("info") or {}
         fade = r.get("fade") or {}
         try:
-            dg = site_nar_distgate.pick(r)
-        except Exception:  # noqa: BLE001
+            dg = site_nar_distgate.pick(r)  # features_json と距離だけを読む(DB は読まない)
+        except Exception as exc:  # noqa: BLE001
             dg = set()
+            err[f"distgate {type(exc).__name__}"] += 1
         tc = (r.get("race") or {}).get("track_code") or str(rid)[4:6]
         horses = []
         for h in r["horses"]:
@@ -455,6 +458,7 @@ def jra_pre(rec: dict) -> tuple[list[dict], dict]:
     gidx = graded_trends.Index([main, hist], extra, grades, gconn)
     items, no_prob, rec_only = [], 0, 0
     whole_n, unloaded = Counter(), Counter()
+    hits = {"h113": len(rec["h113"] & set(recs)), "p233": len(rec["p233"] & set(recs))}  # 記録のうち窓の行と当たったレース
     for rid, x in recs.items():
         day = x["date"]
         cr = main.execute("SELECT conditions, race_name FROM races WHERE race_id=?", (rid,)).fetchone()
@@ -491,7 +495,7 @@ def jra_pre(rec: dict) -> tuple[list[dict], dict]:
         items.append({"region": "jra", "rid": rid, "day": day, "state": state, "whole": whole, "horses": horses})
     for c in (main, hist, extra, gconn):
         c.close()
-    return items, {"races": len(recs), "no_probs": no_prob, "excluded_races": dict(whole_n), "records_only": rec_only,
+    return items, {"races": len(recs), "no_probs": no_prob, "excluded_races": dict(whole_n), "records_hit": hits, "records_only": rec_only,
                    "unloaded_by_day": dict(sorted(unloaded.items()))}
 
 
