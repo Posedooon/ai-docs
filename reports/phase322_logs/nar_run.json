@@ -1,0 +1,264 @@
+{
+ "made_at": "2026-11-20T22:28:00+09:00",
+ "head": "894488f1",
+ "guard": {
+  "checked_at": "2026-11-20T22:27:50+09:00",
+  "commit_free_gb": 6.2,
+  "night_ok": true
+ },
+ "code": {
+  "scripts/phase322_turn_direction.py": "d9c4c2ac9ac2e0f6",
+  "scripts/horse_aptitude.py": "88cbc17f022656f3",
+  "scripts/track_bias_check.py": "01d9b181ec807c15",
+  "scripts/site_three_views.py": "0401a9c9cecfa3c3",
+  "scripts/phase275_three_views.py": "8f9956e6f3680e2a",
+  "scripts/db_window.py": "bf1e0cc0b9e817b8",
+  "scripts/db_window_nar.py": "bd19e06b71815836",
+  "scripts/hist_recheck.py": "73701bba4ca5f466",
+  "scripts/phase83_lore_explore.py": "6b9e49820647f52a",
+  "scripts/phase283_web_ideas.py": "6e8524a5a0f7eee6",
+  "scripts/phase291_wet_aptitude.py": "44586c261efe7882",
+  "scripts/undervalued_factors.py": "c7eaa0903a8dcbb6",
+  "src/keiba_ai/probabilities.py": "87fc49dcae0a28fd",
+  "reports/phase37_logs/dev.json": "afed5fe8e37c3208"
+ },
+ "counts_sha256": "88d08a2690d6a5152a3448793fbb3038e0e56f396bb9fcdca1a113f8951f3e95",
+ "info": {
+  "window": {
+   "start": "2023-10-01",
+   "end": "2026-06-30",
+   "rows": {
+    "races": 41934,
+    "entries": 429302,
+    "payouts": 493532
+   },
+   "min_date": "2023-10-01",
+   "max_date": "2026-06-30",
+   "race_id_sha256": "327eba9d1ac0cbdc8cafc0aeb3c4a19e4df2213bafa08afec7bd1586c2ef59c5"
+  },
+  "races_loaded": 36748,
+  "races_with_expedition": 5032,
+  "skip": {},
+  "elapsed_s": 10.7
+ },
+ "rows_all": 55576,
+ "groups": {
+  "-": 42117,
+  "control": 10099,
+  "target": 1559,
+  "南関東の外": 1801
+ },
+ "target": 1559,
+ "control": 10099,
+ "oi_left_rows": 0,
+ "dir_sub": {
+  "大井の馬が左へ": 704,
+  "左の馬が大井へ": 855
+ },
+ "outside_rev": 298,
+ "outside_same": 1503,
+ "by_year": {
+  "2023": {
+   "target": 162,
+   "control": 878
+  },
+  "2024": {
+   "target": 560,
+   "control": 3584
+  },
+  "2025": {
+   "target": 573,
+   "control": 3549
+  },
+  "2026": {
+   "target": 264,
+   "control": 2088
+  }
+ },
+ "exp_bands_from_2024_10": {
+  "0": {
+   "target": 300,
+   "control": 55
+  },
+  "1〜2": {
+   "target": 289,
+   "control": 473
+  },
+  "3 以上": {
+   "target": 437,
+   "control": 5973
+  }
+ },
+ "target_horses": 705,
+ "control_horses": 3442,
+ "vs_1120": {
+  "target": 0.917,
+  "control": 1.0
+ },
+ "vs_1120_off": false,
+ "report": {
+  "m1b_pt": 2.0,
+  "main": {
+   "n_a": 1559,
+   "n_b": 10099,
+   "v": -1.528,
+   "ci95": [
+    -3.359,
+    0.357
+   ],
+   "dropped_share_a": 0.0,
+   "reading": "判定できない",
+   "ci95_horse_blocks": [
+    -3.507,
+    0.44
+   ],
+   "note": "主は所属の場の回りとの違いで、慣れた回りとの違いではない(南関東の馬は 4 場を回って走るのが普通)"
+  },
+  "main_raw_diff": {
+   "n_a": 1559,
+   "n_b": 10099,
+   "v": -1.585,
+   "ci95": [
+    -3.385,
+    0.253
+   ]
+  },
+  "dir_sub": {
+   "大井の馬が左へ": {
+    "n_a": 704,
+    "n_b": 10099,
+    "v": -0.139,
+    "ci95": [
+     -2.892,
+     2.686
+    ],
+    "dropped_share_a": 0.0
+   },
+   "左の馬が大井へ": {
+    "n_a": 855,
+    "n_b": 10099,
+    "v": -2.671,
+    "ci95": [
+     -4.887,
+     -0.406
+    ],
+    "dropped_share_a": 0.0
+   }
+  },
+  "dir_same": true,
+  "next_step": "区間の幅と相談",
+  "out_of_fit_2025_07": {
+   "n_a": 569,
+   "n_b": 3621,
+   "v": 0.064,
+   "ci95": [
+    -2.964,
+    3.202
+   ],
+   "dropped_share_a": 0.0
+  },
+  "by_year": {
+   "2023": {
+    "n_a": 162,
+    "n_b": 878,
+    "v": -1.232,
+    "ci95": [
+     -6.763,
+     4.433
+    ],
+    "dropped_share_a": 0.0
+   },
+   "2024": {
+    "n_a": 560,
+    "n_b": 3584,
+    "v": -1.935,
+    "ci95": [
+     -5.026,
+     1.19
+    ],
+    "dropped_share_a": 0.0
+   },
+   "2025": {
+    "n_a": 573,
+    "n_b": 3549,
+    "v": -1.584,
+    "ci95": [
+     -4.605,
+     1.593
+    ],
+    "dropped_share_a": 0.0
+   },
+   "2026": {
+    "n_a": 264,
+    "n_b": 2088,
+    "v": -0.959,
+    "ci95": [
+     -5.392,
+     3.508
+    ],
+    "dropped_share_a": 0.0
+   }
+  },
+  "exp_bands_from_2024_10": {
+   "0": {
+    "n_a": 300,
+    "n_b": 6501,
+    "v": -1.174,
+    "ci95": [
+     -5.745,
+     3.499
+    ],
+    "dropped_share_a": 0.0
+   },
+   "1〜2": {
+    "n_a": 289,
+    "n_b": 6501,
+    "v": -2.665,
+    "ci95": [
+     -6.784,
+     1.625
+    ],
+    "dropped_share_a": 0.0
+   },
+   "3 以上": {
+    "n_a": 437,
+    "n_b": 6501,
+    "v": -0.602,
+    "ci95": [
+     -3.824,
+     2.705
+    ],
+    "dropped_share_a": 0.0
+   }
+  },
+  "outside_minami": {
+   "n_a": 298,
+   "n_b": 1503,
+   "v": 1.219,
+   "ci95": [
+    -3.33,
+    5.885
+   ],
+   "dropped_share_a": 0.0
+  },
+  "resid": {
+   "target": {
+    "n": 1559,
+    "v": -0.602,
+    "ci95": [
+     -2.227,
+     1.078
+    ]
+   },
+   "control": {
+    "n": 10099,
+    "v": 0.983,
+    "ci95": [
+     0.356,
+     1.624
+    ]
+   }
+  }
+ },
+ "elapsed_s": 11.5
+}
