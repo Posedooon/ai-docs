@@ -237,7 +237,9 @@ def run_run(log=print) -> dict:
     _write("run_started.json", {"started_at": _now(), "head": git("rev-parse", "--short", "HEAD").strip()})
     rows = pickle.loads(blob)
     y_of = results(sorted({r[1] for r in rows}))
-    out = {"generated_at": _now(), "counts_inputs_sha256": counts["inputs_sha256"], "gamma": counts["gamma"], "variants": {}}
+    y_sha = hashlib.sha256("\n".join(f"{k[0]}:{k[1]}:{int(v)}" for k, v in sorted(y_of.items())).encode()).hexdigest()
+    out = {"generated_at": _now(), "head": git("rev-parse", "--short", "HEAD").strip(), "counts_inputs_sha256": counts["inputs_sha256"],
+           "results_sha256": y_sha, "gamma": counts["gamma"], "variants": {}}
     for name, per, col, by_week in (("主", "主", 6, False), ("参考: 場×週", "主", 6, True), ("参考: R−2 以前だけ", "主", 7, False),
                                     ("参考: 2025-07〜12", "参考", 6, False)):
         sel = [r for r in rows if r[0] == per and r[col] is not None and (r[1], r[4]) in y_of]
