@@ -1,0 +1,537 @@
+{
+ "made_at": "2026-11-21T17:00:33",
+ "deps_sha256": {
+  "scripts/phase323_pedigree_going.py": "eac71e1a4a24363d84586a5fe897ef3f27c1e9c182d34c976f5d5b804d9cc945",
+  "scripts/phase294_going_ai.py": "748c0d4ad4628d2c215c1b341af0d4a36485697a182a4cd030b8d8fcde2cdf95",
+  "scripts/phase275b_place_yardstick.py": "91ba9d065d45ae4a2df19348dc4569ba20478a88c91d37c0f77a6d5b341cf2a0",
+  "scripts/m003_group_compare.py": "79e134f39b6af663c1d7c3f23feb24746622afc87dac96a0b526d4c6870b2bfc",
+  "scripts/phase286_going.py": "078c0d87ca765a161807c83d13e86f3ee96dc766f8d93a374b82f3491bb7aa8d",
+  "scripts/phase283_web_ideas.py": "6e8524a5a0f7eee6aa8253df19c0c2eaab60efb983e4ff2be6b1caedfd7292b2",
+  "scripts/nar_market_base.py": "14220cee93f3f2b324c8215db7784534e33f7ce1d01cb5e31224db26fec25621",
+  "src/keiba_ai/probabilities.py": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da",
+  "scripts/phase275_three_views.py": "8f9956e6f3680e2a8621e3663e8162f42b34e81dc4c61cbce4ae38eb87c74420",
+  "scripts/yosou3_features.py": "8887467d6fe61b69e584f6795d3ee36bda7baedaa0ee2251ec3c65e2f34106a8",
+  "scripts/yosou3_model.py": "21cad3332fb6e06426d2bdd3abc45ecb9ff317cd36d8db194590fd53bf513c71",
+  "scripts/h014_training_explore.py": "1af5f1d5aa0044131fca9c558ebc450c8bd0f5a45bc3b6aa0c0ac2505935f83b",
+  "scripts/phase214_sale_price.py": "5892ba774dde0c4b9822f41dec03cdcfb77673adce48c6242454fd7780f554bb",
+  "scripts/site_race_level.py": "6230f3cf951439dbe6f226b6572030ec95aad7cf4740d7c6f81436c23ad87811",
+  "config/race_level.json": "48f5ede523f0be5e4d4616c39b5d6aa0814032091d18d59f69c8bed17467ea4e",
+  "src/keiba_ai/market_d.py": "70281170786ec843c4cc5fe240cb5888474c178d605e8643912b8286ef9274ca",
+  "src/keiba_ai/model_v2.py": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834",
+  "src/keiba_ai/model.py": "5cd3d5df2f27c94f340c9bc323fcf7eabcc0f998899bdd56be310a6760b31b53",
+  "scripts/jvodds/db.py": "4054ff8902f32307c22d57b9818c37e8167a842b65829ec61d3d64dba61667b7",
+  "scripts/db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "scripts/hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "scripts/horse_aptitude.py": "88cbc17f022656f38ff5b3755531752d15b0f7720056704c34ce68c872542cff",
+  "config/model_v2.json": "606786322174f1e1cec5cace2e058048f53be39d9e1dd4f161ac9e4bc43b9c1b",
+  "config/yosou3_model.json": "26c355bac90d5d90399b0f0399c1a4c0d3618ade3c0f1c1406de86660e1bbba4"
+ },
+ "resources": {
+  "checked_at": "2026-11-21T16:52:41+09:00",
+  "commit_free_gb": 12.3,
+  "off_hours": true,
+  "weekend": true,
+  "night": false,
+  "paddock_stop": false
+ },
+ "windows": {
+  "A": [
+   "2012-01-01",
+   "2024-03-29"
+  ],
+  "B": [
+   "2022-01-01",
+   "2024-03-29"
+  ]
+ },
+ "inputs": {
+  "A": {
+   "races": 40757,
+   "runs": 577706,
+   "first_date": "2012-01-05",
+   "last_date": "2024-03-24",
+   "races_sha256": "cd1a53139af5c20642bc1eaa18579870ba4a15047d2b7f17ab0ed3dba7baffd1",
+   "runs_sha256": "84a91befdf30b6a4511c96f947fdb36a7db0eb506595b84d60a6b691752cc6b4",
+   "sire_known_learn": 0.9999,
+   "dam_known_learn": 0.9999,
+   "load_sec": 4.0,
+   "market": {
+    "calib": {
+     "tau": 1.0989257012014755,
+     "lam2": 0.8297337330840102,
+     "lam3": 0.722531149088101
+    },
+    "inner_years": [
+     "2016",
+     "2017",
+     "2018"
+    ],
+    "hold_year": "2019",
+    "knots": [
+     -5.844649832790069,
+     -4.50411874869823,
+     -3.4632098455801463,
+     -2.4851402953563233,
+     -1.2982315919519472
+    ],
+    "train_races": 13289,
+    "races": 40695
+   },
+   "p3_sha256": "d9d6c0486ef3bc1e096b995217daa1a6ac1adb618c72685c46cbb036eb0a7a4b",
+   "runs_kept": 576879,
+   "going_check": {
+    "same": 577706
+   }
+  },
+  "B": {
+   "eval_races": 7478,
+   "eval_horses": 103036,
+   "eval_keys_sha256": "717c1c808ade71acd618fd986e51ad8429c2ebe1400e147ec4064bf567d64185",
+   "a_prob_sha256": "73c8de73450d61037c289f4af9eeba51acdf6b05506887563eeb00339c40b206",
+   "mkt_sha256": "2bb4085ee8d2020ae7e9ae0344ea200c45e75ada344321ce0893c5ece36e150a",
+   "runs_kept": 103036
+  }
+ },
+ "counts": {
+  "A": {
+   "runs_by_going": {
+    "ダート・不良": 20879,
+    "ダート・稍重": 60545,
+    "ダート・良": 177839,
+    "ダート・重": 35028,
+    "芝・不良": 4301,
+    "芝・稍重": 40139,
+    "芝・良": 222194,
+    "芝・重": 15954
+   },
+   "cells": {
+    "sire・芝・重不良": {
+     "horses": 12770,
+     "parents": 623,
+     "parents_table": 96,
+     "parents_half": 96,
+     "strata": 75,
+     "birth_unknown": 0,
+     "runs_wet": 19046,
+     "runs_good": 116819
+    },
+    "sire・芝・稍重": {
+     "horses": 19525,
+     "parents": 734,
+     "parents_table": 126,
+     "parents_half": 126,
+     "strata": 75,
+     "birth_unknown": 0,
+     "runs_wet": 37735,
+     "runs_good": 154748
+    },
+    "sire・芝・重": {
+     "horses": 10775,
+     "parents": 592,
+     "parents_table": 84,
+     "parents_half": 84,
+     "strata": 75,
+     "birth_unknown": 0,
+     "runs_wet": 15015,
+     "runs_good": 102156
+    },
+    "sire・芝・不良": {
+     "horses": 3639,
+     "parents": 383,
+     "parents_table": 31,
+     "parents_half": 31,
+     "strata": 71,
+     "birth_unknown": 0,
+     "runs_wet": 4031,
+     "runs_good": 40035
+    },
+    "sire・ダート・重不良": {
+     "horses": 23348,
+     "parents": 836,
+     "parents_table": 168,
+     "parents_half": 168,
+     "strata": 70,
+     "birth_unknown": 0,
+     "runs_wet": 51208,
+     "runs_good": 134625
+    },
+    "sire・ダート・稍重": {
+     "horses": 23943,
+     "parents": 834,
+     "parents_table": 167,
+     "parents_half": 167,
+     "strata": 71,
+     "birth_unknown": 0,
+     "runs_wet": 55379,
+     "runs_good": 135885
+    },
+    "sire・ダート・重": {
+     "horses": 17916,
+     "parents": 769,
+     "parents_table": 140,
+     "parents_half": 140,
+     "strata": 69,
+     "birth_unknown": 0,
+     "runs_wet": 32258,
+     "runs_good": 114981
+    },
+    "sire・ダート・不良": {
+     "horses": 13424,
+     "parents": 694,
+     "parents_table": 120,
+     "parents_half": 120,
+     "strata": 68,
+     "birth_unknown": 0,
+     "runs_wet": 18950,
+     "runs_good": 89896
+    },
+    "dam・芝・重不良": {
+     "horses": 12770,
+     "parents": 1086,
+     "parents_table": 81,
+     "parents_half": 81,
+     "strata": 75,
+     "birth_unknown": 0,
+     "runs_wet": 19046,
+     "runs_good": 116819
+    },
+    "dam・芝・稍重": {
+     "horses": 19525,
+     "parents": 1213,
+     "parents_table": 121,
+     "parents_half": 121,
+     "strata": 75,
+     "birth_unknown": 0,
+     "runs_wet": 37735,
+     "runs_good": 154748
+    },
+    "dam・芝・重": {
+     "horses": 10775,
+     "parents": 1019,
+     "parents_table": 70,
+     "parents_half": 70,
+     "strata": 75,
+     "birth_unknown": 0,
+     "runs_wet": 15015,
+     "runs_good": 102156
+    },
+    "dam・芝・不良": {
+     "horses": 3639,
+     "parents": 671,
+     "parents_table": 19,
+     "parents_half": 19,
+     "strata": 71,
+     "birth_unknown": 0,
+     "runs_wet": 4031,
+     "runs_good": 40035
+    },
+    "dam・ダート・重不良": {
+     "horses": 23348,
+     "parents": 1251,
+     "parents_table": 143,
+     "parents_half": 143,
+     "strata": 70,
+     "birth_unknown": 0,
+     "runs_wet": 51208,
+     "runs_good": 134625
+    },
+    "dam・ダート・稍重": {
+     "horses": 23943,
+     "parents": 1268,
+     "parents_table": 147,
+     "parents_half": 147,
+     "strata": 71,
+     "birth_unknown": 0,
+     "runs_wet": 55379,
+     "runs_good": 135885
+    },
+    "dam・ダート・重": {
+     "horses": 17916,
+     "parents": 1141,
+     "parents_table": 113,
+     "parents_half": 113,
+     "strata": 69,
+     "birth_unknown": 0,
+     "runs_wet": 32258,
+     "runs_good": 114981
+    },
+    "dam・ダート・不良": {
+     "horses": 13424,
+     "parents": 1069,
+     "parents_table": 86,
+     "parents_half": 86,
+     "strata": 68,
+     "birth_unknown": 0,
+     "runs_wet": 18950,
+     "runs_good": 89896
+    }
+   }
+  },
+  "B": {
+   "runs_by_going": {
+    "ダート・不良": 3644,
+    "ダート・稍重": 10864,
+    "ダート・良": 32828,
+    "ダート・重": 6285,
+    "芝・不良": 665,
+    "芝・稍重": 8267,
+    "芝・良": 36769,
+    "芝・重": 3714
+   },
+   "cells": {
+    "sire・芝・重不良": {
+     "horses": 2987,
+     "parents": 248,
+     "parents_table": 53,
+     "parents_half": 30,
+     "strata": 31,
+     "birth_unknown": 0,
+     "runs_wet": 4023,
+     "runs_good": 15968
+    },
+    "sire・芝・稍重": {
+     "horses": 4539,
+     "parents": 279,
+     "parents_table": 67,
+     "parents_half": 42,
+     "strata": 34,
+     "birth_unknown": 0,
+     "runs_wet": 7547,
+     "runs_good": 22420
+    },
+    "sire・芝・重": {
+     "horses": 2628,
+     "parents": 232,
+     "parents_table": 47,
+     "parents_half": 25,
+     "strata": 31,
+     "birth_unknown": 0,
+     "runs_wet": 3400,
+     "runs_good": 14225
+    },
+    "sire・芝・不良": {
+     "horses": 600,
+     "parents": 136,
+     "parents_table": 10,
+     "parents_half": 0,
+     "strata": 26,
+     "birth_unknown": 0,
+     "runs_wet": 623,
+     "runs_good": 3556
+    },
+    "sire・ダート・重不良": {
+     "horses": 4995,
+     "parents": 350,
+     "parents_table": 91,
+     "parents_half": 54,
+     "strata": 32,
+     "birth_unknown": 0,
+     "runs_wet": 8761,
+     "runs_good": 21013
+    },
+    "sire・ダート・稍重": {
+     "horses": 5325,
+     "parents": 352,
+     "parents_table": 91,
+     "parents_half": 54,
+     "strata": 32,
+     "birth_unknown": 0,
+     "runs_wet": 9572,
+     "runs_good": 21713
+    },
+    "sire・ダート・重": {
+     "horses": 3769,
+     "parents": 317,
+     "parents_table": 75,
+     "parents_half": 37,
+     "strata": 32,
+     "birth_unknown": 0,
+     "runs_wet": 5585,
+     "runs_good": 16853
+    },
+    "sire・ダート・不良": {
+     "horses": 2510,
+     "parents": 262,
+     "parents_table": 52,
+     "parents_half": 23,
+     "strata": 29,
+     "birth_unknown": 0,
+     "runs_wet": 3176,
+     "runs_good": 11404
+    },
+    "dam・芝・重不良": {
+     "horses": 2987,
+     "parents": 543,
+     "parents_table": 34,
+     "parents_half": 21,
+     "strata": 31,
+     "birth_unknown": 0,
+     "runs_wet": 4023,
+     "runs_good": 15968
+    },
+    "dam・芝・稍重": {
+     "horses": 4539,
+     "parents": 622,
+     "parents_table": 51,
+     "parents_half": 28,
+     "strata": 34,
+     "birth_unknown": 0,
+     "runs_wet": 7547,
+     "runs_good": 22420
+    },
+    "dam・芝・重": {
+     "horses": 2628,
+     "parents": 510,
+     "parents_table": 33,
+     "parents_half": 19,
+     "strata": 31,
+     "birth_unknown": 0,
+     "runs_wet": 3400,
+     "runs_good": 14225
+    },
+    "dam・芝・不良": {
+     "horses": 600,
+     "parents": 228,
+     "parents_table": 5,
+     "parents_half": 1,
+     "strata": 26,
+     "birth_unknown": 0,
+     "runs_wet": 623,
+     "runs_good": 3556
+    },
+    "dam・ダート・重不良": {
+     "horses": 4995,
+     "parents": 614,
+     "parents_table": 64,
+     "parents_half": 30,
+     "strata": 32,
+     "birth_unknown": 0,
+     "runs_wet": 8761,
+     "runs_good": 21013
+    },
+    "dam・ダート・稍重": {
+     "horses": 5325,
+     "parents": 639,
+     "parents_table": 72,
+     "parents_half": 31,
+     "strata": 32,
+     "birth_unknown": 0,
+     "runs_wet": 9572,
+     "runs_good": 21713
+    },
+    "dam・ダート・重": {
+     "horses": 3769,
+     "parents": 532,
+     "parents_table": 44,
+     "parents_half": 27,
+     "strata": 32,
+     "birth_unknown": 0,
+     "runs_wet": 5585,
+     "runs_good": 16853
+    },
+    "dam・ダート・不良": {
+     "horses": 2510,
+     "parents": 477,
+     "parents_table": 30,
+     "parents_half": 22,
+     "strata": 29,
+     "birth_unknown": 0,
+     "runs_wet": 3176,
+     "runs_good": 11404
+    }
+   }
+  }
+ },
+ "detectability": {
+  "A・成績そのもの・芝": {
+   "plants": {
+    "0pt": {
+     "share_over_null": 0.075,
+     "tau_median_pt": 1.48
+    },
+    "1pt": {
+     "share_over_null": 0.175,
+     "tau_median_pt": 1.48
+    },
+    "2pt": {
+     "share_over_null": 0.5,
+     "tau_median_pt": 2.215
+    },
+    "3pt": {
+     "share_over_null": 0.825,
+     "tau_median_pt": 2.87
+    }
+   },
+   "tau_50pct_pt": 2.0,
+   "readable": true
+  },
+  "B・予想2 との差・芝": {
+   "plants": {
+    "0pt": {
+     "share_over_null": 0.025,
+     "tau_median_pt": 1.005
+    },
+    "1pt": {
+     "share_over_null": 0.0,
+     "tau_median_pt": 2.122
+    },
+    "2pt": {
+     "share_over_null": 0.05,
+     "tau_median_pt": 2.527
+    },
+    "3pt": {
+     "share_over_null": 0.25,
+     "tau_median_pt": 3.299
+    }
+   },
+   "tau_50pct_pt": null,
+   "readable": false
+  },
+  "A・成績そのもの・ダート": {
+   "plants": {
+    "0pt": {
+     "share_over_null": 0.05,
+     "tau_median_pt": 0.697
+    },
+    "1pt": {
+     "share_over_null": 0.1,
+     "tau_median_pt": 1.176
+    },
+    "2pt": {
+     "share_over_null": 0.95,
+     "tau_median_pt": 2.008
+    },
+    "3pt": {
+     "share_over_null": 1.0,
+     "tau_median_pt": 2.821
+    }
+   },
+   "tau_50pct_pt": 2.0,
+   "readable": true
+  },
+  "B・予想2 との差・ダート": {
+   "plants": {
+    "0pt": {
+     "share_over_null": 0.025,
+     "tau_median_pt": 1.386
+    },
+    "1pt": {
+     "share_over_null": 0.025,
+     "tau_median_pt": 1.788
+    },
+    "2pt": {
+     "share_over_null": 0.125,
+     "tau_median_pt": 2.407
+    },
+    "3pt": {
+     "share_over_null": 0.425,
+     "tau_median_pt": 3.491
+    }
+   },
+   "tau_50pct_pt": null,
+   "readable": false
+  }
+ },
+ "note": "成績は出さない。見つけられる差は見込みから引いた作り物の結果だけで作った(層の中の付け替えの帰無)。",
+ "runtime_sec": 471.9
+}
