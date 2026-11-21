@@ -10,7 +10,7 @@
 - 通信の不調は phase225 のとおり待って取り直すが、待ちの合計は 600 秒まで・24:00 を過ぎたらその夜は終える。
 
 使い方(出力はファイルに utf-8 で書く。`python -I` では画面の文字が化けるため):
-  uv run python scripts/phase325_jma_fetch.py fetch           # 夜 20〜24 時だけ動く
+  uv run python scripts/phase325_jma_fetch.py fetch           # 夜 20〜24 時だけ動く(--start-hour 17 で 17 時から)
   uv run python scripts/phase325_jma_fetch.py probe --venue 05 --date 2014-06-07   # 見本 1 ページ(data/wind/probe/)
   uv run python scripts/phase325_jma_fetch.py status
 """
@@ -134,9 +134,9 @@ def venue_days(db: Path, window: str) -> list[tuple[str, str]]:
 
 
 # ---- 夜・上限・止め ---------------------------------------------------------------------------------------------
-def night_of(now: datetime) -> str | None:
-    """その時刻が取得の夜(20:00〜24:00)なら夜の日付、外なら None。"""
-    return now.date().isoformat() if NIGHT_START <= now.hour < NIGHT_END else None
+def night_of(now: datetime, start_hour: int = NIGHT_START) -> str | None:
+    """その時刻が取得の夜(start_hour:00〜24:00、既定 20 時)なら夜の日付、外なら None。"""
+    return now.date().isoformat() if start_hour <= now.hour < NIGHT_END else None
 
 
 def night_end(night: str) -> datetime:
@@ -414,6 +414,8 @@ def main(argv: list[str] | None = None) -> int:
     f = sub.add_parser("fetch")
     f.add_argument("--window", default="W")
     f.add_argument("--cap", type=int, default=NIGHT_CAP)
+    f.add_argument("--start-hour", type=int, default=NIGHT_START,
+                   help="その日に始めてよい時(12〜20。11/21 ユーザー「今から取り始めていい」の晩だけ早める。終わりは 24:00 のまま)")
     p = sub.add_parser("probe")
     p.add_argument("--venue", required=True, choices=sorted(STATIONS))
     p.add_argument("--date", required=True)
@@ -448,9 +450,12 @@ def main(argv: list[str] | None = None) -> int:
                           "block": STATIONS[a.venue][3], "date": a.date, "result": "probe", "status": resp.status_code,
                           "bytes": len(resp.content), "sha256": hashlib.sha256(resp.content).hexdigest()})
         return 0
-    night = night_of(_now())
+    if not 12 <= a.start_hour <= NIGHT_START:
+        log.error("--start-hour は 12〜20(パドックの夜の処理・朝の取得と重ねない)")
+        return 2
+    night = night_of(_now(), a.start_hour)
     if night is None:
-        log.error("取得の夜(20:00〜24:00)の外。取らない")
+        log.error("取得の時間(%d:00〜24:00)の外。取らない", a.start_hour)
         return 2
     targets = venue_days(ROOT / "keiba_jv_old.db", a.window)
     summary = run_night(targets, make_fetcher(paths, _now, night), paths, night, _now, cap=a.cap)
