@@ -1,0 +1,550 @@
+{
+ "venues": {
+  "札幌": {
+   "races": 619,
+   "used_races": 613,
+   "excluded_races": 6,
+   "exp3": {
+    "mean": 66.04,
+    "raw": {
+     "est": -1.57,
+     "lo": -2.51,
+     "hi": -0.68,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": -2.69,
+     "lo": -3.59,
+     "hi": -1.85,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "composition_pt": 1.11,
+    "share": null
+   },
+   "top3": {
+    "mean": 63.17,
+    "raw": {
+     "est": -1.55,
+     "lo": -5.23,
+     "hi": 2.13,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": -2.81,
+     "lo": -6.8,
+     "hi": 0.82,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "composition_pt": 1.26,
+    "share": null
+   }
+  },
+  "函館": {
+   "races": 525,
+   "used_races": 523,
+   "excluded_races": 2,
+   "exp3": {
+    "mean": 66.62,
+    "raw": {
+     "est": -0.95,
+     "lo": -1.99,
+     "hi": 0.13,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": -3.17,
+     "lo": -4.12,
+     "hi": -2.16,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "composition_pt": 2.22,
+    "share": null
+   },
+   "top3": {
+    "mean": 60.57,
+    "raw": {
+     "est": -4.25,
+     "lo": -7.97,
+     "hi": -0.28,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": -6.0,
+     "lo": -9.55,
+     "hi": -2.26,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "composition_pt": 1.75,
+    "share": -0.41
+   }
+  },
+  "福島": {
+   "races": 712,
+   "used_races": 712,
+   "excluded_races": 0,
+   "exp3": {
+    "mean": 62.68,
+    "raw": {
+     "est": -5.15,
+     "lo": -6.27,
+     "hi": -4.08,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": -3.28,
+     "lo": -4.27,
+     "hi": -2.34,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "composition_pt": -1.88,
+    "share": 0.36
+   },
+   "top3": {
+    "mean": 58.99,
+    "raw": {
+     "est": -6.01,
+     "lo": -9.01,
+     "hi": -3.03,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": -4.34,
+     "lo": -7.61,
+     "hi": -1.17,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "composition_pt": -1.67,
+    "share": 0.28
+   }
+  },
+  "新潟": {
+   "races": 1086,
+   "used_races": 1082,
+   "excluded_races": 4,
+   "exp3": {
+    "mean": 65.5,
+    "raw": {
+     "est": -2.23,
+     "lo": -3.05,
+     "hi": -1.44,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": -1.71,
+     "lo": -2.57,
+     "hi": -0.89,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "composition_pt": -0.52,
+    "share": 0.23
+   },
+   "top3": {
+    "mean": 63.26,
+    "raw": {
+     "est": -1.52,
+     "lo": -4.53,
+     "hi": 1.6,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": -1.08,
+     "lo": -4.15,
+     "hi": 2.21,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "composition_pt": -0.44,
+    "share": null
+   }
+  },
+  "東京": {
+   "races": 1880,
+   "used_races": 1834,
+   "excluded_races": 46,
+   "exp3": {
+    "mean": 69.63,
+    "raw": {
+     "est": 2.49,
+     "lo": 1.84,
+     "hi": 3.16,
+     "word": "他の 9 場より高い",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": 2.89,
+     "lo": 2.28,
+     "hi": 3.58,
+     "word": "他の 9 場より高い",
+     "nan_reps": 0
+    },
+    "composition_pt": -0.4,
+    "share": -0.16
+   },
+   "top3": {
+    "mean": 68.09,
+    "raw": {
+     "est": 4.08,
+     "lo": 1.91,
+     "hi": 6.3,
+     "word": "他の 9 場より高い",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": 4.84,
+     "lo": 2.57,
+     "hi": 7.24,
+     "word": "他の 9 場より高い",
+     "nan_reps": 0
+    },
+    "composition_pt": -0.76,
+    "share": -0.18
+   }
+  },
+  "中山": {
+   "races": 1750,
+   "used_races": 1744,
+   "excluded_races": 6,
+   "exp3": {
+    "mean": 67.42,
+    "raw": {
+     "est": -0.12,
+     "lo": -0.8,
+     "hi": 0.52,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": 1.42,
+     "lo": 0.8,
+     "hi": 2.01,
+     "word": "他の 9 場より高い",
+     "nan_reps": 0
+    },
+    "composition_pt": -1.54,
+    "share": null
+   },
+   "top3": {
+    "mean": 64.91,
+    "raw": {
+     "est": 0.32,
+     "lo": -1.96,
+     "hi": 2.54,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": 2.01,
+     "lo": -0.3,
+     "hi": 4.38,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "composition_pt": -1.69,
+    "share": null
+   }
+  },
+  "中京": {
+   "races": 1644,
+   "used_races": 1632,
+   "excluded_races": 12,
+   "exp3": {
+    "mean": 68.27,
+    "raw": {
+     "est": 0.86,
+     "lo": 0.12,
+     "hi": 1.61,
+     "word": "他の 9 場より高い",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": 0.25,
+     "lo": -0.38,
+     "hi": 0.9,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "composition_pt": 0.62,
+    "share": null
+   },
+   "top3": {
+    "mean": 65.21,
+    "raw": {
+     "est": 0.66,
+     "lo": -1.87,
+     "hi": 3.25,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": -0.2,
+     "lo": -2.75,
+     "hi": 2.34,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "composition_pt": 0.86,
+    "share": null
+   }
+  },
+  "京都": {
+   "races": 935,
+   "used_races": 924,
+   "excluded_races": 11,
+   "exp3": {
+    "mean": 69.24,
+    "raw": {
+     "est": 1.85,
+     "lo": 0.8,
+     "hi": 2.89,
+     "word": "他の 9 場より高い",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": 1.03,
+     "lo": 0.17,
+     "hi": 1.92,
+     "word": "他の 9 場より高い",
+     "nan_reps": 0
+    },
+    "composition_pt": 0.82,
+    "share": null
+   },
+   "top3": {
+    "mean": 65.56,
+    "raw": {
+     "est": 1.0,
+     "lo": -2.2,
+     "hi": 4.19,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": 0.29,
+     "lo": -2.83,
+     "hi": 3.59,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "composition_pt": 0.71,
+    "share": null
+   }
+  },
+  "阪神": {
+   "races": 1802,
+   "used_races": 1792,
+   "excluded_races": 10,
+   "exp3": {
+    "mean": 69.83,
+    "raw": {
+     "est": 2.71,
+     "lo": 2.05,
+     "hi": 3.44,
+     "word": "他の 9 場より高い",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": 1.32,
+     "lo": 0.74,
+     "hi": 1.95,
+     "word": "他の 9 場より高い",
+     "nan_reps": 0
+    },
+    "composition_pt": 1.39,
+    "share": 0.51
+   },
+   "top3": {
+    "mean": 66.7,
+    "raw": {
+     "est": 2.43,
+     "lo": -0.0,
+     "hi": 5.09,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": 1.24,
+     "lo": -1.23,
+     "hi": 3.81,
+     "word": "差を確認できない",
+     "nan_reps": 0
+    },
+    "composition_pt": 1.18,
+    "share": 0.49
+   }
+  },
+  "小倉": {
+   "races": 1069,
+   "used_races": 1069,
+   "excluded_races": 0,
+   "exp3": {
+    "mean": 64.08,
+    "raw": {
+     "est": -3.79,
+     "lo": -4.64,
+     "hi": -2.9,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": -3.14,
+     "lo": -3.92,
+     "hi": -2.35,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "composition_pt": -0.65,
+    "share": 0.17
+   },
+   "top3": {
+    "mean": 60.99,
+    "raw": {
+     "est": -4.0,
+     "lo": -7.08,
+     "hi": -0.83,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "mixed": {
+     "est": -3.61,
+     "lo": -6.77,
+     "hi": -0.47,
+     "word": "他の 9 場より低い",
+     "nan_reps": 0
+    },
+    "composition_pt": -0.4,
+    "share": 0.1
+   }
+  }
+ },
+ "n_intervals": 40,
+ "order_by_main_mixed": [
+  "福島",
+  "函館",
+  "小倉",
+  "札幌",
+  "新潟",
+  "中京",
+  "京都",
+  "阪神",
+  "中山",
+  "東京"
+ ],
+ "focus_rank": 1,
+ "composition": {
+  "level": {
+   "names": [
+    "未勝利",
+    "1勝",
+    "2勝",
+    "3勝",
+    "OP",
+    "重賞"
+   ],
+   "福島": [
+    37.6,
+    39.9,
+    11.8,
+    4.8,
+    3.8,
+    2.1
+   ],
+   "他の 9 場": [
+    38.1,
+    30.1,
+    15.8,
+    7.2,
+    4.5,
+    4.4
+   ]
+  },
+  "surface": {
+   "names": [
+    "芝",
+    "ダート"
+   ],
+   "福島": [
+    53.4,
+    46.6
+   ],
+   "他の 9 場": [
+    46.9,
+    53.1
+   ]
+  },
+  "field": {
+   "names": [
+    "5〜10",
+    "11〜13",
+    "14〜15",
+    "16",
+    "17〜18"
+   ],
+   "福島": [
+    6.3,
+    13.3,
+    34.6,
+    45.8,
+    0.0
+   ],
+   "他の 9 場": [
+    15.9,
+    23.0,
+    22.4,
+    30.3,
+    8.4
+   ]
+  }
+ },
+ "meta": {
+  "commit": "e1585c08e90f5d9940b140b36b3f56f1b2bbee2e",
+  "made_at": "2026-11-21T14:19:00",
+  "design": "reports/phase324_fav_mix_design.md v1.0",
+  "guard": {
+   "checked_at": "2026-11-21T14:18:57+09:00",
+   "commit_free_gb": 10.6,
+   "off_hours": true,
+   "weekend": true,
+   "night": false
+  },
+  "source": {
+   "path": "keiba_jv.db",
+   "purpose": "research",
+   "source": "keiba_jv.db",
+   "jv_max_date": "2026-11-15",
+   "nk_max_result_date": null,
+   "reason": "ok"
+  },
+  "market": {
+   "lam2": 0.8383539627105687,
+   "lam3": 0.7090808716789938,
+   "calib_top3": [
+    0.00814174454213093,
+    1.007419996282006
+   ],
+   "calib_win": [
+    0.090630241648061,
+    1.0468553911063134
+   ]
+  },
+  "races": 12022,
+  "n_boot": 2000,
+  "seed": 3240000,
+  "min_other": 30,
+  "counts_sha256": "a06d26b42f0b42a9dbd5c5084e4cd7015a051ea87cf6f276f78c95e85af6bb6e"
+ }
+}
