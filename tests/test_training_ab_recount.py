@@ -1,5 +1,6 @@
-"""H014-T6 の a・b の数え直し(scripts/training/ab_recount.py)のテスト。6 本
-(5 本を越える理由: a の切り上げ・b の切り捨ての向きは、登録の文書に書く値そのものなので 1 本足した)。
+"""H014-T6 の a・b の数え直し(scripts/training/ab_recount.py)のテスト。7 本
+(5 本を越える理由: a の切り上げ・b の切り捨ての向きは、登録の文書に書く値そのもの。前の数えと件数が合わないときに
+何も残さないのは、回し直しが黙って古い母集団を読む別の壊れ方。それぞれ 1 本足した)。
 
 作り物の馬・レースだけを使う。本物の DB・台帳・reports には触らない(env が置き場を tmp に差し替え、レースの読み込み
 db_window.load_window と行を作る h014_t6_forward.build_rows を作り物に差し替える)。
@@ -89,7 +90,6 @@ def test_result_values_do_not_reach_the_counting(env):
     env.slope("作り物0", D - timedelta(days=3))
     env.race("2024-作り物-01", D, HORSES, result=1.0)
     first = ab.collect()
-    ab.POP_CACHE.unlink()                    # 2 回目も作り直させる(書いた母集団を読むだけでは比べにならない)
     env.races.clear()
     env.race("2024-作り物-01", D, HORSES, result=7.0)
     assert ab.collect() == first
@@ -110,6 +110,17 @@ def test_run_stops_without_ledger_start_line(env):
     env.ledger.write_text(f"{ab.LEDGER_CH6}\n| {ab.LEDGER_MARK}={sha} |\n", encoding="utf-8")
     ab.run_main()
     assert json.loads(ab.RUN_JSON.read_text(encoding="utf-8"))["counts_sha256"] == sha
+
+
+def test_counts_mismatch_leaves_nothing(env):
+    """前の窓の件数が phase49 と違うのに counts が通る、または合わなかった母集団のファイルを残すように変えて、
+    回し直しが黙ってその母集団を読める形になったら落ちる。"""
+    env.race("2024-作り物-01", D, HORSES)
+    env.slope("作り物0", D - timedelta(days=3))
+    env.prev_counts(rows=6, non_null=6, good=2, bad=0)   # 本当は上の群 1 頭。phase49 の件数と違う形
+    with pytest.raises(ab.StopError, match="一致しない"):
+        ab.run_counts()
+    assert not ab.COUNTS_JSON.exists() and not ab.POP_CACHE.exists()
 
 
 def test_nothing_after_2024_is_read_or_used(env, monkeypatch):

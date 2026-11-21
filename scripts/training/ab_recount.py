@@ -125,7 +125,8 @@ def write_json(path: Path, obj) -> str:
 def load_population() -> list[tuple[str, str, list[str]]]:
     """[(race_id, 日付, [馬のキー])]。phase49 の Dev の行と同じ母集団(2022〜2024)。
     レースは db_window.load_window で END までだけを読む(END より後の行はメモリに載らない)。行は fw.build_rows で作り、
-    着順・オッズ・見込み(finish・top3・exp3・qwin など)はここで捨てて外へ渡さない。data/cache に書いた物があればそれを読む。"""
+    着順・オッズ・見込み(finish・top3・exp3・qwin など)はここで捨てて外へ渡さない。data/cache に書いた物(counts で前の窓の件数が
+    phase49 と一致した後にだけ書く = save_population)があればそれを読む。ここでは書かない。"""
     check_end(END)
     if POP_CACHE.exists():
         pop = [(rid, d, list(keys)) for rid, d, keys in json.loads(POP_CACHE.read_text(encoding="utf-8"))]
@@ -135,13 +136,15 @@ def load_population() -> list[tuple[str, str, list[str]]]:
             pop = [(r.race_id, r.date, list(r.keys)) for r in fw.build_rows(conn, START, END)]
         finally:
             conn.close()
-    pop = [(rid, d, keys) for rid, d, keys in pop if d[:4] in YEARS and d <= END]
-    if not POP_CACHE.exists():
-        POP_CACHE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = POP_CACHE.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(pop, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(POP_CACHE)
-    return pop
+    return [(rid, d, keys) for rid, d, keys in pop if d[:4] in YEARS and d <= END]
+
+
+def save_population(pop: list) -> None:
+    """母集団を data/cache に書く。counts で件数が phase49 と一致した後にだけ呼ぶ(合わなかった母集団を残して、回し直しが黙って読まないように)。"""
+    POP_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = POP_CACHE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(pop, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(POP_CACHE)
 
 
 def load_training() -> dict:
@@ -261,25 +264,28 @@ def load_prev() -> dict:
                        "T6_groups": {k: j["groups"]["T6"][k] for k in ("good", "bad")}}}
 
 
-def collect() -> tuple[list[dict], dict]:
-    """(行, 入力の記述)。行には日付・年・調教の表にあるか・トレセン・T6(新しい窓・前の窓)だけが入る(成績の値は入らない)。"""
+def collect() -> tuple[list[dict], dict, list]:
+    """(行, 入力の記述, 母集団)。行には日付・年・調教の表にあるか・トレセン・T6(新しい窓・前の窓)だけが入る(成績の値は入らない)。"""
     pop = load_population()
     pinfo = population_info(pop)
     log(f"レース {pinfo['races']}・行 {pinfo['rows']}({pinfo['min_date']}〜{pinfo['max_date']})")
     tr = load_training()
     tinfo = training_info(tr)
     log(f"調教の記録 {tinfo['records']}({tinfo['min_date']}〜{tinfo['max_date']})")
-    return build_rows(pop, tr), {"population": pinfo, "training": tinfo}
+    return build_rows(pop, tr), {"population": pinfo, "training": tinfo}, pop
 
 
 def run_counts() -> None:
     once_guard(COUNTS_JSON)
     prev = load_prev()
-    rows, inputs = collect()
+    if POP_CACHE.exists():
+        raise StopError(f"{POP_CACHE.name} がある(counts の出力が無いのに母集団のファイルだけがある。消す前にユーザーに聞く)")
+    rows, inputs, pop = collect()
     got = old_window_counts(rows, inputs["population"])
     if got != prev["counts"]:
         raise StopError(f"前の窓 {OLD_WINDOW_NAME} の件数が phase49 の {prev['file']} と一致しない(母集団か調教の表が phase49 の時と違う)。"
                         f"今 {got}・phase49 {prev['counts']}")
+    save_population(pop)
     out = {"what": "H014-T6 の a・b の数え直しの counts(行数・期間・入力のハッシュ・前の窓の件数の一致。新しい窓の分布は出さない)",
            "made_at": datetime.now().isoformat(timespec="seconds"), "window": WINDOW_NAME, "years": list(YEARS),
            "period": [START, END], "deps_sha256": deps_sha(), "inputs": inputs, "rows": len(rows),
@@ -302,7 +308,7 @@ def run_main() -> None:
     cnt = json.loads(COUNTS_JSON.read_text(encoding="utf-8"))
     if cnt["deps_sha256"] != deps_sha():
         raise StopError("道具か使うコードが counts の時と違う")
-    rows, inputs = collect()
+    rows, inputs, _pop = collect()
     if inputs != cnt["inputs"]:
         raise StopError("入力(母集団・調教の記録)が counts の時と違う")
     ok = [r for r in rows if r["T6"] is not None]
