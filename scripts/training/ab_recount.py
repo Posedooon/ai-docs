@@ -13,9 +13,14 @@
 - 期間は Dev 2022-01-01〜2024-12-31(T6 の対象の年 = h014_training_explore.TARGET_YEARS["T6"])。2024-12-31 より後は
   レースも調教も使わない(2025 は使い切り、中央 2026-01〜09 は取り置き)。
 - 母集団は phase49 の Dev の行と同じ(登録案 3.1: 平地・新馬を除く・単勝オッズのある馬 5 頭以上・取消除外を除く・1 着が 1 頭)。
-  phase49 を出した道具と同じ h010_jockey_condition.build(END) を呼んで作る(資格の決めを写さない)。着順とオッズは build の中の
-  資格の判定にだけ使われ、この道具は build の結果から race_id・日付・馬のキーだけを取り出す(load_population)。
+  レースの読み方は期間で絞る db_window.load_window(DB の最初〜END)で、END より後の行(2025・取り置きの中央 2026-01〜09)は
+  メモリにも載せない(ユーザーの決め 2026-11-22。全行をメモリに写してから消す fade_check.materialize・h010.build は呼ばない)。
+  行は h014_t6_forward.build_rows(h010.build と同じ資格の決め。2024-10〜12 で行の一致を確かめ済み = builder_check.json)で作る
+  (資格の決めを写さない)。phase49 と同じ行になったかは、counts の「前の窓の件数が phase49 と一致」で確かめる。
+  着順とオッズは build_rows の中の資格の判定にだけ使われ、この道具は結果から race_id・日付・馬のキーだけを取り出す(load_population)。
   着順・オッズ・見込みの値は、T6・分布・パーセンタイルの計算に渡らない。
+- 母集団(race_id・日付・馬のキーだけ)は data/cache に 1 回書き、run はそれを読む(run はレースの DB を開かない)。
+  無ければ同じ読み方で作り直す。どちらでも、中身のハッシュが counts の時と違えば run は止まる。
 - T6 = 窓の中の坂路・ウッドの f4 が NULL でない記録の数(トレセンは問わない)。調教の読み込み・窓・データの無い期間は
   h014_training_explore の関数をそのまま使う。前の窓 D−14〜D−1 で数えた値が features の T6 と 1 行でも違えば止まる。
 - counts は前の窓で、phase49 の既存の出力(reports/phase49_logs/counts.json)の件数(T6 の対象の年の行数・年ごとの行数・
@@ -42,7 +47,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import h010_jockey_condition as hj  # noqa: E402
+import db_window as dw  # noqa: E402
 import h014_t6_forward as fw  # noqa: E402
 import h014_training_explore as hx  # noqa: E402
 
@@ -60,12 +65,13 @@ TRAIN_DB = hx.TRAIN_DB
 OUT_DIR = ROOT / "reports" / "h014_logs"
 COUNTS_JSON = OUT_DIR / "ab_recount_d15_d2_counts.json"
 RUN_JSON = OUT_DIR / "ab_recount_d15_d2.json"
+POP_CACHE = ROOT / "data" / "cache" / "ab_recount_population_2022_2024.json"   # 母集団(race_id・日付・馬のキーだけ。成績なし)
 PREV_COUNTS = ROOT / "reports" / "phase49_logs" / "counts.json"   # 前の窓 D−14〜D−1 の件数(phase49 --counts の出力)
 LEDGER = ROOT / "reports" / "oos_ledger.md"
 LEDGER_CH6 = "## 6. 表示が登録"
 LEDGER_MARK = "h014_t6_ab_recount_started"   # 台帳には「この名前=counts の JSON の sha256」を開始の行に 1 回だけ書く
 DEPS = ("scripts/training/ab_recount.py", "scripts/h014_training_explore.py", "scripts/h014_t6_forward.py",
-        "scripts/h010_jockey_condition.py", "scripts/horse_aptitude.py", "scripts/fade_check.py", "scripts/hist_recheck.py",
+        "scripts/h010_jockey_condition.py", "scripts/horse_aptitude.py", "scripts/db_window.py", "scripts/hist_recheck.py",
         "src/keiba_ai/model_v2.py")
 
 
@@ -117,11 +123,25 @@ def write_json(path: Path, obj) -> str:
 
 # ---- 読み込み ---------------------------------------------------------------------------------------------
 def load_population() -> list[tuple[str, str, list[str]]]:
-    """[(race_id, 日付, [馬のキー])]。phase49 の Dev の行と同じ母集団を h010.build(END) で作り、2022〜2024 だけを残す。
-    build の結果のうち着順・オッズ・見込み(finish・top3・exp3・qwin など)はここで捨て、外へ渡さない。"""
+    """[(race_id, 日付, [馬のキー])]。phase49 の Dev の行と同じ母集団(2022〜2024)。
+    レースは db_window.load_window で END までだけを読む(END より後の行はメモリに載らない)。行は fw.build_rows で作り、
+    着順・オッズ・見込み(finish・top3・exp3・qwin など)はここで捨てて外へ渡さない。data/cache に書いた物があればそれを読む。"""
     check_end(END)
-    races, _k, _rides = hj.build(END)
-    return [(r.race_id, r.date, list(r.keys)) for r in races if r.date[:4] in YEARS and r.date <= END]
+    if POP_CACHE.exists():
+        pop = [(rid, d, list(keys)) for rid, d, keys in json.loads(POP_CACHE.read_text(encoding="utf-8"))]
+    else:
+        conn = dw.load_window(fw.HIST_FROM, END)
+        try:
+            pop = [(r.race_id, r.date, list(r.keys)) for r in fw.build_rows(conn, START, END)]
+        finally:
+            conn.close()
+    pop = [(rid, d, keys) for rid, d, keys in pop if d[:4] in YEARS and d <= END]
+    if not POP_CACHE.exists():
+        POP_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = POP_CACHE.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(pop, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(POP_CACHE)
+    return pop
 
 
 def load_training() -> dict:
@@ -266,7 +286,7 @@ def run_counts() -> None:
            "non_null": {WINDOW_NAME: sum(1 for r in rows if r["T6"] is not None), OLD_WINDOW_NAME: got["T6_non_null"]},
            "rows_horse_not_in_training": sum(1 for r in rows if not r["seen"]),
            "prev": prev, "old_window_counts": got, "old_window_matches_prev": True,
-           "note": "母集団は h010.build(phase49 と同じ行)。前の窓の件数 4 項目が phase49 の counts.json と一致した。"
+           "note": "母集団は db_window.load_window(END まで)+ h014_t6_forward.build_rows。前の窓の件数 4 項目が phase49 の counts.json と一致した。"
                    "未出現の馬は、読んだ期間(2019-01-01〜2024-12-31)の調教の表に 1 本も無い馬の行。"}
     sha = write_json(COUNTS_JSON, out)
     log(f"行 {len(rows)}・NULL でない行 {out['non_null']}・前の窓の件数は phase49 と一致")

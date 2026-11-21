@@ -1,8 +1,9 @@
 """H014-T6 の a・b の数え直し(scripts/training/ab_recount.py)のテスト。6 本
 (5 本を越える理由: a の切り上げ・b の切り捨ての向きは、登録の文書に書く値そのものなので 1 本足した)。
 
-作り物の馬・レースだけを使う。本物の DB・台帳・reports には触らない(env が置き場を tmp に差し替え、h010.build を作り物に差し替える)。
-守らない物: h010.build の中の資格の 3 条件(既存の道具の中。本物では counts の「phase49 の件数と一致」で確かめる)。
+作り物の馬・レースだけを使う。本物の DB・台帳・reports には触らない(env が置き場を tmp に差し替え、レースの読み込み
+db_window.load_window と行を作る h014_t6_forward.build_rows を作り物に差し替える)。
+守らない物: build_rows の中の資格の 3 条件(既存の道具の中。本物では counts の「phase49 の件数と一致」で確かめる)。
 """
 import json
 import sqlite3
@@ -28,16 +29,24 @@ def rec(d: date, has: bool = True) -> tuple:
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
-    """作り物の調教の DB・台帳・出力先を tmp に置き、h010.build は env.races(作り物のレース)を返す物に差し替える。"""
+    """作り物の調教の DB・台帳・出力先を tmp に置く。レースの読み込みは呼ばれた期間を env.windows に残すだけの作り物、
+    行を作る build_rows は env.races(作り物のレース)を返す物に差し替える。"""
     e = SimpleNamespace(train=tmp_path / "train.db", out=tmp_path / "out", ledger=tmp_path / "ledger.md",
-                        prev=tmp_path / "prev_counts.json", races=[])
+                        prev=tmp_path / "prev_counts.json", races=[], windows=[])
     c = sqlite3.connect(e.train)
     c.executescript(TRAIN_SCHEMA)
     c.close()
     for name, val in (("TRAIN_DB", e.train), ("OUT_DIR", e.out), ("COUNTS_JSON", e.out / "counts.json"),
-                      ("RUN_JSON", e.out / "run.json"), ("LEDGER", e.ledger), ("PREV_COUNTS", e.prev)):
+                      ("RUN_JSON", e.out / "run.json"), ("LEDGER", e.ledger), ("PREV_COUNTS", e.prev),
+                      ("POP_CACHE", tmp_path / "cache" / "population.json")):
         monkeypatch.setattr(ab, name, val)
-    monkeypatch.setattr(ab.hj, "build", lambda end: (list(e.races), {}, []))
+
+    def load_window(start: str, end: str):
+        e.windows.append((start, end))
+        return SimpleNamespace(close=lambda: None)
+
+    monkeypatch.setattr(ab.dw, "load_window", load_window)
+    monkeypatch.setattr(ab.fw, "build_rows", lambda conn, start, end: list(e.races))
 
     def race(rid: str, d: date, horses: list[str], result: float = 1.0) -> None:
         """h010.build の Race の形。result は着順・オッズ・見込みの作り物の値(資格の外では使われないはずの物)。"""
@@ -80,6 +89,7 @@ def test_result_values_do_not_reach_the_counting(env):
     env.slope("作り物0", D - timedelta(days=3))
     env.race("2024-作り物-01", D, HORSES, result=1.0)
     first = ab.collect()
+    ab.POP_CACHE.unlink()                    # 2 回目も作り直させる(書いた母集団を読むだけでは比べにならない)
     env.races.clear()
     env.race("2024-作り物-01", D, HORSES, result=7.0)
     assert ab.collect() == first
@@ -102,13 +112,24 @@ def test_run_stops_without_ledger_start_line(env):
     assert json.loads(ab.RUN_JSON.read_text(encoding="utf-8"))["counts_sha256"] == sha
 
 
-def test_nothing_after_2024_is_used(env):
-    """期間の上限(2024-12-31)を後ろへ動かす・外すように変えて、2025 年のレースか調教の記録が数えに入ったら落ちる。"""
+def test_nothing_after_2024_is_read_or_used(env, monkeypatch):
+    """レースの読み方を「全行をメモリに写してから消す」形(h010.build・fade_check.materialize)に戻す、または期間の上限
+    (2024-12-31)を後ろへ動かす・外すように変えて、2024 年より後の行が読まれるか数えに入ったら落ちる(取り置きの期間の守り)。"""
+    import fade_check
+    import h010_jockey_condition
+
+    def copy_all(*_a, **_k):
+        raise AssertionError("全行をメモリに写す読み方が呼ばれた")
+
+    monkeypatch.setattr(fade_check, "materialize", copy_all)
+    monkeypatch.setattr(h010_jockey_condition, "materialize", copy_all)
+    monkeypatch.setattr(h010_jockey_condition, "build", copy_all)
     env.race("2024-作り物-01", date(2024, 12, 28), HORSES)
     env.race("2025-作り物-01", date(2025, 1, 5), HORSES)
     env.slope("作り物0", date(2024, 12, 20))
     env.slope("作り物0", date(2025, 1, 2))
     assert [d for _rid, d, _keys in ab.load_population()] == ["2024-12-28"]
+    assert env.windows == [(ab.fw.HIST_FROM, "2024-12-31")]
     assert [r[0] for r in ab.load_training()["作り物0"]] == ["2024-12-20"]
 
 
