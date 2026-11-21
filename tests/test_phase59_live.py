@@ -57,7 +57,7 @@ def test_pick_shown_latest_pre_or_auto_else_batch():
     assert bs.pick_shown(pre, auto, bat) == (auto, "auto")
     assert bs.pick_shown(dict(pre, predicted_at="2026-10-17T11:00:00+09:00"), auto, bat)[1] == "pre"
     assert bs.pick_shown(None, None, bat) == (bat, "batch")
-    assert "自動" in bs.src_mark((auto, "auto")) and "最終確定版ではない" in bs.src_note((dict(auto, pre_race_flag="auto"), "auto"))
+    assert "最終確定版ではない" in bs.src_note((dict(auto, pre_race_flag="auto"), "auto"))
 
 
 def test_swap_in_keeps_previous_on_failure(tmp_path, monkeypatch):

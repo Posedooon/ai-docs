@@ -182,7 +182,7 @@ def src_mark(item) -> str:
     if src == "batch":
         return "<span class='tag skip' title='結果の取り込み後に作った予想(レース前には見られなかった)'>一括</span>"
     if src == "auto":
-        return "<span class='tag' title='自動で作った発走前の予想(朝の版・30分前の版。成績の判定には使わない)'>自動</span>"
+        return ""  # 「自動」の札は出さない(2026-11-21 ユーザー「意味がわからないので消していい」。普段の予想はほぼ全部これ)
     return "<span class='tag' title='発走前に作った予想'>発走前</span>"
 
 
@@ -300,7 +300,8 @@ def _st(key: str, label: str, cls: str = "", note: str = "") -> dict:
 
 def state_tag(st: dict, with_note: bool = True) -> str:
     note = f" <span class='note'>{e(st['note'])}</span>" if st.get("note") and with_note else ""
-    return f"<span class='st {st['cls']}'>{e(st['label'])}</span>{note}"
+    label = st["label"].removeprefix("■ ")  # 「結果あり」の印の ■ は画面に出さない(2026-11-21 ユーザー「必要ないなら消して」。中央・地方とも札はここを通る)
+    return f"<span class='st {st['cls']}'>{e(label)}</span>{note}"
 
 
 def jra_state(row, today: str) -> dict:

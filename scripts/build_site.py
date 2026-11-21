@@ -378,7 +378,7 @@ details{margin:4px 0}summary{cursor:pointer;color:var(--blue);font-weight:700}
 .race .marks{display:block;margin-top:3px;font-size:10px}.race .marks .warn{color:var(--red)}.race .marks .blue{color:var(--blue)}
 .race-note{background:#ffcc7512;color:var(--amber);border-radius:6px;margin:8px 0;padding:6px 8px;font-size:10px;font-weight:700}
 @media(max-width:800px){.ph{flex-wrap:wrap}.ph select{width:100%}}
-.picklist div{display:flex;gap:8px;align-items:center;font-size:12px;padding:4px 0}
+.picklist div{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12px;padding:4px 0;white-space:nowrap}/* 馬名・3着内率・札を途中で折らない。入らない札は丸ごと次の行へ(2026-11-21) */
 .card h2{font-size:15px}.card h3{font-size:13px}
 .card.scroll th,.card.scroll td{text-align:left;white-space:normal}.card.scroll td.num{text-align:right}
 td:first-child:not(.l),td.num,.card.scroll td.num{white-space:nowrap}/* 券種・払戻・人気を縦に折り返さない(phase74) */
