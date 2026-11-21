@@ -92,3 +92,6 @@ logs/notify/
 
 # phase314 予想1 を直した別の版の前向きの記録(手元だけ。消さない)
 data/phase314/
+
+# phase325 気象庁の 10 分値の取得の記録・止めの印・読み解いた表(手元だけ。生のページは data/raw/jma_10min)
+data/wind/
