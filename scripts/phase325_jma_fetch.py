@@ -409,11 +409,6 @@ def _setup_log(paths: Paths) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    try:
-        import no_window
-        no_window.install()
-    except ImportError:
-        pass
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("fetch")
@@ -465,4 +460,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    import no_window  # タスク(pythonw)から黒い窓を出さない
+
+    no_window.install()
     sys.exit(main())
