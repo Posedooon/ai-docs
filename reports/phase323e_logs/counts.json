@@ -1,0 +1,155 @@
+{
+ "made_at": "2026-11-22T00:29:24",
+ "window": [
+  "2023-10-01",
+  "2026-06-30"
+ ],
+ "guard": {
+  "checked_at": "2026-11-22T00:15:25+09:00",
+  "commit_free_gb": 12.7,
+  "off_hours": true,
+  "weekend": true,
+  "night": true,
+  "paddock_stop": true
+ },
+ "copy": {
+  "nar_db_idle_min": 180.4,
+  "snapshot_sec": 5.2,
+  "window_copy_sec": 1.7
+ },
+ "counts": {
+  "runs": {
+   "races": 37052,
+   "runs": 378486,
+   "max_date": "2026-06-30",
+   "races_dropped": 4882,
+   "jra_runs": 2510
+  },
+  "sire_known_runs": {
+   "門別": 0.337,
+   "盛岡": 0.594,
+   "水沢": 0.585,
+   "浦和": 0.43,
+   "船橋": 0.406,
+   "大井": 0.343,
+   "川崎": 0.405,
+   "金沢": 0.671,
+   "笠松": 0.643,
+   "名古屋": 0.711,
+   "園田": 0.613,
+   "姫路": 0.617,
+   "高知": 0.689,
+   "佐賀": 0.689
+  },
+  "速くなる群・重不良": {
+   "horses": 8409,
+   "parents": 462,
+   "parents_table": 90,
+   "parents_half": 90,
+   "strata": 259,
+   "birth_unknown": 0,
+   "runs_wet": 39249,
+   "runs_good": 52998
+  },
+  "速くなる群・稍重": {
+   "horses": 7841,
+   "parents": 444,
+   "parents_table": 86,
+   "parents_half": 86,
+   "strata": 255,
+   "birth_unknown": 0,
+   "runs_wet": 24823,
+   "runs_good": 51192
+  },
+  "遅くなる群・重不良": {
+   "horses": 3668,
+   "parents": 334,
+   "parents_table": 42,
+   "parents_half": 42,
+   "strata": 117,
+   "birth_unknown": 0,
+   "runs_wet": 9145,
+   "runs_good": 28472
+  },
+  "遅くなる群・稍重": {
+   "horses": 3991,
+   "parents": 349,
+   "parents_table": 50,
+   "parents_half": 50,
+   "strata": 118,
+   "birth_unknown": 0,
+   "runs_wet": 12208,
+   "runs_good": 28970
+  },
+  "contributors": 23273,
+  "carry_horses": 5971
+ },
+ "gates": {
+  "gate1": {
+   "none": {
+    "速くなる群": 12,
+    "遅くなる群": 8,
+    "carry": 6
+   },
+   "kappa": {
+    "速くなる群": 7,
+    "遅くなる群": 7,
+    "carry": 9
+   },
+   "day": {
+    "速くなる群": 8,
+    "遅くなる群": 17,
+    "carry": 6
+   },
+   "band": {
+    "速くなる群": 8,
+    "遅くなる群": 12,
+    "carry": 5
+   }
+  },
+  "gate1_max": {
+   "速くなる群": 10,
+   "遅くなる群": 10,
+   "carry": 20
+  },
+  "gate1_passed": false,
+  "plants": {
+   "1pt": {
+    "速くなる群": 5,
+    "遅くなる群": 3
+   },
+   "2pt": {
+    "速くなる群": 18,
+    "遅くなる群": 6
+   },
+   "3pt": {
+    "速くなる群": 39,
+    "遅くなる群": 13
+   }
+  },
+  "plant_hit": 20,
+  "tau_50pct_pt": {
+   "速くなる群": 3.0,
+   "遅くなる群": null
+  },
+  "readable": {
+   "速くなる群": false,
+   "遅くなる群": false
+  },
+  "carry_power": {
+   "x1": 22,
+   "x0.5": 9
+  },
+  "carry_main": true
+ },
+ "deps_sha256": {
+  "scripts/phase323e_nar_pedigree_going.py": "379a6f95a46f6e23368a31c24f65962cfcee631ad6d26b9be5d88c057c1b1969",
+  "scripts/phase323_pedigree_going.py": "eac71e1a4a24363d84586a5fe897ef3f27c1e9c182d34c976f5d5b804d9cc945",
+  "scripts/phase306_nar_going.py": "378d2c2f1cbf30218157403a536de4aebb9f67c37ba69fb69fe556391316fcfb",
+  "scripts/db_window_nar.py": "bd19e06b7181583607cedbc12948a129e854152a223aa917ef9c207aa2999a7e",
+  "scripts/db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "scripts/hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "config/wet_dirt_sire.json": "60f8784f1d2280d0ab398375fecdfbd68215f63062881fef130a9997bbfa3d17"
+ },
+ "seconds": 838
+}
