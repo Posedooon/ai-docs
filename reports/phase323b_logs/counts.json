@@ -1,0 +1,167 @@
+{
+ "made_at": "2026-11-21T17:29:42",
+ "deps_sha256": {
+  "scripts/phase323b_strength_strata.py": "b8fe1abfac9530320d9cf0da1f0503f47da2220220892a735c15af8d23eef4f4",
+  "scripts/phase323_pedigree_going.py": "eac71e1a4a24363d84586a5fe897ef3f27c1e9c182d34c976f5d5b804d9cc945",
+  "scripts/phase294_going_ai.py": "748c0d4ad4628d2c215c1b341af0d4a36485697a182a4cd030b8d8fcde2cdf95",
+  "scripts/phase275b_place_yardstick.py": "91ba9d065d45ae4a2df19348dc4569ba20478a88c91d37c0f77a6d5b341cf2a0",
+  "scripts/m003_group_compare.py": "79e134f39b6af663c1d7c3f23feb24746622afc87dac96a0b526d4c6870b2bfc",
+  "scripts/phase286_going.py": "078c0d87ca765a161807c83d13e86f3ee96dc766f8d93a374b82f3491bb7aa8d",
+  "scripts/phase283_web_ideas.py": "6e8524a5a0f7eee6aa8253df19c0c2eaab60efb983e4ff2be6b1caedfd7292b2",
+  "scripts/nar_market_base.py": "14220cee93f3f2b324c8215db7784534e33f7ce1d01cb5e31224db26fec25621",
+  "src/keiba_ai/probabilities.py": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da",
+  "scripts/phase275_three_views.py": "8f9956e6f3680e2a8621e3663e8162f42b34e81dc4c61cbce4ae38eb87c74420",
+  "scripts/yosou3_features.py": "8887467d6fe61b69e584f6795d3ee36bda7baedaa0ee2251ec3c65e2f34106a8",
+  "scripts/yosou3_model.py": "21cad3332fb6e06426d2bdd3abc45ecb9ff317cd36d8db194590fd53bf513c71",
+  "scripts/h014_training_explore.py": "1af5f1d5aa0044131fca9c558ebc450c8bd0f5a45bc3b6aa0c0ac2505935f83b",
+  "scripts/phase214_sale_price.py": "5892ba774dde0c4b9822f41dec03cdcfb77673adce48c6242454fd7780f554bb",
+  "scripts/site_race_level.py": "6230f3cf951439dbe6f226b6572030ec95aad7cf4740d7c6f81436c23ad87811",
+  "config/race_level.json": "48f5ede523f0be5e4d4616c39b5d6aa0814032091d18d59f69c8bed17467ea4e",
+  "src/keiba_ai/market_d.py": "70281170786ec843c4cc5fe240cb5888474c178d605e8643912b8286ef9274ca",
+  "src/keiba_ai/model_v2.py": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834",
+  "src/keiba_ai/model.py": "5cd3d5df2f27c94f340c9bc323fcf7eabcc0f998899bdd56be310a6760b31b53",
+  "scripts/jvodds/db.py": "4054ff8902f32307c22d57b9818c37e8167a842b65829ec61d3d64dba61667b7",
+  "scripts/db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "scripts/hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "scripts/horse_aptitude.py": "88cbc17f022656f38ff5b3755531752d15b0f7720056704c34ce68c872542cff",
+  "config/model_v2.json": "606786322174f1e1cec5cace2e058048f53be39d9e1dd4f161ac9e4bc43b9c1b",
+  "config/yosou3_model.json": "26c355bac90d5d90399b0f0399c1a4c0d3618ade3c0f1c1406de86660e1bbba4"
+ },
+ "resources": {
+  "checked_at": "2026-11-21T17:24:55+09:00",
+  "commit_free_gb": 11.8,
+  "off_hours": true,
+  "weekend": true,
+  "night": false,
+  "paddock_stop": false
+ },
+ "inputs": {
+  "runs_sha256": "84a91befdf30b6a4511c96f947fdb36a7db0eb506595b84d60a6b691752cc6b4",
+  "p3_sha256": "d9d6c0486ef3bc1e096b995217daa1a6ac1adb618c72685c46cbb036eb0a7a4b",
+  "runs_kept": 576879
+ },
+ "cells": {
+  "主": {
+   "horses": 23348,
+   "strata": 535,
+   "strata_horses_median": 28.0,
+   "horses_effective": 23262,
+   "horses_effective_sel": 19902,
+   "horses_sel": 19972,
+   "parents_sel": 168,
+   "strength_range": [
+    0.0054,
+    0.9613
+   ],
+   "good_runs_median": 4.0
+  },
+  "ダート・父・オッズとの差": {
+   "horses": 23348,
+   "strata": 535,
+   "strata_horses_median": 28.0,
+   "horses_effective": 23262,
+   "horses_effective_sel": 19902,
+   "horses_sel": 19972,
+   "parents_sel": 168,
+   "strength_range": [
+    0.0054,
+    0.9613
+   ],
+   "good_runs_median": 4.0
+  },
+  "芝・父・成績そのもの": {
+   "horses": 12770,
+   "strata": 645,
+   "strata_horses_median": 18.0,
+   "horses_effective": 12706,
+   "horses_effective_sel": 10158,
+   "horses_sel": 10204,
+   "parents_sel": 96,
+   "strength_range": [
+    0.0059,
+    0.954
+   ],
+   "good_runs_median": 6.0
+  },
+  "ダート・母父・成績そのもの": {
+   "horses": 23348,
+   "strata": 535,
+   "strata_horses_median": 28.0,
+   "horses_effective": 23264,
+   "horses_effective_sel": 17049,
+   "horses_sel": 17101,
+   "parents_sel": 143,
+   "strength_range": [
+    0.0054,
+    0.9613
+   ],
+   "good_runs_median": 4.0
+  }
+ },
+ "detectability": {
+  "plants": {
+   "0pt": {
+    "share_over_null": 0.075,
+    "tau_median_pt": 0.778
+   },
+   "1pt": {
+    "share_over_null": 0.3,
+    "tau_median_pt": 1.393
+   },
+   "2pt": {
+    "share_over_null": 0.875,
+    "tau_median_pt": 1.961
+   },
+   "3pt": {
+    "share_over_null": 1.0,
+    "tau_median_pt": 2.756
+   }
+  },
+  "tau_50pct_pt": 2.0,
+  "power_ok": true
+ },
+ "false_positive": {
+  "worlds": {
+   "κ+0.1": {
+    "share_over_new": 0.1,
+    "share_over_old": 0.0
+   },
+   "κ-0.1": {
+    "share_over_new": 0.075,
+    "share_over_old": 0.0
+   },
+   "κ+0.2": {
+    "share_over_new": 0.025,
+    "share_over_old": 0.0
+   },
+   "κ-0.2": {
+    "share_over_new": 0.05,
+    "share_over_old": 0.0
+   }
+  },
+  "fp_ok": false
+ },
+ "balance": {
+  "cells": {
+   "見込みの差(pt)": {
+    "tau_pt": 0.592,
+    "tau2_raw": 3.501982276810689e-05,
+    "null_q975_pt": 0.651,
+    "p_null": 0.0615,
+    "over_null": false,
+    "tau": 0.5918
+   },
+   "時期の差(年)": {
+    "tau_pt": 2.399,
+    "tau2_raw": 0.000575646658203124,
+    "null_q975_pt": 3.188,
+    "p_null": 0.1955,
+    "over_null": false,
+    "tau": 0.024
+   }
+  },
+  "differs": false
+ },
+ "note": "成績は出さない。見つけられる差・差 0 の世界は見込みから引いた作り物の結果だけで作った。釣り合いは見込みと日付だけ。",
+ "runtime_sec": 287.6
+}
