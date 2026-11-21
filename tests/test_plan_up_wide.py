@@ -297,6 +297,19 @@ def test_past_or_imminent_race_not_written_and_own_rows_dropped(env):
     assert w._past(f"{DAY}T11:05:00+09:00", at_1101) is True and w._past(f"{DAY}T11:05:00+09:00", datetime(2026, 11, 8, 10, 59, tzinfo=m.JST)) is False
 
 
+def test_rows_kept_during_send_window(env):
+    """係が送る窓(送る時刻から 2 分)の中のレースの行を消すように戻ったら落ちる(11/21 京都 2R、係が送る 1 秒前に消した)。"""
+    env["pred"](R1, ["h1", "h2", "h3", "h5"])
+    env["write_meta"](R1, ["h1", "h2", "h3", "h5"])
+    _races(env, [R1], {R1: f"{DAY}T11:05:00+09:00"})
+    w.plan(DAY, now=lambda: NOW, **_kw(env))
+    assert len(_plan_rows()) == 3
+    out = w.plan(DAY, now=lambda: datetime(2026, 11, 8, 11, 0, 2, tzinfo=m.JST), **_kw(env))  # 送る時刻の 2 秒後
+    assert out["dropped"] == 0 and len(_plan_rows()) == 3
+    out = w.plan(DAY, now=lambda: datetime(2026, 11, 8, 11, 2, 1, tzinfo=m.JST), **_kw(env))  # 窓が閉じた後は消す
+    assert out["dropped"] == 3 and _plan_rows() == []
+
+
 def test_no_races_file_does_nothing(env):
     out = w.plan(DAY, now=lambda: NOW, **_kw(env))
     assert out["seen"] == 0 and out["written"] == 0 and _plan_rows() == []

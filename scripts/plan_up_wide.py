@@ -195,15 +195,20 @@ def bets_for(ups: list[int], axis: int | None) -> tuple[str, list[tuple[int, int
     return None
 
 
-def _past(post: str | None, now: datetime | None) -> bool:
-    """発走が分かっていて、送る時刻(発走 − send_before_sec)を過ぎたレース(終わったレースも)。係はそのレースを条件から外す。"""
+def _past(post: str | None, now: datetime | None, extra_sec: int = 0) -> bool:
+    """発走が分かっていて、送る時刻(発走 − send_before_sec)+ extra_sec を過ぎたレース(終わったレースも)。係はそのレースを条件から外す。"""
     if not post or now is None:
         return False
     try:
         t = datetime.fromisoformat(post)
     except ValueError:
         return False
-    return t - timedelta(seconds=auto.auto_config()["send_before_sec"]) <= now
+    return t - timedelta(seconds=auto.auto_config()["send_before_sec"]) + timedelta(seconds=extra_sec) <= now
+
+
+def _in_send_window(post: str | None, now: datetime | None) -> bool:
+    """送る窓(送る時刻から late_sec)の中。係はこのレースの自分の行を消さない(11/21 京都 2R: 係が送る 1 秒前に消して 2 点が送られなかった)。"""
+    return _past(post, now) and not _past(post, now, auto.auto_config()["late_sec"])
 
 
 def select_races(day: str, max_races: int = MAX_RACES, conns=None, log_dir: Path | None = None, meta_dir: Path | None = None,
@@ -248,8 +253,9 @@ def select_races(day: str, max_races: int = MAX_RACES, conns=None, log_dir: Path
     chosen = (keep + [rid for _, _, rid in rest])[:max_races]
     live, _ = auto.read_plan(day)
     other = sum(1 for r in live if r.get("strategy") not in STRATEGIES)
+    hold = {rid for rid in rids if _in_send_window(posts.get(rid), now)}
     return {"seen": len(rids), "eligible": eligible, "chosen": chosen, "no_numbers": no_numbers, "other_rows": other, "posts": posts,
-            "no_axis": no_axis, "axis_model": axis_model(day)}
+            "no_axis": no_axis, "axis_model": axis_model(day), "hold": hold}
 
 
 # ---- 書く -----------------------------------------------------------------------------------------
@@ -293,7 +299,7 @@ def _plan(day: str, dry: bool, max_races: int, now, **kw) -> dict:
             key = (r["race_id"], tuple(sorted(int(x) for x in r["numbers"])), r.get("strategy"))
         except (KeyError, TypeError, ValueError):
             key = None
-        if key not in want:
+        if key not in want and r.get("race_id") not in sel["hold"]:
             if not dry:
                 auto.drop_plan(day, r["id"], now=now)
             dropped += 1
