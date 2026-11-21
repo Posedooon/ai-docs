@@ -146,8 +146,6 @@ split(d);$('rec-none').hidden=shown('#rec-list .race,#done-list .race')>0;$('ale
 var mn=shown('#more .race');$('more-n').textContent=mn+'レース';$('more').hidden=mn===0;
 if($('banei-sec'))$('banei-sec').hidden=shown('#banei-sec .race')===0;
 all('.chips .filter').forEach(function(b){b.hidden=!!b.dataset.track&&!all('.race').some(function(c){return c.dataset.date===d&&c.dataset.track===b.dataset.track})});
-var narShown=all('.race[data-region="nar"]').some(function(c){return !c.hidden});
-all('.race-note').forEach(function(n){n.hidden=!(n.dataset.date===d&&narShown)});
 var total=all('.race').some(function(c){return c.dataset.date===d}),msg=false;
 all('.empty[data-date]').forEach(function(p){var s=p.dataset.sec;
 p.hidden=!(p.dataset.date===d&&(s==='all'||s===kind||(kind==='all'&&(s==='jra'||s==='nar'))));msg=msg||p.dataset.date===d});
@@ -354,7 +352,7 @@ def alert_item(r, hide: str) -> str:
 
 
 def nar_row(c: dict, hide: str) -> str:
-    """地方のレースのカード。判定・信頼度は地方の暫定の基準(phase68。「地方S」などと中央と区別する)。"""
+    """地方のレースのカード。判定・信頼度は地方の暫定の基準(phase68。札の文字に「地方」は付けない、11/21)。"""
     # 予想の状態は、普段どおり(予想あり)でないときだけ出す(phase74。発走後に作成・履歴の欠け・失敗など)
     status = f"<span class='warn'>{e(c['status_label'])}</span>" if c["status_warn"] else ""
     # 結果の行があるときは、状態のタグの注記(◎の着順)を重ねて出さない(中央と同じ。Issue #18)

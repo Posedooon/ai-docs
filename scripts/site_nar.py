@@ -1102,7 +1102,7 @@ def signal(jd: dict | None) -> str:
         return "<span class='signal skip'>判定なし</span>"
     v, g = jd["verdict"], jd.get("grade") or ""
     cls = {"買い": "buy", "少額": "watch"}.get(v, "skip") + bs.grade_class(v, g)
-    label = {"買い": "買い判定"}.get(v, v) + (f" 地方{g}" if g and v != "見送り" else "")
+    label = {"買い": "買い判定"}.get(v, v) + (f" {g}" if g and v != "見送り" else "")  # 「地方」は付けない(11/21 ユーザー)
     return f"<span class='signal {cls}' title='地方の暫定の基準'>{bs.e(label)}</span>"
 
 

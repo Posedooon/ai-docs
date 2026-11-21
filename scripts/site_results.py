@@ -208,7 +208,7 @@ def nar_roi_section(recs: list) -> str:
     for x in rec:
         by_track.setdefault(x["track"], []).append(x)
     days = sorted({x["date"] for x in recs})
-    note = ("<div class='body'><p class='note ex'><b>参考</b>。地方の判定は暫定の基準(地方S〜C、未承認モデル)。評価の方法を事前に決めていない集計で、"
+    note = ("<div class='body'><p class='note ex'><b>参考</b>。地方の判定は暫定の基準(S〜C、未承認モデル)。評価の方法を事前に決めていない集計で、"
             "モデルの合否の判定には使わない。数え方は中央と同じ(印 ◎○▲△☆ から決まる買い目を1点100円、馬連は ◎ から ○▲△ の3点)。"
             "結果は正式な取り込みと、全頭そろった当日の速報だけ。速報で着順の無い馬を含む券種は外す。"
             f"期間 {e(days[0])} 〜 {e(days[-1])}。</p></div>")

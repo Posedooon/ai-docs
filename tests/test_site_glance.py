@@ -14,7 +14,8 @@ def test_grade_class_on_buy_only():
     assert 'class="tag small"' in build_site.verdict_tag({"verdict": "少額", "grade": "B"})
     assert "class='signal buy g-S'" in build_site.signal_tag({"verdict": "買い", "grade": "S"})
     assert "class='signal skip'" in build_site.signal_tag({"verdict": "見送り", "grade": "C"})
-    assert "class='signal buy g-B'" in site_nar.signal({"verdict": "買い", "grade": "B"}) and "地方B" in site_nar.signal({"verdict": "買い", "grade": "B"})
+    nb = site_nar.signal({"verdict": "買い", "grade": "B"})
+    assert "class='signal buy g-B'" in nb and ">買い判定 B<" in nb  # 札に「地方」を付けない(11/21 ユーザー)
     assert "g-" not in site_nar.signal({"verdict": "少額", "grade": "B"})
     assert ".buy.g-S{" in build_site.CSS and ".buy.g-C{" in build_site.CSS
 

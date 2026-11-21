@@ -74,7 +74,8 @@ def test_after_switch_v2_marks_and_a1_verdict_tag(db, tmp_path, monkeypatch):
     build_site.build(db, out, tmp_path, now=datetime(2026, 10, 3, 18, 0, tzinfo=build_site.JST))  # トップ(今日だけ)にもこの日を出す
     race = (out / "race_202605040107.html").read_text(encoding="utf-8")
     head = race.split("data-model-tab", 1)[0]
-    assert "予想1 買い判定" in _text(head)  # 見出しの横に、予想1 の発走前の判定を「予想1」付きで出す(11/14)
+    # 見出しの横に、予想1 の発走前の判定を出す(11/14)。札に「予想1」は付けない(11/21 ユーザー)
+    assert "買い判定" in _text(head) and "予想1 買い判定" not in _text(head)
     assert "予想2(印)" in race and "予想1(前の本命・買い目A)" in race and "show('v2')" in race
     assert race.index("data-model='v2'") < race.index("data-model='a1'")  # 予想2 のタブが先
     assert "本線の買い目(買い目A)" in race  # 予想1 のタブの中に今のまま残す(ユーザー 11/11)

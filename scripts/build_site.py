@@ -333,6 +333,9 @@ body{margin:0;background:radial-gradient(ellipse at 80% 0,#24372b,transparent 38
 .callout{padding:16px 18px;margin-top:14px}
 .callout h3{font-size:13px;margin:0}
 .callout p,.info p{font-size:11px;color:var(--muted);margin:9px 0 0}
+.golinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
+.callout .golinks a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#ffffff0a;color:var(--txt);font-size:14px;font-weight:800;text-decoration:none}
+.callout .golinks a span{color:var(--blue)}.golinks a:last-child:nth-child(odd){grid-column:1/-1}.callout .golinks a:hover{border-color:var(--blue);text-decoration:none}
 .tablewrap{overflow:auto}
 table{border-collapse:collapse;width:100%;min-width:570px}
 th,td{text-align:right;padding:12px 14px;border-bottom:1px solid #ffffff0c;font-size:12px;white-space:nowrap}
@@ -1520,7 +1523,7 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
     banei_cards = banei_cards or []  # ばんえい(phase229): 予想なし。自分の欄に発走の順で置き、買い判定・集計には入れない
     banei_html: list[str] = []
     dates = [today]  # ホームは今日だけ。過去の日は過去予想(archive.html)、次の開催日はリンクで(Issue #17)
-    rec_html, other_html, alerts, notes, feats, msgs = [], [], [], [], [], []
+    rec_html, other_html, alerts, feats, msgs = [], [], [], [], []
     jra_new_html: list[str] = []  # phase266: 替えの後の中央のレース(判定が無いので、買い判定の欄と分けて発走の順に全部)
     for d in dates:
         hide = "" if d == today else " hidden"
@@ -1536,10 +1539,6 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
             (rec_html if rec else other_html).append(h)
         banei_html += [race_card(c, hide) for c in sorted((c for c in banei_cards if c["date"] == d), key=lambda c: (c["post_time"] or "99:99", c["r"]))]
         alerts += [a for a in (alert_item(r, hide) for r in rows) if a]
-        if ncs:
-            notes.append(f"<details class='more race-note' data-date='{e(d)}'{hide}><summary>地方(暫定版・未承認モデル)について</summary>"
-                         "<p class='note ex' style='margin:0 4px 10px'>地方のモデルは合否の判定の前(保留)。判定・信頼度は地方の暫定の基準"
-                         "(「地方S」など。中央とは別)。検証期間では◎の3着内率は1番人気より低かった(<a href='nar_guide.html'>地方の見方</a>)</p></details>")
         upcoming = [r for r in recs if not r.get("post_time") or r["post_time"][:16] > now.isoformat()[:16]] if d == today else recs
         default = upcoming[0]["rid"] if d == today and upcoming else None
         feats += [feature_card(r, "" if r["rid"] == default else " hidden") for r in recs]
@@ -1590,7 +1589,7 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
              f"<details class='more' id='more'><summary>そのほかのレース(見送りなど) <span id='more-n'></span></summary>{''.join(other_html)}</details>"
              + (f"<div id='banei-sec'><h3 class='sec plain' style='color:var(--amber)'>ばんえい(予想なし・参考)</h3>{''.join(banei_html)}</div>"
                 if banei_html else "")
-             + f"{''.join(notes)}</div>")
+             + "</div>")  # 地方の注意の折りたたみは中身が隠れて空に見えたので消した(11/21 ユーザー「消していい」)
     listing = panel("今日のレース一覧", ("中央は発走の順に全部(印は予想2。予想1 が買い・少額としたレースに札)。地方は買い判定のレースを先に、見送りなどは下の折りたたみの中"
                                     if jra_new_html else "買い判定のレースを先に。見送りなどは下の折りたたみの中。どれも発走時刻の順"),
                     f"<span class='tag' id='day-tag'>{e(today)}(今日)</span>", filters + races, " id='races'")
@@ -1600,13 +1599,13 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
     aside = (f"<aside class='pick'>{''.join(feats)}{pick_none}{next_day_links(by_date, nar_cards, today)}"
              f"{status_html.replace(chr(39) + 'card' + chr(39), chr(39) + 'panel callout' + chr(39))}</aside>")
     # 過去の開催日・振り返り・成績の集計はホームに置かず、過去予想・成績のページへ(Issue #17・#19)
-    days = ("<section class='panel callout' id='days' style='margin-top:14px'><h3>過去の予想</h3>"
-            "<p>前の開催日の予想と結果は <a href='archive.html'>過去予想のページ →</a>(中央・地方の開催日の一覧)。"
-            "地方だけの一覧は <a href='nar_index.html'>地方の予想 →</a>。"
-            "成績の集計は <a href='results.html'>成績のページ →</a>。"
-            "開発の経緯(phase ごとの結論と設計書)は <a href='phases.html'>記録のページ →</a>"  # phase219
-            + ("・<a href='eval_order.html'>記録を開ける順番 →</a>" if site_eval_order is not None else "")  # phase271
-            + "</p></section>")
+    # 文の中のリンクは見えにくい(11/21 ユーザー)ので、ページごとのボタンを並べる
+    go = [("archive.html", "過去の予想"), ("nar_index.html", "地方の予想"), ("results.html", "成績"),
+          ("phases.html", "開発の記録")]  # phase219
+    if site_eval_order is not None:
+        go.append(("eval_order.html", "記録を開ける順番"))  # phase271
+    days = ("<section class='panel callout' id='days' style='margin-top:14px'><h3>過去の予想</h3><div class='golinks'>"
+            + "".join(f"<a href='{h}'>{t}<span>→</span></a>" for h, t in go) + "</div></section>")
     # 閲覧の日が生成の日より後なら、空にせず生成の日の一覧を出す(phase106 2。TOP_JS)
     body = (f"<div id='top-meta' data-built='{today}' data-now='{now.isoformat()[:16]}' data-at='{now.strftime('%m/%d %H:%M')}' hidden></div>"
             + "<div id='stale' class='card warn' hidden></div><div class='stats' id='today-stats'></div>"  # 今日の集計は TOP_JS が出す
