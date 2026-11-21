@@ -1,6 +1,6 @@
 {
  "_doc": "phase323d 道悪ダートの父(表示だけ、scripts/site_wet_sire.py)。start の日のレースから、中央のダートで当日の馬場が重・不良のとき、レース詳細の馬の行に出す。|pt| < 1.0 は出さない。戻すときは start を 2099-01-01 に + 台帳 6 章に 1 行。",
- "start": "2099-01-01",
+ "start": "2026-11-22",
  "made_at": "2026-11-21T18:33:45",
  "source": {
   "run_json": "reports/phase323_logs/run.json",
