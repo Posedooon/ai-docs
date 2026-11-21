@@ -4,3 +4,5 @@
 - ユーザー「限度額に引っかかってると買えないんだねー」→ 道具の上限ではなく IPAT 側で断られた形と伝え、記録だけでは理由を確かめられないと伝えた → ユーザー「設計して」。
 - 出どころ: ipatgo の readme.txt が示す解説のサイト(https://ipat-docs.readthedocs.io/ja/latest/)は移転の告知だけで、移転先の作者のブログ https://ipatgo.blog.fc2.com/ を読んだ(blog-entry-5 機能の一覧と stat の鍵、blog-entry-9 よくある質問、blog-entry-10 更新履歴)。data の 0 以外の答えの一覧は無く、理由はログで見るとある。トップの告知に Ver6.00(2026-10-24)と「過去のバージョンは 2027 年 1 月以降動作しなくなる」。
 - 11/21: `ipatgo.exe version`(ログインしない)で入っている版は 5.10。
+- 照会の鍵(blog-entry-5): `[stat]` に `date` 照会年月日・`time` 照会時刻・`total_vote_amount` 累計購入金額・`total_repayment` 累計払戻金額・`daily_vote_amount` 1日分購入金額・`daily_repayment` 1日分払戻金額・`limit_vote_amount` 購入限度額・`limit_vote_count` 購入可能件数。単位の記載は無い。5.06(2024-12-07)で「購入限度額の戻り値が 100 倍になる」を直した。
+- レビュー: reviewer(Fable)1 回目は重大 5 件(照会の例外・単位の守り・引く対象・照会の後の記録・数えの上書き)→ v0.2。2 回目は重大 2 件(影の線が空で通る・テストの詰め込み)→ v0.3。
