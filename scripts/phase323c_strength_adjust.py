@@ -33,7 +33,7 @@ LEDGER_MARK = "phase323c run の開始の行"
 DEPS = tuple(dict.fromkeys(("scripts/phase323c_strength_adjust.py",) + b.DEPS))
 
 SURFACE, KIND, ARM = "ダート", "sire", "重不良"
-N_W0, N_WK, N_W2 = 400, 100, 100
+N_W0, N_WK, N_W2 = 400, 400, 100
 KAPPA = 0.2
 PLANT_PT = 2.0
 N_PERM_DIAG, N_PERM_RUN = 200, 2000
@@ -128,17 +128,38 @@ def structure(cols: dict, births: dict) -> dict:
     two = n1 > 0
     rh = float(np.corrcoef(m0[two], m1[two])[0, 1])
     S["reliability"] = 2 * rh / (1 + rh)
-    # 全部の馬(その芝ダ)の本当の強さ T(父の平均へ寄せる)
+    # 全部の馬(その芝ダ)の本当の強さ T の材料(父の平均へ寄せる。世界ごとに作る)
     par_a = np.full(len(ua), "", dtype=object)
     par_a[ai] = S[KIND][allm]
-    up_a, pa = np.unique(par_a.astype(str), return_inverse=True)
+    _up_a, pa = np.unique(par_a.astype(str), return_inverse=True)
     msire = np.bincount(pa, weights=s_all_u) / np.bincount(pa)
-    T_u = msire[pa] + S["reliability"] * (s_all_u - msire[pa])
-    T_row = np.zeros(len(S["hid"]))
-    T_row[allm] = T_u[ai] - T_u.mean()
-    S["T_row"] = T_row
+    S.update({"allm": allm, "ai": ai, "ua_n": len(ua), "pa": pa, "m_u": msire[pa], "dev_u": s_all_u - msire[pa],
+              "u_sd": 0.5 * float(np.std(msire)), "hid_h_pos": np.searchsorted(ua, S["hid_h"])})
     S["sire_row"] = np.unique(S[KIND], return_inverse=True)[1]
     return S
+
+
+def covariates(S: dict, e_world: np.ndarray) -> np.ndarray:
+    """候補の共変量(全部の走の見込みの平均・その 2 乗・道悪 − 良の見込みの差)を、その世界の見込みで作る。"""
+    allm, ai = S["allm"], S["ai"]
+    s_all = (np.bincount(ai, weights=e_world[allm], minlength=S["ua_n"]) / np.bincount(ai, minlength=S["ua_n"]))[S["hid_h_pos"]]
+    rw = S["rows"]
+    gw = S["good"][rw]
+    e = e_world[rw]
+    sg = np.bincount(S["hrow"], weights=np.where(gw, e, 0.0), minlength=S["H"]) / S["ng"]
+    sw = np.bincount(S["hrow"], weights=np.where(~gw, e, 0.0), minlength=S["H"]) / S["nw"]
+    return np.column_stack([s_all, s_all ** 2, sw - sg])
+
+
+def strength_row(S: dict, variant: str, rng) -> np.ndarray:
+    """作り物の本当の強さ T(走ごと、平均を引いた値)。r・0.5r・r + 父の単位のずれ u。"""
+    r = S["reliability"] * (0.5 if variant == "half" else 1.0)
+    T_u = S["m_u"] + r * S["dev_u"]
+    if variant == "u":
+        T_u = T_u + rng.normal(0.0, S["u_sd"], S["pa"].max() + 1)[S["pa"]]
+    out = np.zeros(len(S["hid"]))
+    out[S["allm"]] = T_u[S["ai"]] - T_u.mean()
+    return out
 
 
 def horse_d(S: dict, v: np.ndarray) -> np.ndarray:
@@ -149,8 +170,8 @@ def horse_d(S: dict, v: np.ndarray) -> np.ndarray:
     return sw / S["nw"] - sg / S["ng"]
 
 
-def d_of(S: dict, row: int, d_raw: np.ndarray, d_ye: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """作り row の (比べる量, 付け替えの層)。"""
+def d_of(S: dict, row: int, d_raw: np.ndarray, d_ye: np.ndarray, X4: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """作り row の (比べる量, 付け替えの層)。X4 はその世界の候補の共変量(無ければ本物の見込みの物)。"""
     w = S["w"]
     if row == 0:
         return t.center(d_raw, w), S["strata1"]
@@ -158,7 +179,7 @@ def d_of(S: dict, row: int, d_raw: np.ndarray, d_ye: np.ndarray) -> tuple[np.nda
         return b.remove_slope(d_raw, w, S["s_good"], S["strata2"], S["sband"]), S["strata2"]
     if row == 2:
         return b.remove_slope(d_ye, w, S["s_good"], S["strata2"], S["sband"]), S["strata2"]
-    return residualize(d_raw, w, S["X4"], S["strata1"]), S["strata1"]
+    return residualize(d_raw, w, S["X4"] if X4 is None else X4, S["strata1"]), S["strata1"]
 
 
 def fast_perm(pi: np.ndarray, strata: np.ndarray, base: np.ndarray, rng) -> np.ndarray:
@@ -176,15 +197,23 @@ def over_null(S: dict, d: np.ndarray, perms: list[np.ndarray]) -> tuple[bool, fl
     return bool(st > float(np.nanpercentile(null, 97.5))), t.tau_pt(st)
 
 
-def world_p(S: dict, kind: str, rng) -> np.ndarray:
+WORLDS = (("W0", N_W0), ("Wk+r", N_WK), ("Wk-r", N_WK), ("Wk+half", N_WK), ("Wk-half", N_WK), ("Wk+u", N_WK), ("Wk-u", N_WK),
+          ("W2", N_W2), ("W2h", N_W2))
+
+
+def world_p(S: dict, kind: str, rng) -> tuple[np.ndarray, np.ndarray]:
+    """(結果の確率, その世界の市場の見込み)。"""
     e = S["e"]
     if kind == "W0":
-        return e
-    if kind in ("Wk+", "Wk-"):
-        sign = 1.0 if kind == "Wk+" else -1.0
-        return e + np.where(S["wet"], sign * KAPPA * S["T_row"], 0.0)
-    delta = rng.normal(0.0, PLANT_PT / 100.0, S["sire_row"].max() + 1)
-    return e + np.where(S["wet"], delta[S["sire_row"]], 0.0)
+        return e, e
+    if kind.startswith("Wk"):
+        sign = 1.0 if kind[2] == "+" else -1.0
+        return e + np.where(S["wet"], sign * KAPPA * strength_row(S, kind[3:], rng), 0.0), e
+    delta = rng.normal(0.0, PLANT_PT / 100.0, S["sire_row"].max() + 1)[S["sire_row"]]
+    p = e + np.where(S["wet"], delta, 0.0)
+    if kind == "W2h":
+        return p, np.clip(e + np.where(S["wet"], 0.5 * delta, 0.0), 0.001, 0.999)
+    return p, e
 
 
 def run_diag(off_hours: bool) -> None:
@@ -198,17 +227,18 @@ def run_diag(off_hours: bool) -> None:
     log(f"形: 馬 {S['H']}・父(30 頭以上){int(S['sel'].sum())}・層 {S['strata1'].max() + 1}/{S['strata2'].max() + 1}・信頼度 {S['reliability']:.3f}")
     rng = np.random.default_rng(SEED)
     base = {k: np.argsort(S[k], kind="stable") for k in ("strata1", "strata2")}
-    plan = [("W0", N_W0), ("Wk+", N_WK), ("Wk-", N_WK), ("W2", N_W2)]
+    plan = list(WORLDS)
     tally = {w: {r: [] for r in range(4)} for w, _n in plan}
     for wname, n in plan:
         for i in range(n):
-            p = world_p(S, wname, rng)
+            p, e_world = world_p(S, wname, rng)
             ys = (rng.random(len(p)) < np.clip(p, 0.001, 0.999)).astype(float)
             d_raw = horse_d(S, ys - t.race_mean(S["race"], ys))
-            d_ye = horse_d(S, ys - S["e"])
+            d_ye = horse_d(S, ys - e_world)
+            X4 = covariates(S, e_world) if wname == "W2h" else None
             perms = {k: [fast_perm(S["pi"], S[k], base[k], rng) for _ in range(N_PERM_DIAG)] for k in ("strata1", "strata2")}
             for r in range(4):
-                d, sk = d_of(S, r, d_raw, d_ye)
+                d, sk = d_of(S, r, d_raw, d_ye, X4)
                 key = "strata1" if sk is S["strata1"] else "strata2"
                 tally[wname][r].append(over_null(S, d, perms[key]))
             if (i + 1) % 50 == 0:
@@ -217,10 +247,11 @@ def run_diag(off_hours: bool) -> None:
                                "tau_median_pt": round(float(np.nanmedian([x[1] for x in v])), 3)} for r, v in rows.items()}
              for wname, rows in tally.items()}
     r1_w0 = table["W0"][ROWS[0]]["share_over_null"]
-    c = {w: table[w][ROWS[3]]["share_over_null"] for w in ("W0", "Wk+", "Wk-", "W2")}
+    c = {w: table[w][ROWS[3]]["share_over_null"] for w, _n in WORLDS}
+    fp_worlds = [w for w, _n in WORLDS if not w.startswith("W2")]
     if r1_w0 > FP_MAX:
         decision = "止める(phase323 の作りも差の無い世界で 5% を越える。phase323 のダートの読み直しが要る)"
-    elif c["W0"] <= FP_MAX and c["Wk+"] <= FP_MAX and c["Wk-"] <= FP_MAX and c["W2"] >= POWER_MIN:
+    elif all(c[w] <= FP_MAX for w in fp_worlds) and c["W2"] >= POWER_MIN and c["W2h"] >= POWER_MIN:
         decision = "進む"
     else:
         decision = "止める(候補が線を通らない)"
