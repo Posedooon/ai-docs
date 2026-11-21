@@ -84,7 +84,8 @@ def test_after_switch_v2_marks_and_a1_verdict_tag(db, tmp_path, monkeypatch):
     day = (out / "day_20261003.html").read_text(encoding="utf-8")
     dt = _text(day)
     assert "印は予想2" in day and "この日の「買い」「少額」" not in day and "予想1 の本命 馬h1" in dt
-    assert re.search(r"◎\d+ 馬h3", dt) and "◎2着" in day  # カードの ◎ は予想2(h3 = 2 着)
+    # カードの ◎ は予想2(h3 = 2 着)。着順は結果の行で見る(重ねて出していた状態の札は 11/21 に消した、06c85200)
+    assert re.search(r"◎\d+ 馬h3", dt) and "◎2着" in dt
     assert "3勝クラス(人気馬が来にくい)" in day
     assert "画面の印が予想2" in (out / "results.html").read_text(encoding="utf-8")
     arc = (out / "archive.html").read_text(encoding="utf-8")
