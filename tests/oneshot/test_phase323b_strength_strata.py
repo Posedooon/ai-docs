@@ -1,4 +1,4 @@
-"""phase323b 強さの帯をそろえた比べのテスト(設計 4 章の 3 本。作り物のデータだけで、本物の DB は開かない)。"""
+"""phase323b 強さの帯をそろえた比べのテスト(設計 4 章の 3 本。作り物のデータだけで、本物の DB は開かない)。11/21 に counts で止めたので tests/oneshot/ に移した(ユーザー 11/21「移す」。全体テストでは集めない)。"""
 from __future__ import annotations
 
 import sys
@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "src"))
 

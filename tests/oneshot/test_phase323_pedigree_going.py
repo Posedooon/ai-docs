@@ -1,4 +1,4 @@
-"""phase323 血統 × 馬場の表のテスト(設計 6 章の 5 本。作り物のデータだけで、本物の DB は開かない)。"""
+"""phase323 血統 × 馬場の表のテスト(設計 6 章の 5 本。作り物のデータだけで、本物の DB は開かない)。11/21 に counts・run とも済んだので tests/oneshot/ に移した(ユーザー 11/21「移す」。全体テストでは集めない)。"""
 from __future__ import annotations
 
 import sys
@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "src"))
 
