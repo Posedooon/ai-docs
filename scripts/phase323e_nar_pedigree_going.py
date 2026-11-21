@@ -18,9 +18,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 import unicodedata
 from datetime import datetime
@@ -35,6 +37,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import phase306_nar_going as p306  # noqa: E402  (呼ぶだけ)
 import phase323_pedigree_going as g323  # noqa: E402  (呼ぶだけ)
 from db_window_nar import NAR_DB, NAR_LIMIT, WindowError, load_window_nar  # noqa: E402
+from hist_recheck import TABLES as _TABLES  # noqa: E402
+
+COPY_TABLES = {k: _TABLES[k] for k in ("races", "entries")}  # 払戻は写さない(読む時間を短く)
 
 THIS = Path(__file__).resolve()
 OUT_DIR = ROOT / "reports" / "phase323e_logs"
@@ -226,6 +231,22 @@ def nar_idle_guard(db: Path = NAR_DB, now: float | None = None) -> dict:
     return {"nar_db_idle_min": round(age, 1)}
 
 
+def snapshot(db: Path) -> tuple[Path, dict]:
+    """keiba_nar.db のファイルを丸ごと一時の場所へ写す(SQLite のロックを取らないので取得の書き込みを止めない)。
+    写す前に静けさを確かめ、写す間に書き込みがあった(更新の時刻が変わった・journal が出た)ら写しを捨てて止める。"""
+    idle = nar_idle_guard(db)
+    st0 = db.stat().st_mtime_ns
+    tmp = Path(tempfile.mkdtemp(prefix="p323e_"))
+    dst = tmp / "nar.db"
+    t0 = time.time()
+    shutil.copyfile(db, dst)
+    sec = round(time.time() - t0, 1)
+    if db.stat().st_mtime_ns != st0 or Path(str(db) + "-journal").exists():
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise SystemExit("写している間に keiba_nar.db が書かれた。静かな時にやり直す")
+    return dst, {**idle, "snapshot_sec": sec}
+
+
 def once_guard(path: Path) -> None:
     if Path(path).exists():
         raise SystemExit(f"{Path(path).name} がある。この段は 1 回だけ")
@@ -298,7 +319,13 @@ def central_contributors() -> set:
 def load_runs(nar_db: Path = NAR_DB, with_outcome: bool = False) -> dict:
     """地方の窓の走の列。with_outcome=False(counts)では 3着内を作らない(着順は出走の有無だけに使う)。"""
     window_guard(WINDOW[1], None)
-    conn = load_window_nar(*WINDOW, nar_db=nar_db)
+    snap, copy_info = snapshot(Path(nar_db))                      # ファイルごと写して写しを読む(取得の書き込みを止めない)
+    t0 = time.time()
+    try:
+        conn = load_window_nar(*WINDOW, tables=COPY_TABLES, nar_db=snap)
+    finally:
+        shutil.rmtree(snap.parent, ignore_errors=True)
+    copy_info["window_copy_sec"] = round(time.time() - t0, 1)
     try:
         max_date = conn.execute("SELECT max(date) FROM races").fetchone()[0]
         window_guard(WINDOW[1], max_date)
@@ -331,7 +358,8 @@ def load_runs(nar_db: Path = NAR_DB, with_outcome: bool = False) -> dict:
            "date": np.array([races[rids[i]][0] for i in ri]), "g4": np.array([races[rids[i]][3] for i in ri]),
            "band": np.array([dist_band(races[rids[i]][4]) for i in ri]),
            "e_sim": e_sim[ri, si], "info": {"races": R, "runs": int(len(ri)), "max_date": max_date,
-                                            "races_dropped": int(len(by) - R), "jra_runs": int(jra.sum())}}
+                                            "races_dropped": int(len(by) - R), "jra_runs": int(jra.sum())},
+           "copy": copy_info}
     if with_outcome:
         act2, act3 = (fin >= 1) & (fin <= 2) & mask, (fin >= 1) & (fin <= 3) & mask
         cal = p306.fit_calibration(q, mask, act2, act3)
@@ -476,7 +504,9 @@ def guards(off_hours: bool) -> dict:
     import phase286_going as g286
 
     git_clean()
-    return {**g286.resource_guard(off_hours), **nar_idle_guard()}
+    if g323.g294.JV_LOCK.exists():
+        raise SystemExit(f"JV-Link の lock がある({g323.g294.JV_LOCK.name})。取得中なので JV の DB を開かない")
+    return g286.resource_guard(off_hours)                         # 地方の DB の静けさは写しの直前に(load_runs)
 
 
 def run_counts(off_hours: bool) -> None:
@@ -492,7 +522,8 @@ def run_counts(off_hours: bool) -> None:
     log(json.dumps(cnt, ensure_ascii=False))
     rng = np.random.default_rng(SEED)
     gt = gates(runs, contributors, sire_name, table, rng)
-    obj = {"made_at": datetime.now().isoformat(timespec="seconds"), "window": WINDOW, "guard": res, "counts": cnt, "gates": gt,
+    obj = {"made_at": datetime.now().isoformat(timespec="seconds"), "window": WINDOW, "guard": res, "copy": runs["copy"],
+           "counts": cnt, "gates": gt,
            "deps_sha256": {d: sha_file(ROOT / d) for d in DEPS}, "seconds": round(time.time() - t0)}
     log(f"counts.json sha256 {write_json(COUNTS_JSON, obj)}")
 
@@ -544,7 +575,8 @@ def run_main(off_hours: bool) -> None:
     c2 = cell(runs, "遅くなる群", horses=contributors)
     out["carry_slow_ref"] = carry_test(c2, 0, central_values(c2["up"], sire_name, table), N_PERM, rng) if c2 is not None else None
     log(f"向きの一致: {out['carry_fast']}")
-    obj = {"made_at": datetime.now().isoformat(timespec="seconds"), "window": WINDOW, "guard": res, "market": runs["market"],
+    obj = {"made_at": datetime.now().isoformat(timespec="seconds"), "window": WINDOW, "guard": res, "copy": runs["copy"],
+           "market": runs["market"],
            "cells": out, "counts_sha256": sha_file(COUNTS_JSON), "deps_sha256": {d: sha_file(ROOT / d) for d in DEPS},
            "seconds": round(time.time() - t0)}
     log(f"run.json sha256 {write_json(RUN_JSON, obj)}")
