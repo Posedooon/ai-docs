@@ -1,6 +1,7 @@
-"""H014-T6 の a・b の数え直し(scripts/training/ab_recount.py)のテスト。7 本
+"""H014-T6 の a・b の数え直し(scripts/training/ab_recount.py)のテスト。8 本
 (5 本を越える理由: a の切り上げ・b の切り捨ての向きは、登録の文書に書く値そのもの。前の数えと件数が合わないときに
-何も残さないのは、回し直しが黙って古い母集団を読む別の壊れ方。それぞれ 1 本足した)。
+何も残さないのは、回し直しが黙って古い母集団を読む別の壊れ方。run が母集団を作り直さないのは、台帳に開始の行を
+書いた後に重い読みが走る別の壊れ方(確認役 2026-11-22)。それぞれ 1 本足した。run して閉じたら tests/oneshot/ へ)。
 
 作り物の馬・レースだけを使う。本物の DB・台帳・reports には触らない(env が置き場を tmp に差し替え、レースの読み込み
 db_window.load_window と行を作る h014_t6_forward.build_rows を作り物に差し替える)。
@@ -62,9 +63,10 @@ def env(tmp_path, monkeypatch):
         c.commit()
         c.close()
 
-    def prev_counts(rows: int, non_null: int, good: int, bad: int) -> None:
-        """phase49 の counts.json の形(作り物の件数)。"""
-        e.prev.write_text(json.dumps({"commit": "作り物", "by_year": {"2024": rows}, "groups": {"T6": {"good": good, "bad": bad}},
+    def prev_counts(rows: int, non_null: int, good: int, bad: int, some: int = 1, zero: int = 5) -> None:
+        """phase49 の counts.json の形(作り物の件数)。some・zero は前の窓で 1 本以上・0 本の行の数。"""
+        e.prev.write_text(json.dumps({"commit": "作り物", "by_year": {"2024": rows},
+                                      "groups": {"T6": {"good": good, "bad": bad}, "T7": {"good": some, "bad": zero}},
                                       "non_null": {"T6": {"rows": rows, "non_null": non_null}}}), encoding="utf-8")
 
     e.race, e.slope, e.prev_counts = race, slope, prev_counts
@@ -110,6 +112,20 @@ def test_run_stops_without_ledger_start_line(env):
     env.ledger.write_text(f"{ab.LEDGER_CH6}\n| {ab.LEDGER_MARK}={sha} |\n", encoding="utf-8")
     ab.run_main()
     assert json.loads(ab.RUN_JSON.read_text(encoding="utf-8"))["counts_sha256"] == sha
+
+
+def test_run_never_rebuilds_population(env):
+    """run(と check)が、母集団のファイルが無いときにレースの DB を読んで作り直すように変えて、
+    台帳に開始の行を書いた後に重い読みが黙って走ったら落ちる。"""
+    env.race("2024-作り物-01", D, HORSES)
+    env.slope("作り物0", D - timedelta(days=3))
+    env.prev_counts(rows=6, non_null=6, good=1, bad=0)
+    ab.run_counts()
+    env.ledger.write_text(f"{ab.LEDGER_CH6}\n| {ab.LEDGER_MARK}={ab.sha_file(ab.COUNTS_JSON)} |\n", encoding="utf-8")
+    ab.POP_CACHE.unlink()
+    with pytest.raises(ab.StopError, match="母集団"):
+        ab.run_main()
+    assert len(env.windows) == 1 and not ab.RUN_JSON.exists()   # レースを読んだのは counts の 1 回だけ
 
 
 def test_counts_mismatch_leaves_nothing(env):

@@ -4,8 +4,9 @@
     登録の下書き reports/proposals/prereg_h014_t6_draft.md 2 章(U7・U8)、登録案 phase50_h014_t6_stage2_prereg_draft.md 2 章。
 手順の紙: reports/drafts/t6_ab_recount_1121.md(回す前にユーザーに聞く事がある)。
 
-使い方(どちらも 1 回だけ。出力があれば止まる):
+使い方(counts と run は 1 回だけ。出力があれば止まる):
   uv run python scripts/training/ab_recount.py counts   行数・期間・入力のハッシュと、前の窓(phase49)の件数との一致。新しい窓の分布は出さない
+  uv run python scripts/training/ab_recount.py check    台帳に開始の行を書く直前に。道具と入力が counts の時と同じかだけを見る(何も書かない)
   uv run python scripts/training/ab_recount.py run      分布と a・b。台帳 6 章に開始の行の印(counts の sha256 つき)が無いと止まる
 
 決め(コードで固定。引数にしない):
@@ -16,11 +17,12 @@
   レースの読み方は期間で絞る db_window.load_window(DB の最初〜END)で、END より後の行(2025・取り置きの中央 2026-01〜09)は
   メモリにも載せない(ユーザーの決め 2026-11-22。全行をメモリに写してから消す fade_check.materialize・h010.build は呼ばない)。
   行は h014_t6_forward.build_rows(h010.build と同じ資格の決め。2024-10〜12 で行の一致を確かめ済み = builder_check.json)で作る
-  (資格の決めを写さない)。phase49 と同じ行になったかは、counts の「前の窓の件数が phase49 と一致」で確かめる。
+  (資格の決めを写さない)。counts は前の窓の件数 5 項目が phase49 と一致するかを見る。これは「同じ行」の証明ではない
+  (同じ数の行の入れ替わりは見えない)ので、台帳と登録の下書きには「件数 5 項目が一致」と書く。
   着順とオッズは build_rows の中の資格の判定にだけ使われ、この道具は結果から race_id・日付・馬のキーだけを取り出す(load_population)。
   着順・オッズ・見込みの値は、T6・分布・パーセンタイルの計算に渡らない。
 - 母集団(race_id・日付・馬のキーだけ)は data/cache に 1 回書き、run はそれを読む(run はレースの DB を開かない)。
-  無ければ同じ読み方で作り直す。どちらでも、中身のハッシュが counts の時と違えば run は止まる。
+  書くのは counts だけ(件数が一致した後)。check・run はそのファイルが無ければ止まり、中身のハッシュが counts の時と違っても止まる。
 - T6 = 窓の中の坂路・ウッドの f4 が NULL でない記録の数(トレセンは問わない)。調教の読み込み・窓・データの無い期間は
   h014_training_explore の関数をそのまま使う。前の窓 D−14〜D−1 で数えた値が features の T6 と 1 行でも違えば止まる。
 - counts は前の窓で、phase49 の既存の出力(reports/phase49_logs/counts.json)の件数(T6 の対象の年の行数・年ごとの行数・
@@ -122,14 +124,17 @@ def write_json(path: Path, obj) -> str:
 
 
 # ---- 読み込み ---------------------------------------------------------------------------------------------
-def load_population() -> list[tuple[str, str, list[str]]]:
+def load_population(rebuild: bool = True) -> list[tuple[str, str, list[str]]]:
     """[(race_id, 日付, [馬のキー])]。phase49 の Dev の行と同じ母集団(2022〜2024)。
     レースは db_window.load_window で END までだけを読む(END より後の行はメモリに載らない)。行は fw.build_rows で作り、
     着順・オッズ・見込み(finish・top3・exp3・qwin など)はここで捨てて外へ渡さない。data/cache に書いた物(counts で前の窓の件数が
-    phase49 と一致した後にだけ書く = save_population)があればそれを読む。ここでは書かない。"""
+    phase49 と一致した後にだけ書く = save_population)があればそれを読む。ここでは書かない。
+    rebuild=False(check・run)は、そのファイルが無ければ止まる(重い読みを、開始の行の後に黙って走らせない)。"""
     check_end(END)
     if POP_CACHE.exists():
         pop = [(rid, d, list(keys)) for rid, d, keys in json.loads(POP_CACHE.read_text(encoding="utf-8"))]
+    elif not rebuild:
+        raise StopError(f"母集団のファイル {POP_CACHE.name} が無い(作り直すのは counts だけ。ユーザーに聞く)")
     else:
         conn = dw.load_window(fw.HIST_FROM, END)
         try:
@@ -211,9 +216,11 @@ def build_rows(pop: list, tr: dict) -> list[dict]:
 def old_window_counts(rows: list[dict], pinfo: dict) -> dict:
     """前の窓 D−14〜D−1 での件数(phase49 の counts.json と同じ項目)。群は phase49 と同じ作り(hx.flags、年ごとの分位点)。"""
     fl = hx.flags([{"year": r["year"], "T6": r["T6_old"]} for r in rows], "T6")
+    f7 = hx.flags([{"year": r["year"], "T7": None if r["T6_old"] is None else int(r["T6_old"] == 0)} for r in rows], "T7")
     return {"T6_rows": len(rows), "rows_by_year": pinfo["by_year"],
             "T6_non_null": sum(1 for r in rows if r["T6_old"] is not None),
-            "T6_groups": {"good": sum(1 for f in fl if f is True), "bad": sum(1 for f in fl if f is False)}}
+            "T6_groups": {"good": sum(1 for f in fl if f is True), "bad": sum(1 for f in fl if f is False)},
+            "T7_groups": {"good": sum(1 for f in f7 if f is True), "bad": sum(1 for f in f7 if f is False)}}   # 0 本の行と 1 本以上の行の数
 
 
 # ---- 分布と a・b -------------------------------------------------------------------------------------------
@@ -254,19 +261,20 @@ def dist(vals: list[int], a: int | None, b: int | None, hist: bool = False) -> d
 
 # ---- counts と run -----------------------------------------------------------------------------------------
 def load_prev() -> dict:
-    """phase49 の counts.json から、前の窓の件数(一致を見る 4 項目)とファイルの識別。"""
+    """phase49 の counts.json から、前の窓の件数(一致を見る 5 項目)とファイルの識別。"""
     if not PREV_COUNTS.exists():
         raise StopError(f"前の窓の件数のファイルが無い: {PREV_COUNTS}")
     j = json.loads(PREV_COUNTS.read_text(encoding="utf-8"))
     return {"file": PREV_COUNTS.name, "sha256": sha_file(PREV_COUNTS), "commit": j.get("commit"),
             "counts": {"T6_rows": j["non_null"]["T6"]["rows"], "rows_by_year": {y: j["by_year"].get(y, 0) for y in YEARS},
                        "T6_non_null": j["non_null"]["T6"]["non_null"],
-                       "T6_groups": {k: j["groups"]["T6"][k] for k in ("good", "bad")}}}
+                       "T6_groups": {k: j["groups"]["T6"][k] for k in ("good", "bad")},
+                       "T7_groups": {k: j["groups"]["T7"][k] for k in ("good", "bad")}}}
 
 
-def collect() -> tuple[list[dict], dict, list]:
+def collect(rebuild: bool = True) -> tuple[list[dict], dict, list]:
     """(行, 入力の記述, 母集団)。行には日付・年・調教の表にあるか・トレセン・T6(新しい窓・前の窓)だけが入る(成績の値は入らない)。"""
-    pop = load_population()
+    pop = load_population(rebuild)
     pinfo = population_info(pop)
     log(f"レース {pinfo['races']}・行 {pinfo['rows']}({pinfo['min_date']}〜{pinfo['max_date']})")
     tr = load_training()
@@ -292,25 +300,39 @@ def run_counts() -> None:
            "non_null": {WINDOW_NAME: sum(1 for r in rows if r["T6"] is not None), OLD_WINDOW_NAME: got["T6_non_null"]},
            "rows_horse_not_in_training": sum(1 for r in rows if not r["seen"]),
            "prev": prev, "old_window_counts": got, "old_window_matches_prev": True,
-           "note": "母集団は db_window.load_window(END まで)+ h014_t6_forward.build_rows。前の窓の件数 4 項目が phase49 の counts.json と一致した。"
+           "note": "母集団は db_window.load_window(END まで)+ h014_t6_forward.build_rows。前の窓の件数 5 項目が phase49 の counts.json と一致した(同じ行の証明ではない)。"
                    "未出現の馬は、読んだ期間(2019-01-01〜2024-12-31)の調教の表に 1 本も無い馬の行。"}
     sha = write_json(COUNTS_JSON, out)
     log(f"行 {len(rows)}・NULL でない行 {out['non_null']}・前の窓の件数は phase49 と一致")
     log(f"{COUNTS_JSON.name} sha256 {sha}")
 
 
-def run_main() -> None:
+def preflight(need_ledger: bool) -> tuple[dict, str, list[dict], dict]:
+    """run の入口の守り(check と run で同じ物)。出力が無い・counts がある・(run だけ)台帳の印・道具と使うコードが counts の時と同じ・
+    入力(母集団のファイル・調教の記録)のハッシュが counts の時と同じ。レースの DB は開かない(母集団のファイルが無ければ止まる)。"""
     once_guard(RUN_JSON)
     if not COUNTS_JSON.exists():
         raise StopError(f"{COUNTS_JSON.name} が無い(先に counts)")
     counts_sha = sha_file(COUNTS_JSON)
-    ledger_guard(LEDGER.read_text(encoding="utf-8") if LEDGER.exists() else "", counts_sha)   # DB を開く前に見る
+    if need_ledger:
+        ledger_guard(LEDGER.read_text(encoding="utf-8") if LEDGER.exists() else "", counts_sha)   # DB を開く前に見る
     cnt = json.loads(COUNTS_JSON.read_text(encoding="utf-8"))
     if cnt["deps_sha256"] != deps_sha():
         raise StopError("道具か使うコードが counts の時と違う")
-    rows, inputs, _pop = collect()
+    rows, inputs, _pop = collect(rebuild=False)
     if inputs != cnt["inputs"]:
         raise StopError("入力(母集団・調教の記録)が counts の時と違う")
+    return cnt, counts_sha, rows, inputs
+
+
+def run_check() -> None:
+    """台帳に開始の行を書く直前に回す(何も書かない・分布は出さない)。通れば、同じ場で開始の行のコミット → run と続ける。"""
+    _cnt, counts_sha, rows, _inputs = preflight(need_ledger=False)
+    log(f"道具と入力は counts の時と同じ(行 {len(rows)})。台帳の開始の行に書く印: {LEDGER_MARK}={counts_sha}")
+
+
+def run_main() -> None:
+    cnt, counts_sha, rows, inputs = preflight(need_ledger=True)
     ok = [r for r in rows if r["T6"] is not None]
     vals = [r["T6"] for r in ok]
     ab = fixed_ab(vals)
@@ -318,7 +340,7 @@ def run_main() -> None:
     gap0, gap1 = hx.SLOPE_GAP[1], hx.SLOPE_GAP[2]
     old_vals = [r["T6_old"] for r in rows if r["T6_old"] is not None]
     ab_old = fixed_ab(old_vals)
-    out = {"what": "H014-T6 の a・b の数え直し(窓 D−15〜D−2、Dev 2022〜2024、phase49 と同じ行)。θ は計算し直していない",
+    out = {"what": "H014-T6 の a・b の数え直し(窓 D−15〜D−2、Dev 2022〜2024、前の窓の件数 5 項目が phase49 と一致した母集団)。θ は計算し直していない",
            "made_at": datetime.now().isoformat(timespec="seconds"), "window": WINDOW_NAME, "years": list(YEARS), "period": [START, END],
            "counts_sha256": counts_sha, "deps_sha256": deps_sha(), "inputs": inputs,
            "rule": "a = ceil(np.quantile(T6, 0.8))、b = floor(np.quantile(T6, 0.2))。2022〜2024 の T6 が NULL でない行をまとめた分布",
@@ -342,13 +364,13 @@ def run_main() -> None:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("stage", choices=("counts", "run"))
+    ap.add_argument("stage", choices=("counts", "check", "run"))
     a = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):          # 端末の文字コードで出せない字があっても、数えの途中で落ちないように
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="backslashreplace")
     try:
-        run_counts() if a.stage == "counts" else run_main()
+        {"counts": run_counts, "check": run_check, "run": run_main}[a.stage]()
     except StopError as exc:
         print(f"止めた: {exc}", file=sys.stderr)
         return 2
