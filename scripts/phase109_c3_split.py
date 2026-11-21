@@ -208,6 +208,11 @@ if __name__ == "__main__":
     if "--run" in sys.argv:
         import no_window
         no_window.install()
+        if sys.stdout is None or sys.stderr is None:  # pythonw には出力先が無い。読み込みの部品が print しても止まらないようにログへ流す
+            LOG.parent.mkdir(parents=True, exist_ok=True)
+            _f = LOG.open("a", encoding="utf-8", buffering=1)
+            sys.stdout = sys.stdout or _f
+            sys.stderr = sys.stderr or _f
         log("始め")
         try:
             run()
