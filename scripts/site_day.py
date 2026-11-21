@@ -208,6 +208,14 @@ def race_card(c: dict, hide: str) -> str:
             f"<div class='rc-meta'>{' · '.join(meta[:2])}{' ' if meta[2:] else ''}{' '.join(meta[2:])}</div></a>")
 
 
+def card_state_tag(st: dict, result: str, with_note: bool = False) -> str:
+    """一覧のカードの状態の札。結果の行が出ていて状態が「結果あり」だけのときは出さない
+    (「◎1着」「結果あり」が結果の行と同じ内容で 2 回出ていた。2026-11-21 ユーザー「消す」)。的中・見送り・取消などは残す。"""
+    if result and st.get("key") == "結果あり":
+        return ""
+    return state_tag(st, with_note=with_note)
+
+
 CARD_MIN_RACES = 3  # 一覧のカードの「強」の札は、前のレースがこの数以上のときだけ(phase263 v1.2。1〜2 レースからの強は出さない)
 
 
@@ -263,7 +271,8 @@ def race_row(r, hide: str, extra: list | None = None) -> str:
         (num, frame), name, top3 = num_frame(m, res, k, v["name"]), v["name"], v.get("top3")
     danger = r.get("danger") or {}
     adj = _adj(a1[0] if a1 else None) if new else _adj(p)
-    marks = [state_tag(r["state"], with_note=False), src_mark(mp)]  # ◎の着順は結果の行に出す(2026-10-18)
+    result = result_line(r, k if order else None, name)
+    marks = [card_state_tag(r["state"], result), src_mark(mp)]  # ◎の着順は結果の行に出す(2026-10-18)
     if danger:
         marks.append("<span class='tag warn'>⚠ 危険な人気馬(参考) "
                      + "、".join(e(str(horse_num(m, res, k, probs[k]["name"]) or "?")) + " " + e(probs[k]["name"]) for k in danger if k in probs)
@@ -282,7 +291,7 @@ def race_row(r, hide: str, extra: list | None = None) -> str:
                       "state_key": r["state"]["key"], "post_time": r["post_time"][11:16] if r.get("post_time") else None,
                       "name": m["name"], "course": m["course"], "heads": m["head_count"], "signal": a1_signal(r) if new else signal_tag(p),
                       "top_num": num, "top_frame": frame, "top_name": name, "top3": top3,
-                      "marks": marks + (extra or []), "result": result_line(r, k if order else None, name)}, hide)
+                      "marks": marks + (extra or []), "result": result}, hide)
 
 
 def hon_finish_text(finish, scratched: bool | None, found: bool) -> str:
@@ -351,7 +360,7 @@ def nar_row(c: dict, hide: str) -> str:
     # 結果の行があるときは、状態のタグの注記(◎の着順)を重ねて出さない(中央と同じ。Issue #18)
     return race_card({**c, "region": "nar", "state_key": c["state"]["key"], "heads": c.get("heads"),
                       "signal": c.get("signal") or "<span class='signal skip'>判定なし</span>",
-                      "marks": [state_tag(c["state"], with_note=not c.get("result")), status] + c.get("extra", [])}, hide)
+                      "marks": [card_state_tag(c["state"], c.get("result") or "", with_note=not c.get("result")), status] + c.get("extra", [])}, hide)
 
 
 def feature_card(r, hide: str) -> str:
