@@ -132,6 +132,7 @@ def panel(nums: list[int], esc, chip, name_of, cfg: dict | None = None) -> str:
     if not nums:
         return ""
     cfg = cfg or load_config()
-    horses = " ".join(f"{chip(n)} {esc(name_of(n) or '')}" for n in nums)
+    # 馬番の箱と馬名は 1 かたまりで折り返す(馬名の途中で折らない。2026-11-21)
+    horses = " ".join(f"<span style='white-space:nowrap'>{chip(n)} {esc(name_of(n) or '')}</span>" for n in nums)
     return (f"<section class='info gauge' style='margin-top:14px'><p><span class='tag buy'>{esc(cfg['label'])} {esc(cfg['bet'])}</span> "
             f"{horses}</p><p class='note'>{esc(cfg['note'])}</p></section>")
