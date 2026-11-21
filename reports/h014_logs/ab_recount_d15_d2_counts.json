@@ -1,0 +1,92 @@
+{
+ "what": "H014-T6 の a・b の数え直しの counts(行数・期間・入力のハッシュ・前の窓の件数の一致。新しい窓の分布は出さない)",
+ "made_at": "2026-11-22T02:03:02",
+ "window": "D-15..D-2",
+ "years": [
+  "2022",
+  "2023",
+  "2024"
+ ],
+ "period": [
+  "2022-01-01",
+  "2024-12-31"
+ ],
+ "deps_sha256": {
+  "scripts/training/ab_recount.py": "22428151af0be0256157f7e44cf4ea328e921c18cf242ae126e36af470885d2f",
+  "scripts/h014_training_explore.py": "1af5f1d5aa0044131fca9c558ebc450c8bd0f5a45bc3b6aa0c0ac2505935f83b",
+  "scripts/h014_t6_forward.py": "bff07043b959c2ac1ddd970b67719a4170c6ac24bbcae94f06bb1bffff5f4df6",
+  "scripts/h010_jockey_condition.py": "61a604b5941c3661ee578960b402ae295eca05f5b5f78ab299521f9cd0b09797",
+  "scripts/horse_aptitude.py": "88cbc17f022656f38ff5b3755531752d15b0f7720056704c34ce68c872542cff",
+  "scripts/db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "scripts/hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "src/keiba_ai/model_v2.py": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834"
+ },
+ "inputs": {
+  "population": {
+   "races": 9068,
+   "rows": 125311,
+   "by_year": {
+    "2022": 41668,
+    "2023": 42088,
+    "2024": 41555
+   },
+   "min_date": "2022-01-05",
+   "max_date": "2024-12-28",
+   "sha256": "322ca2d8037577d4b093ae2292f290567af9007f672183d1d62a8ef249185ebe"
+  },
+  "training": {
+   "records": 3295756,
+   "horses": 37304,
+   "min_date": "2019-01-02",
+   "max_date": "2024-12-31",
+   "sha256": "27ef6f02a14458818f8b610c285ae6a355b268c3501929b0361246e594c6c5f2"
+  }
+ },
+ "rows": 125311,
+ "non_null": {
+  "D-15..D-2": 111190,
+  "D-14..D-1": 111190
+ },
+ "rows_horse_not_in_training": 211,
+ "prev": {
+  "file": "counts.json",
+  "sha256": "abe4c0cce8ffa20d0cc40f7fc30df02916c1e8495b2461d985d98f218a326ffa",
+  "commit": "6de8cd75378baec2fb7715e01c7c96d0a4f9ca9e",
+  "counts": {
+   "T6_rows": 125311,
+   "rows_by_year": {
+    "2022": 41668,
+    "2023": 42088,
+    "2024": 41555
+   },
+   "T6_non_null": 111190,
+   "T6_groups": {
+    "good": 30665,
+    "bad": 24969
+   },
+   "T7_groups": {
+    "good": 102556,
+    "bad": 8634
+   }
+  }
+ },
+ "old_window_counts": {
+  "T6_rows": 125311,
+  "rows_by_year": {
+   "2022": 41668,
+   "2023": 42088,
+   "2024": 41555
+  },
+  "T6_non_null": 111190,
+  "T6_groups": {
+   "good": 30665,
+   "bad": 24969
+  },
+  "T7_groups": {
+   "good": 102556,
+   "bad": 8634
+  }
+ },
+ "old_window_matches_prev": true,
+ "note": "母集団は db_window.load_window(END まで)+ h014_t6_forward.build_rows。前の窓の件数 5 項目が phase49 の counts.json と一致した(同じ行の証明ではない)。未出現の馬は、読んだ期間(2019-01-01〜2024-12-31)の調教の表に 1 本も無い馬の行。"
+}
