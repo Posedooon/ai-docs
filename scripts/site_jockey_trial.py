@@ -187,10 +187,13 @@ def tag_html(cid: str, esc) -> str:
     spec = site_spec(cid)
     sign = "minus" if spec["size"] < 0 else "plus"
     kind = "3着内率" if spec["kind"] == "top3" else ("勝率" if spec["kind"] == "win" else "勝ちの割合")
+    # ⚠ と「2021〜24 年では予測が悪くなる向き」の注記はマイナスの札だけに出す(2026-11-21 ユーザー
+    # 「プラスの要件なら ⚠ を出す必要がない」。⚠ はこのサイトでは危険な人気馬の印)
+    stage_a = STAGE_A_WARN.get(cid) if sign == "minus" else None
     # 押したときの説明は 1〜2 文(phase228)。区分・段 A の詳しい注記は書かない
     title = (f"過去の兆候から選んだ騎手の傾向。{kind}を{spec['size'] * 100:+.1f}ポイントと仮に見ている。"
-             + (STAGE_A_WARN[cid].split("(")[0] + "。" if cid in STAGE_A_WARN else ""))
-    warn = " ⚠" if cid in STAGE_A_WARN else ""
+             + (stage_a.split("(")[0] + "。" if stage_a else ""))
+    warn = " ⚠" if stage_a else ""
     cls = "warn" if sign == "minus" else "blue"
     return f"<span class='tag {cls}' title='{esc(title)}'>{esc(LABELS[cid])}{warn}</span>"
 

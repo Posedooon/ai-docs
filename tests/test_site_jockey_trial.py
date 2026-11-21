@@ -59,8 +59,8 @@ def test_reasons_and_section(tmp_path):
     assert sj.trial_hits(row, None, tmp_path)["reason"] == "芝・ダートの平地のレースではない"
     assert "判定できない" in sj.section_html({"hits": {}, "reason": "x"}, probs, html.escape)
     assert "該当なし" in sj.section_html({"hits": {}, "reason": None, "src": "pre"}, probs, html.escape)
-    tag = sj.tag_html("R3", html.escape)
-    assert "⚠" in tag and "開発期間でも予測が悪くなる向き" in tag
+    tag = sj.tag_html("R3", html.escape)  # プラスの札には ⚠ と注記を出さない(2026-11-21 ユーザー)
+    assert "⚠" not in tag and "予測が悪くなる" not in tag
     assert "tag warn" in sj.tag_html("C17", html.escape) and "tag blue" in sj.tag_html("C06", html.escape)
 
 
