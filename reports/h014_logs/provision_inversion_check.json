@@ -1,0 +1,53 @@
+{
+ "what": "提供の順序の逆転の中身(網羅の規則 (a) で届いていない日を 0 本と数える締めがあったか)。成績は読まない",
+ "source": "provision_desc_6w.json(baf93c62)の provision_order と同じ数え方",
+ "pairs": [
+  {
+   "kind": "栗東の坂路",
+   "earlier_day": "2026-11-09",
+   "earlier_weekday": "月",
+   "later_day": "2026-11-10",
+   "later_weekday": "火",
+   "earlier": {
+    "records": 1,
+    "files": [
+     {
+      "letters": "WW",
+      "file_date": "2026-11-09",
+      "provided": "2026-11-10T18:53:29+09:00",
+      "first_fetched": "2026-11-11T08:00:06.588000+09:00",
+      "rows": 1,
+      "keys": 1
+     }
+    ],
+    "first_provided": "2026-11-10T18:53:29+09:00",
+    "first_fetched": "2026-11-11T08:00:06.588000+09:00"
+   },
+   "later": {
+    "records": 1064,
+    "files": [
+     {
+      "letters": "WW",
+      "file_date": "2026-11-10",
+      "provided": "2026-11-10T18:51:13+09:00",
+      "first_fetched": "2026-11-11T08:00:06.588000+09:00",
+      "rows": 1064,
+      "keys": 1064
+     }
+    ],
+    "first_provided": "2026-11-10T18:51:13+09:00",
+    "first_fetched": "2026-11-11T08:00:06.588000+09:00"
+   },
+   "gap": {
+    "later_day_in_hand_first": false,
+    "from": "2026-11-11T08:00:06.588000+09:00",
+    "until": "2026-11-11T08:00:06.588000+09:00"
+   },
+   "race_days_counted_as_zero_by_rule_a": {
+    "D-14..D-1": [],
+    "D-15..D-2": []
+   }
+  }
+ ],
+ "at": "2026-11-21T09:04:40+09:00"
+}
