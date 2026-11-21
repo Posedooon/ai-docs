@@ -59,8 +59,9 @@ def test_reasons_and_section(tmp_path):
     assert sj.trial_hits(row, None, tmp_path)["reason"] == "芝・ダートの平地のレースではない"
     assert "判定できない" in sj.section_html({"hits": {}, "reason": "x"}, probs, html.escape)
     assert "該当なし" in sj.section_html({"hits": {}, "reason": None, "src": "pre"}, probs, html.escape)
-    tag = sj.tag_html("R3", html.escape)  # プラスの札には ⚠ と注記を出さない(2026-11-21 ユーザー)
-    assert "⚠" not in tag and "予測が悪くなる" not in tag
+    for cid in ("R3", "C43"):  # 騎手の札には ⚠ と注記を出さない(2026-11-21 ユーザー。プラスの岩田望・マイナスの鮫島駿)
+        tag = sj.tag_html(cid, html.escape)
+        assert "⚠" not in tag and "予測が悪くなる" not in tag
     assert "tag warn" in sj.tag_html("C17", html.escape) and "tag blue" in sj.tag_html("C06", html.escape)
 
 
@@ -116,6 +117,7 @@ def test_kawada_site_override_minus_over_1800(tmp_path):
         assert ("H-c" in t["hits"].get("h3", [])) is hit
     tag = sj.tag_html("H-c", html.escape)
     assert "tag warn" in tag and "1801m以上 −" in tag and "-3.0ポイント" in tag
+    assert "過去の兆候" not in tag  # 試しの札は過去のデータで選んでいない(11/21)。区分の名前が変わると事実と違う文が戻る
     import phase78_jockey_trial as tr
     assert tr.CANDIDATES["H-c"]["size"] == 0.030  # 段 B の定義は変えない
 

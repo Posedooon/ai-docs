@@ -43,10 +43,7 @@ def _kawada_long(r) -> bool:
 SITE_OVERRIDES = {"H-c": {"size": -0.03, "cond": _kawada_long,
                           "note": "サイトの表示だけの定義(ユーザーの意図: 1801m 以上はマイナス)。段 B の記録は元の定義(1600m 以上・+3pt)のまま"}}
 GROUP = {"core+": "中心", "core-": "中心", "ext": "拡張(弱い・不安定)", "v1": "外から与えた仮説(過去の効果は未確認)"}
-# 段 A(開発 2021〜2024、在標本。trial_a_fix.json)で予測が悪くなる向きだった候補(計画書 8.2・8.3)
-STAGE_A_WARN = {"R3": "開発期間でも予測が悪くなる向き", "C41": "開発期間でも予測が悪くなる向き",
-                "C43": "開発期間でも予測が悪くなる向き", "H-a": "開発期間では逆向き(実際は比べる基準より −0.8pt)"}
-NOTE = "過去の兆候から選んだ候補。予想の確率・本命・買い目・見送りには使っていない"  # 検証の状態の断りは外した(11/14 ユーザー)。「探索の」も外した(11/16)
+NOTE ="過去の兆候から選んだ候補。予想の確率・本命・買い目・見送りには使っていない"  # 検証の状態の断りは外した(11/14 ユーザー)。「探索の」も外した(11/16)
 HIRABA = jl.HIRABA
 # 画面に出す仮の量の下限(phase276、2026-11-13 ユーザーの決定「1ポイント未満の指標は出さない」)。絶対値がこれ未満の候補は
 # 画面(馬の行の札・騎手の傾向の欄・「印」の数・直前の画面)に出さない。ちょうど 1.0 ポイントは出す。
@@ -187,15 +184,12 @@ def tag_html(cid: str, esc) -> str:
     spec = site_spec(cid)
     sign = "minus" if spec["size"] < 0 else "plus"
     kind = "3着内率" if spec["kind"] == "top3" else ("勝率" if spec["kind"] == "win" else "勝ちの割合")
-    # ⚠ と「2021〜24 年では予測が悪くなる向き」の注記はマイナスの札だけに出す(2026-11-21 ユーザー
-    # 「プラスの要件なら ⚠ を出す必要がない」。⚠ はこのサイトでは危険な人気馬の印)
-    stage_a = STAGE_A_WARN.get(cid) if sign == "minus" else None
-    # 押したときの説明は 1〜2 文(phase228)。区分・段 A の詳しい注記は書かない
-    title = (f"過去の兆候から選んだ騎手の傾向。{kind}を{spec['size'] * 100:+.1f}ポイントと仮に見ている。"
-             + (stage_a.split("(")[0] + "。" if stage_a else ""))
-    warn = " ⚠" if stage_a else ""
+    # 押したときの説明は 1〜2 文(phase228)。⚠ と「2021〜24 年では予測が悪くなる向き」の注記は出さない(2026-11-21 ユーザー。
+    # ⚠ はこのサイトでは危険な人気馬の印)。試しの札(外から与えた仮説)は過去のデータで選んでいないので「過去の兆候から」を付けない(同日)
+    head = "" if spec["group"] == "v1" else "過去の兆候から選んだ騎手の傾向。"
+    title = f"{head}{kind}を{spec['size'] * 100:+.1f}ポイントと仮に見ている。"
     cls = "warn" if sign == "minus" else "blue"
-    return f"<span class='tag {cls}' title='{esc(title)}'>{esc(LABELS[cid])}{warn}</span>"
+    return f"<span class='tag {cls}' title='{esc(title)}'>{esc(LABELS[cid])}</span>"
 
 
 def section_html(trial: dict | None, probs: dict, esc) -> str:
