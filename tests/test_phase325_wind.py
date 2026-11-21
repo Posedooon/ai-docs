@@ -28,11 +28,25 @@ def test_unreadable_wind_tokens_are_none_not_zero():
     assert j.read_wind("3.5 )", "北東") == (3.5, 45.0, False)
 
 
+def _page(heading: str) -> bytes:
+    """a 型の形だけをまねたページ(値はテスト用の作り物。実在の観測値ではない)。"""
+    head = ("<tr><th rowspan='3'>時分</th><th rowspan='3'>降水量(mm)</th><th rowspan='3'>気温(℃)</th>"
+            "<th rowspan='3'>相対湿度(％)</th><th colspan='4'>風向・風速</th><th rowspan='3'>日照時間(min)</th></tr>"
+            "<tr><th colspan='2'>平均</th><th colspan='2'>最大瞬間</th></tr>"
+            "<tr><th>風速(m/s)</th><th>風向</th><th>風速(m/s)</th><th>風向</th></tr>")
+    rows = "".join(f"<tr><td>{lab}</td><td>0.0</td><td>10.0</td><td>///</td><td>1.0</td><td>北</td><td>2.0</td>"
+                   f"<td>北</td><td></td></tr>" for lab in j.LABELS)
+    return f"<html><body><h3>{heading}</h3><table id='tablefix1'>{head}{rows}</table></body></html>".encode()
+
+
 @pytest.mark.parametrize("status, body", [(429, b""), (503, b""), (404, b""), (500, b""), (403, b""),
-                                          (200, b"<html><body>no table</body></html>")])
+                                          (200, b"<html><body>no table</body></html>"),
+                                          (200, _page("府中（東京都)　2014年6月8日（１０分ごとの値）")),
+                                          (200, _page("船橋（千葉県)　2014年6月7日（１０分ごとの値）"))])
 def test_error_stops_whole_fetch_without_next_request(tmp_path, status, body):
-    """6. 429・503 を打ち直す、ほかの HTTP エラー・Bot 対策・形の違う 200 のページで FETCH_STOP を置かずに次の日へ進む、
-    形の違うページを保存する(保存済みの日は二度と取らないので誤りが残る)、のどれかに変えたら落ちる。"""
+    """6. 429・503 を打ち直す、ほかの HTTP エラー・Bot 対策・形や観測所・日付の違う 200 のページで FETCH_STOP を置かずに次の日へ進む、
+    違うページを保存する(保存済みの日は二度と取らないので誤りが残る)、のどれかに変えたら落ちる。"""
+    assert len(j.parse_page(_page("府中（東京都)　2014年6月7日（１０分ごとの値）"), "a", "府中", "2014-06-07")) == 144
     paths = j.Paths(tmp_path)
     targets = [("05", "2014-06-07"), ("05", "2014-06-08")]
     with requests_mock.Mocker() as m:

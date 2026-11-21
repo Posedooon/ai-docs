@@ -64,6 +64,9 @@ STATIONS = {
     "09": ("阪神", "a", "62", "0602"),
     "10": ("小倉", "a", "82", "0780"),
 }
+# 観測所の名前(段 0 の表 = 地域気象観測所一覧)。ページの見出し「府中（東京都)　2014年6月7日（１０分ごとの値）」と照らす
+STATION_NAMES = {"01": "札幌", "02": "高松", "03": "福島", "04": "松浜", "05": "府中", "06": "船橋", "07": "大府",
+                 "08": "京田辺", "09": "豊中", "10": "八幡"}
 
 log = logging.getLogger("phase325_jma")
 
@@ -172,7 +175,7 @@ def make_fetcher(paths: Paths, now_fn, night: str | None, sleep=time.sleep) -> P
         return paths.stop.exists() or (night is not None and now_fn() >= night_end(night))
 
     return PoliteFetcher(user_agent=UA, rate_limiter=RateLimiter(min_interval=INTERVAL, sleep=sleep),
-                         robots_checker=RobotsChecker(session), timeout=30.0, max_retries=0, sleep=sleep,
+                         robots_checker=RobotsChecker(session, ttl=6 * 3600.0), timeout=30.0, max_retries=0, sleep=sleep,
                          session=session, net_max_wait=NET_MAX_WAIT, net_stop=net_stop)
 
 
@@ -196,7 +199,7 @@ def fetch_one(fetcher: PoliteFetcher, paths: Paths, venue: str, day: str, night:
     body = resp.content
     sha = hashlib.sha256(body).hexdigest()
     try:
-        rows = parse_page(body, kind)
+        rows = parse_page(body, kind, STATION_NAMES[venue], day)
     except PageError as exc:
         paths.quarantine.mkdir(parents=True, exist_ok=True)
         (paths.quarantine / f"{block}_{day}.html.gz").write_bytes(gzip.compress(body))
@@ -297,10 +300,21 @@ def _header_cols(table) -> tuple[int, str]:
     raise PageError(f"風の見出しが思っていた形でない: {heads[1:]}")
 
 
-def parse_page(body: bytes, kind: str) -> list[dict]:
-    """1 日のページ → 144 行。型・見出し・時刻の札の並びが違えば PageError(保存しない)。"""
+def check_identity(soup, name: str, day: str) -> None:
+    """見出しが頼んだ観測所・日付のページか(prec・block の取り違えで、もっともらしい別のページを保存しないため)。"""
+    h3 = soup.find("h3")
+    text = h3.get_text(strip=True) if h3 else ""
+    d = Date.fromisoformat(day)
+    if not text.startswith(f"{name}（") or f"{d.year}年{d.month}月{d.day}日" not in text or "１０分ごとの値" not in text:
+        raise PageError(f"見出しが {name} {day} の 10 分値でない: {text[:40]}")
+
+
+def parse_page(body: bytes, kind: str, name: str | None = None, day: str | None = None) -> list[dict]:
+    """1 日のページ → 144 行。観測所・日付(渡したとき)・型・見出し・時刻の札の並びが違えば PageError(保存しない)。"""
     from bs4 import BeautifulSoup
     soup = BeautifulSoup(body, "lxml")
+    if name is not None and day is not None:
+        check_identity(soup, name, day)
     table = soup.find("table", id="tablefix1")
     if table is None:
         raise PageError("表 tablefix1 が無い")
@@ -350,7 +364,7 @@ def build_table(paths: Paths, targets: list[tuple[str, str]]) -> dict:
         if not p.exists():
             continue
         n_days += 1
-        for r in parse_page(gzip.decompress(p.read_bytes()), kind):
+        for r in parse_page(gzip.decompress(p.read_bytes()), kind, STATION_NAMES[venue], day):
             if r["speed"] is None and not r["calm"]:
                 bad[f"{venue}:{r['tok'][0]}|{r['tok'][1]}"] += 1
             w.writerow([venue, block, day, r["label"], r["speed"], r["dir_deg"], int(r["calm"]), r["gust"], r["gust_dir_deg"]])
@@ -363,6 +377,24 @@ def build_table(paths: Paths, targets: list[tuple[str, str]]) -> dict:
 
 
 # ---- 入口 -----------------------------------------------------------------------------------------------------
+def take_lock(paths: Paths):
+    """同時に 2 つ動かない(タスクと手の起動が重なると 10 秒の間隔が半分になる)。鍵はプロセスが終われば外れる。取れなければ None。"""
+    paths.wind.mkdir(parents=True, exist_ok=True)
+    fh = open(paths.wind / "fetch.lock", "a+b")
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        return None
+    return fh
+
+
 def _now() -> datetime:
     return datetime.now(JST)
 
@@ -407,6 +439,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if paths.stop.exists():
         log.error("FETCH_STOP がある。取らない")
+        return 2
+    lock = take_lock(paths)
+    if lock is None:
+        log.error("ほかの取得が動いている(fetch.lock)。取らない")
         return 2
     if a.cmd == "probe":
         fetcher = make_fetcher(paths, _now, None)
