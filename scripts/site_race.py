@@ -672,6 +672,27 @@ def jockey_track_tags(res, key: str, before: str = "") -> str:
         return ""
 
 
+def central_wet_sire(row) -> dict | None:
+    """「道悪ダートの父」(phase323d、表示だけ・札にしない)。config/wet_dirt_sire.json の始める日から、中央のダートで当日の馬場が
+    重・不良のときだけ。作れなくてもサイトは作る。"""
+    try:
+        import site_wet_sire
+        return site_wet_sire.central(row)
+    except Exception:  # noqa: BLE001 - 参考の表示
+        return None
+
+
+def wet_sire_ext(res, key: str) -> str:
+    """馬の行の 2 段目の後ろに足す 1 項目(出さないときは "")。"""
+    if not res:
+        return ""
+    try:
+        import site_wet_sire
+        return site_wet_sire.ext_html(res, key, e)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def yosou3_panes(row) -> tuple[str, str, str] | None:
     """予想3 のタブ(phase268): (タブの言葉, 上の欄, 全頭の一覧)。row["yosou3"] が無ければ None(タブを出さない)。"""
     res = row.get("yosou3")

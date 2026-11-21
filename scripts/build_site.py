@@ -194,6 +194,8 @@ from site_race import (  # noqa: F401
     jockey_track_tags,
     central_first_blinker,
     first_blinker_tags,
+    central_wet_sire,
+    wet_sire_ext,
     central_super_danger,
     super_danger_fold,
     hour_move_missing,
@@ -823,6 +825,7 @@ def build(db_path: Path, out: Path, viz: Path, nar_db: Path | None = None, statu
         row["three_views"] = central_three_views(row)  # 「3 つの見方がそろう」札(config/three_views.json の始める日から。表示と発走前の記録、phase277)
         row["jockey_track"] = central_jockey_track(row, JRA_LIVE_DIR / "meta")  # 騎手の札「人気以上に来る/人気ほど来ない騎手(この場)」(config/central_jockey_track.json の始める日から。表示だけ、phase281)
         row["first_blinker"] = central_first_blinker(row)  # 初ブリンカー(当日の 0B15 の写しから blinker_today.py が判定したファイルを読むだけ。config/first_blinker.json の始める日から、表示だけ、phase287)
+        row["wet_sire"] = central_wet_sire(row)  # 道悪ダートの父(中央のダートで当日の馬場が重・不良のときだけ。config/wet_dirt_sire.json の始める日から、表示だけ、phase323d)
         row["super_danger"] = central_super_danger(row)  # ‼超危険馬(上の札の数字を足して −5 以下。config/super_danger.json の始める日から、表示と発走前の記録、phase293)
         row["plan"] = plan_records(row, today)  # 判定ごとの的中率(2026-10-23)
         rows_all.append(row)
@@ -1131,7 +1134,8 @@ def race_page(row, rules, prev_r, next_r, fresh) -> str:
             more += first_blinker_tags(row.get("first_blinker"), num, base + more)  # phase287: 初ブリンカーは一番後ろ(空きがあるときだけ)
             tags += more
             ext = [f"勝率 {pct(v.get('win'))}", f"連対 {pct(v.get('top2'))}", f"{other_no} {q_mark} {pct(q['top3'])}" if q else "",
-                   e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else ""]
+                   e(f"{odds_rank[v['name']]}番人気({odds[v['name']]:.1f})") if v["name"] in odds else "",
+                   wet_sire_ext(row.get("wet_sire"), k)]  # phase323d: 道悪ダートの父(出さないときは空で並ばない)
             rows_hl.append(hl_row(MARKS[i] if i < len(MARKS) and marked else "", num, frame, f"<b>{e(v['name'])}</b>",
                                   m["horses"].get(v["name"], {}).get("jockey") or "", pct(v.get("top3")), "推定3着内率", ext,
                                   "top" if i == 0 and marked else "", fin=fin_badge(fin["finish"]) if fin else "", tags=tags))  # 着順は左端のバッジ(2026-10-18)
