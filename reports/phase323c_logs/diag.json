@@ -1,0 +1,254 @@
+{
+ "made_at": "2026-11-21T18:02:34",
+ "deps_sha256": {
+  "scripts/phase323c_strength_adjust.py": "c3f71e456db95edd610debf565c76f3a54024185b4511f0f184a8cab79d3be49",
+  "scripts/phase323b_strength_strata.py": "b8fe1abfac9530320d9cf0da1f0503f47da2220220892a735c15af8d23eef4f4",
+  "scripts/phase323_pedigree_going.py": "eac71e1a4a24363d84586a5fe897ef3f27c1e9c182d34c976f5d5b804d9cc945",
+  "scripts/phase294_going_ai.py": "748c0d4ad4628d2c215c1b341af0d4a36485697a182a4cd030b8d8fcde2cdf95",
+  "scripts/phase275b_place_yardstick.py": "91ba9d065d45ae4a2df19348dc4569ba20478a88c91d37c0f77a6d5b341cf2a0",
+  "scripts/m003_group_compare.py": "79e134f39b6af663c1d7c3f23feb24746622afc87dac96a0b526d4c6870b2bfc",
+  "scripts/phase286_going.py": "078c0d87ca765a161807c83d13e86f3ee96dc766f8d93a374b82f3491bb7aa8d",
+  "scripts/phase283_web_ideas.py": "6e8524a5a0f7eee6aa8253df19c0c2eaab60efb983e4ff2be6b1caedfd7292b2",
+  "scripts/nar_market_base.py": "14220cee93f3f2b324c8215db7784534e33f7ce1d01cb5e31224db26fec25621",
+  "src/keiba_ai/probabilities.py": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da",
+  "scripts/phase275_three_views.py": "8f9956e6f3680e2a8621e3663e8162f42b34e81dc4c61cbce4ae38eb87c74420",
+  "scripts/yosou3_features.py": "8887467d6fe61b69e584f6795d3ee36bda7baedaa0ee2251ec3c65e2f34106a8",
+  "scripts/yosou3_model.py": "21cad3332fb6e06426d2bdd3abc45ecb9ff317cd36d8db194590fd53bf513c71",
+  "scripts/h014_training_explore.py": "1af5f1d5aa0044131fca9c558ebc450c8bd0f5a45bc3b6aa0c0ac2505935f83b",
+  "scripts/phase214_sale_price.py": "5892ba774dde0c4b9822f41dec03cdcfb77673adce48c6242454fd7780f554bb",
+  "scripts/site_race_level.py": "6230f3cf951439dbe6f226b6572030ec95aad7cf4740d7c6f81436c23ad87811",
+  "config/race_level.json": "48f5ede523f0be5e4d4616c39b5d6aa0814032091d18d59f69c8bed17467ea4e",
+  "src/keiba_ai/market_d.py": "70281170786ec843c4cc5fe240cb5888474c178d605e8643912b8286ef9274ca",
+  "src/keiba_ai/model_v2.py": "ea43df8b06144af7528798f51c6ed13ac70d73817e692eed63976dadd5eb3834",
+  "src/keiba_ai/model.py": "5cd3d5df2f27c94f340c9bc323fcf7eabcc0f998899bdd56be310a6760b31b53",
+  "scripts/jvodds/db.py": "4054ff8902f32307c22d57b9818c37e8167a842b65829ec61d3d64dba61667b7",
+  "scripts/db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "scripts/hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "scripts/horse_aptitude.py": "88cbc17f022656f38ff5b3755531752d15b0f7720056704c34ce68c872542cff",
+  "config/model_v2.json": "606786322174f1e1cec5cace2e058048f53be39d9e1dd4f161ac9e4bc43b9c1b",
+  "config/yosou3_model.json": "26c355bac90d5d90399b0f0399c1a4c0d3618ade3c0f1c1406de86660e1bbba4"
+ },
+ "resources": {
+  "checked_at": "2026-11-21T17:46:32+09:00",
+  "commit_free_gb": 10.1,
+  "off_hours": true,
+  "weekend": true,
+  "night": false,
+  "paddock_stop": false
+ },
+ "inputs": {
+  "runs_sha256": "84a91befdf30b6a4511c96f947fdb36a7db0eb506595b84d60a6b691752cc6b4",
+  "p3_sha256": "d9d6c0486ef3bc1e096b995217daa1a6ac1adb618c72685c46cbb036eb0a7a4b",
+  "runs_kept": 576879
+ },
+ "shape": {
+  "horses": 23348,
+  "parents_sel": 168,
+  "strata1": 70,
+  "strata2": 535,
+  "reliability": 0.8758
+ },
+ "table": {
+  "W0": {
+   "1 phase323 のまま": {
+    "share_over_null": 0.03,
+    "n": 400,
+    "tau_median_pt": 0.659
+   },
+   "2 phase323b のまま": {
+    "share_over_null": 0.06,
+    "n": 400,
+    "tau_median_pt": 0.89
+   },
+   "3 323b で量を 結果−見込み": {
+    "share_over_null": 0.025,
+    "n": 400,
+    "tau_median_pt": 0.648
+   },
+   "4 候補(強さを回帰で引く)": {
+    "share_over_null": 0.0325,
+    "n": 400,
+    "tau_median_pt": 0.581
+   }
+  },
+  "Wk+r": {
+   "1 phase323 のまま": {
+    "share_over_null": 0.0525,
+    "n": 400,
+    "tau_median_pt": 0.869
+   },
+   "2 phase323b のまま": {
+    "share_over_null": 0.0725,
+    "n": 400,
+    "tau_median_pt": 0.947
+   },
+   "3 323b で量を 結果−見込み": {
+    "share_over_null": 0.0325,
+    "n": 400,
+    "tau_median_pt": 0.646
+   },
+   "4 候補(強さを回帰で引く)": {
+    "share_over_null": 0.0225,
+    "n": 400,
+    "tau_median_pt": 0.637
+   }
+  },
+  "Wk-r": {
+   "1 phase323 のまま": {
+    "share_over_null": 0.04,
+    "n": 400,
+    "tau_median_pt": 0.815
+   },
+   "2 phase323b のまま": {
+    "share_over_null": 0.0575,
+    "n": 400,
+    "tau_median_pt": 0.835
+   },
+   "3 323b で量を 結果−見込み": {
+    "share_over_null": 0.025,
+    "n": 400,
+    "tau_median_pt": 0.562
+   },
+   "4 候補(強さを回帰で引く)": {
+    "share_over_null": 0.0175,
+    "n": 400,
+    "tau_median_pt": 0.508
+   }
+  },
+  "Wk+half": {
+   "1 phase323 のまま": {
+    "share_over_null": 0.0825,
+    "n": 400,
+    "tau_median_pt": 0.993
+   },
+   "2 phase323b のまま": {
+    "share_over_null": 0.1775,
+    "n": 400,
+    "tau_median_pt": 1.192
+   },
+   "3 323b で量を 結果−見込み": {
+    "share_over_null": 0.0675,
+    "n": 400,
+    "tau_median_pt": 0.824
+   },
+   "4 候補(強さを回帰で引く)": {
+    "share_over_null": 0.045,
+    "n": 400,
+    "tau_median_pt": 0.777
+   }
+  },
+  "Wk-half": {
+   "1 phase323 のまま": {
+    "share_over_null": 0.04,
+    "n": 400,
+    "tau_median_pt": 0.845
+   },
+   "2 phase323b のまま": {
+    "share_over_null": 0.025,
+    "n": 400,
+    "tau_median_pt": 0.64
+   },
+   "3 323b で量を 結果−見込み": {
+    "share_over_null": 0.025,
+    "n": 400,
+    "tau_median_pt": 0.712
+   },
+   "4 候補(強さを回帰で引く)": {
+    "share_over_null": 0.0425,
+    "n": 400,
+    "tau_median_pt": 0.638
+   }
+  },
+  "Wk+u": {
+   "1 phase323 のまま": {
+    "share_over_null": 0.225,
+    "n": 400,
+    "tau_median_pt": 1.309
+   },
+   "2 phase323b のまま": {
+    "share_over_null": 0.305,
+    "n": 400,
+    "tau_median_pt": 1.342
+   },
+   "3 323b で量を 結果−見込み": {
+    "share_over_null": 0.2875,
+    "n": 400,
+    "tau_median_pt": 1.222
+   },
+   "4 候補(強さを回帰で引く)": {
+    "share_over_null": 0.245,
+    "n": 400,
+    "tau_median_pt": 1.175
+   }
+  },
+  "Wk-u": {
+   "1 phase323 のまま": {
+    "share_over_null": 0.2675,
+    "n": 400,
+    "tau_median_pt": 1.346
+   },
+   "2 phase323b のまま": {
+    "share_over_null": 0.285,
+    "n": 400,
+    "tau_median_pt": 1.318
+   },
+   "3 323b で量を 結果−見込み": {
+    "share_over_null": 0.3,
+    "n": 400,
+    "tau_median_pt": 1.271
+   },
+   "4 候補(強さを回帰で引く)": {
+    "share_over_null": 0.3275,
+    "n": 400,
+    "tau_median_pt": 1.235
+   }
+  },
+  "W2": {
+   "1 phase323 のまま": {
+    "share_over_null": 0.79,
+    "n": 100,
+    "tau_median_pt": 1.861
+   },
+   "2 phase323b のまま": {
+    "share_over_null": 0.83,
+    "n": 100,
+    "tau_median_pt": 1.944
+   },
+   "3 323b で量を 結果−見込み": {
+    "share_over_null": 0.93,
+    "n": 100,
+    "tau_median_pt": 1.942
+   },
+   "4 候補(強さを回帰で引く)": {
+    "share_over_null": 0.93,
+    "n": 100,
+    "tau_median_pt": 1.862
+   }
+  },
+  "W2h": {
+   "1 phase323 のまま": {
+    "share_over_null": 0.8,
+    "n": 100,
+    "tau_median_pt": 1.947
+   },
+   "2 phase323b のまま": {
+    "share_over_null": 0.85,
+    "n": 100,
+    "tau_median_pt": 1.983
+   },
+   "3 323b で量を 結果−見込み": {
+    "share_over_null": 0.15,
+    "n": 100,
+    "tau_median_pt": 1.109
+   },
+   "4 候補(強さを回帰で引く)": {
+    "share_over_null": 0.09,
+    "n": 100,
+    "tau_median_pt": 1.028
+   }
+  }
+ },
+ "decision": "止める(候補が線を通らない)",
+ "note": "本物の 3着内・量の列は読み込んだ直後に捨てた。結果は作り物の世界だけ。",
+ "runtime_sec": 961.6
+}
