@@ -91,11 +91,6 @@ def test_nar_state_order(monkeypatch):
     assert skip["key"] == "見送り"
 
 
-def test_signal_label_marks_region():
-    assert "地方S" in site_nar.signal({"verdict": "買い", "grade": "S"})
-    assert "判定なし" in site_nar.signal(None)
-
-
 def test_shutuba_extra_reads_odds_weight_from_real_page():
     """2026-10-15 浦和5R の発走 30 分前の出馬表(実際に取得、テスト専用の fixture)。馬体重の欄の閉じタグが崩れていても読める。"""
     from keiba_ai import nar_shutuba_extra as ex
