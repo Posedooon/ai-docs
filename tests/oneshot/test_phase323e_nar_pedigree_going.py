@@ -1,4 +1,4 @@
-"""phase323e 地方の血統 × 馬場のテスト(設計 6 章の 5 本。作り物のデータだけで、本物の DB は開かない)。"""
+"""phase323e 地方の血統 × 馬場のテスト(設計 6 章の 5 本。作り物のデータだけで、本物の DB は開かない)。11/22 の counts で閉じたので tests/oneshot/ に移した(ユーザー 11/22「うつす」。全体テストでは集めない)。"""
 from __future__ import annotations
 
 import os
@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import phase323_pedigree_going as g323  # noqa: E402
