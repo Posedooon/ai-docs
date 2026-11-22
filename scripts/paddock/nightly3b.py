@@ -3,7 +3,7 @@
   .venv\\Scripts\\pythonw.exe scripts\\paddock\\nightly3b.py --auto-login
 
 流れ: GPU の段を裏で順に起こす(見た目 = 前の晩までに関節が済んだ動画の分、spec の looks のときだけ → 関節の推定。どちらも
-GPU の lock と時間帯を見る)→ 0:30 まで待って取得(毎晩 0:10 ごろの期限切れの後。直近 24 時間で 2,000 本)→ GPU の段を待つ →
+GPU の lock と時間帯を見る)→ 0:30 まで待って取得(毎晩 0:10 ごろの期限切れの後。直近 24 時間で 4,000 本、phase330)→ GPU の段を待つ →
 時間帯が 30 分以上残り、済んでいない動画があればもう一度 GPU の段 → 数値 → 済んだ動画を消す段。
 取得を休む晩: 数値(見た目を使うならその行も)まで済んでいない動画が 4,000 本を超える・FETCH_STOP か STOP がある・途中の
 入り直しが 2 晩続いた(続いたら FETCH_STOP を立てて止め、ユーザーに聞く)。ログは logs/paddock/nightly3b.log。
@@ -32,7 +32,7 @@ TARGETS = "reports/phase201_logs/targets_3b.json"
 DATA = ROOT / "data" / "paddock"
 LOG = ROOT / "logs" / "paddock" / "nightly3b.log"
 FETCH_AFTER = "00:30"
-CAP = 2000
+CAP = 4000  # phase330(11/22 夜 ユーザー「A でやろーぜ」): 2,000 → 4,000。config の cap_per_24h 4,000(11/06 に許した上限)の中
 MAX_BACKLOG = 4000
 FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 GPU_STEPS = ("looks", "pose")  # 見た目を先に(前の晩に関節が済んだ動画を、消す段の前に見た目まで済ませる)
