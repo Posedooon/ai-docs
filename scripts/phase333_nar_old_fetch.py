@@ -498,6 +498,15 @@ def pick_validation_races(runner, rng: random.Random) -> tuple[list[tuple[str, s
     return chosen, saturday
 
 
+def decode_db_page(raw: bytes) -> str:
+    """db.netkeiba のレースページの文字コード。今は UTF-8(2026-11-23 に確かめた)、前は EUC-JP。UTF-8 で読めなければ EUC-JP。
+    EUC-JP と決め打ちで読むと見出しが化けて「通過」の列が見つからず、照合が 0 頭になる(11/23 の 1 回目の不合格)。"""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("euc-jp", errors="replace")
+
+
 def validate(runner: OldRunner) -> int:
     chosen, saturday = pick_validation_races(runner, random.Random(VALIDATE_SEED))
     adapter = bf._FetchAdapter(runner)
@@ -513,7 +522,7 @@ def validate(runner: OldRunner) -> int:
         db_url = nar.NAR_DB_RACE_URL.format(race_id=rid)
         db_html = runner.cache.get(db_url)
         if db_html is None:
-            db_html = runner.get_bytes(db_url).decode("euc-jp", errors="replace")
+            db_html = decode_db_page(runner.get_bytes(db_url))
             runner.cache.put_provisional(db_url, db_html)
         truth = bf._db_passing(db_html)
         pairs = [(n, ours.get(n), t) for n, t in truth.items() if t]
@@ -524,6 +533,8 @@ def validate(runner: OldRunner) -> int:
                         "horses": len(pairs), "match": ok, "mismatch": [(n, a, b) for n, a, b in pairs if a != b]})
         log.info("照合 %s: %d/%d", rid, ok, len(pairs))
     rate = match / total if total else 0.0
+    if total == 0:
+        log.error("照らす相手のページから通過順を 1 頭も読めていない(ページの形か文字コードが変わった見込み)")
     by_year: dict[str, int] = {}
     for _, _, d in chosen:
         by_year[d[:4]] = by_year.get(d[:4], 0) + 1

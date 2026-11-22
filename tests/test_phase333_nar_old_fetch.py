@@ -214,3 +214,11 @@ def test_done_only_when_all_taken(tmp_path, monkeypatch):
 
     assert p333.run(paths, make_runner=_factory(_Fetcher(_pages())), **FREE) == 0
     assert paths.done.exists()
+
+
+def test_db_page_utf8_is_read():
+    """照らす相手のページを EUC-JP と決め打ちで読むように戻すと、UTF-8 のページの「通過」の列が見つからず照合が 0 頭になって落ちる。"""
+    page = ("<table class='race_table_01'><tr><th>着順</th><th>馬番</th><th>通過</th></tr>"
+            "<tr><td>1</td><td>9</td><td>1-1</td></tr></table>")
+    assert bf._db_passing(p333.decode_db_page(page.encode("utf-8"))) == {9: "1-1"}
+    assert bf._db_passing(p333.decode_db_page(page.encode("euc-jp"))) == {9: "1-1"}
