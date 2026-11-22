@@ -103,20 +103,29 @@ var tg=$('day-tag');if(tg)tg.textContent=built}
 else{var mm=function(s){return +s.slice(11,13)*60+ +s.slice(14,16)},gap=mm(nowIso)-mm(meta.dataset.now);
 if(gap>90&&mm(nowIso)>=600){var sg=$('stale');sg.hidden=false;
 sg.textContent='サイトが '+gap+' 分作り直されていない(最後 '+meta.dataset.at+')。自動運用(live_launcher)が止まっていないか確かめる'}}
+// 開いたときのタブ(2026-11-22、「すべて」は外した): 結果待ちのレースが残る区分を 中央 → 地方 → ばんえい の順で。発走から 60 分を過ぎた結果待ちは
+// 数えない(結果の取得が止まっても中央に居座らない)。全部終わった後・古いページは 地方 → 中央 → ばんえい。どれも 0 件なら all(知らせを全部出す)
+var hm0=nowIso.slice(11,16),mn0=function(t){return +t.slice(0,2)*60+ +t.slice(3,5)};
+(function(d){var ks=all('.filter[data-filter]').filter(function(b){return !b.disabled&&b.dataset.filter!=='all'}).map(function(b){return b.dataset.filter});
+var live=function(k){return d===today&&all('.race').some(function(c){if(c.dataset.date!==d||c.dataset.region!==k||c.dataset.state!=='結果待ち')return false;
+var t=c.querySelector('.rtime').textContent;return !/^\\d\\d:\\d\\d$/.test(t)||mn0(t)>=mn0(hm0)-60})};
+kind=ks.filter(live)[0]||['nar','jra','banei'].filter(function(k){return ks.indexOf(k)>=0})[0]||'all';
+all('.filter[data-filter]').forEach(function(x){x.classList.toggle('active',x.dataset.filter===kind)})})(sel.value);
 function pick(d){var c=all('.feature[data-date="'+d+'"]'),s=null;
 if(d===today){s=c.filter(function(x){return !x.dataset.post||x.dataset.post>nowIso})[0]||null}else{s=c[0]||null}
 c.concat(all('.feature[data-date]')).forEach(function(x){x.hidden=x!==s});
 var n=$('pick-none');n.hidden=!!s;
 if(s){s.querySelector('.eyebrow').textContent=d===today?'NEXT PICK · 次に発走するおすすめ':'PICK · この日の最初のおすすめ';return}
 // 中央のおすすめが無ければ、次に発走する地方の買い判定(暫定)。それも無ければその日の結果のまとめ(2026-10-26)
-var hm=nowIso.slice(11,16),nx=d===today?all('#rec-list .race[data-region="nar"]').filter(function(x){return !x.hidden&&x.dataset.date===d&&x.dataset.state==='結果待ち'&&x.querySelector('.rtime').textContent>hm})[0]:null;
+var hm=nowIso.slice(11,16),nx=d===today?all('#rec-list .race[data-region="nar"]').filter(function(x){return x._dw&&x.dataset.date===d&&x.dataset.state==='結果待ち'&&x.querySelector('.rtime').textContent>hm})[0]:null;
 if(nx){var q=function(s){var x=nx.querySelector(s);return x?x.innerHTML:''},t=nx.querySelector('.rtime').textContent,
 mins=(+t.slice(0,2)*60+ +t.slice(3,5))-(+hm.slice(0,2)*60+ +hm.slice(3,5));
 n.innerHTML='<div class="eyebrow">NEXT PICK · 次の買い判定(地方・暫定)</div><h2>'+q('.rno')+' <span class="muted" style="font-size:14px">'+t+' 発走 · '+q('.rc-name')+'</span></h2>'
 +q('.signal')+' <span class="cd">あと '+mins+'分</span><div class="horse">'+q('.rc-pick')+'</div><a class="btn" href="'+nx.getAttribute('href')+'">買い目とレース詳細へ →</a>';return}
-var k=stats(d);n.innerHTML=k.done&&!k.wait?'<div class="eyebrow">TODAY · この日の結果</div><h2>買い判定は全部終わった</h2><p class="muted">'+k.done+'レース: 的中 '+k.hit+' · 不的中 '+k.miss+'(買い目A)</p><a class="btn" href="results.html">成績のページへ →</a>'
+var k=stats(d,1);n.innerHTML=k.done&&!k.wait?'<div class="eyebrow">TODAY · この日の結果</div><h2>買い判定は全部終わった</h2><p class="muted">'+k.done+'レース: 的中 '+k.hit+' · 不的中 '+k.miss+'(買い目A)</p><a class="btn" href="results.html">成績のページへ →</a>'
 :'<div class="eyebrow">NEXT PICK</div><p class="muted">'+(c.length?'今日のおすすめはすべて発走済み':'今日のおすすめ(発走前の予想で「買い」「少額」)はない')+'</p>'}
-function stats(d){var cs=all('#rec-list .race,#done-list .race').filter(function(x){return x.dataset.date===d&&!x.hidden}),
+// w=1 はタブに関係なく 1 日分(場・R・結果状態の絞りは効く)。上のタイルと「次の買い判定」に使う(_dw は apply が付ける)
+function stats(d,w){var cs=all('#rec-list .race,#done-list .race').filter(function(x){return x.dataset.date===d&&(w?x._dw:!x.hidden)}),
 k={n:cs.length,wait:0,hit:0,miss:0,done:0};cs.forEach(function(x){var s=x.dataset.state;if(s==='結果待ち')k.wait++;else{k.done++;if(s==='的中')k.hit++;if(s==='不的中')k.miss++}});return k}
 // 買い判定を「これから(結果待ち)」と「結果の出た物(新しい順・折りたたみ)」に分け、上に今日の集計を出す
 function split(d){var cs=all('#rec-list .race,#done-list .race').sort(function(a,b){return a.querySelector('.rtime').textContent<b.querySelector('.rtime').textContent?-1:1}),
@@ -126,29 +135,35 @@ cs.forEach(function(x){if(x.dataset.state==='結果待ち'||x.dataset.date!==d)u
 var t=x.querySelector('.rtime').textContent,o=x.querySelector('.cd2');if(o)o.remove();
 if(x.dataset.state==='結果待ち'&&d===today&&/^\\d\\d:\\d\\d$/.test(t)&&t>hm)x.querySelector('.rc-meta').insertAdjacentHTML('afterbegin','<span class="st st-wait cd2">発走まで '+(mm(t)-mm(hm))+'分</span>')});
 cs.reverse().forEach(function(x){if(x.dataset.state!=='結果待ち'&&x.dataset.date===d)dl.appendChild(x)});
-var k=stats(d),sk=all('#more .race').filter(function(x){return !x.hidden}).length;
+var k=stats(d),kw=stats(d,1),sk=all('#more .race').filter(function(x){return x._dw}).length;
 $('up-h').textContent='これからの買い判定 '+k.wait+'レース';$('up-h').hidden=!k.wait&&k.done>0;
 $('done-sum').textContent='結果の出た買い判定 '+k.done+'レース(的中 '+k.hit+' · 不的中 '+k.miss+')';$('done').hidden=!k.done;$('done').open=!k.wait;
 var tile=function(l,v,s,c){return '<div class="stat"><label>'+l+'</label><strong'+(c?' class="'+c+'"':'')+'>'+v+'</strong><small>'+s+'</small></div>'};
-$('today-stats').innerHTML=tile('買い判定',k.n,'見送り '+sk+'レース','plain')+tile('的中(買い目A)',k.hit,k.hit+k.miss?'的中率 '+Math.round(100*k.hit/(k.hit+k.miss))+'%':'まだ結果なし','')
+(function(k){$('today-stats').innerHTML=tile('買い判定',k.n,'見送り '+sk+'レース','plain')+tile('的中(買い目A)',k.hit,k.hit+k.miss?'的中率 '+Math.round(100*k.hit/(k.hit+k.miss))+'%':'まだ結果なし','')
 +tile('不的中',k.miss,'返還・取消などは数えない','plain')+tile('結果待ち',k.wait,k.wait?'これから走るレースを含む':'全部終了','plain');
-$('today-stats').hidden=!k.n&&!sk}  // その日のレースが 1 つも無ければ 0 のタイルを出さない(2026-11-03 の点検)
+$('today-stats').hidden=!k.n&&!sk})(kw)}  // その日のレースが 1 つも無ければ 0 のタイルを出さない(2026-11-03 の点検)
 var trk='';
-function apply(){var d=sel.value;
-if(trk&&!all('.race').some(function(c){return c.dataset.date===d&&c.dataset.track===trk})){trk='';
+function apply(){var d=sel.value,kk=function(x){return kind==='all'||kind===x.region};
+if(trk&&!all('.race').some(function(c){return c.dataset.date===d&&c.dataset.track===trk&&kk(c.dataset)})){trk='';
 all('.chips .filter').forEach(function(x){x.classList.toggle('active',!x.dataset.track)})}
 var tr=trk,r=$('f-r').value,st=$('f-state').value,any=false;
-var fit=function(x){return x.date===d&&(kind==='all'||kind===x.region)&&(!tr||x.track===tr)&&(!r||x.r===r)&&(!st||x.state===st)};
-all('.race').forEach(function(c){var ok=fit(c.dataset);c.hidden=!ok;any=any||ok});
+var wide=function(x){return x.date===d&&(!tr||x.track===tr)&&(!r||x.r===r)&&(!st||x.state===st)},fit=function(x){return wide(x)&&kk(x)};
+all('.race').forEach(function(c){c._dw=wide(c.dataset);var ok=c._dw&&kk(c.dataset);c.hidden=!ok;any=any||ok});
 all('.alert').forEach(function(a){a.hidden=!fit(a.dataset)});
 var shown=function(q){return all(q).filter(function(c){return !c.hidden}).length};
 split(d);$('rec-none').hidden=shown('#rec-list .race,#done-list .race')>0;$('alert-none').hidden=shown('#alert-list .alert')>0;
 var mn=shown('#more .race');$('more-n').textContent=mn+'レース';$('more').hidden=mn===0;
 if($('banei-sec'))$('banei-sec').hidden=shown('#banei-sec .race')===0;
-all('.chips .filter').forEach(function(b){b.hidden=!!b.dataset.track&&!all('.race').some(function(c){return c.dataset.date===d&&c.dataset.track===b.dataset.track})});
+// タブの区分のレースが 1 つも入らない欄は見出しごと隠す(中央・ばんえいの「買い判定 0レース」、地方・ばんえいの「危険な人気馬(中央)」)
+var inRec=kind==='all'||all('#rec-list .race,#done-list .race,#more .race').some(function(c){return c.dataset.date===d&&kk(c.dataset)});
+$('rec-list').hidden=!inRec;if(!inRec){$('up-h').hidden=true;$('done').hidden=true}
+var al=$('alert-list'),ah=al.previousElementSibling,noA=kind!=='all'&&kind!=='jra';al.hidden=noA;if(ah)ah.hidden=noA;
+var nk=all('.race').filter(function(c){return c.dataset.date===d&&kk(c.dataset)}).length;
+all('.chips .filter').forEach(function(b){b.hidden=!!b.dataset.track&&!all('.race').some(function(c){return c.dataset.date===d&&c.dataset.track===b.dataset.track&&kk(c.dataset)});
+var n=b.querySelector('.cnt');if(!b.dataset.track&&n)n.textContent=nk});
 var total=all('.race').some(function(c){return c.dataset.date===d}),msg=false;
 all('.empty[data-date]').forEach(function(p){var s=p.dataset.sec;
-p.hidden=!(p.dataset.date===d&&(s==='all'||s===kind||(kind==='all'&&(s==='jra'||s==='nar'))));msg=msg||p.dataset.date===d});
+p.hidden=!(p.dataset.date===d&&(s==='all'||s===kind||kind==='all'||!!p.dataset.warn));msg=msg||p.dataset.date===d});
 $('nofit').hidden=any||!total;$('nodata').hidden=total||msg;
 pick(d)}
 all('.filter[data-filter]').forEach(function(b){b.addEventListener('click',function(){kind=b.dataset.filter;

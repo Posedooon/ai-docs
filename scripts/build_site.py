@@ -1551,7 +1551,9 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
                 continue  # 買い判定の欄の「なし」は rec-none(絞り込みに合わせてページ内で出す)
             show = d == today and sec in ("all", "jra", "nar")
             link = prev_day_links(by_date, nar_cards, d) if sec == "all" else ""  # 空のときは前の開催日へ(phase106 2)
-            msgs.append(f"<p class='empty' data-date='{e(d)}' data-sec='{sec}'{'' if show else ' hidden'}>{e(msg)}{link}</p>")
+            # 0 件の区分はタブを押せないので、失敗の知らせ(開催あり・予想なし、取得失敗など)はどのタブでも出す。「開催なし」は出さない
+            warn = " data-warn='1'" if sec in ("jra", "nar") and msg != "この日は中央の開催なし" else ""
+            msgs.append(f"<p class='empty' data-date='{e(d)}' data-sec='{sec}'{warn}{'' if show else ' hidden'}>{e(msg)}{link}</p>")
     has_default = any(" hidden" not in f.split(">", 1)[0] for f in feats)
     jra_today = by_date.get(today, [])
     nar_today = [c for c in nar_cards if c["date"] == today]
@@ -1561,11 +1563,12 @@ def index_page(by_date: dict, fresh, status_html: str = "", nar_cards: list | No
     # 件数を添え、0 件の中央・地方は押せない(2026-10-26)。ばんえいは 0 件なら出さない(phase229)
     n_kind = {"all": len(jra_today) + len(nar_today) + len(banei_today), "jra": len(jra_today), "nar": len(nar_today), "banei": len(banei_today)}
     n_track = {t: sum(1 for r in jra_today if r["track"] == t) + sum(1 for c in nar_today + banei_today if c["track"] == t) for t in tracks}
-    kinds = (("all", "すべて"), ("jra", "中央"), ("nar", "地方")) + ((("banei", "ばんえい"),) if n_kind["banei"] else ())
+    # 「すべて」は外した(2026-11-22 ユーザー)。開いたときのタブは TOP_JS が時刻で選ぶ(中央 → 地方 → ばんえい)
+    kinds = (("jra", "中央"), ("nar", "地方")) + ((("banei", "ばんえい"),) if n_kind["banei"] else ())
     cnt = lambda n: f"<span class='cnt'>{n}</span>"
     # 中央・地方と場の切り替えは 1 行にまとめる(スマホで一覧が下に押し出されないように、2026-10-26)
     filters = ("<div class='fbar'><div class='seg' role='group' aria-label='中央・地方'>"
-               + "".join(f"<button class='filter{' active' if k == 'all' else ''}' data-filter='{k}'{' disabled' if not n_kind[k] else ''}>{t}{cnt(n_kind[k])}</button>"
+               + "".join(f"<button class='filter' data-filter='{k}'{' disabled' if not n_kind[k] else ''}>{t}{cnt(n_kind[k])}</button>"
                          for k, t in kinds)
                + f"</div><span class='sep'></span><div class='chips' role='group' aria-label='競馬場'><button class='filter active' data-track=''>すべての場{cnt(n_kind['all'])}</button>"
                + "".join(f"<button class='filter' data-track='{e(t)}'>{e(t)}{cnt(n_track[t])}</button>" for t in tracks) + "</div></div>"
