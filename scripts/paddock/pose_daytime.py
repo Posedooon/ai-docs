@@ -5,8 +5,10 @@ stage3b.py の looks → pose をそのまま子の処理で動かし、終わ�
 - 時間帯を DAY_WINDOW にする(config の時間帯は取得の方針も兼ねるので変えない。取得は夜の回の 0:30 からだけ)。
 - 物理メモリの使える分が MIN_AVAIL_GB 未満、または data/paddock/DAY_STOP があれば止める(live の予想と画面の作り直しは 1.5GB 未満で
   待つので、その前に関節の方を外す。DAY_STOP は昼の回だけを止める。data/paddock/STOP は夜の取得まで休みにするので使わない)。
-STOP・C/D の空き・確約・GPU の鍵・優先度「通常以下」は stage3b のまま。始める前に、GPU の鍵を生きた処理(夜の回)が持っていれば
-最長 LOCK_WAIT_MIN 分待つ。関節がメモリで止まったら、空くのを待って続きから(POSE_TRIES 回まで)。
+STOP・C/D の空き・確約・GPU の鍵・優先度「通常以下」は stage3b のまま。
+親の順(確認役 Fable の指摘 2・3 の手当て): 中央の開催日は最後の発走 + AFTER_LAST_POST_MIN 分まで待つ(開催日の昼は live を先に) →
+夜の回のタスクが動いている間と GPU の鍵を生きた処理が持っている間は最長 LOCK_WAIT_MIN 分待つ(夜の回の数値・消す段と重ねない) →
+見た目 → 関節(メモリで止まったら空くのを待って続きから、POSE_TRIES 回まで) → FEAT_UNTIL より前なら数値(夜の回の関節と重ねない)。
 
   <本体の pythonw> scripts/paddock/pose_daytime.py            親(タスクの入口)
   <パドックの環境> scripts/paddock/pose_daytime.py looks|pose  子
@@ -20,7 +22,7 @@ import runpy
 import subprocess
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,8 +34,15 @@ PY_POSE = ROOT / "tools" / "paddock_env" / ".venv" / "Scripts" / "python.exe"
 STAGE3B = ROOT / "scripts" / "paddock" / "stage3b.py"
 DATA = ROOT / "data" / "paddock"
 OFF = DATA / "DAY_STOP"
+CARD_DIR = ROOT / "data" / "today_card"
 LOG_DIR = ROOT / "logs" / "paddock"
-DAY_WINDOW = ("07:45", "21:00")  # 夜の回(21:30〜07:30)と重ねない
+NIGHT_TASK = "keiba_paddock_3b"
+DAY_WINDOW = ("07:45", "20:45")  # 夜の回(21:30〜07:30)と重ねない。数値の段を 21:30 より前に終える
+FEAT_UNTIL = "21:15"
+DETECT_UNTIL = "08:15"  # ここまでに発走時刻の記録も出馬表の写しも無ければ、中央の開催が無い日
+POSTS_WAIT_UNTIL = "10:00"  # 出馬表の写しだけあって発走時刻がまだなら、ここまで待つ
+CARD_ONLY_START = (17, 0)  # 出馬表の写しはあるのに発走時刻が読めない開催日は、この時刻から
+AFTER_LAST_POST_MIN = 15
 MIN_AVAIL_GB = 2.0
 LOCK_WAIT_MIN = 60
 POSE_TRIES = 6
@@ -65,7 +74,7 @@ def avail_phys_gb() -> float:
     return m.ullAvailPhys / 2 ** 30
 
 
-# ---- 子の守り・GPU の鍵(テストあり) ---------------------------------------------------------------
+# ---- 子の守り・待ち・始める時刻(テストあり) -----------------------------------------------------------
 def patch_guard(g, window=DAY_WINDOW, min_avail: float = MIN_AVAIL_GB, off: Path = OFF, avail=avail_phys_gb) -> None:
     """子の処理の中だけ: g.ops の時間帯を window に、g.check に物理メモリと off のファイルを足す(config のファイルは読むだけ)。"""
     orig_ops, orig_check = g.ops, g.check
@@ -95,14 +104,44 @@ def lock_holder(data: Path = DATA, alive=guard.pid_alive) -> int | None:
     return pid if alive(pid) else None
 
 
-def wait_gpu_free(data: Path = DATA, alive=guard.pid_alive, sleep=time.sleep, max_min: int = LOCK_WAIT_MIN) -> bool:
-    """GPU の鍵が空くのを 1 分おきに見て最長 max_min 分待つ。空けば True(夜の回と同時に GPU を使わない)。"""
+def nightly_running(task: str = NIGHT_TASK) -> bool:
+    """夜の回のタスクが動いているか(Get-ScheduledTask の State。言葉は英語の列挙名)。呼べなければ動いている側(待つ)。"""
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", f"(Get-ScheduledTask -TaskName '{task}').State"],
+                           capture_output=True, text=True, timeout=60, creationflags=FLAGS)
+    except (OSError, subprocess.TimeoutExpired):
+        return True
+    return r.stdout.strip() in ("Running", "Queued")
+
+
+def wait_free(data: Path = DATA, alive=guard.pid_alive, night=nightly_running, sleep=time.sleep, max_min: int = LOCK_WAIT_MIN) -> bool:
+    """夜の回のタスクが動いている間と、GPU の鍵を生きた処理が持っている間は始めない。1 分おきに最長 max_min 分待ち、空けば True。"""
     for i in range(int(max_min) + 1):
-        if lock_holder(data, alive) is None:
+        if lock_holder(data, alive) is None and not night():
             return True
         if i < int(max_min):
             sleep(60)
     return False
+
+
+def start_time(day: str, posts_fn, card_fn, now_fn, sleep=time.sleep) -> datetime:
+    """関節を始めてよい時刻。中央の開催日(発走時刻の記録か出馬表の写しがある日)は最後の発走 + AFTER_LAST_POST_MIN 分。
+    DETECT_UNTIL までにどちらも無ければ開催の無い日として今。写しだけあって発走時刻が POSTS_WAIT_UNTIL までに読めなければ
+    CARD_ONLY_START から(開催日の昼に回さない側)。"""
+    while True:
+        now = now_fn()
+        posts = posts_fn(day) or {}
+        if posts:
+            st = max(posts.values()) + timedelta(minutes=AFTER_LAST_POST_MIN)
+            return st if st > now else now
+        hhmm = now.strftime("%H:%M")
+        card = card_fn(day)
+        if not card and hhmm >= DETECT_UNTIL:
+            return now
+        if card and hhmm >= POSTS_WAIT_UNTIL:
+            st = now.replace(hour=CARD_ONLY_START[0], minute=CARD_ONLY_START[1], second=0, microsecond=0)
+            return st if st > now else now
+        sleep(300)
 
 
 # ---- 親と子 ---------------------------------------------------------------------------------------
@@ -119,19 +158,39 @@ def run_child(log: Path, args: list[str]) -> int:
     return r.returncode
 
 
+def sleep_until(t: datetime, sleep=time.sleep) -> bool:
+    """t まで 5 分おきに眠る(DAY_STOP があれば False で抜ける)。"""
+    while datetime.now(t.tzinfo) < t:
+        if OFF.exists():
+            return False
+        sleep(min(300.0, max(1.0, (t - datetime.now(t.tzinfo)).total_seconds())))
+    return True
+
+
 def parent(sleep=time.sleep) -> int:
+    import late_odds as lo  # 発走時刻(読むだけ。jra_live の手元の記録)
+
     log = LOG_DIR / f"day_{datetime.now():%Y-%m-%d}.log"
+    day = f"{datetime.now():%Y-%m-%d}"
     if OFF.exists():
         stamp(log, f"{OFF.name} があるので今日は始めない")
         return 0
-    if not wait_gpu_free(sleep=sleep):
-        stamp(log, f"GPU の鍵が {LOCK_WAIT_MIN} 分空かない(pid {lock_holder()})。今日は始めない")
+    st = start_time(day, lo.jra_posts, lambda d: (CARD_DIR / f"card_{d}.json").exists(), lambda: datetime.now().astimezone(), sleep)
+    if st > datetime.now(st.tzinfo):
+        stamp(log, f"中央の開催日なので、最後の発走の後の {st:%H:%M} から始める(それまでは live を先にする)")
+        if not sleep_until(st, sleep):
+            stamp(log, f"{OFF.name} があるので今日は始めない")
+            return 0
+    if not wait_free(sleep=sleep):
+        stamp(log, f"夜の回か GPU の鍵(pid {lock_holder()})が {LOCK_WAIT_MIN} 分空かない。今日は始めない")
+        return 0
+    if not in_day_window():
+        stamp(log, f"時間帯 {DAY_WINDOW[0]}〜{DAY_WINDOW[1]} の外なので始めない")
         return 0
     stamp(log, f"昼の回の始め(時間帯 {DAY_WINDOW[0]}〜{DAY_WINDOW[1]} はこの処理の中だけ。物理メモリの使える分 {MIN_AVAIL_GB}GB 未満・"
                f"{OFF.name} で止める)")
     me = str(Path(__file__).resolve())
-    if in_day_window() and not OFF.exists():
-        run_child(log, [str(PY_POSE), "-u", me, "looks"])
+    run_child(log, [str(PY_POSE), "-u", me, "looks"])
     for _ in range(POSE_TRIES):
         if OFF.exists() or not in_day_window():
             break
@@ -143,7 +202,11 @@ def parent(sleep=time.sleep) -> int:
         run_child(log, [str(PY_POSE), "-u", me, "pose"])
         if time.monotonic() - t0 < 180 and avail_phys_gb() >= MIN_AVAIL_GB:
             break  # すぐ戻った = 関節を出す動画が無いか、メモリ以外の守りで止まった
-    if not OFF.exists():
+    if OFF.exists():
+        stamp(log, f"{OFF.name} があるので数値は夜の回に回す")
+    elif f"{datetime.now():%H:%M}" >= FEAT_UNTIL:
+        stamp(log, f"{FEAT_UNTIL} を過ぎたので数値は夜の回に回す(夜の回の関節と重ねない)")
+    else:
         run_child(log, [str(PY_POSE), "-u", str(STAGE3B), "feat"])  # 数値(時間帯は見ない・GPU の鍵は使わない)
     stamp(log, "昼の回の終わり")
     return 0
