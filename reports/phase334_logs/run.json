@@ -1,0 +1,193 @@
+{
+ "commit": "1917acf50f5f513602cfa67bed19c8ef11ba0987",
+ "mode": "run",
+ "nar_period": [
+  "2023-10-01",
+  "2026-06-30"
+ ],
+ "split": "2025-03-01",
+ "nar_rows": 380160,
+ "nar_max_date": "2026-06-30",
+ "min_cell": 100,
+ "min_dists": 2,
+ "counts": {
+  "A": {
+   "n_cells": 319,
+   "n_jockeys": 116,
+   "rides_first": 85646,
+   "rides_second": 81318,
+   "min_half_rides_quartiles": [
+    133,
+    195,
+    283
+   ],
+   "cells_per_track": {
+    "名古屋": 23,
+    "高知": 46,
+    "盛岡": 32,
+    "水沢": 44,
+    "佐賀": 32,
+    "門別": 32,
+    "金沢": 32,
+    "園田": 21,
+    "大井": 43,
+    "川崎": 10,
+    "笠松": 4
+   }
+  },
+  "B": {
+   "all_cells": 983,
+   "n_cells": 235,
+   "n_jockeys": 88,
+   "rides_first": 73505,
+   "rides_second": 68895,
+   "min_half_rides_quartiles": [
+    105,
+    228,
+    373
+   ]
+  },
+  "C": {
+   "all_cells": 1409,
+   "n_cells": 414,
+   "n_jockeys": 213,
+   "rides_first": 149853,
+   "rides_second": 156761,
+   "min_half_rides_quartiles": [
+    128,
+    251,
+    489
+   ]
+  }
+ },
+ "results": {
+  "B": {
+   "all_corr_reproduced": 0.05227889833820499,
+   "dist_only": {
+    "n_cells": 235,
+    "n_jockeys": 88,
+    "corr": -0.025424937017022194,
+    "corr_ci95": [
+     -0.18911813777845565,
+     0.14038403893429535
+    ],
+    "true_sd_pt": 0.0,
+    "true_sd_pt_upper": 0.5751110455066588,
+    "cov": -6.136026402039301e-06,
+    "cov_ci95": [
+     -4.700866464734673e-05,
+     3.307527146637622e-05
+    ],
+    "slope_b_on_a": -0.02306964299455037,
+    "slope_ci95": [
+     -0.17096751822070805,
+     0.13081184395789
+    ],
+    "top_minus_bottom_second_pt": -0.283413717805345,
+    "top_minus_bottom_ci95_pt": [
+     -1.2311330523171329,
+     0.7006517058216176
+    ],
+    "top_cells": 47,
+    "bottom_cells": 47,
+    "first_half_top_mean_pt": 2.5808778301184256,
+    "first_half_bottom_mean_pt": -2.707303686468914
+   }
+  },
+  "C": {
+   "all_corr_reproduced": 0.01997395958358592,
+   "dist_only": {
+    "n_cells": 414,
+    "n_jockeys": 213,
+    "corr": -0.002981175806315391,
+    "corr_ci95": [
+     -0.16233979473876692,
+     0.15252936482081703
+    ],
+    "true_sd_pt": 0.0,
+    "true_sd_pt_upper": 0.5619295293498411,
+    "cov": -6.171189224590179e-07,
+    "cov_ci95": [
+     -3.413058940575389e-05,
+     3.157647959553339e-05
+    ],
+    "slope_b_on_a": -0.003020720566216454,
+    "slope_ci95": [
+     -0.16538473551832542,
+     0.15641453621528617
+    ],
+    "top_minus_bottom_second_pt": -0.028784934376281417,
+    "top_minus_bottom_ci95_pt": [
+     -0.8757549135748012,
+     0.76849013224942
+    ],
+    "top_cells": 83,
+    "bottom_cells": 83,
+    "first_half_top_mean_pt": 2.2608415732105835,
+    "first_half_bottom_mean_pt": -2.4791168626120412
+   }
+  },
+  "A": {
+   "n_cells": 319,
+   "n_jockeys": 116,
+   "corr": -0.06008342013402867,
+   "corr_ci95": [
+    -0.18857534694239056,
+    0.06971933264852709
+   ],
+   "true_sd_pt": 0.0,
+   "true_sd_pt_upper": 0.510090578461214,
+   "cov": -2.300325179015837e-05,
+   "cov_ci95": [
+    -7.306349935470316e-05,
+    2.6019239823489595e-05
+   ],
+   "slope_b_on_a": -0.05158873636022992,
+   "slope_ci95": [
+    -0.16089999787945958,
+    0.060089196098913736
+   ],
+   "top_minus_bottom_second_pt": -0.7358325515786031,
+   "top_minus_bottom_ci95_pt": [
+    -1.475452879191784,
+    0.05026257369597758
+   ],
+   "top_cells": 64,
+   "bottom_cells": 64,
+   "first_half_top_mean_pt": 3.3604689491692254,
+   "first_half_bottom_mean_pt": -2.9696213256418713
+  },
+  "A2_fit_by_distance": {
+   "n_cells": 319,
+   "n_jockeys": 116,
+   "corr": -0.06551611149283283,
+   "corr_ci95": [
+    -0.1939612286822701,
+    0.06257279110109044
+   ],
+   "true_sd_pt": 0.0,
+   "true_sd_pt_upper": 0.482154745197841,
+   "cov": -2.5031249004079134e-05,
+   "cov_ci95": [
+    -7.463504376452077e-05,
+    2.3247319831679498e-05
+   ],
+   "slope_b_on_a": -0.05624414643841686,
+   "slope_ci95": [
+    -0.16566237975854306,
+    0.054183208404896294
+   ],
+   "top_minus_bottom_second_pt": -0.7551878971757391,
+   "top_minus_bottom_ci95_pt": [
+    -1.5053733674548977,
+    0.040463232028152205
+   ],
+   "top_cells": 64,
+   "bottom_cells": 64,
+   "first_half_top_mean_pt": 3.3209012903040382,
+   "first_half_bottom_mean_pt": -2.982938698391845
+  }
+ },
+ "note": "記述(α なし)。値は割合(0.01 = 1pt)、*_pt は pt。主は A の相関",
+ "elapsed_sec": 22.8
+}
