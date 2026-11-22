@@ -77,3 +77,4 @@
 - 毎朝見る物: `logs/paddock/nightly3b.log` の最後の晩、`data/paddock/runs.jsonl` の targets_3b.json の行(本数・入り直し)、`data/paddock/FETCH_STOP`。止めるときは `data/paddock/STOP`(取得も GPU の段も止まる)か、タスクを無効にする。
 - 段 3a(2025 年)と 11/01 の動画 4,668 本・19.99GB は 11/08 に消した(ユーザーの 3 番、`data/paddock/prune_3a.jsonl`)。関節の h5 4,668・raw の json・ラベル付きの 10 本は残した。D の空きは 136GB。
 - 12 月中ごろ、前半・後半とも 9 割にそろい取得が終わったら、`counts` → `check-a` → `run` を 1 回ずつ(3 つとも同じデータで。毛艶は check-a を通った物だけ、2 つそろいの読み)。
+- **11/22 夜 phase330 で速めた**(ユーザー「A でやろーぜ」): 夜の回の 1 晩の取得を 2,000 → 4,000 本、昼の回 `scripts/paddock/pose_daytime.py`(タスク keiba_paddock_day、毎日 07:45〜20:45、中央の開催日は最後の発走の 15 分後から)。数値の作り方・対象・この設計の決め・台帳の開始の行は変えていない。終わりの見込みは 11 月末ごろ(設計 `reports/phase330_paddock_speedup_design.md`)。

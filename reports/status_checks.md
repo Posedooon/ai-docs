@@ -8,7 +8,7 @@
 
 - 止めの印: `data/ipat/STOP`・`data/paddock/FETCH_STOP`・`logs/nar_pre/ODDS_STOP`。あれば理由を伝える(消すのはユーザー)。全体の停止 `logs/live_launcher.blocked` も見る(取得の子の 403・Bot 対策などで中央の発走前の予想ごと止まる。11/21 からは帯広の結果の取得 phase304 も入る。中身の理由を伝え、消すのはユーザー。2026-11-20 に足した)。
 - 調教の取得(試行は 11/21 に集計済み、以後は運用で続ける。予想3 と調教の札が読む): `data/raw/jravan/daily/status.json`(止まっていたら伝える)。ログの最後の行のハッシュを週 1 回 `reports/phase50_logs/log_head.txt` へ(11/21 に 807 行)。
-- パドック(phase201 段 3b、タスク keiba_paddock_3b、毎晩 0:30、12 月中ごろまで): 取得の有無は `data/paddock/runs.jsonl` で見る(`logs/paddock/nightly3b.log` には取得の行が出ない晩がある)。止めるときは `data/paddock/STOP`。
+- パドック(phase201 段 3b、タスク keiba_paddock_3b、毎晩 0:30、11 月末ごろまで): 取得の有無は `data/paddock/runs.jsonl` で見る(`logs/paddock/nightly3b.log` には取得の行が出ない晩がある)。止めるときは `data/paddock/STOP`。11/22 夜から 1 晩 4,000 本まで・昼の回 keiba_paddock_day(毎日 07:45、中央の開催日は最後の発走の 15 分後から 20:45 まで、phase330)。昼の回のログは `logs/paddock/day_<日>.log`、昼の回だけ止めるのは `data/paddock/DAY_STOP`。入り直しが続く・0:30 に読み残しで休む晩が出たら、1 晩の上限を下げるかを聞く。
 - 地方の ◎ の複勝(phase183、R4): `nar_place_trial.py counts`。抜けの率が低い・changed_modules があれば伝える。2,000 に届いたら台帳に開始の行 → コミット → `look`(1 回)。
 - 天候の直し(phase290、タスク keiba-weather-fix、毎日 00:30): `weather_fix.py status` の skips_in_row が 2 以上か last_ok_at が 2 日より前なら伝える(lock の古さも出る)。
 - 1 回だけの評価の前に `eval_order.py check <id>`(phase271。表は `config/eval_order.json`、一覧は `eval_order.py status`)。
