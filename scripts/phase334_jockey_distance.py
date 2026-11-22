@@ -29,6 +29,7 @@ MIN_CELL = 100  # 組は前半・後半それぞれ 100 騎乗以上
 MIN_DISTS = 2  # 同じ場 × 騎手で 2 つ以上の距離が残る物だけ
 N_BOOT = 10_000
 TOP_SHARE = 0.20
+MIN_FIT = 3000  # 感度 A2: 場 × 距離ごとの見込みの当てはめに要る騎乗数
 P90_EXPECT = {"B": (983, 0.05227889833820499), "C": (1409, 0.019973959583585922)}  # phase90 の explore.json
 
 
@@ -56,14 +57,22 @@ def load_nar(db=njt.NAR_DB, frm: str = njt.FROM, to: str = njt.TO):
     return rows
 
 
-def expected_top3(rows) -> np.ndarray:
-    """phase189 と同じ、場ごと・頭数の区分つきのロジスティック補正をかけた 3着内の見込み。"""
-    tc_a = np.array([r[0] for r in rows], dtype=object)
+def expected_top3(rows, by_dist: bool = False) -> np.ndarray:
+    """phase189 と同じ、場ごと・頭数の区分つきのロジスティック補正をかけた 3着内の見込み。
+    by_dist(感度 A2): 場 × 距離ごとに当てはめる(MIN_FIT 騎乗に満たない距離はその場の残りでまとめる)。"""
+    grp = [r[0] for r in rows]
+    if by_dist:
+        n = defaultdict(int)
+        for r in rows:
+            n[(r[0], r[3])] += 1
+        grp = [(r[0], r[3]) if n[(r[0], r[3])] >= MIN_FIT else (r[0], None) for r in rows]
+    tc_a = np.empty(len(rows), dtype=object)
+    tc_a[:] = grp
     top_a, h_a = np.array([r[4] for r in rows], float), np.array([r[5] for r in rows], float)
     hcb_a = np.array([r[6] for r in rows], int)
     e3 = np.zeros(len(rows))
-    for tc in set(tc_a):
-        m = tc_a == tc
+    for tc in set(grp):
+        m = np.array([g == tc for g in grp])
         l3 = njt.logit(h_a[m])
         X = np.column_stack([np.ones(m.sum()), hcb_a[m] == 1, hcb_a[m] == 2, l3 ** 2, l3]).astype(float)
         e3[m] = 1 / (1 + np.exp(-X @ njt.fit_logistic(X, top_a[m])))
@@ -84,8 +93,8 @@ def half_cells(rides) -> dict:
     return {k: (n, s, tot[k[:2]][1] / tot[k[:2]][0]) for k, (n, s) in cell.items()}
 
 
-def nar_halves(rows, split: str = njt.SPLIT):
-    e3 = expected_top3(rows)
+def nar_halves(rows, split: str = njt.SPLIT, by_dist: bool = False):
+    e3 = expected_top3(rows, by_dist)
     a = half_cells((r[2], r[0], r[3], r[4] - e) for r, e in zip(rows, e3) if r[1] < split)
     b = half_cells((r[2], r[0], r[3], r[4] - e) for r, e in zip(rows, e3) if r[1] >= split)
     return a, b
@@ -212,6 +221,9 @@ def main(mode: str) -> dict:
         out["elapsed_sec"] = round(time.time() - t0, 1)
         out["sha256"] = write("counts.json", out)
         return out
+    prev = json.loads((OUT_DIR / "counts.json").read_text(encoding="utf-8"))  # 守り: 前の段(counts)と件数が同じ
+    if (prev["nar_rows"], prev["counts"]["A"]["n_cells"]) != (len(rows), len(keys)):
+        raise SystemExit(f"A: counts.json と件数が合わない {len(rows)} 騎乗・{len(keys)} 組")
     res = {}
     for name, (ha, hb) in halves.items():  # 守り: 全部の組で前の相関を再現してから距離だけを読む
         allr = persist(p90_keys(p90, ha, hb, False), ha, hb)
@@ -219,6 +231,8 @@ def main(mode: str) -> dict:
             raise SystemExit(f"{name}: 全部の組の相関が phase90 と合わない {allr['corr']}")
         res[name] = {"all_corr_reproduced": allr["corr"], "dist_only": persist(p90_keys(p90, ha, hb, True), ha, hb)}
     res["A"] = persist(keys, a, b)
+    a2, b2 = nar_halves(rows, by_dist=True)  # 感度: 見込みを場 × 距離ごとに当てはめる(組は A と同じ)
+    res["A2_fit_by_distance"] = persist(keys, a2, b2)
     out["results"] = res
     out["note"] = "記述(α なし)。値は割合(0.01 = 1pt)、*_pt は pt。主は A の相関"
     out["elapsed_sec"] = round(time.time() - t0, 1)
