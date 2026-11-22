@@ -1,0 +1,531 @@
+{
+ "window": {
+  "start": "2023-10-01",
+  "end": "2026-06-30",
+  "rows": {
+   "races": 41934,
+   "entries": 429302,
+   "payouts": 493532
+  },
+  "min_date": "2023-10-01",
+  "max_date": "2026-06-30",
+  "race_id_sha256": "327eba9d1ac0cbdc8cafc0aeb3c4a19e4df2213bafa08afec7bd1586c2ef59c5"
+ },
+ "info": {
+  "other_tracks": {
+   "65": 4788
+  },
+  "no_tri": {
+   "門別": 0,
+   "盛岡": 1,
+   "水沢": 0,
+   "浦和": 0,
+   "船橋": 0,
+   "大井": 1,
+   "川崎": 0,
+   "金沢": 1,
+   "笠松": 0,
+   "名古屋": 0,
+   "園田": 0,
+   "姫路": 0,
+   "高知": 1,
+   "佐賀": 0
+  },
+  "place_mismatch": 0,
+  "no_odds_races": 0
+ },
+ "venues": {
+  "門別": {
+   "races": 2509,
+   "days": 212,
+   "no_tri": 0,
+   "deadheat": 3,
+   "bands": [
+    595,
+    769,
+    1085,
+    60
+   ],
+   "half_races": [
+    1197,
+    1312
+   ]
+  },
+  "盛岡": {
+   "races": 1921,
+   "days": 164,
+   "no_tri": 1,
+   "deadheat": 8,
+   "bands": [
+    313,
+    792,
+    804,
+    12
+   ],
+   "half_races": [
+    981,
+    940
+   ]
+  },
+  "水沢": {
+   "races": 2163,
+   "days": 186,
+   "no_tri": 0,
+   "deadheat": 5,
+   "bands": [
+    284,
+    1084,
+    795,
+    0
+   ],
+   "half_races": [
+    983,
+    1180
+   ]
+  },
+  "浦和": {
+   "races": 1835,
+   "days": 154,
+   "no_tri": 0,
+   "deadheat": 5,
+   "bands": [
+    222,
+    432,
+    1128,
+    53
+   ],
+   "half_races": [
+    940,
+    895
+   ]
+  },
+  "船橋": {
+   "races": 2049,
+   "days": 172,
+   "no_tri": 0,
+   "deadheat": 4,
+   "bands": [
+    375,
+    502,
+    916,
+    256
+   ],
+   "half_races": [
+    1068,
+    981
+   ]
+  },
+  "大井": {
+   "races": 3142,
+   "days": 268,
+   "no_tri": 1,
+   "deadheat": 17,
+   "bands": [
+    319,
+    476,
+    809,
+    1538
+   ],
+   "half_races": [
+    1605,
+    1537
+   ]
+  },
+  "川崎": {
+   "races": 2033,
+   "days": 171,
+   "no_tri": 0,
+   "deadheat": 7,
+   "bands": [
+    276,
+    412,
+    969,
+    376
+   ],
+   "half_races": [
+    1052,
+    981
+   ]
+  },
+  "金沢": {
+   "races": 2715,
+   "days": 238,
+   "no_tri": 1,
+   "deadheat": 10,
+   "bands": [
+    1045,
+    1259,
+    411,
+    0
+   ],
+   "half_races": [
+    1366,
+    1349
+   ]
+  },
+  "笠松": {
+   "races": 2861,
+   "days": 260,
+   "no_tri": 0,
+   "deadheat": 8,
+   "bands": [
+    1586,
+    1166,
+    109,
+    0
+   ],
+   "half_races": [
+    1531,
+    1330
+   ]
+  },
+  "名古屋": {
+   "races": 3853,
+   "days": 323,
+   "no_tri": 0,
+   "deadheat": 11,
+   "bands": [
+    113,
+    844,
+    2896,
+    0
+   ],
+   "half_races": [
+    1993,
+    1860
+   ]
+  },
+  "園田": {
+   "races": 4381,
+   "days": 367,
+   "no_tri": 0,
+   "deadheat": 21,
+   "bands": [
+    736,
+    1967,
+    1678,
+    0
+   ],
+   "half_races": [
+    2184,
+    2197
+   ]
+  },
+  "姫路": {
+   "races": 861,
+   "days": 72,
+   "no_tri": 0,
+   "deadheat": 4,
+   "bands": [
+    166,
+    421,
+    274,
+    0
+   ],
+   "half_races": [
+    537,
+    324
+   ]
+  },
+  "高知": {
+   "races": 3297,
+   "days": 305,
+   "no_tri": 1,
+   "deadheat": 20,
+   "bands": [
+    698,
+    1273,
+    1326,
+    0
+   ],
+   "half_races": [
+    1748,
+    1549
+   ]
+  },
+  "佐賀": {
+   "races": 3522,
+   "days": 319,
+   "no_tri": 0,
+   "deadheat": 18,
+   "bands": [
+    351,
+    1364,
+    1807,
+    0
+   ],
+   "half_races": [
+    1844,
+    1678
+   ]
+  }
+ },
+ "races": 37142,
+ "B": {
+  "shown": [
+   0,
+   1,
+   2
+  ],
+  "weights": [
+   0.09965928449744463,
+   0.38727995457126635,
+   0.513060760931289
+  ],
+  "std_ok": {
+   "門別": true,
+   "盛岡": true,
+   "水沢": true,
+   "浦和": true,
+   "船橋": true,
+   "大井": true,
+   "川崎": true,
+   "金沢": true,
+   "笠松": true,
+   "名古屋": true,
+   "園田": true,
+   "姫路": true,
+   "高知": true
+  },
+  "min_band": 200,
+  "min_std": 30
+ },
+ "C": {
+  "on": true,
+  "band": "11〜12頭",
+  "band_index": 2,
+  "fill": {
+   "佐賀": 0.99,
+   "他の13場": 0.9914
+  }
+ },
+ "D": {
+  "1番人気の単勝": [
+   {
+    "label": "1.0〜1.4倍",
+    "saga_races": 981,
+    "others_races": 7404,
+    "interval": true
+   },
+   {
+    "label": "1.5〜1.9倍",
+    "saga_races": 1192,
+    "others_races": 10515,
+    "interval": true
+   },
+   {
+    "label": "2.0〜2.9倍",
+    "saga_races": 1148,
+    "others_races": 12501,
+    "interval": true
+   },
+   {
+    "label": "3.0倍以上",
+    "saga_races": 201,
+    "others_races": 3200,
+    "interval": true
+   },
+   {
+    "label": "不明",
+    "saga_races": 0,
+    "others_races": 0,
+    "interval": false
+   }
+  ],
+  "頭数": [
+   {
+    "label": "8頭以下",
+    "saga_races": 351,
+    "others_races": 6728,
+    "interval": true
+   },
+   {
+    "label": "9〜10頭",
+    "saga_races": 1364,
+    "others_races": 11397,
+    "interval": true
+   },
+   {
+    "label": "11〜12頭",
+    "saga_races": 1807,
+    "others_races": 13200,
+    "interval": true
+   },
+   {
+    "label": "13頭以上",
+    "saga_races": 0,
+    "others_races": 2295,
+    "interval": false
+   }
+  ],
+  "クラス": [
+   {
+    "label": "C",
+    "saga_races": 2240,
+    "others_races": 18770,
+    "interval": true
+   },
+   {
+    "label": "B",
+    "saga_races": 291,
+    "others_races": 5034,
+    "interval": true
+   },
+   {
+    "label": "A",
+    "saga_races": 123,
+    "others_races": 1518,
+    "interval": false
+   },
+   {
+    "label": "重賞・OP",
+    "saga_races": 222,
+    "others_races": 597,
+    "interval": true
+   },
+   {
+    "label": "2・3歳",
+    "saga_races": 646,
+    "others_races": 7247,
+    "interval": true
+   },
+   {
+    "label": "混合",
+    "saga_races": 0,
+    "others_races": 438,
+    "interval": false
+   },
+   {
+    "label": "その他",
+    "saga_races": 0,
+    "others_races": 16,
+    "interval": false
+   },
+   {
+    "label": "読めない",
+    "saga_races": 0,
+    "others_races": 0,
+    "interval": false
+   }
+  ],
+  "馬場": [
+   {
+    "label": "良",
+    "saga_races": 1719,
+    "others_races": 17235,
+    "interval": true
+   },
+   {
+    "label": "稍重",
+    "saga_races": 561,
+    "others_races": 7581,
+    "interval": true
+   },
+   {
+    "label": "重",
+    "saga_races": 552,
+    "others_races": 5040,
+    "interval": true
+   },
+   {
+    "label": "不良",
+    "saga_races": 690,
+    "others_races": 3764,
+    "interval": true
+   },
+   {
+    "label": "不明",
+    "saga_races": 0,
+    "others_races": 0,
+    "interval": false
+   }
+  ],
+  "天候": [
+   {
+    "label": "晴",
+    "saga_races": 1753,
+    "others_races": 19155,
+    "interval": true
+   },
+   {
+    "label": "曇",
+    "saga_races": 1288,
+    "others_races": 11125,
+    "interval": true
+   },
+   {
+    "label": "雨",
+    "saga_races": 456,
+    "others_races": 3257,
+    "interval": true
+   },
+   {
+    "label": "その他",
+    "saga_races": 25,
+    "others_races": 83,
+    "interval": false
+   }
+  ],
+  "季節": [
+   {
+    "label": "1〜3月",
+    "saga_races": 1036,
+    "others_races": 7567,
+    "interval": true
+   },
+   {
+    "label": "4〜6月",
+    "saga_races": 982,
+    "others_races": 9739,
+    "interval": true
+   },
+   {
+    "label": "7〜9月",
+    "saga_races": 575,
+    "others_races": 6462,
+    "interval": true
+   },
+   {
+    "label": "10〜12月",
+    "saga_races": 929,
+    "others_races": 9852,
+    "interval": true
+   }
+  ],
+  "何R目": [
+   {
+    "label": "1〜4R",
+    "saga_races": 0,
+    "others_races": 0,
+    "interval": false
+   },
+   {
+    "label": "5〜8R",
+    "saga_races": 0,
+    "others_races": 0,
+    "interval": false
+   },
+   {
+    "label": "9R以降",
+    "saga_races": 0,
+    "others_races": 0,
+    "interval": false
+   },
+   {
+    "label": "不明",
+    "saga_races": 3522,
+    "others_races": 33620,
+    "interval": false
+   }
+  ]
+ },
+ "min_cat": 200,
+ "n_planned": {
+  "A": 64,
+  "B": 20,
+  "C": 24,
+  "D": 22,
+  "E": 2,
+  "all": 132
+ }
+}
