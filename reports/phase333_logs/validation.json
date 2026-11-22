@@ -1,0 +1,327 @@
+{
+ "period": [
+  "2020-01-01",
+  "2022-09-30"
+ ],
+ "races": 30,
+ "by_year": {
+  "2020": 10,
+  "2021": 10,
+  "2022": 10
+ },
+ "horses": 308,
+ "match": 308,
+ "rate": 1.0,
+ "passed(>=0.99)": true,
+ "saturday_list": {
+  "date": "20200801",
+  "kept_tracks": [
+   "35",
+   "44",
+   "65"
+  ],
+  "excluded": []
+ },
+ "results": [
+  {
+   "race_id": "202035080107",
+   "track": "35",
+   "year": "2020",
+   "status": "stored",
+   "notes": [],
+   "horses": 9,
+   "match": 9,
+   "mismatch": []
+  },
+  {
+   "race_id": "202036062808",
+   "track": "36",
+   "year": "2020",
+   "status": "stored",
+   "notes": [],
+   "horses": 10,
+   "match": 10,
+   "mismatch": []
+  },
+  {
+   "race_id": "202043040212",
+   "track": "43",
+   "year": "2020",
+   "status": "stored",
+   "notes": [],
+   "horses": 13,
+   "match": 13,
+   "mismatch": []
+  },
+  {
+   "race_id": "202044080105",
+   "track": "44",
+   "year": "2020",
+   "status": "stored",
+   "notes": [],
+   "horses": 6,
+   "match": 6,
+   "mismatch": []
+  },
+  {
+   "race_id": "202045071709",
+   "track": "45",
+   "year": "2020",
+   "status": "stored",
+   "notes": [],
+   "horses": 11,
+   "match": 11,
+   "mismatch": []
+  },
+  {
+   "race_id": "202046062803",
+   "track": "46",
+   "year": "2020",
+   "status": "stored",
+   "notes": [],
+   "horses": 9,
+   "match": 9,
+   "mismatch": []
+  },
+  {
+   "race_id": "202047040203",
+   "track": "47",
+   "year": "2020",
+   "status": "stored",
+   "notes": [],
+   "horses": 10,
+   "match": 10,
+   "mismatch": []
+  },
+  {
+   "race_id": "202048071712",
+   "track": "48",
+   "year": "2020",
+   "status": "stored",
+   "notes": [],
+   "horses": 8,
+   "match": 8,
+   "mismatch": []
+  },
+  {
+   "race_id": "202050071703",
+   "track": "50",
+   "year": "2020",
+   "status": "stored",
+   "notes": [],
+   "horses": 8,
+   "match": 8,
+   "mismatch": []
+  },
+  {
+   "race_id": "202055062810",
+   "track": "55",
+   "year": "2020",
+   "status": "stored",
+   "notes": [],
+   "horses": 10,
+   "match": 10,
+   "mismatch": []
+  },
+  {
+   "race_id": "202130052010",
+   "track": "30",
+   "year": "2021",
+   "status": "stored",
+   "notes": [],
+   "horses": 10,
+   "match": 10,
+   "mismatch": []
+  },
+  {
+   "race_id": "202135092609",
+   "track": "35",
+   "year": "2021",
+   "status": "stored",
+   "notes": [],
+   "horses": 9,
+   "match": 9,
+   "mismatch": []
+  },
+  {
+   "race_id": "202136053108",
+   "track": "36",
+   "year": "2021",
+   "status": "stored",
+   "notes": [],
+   "horses": 11,
+   "match": 11,
+   "mismatch": []
+  },
+  {
+   "race_id": "202142053106",
+   "track": "42",
+   "year": "2021",
+   "status": "stored",
+   "notes": [],
+   "horses": 12,
+   "match": 12,
+   "mismatch": []
+  },
+  {
+   "race_id": "202144052012",
+   "track": "44",
+   "year": "2021",
+   "status": "stored",
+   "notes": [],
+   "horses": 16,
+   "match": 16,
+   "mismatch": []
+  },
+  {
+   "race_id": "202145030304",
+   "track": "45",
+   "year": "2021",
+   "status": "stored",
+   "notes": [],
+   "horses": 11,
+   "match": 11,
+   "mismatch": []
+  },
+  {
+   "race_id": "202148052011",
+   "track": "48",
+   "year": "2021",
+   "status": "stored",
+   "notes": [],
+   "horses": 12,
+   "match": 12,
+   "mismatch": []
+  },
+  {
+   "race_id": "202150052012",
+   "track": "50",
+   "year": "2021",
+   "status": "stored",
+   "notes": [],
+   "horses": 11,
+   "match": 11,
+   "mismatch": []
+  },
+  {
+   "race_id": "202151030307",
+   "track": "51",
+   "year": "2021",
+   "status": "stored",
+   "notes": [],
+   "horses": 12,
+   "match": 12,
+   "mismatch": []
+  },
+  {
+   "race_id": "202155053110",
+   "track": "55",
+   "year": "2021",
+   "status": "stored",
+   "notes": [],
+   "horses": 12,
+   "match": 12,
+   "mismatch": []
+  },
+  {
+   "race_id": "202236052905",
+   "track": "36",
+   "year": "2022",
+   "status": "stored",
+   "notes": [],
+   "horses": 7,
+   "match": 7,
+   "mismatch": []
+  },
+  {
+   "race_id": "202242090103",
+   "track": "42",
+   "year": "2022",
+   "status": "stored",
+   "notes": [],
+   "horses": 11,
+   "match": 11,
+   "mismatch": []
+  },
+  {
+   "race_id": "202244090912",
+   "track": "44",
+   "year": "2022",
+   "status": "stored",
+   "notes": [],
+   "horses": 11,
+   "match": 11,
+   "mismatch": []
+  },
+  {
+   "race_id": "202245052009",
+   "track": "45",
+   "year": "2022",
+   "status": "stored",
+   "notes": [],
+   "horses": 14,
+   "match": 14,
+   "mismatch": []
+  },
+  {
+   "race_id": "202246052911",
+   "track": "46",
+   "year": "2022",
+   "status": "stored",
+   "notes": [],
+   "horses": 8,
+   "match": 8,
+   "mismatch": []
+  },
+  {
+   "race_id": "202247090912",
+   "track": "47",
+   "year": "2022",
+   "status": "stored",
+   "notes": [],
+   "horses": 7,
+   "match": 7,
+   "mismatch": []
+  },
+  {
+   "race_id": "202248052009",
+   "track": "48",
+   "year": "2022",
+   "status": "stored",
+   "notes": [],
+   "horses": 8,
+   "match": 8,
+   "mismatch": []
+  },
+  {
+   "race_id": "202250090901",
+   "track": "50",
+   "year": "2022",
+   "status": "stored",
+   "notes": [],
+   "horses": 9,
+   "match": 9,
+   "mismatch": []
+  },
+  {
+   "race_id": "202254052904",
+   "track": "54",
+   "year": "2022",
+   "status": "stored",
+   "notes": [],
+   "horses": 11,
+   "match": 11,
+   "mismatch": []
+  },
+  {
+   "race_id": "202255052909",
+   "track": "55",
+   "year": "2022",
+   "status": "stored",
+   "notes": [],
+   "horses": 12,
+   "match": 12,
+   "mismatch": []
+  }
+ ]
+}
