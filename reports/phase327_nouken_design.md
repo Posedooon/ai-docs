@@ -24,8 +24,13 @@
 1. 11/24 20:00 の 1 回だけのタスクで取得(段 0 を含む)。
 2. 11/25 02:00 の 1 回だけのタスクで `parse` → `counts` → `run` を続けて 1 回。入口で、台帳の開始の行にこの道具の sha256 があるか・22:30〜6:00 か・書き手がいないか(`keiba_nar.db-journal`・`keiba.db-journal` が無いか。どちらも WAL ではない、11/22 に -wal が無いのを見た。60 秒おきに 60 回まで待つ)・出力が無いかを見る。
    つなぎ: load_nar の行と race_id + horse_id でつなぐ。e3 が入るのは MIN_RUNNERS(5、phase214)以上のレースだけで、門別(30)は TRACK に入っている(`scripts/nar_jockey_track.py` 25 行)。e3 の無い馬・初めの出走が取消・除外の馬の数は run の出力に出す。
-3. `counts` の門(どれかが外れたら run せずに止める): G1 組の着順の並びとタイムの順が合う組が 95% 以上、G2 2026-04〜06 の門別の 2 歳の初出走のうち 2026 の能検の合格の行が名前で見つかる馬が 90% 以上、G3 照らした馬のうち調教師が合わない・候補が 2 頭以上が 5% 以下。counts は `load_window_nar` に列を絞った tables を渡す(races: race_id・date・track_code・head_count、entries: race_id・horse_id・horse_name・sex_age・trainer_name。着順・タイム・オッズ・人気の列と payouts は渡さない)。
+3. `counts` の門(どれかが外れたら run せずに止める): G0 2026 の PDF が全部読めた(2024・2025 の初日の PDF が読めなければ、その組を外して件数に書く)、G1 組の着順の並びとタイムの順が合う組が 95% 以上、G2 2026-04〜06 の門別の 2 歳の初出走のうち 2026 の能検の合格の行が名前で見つかる馬が 90% 以上、G3 照らした馬のうち調教師が合わない・候補が 2 頭以上が 5% 以下。counts は `load_window_nar` に列を絞った tables を渡す(races: race_id・date・track_code・head_count、entries: race_id・horse_id・horse_name・sex_age・trainer_name。着順・タイム・オッズ・人気の列と payouts は渡さない)。
 4. 台帳 6 章の末尾に、開始の行を実装の後・タスクの前に(道具の sha256 と手順。PDF は取得の前なので、PDF の本数と各 sha256・読み取った行の sha256 は counts.json・run.json に残して結果の行に写す)、結果の行を run の後に(A2、試した本数 3)。出力 `reports/phase327_logs/`(あれば止まる)。表示・札は作らない。
+
+## 3b. 実装(11/22)
+- 道具: 取得 `scripts/phase327_nouken_fetch.py`、読み取り・counts・run `scripts/phase327_nouken.py`(parse・counts・run・all)、テスト `tests/test_phase327_nouken.py` 6 本。
+- 読み取りは 2026-03-12 の PDF(メモリで 1 回読んだ文字の位置)で試した: 16 組・97 頭(記事の「97 頭中 96 頭合格」と同じ)・不合格 1(タイムオーバー)・16 組とも着順とタイムの順が合う・欠けた項目 0。
+- タスク: `keiba-phase327-nouken-fetch`(2026-11-24 20:00、1 回)・`keiba-phase327-nouken-run`(2026-11-25 02:00、`all` を 1 回)。
 
 ## 4. 期待
 能検は公開されファンも見るので、織り込み済みの見込みが高い。2024・2025 が初日の組だけになり数が減ったので、幅は広くなる見込み(差があっても「確認できない」の読みが多くなる)。

@@ -14,6 +14,7 @@
 | JRA公式 (`jra.go.jp`) | 全許可(`Disallow:`空) | 補助データとして低頻度アクセス |
 | netkeiba (`netkeiba.com` / `db.netkeiba.com` / `race.netkeiba.com`) | 未設置 | 利用規約(私的利用・再配布禁止)を厳守し保守的なレート制限を適用 |
 | 気象庁 過去の気象データ検索(`www.data.jma.go.jp/stats/etrn/view/10min_a1.php`・`10min_s1.php`) | 未設置(404、2026-11-21) | phase325 の古い年の 10 分ごとの風だけ。公共データ利用規約 第 1.0 版(出典と加工の記載)。1 本ずつ 10 秒・夜 20〜24 時・1 晩 1,000 ページまで・保存済みの日は取らない。429・503 は打ち直さず、HTTP のエラー・ページの形の違いと合わせて `data/wind/FETCH_STOP` で全体を止める。まとめて落とす窓口(obsdl)は使わない(「自動化ツール等による過度のアクセス」を控える旨の記載)。道具 `scripts/phase325_jma_fetch.py` |
+| ホッカイドウ競馬(`www.hokkaidokeiba.net` の `/racedata/noken/`・`/user-data/noken/`・`/topics/`・`/hkj/etc/nouken/`) | あり(2026-11-22 に読んだ。止めているのは /game5/・/h-timesearch/・/hanro/・/ment/・/hodo/・/prev/ だけ) | phase327 の能力検査の成績表 PDF だけ(2026 年度の 23 回の全 R と、2024・2025 の初日の記事の PDF。公開の一覧から辿れる物だけで、URL を推して取らない)。利用規約のページは無く著作権の表示だけ(私的利用・公開しない)。1 本ずつ 10 秒・夜 20〜24 時・1 晩 300 本まで・保存済みは取らない・打ち直しなし。403・429・5xx・robots の不許可・形の違いは `data/raw/nouken/FETCH_STOP` で全体を止める。道具 `scripts/phase327_nouken_fetch.py` |
 
 起動時に対象ドメインの `robots.txt` を取得・キャッシュし、パスが許可されているか
 プログラム的に確認するチェッカーを設ける(netkeibaのように未設置の場合はデフォルトで
