@@ -1,0 +1,216 @@
+"""phase333 地方の成績を 2020 年から取り足す道具(設計 6 章のテスト 5 本)。外部へは行かない(取得は偽物)・tmp_path だけに書く。"""
+from __future__ import annotations
+
+import json
+import os
+import random
+import sqlite3
+from collections import Counter
+
+import pytest
+import requests
+
+import backfill_nar as bf
+import phase333_nar_old_fetch as p333
+from keiba_ai import nar
+from keiba_ai.fetcher import BotBlockedError
+
+D = "20200107"
+R1, R2 = "202044010701", "202044010702"  # 大井 2020-01-07 の 1R・2R(形だけ)
+URL1, URL2 = nar.NAR_RESULT_URL.format(race_id=R1), nar.NAR_RESULT_URL.format(race_id=R2)
+
+
+@pytest.fixture(autouse=True)
+def _restore_bf(monkeypatch):
+    """open_runner が backfill_nar の定数を替えるので、テストの後に元へ戻す。"""
+    for name in ("ROOT", "DB_PATH", "STOP_FILE", "PAUSE_FILE", "SITE_TROUBLE_DIR"):
+        monkeypatch.setattr(bf, name, getattr(bf, name))
+
+
+class _Resp:
+    def __init__(self, text: str = "", status: int = 200):
+        self.text, self.content, self.status_code, self.headers = text, text.encode(), status, {}
+
+
+class _Fetcher:
+    """URL → 返す物の並び(文字 = 本文・数 = その HTTP エラー・例外 = それを投げる。最後の 1 つは繰り返す)。カレンダーは既定で空。"""
+
+    def __init__(self, pages: dict):
+        self.pages = {k: list(v) if isinstance(v, list) else [v] for k, v in pages.items()}
+        self.calls: list[str] = []
+
+    def get(self, url: str):
+        self.calls.append(url)
+        seq = self.pages.get(url)
+        if seq is None:
+            if url.startswith(nar.NAR_CALENDAR_URL.split("?")[0]):
+                return _Resp("")
+            raise AssertionError(f"想定外の取得: {url}")
+        v = seq.pop(0) if len(seq) > 1 else seq[0]
+        if isinstance(v, BaseException):
+            raise v
+        if isinstance(v, int):
+            raise requests.HTTPError(response=_Resp(status=v))
+        return _Resp(v)
+
+
+def _pages(r1="OK", r2="OK") -> dict:
+    return {nar.NAR_CALENDAR_URL.format(y=2020, m=1): f"kaisai_date={D}",
+            nar.NAR_RACE_LIST_URL.format(date=D): f"race_id={R1} race_id={R2}", URL1: r1, URL2: r2}
+
+
+def _fake_store(rid, fetcher, cache, conn, known_date):
+    """nar.fetch_and_store_nar_race の代わり。取得は Runner を通し、本文が FAIL なら壊れたページとして失敗にする。"""
+    html = fetcher.get(nar.NAR_RESULT_URL.format(race_id=rid)).text
+    if html == "FAIL":
+        raise ValueError("壊れたページ")
+    conn.execute("INSERT OR REPLACE INTO races (race_id, date, track_code) VALUES (?, ?, ?)", (rid, known_date, rid[4:6]))
+    conn.execute("INSERT OR REPLACE INTO entries (race_id, horse_number, horse_id) VALUES (?, 1, 'h1')", (rid,))
+    conn.execute("INSERT OR REPLACE INTO payouts (race_id, bet_type, combination) VALUES (?, 'win', '1')", (rid,))
+    conn.commit()
+    return {"status": "stored", "entries": 1, "notes": []}
+
+
+def _factory(fetcher, sleep=lambda s: None, seen=None):
+    def make(paths):
+        runner = p333.open_runner(paths)
+        runner.fetcher, runner._sleep = fetcher, sleep
+        if seen is not None:
+            seen.append(runner)
+        return runner
+    return make
+
+
+def _refuse(paths):
+    raise AssertionError("始めてはいけない回で Runner を作った")
+
+
+FREE = {"disk_free": lambda p: 10**13}
+
+
+def test_swaps_keep_off_operational_files(tmp_path, monkeypatch):
+    """保存先・止めの印・一時停止・validate の出力先・HTTP エラーの経路の差し替えを 1 つでも外すと、keiba_nar.db・backfill_nar.stop/pause・
+    reports/phase14_logs・logs/site_trouble のどれかに触って落ちる。"""
+    decoy = tmp_path / "ops"
+    (decoy / "logs").mkdir(parents=True)
+    monkeypatch.setattr(bf, "ROOT", decoy)
+    monkeypatch.setattr(bf, "DB_PATH", decoy / "keiba_nar.db")
+    monkeypatch.setattr(bf, "STOP_FILE", decoy / "logs" / "backfill_nar.stop")
+    monkeypatch.setattr(bf, "PAUSE_FILE", decoy / "logs" / "backfill_nar.pause")
+    monkeypatch.setattr(bf, "SITE_TROUBLE_DIR", decoy / "logs" / "site_trouble")
+    bf.STOP_FILE.touch()
+    bf.PAUSE_FILE.touch()
+
+    def no_sleep(s):
+        raise AssertionError("元の一時停止で待った")
+    monkeypatch.setattr(bf.time, "sleep", no_sleep)
+    opened = []
+    real_connect = sqlite3.connect
+    monkeypatch.setattr(sqlite3, "connect", lambda p, *a, **k: (opened.append(str(p)), real_connect(p, *a, **k))[1])
+    monkeypatch.setattr(nar, "fetch_and_store_nar_race", _fake_store)
+    paths = p333.Paths(tmp_path / "root")
+    fetcher = _Fetcher({**_pages(r1=[503, "OK"], r2=404), nar.NAR_DB_RACE_URL.format(race_id=R1): [503, "<html></html>"]})
+
+    assert p333.run(paths, "2020-01-07", "2020-01-07", make_runner=_factory(fetcher), **FREE) == 0
+    assert p333.run_validate(paths, make_runner=_factory(fetcher)) == 10  # 照らす馬が 0 頭なので通らない(出力先だけを見る)
+
+    assert set(opened) == {str(paths.db)}
+    assert real_connect(paths.db).execute("SELECT count(*) FROM races WHERE race_id = ?", (R1,)).fetchone()[0] == 1
+    assert [m["race_id"] for m in p333.read_missing(paths)] == [R2]
+    assert paths.validation.exists()
+    assert (bf.STOP_FILE, bf.PAUSE_FILE, bf.DB_PATH) == (paths.stop, paths.pause, paths.db)
+    assert sorted(p.name for p in (decoy / "logs").iterdir()) == ["backfill_nar.pause", "backfill_nar.stop"]
+    assert sorted(p.name for p in decoy.iterdir()) == ["logs"]
+
+
+def test_period_and_validation_window(tmp_path):
+    """期間の外の日付を断る判定か、確かめの窓(〜2022-09-30・年ごとに 10)を変えて、取り置きの 2022-10 以降から引くか年が偏ると落ちる。"""
+    paths = p333.Paths(tmp_path)
+    assert p333.run(paths, "2019-12-31", "2020-01-31", make_runner=_refuse, **FREE) == 1
+    assert p333.run(paths, "2023-09-01", "2023-10-01", make_runner=_refuse, **FREE) == 1
+    assert not paths.db.exists()
+
+    tracks = ["30", "35", "36", "42", "43", "44", "45", "46", "47", "48", "50", "51", "54", "55"]
+    days = [f"{y}{m:02d}{d:02d}" for y in (2020, 2021) for m in range(1, 13) for d in (5, 20)]
+    days += ["20220105", "20220920"] + [f"2022{m:02d}{d:02d}" for m in (10, 11, 12) for d in (3, 10, 17, 24)]
+    days += [f"2023{m:02d}05" for m in range(1, 10)]
+
+    class _Cal:
+        def nar_days(self, start, end):
+            return [d for d in days if start.replace("-", "") <= d <= end.replace("-", "")]
+
+        def race_list(self, d):
+            k = days.index(d)
+            trs = ["65"] + [tracks[(k * 5 + i) % len(tracks)] for i in range(5)]
+            if d == "20220920":
+                trs = ["65"] + tracks[5:10]
+            if d == "20220105":
+                trs = ["65"] + tracks[:5]
+            return " ".join(f"race_id={d[:4]}{t}{d[4:]}{r:02d}" for t in trs for r in (1, 2))
+
+    chosen, _ = p333.pick_validation_races(_Cal(), random.Random(1))
+    assert all(d <= "20220930" for _, _, d in chosen)
+    assert Counter(d[:4] for _, _, d in chosen) == {"2020": 10, "2021": 10, "2022": 10}
+    assert "65" not in {tr for tr, _, _ in chosen}
+
+
+def test_locks_hold_fetching(tmp_path, monkeypatch):
+    """運用の子の lock の待ちか自分の lock の判定を外すと、運用の取得と重ねて取るか 2 つ目の回が取って落ちる。持ち主の居ない lock は取り直す。"""
+    paths = p333.Paths(tmp_path)
+    fetcher = _Fetcher(_pages())
+
+    def sleep_then_stop(s):
+        paths.stop.touch()
+    runner = _factory(fetcher, sleep=sleep_then_stop)(paths)
+    for lock in paths.ops_locks:
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        lock.touch()
+        with pytest.raises(bf.Stop) as ei:
+            runner.get(URL1, cache=False)
+        assert ei.value.code == 0 and fetcher.calls == [], lock
+        lock.unlink()
+        paths.stop.unlink()
+    runner.conn.close()
+
+    paths.lock.write_text(json.dumps({"pid": os.getpid(), "at": 0}), encoding="utf-8")
+    assert p333.run(paths, "2020-01-07", "2020-01-07", make_runner=_refuse, **FREE) == 0
+    assert paths.lock.exists()
+
+    paths.lock.write_text(json.dumps({"pid": 999999999, "at": 0}), encoding="utf-8")  # 書いたプロセスが居ない
+    seen: list = []
+    assert p333.run(paths, "2020-01-07", "2020-01-07", make_runner=_factory(fetcher, seen=seen),
+                    run_all_fn=lambda r, s, e: 0, **FREE) == 0
+    assert len(seen) == 1 and not paths.lock.exists()
+
+
+def test_block_marks(tmp_path):
+    """403 で自分の印を書くか、自分の印・運用の全体の止めの印で始めない判定を外すと、弾かれた後も取り続けるか運用の印を書いて落ちる。"""
+    paths = p333.Paths(tmp_path)
+    fetcher = _Fetcher({URL1: BotBlockedError("403")})
+    runner = _factory(fetcher)(paths)
+    with pytest.raises(bf.Stop) as ei:
+        runner.get(URL1, cache=False)
+    runner.conn.close()
+    assert ei.value.code == 2 and paths.blocked.exists() and not paths.ops_blocked.exists()
+
+    assert p333.run(paths, make_runner=_refuse, **FREE) == 2
+    paths.blocked.unlink()
+    paths.ops_blocked.write_text("", encoding="utf-8")
+    assert p333.run(paths, make_runner=_refuse, **FREE) == 9
+
+
+def test_done_only_when_all_taken(tmp_path, monkeypatch):
+    """「済み」を書く条件(全期間を回り終え・取れなかったレースが 0)を緩めると、失敗が残る回か途中で止まった回に済みを書いて落ちる。"""
+    monkeypatch.setattr(nar, "fetch_and_store_nar_race", _fake_store)
+    paths = p333.Paths(tmp_path)
+
+    def stopped(runner, start, end):
+        raise bf.Stop(3, "連続10件失敗")
+    assert p333.run(paths, make_runner=_factory(_Fetcher(_pages())), run_all_fn=stopped, **FREE) == 3
+    assert not paths.done.exists()
+
+    assert p333.run(paths, make_runner=_factory(_Fetcher(_pages(r2="FAIL"))), **FREE) == 0
+    assert not paths.done.exists()  # 2R が取れずに残る
+
+    assert p333.run(paths, make_runner=_factory(_Fetcher(_pages())), **FREE) == 0
+    assert paths.done.exists()
