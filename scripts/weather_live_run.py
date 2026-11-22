@@ -11,6 +11,8 @@ run・catchup・status・counts。設定は config/weather_live.json(登録し�
   ok の行が出るか 2 回を使い切るまで)。かかるかは、この係の最長(worst_call_sec)で判定する。lock を持っていた間に他の係の回が
   始まったら記録し、phase240 の各回と phase242 の TL が同じ日に 3 回になったらその日は止める。時間切れ 2 回続き・恒久的な失敗・
   1 回の秒数が slow_call_sec を越えた・1 日の上限でも止める。
+- phase329(設計 reports/phase329_weather_slot_design.md): phase240 の各回と phase242 の TL の始まりの行から
+  interfere_margin_sec + start_row_margin_sec 秒は守る窓(案 2)。1 日の最初の時刻の秒は slot_second にそろえる(案 1)。
 - 写し(D2): 今の状態は最後に取れた写しだけから作る(前の回にあって今回に無い行は消えたもの)。取れた = jf.classify が ok。
   open_rc −1(no_data)は、その日まだ一度も行が出ていなければ「まだ発表なし」(失敗でも写しでもない)、一度行が出た後なら
   空の写しとして差し替えて印を付ける。WE が前の回より減った回も印。時刻 t の値は t より前に取れた最後の写し(D5。catchup は使わない)。
@@ -143,6 +145,13 @@ def interval_for(day: str, base: Path, cfg: dict) -> int:
     return first
 
 
+def slot0_from(t: datetime, cfg: dict) -> datetime:
+    """phase329 案 1: 1 日の最初の時刻 = t 以降で秒が slot_second になる最初の時刻(phase240 の回は分の 00 秒に始まるので、
+    空きの帯の中の秒にそろえて待つ回そのものを減らす)。"""
+    c = t.replace(second=int(cfg["slot_second"]), microsecond=0)
+    return c if c >= t else c + timedelta(minutes=1)
+
+
 def plan(posts: dict[str, datetime], rows: list[dict], cfg: dict, now: datetime) -> dict:
     """{todo: まだの普通の回, missed: 次の予定の時刻を過ぎた回, final: 最後の写しの回か None}。回 = {slot, at, until}。"""
     last = max(posts.values())
@@ -202,9 +211,20 @@ def p246_rows(day: str, cfg: dict) -> tuple[list[dict], bool]:
     return hmr.hm.read_jsonl(b / f"calls_{day}.jsonl"), not (b / "STOP").exists() and not lo.stopped_today(day, b)
 
 
-def guard_windows(posts: dict[str, datetime], others: dict, rows246: list[dict], active246: bool, cfg: dict, hm_ops: dict) -> list:
-    """lock を持ってはいけない窓: phase240・242 は hour_move_run.windows のまま、phase246 は ok の行か tries 回まで。"""
+def guard_windows(posts: dict[str, datetime], others: dict, rows246: list[dict], active246: bool, cfg: dict, hm_ops: dict,
+                  start_rows: bool = True) -> list:
+    """lock を持ってはいけない窓: phase240・242 は hour_move_run.windows のまま、phase246 は ok の行か tries 回まで。
+    phase329 案 2: phase240 の各回と phase242 の hard_slots(TL)の始まりの行から interfere_margin_sec + start_row_margin_sec 秒
+    (済んだ回の始まりの行が、取った margin 秒前からの数えに入らないように)。start_rows=False は再生で今のコードの形を作るときだけ。"""
     wins = list(hmr.windows(posts, others, hm_ops))
+    if start_rows:
+        span = sec(float(hm_ops["interfere_margin_sec"]) + float(cfg["start_row_margin_sec"]))
+        hard242 = set(hm_ops["interfere"]["phase242_hard_slots"])
+        for name, rows, keep in (("phase240", others.get("late") or [], None), ("phase242", others.get("drop") or [], hard242)):
+            for r in rows:
+                t = _dt(r.get("at")) if r.get("kind") == "start" else None
+                if t is not None and t.tzinfo is not None and (keep is None or r.get("slot") in keep):
+                    wins.append((t, t + span, f"{name} {r.get('race_id')} {r.get('slot')} の始まりの直後"))
     if active246:
         res: dict = {}
         for r in rows246:
@@ -435,7 +455,7 @@ def run(day: str, cfg: dict | None = None, base: Path = BASE, now=lambda: dateti
             if w:
                 sleep(60)
                 continue
-            append_row(day, {"kind": "anchor", "at": _iso(t), "slot0_at": _iso(t), "every_min": interval_for(day, base, cfg),
+            append_row(day, {"kind": "anchor", "at": _iso(t), "slot0_at": _iso(slot0_from(t, cfg)), "every_min": interval_for(day, base, cfg),
                              "config_sha": cfg.get("_sha256")}, base)
             set_status(day, "running", None, base)
             continue

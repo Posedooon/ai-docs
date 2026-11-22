@@ -1,7 +1,11 @@
 {
  "_comment": "phase288 当日の中央の天候・馬場(0B14)の常駐(scripts/weather_live.py run、設計 reports/phase288_weather_live_design.md D6〜D9)。登録し直さずに直してよい(直したら設計の「今の状態」に 1 行)。秒は発走からの差(負 = 前)",
  "start": "2026-11-21",
- "first_day": "2026-11-21",
+ "first_day": "2026-11-23",
+ "_comment_first_day": "phase329(11/22 夜 ユーザー「明日」)で 2026-11-21 から替えた: 直しを入れた最初の開催日は 15 分おきに固定し、問題が無ければ次の開催日から 10 分おき(確認役の指摘 3)",
+ "slot_second": 15,
+ "start_row_margin_sec": 2,
+ "_comment_phase329": "phase329 案 1: 1 日の最初の時刻の秒(phase240 の回は分の 00 秒に始まる。空きの帯はテストが窓の値から出す)。案 2: phase240 の各回と phase242 の TL の始まりの行から hour_move_ops.json の interfere_margin_sec + この余りの秒は鍵を取りに行かない(元の値は写さない、確認役の指摘 1)",
  "first_every_min": 15,
  "every_min": 10,
  "_comment_every": "最初の開催日(first_day)は first_every_min。その後は、前の開催日に止めた・困る待たせ方・時間切れ・恒久的な失敗・遅い呼び出しが無ければ every_min、あれば first_every_min のまま(設計 4 章 段 2「問題が無ければ」。ユーザー 11/15「2.おすすめ」= 10 分)",

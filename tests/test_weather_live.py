@@ -97,3 +97,69 @@ def test_lock_not_taken_when_35s_call_hits_guard_windows():
     one = [{"kind": "result", "race_id": rid, "class": "temp"}]
     assert busy(a - w + 1, on246=True) and busy(a - w + 1, r246=one, on246=True) and not busy(a - w, on246=True)
     assert not busy(a - w + 1, r246=one * 2, on246=True) and not busy(a - w + 1, r246=[{**one[0], "class": "ok"}], on246=True)
+
+
+def test_lock_waits_after_start_rows_even_if_result_is_out():
+    """phase329 案 2: phase240 の回と phase242 の TL の始まりの行から interfere_margin_sec + start_row_margin_sec 秒は、結果の行が
+    出ていても鍵を取りに行かず、過ぎたら塞がない。phase242 の T10(困らない方)では塞がない。どれかを壊したら落ちる。"""
+    cfg = wr.load_config()
+    ops = wr.load_hm_ops(cfg)
+    rid = "202605050411"
+    post = datetime.fromisoformat(f"{D}T15:25:00+09:00")
+    span = float(ops["interfere_margin_sec"]) + float(cfg["start_row_margin_sec"])
+    row = lambda kind, slot, t, **kw: {"kind": kind, "race_id": rid, "slot": slot, "at": t.isoformat(), **kw}  # noqa: E731
+
+    def busy(t, late=(), drop=()):
+        others = {"late": list(late), "late_active": True, "drop": list(drop), "drop_active": True}
+        b = wr.make_blocked(D, {rid: post}, cfg, ops, now=lambda: t, state=lambda d: (others, [], False), short=lambda x: None)
+        return b(None) is not None
+    st = post - timedelta(seconds=600)  # phase240 の T10 の 1 回目。結果の行が 1 秒後に出て、T10 の窓はもう外れている
+    late = [row("start", "T10", st), row("result", "T10", st + timedelta(seconds=1), **{"class": "ok"})]
+    assert busy(st + timedelta(seconds=2), late) and busy(st + timedelta(seconds=span - 0.5), late)
+    assert not busy(st + timedelta(seconds=span), late)
+    tl = post - timedelta(seconds=60)  # phase242 の TL(hard_slots)の始まりの行。TL と送りの窓 [−127, −70] の後
+    assert busy(tl + timedelta(seconds=2), drop=[row("start", "TL", tl)]) and not busy(tl + timedelta(seconds=span), drop=[row("start", "TL", tl)])
+    t10 = post - timedelta(seconds=300)  # phase242 の T10 は困らない方なので塞がない
+    assert not busy(t10 + timedelta(seconds=2), drop=[row("start", "T10", t10)])
+
+
+def test_real_wait_is_still_counted_and_stops_at_three(tmp_path):
+    """鍵を持っている間に phase240 の回が始まった(本当に待たせた)回は今までどおり困る待たせ方に数え、3 回でその日を止める。
+    phase329 の窓を足したついでに数えか止めを緩めたら落ちる。"""
+    cfg = wr.load_config()
+    ops = wr.load_hm_ops(cfg)
+    hf0 = datetime.fromisoformat(f"{D}T10:00:10+09:00")
+    for i in range(int(cfg["interfere_stop_count"])):
+        hf = hf0 + timedelta(minutes=15 * i)
+        ht = hf + timedelta(seconds=10)
+        others = {"late": [{"kind": "start", "race_id": f"r{i}", "slot": "T10", "at": (hf + timedelta(seconds=3)).isoformat()}],
+                  "late_active": True, "drop": [], "drop_active": True}
+        res = {"kind": "result", "slot": i, "called": True, "class": "ok", "held_from": hf.isoformat(), "held_to": ht.isoformat(), "seconds": 3}
+        wr.after_call(D, res, cfg, base=tmp_path, now=lambda t=ht: t, state=lambda d, o=others: (o, [], False), hm_ops=ops)
+    rows = wr.read_rows(D, tmp_path)
+    assert sum(1 for r in rows if r.get("kind") == "interfere" and r.get("hard")) == int(cfg["interfere_stop_count"])
+    assert wr.stopped(rows)
+
+
+def test_slot_second_inside_free_band_and_kept_on_restart(tmp_path):
+    """phase329 案 1: 設定の秒が、窓の値から出した空きの帯(下 = interfere_margin_sec + start_row_margin_sec、上 = 60 − 分の 00 秒に
+    始まる phase240 の回の窓の先回り − 最長の秒)の外なら落ちる(他の係の設定が替わると黙ってまた止まる形)。最初の時刻の秒が
+    そろわない・起こし直しで替わるなら落ちる。"""
+    import json
+
+    cfg = wr.load_config()
+    ops = wr.load_hm_ops(cfg)
+    slots = json.loads((wr.ROOT / "config" / "late_odds.json").read_text(encoding="utf-8"))["slots"]
+    pairs = [("late_t10", slots["T10"][0]), ("late_t10_retry", slots["T10"][1]), ("late_t2", slots["T2"][0]), ("late_t2_retry", slots["T2"][1])]
+    lead = max(s["at_sec"] - ops["guard"][g][0] for g, s in pairs if s["at_sec"] % 60 == 0)
+    lo_s = float(ops["interfere_margin_sec"]) + float(cfg["start_row_margin_sec"])
+    hi_s = 60 - lead - float(cfg["worst_call_sec"])
+    assert lo_s <= int(cfg["slot_second"]) <= hi_s
+    d3 = "2026-11-23"
+    t = datetime.fromisoformat(f"{d3}T07:51:01.400000+09:00")
+    s0 = wr.slot0_from(t, cfg)
+    assert s0.second == int(cfg["slot_second"]) and timedelta(0) <= s0 - t < timedelta(minutes=1)
+    pt = lambda day: {"202605050411": f"{d3}T15:25:00+09:00"} if day == d3 else {}  # noqa: E731
+    for now in (t, t + timedelta(minutes=40)):  # 2 回目は起こし直し(後の時刻)
+        wr.run(d3, cfg, base=tmp_path, now=lambda n=now: n, sleep=lambda x: None, post_times=pt, blinker=lambda d: (True, None), max_loops=1)
+    assert wr.anchor_of(wr.read_rows(d3, tmp_path))[0] == s0
