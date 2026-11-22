@@ -1,0 +1,64 @@
+{
+ "commit": "47f51ab821d0974b3dad2950cdf190e8595b5820",
+ "mode": "counts",
+ "nar_period": [
+  "2023-10-01",
+  "2026-06-30"
+ ],
+ "split": "2025-03-01",
+ "nar_rows": 380160,
+ "nar_max_date": "2026-06-30",
+ "min_cell": 100,
+ "min_dists": 2,
+ "counts": {
+  "A": {
+   "n_cells": 319,
+   "n_jockeys": 116,
+   "rides_first": 85646,
+   "rides_second": 81318,
+   "min_half_rides_quartiles": [
+    133,
+    195,
+    283
+   ],
+   "cells_per_track": {
+    "名古屋": 23,
+    "高知": 46,
+    "盛岡": 32,
+    "水沢": 44,
+    "佐賀": 32,
+    "門別": 32,
+    "金沢": 32,
+    "園田": 21,
+    "大井": 43,
+    "川崎": 10,
+    "笠松": 4
+   }
+  },
+  "B": {
+   "all_cells": 983,
+   "n_cells": 235,
+   "n_jockeys": 88,
+   "rides_first": 73505,
+   "rides_second": 68895,
+   "min_half_rides_quartiles": [
+    105,
+    228,
+    373
+   ]
+  },
+  "C": {
+   "all_cells": 1409,
+   "n_cells": 414,
+   "n_jockeys": 213,
+   "rides_first": 149853,
+   "rides_second": 156761,
+   "min_half_rides_quartiles": [
+    128,
+    251,
+    489
+   ]
+  }
+ },
+ "elapsed_sec": 21.8
+}
