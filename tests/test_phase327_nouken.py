@@ -90,6 +90,16 @@ def test_failed_row_is_not_used_as_last_pass():
     assert m["B"] == ("不合格だけ", None)
 
 
+def test_g0_needs_all_15_sessions_of_2026():
+    """取得が途中で止まって 2026 の 6/30 までの回が 1 回でも欠けた・読めなかったときに、G0 を通すように変えたら落ちる
+    (7 本目: 1 回だけの run を欠けたデータで使わないため。reviewer 4 回目)。"""
+    full = [f"{d}-00.pdf" for d in n.EXPECTED_2026] + ["20260713-00.pdf", "20250313-00.pdf"]
+    assert n.g0_ok(full, {})
+    assert not n.g0_ok([p for p in full if not p.startswith("20260616")], {})
+    assert not n.g0_ok(full, {"20260402-00.pdf": "読めない"})
+    assert n.g0_ok(full, {"20250313-00.pdf": "読めない"})  # 初日の組は読めなければ外すだけ
+
+
 def test_counts_tables_reject_result_columns():
     """counts の読みに着順・オッズの列や払戻の表を渡しても止まらないように変えたら落ちる(counts は結果を読まない)。"""
     n.check_tables(n.COUNTS_TABLES)

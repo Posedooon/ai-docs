@@ -43,6 +43,9 @@ RACE_WINDOW = ("2024-04-01", "2026-06-30")  # レース(門別の 2 歳の初出
 NAR_LOAD = ("2023-10-01", "2026-06-30")     # 初出走を決める読み(地方の DB の最初の日から)
 CENTRAL = ("2024-06-01", "2026-06-30")      # 中央で走った記録の有無だけ(horse_id と date)
 SESSION_LAST = "20260630"                   # 使う能検の回の終わり(7/13〜10/19 は保存だけ)
+# 2026 年度の 6/30 までの回(11/22 に成績のページの一覧で見た 15 回)。1 回でも欠けたら G0 で止める(reviewer 4 回目)
+EXPECTED_2026 = ("20260312", "20260313", "20260319", "20260320", "20260326", "20260402", "20260409", "20260421", "20260428",
+                 "20260504", "20260512", "20260519", "20260602", "20260616", "20260629")
 MONBETSU = "30"
 MIN_RUNNERS = 5
 MIN_DAY = 9          # 同じ日・同じ距離の 2 歳の合格がこれ未満なら帯なし
@@ -253,6 +256,13 @@ def do_parse() -> dict:
 
 
 # ---- counts(着順・オッズ・払戻は読まない) ----------------------------------------------------------------------
+def g0_ok(pdf_names, bad_names) -> bool:
+    """2026 の 6/30 までの 15 回の PDF が全部そろい、どれも読めたか(取得が途中で止まった・時間切れのときに run を使わない)。"""
+    have = {p[:8] for p in pdf_names if p[:8] <= SESSION_LAST and p.startswith("2026")}
+    bad = {p[:8] for p in bad_names if p.startswith("2026")}
+    return have == set(EXPECTED_2026) and not (bad & set(EXPECTED_2026))
+
+
 def check_tables(tables: dict[str, str]) -> None:
     """counts の読みに、結果の表・列が入っていたら止める(reviewer 3)。"""
     if "payouts" in tables:
@@ -405,7 +415,8 @@ def do_counts() -> tuple[dict, dict]:
     g3 = sum(1 for hid in with_rows if m[hid][0] in ("同名 2 頭以上", "調教師が合わない")) / len(with_rows) if with_rows else 1.0
     matched = {hid: row for hid, (r, row) in m.items() if r == "matched"}
     band_n = Counter((group_of(row["day"]), bands.get((row["day"], row["race_no"], row["no"])) or "帯なし") for row in matched.values())
-    gates = {"G0 2026 の PDF が全部読めた": not bad_2026, f"G1 組の並びとタイムの順 ≥ {G1_MIN}": g1 >= G1_MIN,
+    gates = {"G0 2026 の 6/30 までの 15 回の PDF がそろい全部読めた": g0_ok(pc["pdf_sha256"], pc["bad"]) and not bad_2026,
+             f"G1 組の並びとタイムの順 ≥ {G1_MIN}": g1 >= G1_MIN,
              f"G2 2026-04〜06 の初出走に能検の行 ≥ {G2_MIN}": g2 >= G2_MIN, f"G3 調教師が合わない・同名 ≤ {G3_MAX}": g3 <= G3_MAX}
     counts = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "git_head": git_head(), "tool_sha256": sha(THIS),
               "deps_sha256": {d: sha(ROOT / d) for d in DEPS}, "rows_sha256": pc["rows_sha256"],
