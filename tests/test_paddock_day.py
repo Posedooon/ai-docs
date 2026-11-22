@@ -45,18 +45,19 @@ def test_waits_while_night_task_runs_or_live_process_holds_gpu_lock(tmp_path):
 
 
 def test_race_day_starts_after_last_post_and_plain_day_starts_now():
-    """中央の開催日は、発走時刻の記録が後から出てきても最後の発走 + 15 分まで関節を始めない。開催の無い日は 08:15 で始める。
-    出馬表の写しだけで発走時刻が読めない日は 17:00 から。壊したら落ちる(開催日の昼に live と並ぶ形。確認役の指摘 3)。"""
+    """中央の開催日は、発走時刻が朝のうちに一部しか読めず後から増えても、最後の発走 + 15 分まで関節を始めない。開催の無い日は
+    08:15 で始める。出馬表の写しだけで発走時刻が読めない日は 17:00 から。壊したら落ちる(開催日の昼に live と並ぶ形。確認役の指摘 3)。"""
     t = {"now": datetime(2026, 11, 23, 7, 45, tzinfo=JST)}
     tick = lambda s: t.update(now=t["now"] + timedelta(seconds=s))  # noqa: E731
-    posts = {"r1": datetime(2026, 11, 23, 15, 25, tzinfo=JST), "r2": datetime(2026, 11, 23, 16, 30, tzinfo=JST)}
-    calls = {"n": 0}
+    early = {"r1": datetime(2026, 11, 23, 10, 5, tzinfo=JST)}
+    full = {**early, "r2": datetime(2026, 11, 23, 15, 25, tzinfo=JST), "r3": datetime(2026, 11, 23, 16, 30, tzinfo=JST)}
 
-    def late_posts(day):  # 2 回目から発走時刻が読める
-        calls["n"] += 1
-        return posts if calls["n"] >= 2 else {}
-    st = pd.start_time("2026-11-23", late_posts, lambda d: True, lambda: t["now"], sleep=tick)
-    assert st == datetime(2026, 11, 23, 16, 45, tzinfo=JST)
+    def growing(day):  # 1 回目は読めない、2 回目は朝の 1 レースだけ、3 回目から全部
+        growing.n += 1
+        return {} if growing.n == 1 else early if growing.n == 2 else full
+    growing.n = 0
+    st = pd.start_time("2026-11-23", growing, lambda d: True, lambda: t["now"], sleep=tick)
+    assert st >= datetime(2026, 11, 23, 16, 45, tzinfo=JST) and st - datetime(2026, 11, 23, 16, 45, tzinfo=JST) < timedelta(minutes=5)
     t["now"] = datetime(2026, 11, 24, 7, 45, tzinfo=JST)
     assert pd.start_time("2026-11-24", lambda d: {}, lambda d: False, lambda: t["now"], sleep=tick) == datetime(2026, 11, 24, 8, 15, tzinfo=JST)
     t["now"] = datetime(2026, 11, 28, 7, 45, tzinfo=JST)

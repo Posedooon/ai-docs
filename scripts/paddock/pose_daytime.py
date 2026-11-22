@@ -6,7 +6,8 @@ stage3b.py の looks → pose をそのまま子の処理で動かし、終わ�
 - 物理メモリの使える分が MIN_AVAIL_GB 未満、または data/paddock/DAY_STOP があれば止める(live の予想と画面の作り直しは 1.5GB 未満で
   待つので、その前に関節の方を外す。DAY_STOP は昼の回だけを止める。data/paddock/STOP は夜の取得まで休みにするので使わない)。
 STOP・C/D の空き・確約・GPU の鍵・優先度「通常以下」は stage3b のまま。
-親の順(確認役 Fable の指摘 2・3 の手当て): 中央の開催日は最後の発走 + AFTER_LAST_POST_MIN 分まで待つ(開催日の昼は live を先に) →
+親の順(確認役 Fable の指摘 2・3 の手当て): 中央の開催日は最後の発走 + AFTER_LAST_POST_MIN 分まで待つ(開催日の昼は live を先に。
+発走時刻は待つ間も読み直す) →
 夜の回のタスクが動いている間と GPU の鍵を生きた処理が持っている間は最長 LOCK_WAIT_MIN 分待つ(夜の回の数値・消す段と重ねない) →
 見た目 → 関節(メモリで止まったら空くのを待って続きから、POSE_TRIES 回まで) → FEAT_UNTIL より前なら数値(夜の回の関節と重ねない)。
 
@@ -124,24 +125,35 @@ def wait_free(data: Path = DATA, alive=guard.pid_alive, night=nightly_running, s
     return False
 
 
-def start_time(day: str, posts_fn, card_fn, now_fn, sleep=time.sleep) -> datetime:
-    """関節を始めてよい時刻。中央の開催日(発走時刻の記録か出馬表の写しがある日)は最後の発走 + AFTER_LAST_POST_MIN 分。
-    DETECT_UNTIL までにどちらも無ければ開催の無い日として今。写しだけあって発走時刻が POSTS_WAIT_UNTIL までに読めなければ
-    CARD_ONLY_START から(開催日の昼に回さない側)。"""
+def start_time(day: str, posts_fn, card_fn, now_fn, sleep=time.sleep, off: Path | None = None, note=None) -> datetime | None:
+    """関節を始めてよい時刻まで待って、その時刻を返す(off のファイルが置かれたら None)。中央の開催日(発走時刻の記録か出馬表の
+    写しがある日)は最後の発走 + AFTER_LAST_POST_MIN 分。発走時刻は朝の予想とともに 07:30〜07:45 ごろに書かれるので、待つ間も
+    5 分おきに読み直し、後から増えたら始める時刻を後ろへずらす。DETECT_UNTIL までにどちらも無ければ開催の無い日として今。
+    写しだけあって発走時刻が POSTS_WAIT_UNTIL までに読めなければ CARD_ONLY_START から(開催日の昼に回さない側)。
+    note(st) は始める時刻を決めた・ずらしたときに呼ぶ(ログ)。"""
+    told = None
     while True:
         now = now_fn()
+        if off is not None and Path(off).exists():
+            return None
         posts = posts_fn(day) or {}
+        card = card_fn(day)
+        hhmm = now.strftime("%H:%M")
         if posts:
             st = max(posts.values()) + timedelta(minutes=AFTER_LAST_POST_MIN)
-            return st if st > now else now
-        hhmm = now.strftime("%H:%M")
-        card = card_fn(day)
-        if not card and hhmm >= DETECT_UNTIL:
-            return now
-        if card and hhmm >= POSTS_WAIT_UNTIL:
+        elif card and hhmm >= POSTS_WAIT_UNTIL:
             st = now.replace(hour=CARD_ONLY_START[0], minute=CARD_ONLY_START[1], second=0, microsecond=0)
-            return st if st > now else now
-        sleep(300)
+        elif not card and hhmm >= DETECT_UNTIL:
+            return now
+        else:
+            sleep(300)
+            continue
+        if now >= st:
+            return now
+        if note is not None and st != told:
+            note(st)
+            told = st
+        sleep(min(300.0, max(1.0, (st - now).total_seconds())))
 
 
 # ---- 親と子 ---------------------------------------------------------------------------------------
@@ -158,15 +170,6 @@ def run_child(log: Path, args: list[str]) -> int:
     return r.returncode
 
 
-def sleep_until(t: datetime, sleep=time.sleep) -> bool:
-    """t まで 5 分おきに眠る(DAY_STOP があれば False で抜ける)。"""
-    while datetime.now(t.tzinfo) < t:
-        if OFF.exists():
-            return False
-        sleep(min(300.0, max(1.0, (t - datetime.now(t.tzinfo)).total_seconds())))
-    return True
-
-
 def parent(sleep=time.sleep) -> int:
     import late_odds as lo  # 発走時刻(読むだけ。jra_live の手元の記録)
 
@@ -175,12 +178,11 @@ def parent(sleep=time.sleep) -> int:
     if OFF.exists():
         stamp(log, f"{OFF.name} があるので今日は始めない")
         return 0
-    st = start_time(day, lo.jra_posts, lambda d: (CARD_DIR / f"card_{d}.json").exists(), lambda: datetime.now().astimezone(), sleep)
-    if st > datetime.now(st.tzinfo):
-        stamp(log, f"中央の開催日なので、最後の発走の後の {st:%H:%M} から始める(それまでは live を先にする)")
-        if not sleep_until(st, sleep):
-            stamp(log, f"{OFF.name} があるので今日は始めない")
-            return 0
+    st = start_time(day, lo.jra_posts, lambda d: (CARD_DIR / f"card_{d}.json").exists(), lambda: datetime.now().astimezone(), sleep,
+                    off=OFF, note=lambda t: stamp(log, f"中央の開催日なので、最後の発走の後の {t:%H:%M} から始める(それまでは live を先にする)"))
+    if st is None:
+        stamp(log, f"{OFF.name} があるので今日は始めない")
+        return 0
     if not wait_free(sleep=sleep):
         stamp(log, f"夜の回か GPU の鍵(pid {lock_holder()})が {LOCK_WAIT_MIN} 分空かない。今日は始めない")
         return 0
