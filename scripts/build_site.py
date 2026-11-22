@@ -1641,7 +1641,8 @@ run();all('.filter[data-filter],.chips .filter').forEach(function(b){b.addEventL
 
 
 def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None = None, rules: dict | None = None) -> str:
-    """成績(モックの「成績・検証」に準拠。phase62 10章)。確認期間の打ち切りの 1 行 → 回収率の説明 → 中央・地方の切り替え →
+    """成績(モックの「成績・検証」に準拠。phase62 10章)。中央・地方の切り替え →
+    (上の注釈 3 つは 2026-11-22 に外した。ユーザー「長ったらしい注釈いらない」)
     5.4 の回収率・的中率 → 折りたたみの「詳しい検証」(評価テーブル・判定ごと)→ 折りたたみの「見方」(旧 guide.html)。
     確認期間のタイル・進み具合・途中経過は 2026-11-22 に外した(11/08 で打ち切り、11/28 の判定は行わない。ユーザー「片付ける」)。"""
     main = evaluate_predictions(conn, "a1:general", CONFIRM_FROM, source="batch")
@@ -1655,9 +1656,6 @@ def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None
     etable = panel("評価テーブル", "本命馬と比較対象の成績を比較(A1・一括の予想。判定別の1番人気は未集計)", "",
                    "<div class='tablewrap'><table><tr><th>評価区分</th><th>対象数</th><th>本命馬の複勝率</th><th>1番人気の複勝率</th>"
                    f"<th>買い目Aの的中率</th></tr>{''.join(erows)}</table></div>")
-    callout = ("<aside class='panel callout'><h3>回収率について</h3><p>回収率・的中率は、印の買い目の固定ルール(1点100円)と、"
-               "買い目A の規則・判定ごとの内訳(2026-10-23〜)でだけ下に出す(参考)。"
-               "期待値は算出の根拠を確認できないため出さない。</p><p>地方は「地方の集計」で参考として出す(中央と合計しない)。</p></aside>")
     nar_plans = [r["plan"] for r in (nar_roi or []) if r.get("plan")]
     # 検証寄りの表は「詳しい検証」に折りたたむ(中央・地方の切り替えは中にも効く)
     verify = ("<details class='more'><summary>詳しい検証(評価テーブル・判定ごとの的中率)</summary>"
@@ -1665,9 +1663,8 @@ def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None
               + (grade_hit_panel(rows_all, nar_plans) if rows_all is not None else "")
               + (plan_calib_panel(rows_all, nar_plans) if rows_all is not None else "")
               + "</details>")
-    body = (f"<p class='note'>{e(CONFIRM_END_NOTE)}</p>{callout}"
-            # 集計は中央・地方の切り替え(phase106 6。スクリプトが無ければ全部出る)
-            + "<div class='seg' role='group' aria-label='中央・地方' style='padding:18px 0 0'>"
+    body = (  # 集計は中央・地方の切り替え(phase106 6。スクリプトが無ければ全部出る)
+            "<div class='seg' role='group' aria-label='中央・地方' style='padding:18px 0 0'>"
               "<button class='filter active' data-area-tab='jra'>中央の集計</button><button class='filter' data-area-tab='nar'>地方の集計</button></div>"
             + (f"<div data-area='jra'>{roi_section(rows_all)}</div>" if rows_all is not None else "")
             + (f"<div data-area='nar'>{nar_roi_section(nar_roi)}</div>" if nar_roi is not None else "")
@@ -1675,14 +1672,7 @@ def results_page(conn, fresh, rows_all: list | None = None, nar_roi: list | None
             + (f"<details class='more' id='guide'><summary>見方(判定・印・買い目・集計の決まり)</summary>{guide_cards_html(rules)}</details>"
                if rules is not None else "")
             + AREA_JS + GUIDE_JS)
-    if rows_all and any(r.get("main_v2") for r in rows_all):  # phase266: 数え方は変えない。画面の印との違いを 1 行
-        body = f"<p class='note'>{e(MAIN_V2_NOTE)}</p>" + body
     return page("成績", body, fresh, active="results")
-
-
-MAIN_V2_NOTE = "中央は 2026-11-14 から画面の印が予想2。このページの判定・買い目A・印の集計は、今まで通り予想1 の記録で数えている(画面の印とは別)。"
-# 予想1 の確認期間の打ち切り(2026-11-10 にユーザーが決めた)。数は reports/confirm/early_stop_a1.md の「主(全期間)」の行
-CONFIRM_END_NOTE = "予想1 の確認期間は 2026-11-08 の開催までで打ち切った。その 384 レースで本命の複勝率 51.8%・1番人気の複勝率 69.3%。"
 
 
 def guide_page(rules: dict, fresh) -> str:

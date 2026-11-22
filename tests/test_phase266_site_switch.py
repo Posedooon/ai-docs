@@ -87,7 +87,6 @@ def test_after_switch_v2_marks_and_a1_verdict_tag(db, tmp_path, monkeypatch):
     # カードの ◎ は予想2(h3 = 2 着)。着順は結果の行で見る(重ねて出していた状態の札は 11/21 に消した、06c85200)
     assert re.search(r"◎\d+ 馬h3", dt) and "◎2着" in dt
     assert "3勝クラス(人気馬が来にくい)" in day
-    assert "画面の印が予想2" in (out / "results.html").read_text(encoding="utf-8")
     arc = (out / "archive.html").read_text(encoding="utf-8")
     assert "◎ が 3着内 1" in arc and "的中・不的中は本線の買い目" not in arc  # 直近の振り返りは ◎(予想2 = h3、2 着)で数える
     idx = (out / "index.html").read_text(encoding="utf-8")
