@@ -14,26 +14,28 @@ import phase327_nouken as n
 import phase327_nouken_fetch as f
 
 
-def _block(bx: float, by: float, label: str, horses: list[tuple[str, str, str]]) -> list[n.Cell]:
-    """見出し「番」が (bx, by) の組 1 つ分の文字(2026-03-12 の PDF の位置の差をまねた)。horses = (馬名, タイム, 調教師)。"""
-    yh = by + 27
-    cs = [n.Cell(bx, by, "番"), n.Cell(bx - 1, yh, label), n.Cell(bx + 520, yh + 1, "800m"),
-          n.Cell(bx + 235, yh + 1, "." + ".".join(str(i + 1) for i in range(len(horses))))]
+def _block(bx: float, by: float, label: str, horses: list[tuple[str, str, str]], s: float = 1.0) -> list[n.Cell]:
+    """見出し「番」が (bx, by) の組 1 つ分の文字(2026-03-12 の PDF の位置の差 × 表の倍率 s をまねた)。horses = (馬名, タイム, 調教師)。"""
+    yh = by + 27 * s
+    cs = [n.Cell(bx, by, "番"), n.Cell(bx - 1 * s, yh, label), n.Cell(bx + 520 * s, yh + 1 * s, "800m"),
+          n.Cell(bx + 235 * s, yh + 1 * s, "." + ".".join(str(i + 1) for i in range(len(horses))))]
+    cs += [n.Cell(bx + rel * s, by + 1 * s, name) for name, rel in n.HEAD_REL.items()]  # 列の見出し
     for k, (name, tm, tr) in enumerate(horses):
-        a = by - 35 - 36 * k
-        cs += [n.Cell(bx + 2, a, str(k + 1)), n.Cell(bx + 16, a, name), n.Cell(bx + 278, a, "55"), n.Cell(bx + 304, a, "騎手"),
-               n.Cell(bx + 358, a - 1, tm), n.Cell(bx + 388, a, tr), n.Cell(bx + 432, a, "450"),
-               n.Cell(bx + 142, a + 9, "2"), n.Cell(bx + 140, a - 9, "牝"), n.Cell(bx + 160, a + 6, "鹿"), n.Cell(bx + 160, a - 5, "毛"),
-               n.Cell(bx + 194, a + 9, "チチ"), n.Cell(bx + 194, a - 9, "ハハ")]
+        a = by - (35 + 36 * k) * s
+        cs += [n.Cell(bx + x * s, a + dy * s, t) for x, dy, t in
+               ((2, 0, str(k + 1)), (16, 0, name), (278, 0, "55"), (304, 0, "騎手"), (358, -1, tm), (388, 0, tr), (432, 0, "450"),
+                (142, 9, "2"), (140, -9, "牝"), (160, 6, "鹿"), (160, -5, "毛"), (194, 9, "チチ"), (194, -9, "ハハ"))]
     return cs
 
 
-def test_parse_page_splits_four_heats_by_position():
-    """1 ページに左右 2 組 × 上下 2 段の表で、組の見出し・列の位置の割り当てを変えて、馬やタイム・右の組の不合格の印を
-    別の組の馬に付けるようになったら落ちる。"""
-    cells = (_block(44, 742, "1R", [("ヒダリウエ", "52.0", "田中淳")]) + _block(629, 742, "3R", [("ミギウエ", "53.0", "小野望")])
-             + _block(44, 370, "2R", [("ヒダリシタ", "54.0", "角川秀")]) + _block(629, 370, "4R", [("ミギシタ", "55.0", "五十冬")]))
-    cells += [n.Cell(629 - 24, 742 - 35 - 1, "×"), n.Cell(629 + 510, 742 - 35 + 2, "タイムオーバー")]  # 右上の馬だけ不合格
+@pytest.mark.parametrize("s", [1.0, 0.64])
+def test_parse_page_splits_four_heats_by_position(s):
+    """1 ページに左右 2 組 × 上下 2 段の表で、組の見出し・列の位置の割り当て(表の倍率 s の直しを含む)を変えて、
+    馬やタイム・右の組の不合格の印を別の組の馬に付けるようになったら落ちる。"""
+    R, B = 44 + 585 * s, 742 - 372 * s
+    cells = (_block(44, 742, "1R", [("ヒダリウエ", "52.0", "田中淳")], s) + _block(R, 742, "3R", [("ミギウエ", "53.0", "小野望")], s)
+             + _block(44, B, "2R", [("ヒダリシタ", "54.0", "角川秀")], s) + _block(R, B, "4R", [("ミギシタ", "55.0", "五十冬")], s))
+    cells += [n.Cell(R - 24 * s, 742 - 36 * s, "×"), n.Cell(R + 510 * s, 742 - 33 * s, "タイムオーバー")]  # 右上の馬だけ不合格
     got = {h["race_no"]: [(x["name"], x["time_s"], x["trainer"], x["status"]) for x in h["horses"]] for h in n.parse_page(cells)}
     assert got == {1: [("ヒダリウエ", 52.0, "田中淳", "pass")], 3: [("ミギウエ", 53.0, "小野望", "fail")],
                    2: [("ヒダリシタ", 54.0, "角川秀", "pass")], 4: [("ミギシタ", 55.0, "五十冬", "pass")]}

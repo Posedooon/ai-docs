@@ -106,19 +106,162 @@ class Cell:
     t: str
 
 
+def _mul(m1, m2):
+    """PDF の行列の積 m1 × m2([a b c d e f])。"""
+    a, b, c, d, e, f = m1
+    A, B, C, D, E, F = m2
+    return [a * A + b * C, a * B + b * D, c * A + d * C, c * B + d * D, e * A + f * C + E, e * B + f * D + F]
+
+
+def _hexstr(h: str) -> str:
+    return bytes.fromhex(h).decode("utf-16-be", errors="replace")
+
+
+def _to_unicode(font) -> tuple[dict[int, str], int] | None:
+    """フォントの ToUnicode の表 → ({符号: 文字}, 符号のバイト数)。無ければ None。"""
+    tu = font.get("/ToUnicode")
+    if tu is None:
+        return None
+    data = tu.get_object().get_data().decode("latin-1")
+    m: dict[int, str] = {}
+    nb = 2
+    for blk in re.findall(r"beginbfchar(.*?)endbfchar", data, re.S):
+        for a, b in re.findall(r"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>", blk):
+            m[int(a, 16)], nb = _hexstr(b), max(1, len(a) // 2)
+    for blk in re.findall(r"beginbfrange(.*?)endbfrange", data, re.S):
+        for a, b, arr in re.findall(r"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[(.*?)\]", blk, re.S):
+            for i, h in enumerate(re.findall(r"<([0-9A-Fa-f]+)>", arr)):
+                m[int(a, 16) + i] = _hexstr(h)
+        for a, b, c in re.findall(r"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>", blk):
+            lo, hi, base = int(a, 16), int(b, 16), _hexstr(c)
+            nb = max(1, len(a) // 2)
+            for k in range(lo, min(hi, lo + 65535) + 1):
+                m[k] = base[:-1] + chr(ord(base[-1]) + k - lo) if base else ""
+    return m, nb
+
+
+def _codes(s, umap) -> list[tuple[int, str]]:
+    """文字列の命令の中身 → [(符号, 文字)]。"""
+    raw = getattr(s, "original_bytes", None)
+    if raw is None:
+        raw = bytes(s) if isinstance(s, (bytes, bytearray)) else str(s).encode("latin-1", errors="replace")
+    if umap is None:
+        return [(b, chr(b)) for b in raw]
+    m, nb = umap
+    return [(c, m.get(c, "?")) for c in (int.from_bytes(raw[i:i + nb], "big") for i in range(0, len(raw) - nb + 1, nb))]
+
+
+def _decode(s, umap) -> str:
+    return "".join(t for _, t in _codes(s, umap))
+
+
+def _widths(font) -> tuple[dict[int, float], float]:
+    """字の幅(1/1000 em)の表と既定の幅。CID の字体は /W と /DW、単純な字体は /FirstChar と /Widths。"""
+    def obj(v):
+        return v.get_object() if hasattr(v, "get_object") else v
+    m: dict[int, float] = {}
+    if font.get("/Subtype") == "/Type0" and "/DescendantFonts" in font:
+        d = obj(obj(font["/DescendantFonts"])[0])
+        dw = float(d.get("/DW", 1000))
+        w = obj(d.get("/W")) or []
+        i = 0
+        while i < len(w):
+            c, nxt = int(w[i]), obj(w[i + 1])
+            if isinstance(nxt, list):
+                for k, v in enumerate(nxt):
+                    m[c + k] = float(v)
+                i += 2
+            else:
+                for k in range(c, int(nxt) + 1):
+                    m[k] = float(w[i + 2])
+                i += 3
+        return m, dw
+    first = int(font.get("/FirstChar", 0))
+    for k, v in enumerate(obj(font.get("/Widths")) or []):
+        m[first + k] = float(v)
+    return m, 500.0
+
+
+TJ_GAP = 300  # TJ の中の、これより大きいすき間(1/1000 em)で欄を分ける(つながった欄は -1000〜-14000、字の間は -30 まで)
+
+
 def extract_cells(pdf_bytes: bytes) -> list[list[Cell]]:
-    """pypdf で、ページごとの (x, y, 文字)。y は下から上へ増える(PDF の座標)。"""
+    """ページごとの (x, y, 文字)。文字を出す命令(Tj・TJ)を 1 つずつ読み、その時の文字の行列 × 描画の行列で位置を出す
+    (pypdf の文字の取り出しは隣の欄をつなげることがあるので使わない。11/22 の 8/10・6/16 の PDF)。y は下から上へ増える。"""
     from pypdf import PdfReader
+    from pypdf.generic import ContentStream
+    reader = PdfReader(io.BytesIO(pdf_bytes))
     pages = []
-    for page in PdfReader(io.BytesIO(pdf_bytes)).pages:
+    for page in reader.pages:
+        res = page.get("/Resources")
+        res = res.get_object() if res is not None else {}
+        fonts = res.get("/Font", {})
+        fonts = fonts.get_object() if hasattr(fonts, "get_object") else fonts
+        umaps = {str(k): _to_unicode(v.get_object()) for k, v in fonts.items()}
+        widths = {str(k): _widths(v.get_object()) for k, v in fonts.items()}
         cells: list[Cell] = []
+        ctm, stack = [1, 0, 0, 1, 0, 0], []
+        tm = tlm = [1, 0, 0, 1, 0, 0]
+        umap, wmap, fsize, tc, th, leading = None, ({}, 1000.0), 0.0, 0.0, 1.0, 0.0
 
-        def cb(text, cm, tm, font, size, cells=cells):
-            t = norm(text)
+        def emit(txt: str, tx: float = 0.0) -> None:
+            """文字の空間の (tx, 0) から始まる欄を 1 つ置く。"""
+            t = norm(txt)
             if t:
-                cells.append(Cell(tm[4] * cm[0] + tm[5] * cm[2] + cm[4], tm[4] * cm[1] + tm[5] * cm[3] + cm[5], t))
+                x, y = tx * tm[0] + tm[4], tx * tm[1] + tm[5]
+                cells.append(Cell(ctm[0] * x + ctm[2] * y + ctm[4], ctm[1] * x + ctm[3] * y + ctm[5], t))
 
-        page.extract_text(visitor_text=cb)
+        def show_tj(items) -> None:
+            """TJ の中を、大きなすき間で欄に分けて置く(字の幅とすき間を足して、分けた欄の始まりの位置を出す)。"""
+            tx, start, buf = 0.0, 0.0, []
+            for it in items:
+                if isinstance(it, (int, float)):
+                    if -float(it) >= TJ_GAP:
+                        emit("".join(buf), start)
+                        buf = []
+                        tx += -float(it) / 1000 * fsize * th
+                        start = tx
+                    else:
+                        tx += -float(it) / 1000 * fsize * th
+                    continue
+                for code, ch in _codes(it, umap):
+                    buf.append(ch)
+                    tx += (wmap[0].get(code, wmap[1]) / 1000 * fsize + tc) * th
+            emit("".join(buf), start)
+
+        for operands, op in ContentStream(page.get_contents(), reader).operations:
+            o = op.decode() if isinstance(op, bytes) else str(op)
+            if o == "q":
+                stack.append(ctm)
+            elif o == "Q":
+                ctm = stack.pop() if stack else [1, 0, 0, 1, 0, 0]
+            elif o == "cm":
+                ctm = _mul([float(v) for v in operands], ctm)
+            elif o == "BT":
+                tm = tlm = [1, 0, 0, 1, 0, 0]
+            elif o == "Tf":
+                umap, wmap, fsize = umaps.get(str(operands[0])), widths.get(str(operands[0]), ({}, 1000.0)), float(operands[1])
+            elif o == "Tc":
+                tc = float(operands[0])
+            elif o == "Tz":
+                th = float(operands[0]) / 100
+            elif o == "TL":
+                leading = float(operands[0])
+            elif o == "Tm":
+                tm = tlm = [float(v) for v in operands]
+            elif o in ("Td", "TD"):
+                if o == "TD":
+                    leading = -float(operands[1])
+                tm = tlm = _mul([1, 0, 0, 1, float(operands[0]), float(operands[1])], tlm)
+            elif o == "T*":
+                tm = tlm = _mul([1, 0, 0, 1, 0, -leading], tlm)
+            elif o == "Tj":
+                emit(_decode(operands[0], umap))
+            elif o == "TJ":
+                show_tj(operands[0])
+            elif o in ("'", '"'):
+                tm = tlm = _mul([1, 0, 0, 1, 0, -leading], tlm)
+                emit(_decode(operands[-1], umap))
         pages.append(cells)
     return pages
 
@@ -132,41 +275,67 @@ def _isnum(t: str) -> bool:
     return t.isdigit()
 
 
+HEAD_REL = {"品種": 114, "血統": 203, "騎手": 300, "調教師": 388}  # 2026-03-12 の形で、見出し「番」から各見出しまでの x の差
+
+
+def block_scale(cells: list[Cell], b: Cell) -> float | None:
+    """組の表の大きさ(2026-03-12 の形を 1 とした倍率)。日によって 1・0.85・0.64 倍などに縮む(11/22 の 25 本)。
+    列の見出しが 1 つも見つからなければ None。"""
+    rs = []
+    for name, rel in HEAD_REL.items():
+        hs = [c for c in cells if c.t == name and abs(c.y - b.y) <= 6 and 0 < c.x - b.x <= rel * 1.3]
+        if hs:
+            rs.append((min(hs, key=lambda c: c.x - b.x).x - b.x) / rel)
+    return sorted(rs)[len(rs) // 2] if rs else None
+
+
 def parse_page(cells: list[Cell]) -> list[dict]:
-    """1 ページ → 組(左右 × 上下)。列は見出し「番」の位置からの x の差、馬は馬番の行を中心に上下の文字を集める
-    (11/22 の 2026-03-12 の PDF の形)。"""
-    bases = [c for c in cells if c.t == "番"]
+    """1 ページ → 組(左右 × 上下)。列は見出し「番」の位置からの x の差を表の倍率 s で直した物、馬は馬番の行を中心に
+    上下の文字を集める(差は 2026-03-12 の形で測った値 × s)。組の入っていない空の枠は飛ばす。"""
     blocks = []
-    for b in bases:
-        labels = [c for c in cells if re.fullmatch(r"\d+R", c.t) and b.x - 12 <= c.x <= b.x + 6 and b.y < c.y <= b.y + 45]
+    for b in (c for c in cells if c.t == "番"):
+        s = block_scale(cells, b)
+        if s is None:
+            raise PageError(f"列の見出しが無い(番 {b.x:.0f},{b.y:.0f})")
+        labels = [c for c in cells if re.fullmatch(r"\d+R", c.t) and b.x - 12 * s <= c.x <= b.x + 6 * s and b.y < c.y <= b.y + 45 * s]
         if not labels:
-            raise PageError(f"組の見出しが無い(番 {b.x:.0f},{b.y:.0f})")
-        lab = min(labels, key=lambda c: c.y - b.y)
-        blocks.append((b, lab))
+            names = [c for c in cells if 10 * s <= c.x - b.x <= 105 * s and b.y - 60 * s < c.y < b.y - 20 * s and not _isnum(c.t)]
+            if names:
+                raise PageError(f"組の見出しが無い(番 {b.x:.0f},{b.y:.0f})")
+            continue  # 組の入っていない空の枠
+        blocks.append((b, min(labels, key=lambda c: c.y - b.y), s))
     heats = []
-    for b, lab in blocks:
+    for b, lab, s in blocks:
         yh = lab.y
-        lower = max([l2.y for b2, l2 in blocks if abs(b2.x - b.x) < 50 and l2.y < yh], default=0.0)
-        dist = _pick(cells, b.x, yh, 400, 560, -3, 3, lambda t: re.fullmatch(r"\d+m", t) is not None)
-        if dist is None:
-            raise PageError(f"{lab.t} の距離が無い")
-        od = _pick(cells, b.x, yh, 150, 420, -3, 3, lambda t: "." in t)
-        order = [int(d) for d in re.findall(r"\d+", od.t)] if od else []
-        side = [c for c in cells if b.x - 45 <= c.x <= b.x + 565 and lower + 1 < c.y < b.y - 4]
-        anchors = sorted((c for c in side if re.fullmatch(r"\d{1,2}", c.t) and b.x - 4 <= c.x <= b.x + 9), key=lambda c: -c.y)
+        lower = max([l2.y for b2, l2, _ in blocks if abs(b2.x - b.x) < 50 * s and l2.y < yh], default=0.0)
+        dist = _pick(cells, b.x, yh, 400 * s, 560 * s, -3 * s, 3 * s, lambda t: re.fullmatch(r"\d+m", t) is not None)
+        od = _pick(cells, b.x, yh, 150 * s, 420 * s, -3 * s, 3 * s, lambda t: "." in t)
+        otext = od.t if od else ""
+        if dist is not None:
+            distance = int(dist.t[:-1])
+        else:  # 着順の並びと距離が 1 つの文字の命令に入っている日がある(例「...2.1.5.4.3800m」、6/16 など)
+            m = re.fullmatch(r"(.*?)(1000|1200|800)m", otext)
+            if not m:
+                raise PageError(f"{lab.t} の距離が無い")
+            otext, distance = m.group(1), int(m.group(2))
+        order = [int(d) for d in re.findall(r"\d+", otext)]
+        side = [c for c in cells if b.x - 45 * s <= c.x <= b.x + 565 * s and lower + 1 < c.y < b.y - 4 * s]
+        anchors = sorted((c for c in side if re.fullmatch(r"\d{1,2}", c.t) and b.x - 4 * s <= c.x <= b.x + 9 * s), key=lambda c: -c.y)
         horses = []
         for a in anchors:
-            name = _pick(side, b.x, a.y, 10, 105, -2.6, 2.6, lambda t: not _isnum(t))
+            def g(lo, hi, dl, dh, p=None, a=a):
+                return _pick(side, b.x, a.y, lo * s, hi * s, dl * s, dh * s, p)
+            name = g(10, 105, -2.6, 2.6, lambda t: not _isnum(t))
             if name is None:
                 continue  # 空きの馬番
-            g = lambda lo, hi, dl, dh, p=None: _pick(side, b.x, a.y, lo, hi, dl, dh, p)  # noqa: E731
             tm = g(330, 380, -3.6, 3.6, lambda t: read_time(t) is not None)
             remark = " ".join(c.t for c in sorted(side, key=lambda c: -c.y)
-                              if 480 <= c.x - b.x <= 550 and abs(c.y - a.y) <= 9 and c.t not in ("×", "✕", "✖"))
-            fail_mark = any(c.t in ("×", "✕", "✖") and -45 <= c.x - b.x <= -5 and abs(c.y - a.y) <= 6 for c in side)
+                              if 480 * s <= c.x - b.x <= 550 * s and abs(c.y - a.y) <= 9 * s and c.t not in ("×", "✕", "✖"))
+            fail_mark = any(c.t in ("×", "✕", "✖") and -45 * s <= c.x - b.x <= -5 * s and abs(c.y - a.y) <= 6 * s for c in side)
             age = g(134, 152, 4, 14, _isnum)
             sex = g(130, 152, -14, -4, lambda t: t in SEX)
-            color = "".join(c.t for c in sorted(side, key=lambda c: -c.y) if 152 <= c.x - b.x <= 168 and abs(c.y - a.y) <= 11)
+            color = "".join(c.t for c in sorted(side, key=lambda c: -c.y)
+                            if 152 * s <= c.x - b.x <= 168 * s and abs(c.y - a.y) <= 11 * s)
             sire = g(185, 300, 4, 14, lambda t: not _isnum(t) and t != "サラ")
             dam = g(185, 300, -14, -4, lambda t: not _isnum(t) and t != "サラ")
             time_s = read_time(tm.t) if tm else None
@@ -181,7 +350,7 @@ def parse_page(cells: list[Cell]) -> list[dict]:
                            "weight": _val(g(266, 294, -2.6, 2.6, _isnum)), "jockey": _txt(g(292, 336, -2.6, 2.6, lambda t: not _isnum(t))),
                            "trainer": _txt(g(376, 406, -2.6, 2.6, lambda t: not _isnum(t))), "time_s": time_s,
                            "body": _val(g(418, 446, -2.6, 2.6, _isnum)), "remark": remark or None, "status": status})
-        heats.append({"race_no": int(lab.t[:-1]), "distance": int(dist.t[:-1]), "order": order, "horses": horses})
+        heats.append({"race_no": int(lab.t[:-1]), "distance": distance, "order": order, "horses": horses})
     return heats
 
 
