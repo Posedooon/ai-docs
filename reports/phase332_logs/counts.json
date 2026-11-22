@@ -1,0 +1,1598 @@
+{
+ "phase": "phase332",
+ "made_at": "2026-11-22T23:20:26+09:00",
+ "periods": {
+  "nar_hist_from": "2023-10-01",
+  "jra_hist_from": "2022-01-01",
+  "fit": [
+   "2024-01-01",
+   "2025-06-30"
+  ],
+  "cal": [
+   "2025-07-01",
+   "2025-12-31"
+  ],
+  "eval": [
+   "2026-01-01",
+   "2026-06-30"
+  ],
+  "limit": "2026-06-30"
+ },
+ "settings": {
+  "l2": 0.001,
+  "b7": {
+   "max_leaf_nodes": 31,
+   "min_samples_leaf": 400
+  },
+  "nu": 0.1,
+  "rounds": 400,
+  "patience": 50,
+  "tree_l2": 1.0,
+  "seed": 0,
+  "fixed_cols": [
+   "finish_mean5",
+   "finish_best5",
+   "finish_last",
+   "dnf_rate5",
+   "time_z_mean3",
+   "time_z_best3",
+   "time_missing",
+   "l3f_rank_mean3",
+   "pop_norm_mean3",
+   "odds_log_mean3",
+   "prize_diff",
+   "prize_missing",
+   "days_since_log",
+   "runs_365_log",
+   "dist_change_km",
+   "transfer_first",
+   "jra_runs_log",
+   "jra_finish_mean",
+   "jockey_top3",
+   "jockey_track_top3",
+   "trainer_top3",
+   "waku_bias",
+   "umaban_rel",
+   "front",
+   "style_fit",
+   "pace_x_style",
+   "weight_dev",
+   "is_female",
+   "age",
+   "outside_db",
+   "no_obs_history",
+   "rest_1y",
+   "move_track",
+   "track_rel",
+   "band_rel",
+   "track_runs_log",
+   "band_runs_log",
+   "first_track"
+  ],
+  "tree_cols": [
+   "finish_mean5",
+   "finish_best5",
+   "finish_last",
+   "dnf_rate5",
+   "time_z_mean3",
+   "time_z_best3",
+   "time_missing",
+   "l3f_rank_mean3",
+   "pop_norm_mean3",
+   "odds_log_mean3",
+   "prize_diff",
+   "prize_missing",
+   "days_since_log",
+   "runs_365_log",
+   "dist_change_km",
+   "transfer_first",
+   "jra_runs_log",
+   "jra_finish_mean",
+   "jockey_top3",
+   "jockey_track_top3",
+   "trainer_top3",
+   "waku_bias",
+   "umaban_rel",
+   "front",
+   "style_fit",
+   "pace_x_style",
+   "weight_dev",
+   "is_female",
+   "age",
+   "outside_db",
+   "no_obs_history",
+   "rest_1y",
+   "move_track",
+   "track_rel",
+   "band_rel",
+   "track_runs_log",
+   "band_runs_log",
+   "first_track",
+   "c_finish_mean5",
+   "c_finish_best5",
+   "c_finish_last",
+   "c_dnf_rate5",
+   "c_time_z_mean3",
+   "c_time_z_best3",
+   "c_time_missing",
+   "c_l3f_rank_mean3",
+   "c_pop_norm_mean3",
+   "c_odds_log_mean3",
+   "c_prize_diff",
+   "c_prize_missing",
+   "c_days_since_log",
+   "c_runs_365_log",
+   "c_dist_change_km",
+   "c_transfer_first",
+   "c_jra_runs_log",
+   "c_jra_finish_mean",
+   "c_jockey_top3",
+   "c_jockey_track_top3",
+   "c_trainer_top3",
+   "c_waku_bias",
+   "c_umaban_rel",
+   "c_front",
+   "c_style_fit",
+   "c_pace_x_style",
+   "c_weight_dev",
+   "c_is_female",
+   "c_age",
+   "c_outside_db",
+   "c_no_obs_history",
+   "c_rest_1y",
+   "c_move_track",
+   "c_track_rel",
+   "c_band_rel",
+   "c_track_runs_log",
+   "c_band_runs_log",
+   "c_first_track",
+   "field_n",
+   "distance_m",
+   "is_turf",
+   "track"
+  ]
+ },
+ "sha256": {
+  "code": {
+   "src/keiba_ai/nar_model.py": "66aea1dbef12ec26e4f3494be3f828e6528f292580c735846bb0a39b48109b38",
+   "scripts/train_nar.py": "cedec987d38deadb4d779aa0df227025855a24722af2b82e815e57c384f741d7",
+   "config/nar_model.json": "036961ee50e29c5c20dae7021732fcf742ed728c46d41bffa066dc5fd3d68802",
+   "src/keiba_ai/nar_v1b.py": "904755f6d54cd81c04937f901402e126a4db2efd4ea303b070a083ce899ec399",
+   "scripts/phase332_nar_v1b.py": "6f4c00f6b798514019b85eeb56b19546b5727741e1b4eaaf093a7bfc587da070"
+  },
+  "inputs": {
+   "nar_by_month": {
+    "2023-10": "bc2de7fed0c6fb4e8b6c4ede78a6adf3db679d48dcb29c313fcf47e03fa43f1b",
+    "2023-11": "d2bf4e26e8eacbde5761ae7a148262254f7114d3fe106160ee3c3149cd901df1",
+    "2023-12": "2cfb10ddf292b41497850b1e5857c6707eb47a79655d1a8708c304ec25fe8f6a",
+    "2024-01": "4f90d14538fb74046d0da7e6f1b4b3f0367861b8b2dcc8a1d87ef173a8be3b11",
+    "2024-02": "51fa785a1530c683e674cd809e0f200126d8fbdeac5846217bedd86095fb3294",
+    "2024-03": "8e9207a81befd9cbacfc910201795911e7217006c657f311abb037de006e5d0c",
+    "2024-04": "107c42201fe84350b8b8c9d227e8d441ae48ce1fdca35614997d3b191aa11f80",
+    "2024-05": "c9158932260b54e2e093dd142a4b855bfb1a429f18e335961c5737386e56c074",
+    "2024-06": "d344eaff737935b732b7c6cbec5eab2aaadd416d700495e48449cc81e36142fe",
+    "2024-07": "12a072e683b975db9829e6d9def459782f2eaa4f1415d247542f3762f7ed36cc",
+    "2024-08": "5d844a4ff420d562c737aa1eb619f4db8320fa8f6f30e94ca7a396ebf92ca926",
+    "2024-09": "39644221dcf14203eddde88b7f0f8d7684654ce41f9352bb29c2015212b3380c",
+    "2024-10": "d6e5a3b0eeaaf6d90de9e546e811d192bcbca2951365d2e88ce2a842b2696838",
+    "2024-11": "ac9f2e5533c838fb35eaad6ebedb1c8b45c40bdf0b19a618c24bd8f67ce2e586",
+    "2024-12": "acc0b4fae49244aa8ceec0bfe49d94e0f645f95c1a129853f51be8c5465f61a4",
+    "2025-01": "00ee14a4a740667b2479ed26e42d66b286d35d689c3d90439a928072ec348126",
+    "2025-02": "134866d85b4a62ae9589c697fd3c029634d8c9371064c0736c7f369b5c98036a",
+    "2025-03": "598cb426a80b5f9cc94a17b36f7ab104ced9415767bda7227bac8ec722ed58e5",
+    "2025-04": "7beccd05add7b157ccc0419106900a99e718ce797bd6a39b15305689b6453b46",
+    "2025-05": "aab9381746105331feb4c6e7d8b0bb5bd95eaa892d21b4b579d37a57c4bf3fb3",
+    "2025-06": "89fc5c904c296db861501a91bf56e95e20d46a9a6ebc4c07f273eab9bb8d0303",
+    "2025-07": "5dd3d5c43d463edd3bf4aed7497ff77bcba409ffd0d7dc46d81f3339b8e4de04",
+    "2025-08": "8a45c861d5d538cbb4908fd52aedad969dbcd03f7eaa08a8ce307941b7c8c512",
+    "2025-09": "3acf848271ba5d218f2e6be52a1cce1ceace118a4c4abe33e59e7def22c6cc86",
+    "2025-10": "2e1b772e217c6e7b1b6f3c1bfac63ba6614d054f7c69f72824cc9b75f17b948b",
+    "2025-11": "72e68f070d366fcdc79ae6ce05421e8a4ed1db187f86d3c1e7399f30cd88decf",
+    "2025-12": "d09934be411e42034c964b60965359aa98f8a3ad0b28f8f5c71e825151c8bdf7",
+    "2026-01": "5000628ce3f2ddc45d1e8fe60b7b34f377a46a9e7eb103d19b50f0be6e6a0941",
+    "2026-02": "2e0c74a04f0f9300ffc43f28dea4c2611c7d66d196c95406296476b4f81c1cef",
+    "2026-03": "fc6c8d081fb4dade84e779b4db855627eade4227abc814d12b5e95358a645880",
+    "2026-04": "37656658b9ecbcf1f27bea864e871674325d45d0cdafc311b1b48a889102e163",
+    "2026-05": "522c39bf76069e4785664cc74bf95bde47b1a2f161a52a12341dae15e5bb51af",
+    "2026-06": "47196ca8e2423a4799385645e77b3eddc178234e5960cbe88d5b27e8c36ada71"
+   },
+   "jra_runs": {
+    "jra_window_0.db": "6f9f2730d0616d5bde1614d7ff88840f25a9a0366c2300ba8a3be9bc8966f7b5",
+    "jra_window_1.db": "72722d476c58e4fc056903522e6b8ecebe45f39dbe699b7d88e2cdf11e640525"
+   }
+  }
+ },
+ "checks": {
+  "tree_rounds": 128,
+  "common_races": 6462,
+  "calib": {
+   "base": {
+    "tau": 1.143729850798975,
+    "lam2": 0.800026820503443,
+    "lam3": 0.6576047286465655,
+    "a": 0.5218313012422249,
+    "b": 1.1851015460604657
+   },
+   "lin": {
+    "tau": 1.1359464944774418,
+    "lam2": 0.8041666736578217,
+    "lam3": 0.6584261031624524,
+    "a": 0.5281821685426037,
+    "b": 1.1885973199513358
+   },
+   "tree": {
+    "tau": 1.0011321381974783,
+    "lam2": 0.7719953528670198,
+    "lam3": 0.6074961373128791,
+    "a": 0.3855248646140409,
+    "b": 1.129535939225939
+   }
+  },
+  "repro": {
+   "races": 6462,
+   "honmei_hits": 4542,
+   "favorite_hits": 4938
+  }
+ },
+ "inputs": {
+  "nar_first_date_in_db": "2023-10-01",
+  "nar_copy": {
+   "rows": {
+    "races": 41934,
+    "entries": 429302,
+    "payouts": 493532
+   },
+   "max_date": "2026-06-30",
+   "slowest_query_sec": 0.2
+  },
+  "jra_copy": [
+   {
+    "races": 8776,
+    "slowest_query_sec": 0.35
+   },
+   {
+    "races": 5870,
+    "slowest_query_sec": 0.37
+   }
+  ],
+  "nar_races_by_month": {
+   "2023-10": 1280,
+   "2023-11": 1161,
+   "2023-12": 1130,
+   "2024-01": 942,
+   "2024-02": 883,
+   "2024-03": 1008,
+   "2024-04": 1172,
+   "2024-05": 1223,
+   "2024-06": 1232,
+   "2024-07": 1305,
+   "2024-08": 1121,
+   "2024-09": 1193,
+   "2024-10": 1269,
+   "2024-11": 1138,
+   "2024-12": 1191,
+   "2025-01": 953,
+   "2025-02": 832,
+   "2025-03": 1075,
+   "2025-04": 1114,
+   "2025-05": 1215,
+   "2025-06": 1203,
+   "2025-07": 1190,
+   "2025-08": 1011,
+   "2025-09": 1219,
+   "2025-10": 1302,
+   "2025-11": 1152,
+   "2025-12": 1160,
+   "2026-01": 922,
+   "2026-02": 810,
+   "2026-03": 1178,
+   "2026-04": 1137,
+   "2026-05": 1226,
+   "2026-06": 1199
+  },
+  "build": {
+   "races_in_period_by_month": {
+    "2024-01": 942,
+    "2024-02": 883,
+    "2024-03": 1008,
+    "2024-04": 1172,
+    "2024-05": 1223,
+    "2024-06": 1232,
+    "2024-07": 1305,
+    "2024-08": 1121,
+    "2024-09": 1193,
+    "2024-10": 1269,
+    "2024-11": 1138,
+    "2024-12": 1191,
+    "2025-01": 953,
+    "2025-02": 832,
+    "2025-03": 1075,
+    "2025-04": 1114,
+    "2025-05": 1215,
+    "2025-06": 1203,
+    "2025-07": 1190,
+    "2025-08": 1011,
+    "2025-09": 1219,
+    "2025-10": 1302,
+    "2025-11": 1152,
+    "2025-12": 1160,
+    "2026-01": 922,
+    "2026-02": 810,
+    "2026-03": 1178,
+    "2026-04": 1137,
+    "2026-05": 1226,
+    "2026-06": 1199
+   },
+   "dropped_by_month": {
+    "2024-01": {
+     "winner_not_one": 1,
+     "lt2_runners": 0
+    },
+    "2024-02": {
+     "lt2_runners": 0
+    },
+    "2024-03": {
+     "winner_not_one": 1,
+     "lt2_runners": 0
+    },
+    "2024-04": {
+     "winner_not_one": 1,
+     "lt2_runners": 0
+    },
+    "2024-05": {
+     "lt2_runners": 0
+    },
+    "2024-06": {
+     "lt2_runners": 0
+    },
+    "2024-07": {
+     "lt2_runners": 0
+    },
+    "2024-08": {
+     "winner_not_one": 1,
+     "lt2_runners": 0
+    },
+    "2024-09": {
+     "winner_not_one": 1,
+     "lt2_runners": 0
+    },
+    "2024-10": {
+     "lt3_runners": 1,
+     "lt2_runners": 0
+    },
+    "2024-11": {
+     "lt2_runners": 0
+    },
+    "2024-12": {
+     "lt2_runners": 0
+    },
+    "2025-01": {
+     "winner_not_one": 2,
+     "lt2_runners": 0
+    },
+    "2025-02": {
+     "lt2_runners": 0
+    },
+    "2025-03": {
+     "winner_not_one": 1,
+     "lt2_runners": 0
+    },
+    "2025-04": {
+     "winner_not_one": 2,
+     "lt2_runners": 0
+    },
+    "2025-05": {
+     "lt2_runners": 0
+    },
+    "2025-06": {
+     "winner_not_one": 1,
+     "lt2_runners": 0
+    },
+    "2025-07": {
+     "lt2_runners": 0
+    },
+    "2025-08": {
+     "lt2_runners": 0
+    },
+    "2025-09": {
+     "winner_not_one": 3,
+     "lt2_runners": 0
+    },
+    "2025-10": {
+     "winner_not_one": 3,
+     "lt2_runners": 0
+    },
+    "2025-11": {
+     "winner_not_one": 1,
+     "lt2_runners": 0
+    },
+    "2025-12": {
+     "lt2_runners": 0
+    },
+    "2026-01": {
+     "winner_not_one": 2,
+     "lt2_runners": 0
+    },
+    "2026-02": {
+     "lt2_runners": 0
+    },
+    "2026-03": {
+     "winner_not_one": 2,
+     "lt2_runners": 0
+    },
+    "2026-04": {
+     "winner_not_one": 1,
+     "lt2_runners": 0
+    },
+    "2026-05": {
+     "winner_not_one": 3,
+     "lt2_runners": 0
+    },
+    "2026-06": {
+     "winner_not_one": 2,
+     "lt2_runners": 0
+    }
+   },
+   "db_start": "2023-10-01"
+  },
+  "load_sec": 521.5
+ },
+ "rows": {
+  "fit": 20057,
+  "cal": 7027
+ },
+ "common_eval": {
+  "races": 6462,
+  "excluded_after_build": {
+   "nonfinite_features": 0
+  },
+  "dropped_in_build(2026-01〜06)": {
+   "winner_not_one": 10,
+   "lt2_runners": 0
+  }
+ },
+ "move_events_by_pair(全期間の数)": {
+  "51→50": 2630,
+  "36→35": 2442,
+  "35→36": 2313,
+  "50→51": 1491,
+  "中央→48": 1487,
+  "中央→50": 1153,
+  "中央→54": 976,
+  "中央→55": 931,
+  "42→45": 754,
+  "中央→46": 741,
+  "中央→47": 701,
+  "45→42": 686,
+  "中央→44": 685,
+  "中央→30": 645,
+  "42→43": 558,
+  "43→42": 515,
+  "45→43": 452,
+  "43→45": 368,
+  "中央→35": 363,
+  "47→48": 319,
+  "中央→43": 306,
+  "48→47": 249,
+  "30→48": 239,
+  "中央→45": 239,
+  "30→44": 201,
+  "30→55": 196,
+  "48→55": 190,
+  "54→55": 158,
+  "44→43": 156,
+  "30→47": 151,
+  "50→55": 150,
+  "48→46": 144,
+  "47→55": 136,
+  "46→48": 132,
+  "中央→42": 131,
+  "50→48": 126,
+  "54→46": 121,
+  "30→50": 120,
+  "30→36": 119,
+  "45→44": 113,
+  "46→55": 110,
+  "30→54": 108,
+  "44→42": 108,
+  "44→55": 107,
+  "44→45": 107,
+  "30→43": 107,
+  "中央→36": 102,
+  "43→44": 102,
+  "50→54": 98,
+  "44→46": 93,
+  "30→45": 92,
+  "44→54": 90,
+  "50→46": 90,
+  "54→50": 87,
+  "44→30": 85,
+  "44→48": 84,
+  "45→48": 79,
+  "47→46": 77,
+  "30→46": 76,
+  "43→48": 75,
+  "43→54": 73,
+  "46→47": 71,
+  "54→48": 71,
+  "42→44": 71,
+  "48→30": 71,
+  "47→30": 69,
+  "45→30": 67,
+  "43→30": 65,
+  "50→47": 62,
+  "44→36": 61,
+  "42→48": 61,
+  "50→30": 61,
+  "45→54": 56,
+  "43→46": 55,
+  "42→46": 53,
+  "55→30": 53,
+  "44→47": 52,
+  "45→36": 50,
+  "30→42": 50,
+  "36→48": 50,
+  "36→30": 50,
+  "45→55": 49,
+  "42→55": 48,
+  "中央→51": 48,
+  "48→36": 48,
+  "51→46": 48,
+  "45→46": 47,
+  "46→44": 46,
+  "36→55": 46,
+  "48→44": 46,
+  "45→47": 45,
+  "48→43": 45,
+  "48→50": 44,
+  "47→50": 42,
+  "36→44": 41,
+  "55→50": 41,
+  "42→30": 41,
+  "44→50": 40,
+  "46→54": 39,
+  "47→44": 38,
+  "42→54": 38,
+  "42→47": 38,
+  "35→30": 38,
+  "35→55": 37,
+  "48→54": 37,
+  "55→54": 36,
+  "43→47": 35,
+  "45→50": 35,
+  "54→47": 35,
+  "43→55": 35,
+  "35→44": 34,
+  "42→36": 34,
+  "54→30": 34,
+  "55→46": 33,
+  "48→45": 32,
+  "42→50": 32,
+  "30→35": 30,
+  "36→42": 30,
+  "51→48": 30,
+  "43→36": 30,
+  "55→44": 29,
+  "36→47": 29,
+  "36→43": 29,
+  "36→45": 27,
+  "35→47": 26,
+  "44→35": 26,
+  "47→36": 25,
+  "46→42": 25,
+  "54→36": 25,
+  "50→44": 24,
+  "54→44": 24,
+  "50→35": 24,
+  "47→45": 23,
+  "45→35": 23,
+  "35→48": 22,
+  "46→50": 22,
+  "35→43": 22,
+  "46→45": 22,
+  "43→50": 22,
+  "55→48": 21,
+  "51→30": 21,
+  "55→47": 20,
+  "50→42": 20,
+  "51→54": 20,
+  "35→45": 19,
+  "46→43": 19,
+  "48→42": 19,
+  "51→55": 19,
+  "36→46": 19,
+  "46→30": 19,
+  "50→36": 18,
+  "35→42": 17,
+  "36→54": 17,
+  "55→42": 17,
+  "51→36": 17,
+  "35→46": 17,
+  "47→54": 16,
+  "43→35": 16,
+  "46→36": 15,
+  "47→42": 15,
+  "55→45": 15,
+  "48→35": 15,
+  "36→51": 14,
+  "50→45": 14,
+  "55→36": 14,
+  "42→35": 14,
+  "54→45": 12,
+  "47→35": 12,
+  "55→43": 12,
+  "50→43": 12,
+  "54→35": 11,
+  "54→43": 10,
+  "47→43": 10,
+  "51→47": 9,
+  "55→35": 9,
+  "46→35": 9,
+  "54→42": 8,
+  "46→51": 7,
+  "35→54": 7,
+  "36→50": 6,
+  "35→50": 6,
+  "51→44": 4,
+  "45→51": 4,
+  "54→51": 3,
+  "43→51": 3,
+  "44→51": 2,
+  "30→51": 2,
+  "42→51": 1,
+  "47→51": 1
+ },
+ "monthly_features": {
+  "2024-01": {
+   "races": 941,
+   "horses": 9533,
+   "no_obs_history": 263,
+   "rest_1y": 71,
+   "move_track_nonzero_share": 0.242,
+   "move_track_nonzero_quantiles": [
+    -0.25781,
+    -0.235,
+    -0.00715,
+    0.01717,
+    0.03803
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    3.0,
+    7.0,
+    10.0
+   ],
+   "track_runs_zero_share": 0.20141,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    4.0,
+    9.0,
+    17.0
+   ],
+   "band_runs_zero_share": 0.10941
+  },
+  "2024-02": {
+   "races": 883,
+   "horses": 9033,
+   "no_obs_history": 192,
+   "rest_1y": 38,
+   "move_track_nonzero_share": 0.34784,
+   "move_track_nonzero_quantiles": [
+    -0.26298,
+    -0.24505,
+    -0.00396,
+    0.01591,
+    0.05349
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    3.0,
+    9.0,
+    14.0
+   ],
+   "track_runs_zero_share": 0.13296,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    4.0,
+    11.0,
+    19.0
+   ],
+   "band_runs_zero_share": 0.09952
+  },
+  "2024-03": {
+   "races": 1007,
+   "horses": 10576,
+   "no_obs_history": 148,
+   "rest_1y": 37,
+   "move_track_nonzero_share": 0.28707,
+   "move_track_nonzero_quantiles": [
+    -0.26754,
+    -0.25097,
+    -0.01094,
+    0.02976,
+    0.06328
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    4.0,
+    11.0,
+    18.0
+   ],
+   "track_runs_zero_share": 0.12528,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    5.0,
+    12.0,
+    21.0
+   ],
+   "band_runs_zero_share": 0.08661
+  },
+  "2024-04": {
+   "races": 1171,
+   "horses": 11889,
+   "no_obs_history": 170,
+   "rest_1y": 36,
+   "move_track_nonzero_share": 0.32425,
+   "move_track_nonzero_quantiles": [
+    -0.27271,
+    -0.24752,
+    -0.00462,
+    0.02364,
+    0.07208
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    5.0,
+    13.0,
+    20.0
+   ],
+   "track_runs_zero_share": 0.09269,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    5.0,
+    13.0,
+    23.0
+   ],
+   "band_runs_zero_share": 0.08134
+  },
+  "2024-05": {
+   "races": 1223,
+   "horses": 12531,
+   "no_obs_history": 363,
+   "rest_1y": 17,
+   "move_track_nonzero_share": 0.30301,
+   "move_track_nonzero_quantiles": [
+    -0.27981,
+    -0.26883,
+    -0.01502,
+    0.02281,
+    0.09098
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    5.0,
+    15.0,
+    22.0
+   ],
+   "track_runs_zero_share": 0.11739,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    5.0,
+    15.0,
+    25.0
+   ],
+   "band_runs_zero_share": 0.09313
+  },
+  "2024-06": {
+   "races": 1232,
+   "horses": 12242,
+   "no_obs_history": 411,
+   "rest_1y": 17,
+   "move_track_nonzero_share": 0.32184,
+   "move_track_nonzero_quantiles": [
+    -0.28316,
+    -0.2708,
+    0.00109,
+    0.023,
+    0.09233
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    6.0,
+    17.0,
+    24.0
+   ],
+   "track_runs_zero_share": 0.10252,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    6.0,
+    17.0,
+    27.0
+   ],
+   "band_runs_zero_share": 0.10554
+  },
+  "2024-07": {
+   "races": 1305,
+   "horses": 12877,
+   "no_obs_history": 398,
+   "rest_1y": 12,
+   "move_track_nonzero_share": 0.32135,
+   "move_track_nonzero_quantiles": [
+    -0.28849,
+    -0.28159,
+    -0.01217,
+    0.02841,
+    0.09423
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    6.0,
+    18.0,
+    26.0
+   ],
+   "track_runs_zero_share": 0.09723,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    6.0,
+    18.0,
+    29.0
+   ],
+   "band_runs_zero_share": 0.10165
+  },
+  "2024-08": {
+   "races": 1120,
+   "horses": 10720,
+   "no_obs_history": 258,
+   "rest_1y": 8,
+   "move_track_nonzero_share": 0.26175,
+   "move_track_nonzero_quantiles": [
+    -0.29191,
+    -0.28885,
+    -0.03029,
+    0.03764,
+    0.09606
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    6.0,
+    19.0,
+    27.0
+   ],
+   "track_runs_zero_share": 0.0944,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    6.0,
+    18.0,
+    33.0
+   ],
+   "band_runs_zero_share": 0.09366
+  },
+  "2024-09": {
+   "races": 1192,
+   "horses": 11922,
+   "no_obs_history": 161,
+   "rest_1y": 5,
+   "move_track_nonzero_share": 0.33166,
+   "move_track_nonzero_quantiles": [
+    -0.29897,
+    -0.29439,
+    -0.01183,
+    0.04058,
+    0.09366
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    6.0,
+    20.0,
+    29.0
+   ],
+   "track_runs_zero_share": 0.11575,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    6.0,
+    20.0,
+    36.0
+   ],
+   "band_runs_zero_share": 0.08161
+  },
+  "2024-10": {
+   "races": 1268,
+   "horses": 13196,
+   "no_obs_history": 178,
+   "rest_1y": 10,
+   "move_track_nonzero_share": 0.34685,
+   "move_track_nonzero_quantiles": [
+    -0.30449,
+    -0.2968,
+    -0.0193,
+    0.03106,
+    0.09454
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    7.0,
+    22.0,
+    31.0
+   ],
+   "track_runs_zero_share": 0.09548,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    6.0,
+    21.0,
+    39.0
+   ],
+   "band_runs_zero_share": 0.07351
+  },
+  "2024-11": {
+   "races": 1138,
+   "horses": 11749,
+   "no_obs_history": 165,
+   "rest_1y": 9,
+   "move_track_nonzero_share": 0.3448,
+   "move_track_nonzero_quantiles": [
+    -0.30901,
+    -0.294,
+    -0.01331,
+    0.03972,
+    0.09753
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    7.0,
+    24.0,
+    33.0
+   ],
+   "track_runs_zero_share": 0.09516,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    7.0,
+    22.0,
+    41.0
+   ],
+   "band_runs_zero_share": 0.06639
+  },
+  "2024-12": {
+   "races": 1191,
+   "horses": 12462,
+   "no_obs_history": 152,
+   "rest_1y": 9,
+   "move_track_nonzero_share": 0.34441,
+   "move_track_nonzero_quantiles": [
+    -0.31429,
+    -0.27151,
+    -0.00711,
+    0.04504,
+    0.09698
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    7.0,
+    25.0,
+    36.0
+   ],
+   "track_runs_zero_share": 0.08674,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    8.0,
+    23.0,
+    45.0
+   ],
+   "band_runs_zero_share": 0.05834
+  },
+  "2025-01": {
+   "races": 951,
+   "horses": 10099,
+   "no_obs_history": 58,
+   "rest_1y": 11,
+   "move_track_nonzero_share": 0.32162,
+   "move_track_nonzero_quantiles": [
+    -0.31431,
+    -0.29201,
+    -0.00191,
+    0.04762,
+    0.09465
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    7.0,
+    28.0,
+    40.0
+   ],
+   "track_runs_zero_share": 0.1109,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    8.0,
+    25.0,
+    39.0
+   ],
+   "band_runs_zero_share": 0.05684
+  },
+  "2025-02": {
+   "races": 832,
+   "horses": 8741,
+   "no_obs_history": 45,
+   "rest_1y": 6,
+   "move_track_nonzero_share": 0.41975,
+   "move_track_nonzero_quantiles": [
+    -0.31279,
+    -0.27906,
+    0.00517,
+    0.04751,
+    0.0813
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    5.0,
+    29.0,
+    44.0
+   ],
+   "track_runs_zero_share": 0.10983,
+   "band_runs_quantiles": [
+    0.0,
+    1.0,
+    8.0,
+    26.0,
+    43.0
+   ],
+   "band_runs_zero_share": 0.04999
+  },
+  "2025-03": {
+   "races": 1074,
+   "horses": 11045,
+   "no_obs_history": 50,
+   "rest_1y": 12,
+   "move_track_nonzero_share": 0.35536,
+   "move_track_nonzero_quantiles": [
+    -0.31134,
+    -0.27948,
+    -0.00647,
+    0.04258,
+    0.08379
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    8.0,
+    29.0,
+    48.0
+   ],
+   "track_runs_zero_share": 0.08511,
+   "band_runs_quantiles": [
+    0.0,
+    1.0,
+    9.0,
+    27.0,
+    47.0
+   ],
+   "band_runs_zero_share": 0.04436
+  },
+  "2025-04": {
+   "races": 1112,
+   "horses": 11435,
+   "no_obs_history": 103,
+   "rest_1y": 18,
+   "move_track_nonzero_share": 0.36965,
+   "move_track_nonzero_quantiles": [
+    -0.31399,
+    -0.27473,
+    -0.00404,
+    0.05575,
+    0.07974
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    8.0,
+    29.0,
+    50.0
+   ],
+   "track_runs_zero_share": 0.07984,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    9.0,
+    28.0,
+    49.0
+   ],
+   "band_runs_zero_share": 0.05413
+  },
+  "2025-05": {
+   "races": 1215,
+   "horses": 12500,
+   "no_obs_history": 305,
+   "rest_1y": 12,
+   "move_track_nonzero_share": 0.37568,
+   "move_track_nonzero_quantiles": [
+    -0.31557,
+    -0.27476,
+    -0.00413,
+    0.05471,
+    0.07522
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    8.0,
+    30.0,
+    47.0
+   ],
+   "track_runs_zero_share": 0.09616,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    9.0,
+    29.0,
+    51.0
+   ],
+   "band_runs_zero_share": 0.06176
+  },
+  "2025-06": {
+   "races": 1202,
+   "horses": 12399,
+   "no_obs_history": 387,
+   "rest_1y": 16,
+   "move_track_nonzero_share": 0.33204,
+   "move_track_nonzero_quantiles": [
+    -0.31794,
+    -0.28463,
+    -0.00444,
+    0.05568,
+    0.07038
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    9.0,
+    32.0,
+    49.0
+   ],
+   "track_runs_zero_share": 0.0992,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    9.0,
+    30.0,
+    56.0
+   ],
+   "band_runs_zero_share": 0.0821
+  },
+  "2025-07": {
+   "races": 1190,
+   "horses": 11862,
+   "no_obs_history": 371,
+   "rest_1y": 13,
+   "move_track_nonzero_share": 0.33637,
+   "move_track_nonzero_quantiles": [
+    -0.32131,
+    -0.28173,
+    -0.00581,
+    0.05617,
+    0.06846
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    8.0,
+    30.0,
+    51.0
+   ],
+   "track_runs_zero_share": 0.09981,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    8.0,
+    29.0,
+    60.0
+   ],
+   "band_runs_zero_share": 0.09054
+  },
+  "2025-08": {
+   "races": 1011,
+   "horses": 10012,
+   "no_obs_history": 282,
+   "rest_1y": 14,
+   "move_track_nonzero_share": 0.31043,
+   "move_track_nonzero_quantiles": [
+    -0.32242,
+    -0.28836,
+    -0.02208,
+    0.04523,
+    0.06508
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    7.0,
+    30.0,
+    49.0
+   ],
+   "track_runs_zero_share": 0.09758,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    8.0,
+    30.0,
+    65.0
+   ],
+   "band_runs_zero_share": 0.0866
+  },
+  "2025-09": {
+   "races": 1216,
+   "horses": 12356,
+   "no_obs_history": 186,
+   "rest_1y": 9,
+   "move_track_nonzero_share": 0.31216,
+   "move_track_nonzero_quantiles": [
+    -0.32252,
+    -0.31803,
+    -0.03208,
+    0.02829,
+    0.066
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    8.0,
+    34.0,
+    53.0
+   ],
+   "track_runs_zero_share": 0.10942,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    9.0,
+    31.0,
+    69.0
+   ],
+   "band_runs_zero_share": 0.0692
+  },
+  "2025-10": {
+   "races": 1299,
+   "horses": 13358,
+   "no_obs_history": 176,
+   "rest_1y": 18,
+   "move_track_nonzero_share": 0.33486,
+   "move_track_nonzero_quantiles": [
+    -0.32952,
+    -0.32357,
+    -0.02584,
+    0.05331,
+    0.06292
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    8.0,
+    33.0,
+    54.0
+   ],
+   "track_runs_zero_share": 0.09335,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    8.0,
+    31.0,
+    69.0
+   ],
+   "band_runs_zero_share": 0.06535
+  },
+  "2025-11": {
+   "races": 1151,
+   "horses": 11965,
+   "no_obs_history": 157,
+   "rest_1y": 17,
+   "move_track_nonzero_share": 0.33531,
+   "move_track_nonzero_quantiles": [
+    -0.32537,
+    -0.27886,
+    -0.00926,
+    0.04505,
+    0.06321
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    8.0,
+    34.0,
+    54.0
+   ],
+   "track_runs_zero_share": 0.08742,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    8.0,
+    31.799999999999272,
+    70.0
+   ],
+   "band_runs_zero_share": 0.06352
+  },
+  "2025-12": {
+   "races": 1160,
+   "horses": 12183,
+   "no_obs_history": 158,
+   "rest_1y": 10,
+   "move_track_nonzero_share": 0.3564,
+   "move_track_nonzero_quantiles": [
+    -0.32031,
+    -0.26547,
+    -0.0114,
+    0.03984,
+    0.05229
+   ],
+   "track_runs_quantiles": [
+    0.0,
+    0.0,
+    7.0,
+    34.0,
+    54.0
+   ],
+   "track_runs_zero_share": 0.08996,
+   "band_runs_quantiles": [
+    0.0,
+    0.0,
+    9.0,
+    32.0,
+    71.0
+   ],
+   "band_runs_zero_share": 0.06115
+  },
+  "2026-01": {
+   "races": 920,
+   "horses": 9795,
+   "no_obs_history": 47,
+   "rest_1y": 12
+  },
+  "2026-02": {
+   "races": 810,
+   "horses": 8647,
+   "no_obs_history": 34,
+   "rest_1y": 8
+  },
+  "2026-03": {
+   "races": 1176,
+   "horses": 12001,
+   "no_obs_history": 48,
+   "rest_1y": 18
+  },
+  "2026-04": {
+   "races": 1136,
+   "horses": 11676,
+   "no_obs_history": 114,
+   "rest_1y": 22
+  },
+  "2026-05": {
+   "races": 1223,
+   "horses": 12530,
+   "no_obs_history": 291,
+   "rest_1y": 26
+  },
+  "2026-06": {
+   "races": 1197,
+   "horses": 12126,
+   "no_obs_history": 366,
+   "rest_1y": 14
+  }
+ },
+ "tree_process": {
+  "rounds_run": 178,
+  "best_rounds": 128,
+  "curve_to_best(2025-07〜12、温度なし)": [
+   1.725508,
+   1.722548,
+   1.719366,
+   1.717056,
+   1.715068,
+   1.713486,
+   1.711213,
+   1.709751,
+   1.70867,
+   1.707066,
+   1.705801,
+   1.705277,
+   1.704361,
+   1.703663,
+   1.702843,
+   1.702238,
+   1.701781,
+   1.701349,
+   1.700292,
+   1.69966,
+   1.698907,
+   1.698511,
+   1.697997,
+   1.697663,
+   1.697031,
+   1.696863,
+   1.696185,
+   1.695702,
+   1.695172,
+   1.694872,
+   1.694439,
+   1.694106,
+   1.693717,
+   1.693664,
+   1.693139,
+   1.693234,
+   1.693274,
+   1.693132,
+   1.692901,
+   1.692846,
+   1.692456,
+   1.692387,
+   1.692364,
+   1.692138,
+   1.69207,
+   1.691847,
+   1.6918,
+   1.691813,
+   1.691612,
+   1.691695,
+   1.691789,
+   1.691482,
+   1.691304,
+   1.691257,
+   1.69099,
+   1.690965,
+   1.690768,
+   1.69049,
+   1.690249,
+   1.690243,
+   1.690046,
+   1.689947,
+   1.68983,
+   1.689654,
+   1.689478,
+   1.689408,
+   1.689431,
+   1.689628,
+   1.689414,
+   1.689006,
+   1.688883,
+   1.688687,
+   1.688724,
+   1.688658,
+   1.688519,
+   1.688693,
+   1.688805,
+   1.688668,
+   1.688575,
+   1.688087,
+   1.688041,
+   1.687942,
+   1.688017,
+   1.688142,
+   1.688244,
+   1.688029,
+   1.688098,
+   1.687976,
+   1.687854,
+   1.68779,
+   1.687816,
+   1.687736,
+   1.687742,
+   1.687712,
+   1.687557,
+   1.687439,
+   1.687449,
+   1.687408,
+   1.687277,
+   1.687201,
+   1.687298,
+   1.68721,
+   1.687297,
+   1.687232,
+   1.687279,
+   1.687499,
+   1.687346,
+   1.687413,
+   1.687378,
+   1.687367,
+   1.687406,
+   1.68745,
+   1.687443,
+   1.687442,
+   1.687366,
+   1.687273,
+   1.68708,
+   1.686749,
+   1.687067,
+   1.686933,
+   1.686917,
+   1.686966,
+   1.687073,
+   1.687316,
+   1.687192,
+   1.687278,
+   1.686918,
+   1.686994,
+   1.686702
+  ],
+  "curve_every10(fit_b)": [
+   1.725508,
+   1.705801,
+   1.698907,
+   1.694439,
+   1.692456,
+   1.691789,
+   1.690046,
+   1.688883,
+   1.688041,
+   1.687816,
+   1.687298,
+   1.687406,
+   1.686917,
+   1.687087,
+   1.687706,
+   1.687454,
+   1.687009,
+   1.686885
+  ],
+  "fit_b_T(記録だけ。τ は別に当てる)": 1.0011,
+  "track_codes": [
+   "30",
+   "35",
+   "36",
+   "42",
+   "43",
+   "44",
+   "45",
+   "46",
+   "47",
+   "48",
+   "50",
+   "51",
+   "54",
+   "55"
+  ],
+  "zero_trees": false
+ },
+ "record_2_1(選び直しには使わない)": {
+  "rounds_if_2025_07_09_only": 170,
+  "rounds_adopted": 128,
+  "logloss_2025_10_12_adopted": 1.6488206,
+  "logloss_2025_10_12_if_07_09": 1.6503826,
+  "diff_if_minus_adopted": 0.001562
+ },
+ "repro(今の予想の記録の再現)": {
+  "races": 6462,
+  "honmei_hits": 4542,
+  "favorite_hits": 4938,
+  "honmei_top3": 0.702878365831012,
+  "favorite_top3": 0.7641597028783659,
+  "record": {
+   "races": 6462,
+   "honmei_top3": 0.702878365831012,
+   "favorite_top3": 0.7641597028783659
+  },
+  "match": true
+ },
+ "runtime_sec": 1161.1,
+ "note": "新しい 2 本の評価の期間(2026-01〜06)の成績は出していない(件数だけ)。評価の期間の値は今の予想の記録の再現だけ。"
+}
