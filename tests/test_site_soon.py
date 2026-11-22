@@ -64,6 +64,17 @@ def test_jra_item_and_page():
     assert "<span class='lbl'>抜けた馬</span>" not in html
 
 
+def test_soon_hides_up_row_when_crowded():
+    """中央の札が多すぎるレース(site_fade の up_crowded)では、直前の画面の「上がり好走」の行ごと出さない(「該当なし」とも書かない)。
+    直前の画面が印を見なくなったら落ちる。"""
+    h = build_site.soon_helpers()
+    row = _row()
+    row["fade"] = {"h1": {"up": True, "up_crowded": True}, "h2": {"up": True, "up_crowded": True}, "h3": {"up_crowded": True}}
+    it = site_soon.jra_item(row, None, [], h)
+    assert it["ups"] == [] and it["ups_hidden"] is True
+    assert "<span class='lbl'>上がり好走</span>" not in site_soon.card_html(it, h)
+
+
 def test_soon_minus_words_skip_hidden_jockey_tag():
     """phase276: 直前の画面の − の印の名前を、画面に出さない騎手の傾向(1 ポイント未満)まで出すようにしたら落ちる。"""
     row = _row()

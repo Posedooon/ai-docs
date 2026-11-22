@@ -2,7 +2,7 @@
 
 - 消し候補 = 発走前の人気が 1〜3 番人気で、危険度 R' ≥ 2 の馬。R の材料と定義は phase116(scripts/phase116_payout_explore.r_flags)をそのまま使い、
   phase144 で地方 R8 = 休み明け 2 走目(H104)・中央 R9 = モデルも 1 位の 1〜2 番人気(H105)を足した(phase143 の R' と同じ形)。
-- 上がり好走(H103、phase144): 前走 3着内で上がり 3 位以内。印を出すだけ。
+- 上がり好走(H103、phase144): 前走 3着内で上がり 3 位以内。印を出すだけ。中央は出走馬の 4 割以上に付くレースでは出さない(2026-11-22)。
 - 転入の札(H088、phase178): 中央の最後が 5 番人気以内で、地方に移って 3 走目まで(phase114.j_main)。地方だけ。印を出すだけ。
 - 予想の確率・判定・買い目・記録は変えない。成績はサイトに出さない。材料はすべて前走までの情報(当日の着順・オッズは使わない)。
 """
@@ -41,6 +41,10 @@ CARD_NOTE = "1番人気で、人気のわりに3着に来にくかった形が3�
 NOTE =("1〜3番人気で、人気のわりに3着に来にくかった形が重なる馬。地方の過去のレースでは、形が3つ以上重なる1番人気は、"
         "オッズの見込みより3着内が約6ポイント少なかった。")
 UP_NOTE = "前走3着以内で、上がり3ハロンがそのレースの3位以内だった馬。過去はオッズの見込みより3着内が3〜4ポイント多かった。"
+# 上がり好走が多すぎるレースでは出さない(2026-11-22 ユーザー「おすすめ」= 中央だけ。phase109 C3 の分けの数え、台帳 6 章の結果の行は
+# commit 82b2a65c): 出走馬の 4 割以上に付くレース。境目は phase109_c3_split.share_band と同じ整数の比べ方。判定の up は書き換えない
+# (ワイドの自動購入 plan_up_wide・12/27 の数え直し・市場 D は up_good か up を直に読む)。地方(nar)は印を付けない。
+UP_CROWD = (4, 10)
 TRANSFER_LABEL = "人気ほど走らない(転入)"
 TRANSFER_NOTE = "中央で5番人気以内だった馬が、地方に移って3走目まで。オッズの見込みより3着内が約3ポイント少なかった。"
 # phase163 H116(2026-11-02 に残す規則を満たした)の組み合わせ: 中央の 1〜3 番人気で R2・R3・R4 のうち 2 つ以上。
@@ -53,6 +57,11 @@ CHECK_NOTE = "この組み合わせは、2014〜19年の中央でもオッズの
 # ---- 判定(テストあり) ------------------------------------------------------------------------
 def is_fade(pop: int | None, r_sum: int) -> bool:
     return pop is not None and pop <= MAX_POP and r_sum >= MIN_R
+
+
+def up_crowded(tagged: int, runners: int) -> bool:
+    """上がり好走が出走馬の 4 割以上に付くか(札の数 × 10 ≥ 頭数 × 4)。中央の表示だけで使う。"""
+    return tagged > 0 and tagged * UP_CROWD[1] >= runners * UP_CROWD[0]
 
 
 def past_checked(flags: dict, pop: int | None) -> bool:
@@ -193,6 +202,9 @@ def central(row: dict, gidx, sig: dict | None, conns=None) -> dict | None:
         out[k] = entry(flags, NAMES_JRA, info.get("pop"), up)
         out[k]["checked"] = past_checked(flags, info.get("pop"))  # H116(phase163)。中央だけ
         out[k]["reason"] = fade_reason(out[k])
+    if up_crowded(sum(1 for en in out.values() if en.get("up")), len(out)):
+        for en in out.values():
+            en["up_crowded"] = True  # 札を出さないだけ(up はそのまま)
     return out
 
 
@@ -295,14 +307,14 @@ def tag_html(en: dict | None, esc) -> str:
         out.append(f"<span class='tag warn' title='{esc(title)}'>{esc(fade_label(en))}</span>")
     if en.get("transfer"):
         out.append(f"<span class='tag warn' title='{esc(TRANSFER_NOTE)}'>{TRANSFER_LABEL}</span>")
-    if en.get("up"):
+    if en.get("up") and not en.get("up_crowded"):
         out.append(f"<span class='tag' title='{esc(UP_NOTE)}'>上がり好走</span>")  # 「(探索)」は外した(11/16 ユーザー「意味わからん」)
     return " ".join(out)
 
 
 def up_keys(fade: dict | None) -> list:
     """上がり好走の馬キー(馬番)。直前の画面の 1 行に使う。"""
-    return [k for k, en in (fade or {}).items() if en and en.get("up")]
+    return [k for k, en in (fade or {}).items() if en and en.get("up") and not en.get("up_crowded")]
 
 
 def card_extra(fade: dict | None, esc) -> list[str]:

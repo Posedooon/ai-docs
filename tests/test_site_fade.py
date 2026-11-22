@@ -73,6 +73,45 @@ def test_central_r9_and_up():
     assert "上がり好走" not in sf.tag_html(out["h1"], lambda s: s)
 
 
+class _GidxPrev:
+    """前走だけの graded_trends.Index の代わり(通過・着差・距離は無い)。"""
+
+    def __init__(self, prev):
+        self.prev, self.prun, self.races = prev, {}, {}
+
+    def prev_of(self, hid, date):
+        return self.prev.get(hid)
+
+
+def _crowd(n: int) -> dict:
+    """n 頭のうち a1・a2 の 2 頭だけが上がり好走(前走 1・2 着で上がり 1・2 位)の中央のレース。"""
+    c = sqlite3.connect(":memory:")
+    c.executescript("""
+    CREATE TABLE entries (race_id TEXT, horse_id TEXT, finish_position INTEGER, final_3f REAL);
+    INSERT INTO entries VALUES ('r0', 'a1', 1, 34.0), ('r0', 'a2', 2, 34.2), ('r0', 'x1', 4, 35.0), ('r0', 'x2', 5, 35.5);
+    """)
+    keys = [f"a{i}" for i in range(1, n + 1)]
+    gidx = _GidxPrev({"a1": ("2026-11-01", "r0", 1), "a2": ("2026-11-01", "r0", 2)})
+    sig = {"info": {k: {"pop": i + 1, "grp": "中"} for i, k in enumerate(keys)}}
+    return sf.central({"date": "2026-11-23"}, gidx, sig, conns=[c])
+
+
+def test_central_up_crowded_at_four_tenths_hides_tag_but_keeps_up():
+    """5 頭中 2 頭(4 割ちょうど)なら札を出さず、判定の up は残す。境目を「4 割より多い」に変えるか、up を書き換えたら落ちる
+    (ワイドの自動購入と 12/27 の数え直しは up を読む)。"""
+    out = _crowd(5)
+    assert out["a1"]["up"] is True and out["a2"]["up"] is True
+    assert all(en.get("up_crowded") for en in out.values())
+    assert "上がり好走" not in sf.tag_html(out["a1"], lambda s: s) and sf.up_keys(out) == []
+
+
+def test_central_up_below_four_tenths_shows_tag():
+    """6 頭中 2 頭(4 割未満)なら今までどおり札が出る。線を下げるか、いつも外す形にしたら落ちる。"""
+    out = _crowd(6)
+    assert not any(en.get("up_crowded") for en in out.values())
+    assert "上がり好走" in sf.tag_html(out["a1"], lambda s: s) and sorted(sf.up_keys(out)) == ["a1", "a2"]
+
+
 def test_central_h116_checked_label():
     """phase163 H116(11/02): 中央の 1〜3 番人気で R2・R3・R4 のうち 2 つ以上の馬だけ「2014〜19年で来にくい」。R1・R9 で届いた消し候補は(探索)のまま。"""
     row = {"date": "2026-10-20"}
