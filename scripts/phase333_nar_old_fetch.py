@@ -689,3 +689,4 @@ if __name__ == "__main__":
     code = main()
     log.info("終了コード %d / 所要 %.1f 時間", code, (time.time() - t) / 3600)
     raise SystemExit(code)
+    raise SystemExit(code)

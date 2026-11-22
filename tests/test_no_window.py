@@ -12,7 +12,7 @@ ENTRIES = ["scripts/live_launcher.py", "scripts/late_odds.py", "scripts/notify/w
            "scripts/phase185_once.py", "scripts/phase235_stage0.py", "scripts/jvodds/weekly_task.py", "scripts/phase200_task.py",
            "scripts/paddock/nightly3b.py", "scripts/night_check.py", "scripts/blinker_today.py", "scripts/weather_live_nar.py",
            "scripts/weather_live.py", "scripts/weather_fix.py", "scripts/notify_counts.py", "scripts/a1_fixed_shadow.py",
-           "scripts/phase325_jma_fetch.py"]
+           "scripts/phase325_jma_fetch.py", "scripts/phase333_nar_old_fetch.py"]
 
 
 class FakePopen:
