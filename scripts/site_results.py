@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 
 from site_base import (
-    CONFIRM_FROM,
     e,
     finish_of,
     STATS_SOURCES,
@@ -222,7 +221,7 @@ def nar_roi_section(recs: list) -> str:
 
 ROI_SCOPES = {"rec": "判定が買い・少額のレース", "all": "全レース(見送りを含む)"}
 ROI_JS = """<script>
-(function(){var ids=['r-src','r-scope','r-period'];if(!document.getElementById('r-src'))return;
+(function(){var ids=['r-src','r-scope'];if(!document.getElementById('r-src'))return;
 function apply(){var k=ids.map(function(i){return document.getElementById(i).value}).join('|');
 document.querySelectorAll('[data-view]').forEach(function(b){b.hidden=b.dataset.view!==k})}
 ids.forEach(function(i){document.getElementById(i).addEventListener('change',apply)});apply()})();
@@ -264,40 +263,35 @@ def _sub_table(groups: dict, label: str) -> str:
 
 
 def roi_views(rows_all: list) -> dict:
-    """(予想の種類, 範囲, 期間) → その条件のレースの記録。期間は全期間・確認期間・月別(Python で前もって分ける。phase62 2章)。"""
-    periods = {"all": lambda d: True, "confirm": lambda d: d >= CONFIRM_FROM}
-    for mth in sorted({r["date"][:7] for r in rows_all if r["date"] != "日付不明"}, reverse=True):
-        periods[mth] = lambda d, mth=mth: d[:7] == mth
+    """(予想の種類, 範囲) → その条件のレースの記録(全期間)。期間の選択(確認期間・月別)は 2026-11-22 に外した
+    (確認期間は全期間と同じ表、月は週ごとの表と重なる。ユーザー「片付ける」)。"""
     views = {}
     for src in STATS_SOURCES:
         recs = [r["stats"][src] for r in rows_all if src in (r.get("stats") or {})]
         for scope in ROI_SCOPES:
-            for pk, ok in periods.items():
-                views[(src, scope, pk)] = [x for x in recs if ok(x["date"]) and (scope == "all" or x["verdict"] in ("買い", "少額"))]
-    return views, list(periods)
+            views[(src, scope)] = [x for x in recs if scope == "all" or x["verdict"] in ("買い", "少額")]
+    return views
 
 
 def roi_section(rows_all: list) -> str:
     """回収率・的中率(UI 仕様 5.4 の固定ルール・参考)。中央だけ(地方は nar_roi_section)。モックの panel の形で出す。"""
     import site_stats
 
-    views, periods = roi_views(rows_all)
-    plabel = {"all": "全期間", "confirm": f"確認期間({CONFIRM_FROM}〜)"}
+    views = roi_views(rows_all)
     sel = ("<div class='filters'>"
            "<select id='r-src' aria-label='予想の種類'>" + "".join(f"<option value='{k}'>{e(v)}</option>" for k, v in STATS_SOURCES.items()) + "</select>"
-           "<select id='r-scope' aria-label='範囲'>" + "".join(f"<option value='{k}'>{e(v)}</option>" for k, v in ROI_SCOPES.items()) + "</select>"
-           "<select id='r-period' aria-label='期間'>" + "".join(f"<option value='{k}'>{e(plabel.get(k, k))}</option>" for k in periods) + "</select></div>")
+           "<select id='r-scope' aria-label='範囲'>" + "".join(f"<option value='{k}'>{e(v)}</option>" for k, v in ROI_SCOPES.items()) + "</select></div>")
     blocks = []
-    for (src, scope, pk), recs in views.items():
-        hide = "" if (src, scope, pk) == (next(iter(STATS_SOURCES)), "rec", "all") else " hidden"
+    for (src, scope), recs in views.items():
+        hide = "" if (src, scope) == (next(iter(STATS_SOURCES)), "rec") else " hidden"
         by_track: dict[str, list] = {}
         for x in sorted(recs, key=lambda x: x["rid"][4:6]):
             by_track.setdefault(x["track"], []).append(x)
         by_verdict: dict[str, list] = {}
-        for x in views[(src, "all", pk)]:
+        for x in views[(src, "all")]:
             by_verdict.setdefault(x["verdict"], []).append(x)
-        title = f"{STATS_SOURCES[src]} / {ROI_SCOPES[scope]} / {plabel.get(pk, pk)}"
-        blocks.append(f"<div data-view='{src}|{scope}|{pk}'{hide}><div class='body'><p class='sub'>{e(title)}</p></div>"
+        title = f"{STATS_SOURCES[src]} / {ROI_SCOPES[scope]} / 全期間"
+        blocks.append(f"<div data-view='{src}|{scope}'{hide}><div class='body'><p class='sub'>{e(title)}</p></div>"
                       f"<div class='tablewrap'>{_roi_rows(site_stats.aggregate(recs))}</div>"
                       f"<div class='body'><h3>競馬場別(総合)</h3></div><div class='tablewrap'>{_sub_table(by_track, '競馬場')}</div>"
                       f"<div class='body'><h3>判定別(総合・全レース)</h3></div><div class='tablewrap'>{_sub_table(by_verdict, '判定')}</div>"
@@ -308,7 +302,7 @@ def roi_section(rows_all: list) -> str:
             "結果待ち・結果未取得・返還・取消などは外して件数を出す(不的中にしない)。<b>確認期間の事前登録の主指標ではない</b>。"
             "対象レースが少ないうちは回収率のぶれが大きい。<a href='#guide'>定義</a></p>"
             "<p class='note ex'>中央だけ。地方は「地方の集計」の別の欄(参考)。</p></div>")
-    return panel("中央の回収率・的中率(印の買い目の固定ルール・参考)", "予想の種類・範囲・期間を選ぶと表が変わる", "",
+    return panel("中央の回収率・的中率(印の買い目の固定ルール・参考)", "予想の種類・範囲を選ぶと表が変わる", "",
                  note + sel + "".join(blocks), " style='margin-top:14px'") + ROI_JS
 
 
