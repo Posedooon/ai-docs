@@ -338,7 +338,7 @@ def reading(point: float, lo: float, hi: float) -> str:
         return "今回のデータからは差を確認できない"
     if point <= 0:
         return "見込みなし"
-    return "読みの規則に当てはまらない(点は良い側・+1.0pt 未満・区間は 0 を含まない)"
+    return "良い側だが線に届かない(点は +1.0pt 未満・区間は 0 を含まない。「見込みあり」とは言わない)"
 
 
 def evaluate(data: dict, rb: dict) -> dict:
