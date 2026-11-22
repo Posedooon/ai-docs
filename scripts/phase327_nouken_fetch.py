@@ -330,6 +330,8 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("fetch")
     f.add_argument("--cap", type=int, default=NIGHT_CAP)
+    f.add_argument("--start-hour", type=int, default=NIGHT_START,
+                   help="その日に始めてよい時(12〜20。11/22 ユーザー「動かせるなら今でもいい」の 1 回だけ早める。終わりは 24:00 のまま)")
     sub.add_parser("status")
     a = ap.parse_args(argv)
     paths = Paths(ROOT)
@@ -345,9 +347,12 @@ def main(argv: list[str] | None = None) -> int:
     if lock is None:
         log.error("ほかの取得が動いている(fetch.lock)。取らない")
         return 2
-    night = night_of(_now())
+    if not 12 <= a.start_hour <= NIGHT_START:
+        log.error("--start-hour は 12〜20")
+        return 2
+    night = night_of(_now(), a.start_hour)
     if night is None:
-        log.error("取得の時間(%d:00〜24:00)の外。取らない", NIGHT_START)
+        log.error("取得の時間(%d:00〜24:00)の外。取らない", a.start_hour)
         return 2
     summary = run_night(make_fetcher(paths, _now, night), paths, night, _now, cap=a.cap)
     log.info("夜の終わり: %s", summary)
