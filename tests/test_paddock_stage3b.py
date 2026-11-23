@@ -284,7 +284,8 @@ def test_ledger_and_run_guard(tmp_path, monkeypatch):
 
 def test_real_spec_and_cap():
     spec = json.loads(R.SPEC.read_text(encoding="utf-8"))
-    assert spec["period"] == ["2024-01-01", "2024-12-31"] and spec["cap_per_24h"] == N.CAP == 2000
+    # cap_per_24h は登録の時の値。spec は台帳の開始の行の sha256 に入るので、夜の回の CAP(phase330 で 4,000)に合わせて書き換えない
+    assert spec["period"] == ["2024-01-01", "2024-12-31"] and spec["cap_per_24h"] == 2000
     assert spec["min_cover"] == 0.8 and spec["prev_max_days"] == 120 and spec["min_processed"] == 0.9
     assert spec["prune"] == {"min_processed": 2000, "min_rate": 0.9}
     assert spec["looks"] is True  # 3a2 で腹の中ほどの深さがその日の状態の候補に残った
