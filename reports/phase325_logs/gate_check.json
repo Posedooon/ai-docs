@@ -1,0 +1,81 @@
+{
+ "made_at": "2026-11-23T14:56:17+09:00",
+ "code_sha256": {
+  "scripts\\phase325_gate.py": "8a83762b1140cb0b40c4ab85eb489f4c809b9b2d8f0046d3d7defe4bac11453d",
+  "scripts/phase222_class_split.py": "df6cc0208ebb7215c4a6d616a91dce7c6b280b9157301a524293972118c0b263",
+  "scripts/phase230_market_map.py": "2ba3b9fff08ff93d6cd4a07320e467fdc704151991eb3736a4dbaade4cdd00dc",
+  "scripts/phase322_turn_direction.py": "d9c4c2ac9ac2e0f634b3d568e6ac2d33047f378bf17bcabf8fccd7fe609c2249",
+  "scripts/phase325_jma_fetch.py": "333f4a1dfd4645e819f14a3c714b721ffd88dafa8b65a646bd35cf3a4b1519dd"
+ },
+ "wind_csv_sha256": "f25dc6510dd1d052a2fffb4e751ddad5d817d95d49621bc032a1f6e1c39c67a8",
+ "venue_days": 1606,
+ "dropped": {
+  "新潟の芝 1000m(直線)": 144
+ },
+ "dropped_by_venue": {
+  "04 新潟の芝 1000m(直線)": 144
+ },
+ "single_race_cell_races": 2039,
+ "venues": {
+  "01": {
+   "races_flat": 888,
+   "rows_prepared": 888,
+   "rows_kept": 741,
+   "cells_kept": 194
+  },
+  "02": {
+   "races_flat": 864,
+   "rows_prepared": 864,
+   "rows_kept": 747,
+   "cells_kept": 173
+  },
+  "03": {
+   "races_flat": 1293,
+   "rows_prepared": 1293,
+   "rows_kept": 1199,
+   "cells_kept": 245
+  },
+  "04": {
+   "races_flat": 1636,
+   "rows_prepared": 1492,
+   "rows_kept": 1326,
+   "cells_kept": 303
+  },
+  "05": {
+   "races_flat": 2952,
+   "rows_prepared": 2952,
+   "rows_kept": 2699,
+   "cells_kept": 550
+  },
+  "06": {
+   "races_flat": 2496,
+   "rows_prepared": 2496,
+   "rows_kept": 2304,
+   "cells_kept": 566
+  },
+  "07": {
+   "races_flat": 1574,
+   "rows_prepared": 1574,
+   "rows_kept": 1306,
+   "cells_kept": 364
+  },
+  "08": {
+   "races_flat": 2843,
+   "rows_prepared": 2843,
+   "rows_kept": 2510,
+   "cells_kept": 599
+  },
+  "09": {
+   "races_flat": 2705,
+   "rows_prepared": 2705,
+   "rows_kept": 2319,
+   "cells_kept": 632
+  },
+  "10": {
+   "races_flat": 1299,
+   "rows_prepared": 1299,
+   "rows_kept": 1216,
+   "cells_kept": 208
+  }
+ }
+}
