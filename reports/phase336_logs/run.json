@@ -1,0 +1,115 @@
+{
+ "commit": "b864c2b4f391e14ee85f162e915706bef6c6e03f",
+ "mode": "run",
+ "window": [
+  "2020-01-01",
+  "2024-12-31"
+ ],
+ "split": "2023-01-01",
+ "rows": 230027,
+ "max_date": "2024-12-28",
+ "min_half": 200,
+ "counts": {
+  "main_10plus": {
+   "rides": 81570,
+   "jockeys": 58,
+   "target_rides_first_second": [
+    655,
+    421
+   ]
+  },
+  "sens_6plus": {
+   "rides": 146797,
+   "jockeys": 86,
+   "target_rides_first_second": [
+    945,
+    598
+   ]
+  }
+ },
+ "results": {
+  "q1_target_10plus": {
+   "rides": 1076,
+   "actual_1_2_3": [
+    7,
+    15,
+    25
+   ],
+   "expected_1_2_3": [
+    7.613520956015909,
+    13.363066653312478,
+    20.959151779945344
+   ],
+   "third_share_actual": 0.5319148936170213,
+   "third_share_expected": 0.49979211253173345,
+   "third_share_ci95": [
+    0.38596491228070173,
+    0.6764943074003792
+   ],
+   "jockeys_listed": 103,
+   "jockeys_at_or_above_target": 37
+  },
+  "q2_main_10plus": {
+   "n_cells": 58,
+   "n_jockeys": 58,
+   "corr": 0.13905755076813872,
+   "corr_ci95": [
+    -0.05918985306536598,
+    0.33633211797825924
+   ],
+   "true_sd_pt": 0.36651099126294784,
+   "true_sd_pt_upper": 0.5775500165204674,
+   "cov": 1.3433030671654862e-05,
+   "cov_ci95": [
+    -5.018287186022694e-06,
+    3.335640215827922e-05
+   ],
+   "slope_b_on_a": 0.14868479648207047,
+   "slope_ci95": [
+    -0.06323999985301723,
+    0.3807013935333527
+   ],
+   "top_minus_bottom_second_pt": 0.2850856525060939,
+   "top_minus_bottom_ci95_pt": [
+    -0.3743387941461024,
+    1.0659211384639893
+   ],
+   "top_cells": 12,
+   "bottom_cells": 12,
+   "first_half_top_mean_pt": 1.2867848280651653,
+   "first_half_bottom_mean_pt": -1.3723309691507188
+  },
+  "q2_sens_6plus": {
+   "n_cells": 86,
+   "n_jockeys": 86,
+   "corr": 0.16649408662814816,
+   "corr_ci95": [
+    -0.04354029189504858,
+    0.3539958861684382
+   ],
+   "true_sd_pt": 0.4344154401028573,
+   "true_sd_pt_upper": 0.6594855687150043,
+   "cov": 1.887167745997592e-05,
+   "cov_ci95": [
+    -4.51486211534748e-06,
+    4.349212153433526e-05
+   ],
+   "slope_b_on_a": 0.1880633218161321,
+   "slope_ci95": [
+    -0.04865716961500426,
+    0.4273995677214931
+   ],
+   "top_minus_bottom_second_pt": 0.6060162862114169,
+   "top_minus_bottom_ci95_pt": [
+    -0.1599109267576503,
+    1.4234437208595985
+   ],
+   "top_cells": 18,
+   "bottom_cells": 18,
+   "first_half_top_mean_pt": 1.300370846039869,
+   "first_half_bottom_mean_pt": -1.4819796019241527
+  }
+ },
+ "note": "記述(α なし)。値は割合(0.01 = 1pt)、*_pt は pt。主は q2_main_10plus の相関",
+ "elapsed_sec": 2.1
+}
