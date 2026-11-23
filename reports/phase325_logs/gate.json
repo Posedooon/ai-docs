@@ -1,0 +1,180 @@
+{
+ "made_at": "2026-11-23T15:33:49+09:00",
+ "git_head": "20f05dbfca92786385e28468415fcd203170cb2b",
+ "attempt": 1,
+ "code_sha256": {
+  "scripts\\phase325_gate.py": "8a83762b1140cb0b40c4ab85eb489f4c809b9b2d8f0046d3d7defe4bac11453d",
+  "scripts/phase222_class_split.py": "df6cc0208ebb7215c4a6d616a91dce7c6b280b9157301a524293972118c0b263",
+  "scripts/phase230_market_map.py": "2ba3b9fff08ff93d6cd4a07320e467fdc704151991eb3736a4dbaade4cdd00dc",
+  "scripts/phase322_turn_direction.py": "d9c4c2ac9ac2e0f634b3d568e6ac2d33047f378bf17bcabf8fccd7fe609c2249",
+  "scripts/phase325_jma_fetch.py": "333f4a1dfd4645e819f14a3c714b721ffd88dafa8b65a646bd35cf3a4b1519dd"
+ },
+ "wind_csv_sha256": "f25dc6510dd1d052a2fffb4e751ddad5d817d95d49621bc032a1f6e1c39c67a8",
+ "window": [
+  "2014-06-07",
+  "2019-12-28"
+ ],
+ "n_boot": 10000,
+ "seed": 0,
+ "venues": {
+  "01": {
+   "name": "札幌",
+   "role": "副",
+   "slope_sec_per_mps": 0.06308,
+   "ci95": [
+    0.04129,
+    0.08415
+   ],
+   "races_used": 741,
+   "days_used": 74,
+   "races_flat": 888,
+   "share_used": 0.8345,
+   "passed": true,
+   "negative_ci": false
+  },
+  "02": {
+   "name": "函館",
+   "role": "主の候補",
+   "slope_sec_per_mps": 0.04417,
+   "ci95": [
+    0.0237,
+    0.06184
+   ],
+   "races_used": 747,
+   "days_used": 72,
+   "races_flat": 864,
+   "share_used": 0.8646,
+   "passed": true,
+   "negative_ci": false
+  },
+  "03": {
+   "name": "福島",
+   "role": "副",
+   "slope_sec_per_mps": 0.0437,
+   "ci95": [
+    0.0211,
+    0.07163
+   ],
+   "races_used": 1199,
+   "days_used": 118,
+   "races_flat": 1293,
+   "share_used": 0.9273,
+   "passed": true,
+   "negative_ci": false
+  },
+  "04": {
+   "name": "新潟",
+   "role": "主の候補",
+   "slope_sec_per_mps": 0.04697,
+   "ci95": [
+    0.02989,
+    0.06643
+   ],
+   "races_used": 1326,
+   "days_used": 148,
+   "races_flat": 1636,
+   "share_used": 0.8105,
+   "passed": true,
+   "negative_ci": false
+  },
+  "05": {
+   "name": "東京",
+   "role": "主の候補",
+   "slope_sec_per_mps": 0.0916,
+   "ci95": [
+    0.05494,
+    0.11945
+   ],
+   "races_used": 2699,
+   "days_used": 252,
+   "races_flat": 2952,
+   "share_used": 0.9143,
+   "passed": true,
+   "negative_ci": false
+  },
+  "06": {
+   "name": "中山",
+   "role": "主の候補",
+   "slope_sec_per_mps": 0.09802,
+   "ci95": [
+    0.07715,
+    0.12193
+   ],
+   "races_used": 2304,
+   "days_used": 214,
+   "races_flat": 2496,
+   "share_used": 0.9231,
+   "passed": true,
+   "negative_ci": false
+  },
+  "07": {
+   "name": "中京",
+   "role": "主の候補",
+   "slope_sec_per_mps": 0.06222,
+   "ci95": [
+    0.00391,
+    0.10566
+   ],
+   "races_used": 1306,
+   "days_used": 141,
+   "races_flat": 1574,
+   "share_used": 0.8297,
+   "passed": true,
+   "negative_ci": false
+  },
+  "08": {
+   "name": "京都",
+   "role": "主の候補",
+   "slope_sec_per_mps": 0.05302,
+   "ci95": [
+    0.0321,
+    0.07585
+   ],
+   "races_used": 2510,
+   "days_used": 242,
+   "races_flat": 2843,
+   "share_used": 0.8829,
+   "passed": true,
+   "negative_ci": false
+  },
+  "09": {
+   "name": "阪神",
+   "role": "主の候補",
+   "slope_sec_per_mps": 0.03556,
+   "ci95": [
+    0.01549,
+    0.05218
+   ],
+   "races_used": 2319,
+   "days_used": 232,
+   "races_flat": 2705,
+   "share_used": 0.8573,
+   "passed": true,
+   "negative_ci": false
+  },
+  "10": {
+   "name": "小倉",
+   "role": "副",
+   "slope_sec_per_mps": 0.02392,
+   "ci95": [
+    0.00045,
+    0.04557
+   ],
+   "races_used": 1216,
+   "days_used": 112,
+   "races_flat": 1299,
+   "share_used": 0.9361,
+   "passed": true,
+   "negative_ci": false
+  }
+ },
+ "dropped": {
+  "新潟の芝 1000m(直線)": 144
+ },
+ "single_race_cell_races": 2039,
+ "rows_sha256": "9ef2197d1bc0167929398de955b94e55497ff7f22591785e93f3099454ceea8a",
+ "direction_guard": {
+  "negative_ci_venues": [],
+  "action": "なし"
+ }
+}
