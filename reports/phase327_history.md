@@ -21,4 +21,5 @@
 
 ## 2026-11-23 run
 - 02:00 のタスク `keiba-phase327-nouken-run` が parse → counts → run を 1 回(02:00:17 に終わり、終了コード 0)。朝の確かめ: `data/raw/nouken/last_night.json` は ended all・FETCH_STOP なし・PDF 25 本・counts.json の pdfs_used_by_year は 2026 = 15・2024 = 1・2025 = 1(予定どおり)。門は全部通った。
-- 結果は設計 8 章。台帳 6 章に結果の行を足し(1 行だけの追加を numstat で確かめた)、朝にユーザーへ伝えた。
+- 結果は設計 8 章。台帳 6 章に結果の行を足し(1 行だけの追加を numstat で確かめた)、朝にユーザーへ伝えた。parse_counts.json の sha256 の頭を写し違えた(574b → 5742)ので、訂正の行を 1 行(5cac3f0a)。
+- ユーザー「消す」: 使い終わったタスク 2 つを、設定を `logs/task_keiba-phase327-nouken-fetch_1123.xml`・`logs/task_keiba-phase327-nouken-run_1123.xml` に控えてから消した(config・scripts にタスクの名前は無い)。

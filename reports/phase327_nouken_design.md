@@ -73,4 +73,4 @@
 
 ## 今の状態
 
-- 2026-11-23: run 済み(8 章)。数え直さない。使い終わったタスク 2 つ(取得 `keiba-phase327-nouken-fetch` は止めたまま、run `keiba-phase327-nouken-run` は済み)を消すかはユーザーに聞く。2026 の 7/13 以降の 8 回の PDF は保存だけ。
+- 2026-11-23: run 済み(8 章)。数え直さない。使い終わったタスク 2 つ(`keiba-phase327-nouken-fetch`・`keiba-phase327-nouken-run`)はユーザー「消す」で消した(控え `logs/task_keiba-phase327-nouken-*_1123.xml`)。2026 の 7/13 以降の 8 回の PDF は保存だけ。
