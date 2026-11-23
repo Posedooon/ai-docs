@@ -187,7 +187,7 @@ def build_frame(results: bool) -> tuple[list[dict], dict]:
     finally:
         conn.close()
     ha.market(races, fixed=tb._market(tb.P37_MARKET, "market"))
-    drop, heads, rows, runners = Counter(), Counter(), [], {}
+    drop, hc, rows, runners = Counter(), Counter(), [], {}
     for r in races:
         a = attrs.get(r.race_id)
         v = r.track
@@ -219,10 +219,10 @@ def build_frame(results: bool) -> tuple[list[dict], dict]:
         fb = front_back(mats)
         if fb is None:
             drop["材料のある馬が 6 頭未満"] += 1
-            heads["6 頭未満で除いたレースの馬"] += len(r.runners)
+            hc["6 頭未満で除いたレースの馬"] += len(r.runners)
             continue
-        heads["残ったレースの馬"] += len(r.runners)
-        heads["残ったレースの材料の無い馬"] += len(r.runners) - len(mats)
+        hc["残ったレースの馬"] += len(r.runners)
+        hc["残ったレースの材料の無い馬"] += len(r.runners) - len(mats)
         front, back = fb
         sd = g.STRAIGHT_DEG[v]
         h, c = g.head_wind(speed, deg, calm, sd), cross_wind(speed, deg, calm, sd)
@@ -241,7 +241,7 @@ def build_frame(results: bool) -> tuple[list[dict], dict]:
                 row["corner4"] = x.corner
             rows.append(row)
     ids = sorted({x["race_id"] for x in rows})
-    info = {"window": winfo, "races_loaded": len(races), "dropped": dict(drop.most_common()), "heads": dict(heads), "races": len(ids),
+    info = {"window": winfo, "races_loaded": len(races), "dropped": dict(drop.most_common()), "heads": dict(hc), "races": len(ids),
             "race_sha256": hashlib.sha256("\n".join(ids).encode("utf-8")).hexdigest(), "rows": len(rows),
             "elapsed_s": round(time.monotonic() - t0, 1)}
     return rows, info, runners
