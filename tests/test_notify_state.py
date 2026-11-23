@@ -120,6 +120,22 @@ def test_quiet_normal_goes_to_morning_digest():
     assert st["digest"] == []
 
 
+def test_on_then_off_before_digest_lists_neither_but_off_alone_is_kept():
+    """まとめの前に点いて消えた知らせを両方消す所を外したら落ちる(11/23「止めの印があります・消えました」が並んだ)。
+    点いた知らせが前のまとめで出ていれば、消えた知らせは残す(境目)。"""
+    ev_on = bad("N10", "stop", "info", "止めの印があります。")
+    ev_off = Event("N10", "stop", False, "info", "", recover_text="止めの印が消えました。")
+    _, st = ap([ev_on], now=datetime(2026, 11, 8, 1, 0))
+    _, st = ap([ev_off], st, datetime(2026, 11, 8, 2, 0))
+    assert st["digest"] == []
+    _, st = ap([ev_on], st, datetime(2026, 11, 8, 3, 0))
+    t = datetime(2026, 11, 8, 7, 30)
+    m, st = ap([morning(t)], st, t)
+    assert "止めの印があります。" in m[0].text
+    _, st = ap([ev_off], st, t + timedelta(hours=1))
+    assert [x["text"] for x in st["digest"]] == ["止めの印が消えました。"]
+
+
 def test_morning_digest_always_and_lists_unresolved_urgent():
     t = datetime(2026, 11, 8, 7, 30)
     m, st = ap([morning(t)], now=t)

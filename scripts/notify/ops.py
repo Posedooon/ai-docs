@@ -658,6 +658,13 @@ def _n11(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
 NIGHT_STALE_HOURS = 50  # 毎晩 1 回。2 晩続けて結果が無ければ動いていない
 
 
+def test_name(nodeid: str) -> str:
+    """tests/test_x.py::test_y → test_x の test_y(朝のまとめは 1 行目しか載らないので短く。11/23)。"""
+    path, _, fn = nodeid.partition("::")
+    stem = path.rsplit("/", 1)[-1].removesuffix(".py")
+    return f"{stem} の {fn}" if fn else stem
+
+
 def _n12(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
     d = read_json(root / "logs" / "night_check" / "latest.json", default=None, broken=None)
     if not isinstance(d, dict):
@@ -678,7 +685,9 @@ def _n12(root: Path, now: datetime, cfg: dict, mem: dict) -> list[Event]:
     if t.get("timeout"):
         lines.append("全体のテストが 30 分で終わりませんでした。")
     elif n:
-        lines.append(f"全体のテストが {n} 件落ちました。")
+        names = [test_name(x) for x in (t.get("names") or []) if isinstance(x, str)][:3]
+        more = f" ほか {len(t['names']) - 3} 件" if len(t.get("names") or []) > 3 else ""
+        lines.append(f"全体のテストが {n} 件落ちました" + (f": {'・'.join(names)}{more}" if names else "。"))
     elif t.get("rc") not in (0, None):
         lines.append("全体のテストが最後まで動きませんでした。")
     if p.get("rc") != 0:

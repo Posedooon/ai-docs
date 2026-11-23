@@ -210,6 +210,13 @@ def _roll(st: dict, now: datetime, s: dict) -> None:
 
 
 def _to_digest(st: dict, item: dict, now: datetime, s: dict, over: bool = False) -> None:
+    key = str(item["key"])
+    if key.endswith("|ok"):  # 点いた知らせがまだまとめに載る前に消えたら、両方とも載せない(11/23「止めの印があります・消えました」)
+        base = key[: -len("|ok")]
+        kept = [x for x in st["digest"] if x.get("key") != base]
+        if len(kept) != len(st["digest"]):
+            st["digest"] = kept
+            return
     st["digest"].append({"at": iso(now), "key": item["key"], "text": first_line(item["text"])})
     if over:
         st["overflow"] += 1

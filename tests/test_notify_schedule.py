@@ -60,10 +60,12 @@ def by(events, cond):
 def test_real_schedule_texts_are_plain_words():
     raw = json.loads((ROOT / "config" / "notify_schedule.json").read_text(encoding="utf-8"))
     items = raw["items"]
-    assert items and set().union(*(set(it) for it in items)) == {"date", "text"}  # 日付と文だけ
+    assert items and set().union(*(set(it) for it in items)) <= {"date", "title", "text"}  # 日付・要約・文だけ
     for it in items:
         date.fromisoformat(it["date"])
         assert plain_ok(it["text"]), it["text"]
+        if it["date"] >= "2026-11-23":  # 11/23 から要約が要る(朝のまとめの太字の行。長いと読めない)
+            assert plain_ok(it["title"]) and len(it["title"]) <= 30, it.get("title")
         assert not any(w in it["text"] for w in ("回収率", "的中", "払戻")), it["text"]
     assert len(schedule.load_items(ROOT)) == len(items)
     assert [it["date"] for it in items] == sorted(it["date"] for it in items)
@@ -75,12 +77,22 @@ def test_morning_digest_once_a_day_with_today_items_and_disk(root):
     assert by(schedule.check(root, datetime(2026, 11, 7, 7, 29), {}, mem), "S1") == []
     ev = by(schedule.check(root, datetime(2026, 11, 7, 7, 30), {}, mem), "S1")
     assert len(ev) == 1 and ev[0].bad is None and ev[0].level == "info"
-    assert "### 今日の期日" in ev[0].text and "直前のオッズの取り方の試し。" in ev[0].text
+    assert "### 今日の期日" in ev[0].text and "直前のオッズの取り方の試し" in ev[0].text
     assert "あしたの期日" not in ev[0].text
     assert "ディスクの空き: C 123 GB・D は見えません" in ev[0].text
     assert plain_ok(ev[0].text)
     assert by(schedule.check(root, datetime(2026, 11, 7, 9, 0), {}, mem), "S1") == []
     assert len(by(schedule.check(root, datetime(2026, 11, 8, 7, 31), {}, mem), "S1")) == 1  # 次の日
+
+
+def test_schedule_item_is_bold_title_then_one_sentence_per_line(tmp_path):
+    """期日の出し方を 1 件 1 行の長い文に戻したら落ちる(11/23 ユーザー「読ませる気ないよね」)。かっこの中の「。」では切らない。"""
+    write(tmp_path / "config" / "notify_schedule.json", {"items": [
+        {"date": "2026-11-07", "title": "風の記録がそろったか", "text": "朝に見る(残り。今夜)。そろえば表を作る。"},
+        {"date": "2026-11-07", "text": "要約の無い行。続きの文。"}]})
+    t = schedule.morning_body(tmp_path, datetime(2026, 11, 7, 7, 30), {}, [])
+    assert ("### 今日の期日 2 件\n・**風の記録がそろったか**\n-# 朝に見る(残り。今夜)。\n-# そろえば表を作る。\n"
+            "・**要約の無い行**\n-# 続きの文。\n") in t
 
 
 def test_morning_digest_is_sent_even_with_nothing(tmp_path):

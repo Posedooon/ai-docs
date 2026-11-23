@@ -131,6 +131,22 @@ def test_missing_line_secret_is_dry_for_line_only(tmp_path):
 
 
 # ---- Discord ----------------------------------------------------------------------------------
+def test_long_digest_is_split_by_lines_and_retry_resumes_without_repeat(tmp_path):
+    """2,000 字を越えるまとめを 1 通に切り詰めたら・送り直しで送れた通をもう一度送ったら落ちる(11/23 期日を改行で出すと越える)。"""
+    text = "\n".join(f"・行 {i} " + "あ" * 90 for i in range(40))  # 約 3,900 字 → 2 通
+    http = FakeHTTP((200, {}, b"{}"), (500, {}, b"{}"))
+    rs = send.notify(send.Message(text, "info", "S1"), root=tmp_path, now=NOW, http=http, cfg=cfg_on(),
+                     secrets={"discord_digest": HOOK_D})
+    assert not rs[0].ok and len(http.calls) == 2 and outbox(tmp_path)[0]["parts_done"] == 1
+    first = http.calls[0].body["content"]
+    assert len(first) <= 2000 and not first.endswith("…") and first.endswith("あ")
+    send.flush_outbox(root=tmp_path, now=NOW + timedelta(hours=1), http=http, cfg=cfg_on(),
+                      secrets={"discord_digest": HOOK_D})
+    assert len(http.calls) == 3 and outbox(tmp_path) == []
+    sent = http.calls[0].body["content"] + "\n" + http.calls[2].body["content"]
+    assert sent == send.tagged("info", text)
+
+
 def test_discord_body_mentions_off_silent_and_cut(tmp_path):
     http = FakeHTTP()
     text = "@everyone <@123> " + "あ" * 2500

@@ -507,6 +507,14 @@ def test_n12_night_check(root):
     assert not [k for k in run(root, TUE, {}) if k[0] == "N12"]
 
 
+def test_n12_first_line_names_failed_tests(root):
+    """落ちたテストの名前を 1 行目から外したら落ちる(朝のまとめは 1 行目しか載らない。11/23 は名前が無く何が落ちたか分からなかった)。"""
+    names = [f"tests/test_a.py::test_{i}" for i in range(4)]
+    night(root, "2026-11-09T21:02:00+09:00", False, {"rc": 1, "failed": 4, "errors": 0, "names": names})
+    first = run(root, TUE, {})[("N12", "result")].text.split("\n")[0]
+    assert first == "全体のテストが 4 件落ちました: test_a の test_0・test_a の test_1・test_a の test_2 ほか 1 件"
+
+
 # ---- 読み手 ----------------------------------------------------------------------------------------
 def test_read_new_partial_line_and_reset(tmp_path):
     p = tmp_path / "a.jsonl"

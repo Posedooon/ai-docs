@@ -6,7 +6,7 @@ check(root, now, cfg, mem) は読むだけ(lock を取らない・印を作ら�
   期間で動いている取得(config/notify_running.json、phase257)・C・D の空き。
   続いている至急と前のまとめからの分は state.apply が足す。
 - S2 夜のまとめ(最後): 今日の購入の件数と使った額だけ(払戻・回収率・残高は書かない)。
-- S3 期日の表 config/notify_schedule.json(STATUS.md の 3 章を普通の言葉で写す。日付と文だけ)。その日の朝のまとめに載せる。
+- S3 期日の表 config/notify_schedule.json(STATUS.md の 3 章を普通の言葉で写す。日付・要約・文)。その日の朝のまとめに、太字の要約と 1 文ずつの行で載せる(11/23)。
 - S4 月の件数を数える日: 2 つの records_manifest に前の月が無い(月末の 3 日後から)。
 - S5 地方の ◎ の複勝の記録: counts.jsonl の最後の行の件数・抜け・変わったコードだけ(成績と向きは書かない)。
 - S6 パドック映像の 400 本の晩の翌朝: data/paddock/runs.jsonl だけを読む(認証のファイルは読まない)。
@@ -86,7 +86,8 @@ def _free_gb(drive: str) -> float | None:
 
 
 # ---- S3 期日の表 ---------------------------------------------------------------------------------
-def load_items(root: Path = ROOT) -> list[tuple[date, str]]:
+def load_items(root: Path = ROOT) -> list[tuple[date, str, str]]:
+    """(日, 文, 要約)。要約(title)が無い行は空の文字。"""
     raw = _json(root / SCHEDULE)
     out = []
     for it in (raw.get("items") if isinstance(raw, dict) else None) or []:
@@ -95,8 +96,34 @@ def load_items(root: Path = ROOT) -> list[tuple[date, str]]:
         except (KeyError, TypeError, ValueError):
             continue
         if t:
-            out.append((d, t))
+            out.append((d, t, _s(it.get("title"))))
     return out
+
+
+def sentences(text: str) -> list[str]:
+    """「。」で文に分ける(かっこの中の「。」では分けない)。"""
+    out, buf, depth = [], "", 0
+    for ch in text:
+        buf += ch
+        if ch in "(「":
+            depth += 1
+        elif ch in ")」" and depth:
+            depth -= 1
+        elif ch == "。" and depth == 0:
+            out.append(buf.strip())
+            buf = ""
+    if buf.strip():
+        out.append(buf.strip())
+    return out
+
+
+def item_lines(text: str, title: str) -> list[str]:
+    """期日の 1 件: 太字の要約の行と、くわしくは 1 文ずつ小さい字の行(11/23 ユーザー「適切に改行と要約」)。
+    要約が無い行は、最初の文を要約の代わりにする。"""
+    parts = sentences(text)
+    if not title:
+        title, parts = (parts[0].rstrip("。") if parts else text), parts[1:]
+    return [f"・**{title}**"] + [SUBTEXT + p for p in parts]
 
 
 # ---- S4 月の件数を数える日 ---------------------------------------------------------------------------
@@ -347,11 +374,12 @@ def disk_line(cfg: dict) -> str:
 
 
 def morning_body(root: Path, now: datetime, cfg: dict, pending: list[str]) -> str:
-    today = [t for d, t in load_items(root) if d == now.date()]
+    today = [(t, ti) for d, t, ti in load_items(root) if d == now.date()]
     lines = []
     if today or pending:
-        lines.append(HEADING + "今日の期日")
-        lines += ["・" + t for t in today]
+        lines.append(HEADING + f"今日の期日 {len(today)} 件" if today else HEADING + "今日の期日")
+        for t, ti in today:
+            lines += item_lines(t, ti)
         lines += ["・まだ: " + p for p in pending]
     try:
         counted = counts_lines(root, now)

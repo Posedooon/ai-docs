@@ -258,7 +258,43 @@ class _Ctx:
 
 
 # ---- 1 回の送信(戻りは 結果・番号・例外の型の名前・待ちの秒)----------------------------------------
-def _post_discord(ctx: _Ctx, url: str, text: str, silent: bool):
+def split_lines(text: str, n: int) -> list[str]:
+    """n 字を越える文を行の切れ目で分ける(見出しの ### の前で切れるなら、半分を越えた所でそこで切る)。
+    1 行だけで n 字を越える行は _cut で切る。朝のまとめが 2,000 字を越えて切れていた(11/23)。"""
+    text = text if text and text.strip() else "(本文なし)"
+    if len(text) <= n:
+        return [text]
+    out, cur = [], ""
+    for ln in text.split("\n"):
+        ln = _cut(ln, n)
+        joined = f"{cur}\n{ln}" if cur else ln
+        if cur and (len(joined) > n or (ln.startswith("### ") and len(cur) > n // 2)):
+            out.append(cur)
+            cur = ln
+        else:
+            cur = joined
+    if cur:
+        out.append(cur)
+    return out
+
+
+def _post_discord(ctx: _Ctx, url: str, text: str, silent: bool, item: dict | None = None):
+    """長い文は何通かに分けて送る。送れた通数は item["parts_done"] に残し、送り直しはその続きから(同じ通を 2 回送らない)。"""
+    parts = split_lines(text, int(ctx.cfg["discord"]["max_chars"]))
+    done = item.get("parts_done", 0) if item is not None else 0
+    done = done if isinstance(done, int) and 0 <= done < len(parts) else 0
+    for i in range(done, len(parts)):
+        res = _post_discord_one(ctx, url, parts[i], silent)
+        if res[0] != "ok":
+            if item is not None:
+                item["parts_done"] = i
+            return res
+    if item is not None:
+        item.pop("parts_done", None)
+    return res
+
+
+def _post_discord_one(ctx: _Ctx, url: str, text: str, silent: bool):
     dc = ctx.cfg["discord"]
     body = {"content": _cut(text, int(dc["max_chars"])), "allowed_mentions": {"parse": []}}
     if silent:
@@ -357,7 +393,7 @@ def _deliver(ctx: _Ctx, item: dict):
     if name is None:
         anyd = any(ctx.secrets.get(n) for n in DISCORD)
         return item["sender"], ("broken" if anyd else "no_secret"), None, None, None
-    res, status, err, wait = _post_discord(ctx, ctx.secrets[name], text, silent)
+    res, status, err, wait = _post_discord(ctx, ctx.secrets[name], text, silent, item)
     return name, res, status, err, wait
 
 
@@ -536,8 +572,12 @@ def _flush(root: Path, now: datetime, http, cfg: dict | None, secrets: dict | No
                 if quiet and not (level_of(r.get("level")) == "critical" and r.get("night") is True):
                     item = {**r, "silent": True}  # 静かな時間の送り直しは、購入の critical のほかは音なし
                 sender, res, status, err, wait = _deliver(ctx, item)
-                if item is not r and "retry_key" in item:
-                    r["retry_key"] = item["retry_key"]
+                if item is not r:
+                    for f in ("retry_key", "parts_done"):  # 写しで送った回の印を待ち行列の行へ戻す
+                        if f in item:
+                            r[f] = item[f]
+                        else:
+                            r.pop(f, None)
                 if res == "broken" and status in (401, 404):
                     ctx.mark_broken(sender, status)
                     if r["sender"] != "line" and ctx.pick(r["sender"]) is not None:  # もう一方の webhook へ
