@@ -1,0 +1,31 @@
+{
+ "commit": "fc3edd4720ee79629fa1e02364fdbfaf0c1923ec",
+ "mode": "counts",
+ "window": [
+  "2020-01-01",
+  "2024-12-31"
+ ],
+ "split": "2023-01-01",
+ "rows": 230027,
+ "max_date": "2024-12-28",
+ "min_half": 200,
+ "counts": {
+  "main_10plus": {
+   "rides": 81570,
+   "jockeys": 58,
+   "target_rides_first_second": [
+    655,
+    421
+   ]
+  },
+  "sens_6plus": {
+   "rides": 146797,
+   "jockeys": 86,
+   "target_rides_first_second": [
+    945,
+    598
+   ]
+  }
+ },
+ "elapsed_sec": 1.0
+}
