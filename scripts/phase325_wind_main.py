@@ -47,7 +47,8 @@ GATE_JSON, GATE_SHA12 = LOGS / "gate.json", "fe4976fed788"  # 台帳の門の結
 START_MARK = "phase325 主の run の開始の行"
 DEPS = ("scripts/phase322_turn_direction.py", "scripts/phase325_gate.py", "scripts/phase325_jma_fetch.py",
         "scripts/phase230_market_map.py", "scripts/phase222_class_split.py", "scripts/horse_aptitude.py",
-        "scripts/track_bias_check.py", "reports/phase37_logs/dev.json")
+        "scripts/track_bias_check.py", "reports/phase37_logs/dev.json", "scripts/db_window.py", "scripts/hist_recheck.py",
+        "src/keiba_ai/probabilities.py")
 N_BOOT, N_BOOT_WIDTH, SEED, SIM_SEEDS = 10_000, 2_000, 0, (0, 1, 2)
 OLD_DB, WIND_CSV = g.OLD_DB, g.WIND_CSV
 LEDGER = ROOT / "reports" / "oos_ledger.md"
@@ -186,7 +187,7 @@ def build_frame(results: bool) -> tuple[list[dict], dict]:
     finally:
         conn.close()
     ha.market(races, fixed=tb._market(tb.P37_MARKET, "market"))
-    drop, rows, runners = Counter(), [], {}
+    drop, heads, rows, runners = Counter(), Counter(), [], {}
     for r in races:
         a = attrs.get(r.race_id)
         v = r.track
@@ -218,7 +219,10 @@ def build_frame(results: bool) -> tuple[list[dict], dict]:
         fb = front_back(mats)
         if fb is None:
             drop["材料のある馬が 6 頭未満"] += 1
+            heads["6 頭未満で除いたレースの馬"] += len(r.runners)
             continue
+        heads["残ったレースの馬"] += len(r.runners)
+        heads["残ったレースの材料の無い馬"] += len(r.runners) - len(mats)
         front, back = fb
         sd = g.STRAIGHT_DEG[v]
         h, c = g.head_wind(speed, deg, calm, sd), cross_wind(speed, deg, calm, sd)
@@ -237,7 +241,7 @@ def build_frame(results: bool) -> tuple[list[dict], dict]:
                 row["corner4"] = x.corner
             rows.append(row)
     ids = sorted({x["race_id"] for x in rows})
-    info = {"window": winfo, "races_loaded": len(races), "dropped": dict(drop.most_common()), "races": len(ids),
+    info = {"window": winfo, "races_loaded": len(races), "dropped": dict(drop.most_common()), "heads": dict(heads), "races": len(ids),
             "race_sha256": hashlib.sha256("\n".join(ids).encode("utf-8")).hexdigest(), "rows": len(rows),
             "elapsed_s": round(time.monotonic() - t0, 1)}
     return rows, info, runners
@@ -256,8 +260,11 @@ def wind_distribution(rows: list[dict]) -> dict:
             continue
         q = {k: [round(float(z), 2) for z in np.quantile(np.array([abs(x[k]) if k == "c" else x[k] for x in rs]), QUANTS)]
              for k in ("speed", "h", "c")}
+        hg = [x["h_gust"] for x in rs if x["h_gust"] is not None]
         out[v] = {"name": jf.STATIONS[v][0], "role": "主の候補" if v in g.MAIN else "副", "races": len(rs),
-                  "quantiles": {"at": list(QUANTS), "speed": q["speed"], "h": q["h"], "abs_c": q["c"]}}
+                  "quantiles": {"at": list(QUANTS), "speed": q["speed"], "h": q["h"], "abs_c": q["c"],
+                                "h_gust": [round(float(z), 2) for z in np.quantile(np.array(hg), QUANTS)] if hg else None},
+                  "races_with_gust": len(hg)}
     return out
 
 
