@@ -4,12 +4,15 @@
 向きの守り(7.1 の 6)・主の「閉じるか相談か」の分かれ目(7.1 の 3 の 4)にだけ使う。
 
 - 読むのは keiba_jv_old.db の races と races_jv の決めた列だけ(着順・オッズ・通過順・払戻の表には触らない)。窓は W。
-- 1 回だけ: reports/phase325_logs/gate.json か gate.json.partial があれば止まる。
+- 1 回だけ: reports/phase325_logs/gate.json か gate.json.partial があれば止まる。印(.partial)は読み始める前に置く。
 - 台帳 6 章の表の行で 3 つ目の欄が「**phase325 門の用途の行」で始まり、この道具の sha256 の頭 12 字を含む行がちょうど 1 つ、
-  道具と部品に未コミットの変更が無く、風の表の sha256 が parse_counts.json と同じときだけ動く。
+  道具と部品に未コミットの変更が無く、風の表の sha256 が parse_counts.json と設計 10 章の頭 12 字の両方と同じときだけ動く。
+- やり直しは 7.1 の 6 の向きの直しのときだけ(--attempt 2。前の gate.json は消さず gate_run2.json に書く。台帳に
+  「**phase325 門のやり直しの行」で新しい sha256 の頭 12 字を含む行がちょうど 1 つ要る。3 回目は無い)。
 
 使い方(出力はファイルに utf-8 で書く。`python -I` では画面の文字が化ける):
-  uv run python scripts/phase325_gate.py run
+  uv run python scripts/phase325_gate.py check    下見(何度でも)。上がりの値は読まず、除く数と件数だけ → gate_check.json
+  uv run python scripts/phase325_gate.py run      門を 1 回 → gate.json
 """
 
 from __future__ import annotations
@@ -41,8 +44,11 @@ from phase322_turn_direction import Boot  # noqa: E402  開催日ブロックの
 THIS = Path(__file__).resolve()
 LOGS = ROOT / "reports" / "phase325_logs"
 OUT, PARTIAL = LOGS / "gate.json", LOGS / "gate.json.partial"
+OUT2, PARTIAL2 = LOGS / "gate_run2.json", LOGS / "gate_run2.json.partial"
+CHECK_OUT = LOGS / "gate_check.json"
 LEDGER = ROOT / "reports" / "oos_ledger.md"
-USE_MARK = "phase325 門の用途の行"
+USE_MARK, RETRY_MARK = "phase325 門の用途の行", "phase325 門のやり直しの行"
+WIND_SHA12 = "f25dc6510dd1"  # 設計 10 章に書いた風の表の csv の sha256 の頭(build をやり直すと parse_counts.json と一緒に変わるため)
 OLD_DB = ROOT / "keiba_jv_old.db"
 WIND_CSV = ROOT / "data" / "wind" / "wind_10min.csv.gz"
 PARSE_COUNTS = ROOT / "data" / "wind" / "parse_counts.json"
@@ -62,8 +68,8 @@ RACE_COLS = ("race_id", "date", "track_code", "surface", "distance_m")
 JV_COLS = ("type_code", "cond_code", "grade_code", "turf_cond", "dirt_cond", "kai", "post_time", "last_3f", "holdout")
 WIND_HEADER = ["venue", "block", "date", "label", "speed", "dir_deg", "calm", "gust", "gust_dir_deg"]
 # 出す物はこれだけ(7.1 の 5 の ④・7.2)。ペース・脚質・着順・前半の時計は出さない
-OUT_KEYS = {"made_at", "git_head", "code_sha256", "wind_csv_sha256", "rows_sha256", "window", "n_boot", "seed", "venues",
-            "dropped", "single_race_cell_races", "direction_guard"}
+OUT_KEYS = {"made_at", "git_head", "attempt", "code_sha256", "wind_csv_sha256", "rows_sha256", "window", "n_boot", "seed",
+            "venues", "dropped", "single_race_cell_races", "direction_guard"}
 VENUE_KEYS = {"name", "role", "slope_sec_per_mps", "ci95", "races_used", "days_used", "races_flat", "share_used", "passed",
               "negative_ci"}
 
@@ -89,9 +95,11 @@ def going_band(surface: str, turf_cond: str | None, dirt_cond: str | None) -> st
 
 
 # ---- 読む ---------------------------------------------------------------------------------------------------------
-def load_races(db: Path) -> list[dict]:
-    """W の中央のレースの決めた列だけ(races と races_jv)。取り置きの印(holdout)の行があれば止まる。"""
-    sql = ("SELECT " + ", ".join(f"r.{c}" for c in RACE_COLS) + ", " + ", ".join(f"j.{c}" for c in JV_COLS)
+def load_races(db: Path, values: bool = True) -> list[dict]:
+    """W の中央のレースの決めた列だけ(races と races_jv)。取り置きの印(holdout)の行があれば止まる。
+    values=False(下見)は上がり 3F の値を読まず、空でなければ 1、空なら空にする(SQL の中で置き換える)。"""
+    jv = [("CASE WHEN j.last_3f IS NULL THEN NULL ELSE 1 END" if (c == "last_3f" and not values) else f"j.{c}") for c in JV_COLS]
+    sql = ("SELECT " + ", ".join(f"r.{c}" for c in RACE_COLS) + ", " + ", ".join(jv)
            + " FROM races r JOIN races_jv j ON j.race_id = r.race_id"
            " WHERE r.date BETWEEN ? AND ? AND r.track_code BETWEEN '01' AND '10' ORDER BY r.date, r.race_id")
     conn = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
@@ -120,9 +128,15 @@ def load_wind(path: Path) -> dict[tuple[str, str, str], tuple[float | None, floa
 
 
 # ---- 門の行 -------------------------------------------------------------------------------------------------------
-def prepare(races: list[dict], wind: dict) -> tuple[list[dict], Counter, Counter]:
-    """レース → 門の行(場・開催日のブロック・マス・上がり 3F・h)。除いた数(理由ごと)と、場ごとの平地のレースの数(割合の分母)。"""
-    rows, drop, flat = [], Counter(), Counter()
+def prepare(races: list[dict], wind: dict) -> tuple[list[dict], Counter, Counter, Counter]:
+    """レース → 門の行(場・開催日のブロック・マス・上がり 3F・h)。除いた数(理由ごと・場 × 理由ごと)と、場ごとの平地のレースの数
+    (割合の分母)。"""
+    rows, drop, drop_v, flat = [], Counter(), Counter(), Counter()
+
+    def _drop(v: str, why: str) -> None:
+        drop[why] += 1
+        drop_v[f"{v} {why}"] += 1
+
     for r in races:
         v = r["track_code"]
         if (r["type_code"] or "").strip() in JUMP_TYPES:
@@ -130,35 +144,35 @@ def prepare(races: list[dict], wind: dict) -> tuple[list[dict], Counter, Counter
         flat[v] += 1
         surface = r["surface"]
         if surface not in ("芝", "ダート"):
-            drop["芝ダが読めない"] += 1
+            _drop(v, "芝ダが読めない")
             continue
         if v == "04" and surface == "芝" and r["distance_m"] == 1000:
-            drop["新潟の芝 1000m(直線)"] += 1
+            _drop(v, "新潟の芝 1000m(直線)")
             continue
         dist, going = p230.dist_band(r["distance_m"]), going_band(surface, r["turf_cond"], r["dirt_cond"])
         cls = class_band(r["cond_code"], r["grade_code"])
         if dist is None or going is None or cls is None:
-            drop["帯に入らない"] += 1
+            _drop(v, "帯に入らない")
             continue
         if r["last_3f"] is None:
-            drop["上がりが空"] += 1
+            _drop(v, "上がりが空")
             continue
         try:
             label = jf.label_after(r["post_time"] or "")
         except ValueError:
-            drop["発走時刻が空か読めない"] += 1
+            _drop(v, "発走時刻が空か読めない")
             continue
         w = wind.get((v, r["date"], label))
         if w is None:
-            drop["風の行が無い"] += 1
+            _drop(v, "風の行が無い")
             continue
         speed, deg, calm = w
         if speed is None or (not calm and deg is None):
-            drop["風が確認できない"] += 1
+            _drop(v, "風が確認できない")
             continue
         rows.append({"venue": v, "block": (v, r["date"]), "cell": (v, surface, dist, going, cls, r["date"][:4], int(r["kai"])),
                      "y": float(r["last_3f"]), "h": head_wind(speed, deg, calm, STRAIGHT_DEG[v]), "race_id": r["race_id"]})
-    return rows, drop, flat
+    return rows, drop, drop_v, flat
 
 
 def keep_cells(rows: list[dict]) -> tuple[list[dict], int]:
@@ -215,7 +229,7 @@ def direction_guard(venues: dict) -> dict:
 
 def compute(races: list[dict], wind: dict, n_boot: int = N_BOOT, seed: int = SEED) -> dict:
     """門の本体(読む・守りは run が行う)。出す鍵は OUT_KEYS と VENUE_KEYS の中だけ。"""
-    rows, drop, flat = prepare(races, wind)
+    rows, drop, _drop_v, flat = prepare(races, wind)
     kept, single = keep_cells(rows)
     venues = {}
     for v in sorted(jf.STATIONS):
@@ -241,36 +255,13 @@ def git(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
 
 
-def use_rows(text: str, sha12: str) -> list[str]:
+def use_rows(text: str, sha12: str, mark: str = USE_MARK) -> list[str]:
     """台帳の表の行で、3 つ目の欄が「**」+ 印で始まり、道具の sha256 の頭 12 字を含む行(説明文に印があっても数えない)。"""
     out = []
     for line in text.splitlines():
         cells = line.split("|")
-        if line.startswith("| ") and len(cells) > 3 and cells[3].strip().startswith("**" + USE_MARK) and sha12 in line:
+        if line.startswith("| ") and len(cells) > 3 and cells[3].strip().startswith("**" + mark) and sha12 in line:
             out.append(line)
-    return out
-
-
-def run() -> dict:
-    if OUT.exists() or PARTIAL.exists():
-        raise SystemExit("gate.json か gate.json.partial がある(門は 1 回だけ。やり直しは 7.1 の 6 の向きの直しのときだけ)")
-    paths = [str(THIS.relative_to(ROOT)), *DEPS]
-    if git("status", "--porcelain", "--", *paths).stdout.strip() or not git("ls-files", "--", paths[0]).stdout.strip():
-        raise SystemExit("道具か部品にコミットしていない変更がある(または道具が git に無い)")
-    me = file_sha(THIS)
-    if len(use_rows(LEDGER.read_text(encoding="utf-8"), me[:12])) != 1:
-        raise SystemExit(f"台帳 6 章に「**{USE_MARK}」でこの道具の sha256 {me[:12]}… を含む行がちょうど 1 つでない")
-    wind_sha = file_sha_gz(WIND_CSV)
-    if wind_sha != json.loads(PARSE_COUNTS.read_text(encoding="utf-8"))["sha256_csv"]:
-        raise SystemExit("風の表の中身の sha256 が parse_counts.json と違う")
-    jf.venue_days(OLD_DB, "W")  # 場 × 開催日が許可の前の読み(1,606)と違えば止まる
-    result = compute(load_races(OLD_DB), load_wind(WIND_CSV))
-    head = git("rev-parse", "HEAD").stdout.strip() or None
-    out = {"made_at": datetime.now(jf.JST).isoformat(timespec="seconds"), "git_head": head,
-           "code_sha256": {paths[0]: me, **{d: file_sha(ROOT / d) for d in DEPS}}, "wind_csv_sha256": wind_sha, **result}
-    LOGS.mkdir(parents=True, exist_ok=True)
-    PARTIAL.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
-    PARTIAL.replace(OUT)
     return out
 
 
@@ -279,11 +270,77 @@ def file_sha_gz(p: Path) -> str:
     return hashlib.sha256(gzip.decompress(p.read_bytes())).hexdigest()
 
 
+def code_guard() -> tuple[str, dict[str, str]]:
+    """道具と部品に未コミットの変更が無いか。戻りは道具の sha256 と、道具と部品の sha256。"""
+    paths = [str(THIS.relative_to(ROOT)), *DEPS]
+    if git("status", "--porcelain", "--", *paths).stdout.strip() or not git("ls-files", "--", paths[0]).stdout.strip():
+        raise SystemExit("道具か部品にコミットしていない変更がある(または道具が git に無い)")
+    me = file_sha(THIS)
+    return me, {paths[0]: me, **{d: file_sha(ROOT / d) for d in DEPS}}
+
+
+def wind_guard() -> str:
+    """風の表の中身の sha256 が parse_counts.json と、設計 10 章の頭 12 字の両方と同じか。"""
+    wind_sha = file_sha_gz(WIND_CSV)
+    if wind_sha != json.loads(PARSE_COUNTS.read_text(encoding="utf-8"))["sha256_csv"] or not wind_sha.startswith(WIND_SHA12):
+        raise SystemExit(f"風の表の中身の sha256 {wind_sha[:12]}… が parse_counts.json か設計 10 章の {WIND_SHA12}… と違う")
+    return wind_sha
+
+
+def check() -> dict:
+    """下見(何度でも): 上がりの値は読まず、除く数(理由ごと・場ごと)と件数だけを gate_check.json に書く。"""
+    me, code = code_guard()
+    wind_sha = wind_guard()
+    days = len(jf.venue_days(OLD_DB, "W"))
+    rows, drop, drop_v, flat = prepare(load_races(OLD_DB, values=False), load_wind(WIND_CSV))
+    kept, single = keep_cells(rows)
+    per = {v: {"races_flat": flat[v], "rows_prepared": sum(1 for r in rows if r["venue"] == v),
+               "rows_kept": sum(1 for r in kept if r["venue"] == v), "cells_kept": len({r["cell"] for r in kept if r["venue"] == v})}
+           for v in sorted(jf.STATIONS)}
+    out = {"made_at": datetime.now(jf.JST).isoformat(timespec="seconds"), "code_sha256": code, "wind_csv_sha256": wind_sha,
+           "venue_days": days, "dropped": dict(drop.most_common()), "dropped_by_venue": dict(sorted(drop_v.items())),
+           "single_race_cell_races": single, "venues": per}
+    LOGS.mkdir(parents=True, exist_ok=True)
+    CHECK_OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
+
+
+def run(attempt: int = 1) -> dict:
+    """門を 1 回(attempt 2 は 7.1 の 6 の向きの直しのときだけ)。印(.partial)は読み始める前に置き、途中で落ちても残す。"""
+    out_p, part_p = (OUT, PARTIAL) if attempt == 1 else (OUT2, PARTIAL2)
+    if out_p.exists() or part_p.exists():
+        raise SystemExit(f"{out_p.name} か {part_p.name} がある(門は 1 回だけ。やり直しは 7.1 の 6 の向きの直しのときだけ)")
+    if attempt == 2 and not (OUT.exists() or PARTIAL.exists()):
+        raise SystemExit("1 回目の跡(gate.json か .partial)が無いのに --attempt 2 は使わない")
+    me, code = code_guard()
+    mark = USE_MARK if attempt == 1 else RETRY_MARK
+    if len(use_rows(LEDGER.read_text(encoding="utf-8"), me[:12], mark)) != 1:
+        raise SystemExit(f"台帳 6 章に「**{mark}」でこの道具の sha256 {me[:12]}… を含む行がちょうど 1 つでない")
+    wind_sha = wind_guard()
+    jf.venue_days(OLD_DB, "W")  # 場 × 開催日が許可の前の読み(1,606)と違えば止まる(読むのは場と日付だけ)
+    LOGS.mkdir(parents=True, exist_ok=True)
+    part_p.write_text(json.dumps({"started_at": datetime.now(jf.JST).isoformat(timespec="seconds"), "tool_sha256": me,
+                                  "attempt": attempt}, ensure_ascii=False), encoding="utf-8")
+    result = compute(load_races(OLD_DB), load_wind(WIND_CSV))
+    head = git("rev-parse", "HEAD").stdout.strip() or None
+    out = {"made_at": datetime.now(jf.JST).isoformat(timespec="seconds"), "git_head": head, "attempt": attempt,
+           "code_sha256": code, "wind_csv_sha256": wind_sha, **result}
+    part_p.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    part_p.replace(out_p)
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["run"])
-    ap.parse_args(argv)
-    out = run()
+    ap.add_argument("cmd", choices=["check", "run"])
+    ap.add_argument("--attempt", type=int, choices=[1, 2], default=1)
+    a = ap.parse_args(argv)
+    if a.cmd == "check":
+        out = check()
+        print("下見:", CHECK_OUT.relative_to(ROOT), "場 × 開催日", out["venue_days"], "除いた数", out["dropped"],
+              "1 レースのマス", out["single_race_cell_races"])
+        return 0
+    out = run(a.attempt)
     for v, d in out["venues"].items():
         print(v, d["name"], d["role"], d["slope_sec_per_mps"], d["ci95"], d["races_used"], "通過" if d["passed"] else "-")
     print("向きの守り:", out["direction_guard"]["action"])
