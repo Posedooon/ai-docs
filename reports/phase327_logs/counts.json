@@ -1,0 +1,64 @@
+{
+ "at": "2026-11-23 02:00:08",
+ "git_head": "d5966502b3926d8f937707130f646723e7cc528d",
+ "tool_sha256": "779446e9de21f9143c7506d1ff9c4061e0111a2d4f13c9ef1e1c2491b67e05a6",
+ "deps_sha256": {
+  "scripts/phase327_nouken_fetch.py": "7349de71f5faa31bbb4dbd150b20f5038c03f3974185da0cda394f7665a2ce0b",
+  "scripts/phase309_leading_jockey_switch.py": "a6566167d4b3aec5bcb78c76549ae4b0ab4af78a545742ab969c4d729d9ed90f",
+  "scripts/phase274_trainer_jockey.py": "6e621da935397200368d210461efe60b3526e11cf381ede42aa22760bc76d8a8",
+  "scripts/phase214_sale_price.py": "5892ba774dde0c4b9822f41dec03cdcfb77673adce48c6242454fd7780f554bb",
+  "scripts/nar_jockey_track.py": "b5a133a29725d382bf3a39f080133b6b63813e7fc0826fb7f85329e5f46f4756",
+  "scripts/db_window_nar.py": "bd19e06b7181583607cedbc12948a129e854152a223aa917ef9c207aa2999a7e",
+  "scripts/db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d"
+ },
+ "rows_sha256": "dca9006516dd733c18d8ae4230a52273fb5657be08f09c856fbe06280835a7e2",
+ "pdfs_used": 17,
+ "pdfs_used_by_year": {
+  "2024": 1,
+  "2025": 1,
+  "2026": 15
+ },
+ "pdfs_unreadable": {},
+ "rows_used_age2": 887,
+ "rows_status": {
+  "pass": 871,
+  "fail": 16
+ },
+ "g1_heats": 147,
+ "g1": 1.0,
+ "candidates": 1335,
+ "jra_excluded": 22,
+ "candidates_by_year": {
+  "2025": 516,
+  "2024": 501,
+  "2026": 318
+ },
+ "c2026_apr_jun": 318,
+ "g2": 1.0,
+ "with_rows": 639,
+ "g3": 0.0016,
+ "reasons": {
+  "matched": 634,
+  "行なし": 696,
+  "不合格だけ": 4,
+  "調教師が合わない": 1
+ },
+ "matched_by_group_band": {
+  "2024 初日|中": 50,
+  "2024 初日|速い": 47,
+  "2024 初日|遅い": 46,
+  "2025 初日|中": 58,
+  "2025 初日|速い": 59,
+  "2025 初日|遅い": 56,
+  "2026|中": 110,
+  "2026|速い": 117,
+  "2026|遅い": 91
+ },
+ "gates": {
+  "G0 2026 の 6/30 までの 15 回の PDF がそろい全部読めた": true,
+  "G1 組の並びとタイムの順 ≥ 0.95": true,
+  "G2 2026-04〜06 の初出走に能検の行 ≥ 0.9": true,
+  "G3 調教師が合わない・同名 ≤ 0.05": true
+ },
+ "all_gates": true
+}

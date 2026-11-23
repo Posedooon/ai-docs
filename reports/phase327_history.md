@@ -18,3 +18,7 @@
 - 取った 25 本を parse したら 18 本が読めなかった(表の倍率が日によって 1・0.85・0.64、6/16・8/10・9/21 は隣の欄が 1 つの命令に大きなすき間をはさんで入る、組の無い空の枠)。読み取りを命令ごとに読む形に直し(8cbef1c5、sha256 779446e9de21…)、25 本とも読めた(193 組・並びの合わない組 0・使う 2 歳の行 887)。能検の行だけを読み、レースの結果と DB は読んでいない。台帳に置き換えの開始の行(2 回目、4ae02bd8)。
 - 11/23 の朝に見る物(前は 11/25 の予定だった): 2 つのタスクの最後の結果(LastTaskResult)・`data/raw/nouken/last_night.json` の ended が all か・FETCH_STOP が無いか・PDF が 25 本(2026 の 23 と初日 2)か・counts.json の pdfs_used_by_year が 2026 = 15・2024 = 1・2025 = 1 か。parse は 7 月以降の 8 回も行にするが、counts と run は使わない(結果の行にはそう書く)。
 - 道具とテスト 6 本は commit 9e0db9e0(全体のテスト 3,203 本が通った)。台帳の開始の行・期日の表・期間の取得・STATUS は 7ebd05bc。タスク `keiba-phase327-nouken-fetch`(11/24 20:00)・`keiba-phase327-nouken-run`(11/25 02:00)を登録し、次に動く時刻を確かめた。
+
+## 2026-11-23 run
+- 02:00 のタスク `keiba-phase327-nouken-run` が parse → counts → run を 1 回(02:00:17 に終わり、終了コード 0)。朝の確かめ: `data/raw/nouken/last_night.json` は ended all・FETCH_STOP なし・PDF 25 本・counts.json の pdfs_used_by_year は 2026 = 15・2024 = 1・2025 = 1(予定どおり)。門は全部通った。
+- 結果は設計 8 章。台帳 6 章に結果の行を足し(1 行だけの追加を numstat で確かめた)、朝にユーザーへ伝えた。
