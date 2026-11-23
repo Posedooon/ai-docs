@@ -2,7 +2,11 @@
 (設計 reports/phase325_wind_design.md 5 章・7.1・7.3)。記述だけ(研究方針 15 章 A2。α なし・再試なし・「確認」と書かない)。
 
   uv run python scripts/phase325_wind_main.py counts1     1 段目: 場ごとの風の分布だけ(結果を読まない・何度でも)→ counts1.json
-  (この先の set-lines・counts2・run は、counts1 の後に足す。設計 7.1 の 7・7.3)
+  uv run python scripts/phase325_wind_main.py set-lines --H 3 --L 2 --M1 2 --H-gust 6
+                                                          線(1 段目の後・2 段目の前だけ。ユーザーと決めた数)→ lines.json
+  uv run python scripts/phase325_wind_main.py counts2     2 段目(結果を読まない。lines.json をコミットしてから)→ counts2.json
+  uv run python scripts/phase325_wind_main.py run         1 回だけ(台帳に開始の行・lines と counts2 をコミット済み)→ run.json
+  (主の 3 本と副は主の候補 7 場の行だけ、場ごとの表は 10 場。設計 7.1 の 7・7.3)
 
 借りる部品: phase322 の load_copy・own_from・_day_index・Boot(W の写しと日のブロック)、horse_aptitude の load_races・market
 (phase37 の固定の M-a)、門の道具の head_wind・class_band・going_band・STRAIGHT_DEG・MAIN(門と同じ帯と風の向き)。
@@ -37,7 +41,14 @@ import phase325_jma_fetch as jf  # noqa: E402  窓 W・発走時刻の行・観�
 
 THIS = Path(__file__).resolve()
 LOGS = ROOT / "reports" / "phase325_logs"
-COUNTS1 = LOGS / "counts1.json"
+COUNTS1, LINES_FILE, COUNTS2 = LOGS / "counts1.json", LOGS / "lines.json", LOGS / "counts2.json"
+OUT, PARTIAL = LOGS / "run.json", LOGS / "run.json.partial"
+GATE_JSON, GATE_SHA12 = LOGS / "gate.json", "fe4976fed788"  # 台帳の門の結果の行(commit edc03c65)の出力
+START_MARK = "phase325 主の run の開始の行"
+DEPS = ("scripts/phase322_turn_direction.py", "scripts/phase325_gate.py", "scripts/phase325_jma_fetch.py",
+        "scripts/phase230_market_map.py", "scripts/phase222_class_split.py", "scripts/horse_aptitude.py",
+        "scripts/track_bias_check.py", "reports/phase37_logs/dev.json")
+N_BOOT, N_BOOT_WIDTH, SEED, SIM_SEEDS = 10_000, 2_000, 0, (0, 1, 2)
 OLD_DB, WIND_CSV = g.OLD_DB, g.WIND_CSV
 LEDGER = ROOT / "reports" / "oos_ledger.md"
 W_USE_MARK = "phase325 風はレースに影響するかの、古い年の用途の行"  # commit 53530231 の行の印
@@ -215,7 +226,7 @@ def build_frame(results: bool) -> tuple[list[dict], dict]:
         runners[r.race_id] = ([x.horse_id for x in r.runners], np.array([x.expw for x in r.runners], dtype=float))
         base = {"race_id": r.race_id, "date": r.date, "venue": v, "speed": speed, "h": h, "c": c, "h_gust": hg,
                 "cell_kai": (v, r.surface, dist, cls, going, heads, r.date[:4], int(a["kai"])),
-                "cell_season": (v, r.surface, dist, cls, going, heads, season_of(r.date)), "surface": r.surface}
+                "cell_season": (v, r.surface, dist, cls, going, heads, season_of(r.date)), "cell_raw": (v,), "surface": r.surface}
         for x in r.runners:
             side = "front" if x.horse_id in front else ("back" if x.horse_id in back else None)
             if side is None:
@@ -416,12 +427,177 @@ def choose_cells(ret: dict) -> dict:
     return {"cell": "season", "switched": True, "stop": "替えた後も残る割合が 50% 未満(止めて聞く。進むかやめるかだけ)"}
 
 
+def gate_share(qi: QInput, passed: set[str]) -> float | None:
+    """両方の側がいるマスの強い風の側の頭数のうち、門を通った場の割合(7.1 の 3 の 4)。"""
+    n1, n0 = qi.counts()
+    ok = (n1 > 0) & (n0 > 0)
+    tot = n1[ok].sum()
+    if not tot:
+        return None
+    return float(sum(n1[k] for k, c in enumerate(qi.cells) if ok[k] and c[0] in passed) / tot)
+
+
+def sim_resid(rows: list[dict], runners: dict, rng) -> np.ndarray:
+    """市場の勝つ見込み(expw)で 1〜3 着を引き直した 3着内 − exp3(phase322 の sim_top3 と同じ引き方。実際の着順は使わない)。"""
+    top = set()
+    for rid, (hids, pw) in runners.items():
+        gum = np.log(np.clip(pw, 1e-300, None)) + rng.gumbel(size=len(pw))
+        top.update((rid, hids[j]) for j in np.argsort(-gum)[:3])
+    return np.array([(1.0 if (x["race_id"], x["horse_id"]) in top else 0.0) - x["exp3"] for x in rows])
+
+
+# ---- 守り・線・2 段目・run ----------------------------------------------------------------------------------------
+def rel(p: Path) -> str:
+    return p.relative_to(ROOT).as_posix()
+
+
+def committed(*paths: Path) -> bool:
+    """git にあって、作業ツリーに変更が無いか。"""
+    names = [rel(p) for p in paths]
+    return all(g.git("ls-files", "--", n).stdout.strip() for n in names) and not g.git("status", "--porcelain", "--", *names).stdout.strip()
+
+
+def code_guard() -> tuple[str, dict[str, str]]:
+    if not committed(THIS, *(ROOT / d for d in DEPS)):
+        raise SystemExit("道具か部品にコミットしていない変更がある(または git に無い)")
+    me = g.file_sha(THIS)
+    return me, {rel(THIS): me, **{d: g.file_sha(ROOT / d) for d in DEPS}}
+
+
+def w_use_guard() -> None:
+    if not p322.ledger_has(W_USE_MARK, LEDGER.read_text(encoding="utf-8")):
+        raise SystemExit(f"台帳 6 章に「{W_USE_MARK}」の行が無い")
+
+
+def _write(path: Path, obj: dict) -> None:
+    LOGS.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+
+
+def set_lines(H: float, L: float, M1: float, H_gust: float) -> dict:
+    """H・L・M1・H_gust を lines.json に(1 段目の後・2 段目の前だけ。7.1 の 7・7.3)。"""
+    if not COUNTS1.exists():
+        raise SystemExit("counts1.json が無い(線は 1 段目の後に決める)")
+    if COUNTS2.exists():
+        raise SystemExit("counts2.json がある(2 段目を見た後に線を選び直さない)")
+    if not (H > L > 0 and M1 > 0 and H_gust > 0):
+        raise SystemExit("H > L > 0・M1 > 0・H_gust > 0 でない")
+    out = {"H": H, "L": L, "M1": M1, "H_gust": H_gust, "made_at": datetime.now(jf.JST).isoformat(timespec="seconds"),
+           "counts1_sha256": g.file_sha(COUNTS1)}
+    _write(LINES_FILE, out)
+    return out
+
+
+def main_rows(rows: list[dict], side: str = "front") -> list[dict]:
+    """主の 3 本と副(場ごと以外)は、主の候補 7 場の行だけ。"""
+    return [x for x in rows if x["side"] == side and x["venue"] in g.MAIN]
+
+
+def run_counts2() -> dict:
+    """2 段目(結果を読まない): 残る割合と季節への替え・場ごとの割合・幅の見込み。lines.json はコミット済みであること。"""
+    w_use_guard()
+    g.wind_guard()
+    if not LINES_FILE.exists() or not committed(LINES_FILE):
+        raise SystemExit("lines.json がコミット済みでない(2 段目は線をコミットしてから)")
+    lines, lines_sha = json.loads(LINES_FILE.read_text(encoding="utf-8")), g.file_sha(LINES_FILE)
+    rows, info, runners = build_frame(results=False)
+    front = main_rows(rows)
+    ret = {cell: {k: retention(QInput(front, k, lines, cell)) for k in KINDS} for cell in ("kai", "season")}
+    choice = choose_cells(ret)
+    qis = {k: QInput(front, k, lines, choice["cell"]) for k in KINDS}
+    shares = {k: venue_shares(qis[k]) for k in KINDS}
+    width = {k: [] for k in KINDS}
+    for s in SIM_SEEDS:
+        resid = sim_resid(front, runners, np.random.default_rng(s))
+        for k in KINDS:
+            width[k].append(q_stat(qis[k], resid, n_boot=N_BOOT_WIDTH, seed=SEED)["ci95"])
+    wsum = {k: {"ci95": v, "mean_half_width_pt": round(float(np.mean([(c[1] - c[0]) / 2 for c in v if c])), 3) if any(v) else None}
+            for k, v in width.items()}
+    stops = [choice["stop"]] if choice["stop"] else []
+    for k in ("head", "tail"):
+        hw = wsum[k]["mean_half_width_pt"]
+        if hw is None or hw > lines["M1"]:
+            stops.append(f"Q_{k} の幅の見込み(半幅 {hw} pt)が M1 より広い(止めて聞く。進むかやめるかだけ)")
+    out = {"made_at": datetime.now(jf.JST).isoformat(timespec="seconds"), "info": info, "lines_sha256": lines_sha,
+           "lines": lines, "front_rows_main": len(front), "retention": ret, "cell": choice, "venue_shares": shares,
+           "concentrated": {k: [v for v, s in shares[k].items() if s > 0.5] for k in KINDS}, "width": wsum, "stops": stops}
+    _write(COUNTS2, out)
+    return out
+
+
+def q_set(rows: list[dict], resid: np.ndarray, lines: dict, cell: str, kinds=KINDS) -> dict:
+    return {k: q_stat(QInput(rows, k, lines, cell), resid, N_BOOT, SEED) for k in kinds}
+
+
+def run_main() -> dict:
+    """1 回だけ(7.3 の守り)。印(.partial)は読み始める前に置く。"""
+    if OUT.exists() or PARTIAL.exists():
+        raise SystemExit("run.json か run.json.partial がある(1 回だけ)")
+    me, code = code_guard()
+    if len(g.use_rows(LEDGER.read_text(encoding="utf-8"), me[:12], START_MARK)) != 1:
+        raise SystemExit(f"台帳 6 章に「**{START_MARK}」でこの道具の sha256 {me[:12]}… を含む行がちょうど 1 つでない")
+    if not committed(LINES_FILE, COUNTS2):
+        raise SystemExit("lines.json か counts2.json がコミット済みでない")
+    lines, c2 = json.loads(LINES_FILE.read_text(encoding="utf-8")), json.loads(COUNTS2.read_text(encoding="utf-8"))
+    if g.file_sha(LINES_FILE) != c2["lines_sha256"]:
+        raise SystemExit("lines.json が counts2 を作った物と違う(2 段目を見た後に線を選び直さない)")
+    gate_sha = g.file_sha(GATE_JSON)
+    if not gate_sha.startswith(GATE_SHA12):
+        raise SystemExit("gate.json が台帳の門の結果の行の物と違う")
+    passed = {v for v, d in json.loads(GATE_JSON.read_text(encoding="utf-8"))["venues"].items() if d["passed"]}
+    w_use_guard()
+    wind_sha = g.wind_guard()
+    _write(PARTIAL, {"started_at": datetime.now(jf.JST).isoformat(timespec="seconds"), "tool_sha256": me})
+    rows, info, _runners = build_frame(results=True)
+    if info["race_sha256"] != c2["info"]["race_sha256"] or info["rows"] != c2["info"]["rows"]:
+        raise SystemExit("counts2 と件数・race_id の集合が違う")
+    cell = c2["cell"]["cell"]
+    front, back = main_rows(rows), main_rows(rows, "back")
+    res = (lambda xs: np.array([x["top3"] - x["exp3"] for x in xs]))
+    main = q_set(front, res(front), lines, cell)
+    reads = {k: read_one(main[k]["v"], main[k]["ci95"], lines["M1"]) for k in KINDS}
+    gate_ok = {k: (gs := gate_share(QInput(front, k, lines, cell), passed)) is not None and gs >= 0.5 for k in ("head", "tail")}
+    sub = {"by_venue": {}, "by_surface": {}}
+    for v in sorted(jf.STATIONS):
+        fv = [x for x in rows if x["side"] == "front" and x["venue"] == v]
+        sub["by_venue"][v] = q_set(fv, res(fv), lines, cell) if fv else None
+    for sf in ("芝", "ダート"):
+        fs = [x for x in front if x["surface"] == sf]
+        sub["by_surface"][sf] = q_set(fs, res(fs), lines, cell, ("head", "tail"))
+    sub["back_third"] = q_set(back, res(back), lines, cell, ("head", "tail"))
+    sub["raw"] = q_set(front, res(front), lines, "raw", ("head", "tail"))
+    sub["gust"] = q_set(front, res(front), lines, cell, ("head_gust",))
+    fc = [x for x in front if x.get("corner4") is not None]
+    sub["corner4"] = q_set(fc, np.array([x["corner4"] for x in fc]), lines, cell, ("head", "tail"))
+    out = {"made_at": datetime.now(jf.JST).isoformat(timespec="seconds"), "git_head": g.git("rev-parse", "HEAD").stdout.strip(),
+           "code_sha256": code, "lines_sha256": c2["lines_sha256"], "counts2_sha256": g.file_sha(COUNTS2),
+           "gate_sha256": gate_sha, "wind_csv_sha256": wind_sha, "info": info, "cell": cell, "lines": lines,
+           "main": main, "reads": reads, "gate_ok": gate_ok, "overall": overall(reads["head"], reads["tail"], reads["cross"], gate_ok),
+           "sub": sub}
+    _write(PARTIAL, out)
+    PARTIAL.replace(OUT)
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["counts1"])
-    ap.parse_args(argv)
-    out = run_counts1()
-    print("1 段目:", COUNTS1.relative_to(ROOT), "レース", out["info"]["races"], "前に行きそうな馬", out["front_rows"])
+    ap.add_argument("cmd", choices=["counts1", "set-lines", "counts2", "run"])
+    ap.add_argument("--H", type=float)
+    ap.add_argument("--L", type=float)
+    ap.add_argument("--M1", type=float)
+    ap.add_argument("--H-gust", dest="H_gust", type=float)
+    a = ap.parse_args(argv)
+    if a.cmd == "counts1":
+        out = run_counts1()
+        print("1 段目:", rel(COUNTS1), "レース", out["info"]["races"], "前に行きそうな馬", out["front_rows"])
+    elif a.cmd == "set-lines":
+        print("線:", set_lines(a.H, a.L, a.M1, a.H_gust))
+    elif a.cmd == "counts2":
+        out = run_counts2()
+        print("2 段目:", rel(COUNTS2), "マス", out["cell"], "止め", out["stops"])
+    else:
+        out = run_main()
+        print("run:", rel(OUT), out["overall"])
     return 0
 
 

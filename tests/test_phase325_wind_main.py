@@ -69,3 +69,21 @@ def test_choose_cells_switches_once():
     assert sw["cell"] == "season" and sw["stop"] is None
     st = m.choose_cells({"kai": {"head": 0.3, "tail": 0.4}, "season": {"head": 0.45, "tail": 0.6}})
     assert st["cell"] == "season" and st["stop"]
+
+
+def test_run_stops_without_start_line_or_with_output(tmp_path, monkeypatch):
+    """6. run は出力か .partial があるか、台帳にこの道具の開始の行が無ければ止まる。守りを外したら落ちる。"""
+    out, part = tmp_path / "run.json", tmp_path / "run.json.partial"
+    monkeypatch.setattr(m, "OUT", out)
+    monkeypatch.setattr(m, "PARTIAL", part)
+    for p in (out, part):
+        p.write_text("{}", encoding="utf-8")
+        with pytest.raises(SystemExit, match="1 回だけ"):
+            m.run_main()
+        p.unlink()
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text("| 2026-11-23 | 記述 | **phase325 主の run の開始の行**(道具 000000000000…) |\n", encoding="utf-8")
+    monkeypatch.setattr(m, "LEDGER", ledger)
+    monkeypatch.setattr(m, "code_guard", lambda: ("abcdef123456" + "0" * 52, {}))
+    with pytest.raises(SystemExit, match="開始の行"):
+        m.run_main()
