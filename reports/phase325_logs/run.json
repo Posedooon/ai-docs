@@ -1,0 +1,510 @@
+{
+ "made_at": "2026-11-24T22:23:36+09:00",
+ "git_head": "86d60d3bed2a9344aa588ae23fe4f197d06b650a",
+ "code_sha256": {
+  "scripts/phase325_wind_main.py": "92dbaed2ab8559224c2034562f19d17981ef8b53503ba217f1a10f726c9246b4",
+  "scripts/phase322_turn_direction.py": "d9c4c2ac9ac2e0f634b3d568e6ac2d33047f378bf17bcabf8fccd7fe609c2249",
+  "scripts/phase325_gate.py": "8a83762b1140cb0b40c4ab85eb489f4c809b9b2d8f0046d3d7defe4bac11453d",
+  "scripts/phase325_jma_fetch.py": "333f4a1dfd4645e819f14a3c714b721ffd88dafa8b65a646bd35cf3a4b1519dd",
+  "scripts/phase230_market_map.py": "2ba3b9fff08ff93d6cd4a07320e467fdc704151991eb3736a4dbaade4cdd00dc",
+  "scripts/phase222_class_split.py": "df6cc0208ebb7215c4a6d616a91dce7c6b280b9157301a524293972118c0b263",
+  "scripts/horse_aptitude.py": "88cbc17f022656f38ff5b3755531752d15b0f7720056704c34ce68c872542cff",
+  "scripts/track_bias_check.py": "01d9b181ec807c15008e3b83eac569e8af39fa0a5c7f27be36ac797d37c507f5",
+  "reports/phase37_logs/dev.json": "afed5fe8e37c32085cd72b53ff4e5037e64069861e33fdf4c24e4b08ac1ad311",
+  "scripts/db_window.py": "bf1e0cc0b9e817b84bb8aea01e402e5285ecabfe8efaac0cd2a0d961cf0bc22d",
+  "scripts/hist_recheck.py": "73701bba4ca5f4666690abc5739008127d5e800911276345d7a7496a0a8b5df3",
+  "src/keiba_ai/probabilities.py": "87fc49dcae0a28fd65d9db9c0f50c07a69d1376a51b60914e66602a54c3927da"
+ },
+ "lines_sha256": "bc1eb80356da958ec261284da000f25abb994acc0d70dc8dbbc2c9302213ced1",
+ "counts2_sha256": "756022ad5547641177a90acbbd20644a12ddffdf161a7910a7a5b895e5f6e0bc",
+ "gate_sha256": "fe4976fed7885c353a29d5c2c288a58e4197647efd268f867202363180adece2",
+ "wind_csv_sha256": "f25dc6510dd1d052a2fffb4e751ddad5d817d95d49621bc032a1f6e1c39c67a8",
+ "info": {
+  "window": {
+   "db": "keiba_jv_old.db",
+   "start": "2014-06-07",
+   "end": "2019-12-28",
+   "rows": {
+    "races": 19259,
+    "entries": 274136,
+    "payouts": 230707
+   },
+   "min_date": "2014-06-07",
+   "max_date": "2019-12-28",
+   "race_id_sha256": "f675ce1b273e6bc7413339e765530c4d256bed693c6b97b98f9dba8a97720e87"
+  },
+  "races_loaded": 16883,
+  "dropped": {
+   "新潟の芝 1000m(直線、主から外す)": 144,
+   "材料のある馬が 6 頭未満": 16
+  },
+  "heads": {
+   "残ったレースの馬": 239053,
+   "残ったレースの材料の無い馬": 3860,
+   "6 頭未満で除いたレースの馬": 108
+  },
+  "races": 16723,
+  "race_sha256": "20465808728d2a61b159c128f5205d4658b31457b3674589707a583000c8fed1",
+  "rows": 169199,
+  "elapsed_s": 9.5
+ },
+ "cell": "season",
+ "lines": {
+  "H": 3.0,
+  "L": 2.0,
+  "M1": 2.0,
+  "H_gust": 6.0,
+  "made_at": "2026-11-24T20:23:31+09:00",
+  "counts1_sha256": "0385ce48a2a39d8e9ab4e6e4e52989e085f5a447aea8d6c85e9e8908616b963b"
+ },
+ "main": {
+  "head": {
+   "v": 0.491,
+   "ci95": [
+    -2.013,
+    2.773
+   ],
+   "n_strong": 6213,
+   "n_weak": 23764
+  },
+  "tail": {
+   "v": -2.146,
+   "ci95": [
+    -3.546,
+    -0.137
+   ],
+   "n_strong": 4450,
+   "n_weak": 23764
+  },
+  "cross": {
+   "v": 0.314,
+   "ci95": [
+    -0.99,
+    1.406
+   ],
+   "n_strong": 13470,
+   "n_weak": 23764
+  }
+ },
+ "reads": {
+  "head": "判定できない",
+  "tail": "見込みより来ない",
+  "cross": "大きな取りこぼしは無い"
+ },
+ "gate_ok": {
+  "head": true,
+  "tail": true
+ },
+ "overall": {
+  "rule": 3,
+  "read": "追い風で前に行きそうな馬が見込みより来ない",
+  "next": "追い風だけで、当日の風を使う札を相談する(2 本のうち 1 本と断る)"
+ },
+ "sub": {
+  "by_venue": {
+   "01": {
+    "head": {
+     "v": 4.039,
+     "ci95": [
+      -2.217,
+      8.44
+     ],
+     "n_strong": 1033,
+     "n_weak": 483
+    },
+    "tail": {
+     "v": 2.826,
+     "ci95": [
+      -2.332,
+      7.782
+     ],
+     "n_strong": 954,
+     "n_weak": 483
+    },
+    "cross": {
+     "v": 3.135,
+     "ci95": [
+      -6.156,
+      8.695
+     ],
+     "n_strong": 391,
+     "n_weak": 483
+    }
+   },
+   "02": {
+    "head": {
+     "v": -1.24,
+     "ci95": [
+      -9.904,
+      4.69
+     ],
+     "n_strong": 1423,
+     "n_weak": 186
+    },
+    "tail": {
+     "v": -7.158,
+     "ci95": [
+      -19.771,
+      2.246
+     ],
+     "n_strong": 314,
+     "n_weak": 186
+    },
+    "cross": {
+     "v": 0.094,
+     "ci95": [
+      -9.543,
+      6.162
+     ],
+     "n_strong": 787,
+     "n_weak": 186
+    }
+   },
+   "03": {
+    "head": {
+     "v": -0.186,
+     "ci95": [
+      -3.724,
+      3.731
+     ],
+     "n_strong": 595,
+     "n_weak": 2083
+    },
+    "tail": {
+     "v": 0.327,
+     "ci95": [
+      -5.293,
+      4.144
+     ],
+     "n_strong": 649,
+     "n_weak": 2083
+    },
+    "cross": {
+     "v": -0.635,
+     "ci95": [
+      -4.237,
+      2.377
+     ],
+     "n_strong": 1320,
+     "n_weak": 2083
+    }
+   },
+   "04": {
+    "head": {
+     "v": 2.596,
+     "ci95": [
+      -2.92,
+      9.053
+     ],
+     "n_strong": 1661,
+     "n_weak": 374
+    },
+    "tail": {
+     "v": -6.094,
+     "ci95": [
+      -13.983,
+      3.633
+     ],
+     "n_strong": 444,
+     "n_weak": 374
+    },
+    "cross": {
+     "v": 0.996,
+     "ci95": [
+      -4.666,
+      5.816
+     ],
+     "n_strong": 3216,
+     "n_weak": 374
+    }
+   },
+   "05": {
+    "head": {
+     "v": 13.051,
+     "ci95": [
+      1.673,
+      28.324
+     ],
+     "n_strong": 55,
+     "n_weak": 6507
+    },
+    "tail": {
+     "v": -2.114,
+     "ci95": [
+      -8.462,
+      5.845
+     ],
+     "n_strong": 182,
+     "n_weak": 6507
+    },
+    "cross": {
+     "v": 1.36,
+     "ci95": [
+      -0.994,
+      4.286
+     ],
+     "n_strong": 2491,
+     "n_weak": 6507
+    }
+   },
+   "06": {
+    "head": {
+     "v": 0.546,
+     "ci95": [
+      -3.265,
+      4.052
+     ],
+     "n_strong": 368,
+     "n_weak": 5592
+    },
+    "tail": {
+     "v": -0.842,
+     "ci95": [
+      -3.85,
+      2.091
+     ],
+     "n_strong": 989,
+     "n_weak": 5592
+    },
+    "cross": {
+     "v": -0.255,
+     "ci95": [
+      -3.283,
+      2.972
+     ],
+     "n_strong": 607,
+     "n_weak": 5592
+    }
+   },
+   "07": {
+    "head": {
+     "v": -1.233,
+     "ci95": [
+      -6.439,
+      3.026
+     ],
+     "n_strong": 408,
+     "n_weak": 2320
+    },
+    "tail": {
+     "v": 0.607,
+     "ci95": [
+      -3.027,
+      5.695
+     ],
+     "n_strong": 12,
+     "n_weak": 2320
+    },
+    "cross": {
+     "v": 0.727,
+     "ci95": [
+      -2.35,
+      3.177
+     ],
+     "n_strong": 2505,
+     "n_weak": 2320
+    }
+   },
+   "08": {
+    "head": {
+     "v": -5.659,
+     "ci95": [
+      -14.141,
+      0.075
+     ],
+     "n_strong": 152,
+     "n_weak": 6036
+    },
+    "tail": {
+     "v": -2.53,
+     "ci95": [
+      -4.571,
+      0.749
+     ],
+     "n_strong": 1313,
+     "n_weak": 6036
+    },
+    "cross": {
+     "v": 0.104,
+     "ci95": [
+      -2.394,
+      2.86
+     ],
+     "n_strong": 1411,
+     "n_weak": 6036
+    }
+   },
+   "09": {
+    "head": {
+     "v": 1.44,
+     "ci95": [
+      -1.602,
+      5.213
+     ],
+     "n_strong": 2146,
+     "n_weak": 2749
+    },
+    "tail": {
+     "v": -1.324,
+     "ci95": [
+      -4.803,
+      2.467
+     ],
+     "n_strong": 1196,
+     "n_weak": 2749
+    },
+    "cross": {
+     "v": -1.309,
+     "ci95": [
+      -3.833,
+      1.115
+     ],
+     "n_strong": 2453,
+     "n_weak": 2749
+    }
+   },
+   "10": {
+    "head": {
+     "v": 1.702,
+     "ci95": [
+      -3.369,
+      6.167
+     ],
+     "n_strong": 419,
+     "n_weak": 1658
+    },
+    "tail": {
+     "v": -0.67,
+     "ci95": [
+      -4.842,
+      2.709
+     ],
+     "n_strong": 901,
+     "n_weak": 1658
+    },
+    "cross": {
+     "v": -0.039,
+     "ci95": [
+      -5.252,
+      5.684
+     ],
+     "n_strong": 456,
+     "n_weak": 1658
+    }
+   }
+  },
+  "by_surface": {
+   "芝": {
+    "head": {
+     "v": -0.42,
+     "ci95": [
+      -4.135,
+      3.179
+     ],
+     "n_strong": 3087,
+     "n_weak": 9782
+    },
+    "tail": {
+     "v": -2.087,
+     "ci95": [
+      -4.374,
+      0.781
+     ],
+     "n_strong": 2085,
+     "n_weak": 9782
+    }
+   },
+   "ダート": {
+    "head": {
+     "v": 1.24,
+     "ci95": [
+      -1.811,
+      3.924
+     ],
+     "n_strong": 3126,
+     "n_weak": 13982
+    },
+    "tail": {
+     "v": -2.193,
+     "ci95": [
+      -4.193,
+      0.454
+     ],
+     "n_strong": 2365,
+     "n_weak": 13982
+    }
+   }
+  },
+  "back_third": {
+   "head": {
+    "v": 1.056,
+    "ci95": [
+     -1.418,
+     3.313
+    ],
+    "n_strong": 6175,
+    "n_weak": 23572
+   },
+   "tail": {
+    "v": 2.325,
+    "ci95": [
+     0.565,
+     3.691
+    ],
+    "n_strong": 4428,
+    "n_weak": 23572
+   }
+  },
+  "raw": {
+   "head": {
+    "v": 0.298,
+    "ci95": [
+     -1.552,
+     1.911
+    ],
+    "n_strong": 6213,
+    "n_weak": 23764
+   },
+   "tail": {
+    "v": -1.284,
+    "ci95": [
+     -2.537,
+     -0.072
+    ],
+    "n_strong": 4450,
+    "n_weak": 23764
+   }
+  },
+  "gust": {
+   "head_gust": {
+    "v": -0.232,
+    "ci95": [
+     -2.523,
+     1.654
+    ],
+    "n_strong": 4951,
+    "n_weak": 23764
+   }
+  },
+  "corner4": {
+   "head": {
+    "v": 0.301,
+    "ci95": [
+     -1.224,
+     1.349
+    ],
+    "n_strong": 6200,
+    "n_weak": 23744
+   },
+   "tail": {
+    "v": 0.888,
+    "ci95": [
+     -0.357,
+     1.687
+    ],
+    "n_strong": 4449,
+    "n_weak": 23744
+   }
+  }
+ }
+}
