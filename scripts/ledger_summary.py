@@ -32,7 +32,9 @@ KIND_RULES = (("判定", "判定"), ("探索", "探索"), ("開発", "探索"), 
               ("固定", "固定・記録"), ("記録", "固定・記録"), ("読み方", "固定・記録"), ("用途", "固定・記録"), ("訂正", "固定・記録"),
               ("補修", "固定・記録"), ("お試し", "固定・記録"), ("R0", "固定・記録"))
 PRIORITIES = ("P-有望", "P-待機", "P-低", "P-不安定", "P-終了")
-ALPHA_RE = re.compile(r"(\d+(?:\.\d+)?)")
+# 欄の先頭の数字だけを α と読む(「片側」の前置きは許す)。説明の中の年や節の番号(「未定(2027-04…)」「α なし(14.8 の読み)」)は読まない。
+ALPHA_RE = re.compile(r"^(?:片側\s*)?(\d+(?:\.\d+)?)(?![\d.\-〜年月])")
+ALPHA_NONE = ("", "—", "-")
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 ID_RE = re.compile(r"(?<![A-Za-z0-9])(phase\d+|H\d{3}[a-z]?)(?![A-Za-z0-9])")
 SECTION_RE = re.compile(r"^#+\s*(\d+(?:\.\d+)*)\.?")
@@ -164,10 +166,16 @@ def block_sums(fams: list[dict[str, str]]) -> dict[tuple[str, str], float]:
     """(族, ブロック) ごとの片側 α の合計。数字の無い・「—」の行は数えない。"""
     out: dict[tuple[str, str], float] = defaultdict(float)
     for r in fams:
-        m = ALPHA_RE.search(r.get("片側 α", ""))
+        m = ALPHA_RE.match(r.get("片側 α", ""))
         if m:
             out[(r.get("族", ""), r.get("ブロック", ""))] += float(m.group(1))
     return out
+
+
+def alpha_unread(fams: list[dict[str, str]]) -> list[str]:
+    """片側 α の欄に何か書いてあるのに数字として読まなかった行の ID(黙って落とさず、表の下に並べる)。"""
+    return [r.get("ID", "") for r in fams
+            if not ALPHA_RE.match(r.get("片側 α", "")) and re.split(r"[(（]", r.get("片側 α", ""), maxsplit=1)[0].strip() not in ALPHA_NONE]
 
 
 def priority_counts(recs: dict[str, dict[str, str]]) -> tuple[Counter, dict[str, list[str]]]:
@@ -196,6 +204,10 @@ def render(ledger_text: str, policy_text: str, registry_text: str) -> str:
         lines += ["| " + " | ".join(r.get(c, "") for c in cols) + " |" for r in fams]
         lines += ["", "| 族 | ブロック | 片側 α の合計(数字のある行だけ) |", "|---|---|---|"]
         lines += [f"| {f} | {b} | {v:.3f} |" for (f, b), v in sorted(sums.items())]
+        lines += ["", "- 合計に入れるのは、片側 α の欄の先頭が数字の行だけ(「α の外」の行・打ち切りの行も、欄の先頭が数字なら入る)。"]
+        unread = alpha_unread(fams)
+        if unread:
+            lines.append("- 欄に文字はあるが数字として読まなかった行(合計に入れていない): " + "、".join(unread))
     else:
         lines.append("(research_policy 14.2 の表が見つからない)")
     kinds = list(dict.fromkeys(label for _, label in KIND_RULES)) + ["その他"]
