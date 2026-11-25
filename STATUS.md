@@ -1,6 +1,6 @@
 # STATUS(作業の入口。これだけ読めば始められる)
 
-- 更新 2026-11-17(44 KB から縮めた。前の全文は `reports/status_archive/2026-11-17.md`)。**3KB 前後に保つ**: 1 項目 1 行。結果・経緯・確かめの手順は書かない(phase の結論 `reports/README.md`、仮説 `reports/hypothesis_status.md`、期日 `config/notify_schedule.json`、確かめの手順 `reports/status_checks.md`、各 phase の今の状態は設計書の末尾「今の状態」、順の決まり・春の並び・決めること `reports/roadmap.md`)。
+- 更新 2026-11-26(中身を直した日に、この日付も直す。2026-11-17 に 44 KB から縮めた。前の全文は `reports/status_archive/2026-11-17.md`)。**3KB 前後に保つ**: 1 項目 1 行。結果・経緯・確かめの手順は書かない(phase の結論 `reports/README.md`、仮説 `reports/hypothesis_status.md`、期日 `config/notify_schedule.json`、確かめの手順 `reports/status_checks.md`、各 phase の今の状態は設計書の末尾「今の状態」、順の決まり・春の並び・決めること `reports/roadmap.md`)。
 - 本体 `code` ブランチ。ai-docs は文書の鏡(本体を直してから同期)。
 
 ## 0. 方針
