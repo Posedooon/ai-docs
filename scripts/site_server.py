@@ -46,6 +46,8 @@ POST_DAY_TOTAL = 1000  # 全体の、1 日に追記する行の上限(送り主�
 MAX_SENDERS = 4096  # 送り主の数え方を持つ数の上限(古い物から捨てる)
 TIMEOUT_SEC = 10  # 1 回の送受信の時間切れ
 BODY_SEC = 10  # 本文を読み終えるまでの時間切れ(少しずつ送る要求でスレッドを止めさせない)
+DRAIN_MAX = 64 * 1024  # 断る前に読み捨てる本文の上限(読まずに閉じると Windows が接続を切り、返事が届かない。11/25)
+DRAIN_SEC = 2
 MAX_CONN = 64  # 同時に処理する接続の上限(超えた接続はすぐ閉じる)
 MAX_PATH = 1024
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
@@ -186,6 +188,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
     def _host_ok(self) -> bool:
         if host_allowed(self.headers.get("Host", "")):
             return True
+        self._discard_body()
         self.send_error(421, "Misdirected Request")
         return False
 
@@ -239,9 +242,28 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
             return "403"
         return None
 
-    def _read_body(self, n: int) -> bytes:
-        """本文を BODY_SEC 秒以内に読み切る(少しずつ送る要求でスレッドを止めさせない)。"""
-        deadline = time.monotonic() + BODY_SEC
+    def _discard_body(self) -> None:
+        """断る前に、届いている本文を DRAIN_MAX バイト・DRAIN_SEC 秒まで読み捨てる。読めなくても断る返事は出す。
+        超える分が残る送信は close_connection にする(次の要求と取り違えない)。"""
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = 0
+        if n <= 0:
+            return
+        if n > DRAIN_MAX:
+            self.close_connection = True
+        try:
+            got = self._read_body(min(n, DRAIN_MAX), DRAIN_SEC)
+        except (TimeoutError, OSError):
+            self.close_connection = True
+            return
+        if len(got) < n:
+            self.close_connection = True
+
+    def _read_body(self, n: int, sec: float | None = None) -> bytes:
+        """本文を sec(既定は BODY_SEC)秒以内に読み切る(少しずつ送る要求でスレッドを止めさせない)。"""
+        deadline = time.monotonic() + (BODY_SEC if sec is None else sec)
         buf = bytearray()
         try:
             while len(buf) < n:
@@ -262,16 +284,19 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
             return
         path = urlsplit(self.path).path
         if path not in APIS:
+            self._discard_body()
             self.send_error(404)
             return
         self._api = True
         why = self._cross_site()
         if why:
+            self._discard_body()
             self._json(int(why), {"error": "このサイトのフォームから application/json で送る"})
             return
         key = sender_key(self.headers)
         err = self.limiter.check(key)
         if err:
+            self._discard_body()
             self._json(429, {"error": err})
             return
         from keiba_ai import user_bets, user_formation
@@ -280,6 +305,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         except ValueError:
             n = 0
         if n <= 0 or n > MAX_BODY:
+            self._discard_body()
             self._json(413 if n > MAX_BODY else 400, {"error": "本文が無いか大きすぎる"})
             return
         try:
