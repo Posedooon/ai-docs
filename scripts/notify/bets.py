@@ -50,6 +50,7 @@ REASON_WORDS = {
     "after_arm": "本番の印の後に足した買い目(送らない)", "plan_changed": "本番の印の後に計画が書き換わった(全部止めた)",
     "too_late_for_auto": "送る時刻を過ぎていた(送らない)", "post_conflict": "発走時刻が記録と食い違う",
     "post_out_of_range": "発走時刻が当日の範囲の外", "over_auto_bet_cap": "自動の 1 点の上限を超える",
+    "over_ipat_limit": "IPAT の購入限度額が足りない(送っていない)",  # phase326
     # SPAT4 の画面の自動操作(nar_bet/spat4.py)が押す前に止まった理由
     "existing_in_inquiry": "照会に同じレースの券が既にある", "confirm_mismatch": "確認の画面の中身が買い目と合わない",
     "unknown_screen": "知らない画面", "captcha": "画像の認証が出た", "two_factor": "二段階の認証が出た",
@@ -383,6 +384,24 @@ def _p3_period(side: _Side, s: dict, now: datetime, ev: list, d: Path, ymd: str,
                            f"{t}の期間の印は今日({to})までです。続けるなら新しい期間の印を作ってください。"))
 
 
+def _p5_limit(side: _Side, s: dict, ev: list, d: Path, ymd: str) -> None:
+    """phase326 の送る前の限度額の照会: 使えない日(警告 1 日 1 回)と、次のレースの分に足りない見込み(本番のときだけ、1 日 1 回)。
+    読むのは送り手の数え limit_<日>.json だけ(額は入っていない)。ここの失敗で中央のほかの知らせを落とさない。"""
+    try:
+        lim = _small_obj(d / f"limit_{ymd}.json")
+        if lim.get("off") is True:
+            _once(s, ev, Event("P5", f"{side.key}:limit_off:{ymd}", None, "warning",
+                               "限度額の照会ができないので、今日は照会せずに送ります"
+                               "(足りなければ今まで通り『買えたか分からない』になります)。"))
+        rid = lim.get("ahead")
+        if lim.get("mode") == "on" and isinstance(rid, str) and len(rid) == 12 and rid.isascii() and rid.isdigit():
+            _once(s, ev, Event("P5", f"{side.key}:limit_ahead:{ymd}", None, "warning",
+                               f"購入限度額が次のレース({label({'rid': rid}, side.nar)} など)の分に足りない見込みです。"
+                               "発走 5 分前の照会までに入金すれば、その時の残りで買います。"))
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _p4(side: _Side, s: dict, ev: list) -> None:
     """受け付けた(同じ回に読んだ同じレースの分は 1 通。後の回に同じレースの分が来たら「もう n 点」を 1 通足す。
     今日の使用額と上限を添える)。知らせた分の id は s["ok_seen"] に持つ。"""
@@ -538,6 +557,7 @@ def _ipat(root: Path, now: datetime, mem: dict) -> list[Event]:
     _p3_period(side, s, now, ev, d, ymd, tom)
     _p4(side, s, ev)
     _p5(side, s, ev)
+    _p5_limit(side, s, ev, d, ymd)
     _p6(side, s, ev)
     _p7(side, now, ev)
     _p8(side, s, now, ev, d, ymd)

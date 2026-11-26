@@ -28,6 +28,8 @@ import getpass
 import hashlib
 import json
 import os
+import re
+import subprocess
 import sys
 import time
 from datetime import datetime, time as dtime, timedelta
@@ -46,12 +48,15 @@ except ImportError:  # Windows の外(テスト用)
 
 JST = ipat.JST
 AUTO_DEFAULTS = {"bet_max": 100, "send_before_sec": 300, "late_sec": 120, "poll_sec": 20, "end_time": "17:30",
-                 "post_range": ["09:00", "18:30"]}
+                 "post_range": ["09:00", "18:30"],
+                 # phase326: 送る前の購入限度額の照会。off は何も読まない・shadow は数えるだけ・on は足りない点を断る
+                 "limit_check": "off", "limit_timeout_sec": 15, "limit_exe_sha": ""}
+LIMIT_MODES = ("shadow", "on")
 ENTROPY = b"keiba-ai phase218 ipat"
 CRED_KEYS = ipat.ENV_KEYS  # INET-ID・加入者番号・暗証番号・P-ARS 番号(ipatgo の引数の順)
 CRED_LABELS = {"IPAT_INET_ID": "INET-ID", "IPAT_SUBSCRIBER": "加入者番号", "IPAT_PIN": "暗証番号", "IPAT_PARS": "P-ARS 番号"}
 # run が台帳に書く断りの理由(place の物とは別): after_arm・plan_changed・too_late_for_auto・post_conflict・post_out_of_range・
-# over_auto_bet_cap・no_post_time。通知の言葉は notify/bets.py の REASON_WORDS
+# over_auto_bet_cap・no_post_time・over_ipat_limit(phase326)。通知の言葉は notify/bets.py の REASON_WORDS
 RETRY_REASONS = ("lock",)  # place がこの理由で断った行は、窓の中なら次の回にもう一度渡す
 REARM_REASONS = ("after_arm", "plan_changed")  # 印と計画が合わないという断り。印を作り直したら済みから外す(phase218 v1.1)
 
@@ -365,9 +370,126 @@ def _bound(day: str, lines: list[str], armed: dict | None) -> tuple[int | None, 
     return None, False
 
 
+# ---- phase326: 送る前の購入限度額の照会(設計 reports/phase326_ipat_limit_check_design.md)-------------------
+def limit_path(day: str) -> Path:
+    return _dir() / f"limit_{ipat.ymd(day)}.json"
+
+
+def limit_load(day: str, mode: str) -> dict:
+    """その日の照会の数え(件数・判定・使えない印だけ。額は持たない)。無い・読めない・形が違う欄は初めの値。"""
+    lim = {"day": day, "mode": mode, "queries": 0, "usable": 0, "off": False, "why": None, "verdicts": {}, "refused": 0,
+           "ahead": None}
+    try:
+        p = limit_path(day)
+        obj = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except (OSError, ValueError):
+        obj = {}
+    if not isinstance(obj, dict) or obj.get("day") != day:
+        return lim
+    for k in ("queries", "usable", "refused"):
+        if type(obj.get(k)) is int and obj[k] >= 0:
+            lim[k] = obj[k]
+    if obj.get("off") is True:
+        lim["off"], lim["why"] = True, obj["why"] if isinstance(obj.get("why"), str) else None
+    if isinstance(obj.get("verdicts"), dict):
+        lim["verdicts"] = {str(k): v for k, v in obj["verdicts"].items() if v in ("send", "refuse")}
+    if isinstance(obj.get("ahead"), str):
+        lim["ahead"] = obj["ahead"]
+    return lim
+
+
+def limit_save(day: str, lim: dict) -> None:
+    """書けなくても送りは止めない(使えない印はプロセスの中の lim が覚えている)。"""
+    try:
+        p = limit_path(day)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(json.dumps(lim, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, p)
+    except (OSError, ValueError, TypeError):
+        pass
+
+
+def _ok_sum(rows: list[dict]) -> int:
+    """今日の本番で受け付けられた額(result が ok の鍵の intent の額。不明は入れない)。"""
+    ok = {r.get("key") for r in rows if r.get("kind") == "result" and r.get("live") is True and r.get("status") == "ok"}
+    return sum(int(r["amount"]) for r in rows if r.get("kind") == "intent" and r.get("live") is True and r.get("key") in ok)
+
+
+def limit_query(day: str, env, cfg: dict, *, icfg: dict | None = None, run=subprocess.run,
+                now=lambda: datetime.now(JST), sleep=time.sleep) -> tuple[str, int | str | None]:
+    """stat を 1 回呼んで購入限度額を読む。("ok", 額)・("skip", None) = 今回は照会せず place の断りに任せる・
+    ("off", 理由の記号) = 使えない(その日はもう照会しない)。例外は外へ出さない。額は戻り値だけで、どこにも書かない。"""
+    try:
+        icfg = icfg or ipat.load_config()
+        secrets, exe = ipat.Secrets(env), ipat.exe_path(env)
+        if secrets.missing() or not exe.exists():
+            return "skip", None
+        want = str(cfg.get("limit_exe_sha") or "")
+        if not want or hashlib.sha256(exe.read_bytes()).hexdigest()[:12] != want:
+            return "off", "exe_sha"  # 影で確かめた版と違う(stat は呼ばない)
+        try:
+            lock = ipat.Lock(ipat.LOCK).__enter__()
+        except FileExistsError:
+            return "skip", None
+        try:
+            prev = ipat.read_last_call()
+            if prev and prev.get("left") and ipat.ipatgo_running(run):
+                return "skip", None
+            wait = ipat.gap_wait(prev, now(), icfg)
+            if wait > 0:
+                sleep(wait)
+            ini_p = exe.parent / "stat.ini"
+            before = ini_p.stat().st_mtime_ns if ini_p.exists() else None
+            t0 = time.time()
+            rc, _sec, note = ipat.call("stat", [], secrets, exe, float(cfg.get("limit_timeout_sec", 15)), run=run)
+            ipat.note_last_call(now(), rc, ipat.ipatgo_running(run) if rc != 0 else False)
+            if rc != 0:
+                return "off", "timeout" if note == "timeout" else "rc"
+            if not ini_p.exists():
+                return "off", "no_ini"
+            s = ini_p.stat()
+            if s.st_mtime_ns == before or s.st_mtime < t0 - 2:
+                return "off", "stale"  # この照会で書き直されていない
+            ini = configparser.ConfigParser()
+            ini.read_string(ipat.read_text_any(ini_p))
+            if not ini.has_section("stat"):
+                return "off", "shape"
+            sec = ini["stat"]
+            if re.sub(r"\D", "", sec.get("date", "")) != ipat.ymd(day):
+                return "off", "date"
+            lim_s, daily_s = sec.get("limit_vote_amount", "").strip(), sec.get("daily_vote_amount", "").strip()
+            if not (lim_s.isascii() and lim_s.isdigit() and daily_s.isascii() and daily_s.isdigit()):
+                return "off", "shape"
+            if int(daily_s) < _ok_sum(ipat.read_ledger(day)):
+                return "off", "daily"  # 今日の購入額が台帳の受付より小さい = 読み方か単位が違う
+            return "ok", int(lim_s)
+        finally:
+            lock.__exit__(None, None, None)
+    except Exception as e:  # noqa: BLE001 文は捨てて型だけ
+        return "off", f"error:{type(e).__name__}"
+
+
+def _limit_ask(day: str, lim: dict, env, cfg: dict, icfg: dict, lq) -> int | None:
+    """照会を 1 回。使えれば残り(限度額)、使えない・今回は照会しないなら None。例外は出さず、使えない印にする。"""
+    try:
+        kind, val = (lq or limit_query)(day, env, cfg, icfg=icfg)
+    except Exception as e:  # noqa: BLE001
+        kind, val = "off", f"error:{type(e).__name__}"
+    if kind == "skip":
+        return None
+    lim["queries"] += 1
+    if kind == "ok" and type(val) is int and val >= 0:
+        lim["usable"] += 1
+        return val
+    lim["off"], lim["why"] = True, str(val) if kind == "off" else "shape"
+    return None
+
+
 def once(day: str, t: datetime, cfg: dict, *, place=ipat.place, env=os.environ, cred=load_cred,
-         posts=None, dry: bool = False) -> dict:
-    """1 回分: 計画を読み、送る時刻の行を place に渡す。戻り値は状態(件数だけ)。"""
+         posts=None, dry: bool = False, lim: dict | None = None, lq=None) -> dict:
+    """1 回分: 計画を読み、送る時刻の行を place に渡す。戻り値は状態(件数だけ)。
+    lim(phase326、run が持つその日の照会の数え)が None なら限度額の照会は何もしない。"""
     st = {"at": t.isoformat(timespec="seconds"), "day": day, "plan": 0, "armed": False, "live": False, "sent": 0, "dry": 0,
           "unknown": 0, "refused": 0, "pending": 0, "no_post": 0, "done": False, "stopped": False, "today": None}
     if ipat.STOP.exists():
@@ -391,6 +513,11 @@ def once(day: str, t: datetime, cfg: dict, *, place=ipat.place, env=os.environ, 
     posts = posts if posts is not None else ipat.jra_live.post_times(day)
     secrets = None
     end = datetime.combine(t.astimezone(JST).date(), _hm(cfg["end_time"]), tzinfo=JST)
+    mode = cfg.get("limit_check", "off")
+    if mode not in LIMIT_MODES:
+        lim = None
+    asked, remaining = False, None  # phase326: 照会はこの回に 1 回まで。残りはこの回の中だけ(次の回に持ち越さない)
+    later: list[tuple] = []  # 窓がまだ開いていない行(発走・race_id・額)。先の知らせの計算に使う
     for r in rows:
         try:
             b = row_bet(day, r)
@@ -432,6 +559,7 @@ def once(day: str, t: datetime, cfg: dict, *, place=ipat.place, env=os.environ, 
         open_at = post - timedelta(seconds=cfg["send_before_sec"])
         if t < open_at:
             st["pending"] += 1
+            later.append((post, b.race_id, b.amount))
             continue
         if t > open_at + timedelta(seconds=cfg["late_sec"]):
             _refuse(day, b, "too_late_for_auto", live, t, arm_seen)
@@ -443,8 +571,26 @@ def once(day: str, t: datetime, cfg: dict, *, place=ipat.place, env=os.environ, 
             if secrets is None:
                 secrets = cred() or {}
             e = {**env, **secrets}  # プロセスの環境には出さない。place → call が ipatgo の引数にするだけ
+        verdict = None
+        if live and lim is not None and not lim["off"]:
+            if not asked:  # その回に初めて本番で送る点の直前に 1 回だけ
+                asked = True
+                remaining = _limit_ask(day, lim, e, cfg, icfg, lq)
+            if remaining is not None:
+                verdict = "refuse" if remaining < b.amount else "send"
+                if verdict == "refuse" and mode == "on":  # 足りない点は送らずに断る(影は数えるだけで送る)
+                    _refuse(day, b, "over_ipat_limit", live, t, arm_seen)
+                    done.add(b.key())
+                    st["refused"] += 1
+                    lim["verdicts"][b.key()] = "refuse"
+                    lim["refused"] += 1
+                    continue
         res = place([ipat.Bet(day, b.race_id, b.bet_type, b.numbers, b.amount, b.strategy, post.isoformat())], env=e)
         done.add(b.key())
+        if verdict is not None and any(x.get("kind") == "result" and x.get("live") is True
+                                       and x.get("status") in ("ok", "unknown") for x in res):
+            remaining -= b.amount  # 引くのも判定を書くのも、本番の結果(ok・不明)が返った点だけ(lock・上限などの断りは引かない)
+            lim["verdicts"][b.key()] = verdict
         for x in res:
             k, s = x.get("kind"), x.get("status")
             if k == "result" and s == "dry":
@@ -457,6 +603,21 @@ def once(day: str, t: datetime, cfg: dict, *, place=ipat.place, env=os.environ, 
         if ipat.STOP.exists():
             st["stopped"] = True
             break
+    if lim is not None:
+        if asked:
+            limit_save(day, lim)  # 止めの印で抜けた回も数えは残す(止めるのは下の先の知らせだけ)
+        if remaining is not None and not st["stopped"] and later:
+            try:  # 先の知らせ: 次のレース(窓がまだ開いていない中で発走がいちばん早い)の分に残りが足りるか
+                rid = min(later, key=lambda x: (x[0], x[1]))[1]
+                if remaining < sum(x[2] for x in later if x[1] == rid) and lim["ahead"] != rid:
+                    lim["ahead"] = rid
+                    limit_save(day, lim)
+            except Exception:  # noqa: BLE001 数えと状態は先に書いてある
+                pass
+        vs = list(lim["verdicts"].values())
+        st["limit"] = {"mode": mode, "queries": lim["queries"], "usable": lim["usable"], "off": lim["off"], "why": lim["why"],
+                       "send": vs.count("send"), "refuse": vs.count("refuse"), "refused": lim["refused"],
+                       "ahead": lim["ahead"] is not None}
     st["done"] = st["stopped"] or (st["pending"] == 0) or t >= end
     st["today"] = _today(day)
     return st
@@ -532,12 +693,14 @@ def run(day: str | None = None, *, now=lambda: datetime.now(JST), sleep=time.sle
     if h is None:
         return 13
     loops = 0
+    # phase326: 照会の数えは run が持って毎回渡す(使えない印はファイルが書けなくても覚える)。off は読みも作りもしない
+    lim = limit_load(day, cfg["limit_check"]) if cfg.get("limit_check") in LIMIT_MODES else None
     try:
         while True:
             t = now()
             ps = _period(day, t, dry)  # phase244: 封は送る前に(この回から本番になる)
             try:
-                st = once(day, t, cfg, place=place, env=env, cred=cred, posts=posts, dry=dry)
+                st = once(day, t, cfg, place=place, env=env, cred=cred, posts=posts, dry=dry, lim=lim)
                 if ps is not None:
                     st["period"] = ps  # 封の結果(理由の記号だけ)
                 _write_status(day, st)

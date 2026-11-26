@@ -1,5 +1,7 @@
 """phase218 送り手(scripts/ipat_auto.py)。偽の place・偽の時計・tmp の置き場だけ。本物の IPATGO・DPAPI は呼ばない。"""
 
+import functools
+import hashlib
 import io
 import json
 import os
@@ -571,3 +573,118 @@ def test_cli_manual_refused_here_and_no_dpapi(env, capsys):
     assert a.main(["history", "--latest"]) == 1
     assert a.main(["buy", "--date", DAY, "--race", RID, "--type", "TANSYO", "--num", "5", "--amount", "100"]) == 1
     assert "何もしなかった" in capsys.readouterr().out and ledger() == []
+
+
+# ---- phase326 送る前の購入限度額の照会(偽の照会・偽の place・偽の ipatgo。本物の stat は呼ばない)--------------
+MARK = 987600  # 目印の額(どの記録にも出てはいけない)
+
+
+def four_points():
+    for n in (5, 6, 7, 8):
+        a.add_plan(DAY, RID, "TANSYO", [n], 100)
+
+
+def lq_ok(v):
+    return lambda day, env, cfg, icfg=None: ("ok", v)
+
+
+def fake_ipatgo(tmp_path, ini: str | None):
+    """偽の ipatgo.exe の置き場と run。ini があれば stat のたびに stat.ini を書く。戻り値は (env, sha, run)。"""
+    exe = tmp_path / "ipatgo" / "ipatgo.exe"
+    exe.parent.mkdir(exist_ok=True)
+    exe.write_bytes(b"fake")
+
+    def run(cmd, **k):
+        if cmd[0] != "tasklist" and ini is not None:
+            (exe.parent / "stat.ini").write_text(ini, encoding="utf-8")
+        return SimpleNamespace(returncode=0, stdout="")
+    return {"IPATGO_EXE": str(exe), **CRED}, hashlib.sha256(b"fake").hexdigest()[:12], run
+
+
+def ini_text(limit, daily, date="2026/11/07"):
+    return f"[stat]\ndate={date}\nlimit_vote_amount={limit}\ndaily_vote_amount={daily}\n"
+
+
+def test_limit_on_refuses_only_the_point_that_does_not_fit(env):
+    """残りから lock の点を引く・以下と未満を取り違える・送った点を引き忘れると落ちる(on で断る点が変わる)。"""
+    four_points()
+    a.arm(DAY, 1000)
+    fp, n = FakePlace(), []
+
+    def place(bets, env=None, **k):
+        n.append(1)
+        return [{"kind": "refused", "race_id": bets[0].race_id, "reason": "lock"}] if len(n) == 1 else fp(bets, env=env)
+    lim = a.limit_load(DAY, "on")
+    st = a.once(DAY, POST - timedelta(seconds=300), cfg(limit_check="on"), place=place, posts=posts(), cred=lambda: CRED,
+                lim=lim, lq=lq_ok(200))
+    assert len(n) == 3 and [b.numbers for b in fp.calls] == [(6,), (7,)] and st["sent"] == 2
+    refused = [r for r in ledger() if r["kind"] == "refused"]
+    assert [r["reason"] for r in refused] == ["over_ipat_limit"] and "|08|" in refused[0]["key"]
+
+
+def test_limit_shadow_sends_all_and_records_verdicts(env):
+    """影で断る・判定を取り違える・先の知らせの計算が判定を書き換えると落ちる(影は数えるだけ)。"""
+    four_points()
+    a.add_plan(DAY, RID2, "TANSYO", [6], 100)  # 窓がまだ開いていない次のレース
+    a.arm(DAY, 1000)
+    fp = FakePlace()
+    a.once(DAY, POST - timedelta(seconds=300), cfg(limit_check="shadow"), place=fp, posts=posts(), cred=lambda: CRED,
+           lim=a.limit_load(DAY, "shadow"), lq=lq_ok(300))
+    assert [b.numbers for b in fp.calls] == [(5,), (6,), (7,), (8,)] and not [r for r in ledger() if r["kind"] == "refused"]
+    saved = json.loads(a.limit_path(DAY).read_text(encoding="utf-8"))
+    keys = [b.key() for b in fp.calls]
+    assert saved["verdicts"] == {keys[0]: "send", keys[1]: "send", keys[2]: "send", keys[3]: "refuse"}
+    assert saved["ahead"] == RID2 and saved["refused"] == 0
+
+
+def test_limit_amount_is_written_nowhere(env, tmp_path):
+    """照会で読んだ額を台帳・状態・数えのどれかに書いたら落ちる(額はどこにも残さない決め)。"""
+    a.add_plan(DAY, RID, "TANSYO", [5], 100)
+    a.arm(DAY, 1000)
+    e, sha, run = fake_ipatgo(tmp_path, ini_text(MARK, 0))
+    lq = functools.partial(a.limit_query, run=run, sleep=lambda s: None)
+    st = a.once(DAY, POST - timedelta(seconds=300), cfg(limit_check="shadow", limit_exe_sha=sha), place=FakePlace(),
+                posts=posts(), env=e, cred=lambda: {}, lim=a.limit_load(DAY, "shadow"), lq=lq)
+    a._write_status(DAY, st)
+    assert st["limit"]["usable"] == 1 and st["limit"]["send"] == 1  # 照会は使えた(空で通っていない)
+    blob = "\n".join(p.read_text(encoding="utf-8") for p in env.rglob("*") if p.is_file())
+    assert str(MARK) not in blob
+
+
+def test_limit_stale_stat_ini_is_not_trusted(env, tmp_path):
+    """照会の前からある stat.ini(限度額 0)を信じて断ったら落ちる(古い照会は使わずに送る)。"""
+    a.add_plan(DAY, RID, "TANSYO", [5], 100)
+    a.arm(DAY, 1000)
+    e, sha, run = fake_ipatgo(tmp_path, None)  # stat を呼んでも stat.ini は書き直されない
+    (tmp_path / "ipatgo" / "stat.ini").write_text(ini_text(0, 0), encoding="utf-8")
+    fp, lim = FakePlace(), a.limit_load(DAY, "on")
+    a.once(DAY, POST - timedelta(seconds=300), cfg(limit_check="on", limit_exe_sha=sha), place=fp, posts=posts(), env=e,
+           cred=lambda: {}, lim=lim, lq=functools.partial(a.limit_query, run=run, sleep=lambda s: None))
+    assert len(fp.calls) == 1 and lim["off"] and lim["why"] == "stale"
+    assert not [r for r in ledger() if r["kind"] == "refused"]
+
+
+def test_limit_query_error_sends_and_never_asks_again(env):
+    """照会の例外で送り手が止まる・次の回もまた照会すると落ちる(使えない日はもう照会しない)。"""
+    a.add_plan(DAY, RID, "TANSYO", [5], 100)
+    a.add_plan(DAY, RID2, "TANSYO", [6], 100)
+    a.arm(DAY, 1000)
+    asked = []
+
+    def boom(day, env, cfg, icfg=None):
+        asked.append(1)
+        raise RuntimeError("x")
+    fp, lim = FakePlace(), a.limit_load(DAY, "on")
+    for post in (POST, POST2):
+        a.once(DAY, post - timedelta(seconds=300), cfg(limit_check="on"), place=fp, posts=posts(), cred=lambda: CRED,
+               lim=lim, lq=boom)
+    assert [b.race_id for b in fp.calls] == [RID, RID2] and len(asked) == 1
+
+
+def test_limit_daily_check_ignores_unknown_results(env, tmp_path):
+    """買えたか分からない点を今日の受付の和に入れると落ちる(入れると正しい照会を使えない日にしてしまう)。"""
+    for key, status in (("k1", "ok"), ("k2", "unknown")):
+        m.append(DAY, {"key": key, "race_id": RID, "kind": "intent", "live": True, "amount": 100})
+        m.append(DAY, {"key": key, "race_id": RID, "kind": "result", "live": True, "status": status})
+    e, sha, run = fake_ipatgo(tmp_path, ini_text(500, 100))
+    assert a.limit_query(DAY, e, cfg(limit_exe_sha=sha), run=run, sleep=lambda s: None) == ("ok", 500)
