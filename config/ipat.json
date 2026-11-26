@@ -5,6 +5,6 @@
  "timeout_sec": 30,
  "margin_sec": 2,
  "gap_sec": 1.0,
- "auto": {"bet_max": 100, "send_before_sec": 300, "late_sec": 120, "poll_sec": 20, "end_time": "17:30", "post_range": ["09:00", "18:30"]},
- "_note": "phase186 自動購入の上限の天井(円)。1 日の上限は arm --day-cap(day_max 以下)。timeout_sec は ipatgo.exe 1 回の時間切れ、margin_sec は締切(発走 1 分前)の何秒前まで送るか、gap_sec は続けて送るときの間隔。設計 reports/phase186_ipat_buy_design.md。auto は phase218 の送り手(scripts/ipat_auto.py): 1 点の上限・発走の何秒前に送るか・その後何秒まで送るか(過ぎたら送らない)・見る間隔・終わる時刻・発走として受ける時刻の範囲。設計 reports/phase218_ipat_auto_design.md"
+ "auto": {"bet_max": 100, "send_before_sec": 300, "late_sec": 120, "poll_sec": 20, "end_time": "17:30", "post_range": ["09:00", "18:30"], "limit_check": "shadow", "limit_exe_sha": "13c173cee3f6"},
+ "_note": "phase186 自動購入の上限の天井(円)。1 日の上限は arm --day-cap(day_max 以下)。timeout_sec は ipatgo.exe 1 回の時間切れ、margin_sec は締切(発走 1 分前)の何秒前まで送るか、gap_sec は続けて送るときの間隔。設計 reports/phase186_ipat_buy_design.md。auto は phase218 の送り手(scripts/ipat_auto.py): 1 点の上限・発走の何秒前に送るか・その後何秒まで送るか(過ぎたら送らない)・見る間隔・終わる時刻・発走として受ける時刻の範囲。設計 reports/phase218_ipat_auto_design.md。limit_check は phase326 の送る前の購入限度額の照会(off・shadow = 数えるだけ・on = 足りない点を断る。戻しは off)、limit_exe_sha は影で確かめた ipatgo.exe の sha256 の頭 12 文字(版を替えたら影からやり直す)。設計 reports/phase326_ipat_limit_check_design.md"
 }
