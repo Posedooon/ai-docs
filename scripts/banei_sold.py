@@ -5,12 +5,16 @@
 
 読むのは phase208 の記録 data/banei_odds/banei_odds.db(mode=ro ですぐメモリへ写す)と keiba_nar.db(mode=ro)だけ。
 書くのは report の data/banei_sold/report_runs.jsonl と reports/phase245_logs/report_<look>.json だけ。
+版の守り(phase316、設計 reports/phase316_banei_sold_guard_design.md): 数えに効く 6 つのファイルを台帳の登録の行と照らす。
+合わなければ counts は guard に出し、report は結果を開く前に止まる(logs/banei_sold/guard_misses.jsonl に跡)。
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
+import re
 import sqlite3
 import sys
 from datetime import datetime, timedelta, timezone
@@ -26,6 +30,73 @@ NAR_DB = ROOT / "keiba_nar.db"
 BASE = ROOT / "data" / "banei_sold"
 LOGS = ROOT / "reports" / "phase245_logs"
 JST = timezone(timedelta(hours=9))
+
+# phase316 版の守り。照らす相手は生のバイトの sha256、登録は台帳 6 章の印の付いた最後の行。
+GUARDED = ("config/banei_sold.json", "scripts/banei_sold.py", "scripts/banei_odds.py",
+           "src/keiba_ai/nar.py", "src/keiba_ai/nar_shutuba_extra.py", "src/keiba_ai/results_rules.py")
+LEDGER = ROOT / "reports" / "oos_ledger.md"
+GUARD_MARK = "phase316 ばんえいの記録の版の行"
+GUARD_MISSES = ROOT / "logs" / "banei_sold" / "guard_misses.jsonl"
+
+
+def _guard_row(ledger: Path) -> tuple[str, dict[str, str]] | None:
+    """台帳の登録の行の最後の 1 つ(日付, {パス: sha})。印があっても 6 つの sha がそろわない行は数えない。"""
+    found = None
+    for line in Path(ledger).read_text(encoding="utf-8").splitlines():
+        if GUARD_MARK not in line:
+            continue
+        shas = {}
+        for p in GUARDED:
+            m = re.search(r"(?<![\w/.])" + re.escape(p) + r"`?\s+([0-9a-f]{64})(?![0-9a-f])", line)
+            if m:
+                shas[p] = m.group(1)
+        if len(shas) == len(GUARDED):
+            found = (line.strip().strip("|").split("|")[0].strip(), shas)
+    return found
+
+
+def check_guard(ledger: Path | None = None, root: Path = ROOT) -> dict:
+    """今の 6 つと登録の行を照らす。{"ok", "row_date", "diff": [{"path", "now", "registered"}], "why"}。例外は出さない。"""
+    try:
+        row = _guard_row(ledger or LEDGER)
+    except (OSError, UnicodeDecodeError) as e:
+        return {"ok": False, "row_date": None, "diff": [], "why": f"台帳が読めない: {type(e).__name__}"}
+    if row is None:
+        return {"ok": False, "row_date": None, "diff": [], "why": "台帳に登録の行が無い"}
+    diff = []
+    for p in GUARDED:
+        try:
+            now = hashlib.sha256((Path(root) / p).read_bytes()).hexdigest()
+        except OSError:
+            now = None
+        if now != row[1][p]:
+            diff.append({"path": p, "now": now, "registered": row[1][p]})
+    return {"ok": not diff, "row_date": row[0], "diff": diff, "why": None if not diff else "登録の行と違うファイルがある"}
+
+
+def guard_misses(misses: Path | None = None) -> int:
+    """合わなかった日の跡の行数。読めないときは 1(あるものとして止める)。"""
+    p = Path(misses or GUARD_MISSES)
+    if not p.exists():
+        return 0
+    try:
+        return sum(1 for x in p.read_text(encoding="utf-8").splitlines() if x.strip())
+    except (OSError, UnicodeDecodeError):
+        return 1
+
+
+def guard_status(ledger: Path | None = None, misses: Path | None = None) -> dict:
+    """版の守りの結果と跡の行数。設定と DB を読む前に呼ぶ(読みが落ちた日も、呼び元が跡を残せるように)。"""
+    return {**check_guard(ledger), "misses": guard_misses(misses)}
+
+
+def note_guard_miss(guard: dict, misses: Path | None = None, now=lambda: datetime.now(JST)) -> None:
+    """合わなかった観測を 1 行残す(時刻・違うファイルと sha)。直して戻しても report が気づけるようにする。"""
+    p = Path(misses or GUARD_MISSES)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p, "a", encoding="utf-8") as fp:
+        fp.write(json.dumps({"at": now().isoformat(timespec="seconds"), "why": guard.get("why"),
+                             "row_date": guard.get("row_date"), "diff": guard.get("diff", [])}, ensure_ascii=False) + "\n")
 
 
 def load_config(path: Path = CONFIG) -> dict:
@@ -166,8 +237,11 @@ def _open_nar(path: Path) -> sqlite3.Connection | None:
     return sqlite3.connect(f"file:{Path(path).as_posix()}?mode=ro", uri=True, timeout=5)
 
 
-def counts(cfg: dict | None = None, odds_db: Path = ODDS_DB, nar_db: Path = NAR_DB) -> dict:
-    """件数だけ(着順・払戻は読まない)。"""
+def counts(cfg: dict | None = None, odds_db: Path = ODDS_DB, nar_db: Path = NAR_DB,
+           ledger: Path | None = None, misses: Path | None = None, guard: dict | None = None) -> dict:
+    """件数だけ(着順・払戻は読まない)。guard は版の守りの結果で、合わなくても数は出す(例外は出さない)。
+    guard は設定と DB より先に照らす。呼び元は guard_status() を先に呼んで跡を残し、その結果を渡す。"""
+    guard = guard if guard is not None else guard_status(ledger, misses)
     cfg = cfg or load_config()
     conn = open_snapshot(odds_db)
     try:
@@ -190,7 +264,8 @@ def counts(cfg: dict | None = None, odds_db: Path = ODDS_DB, nar_db: Path = NAR_
             "sold": sum(h["sold"] for h in hs), "keep": sum(h["keep"] for h in hs), "compare": sum(not h["sold"] for h in hs),
             "sold_with_results": sum(1 for h in hs if h["sold"] and h["race_id"] in have),
             "keep_with_results": sum(1 for h in hs if h["keep"] and h["race_id"] in have),
-            "races_with_results": len({h["race_id"] for h in hs if h["race_id"] in have}), "looks": cfg["looks"]}
+            "races_with_results": len({h["race_id"] for h in hs if h["race_id"] in have}), "looks": cfg["looks"],
+            "guard": guard}
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> list[float] | None:
@@ -229,8 +304,11 @@ def _exp_b(group: list[dict], compare: list[dict]) -> float | None:
 
 
 def report(cfg: dict | None = None, odds_db: Path = ODDS_DB, nar_db: Path = NAR_DB, base: Path = BASE, logs: Path = LOGS,
-           now=lambda: datetime.now(JST)) -> dict:
+           now=lambda: datetime.now(JST), ledger: Path | None = None, misses: Path | None = None) -> dict:
     """結果つきの大きく売れた馬が looks に届いたときだけ表を作り、実行を記録する。届かなければ頭数だけ。"""
+    guard = guard_status(ledger, misses)
+    if not guard["ok"] or guard["misses"]:  # 結果を開く前に止める(look を使わない)
+        return {"ran": False, "stopped": guard["why"] or "合わなかった日の跡がある(guard_misses)", "guard": guard}
     cfg = cfg or load_config()
     conn = open_snapshot(odds_db)
     try:
@@ -337,9 +415,15 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     except (AttributeError, ValueError):
         pass
-    res = counts() if a.cmd == "counts" else report()
+    if a.cmd == "counts":
+        g = guard_status()
+        if not g["ok"]:  # 設定と DB を読む前に跡を残す(読みが落ちた日も、直して戻した後の report が気づける)
+            note_guard_miss(g)
+        res = counts(guard=g)
+    else:
+        res = report()
     print(json.dumps(res, ensure_ascii=False, indent=1))
-    return 0
+    return 1 if "stopped" in res else 0
 
 
 if __name__ == "__main__":
