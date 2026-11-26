@@ -1,5 +1,8 @@
 import json
 import sqlite3
+import subprocess
+import sys
+import time
 from datetime import datetime
 
 import numpy as np
@@ -115,6 +118,26 @@ def test_nightly_holds_fetch_for_stop_relogins_and_backlog(tmp_path):
     assert N.fetch_hold_reason(tmp_path, 10) == "FETCH_STOP がある"
     assert N.next_time(datetime(2026, 11, 8, 21, 30), "00:30") == datetime(2026, 11, 9, 0, 30)
     assert N.next_time(datetime(2026, 11, 11, 1, 0), "00:30") == datetime(2026, 11, 12, 0, 30)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows のファイルの開き方の話")
+def test_stamp_survives_child_writing_same_log(tmp_path):
+    """ログの開き方を今までの "ab" に戻すと、子が書いている間に足した区切りの行が消えて落ちる(phase201_stage3b_log_design.md)。"""
+    log = tmp_path / "nightly.log"
+    child = "import time\nfor i in range(300):\n    print(f'child {i}', flush=True); time.sleep(0.003)\n"
+    with N.open_log(log) as out:
+        p = subprocess.Popen([sys.executable, "-u", "-c", child], stdout=out, stderr=subprocess.STDOUT,
+                             stdin=subprocess.DEVNULL)
+        t0 = time.monotonic()
+        while log.stat().st_size == 0 and time.monotonic() - t0 < 10:
+            time.sleep(0.01)
+        for i in range(20):
+            N.stamp(log, f"STAMP {i}")
+            time.sleep(0.02)
+        assert p.wait(timeout=30) == 0
+    text = log.read_text(encoding="utf-8", errors="replace")
+    assert [i for i in range(20) if f" STAMP {i}\n" not in text] == []
+    assert [i for i in range(300) if f"child {i}\n" not in text] == []
 
 
 def test_selected_uses_trait_and_state_only():

@@ -15,6 +15,7 @@ GPU の lock と時間帯を見る)→ 0:30 まで待って取得(毎晩 0:10 �
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -38,15 +39,45 @@ FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 GPU_STEPS = ("looks", "pose")  # 見た目を先に(前の晩に関節が済んだ動画を、消す段の前に見た目まで済ませる)
 
 
-def stamp(log: Path, text: str) -> None:
+def open_log(log: Path):
+    """ログを末尾にだけ書ける形で開く(設計 reports/phase201_stage3b_log_design.md)。
+
+    "ab" は Windows では末尾へ移るのを Python の中だけで行うので、子に渡すと子は自分の位置から書き、裏の段と取得が
+    同じログに書く間に足した区切りの行を上から書いて消していた。FILE_APPEND_DATA だけで開くと、子に引き継いでも
+    誰の書き込みも末尾に足される。開けないとき(Windows でない・作れない)は今までの "ab" で続ける(夜の回は止めない)。
+    """
     log.parent.mkdir(parents=True, exist_ok=True)
-    with log.open("ab") as out:
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            import msvcrt
+            from ctypes import wintypes
+
+            k = ctypes.WinDLL("kernel32", use_last_error=True)
+            k.CreateFileW.restype = wintypes.HANDLE
+            k.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+                                      wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+            k.CloseHandle.argtypes = [wintypes.HANDLE]
+            # FILE_APPEND_DATA | SYNCHRONIZE、読み・書き・消すの共有、OPEN_ALWAYS、FILE_ATTRIBUTE_NORMAL
+            h = k.CreateFileW(str(log), 0x0004 | 0x00100000, 0x1 | 0x2 | 0x4, None, 4, 0x80, None)
+            if h and h != wintypes.HANDLE(-1).value:
+                try:
+                    return os.fdopen(msvcrt.open_osfhandle(h, 0), "wb", buffering=0)
+                except (OSError, ValueError):
+                    k.CloseHandle(h)
+        except (OSError, AttributeError, ValueError):
+            pass
+    return log.open("ab")
+
+
+def stamp(log: Path, text: str) -> None:
+    with open_log(log) as out:
         out.write(f"\n== {datetime.now():%Y-%m-%d %H:%M:%S} {text}\n".encode("utf-8"))
 
 
 def run(args: list[str], log: Path = LOG) -> int:
     stamp(log, " ".join(args[2:]))
-    with log.open("ab") as out:
+    with open_log(log) as out:
         r = subprocess.run(args, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, creationflags=FLAGS)
     stamp(log, f"終わり 終了コード {r.returncode}")
     return r.returncode
