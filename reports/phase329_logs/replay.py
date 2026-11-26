@@ -30,6 +30,11 @@ DURATIONS = (1, 3, 20)
 CODES = {"今のコード": {"second": 1, "start_rows": False}, "直したコード": {"second": None, "start_rows": True}}
 NO_LOG = ROOT / "reports" / "phase329_logs" / "_no_training_log.jsonl"  # 無いファイル = 調教の記録が読めないときの長い方の守り
 OUT = ROOT / "reports" / "phase329_logs"
+EVERY = 15  # 分。`--every 10` で 10 分おき(11/28 からの間隔の前の試し、11/26)。出力は replay_10min.json・md、日に 11/23 を足す
+if "--every" in sys.argv:
+    EVERY = int(sys.argv[sys.argv.index("--every") + 1])
+    DAYS = DAYS + ("2026-11-23",)
+SUFFIX = "" if EVERY == 15 else f"_{EVERY}min"
 
 
 def rows_of(path: Path) -> list[dict]:
@@ -81,7 +86,7 @@ def one(d: Day, cfg: dict, hm_ops: dict, sched: dict, first: str, second: int, s
     hh, mm = map(int, first.split(":"))
     ready = datetime.fromisoformat(f"{d.day}T{hh:02d}:{mm:02d}:00.500000+09:00")
     t0 = wr.slot0_from(ready, {**cfg, "slot_second": second})
-    step = timedelta(minutes=15)  # 入れた最初の開催日の間隔(first_every_min)
+    step = timedelta(minutes=EVERY)  # 15 = 入れた最初の開催日の間隔(first_every_min)。--every 10 で次の開催日からの間隔
     end = max(d.posts.values()) + timedelta(minutes=cfg["after_last_post_min"])
     full = {"late": d.r240, "drop": d.r242}
     n_hard = 0
@@ -154,11 +159,12 @@ def main() -> None:
            "posts": {d: len(days[d].posts) for d in DAYS}, "rows": {d: [len(days[d].r240), len(days[d].r242), len(days[d].r246)] for d in DAYS},
            "line": "直したコードで 困る待たせ方 0・止まり 0・飛ばし(ほか)0、調教の枠の飛ばしは今のコードより増えない", "passed": passed,
            "training_worse": worse, "summary": summary, "results": res}
-    (OUT / "replay.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    out["every_min"] = EVERY
+    (OUT / f"replay{SUFFIX}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     lines = ["| | " + " | ".join(CODES) + " |", "|---|" + "---|" * len(CODES)]
     for key in summary["今のコード"]:
         lines.append(f"| {key} | " + " | ".join(str(summary[c][key]) for c in CODES) + " |")
-    (OUT / "replay.md").write_text("\n".join(lines) + f"\n\n合格: {passed}\n", encoding="utf-8")
+    (OUT / f"replay{SUFFIX}.md").write_text("\n".join(lines) + f"\n\n合格: {passed}\n", encoding="utf-8")
     print(json.dumps({"passed": passed, "posts": out["posts"], "summary": summary, "training_worse": worse[:5]}, ensure_ascii=False, indent=1))
 
 
