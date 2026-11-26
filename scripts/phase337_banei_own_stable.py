@@ -268,6 +268,25 @@ def counts_of(rs: list[dict], table: dict) -> dict:
             "by_jockey": {j: dict(v) for j, v in sorted(per.items())}, "table_vs_most_ridden": odd}
 
 
+def h2(first: dict, second: dict) -> dict:
+    """前半と後半の騎手ごとの差の順位の相関(8 人なので強く読まない。表は後から並べた物)。"""
+    js = [j for j, v in first.get("groups", {}).items()
+          if v["diff_pt"] is not None and second.get("groups", {}).get(j, {}).get("diff_pt") is not None]
+    if len(js) < 4:
+        return {"n": len(js), "spearman": None}
+    rank = lambda xs: np.argsort(np.argsort(xs)).astype(float)  # noqa: E731
+    a = rank([first["groups"][j]["diff_pt"] for j in js])
+    b = rank([second["groups"][j]["diff_pt"] for j in js])
+    return {"n": len(js), "spearman": round(float(np.corrcoef(a, b)[0, 1]), 2)}
+
+
+def check_table(c: dict, table: dict) -> None:
+    """前後の根拠がそろう騎手に自厩舎の騎乗が 1 つも無ければ止まる(厩舎名の書き方の違いで、自厩舎が他厩舎に数えられるのを防ぐ)。"""
+    for jid, anchors in table.items():
+        if len(anchors) >= 2 and anchors[0][1] == anchors[-1][1] and not c["by_jockey"].get(jid, {}).get("own"):
+            raise SystemExit(f"{jid} に自厩舎の騎乗が無い(表の厩舎名 {anchors[0][1]} が DB の調教師名と合っていない疑い)")
+
+
 def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -297,13 +316,17 @@ def main(argv: list[str] | None = None) -> int:
         rs = rides(races, table)
         if a.mode == "counts":
             res[name] = {"window": list(win), "races": len(races), **counts_of(rs, table)}
+            if name == "main":
+                check_table(res[name], table)
             continue
         if rates is None:
             rates = band_rates(rs)  # 副の期間も主の期間の帯の率で見る
         res[name] = {"window": list(win), "races": len(races), **analyse(rs, table, rates)}
         if name == "main":
-            res["h2_halves"] = {f"{h[0]}..{h[1]}": estimate([r for r in rs if h[0] <= r["date"] <= h[1]], lambda r: r["jid"])
-                                for h in HALVES}
+            hv = [estimate([r for r in rs if h[0] <= r["date"] <= h[1]], lambda r: r["jid"]) for h in HALVES]
+            res["h2_halves"] = {"first": hv[0], "second": hv[1], "rank_corr": h2(hv[0], hv[1])}
+            pts = [res[name][k]["point_pt"] for k in ("main_within_jockey", "ref_harville", "ref_pop_rank")]
+            res["yardsticks_same_direction"] = bool(all(p > 0 for p in pts) or all(p < 0 for p in pts))
     LOGS.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     print(a.mode, "->", out_path, "sha256", sha(out_path)[:12])
