@@ -474,7 +474,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
-    r.add_argument("--date", required=True)
+    r.add_argument("--date", default=None, help="省くと今日(Windows のタスクは日付を渡せないため。2026-11-26)")
     r.add_argument("--no-wait", action="store_true")
     a = sub.add_parser("arm")
     a.add_argument("--arm", required=True, choices=parts.ARMS)
@@ -486,7 +486,7 @@ def main(argv=None) -> int:
     sub.add_parser("counts")
     args = ap.parse_args(argv)
     if args.cmd == "run":
-        st = cmd_run(args.date, wait=not args.no_wait)
+        st = cmd_run(args.date or time.strftime("%Y-%m-%d"), wait=not args.no_wait)
         print(json.dumps(st, ensure_ascii=False, indent=1))
         return 0 if st["state"] in OK_STATES else 1
     if args.cmd == "arm":
